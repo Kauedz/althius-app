@@ -22,9 +22,9 @@ import {
 } from "./index.js";
 
 describe("appearance preference", () => {
-  it("defaults unknown values to system", () => {
-    expect(normalizeAppearancePreference(null)).toBe("system");
-    expect(normalizeAppearancePreference("nope")).toBe("system");
+  it("defaults unknown values to dark", () => {
+    expect(normalizeAppearancePreference(null)).toBe("dark");
+    expect(normalizeAppearancePreference("nope")).toBe("dark");
     expect(normalizeAppearancePreference("light")).toBe("light");
   });
 
@@ -42,7 +42,7 @@ describe("appearance preference", () => {
         store.set(key, value);
       },
     };
-    expect(resolveAppearancePreference({ storage })).toBe("system");
+    expect(resolveAppearancePreference({ storage })).toBe("dark");
     persistAppearancePreference("light", storage);
     expect(store.get(UI_APPEARANCE_STORAGE_KEY)).toBe("light");
     expect(resolveAppearancePreference({ storage })).toBe("light");
@@ -108,9 +108,9 @@ describe("appearance preference", () => {
       },
     });
     try {
-      expect(resolveAppearancePreference()).toBe("system");
+      expect(resolveAppearancePreference()).toBe("dark");
       persistAppearancePreference("light");
-      expect(resolveAppearancePreference()).toBe("system");
+      expect(resolveAppearancePreference()).toBe("dark");
     } finally {
       if (desc) Object.defineProperty(globalThis, "localStorage", desc);
       else delete (globalThis as { localStorage?: Storage }).localStorage;
@@ -350,8 +350,8 @@ describe("web palette", () => {
   });
 
   it.each([
-    ["dark", webDarkTokens, { primaryHover: "#DBDBDB", primaryDisabled: "#F5F5F521" }],
-    ["light", webLightTokens, { primaryHover: "#363636", primaryDisabled: "#1C1C1C26" }],
+    ["dark", webDarkTokens, { primaryHover: "#D9044A", primaryDisabled: "#F7054F40" }],
+    ["light", webLightTokens, { primaryHover: "#D9044A", primaryDisabled: "#F7054F40" }],
   ] as const)("gives the %s primary fill web-only hover and disabled states", (_, web, states) => {
     expect(web).toMatchObject(states);
     const css = renderTokensCss();

@@ -143,5 +143,5 @@ Onde este documento e o manual divergem, **vale o manual** (capítulos 6, 7 e 11
 
 - **Cores:** o protótipo usa superfície `#1C1C1C` e filete `#2E2E2E`; o manual manda `#212121` e `#353535`. Adoto o manual. Sucesso e erro do manual não passam 4,5:1 como texto sobre grafite; uso os valores do manual em preenchimento e uma variante mais clara só para texto, com teste de contraste.
 - **Raio:** o protótipo arredonda botões e campos; o manual manda raio 0. Mantenho o protótipo, porque você pediu o layout dele. Mudar é um valor num lugar só.
-- **Ícones:** continua o `lucide-react` provisório até os vetores do manual serem extraídos; o carregamento "pulso" entra numa fase própria.
+- **Ícones:** ficam os ícones que o app já tem (`lucide-react`). **O conjunto desenhado à mão do manual não será usado** (decisão do Kauê: não gostou do traço no aplicativo). O carregamento "pulso" do manual fica em aberto.
 - **Orbe e planetas:** contradizem o capítulo 09 do manual. É decisão do Kauê (dono da marca); a recomendação é valer só dentro do produto, nunca no logo, em LinkedIn, deck ou papelaria.
