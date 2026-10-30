@@ -25,7 +25,7 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 - **[Chamada minha] Sucesso do primeiro cliente:** num workspace real, o time dele vê contas quentes geradas por sinais que ele mesmo ativou, com comitê enriquecido, aprova uma sequência e vê os envios saírem dentro dos tetos, tudo debitado em créditos que o Kauê enxerga. Sem isso de ponta a ponta, o projeto 2 não está pronto.
 
 **Não-metas (por enquanto)**
-- App desktop com licença local. Pode existir depois só como casca que abre a nuvem.
+- **App desktop e app mobile: não existirão** (decisão do Kauê em 2026-10-30). O acesso é pelo navegador, e conversar com os bots fora dele será por **Telegram e WhatsApp**, canais que o Rakazo já traz (configuração do operador e um endereço público para os webhooks).
 - **[Chamada minha]** Aplicativo mobile e idiomas além do português do Brasil. O fork herda o app mobile e o catálogo de traduções do Rakazo; ficam fora do escopo das primeiras versões e não devem ser quebrados de propósito.
 - Rodar sem Postgres ou com SQLite.
 - Substituir o CRM do cliente. O Althius envia a conta ao CRM; não o substitui.
