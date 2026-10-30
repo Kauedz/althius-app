@@ -2,6 +2,8 @@
 // login. Everything here runs as the migration (owner) role; the API and worker
 // then connect with DATABASE_URL and only get the runtime grants.
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { migrateJobQueue } from "@rakazo/adapters";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import {
@@ -14,11 +16,17 @@ import {
 
 loadRootEnv();
 const urls = databaseUrls(process.env);
+const dbPackageDir = (() => {
+  const local = fileURLToPath(new URL("../../../../packages/db", import.meta.url));
+  if (existsSync(local)) return local;
+  return execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", process.platform === "win32" ? "cd" : "pwd"], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  }).trim();
+})();
 await deployMigrations({
   migrationUrl: urls.migrationUrl,
-  dbPackageDir: execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
-    encoding: "utf8",
-  }).trim(),
+  dbPackageDir,
 });
 await migrateJobQueue(urls.migrationUrl);
 

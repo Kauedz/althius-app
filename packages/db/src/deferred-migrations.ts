@@ -75,6 +75,7 @@ export async function deployMigrations(input: {
     execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
       cwd: input.dbPackageDir,
       stdio: "inherit",
+      shell: process.platform === "win32",
       env: {
         ...process.env,
         DATABASE_MIGRATION_URL: input.migrationUrl,
