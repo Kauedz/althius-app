@@ -3830,10 +3830,6 @@ msgstr "Monthly credits expire at renewal. Top-ups do not expire."
 msgid "More"
 msgstr "More"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr "More apps"
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "More computer actions"

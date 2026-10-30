@@ -12,7 +12,7 @@ import {
   PluginPreviewSchema,
   SUBMIT_PLUGIN_URL,
 } from "@rakazo/contracts";
-import type { PluginCategory } from "@rakazo/core";
+import type { IntegrationTile, PluginCategory } from "@rakazo/core";
 import {
   buildFeaturedConnectorTiles,
   CONNECTION_CATALOG_PAGE_SIZE,
@@ -20,9 +20,11 @@ import {
   catalogItemKey,
   connectCatalogItem,
   filterConnectionCatalogItems,
+  groupIntegrationsByCategory,
   humanizeToolName,
   installedPluginParts,
   isCatalogItemConnected,
+  isPluginVisible,
   isRecommendedPlugin,
   managedAppFor,
   matchesPluginQuery,
@@ -312,7 +314,7 @@ export function PluginsOverlay({
       if (app) {
         if (entry.skillCount && !forApp.has(catalogItemKey(app)))
           forApp.set(catalogItemKey(app), entry);
-      } else if (entry.hasConnector) listed.push(entry);
+      } else if (entry.hasConnector && isPluginVisible(entry)) listed.push(entry);
     }
     return { plugins: listed, pluginForApp: forApp };
   }, [catalog, catalogEntries]);
@@ -329,30 +331,37 @@ export function PluginsOverlay({
     ops: t`Security & Ops`,
   };
   const categoryLabel = (name: string) => categoryLabels[name as PluginCategory] ?? name;
-  // Managed apps standing in for a plugin keep that plugin's category, so a category lists them too.
-  const mergedBrands = catalog.flatMap((item) => {
-    const entry = pluginForApp.get(catalogItemKey(item));
-    return entry ? [{ item, entry }] : [];
+  // Apps and plugins share the plugin categories. An app takes its own category, else the one of
+  // the plugin it stands in for.
+  const sections = groupIntegrationsByCategory({
+    plugins,
+    apps: catalog,
+    fallbackCategory: (item) => {
+      const lent = pluginForApp.get(catalogItemKey(item))?.category;
+      return PLUGIN_CATEGORIES.find((name) => name === lent) ?? null;
+    },
   });
-  const categories: string[] = PLUGIN_CATEGORIES.filter(
-    (name) =>
-      plugins.some((entry) => entry.category === name) ||
-      mergedBrands.some(({ entry }) => entry.category === name),
-  );
-  const brandMatches = category
-    ? mergedBrands.filter(
-        ({ item, entry }) =>
-          entry.category === (category === OTHER_PLUGINS ? null : category) &&
-          (matchesWordPrefixes(item.name, query) ||
-            matchesPluginQuery(entry, query, categoryLabel(entry.category ?? ""))),
-      )
-    : [];
+  const categories: string[] = sections
+    .map((section) => section.category)
+    .filter((name) => name !== OTHER_PLUGINS);
   const searching = query.trim().length > 0;
   const pluginMatches = plugins.filter(
     (entry) =>
       (!category || entry.category === (category === OTHER_PLUGINS ? null : category)) &&
       matchesPluginQuery(entry, query, entry.category ? categoryLabel(entry.category) : ""),
   );
+  // A chosen category lists its apps and plugins; a search lists the matching plugins (apps match below).
+  const resultTiles: IntegrationTile[] = category
+    ? (sections.find((section) => section.category === category)?.tiles ?? []).filter((tile) =>
+        tile.kind === "app"
+          ? matchesWordPrefixes(tile.item.name, query)
+          : matchesPluginQuery(
+              tile.entry,
+              query,
+              tile.entry.category ? categoryLabel(tile.entry.category) : "",
+            ),
+      )
+    : pluginMatches.map((entry) => ({ kind: "plugin" as const, entry }));
   const installedPlugin = (installedSource: string) =>
     pluginInstalls.find((row) => row.source === installedSource);
   const pluginServers = (install: CapabilityInstall | undefined) =>
@@ -891,12 +900,22 @@ export function PluginsOverlay({
     );
   }
 
+  function renderTile(tile: IntegrationTile) {
+    return tile.kind === "app"
+      ? renderCatalogTile(tile.item, tile.item.name, tile.item.logo)
+      : renderPluginRow(tile.entry);
+  }
+
   function renderPluginSections() {
+    // The managed apps are already loaded, so they show while the plugin registries still load.
     if (pluginCatalog.isPending)
       return (
-        <div className="grid place-items-center py-8">
-          <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading plugins…`} />
-        </div>
+        <>
+          {renderPluginResults()}
+          <div className="grid place-items-center py-8">
+            <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading plugins…`} />
+          </div>
+        </>
       );
     const unavailable =
       pluginCatalog.error || pluginCatalog.data?.unavailableRegistries.length ? (
@@ -917,13 +936,12 @@ export function PluginsOverlay({
 
   function renderPluginResults() {
     if (category || searching)
-      return pluginMatches.length || brandMatches.length ? (
+      return resultTiles.length ? (
         <section data-testid="plugin-results" className="mt-2">
           <div className="grid grid-cols-2 gap-2">
-            {brandMatches.map(({ item }) => renderCatalogTile(item, item.name, item.logo))}
-            {pluginMatches.slice(0, pluginCount).map(renderPluginRow)}
+            {resultTiles.slice(0, pluginCount).map((tile) => renderTile(tile))}
           </div>
-          {pluginCount < pluginMatches.length ? (
+          {pluginCount < resultTiles.length ? (
             <div className="mt-4 flex justify-center">
               <Button
                 variant="secondary"
@@ -940,19 +958,20 @@ export function PluginsOverlay({
     const recommended = catalogEntries
       .filter(isRecommendedPlugin)
       .map((entry) => ({ entry, item: managedAppFor(entry, catalog) }))
-      .filter(({ entry, item }) => item || entry.hasConnector)
+      .filter(({ entry, item }) => item || (entry.hasConnector && isPluginVisible(entry)))
       .slice(0, SECTION_SIZE);
-    const uncategorized = plugins.filter((entry) => !entry.category);
-    const sections: Array<[string, string, PluginMarketplaceEntry[]]> = [
-      ...categories.map((name): [string, string, PluginMarketplaceEntry[]] => [
-        name,
-        categoryLabel(name),
-        plugins.filter((entry) => entry.category === name),
-      ]),
-      ...(uncategorized.length
-        ? [[OTHER_PLUGINS, t`More`, uncategorized] as [string, string, PluginMarketplaceEntry[]]]
-        : []),
-    ].filter(([, , entries]) => entries.length);
+    // The featured tiles at the top already show their own apps.
+    const featuredKeys = new Set(
+      featuredTiles.flatMap((tile) => (tile.item ? [catalogItemKey(tile.item)] : [])),
+    );
+    const homeSections = sections
+      .map((section) => ({
+        ...section,
+        tiles: section.tiles.filter(
+          (tile) => tile.kind === "plugin" || !featuredKeys.has(catalogItemKey(tile.item)),
+        ),
+      }))
+      .filter((section) => section.tiles.length);
     return (
       <>
         {recommended.length ? (
@@ -967,18 +986,20 @@ export function PluginsOverlay({
             </div>
           </section>
         ) : null}
-        {sections.map(([name, label, entries]) => (
+        {homeSections.map(({ category: name, tiles }) => (
           <section key={name} data-testid="plugin-section" className="mt-8">
             <div className="mb-2 flex items-center justify-between px-2.5">
-              <h2 className="text-[15px] font-medium text-foreground">{label}</h2>
-              {entries.length > SECTION_SIZE ? (
+              <h2 className="text-[15px] font-medium text-foreground">
+                {name === OTHER_PLUGINS ? t`More` : categoryLabel(name)}
+              </h2>
+              {tiles.length > SECTION_SIZE ? (
                 <Button variant="text" size="sm" onClick={() => setCategory(name)}>
                   <Trans>View all</Trans>
                 </Button>
               ) : null}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {entries.slice(0, SECTION_SIZE).map(renderPluginRow)}
+              {tiles.slice(0, SECTION_SIZE).map((tile) => renderTile(tile))}
             </div>
           </section>
         ))}
@@ -1719,57 +1740,18 @@ export function PluginsOverlay({
                 </div>
               ) : null}
 
-              {catalogLoaded &&
-              catalog.length === 0 &&
-              !showFeatured &&
-              !pluginMatches.length &&
-              !brandMatches.length ? (
+              {catalogLoaded && catalog.length === 0 && !showFeatured && !resultTiles.length ? (
                 <p className="text-muted-foreground/80">
                   <Trans>No managed app catalog is configured on this deployment.</Trans>
                 </p>
               ) : null}
-              {catalogLoaded &&
-              visible.length === 0 &&
-              !showFeatured &&
-              !pluginMatches.length &&
-              !brandMatches.length ? (
+              {catalogLoaded && visible.length === 0 && !showFeatured && !resultTiles.length ? (
                 <p className="text-muted-foreground/80">
                   <Trans>No apps match your search.</Trans>
                 </p>
               ) : null}
               {showFeatured ? (
-                <>
-                  {renderPluginSections()}
-                  {catalogLoaded && catalog.length > 0 && !category ? (
-                    <h2 className="mt-8 mb-2 px-2.5 text-[15px] font-medium text-foreground">
-                      <Trans>More apps</Trans>
-                    </h2>
-                  ) : null}
-                  {visible.length > 0 && !category ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      {rendered.map((item) =>
-                        renderCatalogTile(item, item.name, item.logo, {
-                          // Avoid duplicate connection-tile-* ids while featured is also shown.
-                          tileTestId: !showFeatured,
-                        }),
-                      )}
-                    </div>
-                  ) : null}
-                  {rendered.length < visible.length && !category ? (
-                    <div className="mt-4 flex justify-center">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          setVisibleCount((count) => count + CONNECTION_CATALOG_PAGE_SIZE)
-                        }
-                      >
-                        <Trans>Show more</Trans>
-                      </Button>
-                    </div>
-                  ) : null}
-                </>
+                renderPluginSections()
               ) : (
                 <>
                   {strongMatches.length > 0 && !category ? (

@@ -3830,10 +3830,6 @@ msgstr "每月额度在续订时到期。充值额度不会过期。"
 msgid "More"
 msgstr "更多"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr "更多应用"
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "更多电脑操作"

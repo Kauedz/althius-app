@@ -759,6 +759,9 @@ export const ConnectionCatalogItemSchema = z.object({
   logo: z.string().nullable(),
   connected: z.boolean(),
   noAuth: z.boolean(),
+  /** One of the plugin categories, set for curated apps. */
+  category: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
 });
 export type ConnectionCatalogItem = z.infer<typeof ConnectionCatalogItemSchema>;
 

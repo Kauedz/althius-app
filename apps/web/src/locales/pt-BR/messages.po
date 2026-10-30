@@ -20,17 +20,17 @@ msgstr " (não lido)"
 #. placeholder {0}: pinned.length
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{0, plural, one {# bot has its own model:} other {# bots have their own model:}}"
-msgstr ""
+msgstr "{0, plural, one {# bot tem o próprio modelo:} other {# bots têm o próprio modelo:}}"
 
 #. placeholder {0}: servers.length
 #: src/pages/PluginsOverlay.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
-msgstr ""
+msgstr "{0, plural, one {# conector} other {# conectores}}"
 
 #. placeholder {0}: skill.files.length
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# file} other {# files}}"
-msgstr ""
+msgstr "{0, plural, one {# arquivo} other {# arquivos}}"
 
 #. placeholder {0}: referral.rewards
 #: src/components/InviteDialog.tsx
@@ -40,35 +40,35 @@ msgstr "{0, plural, one {# mês grátis ganho} other {# meses grátis ganhos}}"
 #. placeholder {0}: skills.length - shownSkills.length
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# more} other {# more}}"
-msgstr ""
+msgstr "{0, plural, one {mais #} other {mais #}}"
 
 #. placeholder {0}: skillCount(install)
 #: src/components/integrations/skills-dialog.tsx
 msgid "{0, plural, one {# skill} other {# skills}}"
-msgstr ""
+msgstr "{0, plural, one {# habilidade} other {# habilidades}}"
 
 #. placeholder {0}: availability.spaceIds.length
 #. placeholder {0}: chosen.length
 #: src/components/integrations/space-availability.tsx
 msgid "{0, plural, one {# space} other {# spaces}}"
-msgstr ""
+msgstr "{0, plural, one {# espaço} other {# espaços}}"
 
 #. placeholder {0}: pinned.length
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{0, plural, one {Switch # bot to the space default?} other {Switch # bots to the space default?}}"
-msgstr ""
+msgstr "{0, plural, one {Mudar # bot para o padrão do espaço?} other {Mudar # bots para o padrão do espaço?}}"
 
 #. placeholder {0}: Math.ceil(oauth.expiresInSeconds / 60)
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "{0, plural, one {Waiting for sign-in — the code expires in about # minute.} other {Waiting for sign-in — the code expires in about # minutes.}}"
-msgstr ""
+msgstr "{0, plural, one {Aguardando o login — o código expira em cerca de # minuto.} other {Aguardando o login — o código expira em cerca de # minutos.}}"
 
 #. placeholder {0}: Math.ceil(oauth.expiresInSeconds / 60)
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
-msgstr ""
+msgstr "{0, plural, one {Aguardando o login — o link expira em cerca de # minuto.} other {Aguardando o login — o link expira em cerca de # minutos.}}"
 
 #. placeholder {0}: file.name
 #: src/pages/shell/use-composer-actions.ts
@@ -94,7 +94,7 @@ msgstr "Conexão {0}"
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} default"
-msgstr ""
+msgstr "{0} padrão"
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -104,12 +104,12 @@ msgstr "{0} GB"
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} handling"
-msgstr ""
+msgstr "Tratamento de {0}"
 
 #. placeholder {0}: bot.name
 #: src/components/call/IncomingCall.tsx
 msgid "{0} is calling you"
-msgstr ""
+msgstr "{0} está ligando para você"
 
 #. placeholder {0}: updated.name
 #: src/pages/McpServersOverlay.tsx
@@ -134,7 +134,7 @@ msgstr "{0} MB"
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
-msgstr ""
+msgstr "{0} horas de resumo"
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -144,11 +144,11 @@ msgstr "{0} TB"
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
-msgstr ""
+msgstr "{0} ainda responderá a menções diretas."
 
 #: src/lib/billing.ts
 msgid "{amount} / {period}"
-msgstr ""
+msgstr "{amount} / {period}"
 
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
@@ -164,7 +164,7 @@ msgstr "{commandVariable} é reservada e não pode ser usada como variável de c
 
 #: src/pages/PluginsOverlay.tsx
 msgid "{connectedCount, plural, one {# connected} other {# connected}}"
-msgstr ""
+msgstr "{connectedCount, plural, one {# conectado} other {# conectados}}"
 
 #: src/pages/shell/message-view.tsx
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
@@ -176,19 +176,19 @@ msgstr "{count, plural, one {# linha} other {# linhas}}"
 
 #: src/lib/billing.ts
 msgid "{count} days"
-msgstr ""
+msgstr "{count} dias"
 
 #: src/lib/billing.ts
 msgid "{count} months"
-msgstr ""
+msgstr "{count} meses"
 
 #: src/lib/billing.ts
 msgid "{count} weeks"
-msgstr ""
+msgstr "{count} semanas"
 
 #: src/lib/billing.ts
 msgid "{count} years"
-msgstr ""
+msgstr "{count} anos"
 
 #: src/lib/relative-time.ts
 msgid "{days}d ago"
@@ -208,7 +208,7 @@ msgstr "{header}, coluna {index}"
 
 #: src/components/ToolActivityDisclosure.tsx
 msgid "{hidden, plural, one {+# earlier step} other {+# earlier steps}}"
-msgstr ""
+msgstr "{hidden, plural, one {+# etapa anterior} other {+# etapas anteriores}}"
 
 #: src/lib/relative-time.ts
 msgid "{hours}h ago"
@@ -224,11 +224,11 @@ msgstr "{minutes}m atrás"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{moved, plural, one {# bot now uses the space default.} other {# bots now use the space default.}}"
-msgstr ""
+msgstr "{moved, plural, one {# bot agora usa o padrão do espaço.} other {# bots agora usam o padrão do espaço.}}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
-msgstr ""
+msgstr "{name} (mesmo nome de uma habilidade nativa)"
 
 #: src/lib/activity-list-filters.ts
 msgid "{name} asked"
@@ -358,7 +358,7 @@ msgstr "{remaining} restantes"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
-msgstr ""
+msgstr "{seats, plural, one {# assento} other {# assentos}}"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "{size} B"
@@ -366,7 +366,7 @@ msgstr "{size} B"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
-msgstr ""
+msgstr "{skillCount, plural, one {# habilidade} other {# habilidades}}"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -409,11 +409,11 @@ msgstr "@{0}"
 
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
-msgstr ""
+msgstr "1 espaço"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
-msgstr ""
+msgstr "Um pouco de tudo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
@@ -423,7 +423,7 @@ msgstr "A saída de um comando"
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
-msgstr ""
+msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — esta janela continua aguardando:"
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
@@ -452,7 +452,7 @@ msgstr "ID da conta"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Account label"
-msgstr ""
+msgstr "Rótulo da conta"
 
 #: src/components/SidebarFooter.tsx
 msgid "Account menu for {name}"
@@ -468,12 +468,12 @@ msgstr "Ações para {0}"
 
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Actions for space"
-msgstr ""
+msgstr "Ações do espaço"
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 msgid "Active"
-msgstr ""
+msgstr "Ativo"
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -489,7 +489,7 @@ msgstr "Adicionar"
 #. placeholder {0}: bot.name
 #: src/pages/GroupPanel.tsx
 msgid "Add {0} to the group"
-msgstr ""
+msgstr "Adicionar {0} ao grupo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add a command to run"
@@ -501,7 +501,7 @@ msgstr "Adicione um arquivo ou pasta para monitorar"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
-msgstr ""
+msgstr "Adicione um modelo em Configurações para usar isto."
 
 #: src/components/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
@@ -509,7 +509,7 @@ msgstr "Adicionar uma chave de acesso para entrar mais rápido?"
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
-msgstr ""
+msgstr "Adicione um horário de execução para esta tarefa única."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Add a server name."
@@ -526,7 +526,7 @@ msgstr "Adicione um gatilho para executar esta rotina."
 
 #: src/lib/tts.ts
 msgid "Add a voice provider key and pick a voice in Voice settings."
-msgstr ""
+msgstr "Adicione uma chave de provedor de voz e escolha uma voz nas configurações de Voz."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Add an HTTPS server URL."
@@ -534,19 +534,19 @@ msgstr "Adicione um URL do servidor HTTPS."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add another"
-msgstr ""
+msgstr "Adicionar outro"
 
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
-msgstr ""
+msgstr "Adicionar credencial"
 
 #: src/components/ModelCredits.tsx
 msgid "Add credits"
-msgstr ""
+msgstr "Adicionar créditos"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add custom"
-msgstr ""
+msgstr "Adicionar personalizado"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Add fallback"
@@ -587,11 +587,11 @@ msgstr "Adicionar servidor"
 
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Add server URL"
-msgstr ""
+msgstr "Adicionar URL do servidor"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Add skills"
-msgstr ""
+msgstr "Adicionar habilidades"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
@@ -599,7 +599,7 @@ msgstr "Adicionar à rotina"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
-msgstr ""
+msgstr "Adicionar gatilho"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Add workspace"
@@ -608,7 +608,7 @@ msgstr "Adicionar workspace"
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Added"
-msgstr ""
+msgstr "Adicionado"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -629,7 +629,7 @@ msgstr "Avançado"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Advanced..."
-msgstr ""
+msgstr "Avançado..."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
@@ -637,7 +637,7 @@ msgstr "Agentes:"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
-msgstr ""
+msgstr "Todos"
 
 #: src/components/ModelCredits.tsx
 msgid "All {credit} goes to model usage."
@@ -646,19 +646,19 @@ msgstr "Todos os {credit} vão para o uso de modelos."
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "All bots"
-msgstr ""
+msgstr "Todos os bots"
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
-msgstr ""
+msgstr "Todos os espaços"
 
 #: src/pages/ActivityList.tsx
 msgid "All statuses"
-msgstr ""
+msgstr "Todos os status"
 
 #: src/pages/Artifacts.tsx
 msgid "All time"
-msgstr ""
+msgstr "Todo o período"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
@@ -667,11 +667,11 @@ msgstr "Permitir"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Allow cross-space bot communication"
-msgstr ""
+msgstr "Permitir comunicação entre bots de espaços diferentes"
 
 #: src/components/AskCard.tsx
 msgid "Allow for this chat"
-msgstr ""
+msgstr "Permitir neste chat"
 
 #: src/components/AskCard.tsx
 msgid "Allow once"
@@ -679,7 +679,7 @@ msgstr "Permitir uma vez"
 
 #: src/lib/dictation.ts
 msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr ""
+msgstr "Permita que o Rakazo use o Reconhecimento de Fala e o microfone em Configurações do Sistema."
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Allow rule"
@@ -687,11 +687,11 @@ msgstr "Regra de permissão"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
-msgstr ""
+msgstr "Permitir escrita"
 
 #: src/components/AskCard.tsx
 msgid "Allowed for this chat"
-msgstr ""
+msgstr "Permitido neste chat"
 
 #: src/components/AskCard.tsx
 msgid "Allowed once"
@@ -707,7 +707,7 @@ msgstr "Você já tem cadastro?"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
-msgstr ""
+msgstr "Sempre agir"
 
 #: src/components/AskCard.tsx
 msgid "Always allow {site}"
@@ -772,11 +772,11 @@ msgstr "Respondido: {answer}"
 
 #: src/pages/Onboarding.tsx
 msgid "Anthropic API"
-msgstr ""
+msgstr "API da Anthropic"
 
 #: src/pages/Paywall.tsx
 msgid "Any model, with your own key"
-msgstr ""
+msgstr "Qualquer modelo, com a sua chave"
 
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
@@ -806,7 +806,7 @@ msgstr "Aparência"
 
 #: src/pages/Shell.tsx
 msgid "Appearance: {label}"
-msgstr ""
+msgstr "Aparência: {label}"
 
 #: src/components/AskCard.tsx
 msgid "Apply"
@@ -837,16 +837,16 @@ msgstr "Aprove este servidor para permitir que seu agente use suas ferramentas."
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approved"
-msgstr ""
+msgstr "Aprovado"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approving…"
-msgstr ""
+msgstr "Aprovando…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Apps"
-msgstr ""
+msgstr "Aplicativos"
 
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
@@ -867,7 +867,7 @@ msgstr "Argumentos:"
 #: src/components/SidebarFooter.tsx
 #: src/pages/Artifacts.tsx
 msgid "Artifacts"
-msgstr ""
+msgstr "Artefatos"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Ask"
@@ -897,7 +897,7 @@ msgstr "Anexo"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Authentication"
-msgstr ""
+msgstr "Autenticação"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Authentication failed."
@@ -934,23 +934,23 @@ msgstr "Auto"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders"
-msgstr ""
+msgstr "Remetentes automáticos"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders will appear after they post here."
-msgstr ""
+msgstr "Remetentes automáticos aparecerão depois que postarem aqui."
 
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
-msgstr ""
+msgstr "Disponível depois que a rotina for salva"
 
 #: src/components/ModelCredits.tsx
 msgid "Available credits"
-msgstr ""
+msgstr "Créditos disponíveis"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Available in"
-msgstr ""
+msgstr "Disponível em"
 
 #: src/components/VaultSettings.tsx
 msgid "Available to shell commands as {commandVariable}"
@@ -983,11 +983,11 @@ msgstr "URL Base"
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
-msgstr ""
+msgstr "Autenticação básica"
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth ({username})"
-msgstr ""
+msgstr "Autenticação básica ({username})"
 
 #: src/components/VaultSettings.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
@@ -997,7 +997,7 @@ msgstr "Token portador"
 
 #: src/pages/settings-nav.ts
 msgid "Billing"
-msgstr ""
+msgstr "Cobrança"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
@@ -1010,12 +1010,12 @@ msgstr "Regra de bloqueio"
 
 #: src/lib/ticket-status.ts
 msgid "Blocked"
-msgstr ""
+msgstr "Bloqueado"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
 msgid "Board"
-msgstr ""
+msgstr "Quadro"
 
 #: src/pages/shell/computer-view.tsx
 #: src/pages/shell/use-computer.tsx
@@ -1047,7 +1047,7 @@ msgstr "O bot está observando, não agindo"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Bot models"
-msgstr ""
+msgstr "Modelos dos bots"
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
@@ -1063,31 +1063,31 @@ msgstr "Modelo do bot"
 
 #: src/components/SignupSurvey.tsx
 msgid "Both"
-msgstr ""
+msgstr "Ambos"
 
 #: src/pages/Artifacts.tsx
 msgid "Bots"
-msgstr ""
+msgstr "Bots"
 
 #: src/components/ModelCredits.tsx
 msgid "Bots and browser automation"
-msgstr ""
+msgstr "Bots e automação de navegador"
 
 #: src/pages/Paywall.tsx
 msgid "Bots with their own computer and browser"
-msgstr ""
+msgstr "Bots com computador e navegador próprios"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Brain label"
-msgstr ""
+msgstr "Rótulo do cérebro"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Browse"
-msgstr ""
+msgstr "Explorar"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
-msgstr ""
+msgstr "Explorar servidores MCP"
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
@@ -1096,24 +1096,24 @@ msgstr "Integrado"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
-msgstr ""
+msgstr "Ligar"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Call back"
-msgstr ""
+msgstr "Retornar a ligação"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
 msgid "Call with {0}"
-msgstr ""
+msgstr "Ligar para {0}"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Calling you…"
-msgstr ""
+msgstr "Ligando para você…"
 
 #: src/components/call/CallCard.tsx
 msgid "Calling…"
-msgstr ""
+msgstr "Ligando…"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
@@ -1166,7 +1166,7 @@ msgstr "cancelar resposta"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
-msgstr ""
+msgstr "Cancelado"
 
 #: src/components/CloudAgentCard.tsx
 msgid "cancelled"
@@ -1183,7 +1183,7 @@ msgstr "Regra proposta"
 
 #: src/pages/Artifacts.tsx
 msgid "Card view"
-msgstr ""
+msgstr "Visualização em cartões"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -1219,7 +1219,7 @@ msgstr "Converse com seu bot pelo Slack."
 
 #: src/lib/localized-provider-hint.ts
 msgid "ChatGPT subscription"
-msgstr ""
+msgstr "Assinatura do ChatGPT"
 
 #: src/lib/identity-display.ts
 msgid "Chats"
@@ -1228,7 +1228,7 @@ msgstr "Conversas"
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Check again"
-msgstr ""
+msgstr "Verificar de novo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Check every"
@@ -1241,7 +1241,7 @@ msgstr "Falha na verificação: {0}"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Check for updates"
-msgstr ""
+msgstr "Verificar atualizações"
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Check in."
@@ -1269,7 +1269,7 @@ msgstr "Verificado {checked}"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
-msgstr ""
+msgstr "Verificando a configuração do computador…"
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Checking connection…"
@@ -1279,7 +1279,7 @@ msgstr "Verificando a conexão…"
 #: src/components/DesktopUpdates.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Checking…"
-msgstr ""
+msgstr "Verificando…"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose a bot shape, color, or upload an image"
@@ -1296,7 +1296,7 @@ msgstr "Escolha uma nova senha"
 
 #: src/pages/Onboarding.tsx
 msgid "Choose a provider"
-msgstr ""
+msgstr "Escolha um provedor"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
@@ -1314,11 +1314,11 @@ msgstr "Escolher pasta"
 #: src/components/ModelCredits.tsx
 #: src/components/SubscriptionGate.tsx
 msgid "Choose how to use Rakazo"
-msgstr ""
+msgstr "Escolha como usar o Rakazo"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
-msgstr ""
+msgstr "Assinatura do Claude"
 
 #: src/components/AskCard.tsx
 #: src/pages/shell/dialogs.tsx
@@ -1337,7 +1337,7 @@ msgstr "Limpar conversa"
 
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
-msgstr ""
+msgstr "Limpar filtro {label}"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
@@ -1399,7 +1399,7 @@ msgstr "Fechar pré-visualização"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
-msgstr ""
+msgstr "Fechar habilidades"
 
 #: src/components/markdown-copy.tsx
 msgid "Close table"
@@ -1431,7 +1431,7 @@ msgstr "Código"
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
-msgstr ""
+msgstr "Recolher {0}"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -1447,11 +1447,11 @@ msgstr "coluna {index}"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
-msgstr ""
+msgstr "Confortável"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Coming soon"
-msgstr ""
+msgstr "Em breve"
 
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
@@ -1460,7 +1460,7 @@ msgstr "Comando"
 
 #: src/pages/shell/command-palette.tsx
 msgid "Command menu"
-msgstr ""
+msgstr "Menu de comandos"
 
 #: src/components/AskCard.tsx
 #: src/components/VaultSettings.tsx
@@ -1469,15 +1469,15 @@ msgstr "Variável de comando"
 
 #: src/pages/Board.tsx
 msgid "Comment"
-msgstr ""
+msgstr "Comentário"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
-msgstr ""
+msgstr "Comunicação"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
-msgstr ""
+msgstr "Compacto"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
@@ -1504,7 +1504,7 @@ msgstr "O computador está dormindo"
 
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is asleep. Open it to wake."
-msgstr ""
+msgstr "O computador está em repouso. Abra-o para despertar."
 
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/computer-view.tsx
@@ -1518,7 +1518,7 @@ msgstr "Computadores"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are available. Reload or open a bot to continue."
-msgstr ""
+msgstr "Os computadores estão disponíveis. Recarregue ou abra um bot para continuar."
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are off. Set SANDBOX_PROVIDER=docker with SANDBOX_SUPERVISOR_TOKEN, or set SANDBOX_PROVIDER to e2b, novita, daytona, or boat with its API key. Recreate the stack after changing .env."
@@ -1526,7 +1526,7 @@ msgstr "Computadores estão desligados. Defina SANDBOX_PROVIDER=docker com SANDB
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
-msgstr ""
+msgstr "Configure um catálogo de plugins no servidor para conectar aplicativos."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
@@ -1539,7 +1539,7 @@ msgstr "Confirmar exclusão"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Confirm it's you"
-msgstr ""
+msgstr "Confirme que é você"
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
@@ -1548,7 +1548,7 @@ msgstr "Confirmar senha"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Confirm removal"
-msgstr ""
+msgstr "Confirmar remoção"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Confirm the URL is reachable from this browser session, then test again."
@@ -1572,7 +1572,7 @@ msgstr "Conectar {selectedProviderName}"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Connect a chat app"
-msgstr ""
+msgstr "Conectar um app de chat"
 
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
@@ -1603,7 +1603,7 @@ msgstr "Conectar provedor de memória"
 
 #: src/components/ModelCredits.tsx
 msgid "Connect my own"
-msgstr ""
+msgstr "Conectar o meu"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Connect OAuth"
@@ -1659,7 +1659,7 @@ msgstr "A conexão com o {0} ainda está pendente. Você pode fechar isso e veri
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
-msgstr ""
+msgstr "Conector"
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -1684,11 +1684,11 @@ msgstr "Continuar"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Continue in Background"
-msgstr ""
+msgstr "Continuar em segundo plano"
 
 #: src/components/ModelCredits.tsx
 msgid "Continue to checkout"
-msgstr ""
+msgstr "Continuar para o pagamento"
 
 #. placeholder {0}: reset.sso.name
 #: src/pages/Auth.tsx
@@ -1697,7 +1697,7 @@ msgstr "Continuar com {0}"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
-msgstr ""
+msgstr "Conversas"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/InviteDialog.tsx
@@ -1719,7 +1719,7 @@ msgstr "Copiar"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Copy .env example"
-msgstr ""
+msgstr "Copiar exemplo de .env"
 
 #: src/components/markdown-copy.tsx
 msgid "Copy code"
@@ -1751,11 +1751,11 @@ msgstr "Não foi possível adicionar o servidor MCP"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not add skills"
-msgstr ""
+msgstr "Não foi possível adicionar as habilidades"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
-msgstr ""
+msgstr "Não foi possível aprovar o plugin"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not approve this server"
@@ -1767,7 +1767,7 @@ msgstr "Não foi possível autorizar este aplicativo"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
-msgstr ""
+msgstr "Não foi possível alterar"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
@@ -1775,7 +1775,7 @@ msgstr "Não foi possível alterar a senha"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
-msgstr ""
+msgstr "Não foi possível alterar onde isto está disponível"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Could not check stored credentials."
@@ -1783,7 +1783,7 @@ msgstr "Não foi possível verificar as credenciais armazenadas."
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
-msgstr ""
+msgstr "Não foi possível verificar o estado do ensino. Atualize a visualização para continuar."
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not clear conversation"
@@ -1791,7 +1791,7 @@ msgstr "Não foi possível limpar a conversa"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Could not complete action"
-msgstr ""
+msgstr "Não foi possível concluir a ação"
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "Could not complete OAuth"
@@ -1799,7 +1799,7 @@ msgstr "Não foi possível concluir o OAuth"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
-msgstr ""
+msgstr "Não foi possível concluir a atualização. Tente de novo."
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1822,7 +1822,7 @@ msgstr "Não foi possível conectar este provedor de voz"
 
 #: src/pages/shell/use-computer.tsx
 msgid "Could not connect to the computer screen"
-msgstr ""
+msgstr "Não foi possível conectar à tela do computador"
 
 #: src/components/AccountAccess.tsx
 #: src/components/AccountDataSettings.tsx
@@ -1853,7 +1853,7 @@ msgstr "Não foi possível criar a seção"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not create space"
-msgstr ""
+msgstr "Não foi possível criar o espaço"
 
 #: src/pages/Onboarding.tsx
 msgid "Could not create your bot"
@@ -1865,7 +1865,7 @@ msgstr "Não foi possível apagar"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
-msgstr ""
+msgstr "Não foi possível excluir o grupo"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not delete MCP server"
@@ -1885,11 +1885,11 @@ msgstr "Não foi possível excluir a habilidade"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete space"
-msgstr ""
+msgstr "Não foi possível excluir o espaço"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not delete this artifact."
-msgstr ""
+msgstr "Não foi possível excluir este artefato."
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not disconnect memory provider"
@@ -1901,7 +1901,7 @@ msgstr "Não foi possível desconectar o OAuth"
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Could not disconnect this provider"
-msgstr ""
+msgstr "Não foi possível desconectar este provedor"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not disconnect this voice provider"
@@ -1909,11 +1909,11 @@ msgstr "Não foi possível desconectar este provedor de voz"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not dismiss"
-msgstr ""
+msgstr "Não foi possível dispensar"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not dismiss this server"
-msgstr ""
+msgstr "Não foi possível dispensar este servidor"
 
 #. placeholder {0}: props.name
 #: src/components/ArtifactFileCard.tsx
@@ -1926,7 +1926,7 @@ msgstr "Não foi possível baixar o {name}. Tente novamente."
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not enable tools"
-msgstr ""
+msgstr "Não foi possível ativar as ferramentas"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
@@ -1934,7 +1934,7 @@ msgstr "Não foi possível instalar o conector"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not install plugin"
-msgstr ""
+msgstr "Não foi possível instalar o plugin"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/PasskeySettings.tsx
@@ -1945,7 +1945,7 @@ msgstr "Não foi possível carregar"
 
 #: src/pages/ActivityList.tsx
 msgid "Could not load activity"
-msgstr ""
+msgstr "Não foi possível carregar a atividade"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
@@ -1953,19 +1953,19 @@ msgstr "Não foi possível carregar as regras de aprovação"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load artifacts."
-msgstr ""
+msgstr "Não foi possível carregar os artefatos."
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Could not load billing"
-msgstr ""
+msgstr "Não foi possível carregar a cobrança"
 
 #: src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
-msgstr ""
+msgstr "Não foi possível carregar os bots. Recarregue para tentar de novo."
 
 #: src/components/VaultSettings.tsx
 msgid "Could not load credentials."
-msgstr ""
+msgstr "Não foi possível carregar as credenciais."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load integrations"
@@ -1996,7 +1996,7 @@ msgstr "Não foi possível carregar a habilidade"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
-msgstr ""
+msgstr "Não foi possível carregar este artefato."
 
 #: src/pages/PeerMessagesOverlay.tsx
 msgid "Could not load this chat."
@@ -2019,7 +2019,7 @@ msgstr "Não foi possível sair. Tente novamente."
 #: src/pages/Onboarding.tsx
 #: src/pages/Paywall.tsx
 msgid "Could not open billing"
-msgstr ""
+msgstr "Não foi possível abrir a cobrança"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not play a test clip"
@@ -2027,7 +2027,7 @@ msgstr "Não foi possível reproduzir um clipe de teste"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not preview plugin"
-msgstr ""
+msgstr "Não foi possível pré-visualizar o plugin"
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Could not preview rule"
@@ -2053,7 +2053,7 @@ msgstr "Não foi possível ler estes arquivos"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
-msgstr ""
+msgstr "Não foi possível rejeitar o plugin"
 
 #: src/components/ComputerDeviceSettings.tsx
 #: src/lib/user-devices.ts
@@ -2068,7 +2068,7 @@ msgstr "Não foi possível remover o conector"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove plugin"
-msgstr ""
+msgstr "Não foi possível remover o plugin"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not remove rule"
@@ -2076,16 +2076,16 @@ msgstr "Não foi possível remover."
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove skills"
-msgstr ""
+msgstr "Não foi possível remover as habilidades"
 
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
-msgstr ""
+msgstr "Não foi possível remover a credencial"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not rename connection"
-msgstr ""
+msgstr "Não foi possível renomear a conexão"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not rename section"
@@ -2109,7 +2109,7 @@ msgstr "Não foi possível revogar a conexão"
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not run routine"
-msgstr ""
+msgstr "Não foi possível executar a rotina"
 
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2122,7 +2122,7 @@ msgstr "Não foi possível salvar"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
-msgstr ""
+msgstr "Não foi possível salvar a Revisão automática"
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not save group"
@@ -2159,7 +2159,7 @@ msgstr "Não foi possível salvar essa voz"
 
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
-msgstr ""
+msgstr "Não foi possível salvar a credencial"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not save this choice"
@@ -2167,7 +2167,7 @@ msgstr "Não foi possível salvar esta opção"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not search catalog"
-msgstr ""
+msgstr "Não foi possível pesquisar no catálogo"
 
 #: src/pages/Auth.tsx
 msgid "Could not send reset email"
@@ -2184,7 +2184,7 @@ msgstr "Não foi possível mostrar a credencial"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not sign in"
-msgstr ""
+msgstr "Não foi possível entrar"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not start OAuth"
@@ -2192,11 +2192,11 @@ msgstr "Não foi possível iniciar o OAuth"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not start teaching"
-msgstr ""
+msgstr "Não foi possível iniciar o ensino"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Could not stop computer"
-msgstr ""
+msgstr "Não foi possível parar o computador"
 
 #: src/components/AskCard.tsx
 msgid "Could not submit this answer"
@@ -2204,7 +2204,7 @@ msgstr "Não foi possível enviar esta resposta"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Could not switch {failedNames}. Try again."
-msgstr ""
+msgstr "Não foi possível trocar {failedNames}. Tente de novo."
 
 #: src/pages/shell/use-computer.tsx
 msgid "Could not take control"
@@ -2216,7 +2216,7 @@ msgstr "Não foi possível testar o servidor MCP"
 
 #: src/lib/dictation.ts
 msgid "Could not transcribe that recording."
-msgstr ""
+msgstr "Não foi possível transcrever essa gravação."
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Could not update"
@@ -2228,7 +2228,7 @@ msgstr "Não foi possível atualizar o acesso do agente"
 
 #: src/components/ModelCredits.tsx
 msgid "Could not update billing"
-msgstr ""
+msgstr "Não foi possível atualizar a cobrança"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Could not update computer"
@@ -2240,7 +2240,7 @@ msgstr "Não foi possível atualizar o nome"
 
 #: src/pages/shell/use-composer-actions.ts
 msgid "Could not update reaction"
-msgstr ""
+msgstr "Não foi possível atualizar a reação"
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
@@ -2248,31 +2248,31 @@ msgstr "Não foi possível atualizar o escopo de memória padrão"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
-msgstr ""
+msgstr "Não foi possível verificar a configuração do computador ({failureMessage}). Corrija a conexão e verifique de novo."
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
-msgstr ""
+msgstr "Não foi possível carregar as configurações de mensagens"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
-msgstr ""
+msgstr "Não foi possível carregar os envios"
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Couldn't load your wallet"
-msgstr ""
+msgstr "Não foi possível carregar sua carteira"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
-msgstr ""
+msgstr "Não foi possível atualizar as configurações de mensagens"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Couldn't update your timezone"
-msgstr ""
+msgstr "Não foi possível atualizar seu fuso horário"
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Couldn't update your wallet"
-msgstr ""
+msgstr "Não foi possível atualizar sua carteira"
 
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2297,12 +2297,12 @@ msgstr "Criar grupo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Create Routine"
-msgstr ""
+msgstr "Criar rotina"
 
 #: src/components/AskCard.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Create space"
-msgstr ""
+msgstr "Criar espaço"
 
 #: src/pages/Auth.tsx
 msgid "Create your Rakazo"
@@ -2310,7 +2310,7 @@ msgstr "Crie o seu Rakazo"
 
 #: src/components/AskCard.tsx
 msgid "Created"
-msgstr ""
+msgstr "Criado"
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2337,7 +2337,7 @@ msgstr "Credenciais: {names}"
 
 #: src/components/ModelCredits.tsx
 msgid "Credit amount"
-msgstr ""
+msgstr "Valor dos créditos"
 
 #: src/lib/cron.ts
 msgid "Cron"
@@ -2358,11 +2358,11 @@ msgstr "Senha atual"
 
 #: src/components/VaultSettings.tsx
 msgid "Custom header"
-msgstr ""
+msgstr "Cabeçalho personalizado"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
-msgstr ""
+msgstr "Suporte ao cliente"
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Customize"
@@ -2383,7 +2383,7 @@ msgstr "Escuro"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Data"
-msgstr ""
+msgstr "Dados"
 
 #: src/lib/billing.ts
 #: src/lib/cron.ts
@@ -2392,7 +2392,7 @@ msgstr "dia"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Day-to-day work"
-msgstr ""
+msgstr "Trabalho do dia a dia"
 
 #: src/lib/cron.ts
 msgid "days"
@@ -2401,7 +2401,7 @@ msgstr "dias"
 #: src/components/call/IncomingCall.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Decline"
-msgstr ""
+msgstr "Recusar"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -2481,7 +2481,7 @@ msgstr "Excluir seção"
 #: src/pages/shell/shell-dialogs.tsx
 #: src/pages/SpaceSettingsPanel.tsx
 msgid "Delete space"
-msgstr ""
+msgstr "Excluir espaço"
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
@@ -2516,15 +2516,15 @@ msgstr "Descrição"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Design"
-msgstr ""
+msgstr "Design"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop app"
-msgstr ""
+msgstr "App para desktop"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop update"
-msgstr ""
+msgstr "Atualização do desktop"
 
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/composer-error.tsx
@@ -2533,19 +2533,19 @@ msgstr "Detalhes"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
-msgstr ""
+msgstr "Desenvolvedor"
 
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
-msgstr ""
+msgstr "O ditado terminou inesperadamente."
 
 #: src/lib/dictation.ts
 msgid "Dictation failed: {code}"
-msgstr ""
+msgstr "Falha no ditado: {code}"
 
 #: src/lib/dictation.ts
 msgid "Dictation failed."
-msgstr ""
+msgstr "Falha no ditado."
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Disable a tool"
@@ -2557,7 +2557,7 @@ msgstr "Desativado"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Discard recording"
-msgstr ""
+msgstr "Descartar gravação"
 
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -2570,15 +2570,15 @@ msgstr "Desconectar"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Disconnect {disconnectName}?"
-msgstr ""
+msgstr "Desconectar {disconnectName}?"
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
-msgstr ""
+msgstr "Desconectar {name}?"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect Self-hosted"
-msgstr ""
+msgstr "Desconectar o servidor próprio"
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Disconnected {disconnectName}."
@@ -2600,7 +2600,7 @@ msgstr "Dispensar"
 
 #: src/pages/shell/composer-error.tsx
 msgid "Dismiss error"
-msgstr ""
+msgstr "Dispensar erro"
 
 #: src/components/AskCard.tsx
 msgid "Dismissed"
@@ -2616,7 +2616,7 @@ msgstr "Docker"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Docker is configured but computers are not responding. Confirm the sandbox supervisor is running, then recreate the stack after changing .env."
-msgstr ""
+msgstr "O Docker está configurado, mas os computadores não respondem. Confirme que o supervisor do sandbox está em execução e recrie o stack depois de alterar o .env."
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
@@ -2646,12 +2646,12 @@ msgstr "Concluído"
 
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
-msgstr ""
+msgstr "Reduzir o plano na renovação"
 
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
 msgid "Download"
-msgstr ""
+msgstr "Baixar"
 
 #. placeholder {0}: props.name
 #: src/components/ArtifactFileCard.tsx
@@ -2668,7 +2668,7 @@ msgstr "Baixar CSV"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Downloading…"
-msgstr ""
+msgstr "Baixando…"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
@@ -2714,7 +2714,7 @@ msgstr "Este e-mail não tem permissão para se cadastrar"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
-msgstr ""
+msgstr "Enviar um código por e-mail"
 
 #: src/lib/user-error.ts
 msgid "Email verification required"
@@ -2727,11 +2727,11 @@ msgstr "Ativar {0}"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Ends {day}"
-msgstr ""
+msgstr "Termina em {day}"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Engage when... Ignore..."
-msgstr ""
+msgstr "Participar quando... Ignorar..."
 
 #: src/lib/user-error.ts
 msgid "Enter a password"
@@ -2771,7 +2771,7 @@ msgstr "Variáveis de ambiente: {names}"
 #: src/lib/roster-status.ts
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Error"
-msgstr ""
+msgstr "Erro"
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Error details"
@@ -2847,7 +2847,7 @@ msgstr "Expandir"
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Expand {0}"
-msgstr ""
+msgstr "Expandir {0}"
 
 #: src/components/markdown-copy.tsx
 msgid "Expand table"
@@ -2872,7 +2872,7 @@ msgstr "Exporte a lista desta semana do CRM e solte-a na pasta compartilhada"
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "External conversation"
-msgstr ""
+msgstr "Conversa externa"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -2933,11 +2933,11 @@ msgstr "Arquivos ou pastas, um por linha"
 
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
-msgstr ""
+msgstr "Filtrar bots"
 
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
-msgstr ""
+msgstr "Filtrar por data"
 
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
@@ -2946,7 +2946,7 @@ msgstr "Filtros"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
-msgstr ""
+msgstr "Finanças"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -2986,7 +2986,7 @@ msgstr "Esqueceu a senha?"
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
 msgid "Free"
-msgstr ""
+msgstr "Grátis"
 
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
@@ -2998,17 +2998,17 @@ msgstr "sexta-feira"
 
 #: src/pages/ActivityList.tsx
 msgid "From"
-msgstr ""
+msgstr "De"
 
 #. placeholder {0}: filters.dateRange.from
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
-msgstr ""
+msgstr "De {0}"
 
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "From GitHub"
-msgstr ""
+msgstr "Do GitHub"
 
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
@@ -3034,11 +3034,11 @@ msgstr "Baixar o aplicativo móvel"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
-msgstr ""
+msgstr "Preparando"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Git event"
-msgstr ""
+msgstr "Evento do Git"
 
 #: src/pages/NotFound.tsx
 msgid "Go home"
@@ -3058,7 +3058,7 @@ msgstr "Configuração do grupo"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Group updates"
-msgstr ""
+msgstr "Atualizações do grupo"
 
 #: src/components/call/CallCard.tsx
 msgid "Hang up"
@@ -3066,19 +3066,19 @@ msgstr "Desligar"
 
 #: src/lib/call-session.ts
 msgid "Hang up first, then enter the code on screen."
-msgstr ""
+msgstr "Desligue primeiro e depois digite o código na tela."
 
 #: src/lib/call-session.ts
 msgid "Hang up, then enter the code on screen."
-msgstr ""
+msgstr "Desligue e depois digite o código na tela."
 
 #: src/pages/RoutineEditor.tsx
 msgid "header"
-msgstr ""
+msgstr "cabeçalho"
 
 #: src/components/VaultSettings.tsx
 msgid "Header \"{header}\""
-msgstr ""
+msgstr "Cabeçalho “{header}”"
 
 #: src/components/ModelHeadersEditor.tsx
 #: src/components/VaultSettings.tsx
@@ -3114,7 +3114,7 @@ msgstr "Ocultar"
 
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
-msgstr ""
+msgstr "Ocultar senha"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
@@ -3133,11 +3133,11 @@ msgstr "Alto"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk"
-msgstr ""
+msgstr "Segure para falar"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk, release to send"
-msgstr ""
+msgstr "Segure para falar, solte para enviar"
 
 #: src/lib/cron.ts
 msgid "hour"
@@ -3150,11 +3150,11 @@ msgstr "horas"
 
 #: src/components/SignupSurvey.tsx
 msgid "How big is your team?"
-msgstr ""
+msgstr "Qual o tamanho da sua equipe?"
 
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
-msgstr ""
+msgstr "Como você nos conheceu?"
 
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
@@ -3170,7 +3170,7 @@ msgstr "Como verificar"
 
 #: src/components/SignupSurvey.tsx
 msgid "How will you use Rakazo?"
-msgstr ""
+msgstr "Como você vai usar o Rakazo?"
 
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
@@ -3178,7 +3178,7 @@ msgstr "Eu terminei."
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
-msgstr ""
+msgstr "Conjunto de ícones"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
@@ -3186,7 +3186,7 @@ msgstr "Se você ouviu isso, a voz está pronta."
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Ignore"
-msgstr ""
+msgstr "Ignorar"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -3212,23 +3212,23 @@ msgstr "Importar dados"
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
-msgstr ""
+msgstr "Em andamento"
 
 #: src/lib/ticket-status.ts
 msgid "In review"
-msgstr ""
+msgstr "Em revisão"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
-msgstr ""
+msgstr "Neste bot"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Inactive"
-msgstr ""
+msgstr "Inativo"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Inbox & email"
-msgstr ""
+msgstr "Caixa de entrada e e-mail"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
@@ -3236,7 +3236,7 @@ msgstr "Incluir chaves de API"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Incoming call"
-msgstr ""
+msgstr "Chamada recebida"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
@@ -3291,7 +3291,7 @@ msgstr "Instruções atualizadas"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Integration domain"
-msgstr ""
+msgstr "Domínio da integração"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
@@ -3330,7 +3330,7 @@ msgstr "Isolado"
 
 #: src/pages/Artifacts.tsx
 msgid "Isolated preview — no access to your account"
-msgstr ""
+msgstr "Pré-visualização isolada — sem acesso à sua conta"
 
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
@@ -3358,7 +3358,7 @@ msgstr "Manter memórias"
 
 #: src/pages/RoutineEditor.tsx
 msgid "key"
-msgstr ""
+msgstr "chave"
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -3380,15 +3380,15 @@ msgstr "Última verificação {0}: sem alterações"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Later"
-msgstr ""
+msgstr "Mais tarde"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
-msgstr ""
+msgstr "Sair"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
-msgstr ""
+msgstr "Permitir que os bots usem este computador"
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
@@ -3401,11 +3401,11 @@ msgstr "Claro"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Linear issue"
-msgstr ""
+msgstr "Issue do Linear"
 
 #: src/pages/SpaceSearch.tsx
 msgid "Link"
-msgstr ""
+msgstr "Link"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
@@ -3417,20 +3417,20 @@ msgstr "Vincular SSO"
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
-msgstr ""
+msgstr "Visualização em lista"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Listen"
-msgstr ""
+msgstr "Ouvir"
 
 #: src/components/call/CallCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Listening"
-msgstr ""
+msgstr "Ouvindo"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
-msgstr ""
+msgstr "Ouvindo…"
 
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
@@ -3438,7 +3438,7 @@ msgstr "Carregar mensagens anteriores..."
 
 #: src/pages/Artifacts.tsx
 msgid "Load more"
-msgstr ""
+msgstr "Carregar mais"
 
 #: src/pages/RoutineRunHistory.tsx
 msgid "Load older runs"
@@ -3467,7 +3467,7 @@ msgstr "Carregando catálogo de modelos..."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading plugins…"
-msgstr ""
+msgstr "Carregando plugins…"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Loading preview…"
@@ -3495,7 +3495,7 @@ msgstr "O acesso local permite que os bots executem comandos sem perguntar. Evit
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local computer access requires the latest desktop app."
-msgstr ""
+msgstr "O acesso ao computador local exige o app de desktop mais recente."
 
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
@@ -3520,7 +3520,7 @@ msgstr "Baixo"
 
 #: src/components/VaultSettings.tsx
 msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
-msgstr ""
+msgstr "Letras minúsculas, números, hifens e sublinhados, começando com uma letra."
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
@@ -3541,7 +3541,7 @@ msgstr "Gerenciar {0}"
 #: src/components/ModelCredits.tsx
 #: src/pages/Paywall.tsx
 msgid "Manage billing"
-msgstr ""
+msgstr "Gerenciar cobrança"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manage MCP servers"
@@ -3553,11 +3553,11 @@ msgstr "Gerenciar os bots que cria"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
-msgstr ""
+msgstr "Manual"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual setup required"
-msgstr ""
+msgstr "Configuração manual necessária"
 
 #: src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -3577,7 +3577,7 @@ msgstr "Tabela Markdown"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Marketing"
-msgstr ""
+msgstr "Marketing"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -3591,7 +3591,7 @@ msgstr "Máximo"
 
 #: src/pages/Artifacts.tsx
 msgid "Maximize"
-msgstr ""
+msgstr "Maximizar"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -3606,11 +3606,11 @@ msgstr "Máximo de tokens de saída"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
-msgstr ""
+msgstr "Endpoint MCP"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "MCP server"
-msgstr ""
+msgstr "Servidor MCP"
 
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/shell/agent-import.tsx
@@ -3634,7 +3634,7 @@ msgstr "Membro"
 #. placeholder {0}: selected.length
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
-msgstr ""
+msgstr "Membros ({0})"
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -3657,11 +3657,11 @@ msgstr "Escopo de memória"
 
 #: src/pages/shell/composer.tsx
 msgid "Mentions"
-msgstr ""
+msgstr "Menções"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Mentions only"
-msgstr ""
+msgstr "Somente menções"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Mentions OpenClaw features"
@@ -3688,11 +3688,11 @@ msgstr "Mensagem {activeName}"
 
 #: src/pages/shell/composer.tsx
 msgid "Message composer"
-msgstr ""
+msgstr "Campo de mensagem"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Message event"
-msgstr ""
+msgstr "Evento de mensagem"
 
 #: src/pages/shell/message-view.tsx
 msgid "Message from {peer}"
@@ -3712,7 +3712,7 @@ msgstr "Enviou mensagem para {peer}"
 
 #: src/pages/settings-nav.ts
 msgid "Messaging"
-msgstr ""
+msgstr "Mensagens"
 
 #: src/lib/call-session.ts
 #: src/lib/dictation.ts
@@ -3735,11 +3735,11 @@ msgstr "Minimizar"
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Minimize bots"
-msgstr ""
+msgstr "Minimizar bots"
 
 #: src/components/call/CallCard.tsx
 msgid "Minimize call"
-msgstr ""
+msgstr "Minimizar chamada"
 
 #: src/lib/cron.ts
 msgid "minute"
@@ -3752,7 +3752,7 @@ msgstr "minutos"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
-msgstr ""
+msgstr "Chamada perdida"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
@@ -3794,7 +3794,7 @@ msgstr "Modelos"
 
 #: src/components/ModelCredits.tsx
 msgid "Models at provider cost"
-msgstr ""
+msgstr "Modelos pelo custo do provedor"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -3811,7 +3811,7 @@ msgstr "segunda-feira"
 
 #: src/lib/billing.ts
 msgid "month"
-msgstr ""
+msgstr "mês"
 
 #: src/lib/cron.ts
 msgid "Monthly"
@@ -3819,24 +3819,20 @@ msgstr "Mensalmente"
 
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits"
-msgstr ""
+msgstr "Créditos mensais"
 
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
-msgstr ""
+msgstr "Os créditos mensais expiram na renovação. As recargas não expiram."
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/message-hover-actions.tsx
 msgid "More"
-msgstr ""
-
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr ""
+msgstr "Mais"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
-msgstr ""
+msgstr "Mais ações do computador"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Move down"
@@ -3860,7 +3856,7 @@ msgstr "Silenciar"
 
 #: src/components/call/CallCard.tsx
 msgid "Muted"
-msgstr ""
+msgstr "Silenciado"
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
@@ -3889,15 +3885,15 @@ msgstr "Dar nome ao grupo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Name this routine"
-msgstr ""
+msgstr "Dê um nome a esta rotina"
 
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
-msgstr ""
+msgstr "Dê um nome ao seu bot"
 
 #: src/lib/roster-status.ts
 msgid "Needs an answer"
-msgstr ""
+msgstr "Precisa de uma resposta"
 
 #: src/components/McpServerHealthLine.tsx
 #: src/lib/user-error.ts
@@ -3916,7 +3912,7 @@ msgstr "Requer assumir o controle"
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Needs you"
-msgstr ""
+msgstr "Precisa de você"
 
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
@@ -3928,7 +3924,7 @@ msgstr "Nunca perguntar"
 
 #: src/pages/shell/chat-context.tsx
 msgid "New"
-msgstr ""
+msgstr "Novo"
 
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
@@ -3947,7 +3943,7 @@ msgstr "Novo chat em grupo"
 
 #: src/pages/shell/chat-context.tsx
 msgid "New messages"
-msgstr ""
+msgstr "Novas mensagens"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "New open-work item"
@@ -3974,11 +3970,11 @@ msgstr "Nova habilidade"
 
 #: src/pages/shell/dialogs.tsx
 msgid "New space"
-msgstr ""
+msgstr "Novo espaço"
 
 #: src/pages/Board.tsx
 msgid "New ticket"
-msgstr ""
+msgstr "Novo ticket"
 
 #: src/components/markdown-copy.tsx
 msgid "Next page"
@@ -3986,7 +3982,7 @@ msgstr "Próxima página"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
-msgstr ""
+msgstr "Próximas seções de configurações"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
@@ -3994,7 +3990,7 @@ msgstr "Nenhum aplicativo corresponde à sua pesquisa."
 
 #: src/pages/Artifacts.tsx
 msgid "No artifacts found."
-msgstr ""
+msgstr "Nenhum artefato encontrado."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "No auth"
@@ -4007,7 +4003,7 @@ msgstr "Sem autenticação"
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
-msgstr ""
+msgstr "Nenhum bot corresponde"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -4019,13 +4015,13 @@ msgstr "Nenhum catálogo de aplicativos gerenciados está configurado nesta impl
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
-msgstr ""
+msgstr "Nenhum artefato correspondente nesta página."
 
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 msgid "No matching models"
-msgstr ""
+msgstr "Nenhum modelo correspondente"
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "No matching rule"
@@ -4037,7 +4033,7 @@ msgstr "Ainda não há servidores MCP."
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
-msgstr ""
+msgstr "Ainda não há membros"
 
 #: src/pages/PeerMessagesOverlay.tsx
 msgid "No messages with {peerBotName} yet."
@@ -4057,7 +4053,7 @@ msgstr "Nenhum arquivo do OpenClaw, Hermes ou documento de agente encontrado."
 
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
-msgstr ""
+msgstr "Nenhum servidor MCP remoto encontrado"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -4072,11 +4068,11 @@ msgstr "Nenhuma linha"
 
 #: src/pages/ActivityList.tsx
 msgid "No runs match these filters."
-msgstr ""
+msgstr "Nenhuma execução corresponde a estes filtros."
 
 #: src/pages/RoutineRunHistory.tsx
 msgid "No runs yet"
-msgstr ""
+msgstr "Ainda não há execuções"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
@@ -4084,19 +4080,19 @@ msgstr "Ainda não há habilidades"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
-msgstr ""
+msgstr "Nenhum envio"
 
 #: src/pages/Board.tsx
 msgid "No tickets yet"
-msgstr ""
+msgstr "Ainda não há tickets"
 
 #: src/pages/RoutineEditor.tsx
 msgid "No trigger"
-msgstr ""
+msgstr "Sem gatilho"
 
 #: src/lib/ticket-priority.ts
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Not a valid skill"
@@ -4105,7 +4101,7 @@ msgstr "Não é uma habilidade válida"
 #. placeholder {0}: notAdded.join(", ")
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Not added: {0}"
-msgstr ""
+msgstr "Não adicionado: {0}"
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
@@ -4121,7 +4117,7 @@ msgstr "Fora do catálogo do Rakazo"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Not in the plugin catalog"
-msgstr ""
+msgstr "Fora do catálogo de plugins"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
@@ -4180,21 +4176,21 @@ msgstr "OAuth expirado"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Offline"
-msgstr ""
+msgstr "Offline"
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Ollama API key"
-msgstr ""
+msgstr "Chave de API do Ollama"
 
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
 msgid "Ollama Cloud"
-msgstr ""
+msgstr "Ollama Cloud"
 
 #: src/pages/RoutineEditor.tsx
 msgid "On a schedule"
-msgstr ""
+msgstr "Em horário programado"
 
 #: src/lib/cron.ts
 msgid "on day {day} at {time}"
@@ -4211,7 +4207,7 @@ msgstr "Uma vez"
 
 #: src/components/ModelCredits.tsx
 msgid "One-time purchase. Credits do not expire."
-msgstr ""
+msgstr "Compra única. Os créditos não expiram."
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -4224,7 +4220,7 @@ msgstr "Abrir"
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
-msgstr ""
+msgstr "Abrir {0}"
 
 #: src/pages/shell/import-setup-card.tsx
 msgid "Open {name}"
@@ -4234,20 +4230,20 @@ msgstr "Abrir {name}"
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Open <0>{0}</0> and enter this code:"
-msgstr ""
+msgstr "Abra <0>{0}</0> e digite este código:"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
-msgstr ""
+msgstr "Abrir chamada"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
 msgid "Open chat with {0}"
-msgstr ""
+msgstr "Abrir chat com {0}"
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Open computer settings"
-msgstr ""
+msgstr "Abrir configurações do computador"
 
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
@@ -4267,7 +4263,7 @@ msgstr "Trabalho aberto"
 
 #: src/pages/Onboarding.tsx
 msgid "OpenAI API"
-msgstr ""
+msgstr "API da OpenAI"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4300,7 +4296,7 @@ msgstr "Chave da API da organização"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Original"
-msgstr ""
+msgstr "Original"
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4330,7 +4326,7 @@ msgstr "Página não encontrada"
 
 #: src/pages/RoutineEditor.tsx
 msgid "PagerDuty incident"
-msgstr ""
+msgstr "Incidente do PagerDuty"
 
 #: src/components/PasskeySettings.tsx
 msgid "Passkey"
@@ -4350,7 +4346,7 @@ msgstr "Senha"
 
 #: src/lib/user-error.ts
 msgid "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
-msgstr ""
+msgstr "A senha deve ter {MAX_PASSWORD_LENGTH} caracteres ou menos"
 
 #: src/pages/Auth.tsx
 msgid "Password recovery is not configured for this server"
@@ -4372,7 +4368,7 @@ msgstr "As senhas não coincidem"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Past due"
-msgstr ""
+msgstr "Em atraso"
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -4398,12 +4394,12 @@ msgstr "Cole sua chave de API e teste novamente."
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/import-status.ts
 msgid "Paused"
-msgstr ""
+msgstr "Pausado"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
-msgstr ""
+msgstr "Pendente"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Permissions"
@@ -4415,11 +4411,11 @@ msgstr "Persona"
 
 #: src/components/SignupSurvey.tsx
 msgid "Personal"
-msgstr ""
+msgstr "Pessoal"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Phone call"
-msgstr ""
+msgstr "Ligação telefônica"
 
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/chat-shared.ts
@@ -4428,7 +4424,7 @@ msgstr "Foto"
 
 #: src/pages/GroupPanel.tsx
 msgid "Pick {GROUP_MEMBER_MIN}–{GROUP_MEMBER_MAX}"
-msgstr ""
+msgstr "Escolha de {GROUP_MEMBER_MIN} a {GROUP_MEMBER_MAX}"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Pick a model from the catalog."
@@ -4465,15 +4461,15 @@ msgstr "Plugin"
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Plugin GitHub URL"
-msgstr ""
+msgstr "URL do GitHub do plugin"
 
 #: src/pages/AdminPluginsPage.tsx
 msgid "Plugin submissions"
-msgstr ""
+msgstr "Envios de plugins"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
-msgstr ""
+msgstr "Plugins"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Post \"No changes\" in chat"
@@ -4481,7 +4477,7 @@ msgstr "Publicar “Sem alterações” no chat"
 
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
-msgstr ""
+msgstr "POST para"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
@@ -4492,7 +4488,7 @@ msgstr "Preferências"
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Preview"
-msgstr ""
+msgstr "Pré-visualização"
 
 #. placeholder {0}: props.name
 #: src/components/ArtifactFileCard.tsx
@@ -4501,7 +4497,7 @@ msgstr "Pré-visualizar {0}"
 
 #: src/pages/Artifacts.tsx
 msgid "Preview isn't available for this file type — download it to view it."
-msgstr ""
+msgstr "A pré-visualização não está disponível para este tipo de arquivo — baixe-o para ver."
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -4509,11 +4505,11 @@ msgstr "Página anterior"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
-msgstr ""
+msgstr "Seções anteriores de configurações"
 
 #: src/pages/Board.tsx
 msgid "Priority"
-msgstr ""
+msgstr "Prioridade"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Private"
@@ -4521,11 +4517,11 @@ msgstr "Privado"
 
 #: src/pages/shell/bot-picker.tsx
 msgid "Private workspace with its own bots and groups."
-msgstr ""
+msgstr "Espaço de trabalho privado, com bots e grupos próprios."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Productivity"
-msgstr ""
+msgstr "Produtividade"
 
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
@@ -4533,7 +4529,7 @@ msgstr "Programa: {name}"
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
-msgstr ""
+msgstr "Entrada protegida"
 
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -4560,11 +4556,11 @@ msgstr "Rakazo"
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Rakazo credits"
-msgstr ""
+msgstr "Créditos do Rakazo"
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
-msgstr ""
+msgstr "rakazo-shared e IDs que começam com bot- são reservados ao Rakazo."
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -4584,7 +4580,7 @@ msgstr "Pronto"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
-msgstr ""
+msgstr "Motivo"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4593,11 +4589,11 @@ msgstr "Esforço de raciocínio"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
-msgstr ""
+msgstr "Lembrar e escrever"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
-msgstr ""
+msgstr "Somente lembrar"
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"
@@ -4605,12 +4601,12 @@ msgstr "Recente"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Recommended"
-msgstr ""
+msgstr "Recomendados"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
-msgstr ""
+msgstr "Reconectar"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
@@ -4623,11 +4619,11 @@ msgstr "Reconectando"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording may have started, but the view could not refresh"
-msgstr ""
+msgstr "A gravação pode ter começado, mas a visualização não pôde ser atualizada"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording started. Refresh the view to continue."
-msgstr ""
+msgstr "Gravação iniciada. Atualize a visualização para continuar."
 
 #. placeholder {0}: recording.goal
 #: src/components/teach/TeachRecordingChrome.tsx
@@ -4646,11 +4642,11 @@ msgstr "Recuperar o computador?"
 #. placeholder {0}: update.name
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Recovering {0}’s Computer"
-msgstr ""
+msgstr "Recuperando o computador de {0}"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Recovering Team Computer"
-msgstr ""
+msgstr "Recuperando o computador da equipe"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Recovering…"
@@ -4658,11 +4654,11 @@ msgstr "Recuperando…"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Recovery failed"
-msgstr ""
+msgstr "Falha na recuperação"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Recovery is unavailable until the previous operation has stopped."
-msgstr ""
+msgstr "A recuperação fica indisponível até a operação anterior parar."
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/ComputerUpdateProgress.tsx
@@ -4675,11 +4671,11 @@ msgstr "Recriar um computador que não funciona."
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Recreating the computer"
-msgstr ""
+msgstr "Recriando o computador"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Recruiting & HR"
-msgstr ""
+msgstr "Recrutamento e RH"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Redirect URI"
@@ -4693,15 +4689,15 @@ msgstr "Atualizar"
 
 #: src/components/ModelCredits.tsx
 msgid "Refresh credits"
-msgstr ""
+msgstr "Atualizar créditos"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
-msgstr ""
+msgstr "Atualizar visualização"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Refreshing…"
-msgstr ""
+msgstr "Atualizando…"
 
 #: src/lib/user-error.ts
 msgid "Registration is closed"
@@ -4709,20 +4705,20 @@ msgstr "O cadastro está fechado"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Reject"
-msgstr ""
+msgstr "Rejeitar"
 
 #. placeholder {0}: rejecting?.name
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Reject {0}"
-msgstr ""
+msgstr "Rejeitar {0}"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejected"
-msgstr ""
+msgstr "Rejeitado"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejecting…"
-msgstr ""
+msgstr "Rejeitando…"
 
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Release control"
@@ -4755,7 +4751,7 @@ msgstr "Remover {0}"
 #. placeholder {0}: bot.name
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
-msgstr ""
+msgstr "Remover {0} do grupo"
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
@@ -4774,11 +4770,11 @@ msgstr "Remover gatilho de alteração"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
-msgstr ""
+msgstr "Remover de todos os espaços?"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove Git event"
-msgstr ""
+msgstr "Remover evento do Git"
 
 #: src/components/ModelHeadersEditor.tsx
 msgid "Remove header"
@@ -4786,11 +4782,11 @@ msgstr "Remover cabeçalho"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove message trigger"
-msgstr ""
+msgstr "Remover gatilho de mensagem"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove schedule"
-msgstr ""
+msgstr "Remover agendamento"
 
 #. placeholder {0}: selectedSkill.name
 #: src/pages/shell/composer.tsx
@@ -4799,11 +4795,11 @@ msgstr "Remover habilidade {0}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Remove skills"
-msgstr ""
+msgstr "Remover habilidades"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
-msgstr ""
+msgstr "Remover webhook"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Removed, but list refresh failed"
@@ -4826,7 +4822,7 @@ msgstr "Renomear seção"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Renews {day}"
-msgstr ""
+msgstr "Renova em {day}"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
@@ -4843,7 +4839,7 @@ msgstr "Substituir chave"
 
 #: src/components/VaultSettings.tsx
 msgid "Replace value"
-msgstr ""
+msgstr "Substituir valor"
 
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
@@ -4852,12 +4848,12 @@ msgstr "Responder"
 
 #: src/pages/shell/composer.tsx
 msgid "Reply cancelled"
-msgstr ""
+msgstr "Resposta cancelada"
 
 #. placeholder {0}: replyNameRef.current
 #: src/pages/shell/composer.tsx
 msgid "Replying to {0}"
-msgstr ""
+msgstr "Respondendo a {0}"
 
 #: src/lib/user-error.ts
 msgid "Request a new code"
@@ -4865,11 +4861,11 @@ msgstr "Solicite um novo código"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Requests"
-msgstr ""
+msgstr "Solicitações"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
-msgstr ""
+msgstr "Pesquisa e redação"
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -4878,7 +4874,7 @@ msgstr "Redefinir"
 
 #: src/pages/ActivityList.tsx
 msgid "Reset all"
-msgstr ""
+msgstr "Redefinir tudo"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Reset computer"
@@ -4902,7 +4898,7 @@ msgstr "Redefinindo…"
 
 #: src/pages/shell/sidebar-layout.tsx
 msgid "Resize bots sidebar"
-msgstr ""
+msgstr "Redimensionar a barra lateral de bots"
 
 #: src/pages/ResizableSidePanel.tsx
 msgid "Resize panel"
@@ -4910,7 +4906,7 @@ msgstr "Redimensionar painel"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
-msgstr ""
+msgstr "Reiniciar para atualizar"
 
 #: src/components/InstructionSettings.tsx
 #: src/pages/shell/archived-chats.tsx
@@ -4931,7 +4927,7 @@ msgstr "Restaurado"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Restoring your workspace"
-msgstr ""
+msgstr "Restaurando seu espaço de trabalho"
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -4952,12 +4948,12 @@ msgstr "Nova tentativa agora"
 
 #: src/pages/shell/use-computer.tsx
 msgid "Retry screen"
-msgstr ""
+msgstr "Tentar a tela de novo"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
 msgid "Return to call with {0}"
-msgstr ""
+msgstr "Voltar à chamada com {0}"
 
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/SlackInstallCallback.tsx
@@ -4970,15 +4966,15 @@ msgstr "Revise as configurações do provedor e teste novamente."
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
-msgstr ""
+msgstr "Revogar"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Room guidance"
-msgstr ""
+msgstr "Orientação da sala"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Rotate key"
-msgstr ""
+msgstr "Rotacionar chave"
 
 #: src/lib/identity-display.ts
 #: src/pages/RoutineEditor.tsx
@@ -4994,7 +4990,7 @@ msgstr "Rotinas"
 
 #: src/pages/Paywall.tsx
 msgid "Routines that run while you're away"
-msgstr ""
+msgstr "Rotinas que rodam enquanto você está fora"
 
 #: src/components/markdown-copy.tsx
 msgid "Row"
@@ -5002,15 +4998,15 @@ msgstr "Linha"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
-msgstr ""
+msgstr "Executar em"
 
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
-msgstr ""
+msgstr "Histórico de execuções"
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
-msgstr ""
+msgstr "O horário de execução deve estar no futuro."
 
 #: src/components/CloudAgentCard.tsx
 msgid "running"
@@ -5033,11 +5029,11 @@ msgstr "Execuções"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Runs when this bot receives a verified message from this provider."
-msgstr ""
+msgstr "Executa quando este bot recebe uma mensagem verificada deste provedor."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Sales & CRM"
-msgstr ""
+msgstr "Vendas e CRM"
 
 #: src/lib/cron.ts
 msgid "Saturday"
@@ -5063,11 +5059,11 @@ msgstr "Salvar"
 
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
-msgstr ""
+msgstr "Salvar credencial"
 
 #: src/components/VaultSettings.tsx
 msgid "Save new value"
-msgstr ""
+msgstr "Salvar novo valor"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
@@ -5093,15 +5089,15 @@ msgstr "Salvo."
 
 #: src/pages/RoutineEditor.tsx
 msgid "Saved. Rotate to reveal."
-msgstr ""
+msgstr "Salvo. Rotacione para revelar."
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Saving your workspace"
-msgstr ""
+msgstr "Salvando seu espaço de trabalho"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Saving..."
-msgstr ""
+msgstr "Salvando..."
 
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
@@ -5122,7 +5118,7 @@ msgstr "Diga sim ou não, ou responda em uma frase."
 
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
-msgstr ""
+msgstr "Rotinas agendadas"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
@@ -5151,25 +5147,25 @@ msgstr "Pesquisar apps"
 
 #: src/pages/Artifacts.tsx
 msgid "Search artifacts…"
-msgstr ""
+msgstr "Pesquisar artefatos…"
 
 #: src/pages/shell/command-palette.tsx
 msgid "Search bots, actions, and settings"
-msgstr ""
+msgstr "Pesquisar bots, ações e configurações"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Search by domain"
-msgstr ""
+msgstr "Pesquisar por domínio"
 
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
-msgstr ""
+msgstr "Pesquisar no integrations.sh"
 
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
-msgstr ""
+msgstr "Pesquisar modelos"
 
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
@@ -5177,12 +5173,12 @@ msgstr "Buscar execuções"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Search skills"
-msgstr ""
+msgstr "Pesquisar habilidades"
 
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
-msgstr ""
+msgstr "Pesquisa: {0}"
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
@@ -5195,7 +5191,7 @@ msgstr "Segurança"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Security & Ops"
-msgstr ""
+msgstr "Segurança e operações"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Select a bot"
@@ -5211,11 +5207,11 @@ msgstr "Enviar"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
-msgstr ""
+msgstr "Envie <0>{linkCode}</0> pelo {linkApp} em até 10 minutos."
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> to <1>{linkAddress}</1> from {linkApp} within 10 minutes."
-msgstr ""
+msgstr "Envie <0>{linkCode}</0> para <1>{linkAddress}</1> pelo {linkApp} em até 10 minutos."
 
 #: src/components/AskCard.tsx
 msgid "Send answer"
@@ -5235,7 +5231,7 @@ msgstr "Enviar"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Send recording"
-msgstr ""
+msgstr "Enviar gravação"
 
 #: src/pages/Auth.tsx
 msgid "Send reset link"
@@ -5251,15 +5247,15 @@ msgstr "Enviando…"
 
 #: src/components/AskCard.tsx
 msgid "Sent"
-msgstr ""
+msgstr "Enviado"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Sentry alert"
-msgstr ""
+msgstr "Alerta do Sentry"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Serenity endpoint is required."
-msgstr ""
+msgstr "O endpoint do Serenity é obrigatório."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Server name"
@@ -5283,7 +5279,7 @@ msgstr "Configurações"
 
 #: src/pages/Shell.tsx
 msgid "Settings: {label}"
-msgstr ""
+msgstr "Configurações: {label}"
 
 #: src/pages/shell/composer-mentions.tsx
 msgid "Settings: General"
@@ -5308,7 +5304,7 @@ msgstr "Forma"
 #. placeholder {0}: index + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
-msgstr ""
+msgstr "Forma {0}"
 
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -5325,15 +5321,15 @@ msgstr "Mostrar"
 
 #: src/pages/GroupPanel.tsx
 msgid "Show all"
-msgstr ""
+msgstr "Mostrar tudo"
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Show bots"
-msgstr ""
+msgstr "Mostrar bots"
 
 #: src/pages/Artifacts.tsx
 msgid "Show list"
-msgstr ""
+msgstr "Mostrar lista"
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5343,15 +5339,15 @@ msgstr "Mostrar mais"
 
 #: src/components/I18nBootstrap.tsx
 msgid "Show password"
-msgstr ""
+msgstr "Mostrar senha"
 
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
-msgstr ""
+msgstr "Mostrar selecionados"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Show tool activity"
-msgstr ""
+msgstr "Mostrar atividade das ferramentas"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -5359,7 +5355,7 @@ msgstr "Mostrar transcrição"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
-msgstr ""
+msgstr "Densidade da barra lateral"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/lib/localized-provider-hint.ts
@@ -5409,11 +5405,11 @@ msgstr "Cadastre-se"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
-msgstr ""
+msgstr "Login cancelado. Tente de novo."
 
 #: src/components/VaultSettings.tsx
 msgid "Site"
-msgstr ""
+msgstr "Site"
 
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
@@ -5446,7 +5442,7 @@ msgstr "Ignorar ou implantar chave"
 
 #: src/pages/shell/message-view.tsx
 msgid "Skipped"
-msgstr ""
+msgstr "Ignorado"
 
 #. placeholder {0}: skipped.join(", ")
 #: src/pages/shell/use-composer-actions.ts
@@ -5455,20 +5451,20 @@ msgstr "{0} ignorado"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Slack message"
-msgstr ""
+msgstr "Mensagem do Slack"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Slack not enabled"
-msgstr ""
+msgstr "Slack não ativado"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Slide up to lock"
-msgstr ""
+msgstr "Deslize para cima para travar"
 
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Some plugins could not be loaded."
-msgstr ""
+msgstr "Alguns plugins não puderam ser carregados."
 
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
@@ -5530,7 +5526,7 @@ msgstr "Fale esta resposta"
 
 #: src/components/call/CallCard.tsx
 msgid "Speaking"
-msgstr ""
+msgstr "Falando"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Speech model"
@@ -5542,7 +5538,7 @@ msgstr "SSO está temporariamente indisponível. Tente novamente."
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
-msgstr ""
+msgstr "Iniciar"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Paywall.tsx
@@ -5567,7 +5563,7 @@ msgstr "Iniciando…"
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
 msgid "Status"
-msgstr ""
+msgstr "Status"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
@@ -5582,7 +5578,7 @@ msgstr "Parar"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
-msgstr ""
+msgstr "Parar computador"
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"
@@ -5599,7 +5595,7 @@ msgstr "Interrompido."
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stopping…"
-msgstr ""
+msgstr "Parando…"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Stored encrypted"
@@ -5620,7 +5616,7 @@ msgstr "Enviar"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Submit a plugin"
-msgstr ""
+msgstr "Enviar um plugin"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Paywall.tsx
@@ -5641,7 +5637,7 @@ msgstr "Assinar com sua própria IA"
 
 #: src/pages/Paywall.tsx
 msgid "Subscription required"
-msgstr ""
+msgstr "Assinatura necessária"
 
 #: src/lib/cron.ts
 msgid "Sunday"
@@ -5659,7 +5655,7 @@ msgstr "Suporta raciocínio"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Switch"
-msgstr ""
+msgstr "Trocar"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Switching…"
@@ -5696,11 +5692,11 @@ msgstr "Computador da equipe"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"
-msgstr ""
+msgstr "Mensagem do Teams"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Teams not enabled"
-msgstr ""
+msgstr "Teams não ativado"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Test"
@@ -5721,11 +5717,11 @@ msgstr "Testar regra"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Test run"
-msgstr ""
+msgstr "Execução de teste"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Testing"
-msgstr ""
+msgstr "Testando"
 
 #: src/components/ModelConnectionPreflightNotice.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5738,7 +5734,7 @@ msgstr "O bot pode usar o arquivo, mas não verá a imagem."
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
-msgstr ""
+msgstr "O navegador continua perdendo o microfone. Inicie o ditado de novo para tentar outra vez."
 
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
@@ -5781,7 +5777,7 @@ msgstr "O provedor de memória selecionado não está disponível nesta compila�
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
-msgstr ""
+msgstr "O modelo próprio deles foi removido. Você pode escolher um de novo em cada bot."
 
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."
@@ -5793,7 +5789,7 @@ msgstr "Estes arquivos ou escolhas não correspondem mais. Escolha os arquivos d
 
 #: src/components/VaultSettings.tsx
 msgid "These saved settings can't be read. Remove it and add it again."
-msgstr ""
+msgstr "Estas configurações salvas não podem ser lidas. Remova e adicione de novo."
 
 #: src/components/call/CallCard.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -5825,15 +5821,15 @@ msgstr "Este bot é executado neste computador, não em um desktop Linux. Shell 
 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
-msgstr ""
+msgstr "Este navegador não detecta quando você para de falar. Use o Chrome, o app de desktop ou o segurar para falar no campo de mensagem."
 
 #: src/lib/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
-msgstr ""
+msgstr "Este navegador não tem ditado no dispositivo. Conecte um provedor de voz com transcrição ou use o Chrome ou o app de desktop."
 
 #: src/components/call/IncomingCall.tsx
 msgid "This call is no longer ringing."
-msgstr ""
+msgstr "Esta chamada não está mais tocando."
 
 #: src/components/PasskeySettings.tsx
 #: src/pages/Artifacts.tsx
@@ -5862,11 +5858,11 @@ msgstr "Esta conversa é longa demais para o modelo. Tentar novamente não vai a
 #. placeholder {0}: pendingDelete.versionCount
 #: src/pages/Artifacts.tsx
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
-msgstr ""
+msgstr "Isto exclui todas as {0} versões deste artefato. Não é possível desfazer."
 
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
-msgstr ""
+msgstr "Este arquivo não é um texto UTF-8 válido."
 
 #: src/lib/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
@@ -5892,7 +5888,7 @@ msgstr "A janela de contexto deste modelo é pequena demais. Escolha outro model
 
 #: src/pages/Artifacts.tsx
 msgid "This month"
-msgstr ""
+msgstr "Este mês"
 
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."
@@ -5900,7 +5896,7 @@ msgstr "Isso exclui permanentemente sua conta e seus dados."
 
 #: src/pages/shell/dialogs.tsx
 msgid "This permanently removes every message and stops current work. The chat remains available."
-msgstr ""
+msgstr "Isto remove todas as mensagens de forma permanente e interrompe o trabalho em andamento. O chat continua disponível."
 
 #: src/lib/model-connection-preflight.ts
 msgid "This provider cannot be tested without saving."
@@ -5912,7 +5908,7 @@ msgstr "Este provedor ainda não está conectado."
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "This removes the connection from every space."
-msgstr ""
+msgstr "Isto remove a conexão de todos os espaços."
 
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
@@ -5936,7 +5932,7 @@ msgstr "Este login de assinatura ainda não está disponível no Rakazo. Use uma
 
 #: src/pages/Artifacts.tsx
 msgid "This week"
-msgstr ""
+msgstr "Esta semana"
 
 #: src/lib/cron.ts
 msgid "Thursday"
@@ -5948,7 +5944,7 @@ msgstr "Hora do dia"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
-msgstr ""
+msgstr "Fuso horário"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Timing may differ"
@@ -5960,16 +5956,16 @@ msgstr "Título"
 
 #: src/pages/ActivityList.tsx
 msgid "To"
-msgstr ""
+msgstr "Para"
 
 #. placeholder {0}: filters.dateRange.to
 #: src/pages/ActivityList.tsx
 msgid "To {0}"
-msgstr ""
+msgstr "Para {0}"
 
 #: src/lib/ticket-status.ts
 msgid "To do"
-msgstr ""
+msgstr "A fazer"
 
 #: src/pages/shell/bot-picker.tsx
 msgid "To:"
@@ -6004,11 +6000,11 @@ msgstr "Nome da ferramenta"
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Tools"
-msgstr ""
+msgstr "Ferramentas"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
-msgstr ""
+msgstr "Transcrevendo…"
 
 #: src/components/call/CallCard.tsx
 msgid "Transcript"
@@ -6016,19 +6012,19 @@ msgstr "Transcrição"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Transcription model"
-msgstr ""
+msgstr "Modelo de transcrição"
 
 #: src/lib/dictation.ts
 msgid "Transcription request timed out."
-msgstr ""
+msgstr "O pedido de transcrição expirou."
 
 #: src/lib/dictation.ts
 msgid "Transcription response is too large."
-msgstr ""
+msgstr "A resposta da transcrição é grande demais."
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Treat like a person"
-msgstr ""
+msgstr "Tratar como uma pessoa"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Treg token"
@@ -6036,11 +6032,11 @@ msgstr "Token Treg"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
-msgstr ""
+msgstr "Teste"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
-msgstr ""
+msgstr "O teste termina em {day}"
 
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Trusted sites"
@@ -6061,11 +6057,11 @@ msgstr "terça-feira"
 
 #: src/components/VaultSettings.tsx
 msgid "Type"
-msgstr ""
+msgstr "Tipo"
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
-msgstr ""
+msgstr "Digitar sem gravar"
 
 #: src/components/AskCard.tsx
 msgid "Type your answer"
@@ -6082,11 +6078,11 @@ msgstr "Desfazer"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
-msgstr ""
+msgstr "Desinstalar"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
-msgstr ""
+msgstr "Desvincular"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"
@@ -6103,11 +6099,11 @@ msgstr "Tipo de arquivo não suportado: {0}"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
-msgstr ""
+msgstr "Atualizado"
 
 #: src/components/ModelCredits.tsx
 msgid "Update"
-msgstr ""
+msgstr "Atualizar"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Update computer"
@@ -6115,7 +6111,7 @@ msgstr "Atualizar computador"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Update failed"
-msgstr ""
+msgstr "Falha na atualização"
 
 #: src/lib/activity-list-filters.ts
 msgid "Update from {name}"
@@ -6131,11 +6127,11 @@ msgstr "Atualizar instruções?"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Update progress"
-msgstr ""
+msgstr "Progresso da atualização"
 
 #: src/components/VaultSettings.tsx
 msgid "Updated {updated}"
-msgstr ""
+msgstr "Atualizado {updated}"
 
 #: src/pages/settings-nav.ts
 msgid "Updates"
@@ -6144,11 +6140,11 @@ msgstr "Atualizações"
 #. placeholder {0}: update.name
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Updating {0}’s Computer"
-msgstr ""
+msgstr "Atualizando o computador de {0}"
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Updating Team Computer"
-msgstr ""
+msgstr "Atualizando o computador da equipe"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Updating…"
@@ -6160,7 +6156,7 @@ msgstr "Fazer upgrade"
 
 #: src/components/ModelCredits.tsx
 msgid "Upgrade now"
-msgstr ""
+msgstr "Fazer upgrade agora"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Upload"
@@ -6168,7 +6164,7 @@ msgstr "Enviar"
 
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
-msgstr ""
+msgstr "Urgente"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/settings-nav.ts
@@ -6179,7 +6175,7 @@ msgstr "Uso"
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Use {0}"
-msgstr ""
+msgstr "Usar {0}"
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Use {hostLabel}"
@@ -6200,7 +6196,7 @@ msgstr "Use Conectar para verificar a chave."
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Use default guidance"
-msgstr ""
+msgstr "Usar a orientação padrão"
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Use defaults"
@@ -6212,36 +6208,36 @@ msgstr "Usar seus padrões em {label}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Use in this bot"
-msgstr ""
+msgstr "Usar neste bot"
 
 #: src/components/ModelCredits.tsx
 msgid "Use my subscription or API key"
-msgstr ""
+msgstr "Usar minha assinatura ou chave de API"
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."
-msgstr ""
+msgstr "Use a Entrada protegida para senhas."
 
 #: src/components/ModelCredits.tsx
 msgid "Use Rakazo credits"
-msgstr ""
+msgstr "Usar créditos do Rakazo"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Use space default"
-msgstr ""
+msgstr "Usar o padrão do espaço"
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
-msgstr ""
+msgstr "Use até 512 letras, dígitos, _ ou -."
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
-msgstr ""
+msgstr "Peer do usuário"
 
 #: src/components/AskCard.tsx
 #: src/components/VaultSettings.tsx
 msgid "Username"
-msgstr ""
+msgstr "Nome de usuário"
 
 #: src/pages/shell/import-status.ts
 msgid "Uses files that are not imported"
@@ -6257,7 +6253,7 @@ msgstr "Usa as credenciais de {hostCredentialSource} próprias deste servidor pa
 
 #: src/components/ModelCredits.tsx
 msgid "Using your API key"
-msgstr ""
+msgstr "Usando sua chave de API"
 
 #: src/components/ModelCredits.tsx
 msgid "Using your API key. Free plan ends {freeUntil}."
@@ -6284,15 +6280,15 @@ msgstr "Verificando…"
 
 #: src/pages/Artifacts.tsx
 msgid "Version"
-msgstr ""
+msgstr "Versão"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
-msgstr ""
+msgstr "Ver tudo"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
-msgstr ""
+msgstr "Ver origem"
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
@@ -6303,7 +6299,7 @@ msgstr "Voz"
 
 #: src/lib/tts.ts
 msgid "Voice request timed out."
-msgstr ""
+msgstr "O pedido de voz expirou."
 
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
@@ -6319,23 +6315,23 @@ msgstr "Aguardando…"
 
 #: src/pages/settings-nav.ts
 msgid "Wallet"
-msgstr ""
+msgstr "Carteira"
 
 #: src/components/ModelCredits.tsx
 msgid "Web, desktop and mobile"
-msgstr ""
+msgstr "Web, desktop e celular"
 
 #: src/pages/Paywall.tsx
 msgid "Web, desktop and mobile apps"
-msgstr ""
+msgstr "Apps web, desktop e para celular"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
-msgstr ""
+msgstr "Webhook"
 
 #: src/components/VaultSettings.tsx
 msgid "Website login"
-msgstr ""
+msgstr "Login de site"
 
 #: src/lib/cron.ts
 msgid "Wednesday"
@@ -6343,7 +6339,7 @@ msgstr "quarta-feira"
 
 #: src/lib/billing.ts
 msgid "week"
-msgstr ""
+msgstr "semana"
 
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
@@ -6357,7 +6353,7 @@ msgstr "Fins de semana"
 
 #: src/components/SignupSurvey.tsx
 msgid "Welcome to Rakazo"
-msgstr ""
+msgstr "Boas-vindas ao Rakazo"
 
 #: src/pages/shell/dialogs.tsx
 msgid "What about its memories?"
@@ -6365,15 +6361,15 @@ msgstr "E suas memórias?"
 
 #: src/pages/shell/dialogs.tsx
 msgid "What can this space use?"
-msgstr ""
+msgstr "O que este espaço pode usar?"
 
 #: src/components/SignupSurvey.tsx
 msgid "What do you most want Rakazo to help with?"
-msgstr ""
+msgstr "Em que você mais quer a ajuda do Rakazo?"
 
 #: src/pages/shell/message-cards.tsx
 msgid "What do you want me on first?"
-msgstr ""
+msgstr "Em que você quer que eu comece?"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"
@@ -6381,7 +6377,7 @@ msgstr "Que resultado você demonstrará?"
 
 #: src/pages/RoutineEditor.tsx
 msgid "What should this routine do each time it runs?"
-msgstr ""
+msgstr "O que esta rotina deve fazer a cada execução?"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
@@ -6397,7 +6393,7 @@ msgstr "O que monitorar"
 
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
-msgstr ""
+msgstr "Quando um webhook disparar"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "When it finishes or needs input"
@@ -6421,11 +6417,11 @@ msgstr "Onde os bots devem ser executados?"
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"
-msgstr ""
+msgstr "Não será feito"
 
 #: src/components/SignupSurvey.tsx
 msgid "Work"
-msgstr ""
+msgstr "Trabalho"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Working instructions"
@@ -6444,11 +6440,11 @@ msgstr "Funciona com seu plano do ChatGPT ou do Claude."
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Workspace"
-msgstr ""
+msgstr "Espaço de trabalho"
 
 #: src/lib/billing.ts
 msgid "year"
-msgstr ""
+msgstr "ano"
 
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/sidebar-roster.tsx
@@ -6473,7 +6469,7 @@ msgstr "Você pode fechar esta janela."
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "You declined"
-msgstr ""
+msgstr "Você recusou"
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "You have control"
@@ -6513,11 +6509,11 @@ msgstr "Seu OpenRouter"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"
-msgstr ""
+msgstr "Suas habilidades"
 
 #: src/components/ModelCredits.tsx
 msgid "Your subscription or API key"
-msgstr ""
+msgstr "Sua assinatura ou chave de API"
 
 #: src/pages/Welcome.tsx
 msgid "Your team of always-on agents<0/>that you can give real work to."

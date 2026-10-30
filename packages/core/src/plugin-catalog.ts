@@ -150,24 +150,21 @@ const CATEGORY_BY_NAME = new Map(
   ),
 );
 
-/** Brands people look for first; plugins outside this list follow in catalog quality order. */
+/** Revenue brands people look for first; plugins outside this list follow in catalog quality order. */
 const RECOMMENDED = [
-  "github",
-  "stripe",
-  "vercel",
-  "figma",
   "hubspot",
   "salesforce",
-  "sentry",
-  "supabase",
-  "calcom",
-  "zoom",
-  "datadog",
   "attio",
+  "gong",
+  "clay",
+  "outreach",
+  "amplemarket",
+  "highlevel",
+  "profound",
   "intercom",
-  "cloudflare",
-  "neon",
   "docusign",
+  "zoom",
+  "calcom",
 ];
 const RECOMMENDED_RANK = new Map(RECOMMENDED.map((name, index) => [name, index]));
 

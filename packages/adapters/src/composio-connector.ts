@@ -11,6 +11,7 @@ import type {
   ManagedConnectorProvider,
 } from "@rakazo/adapter-kit";
 import { ConnectorAuthUnavailableError } from "@rakazo/adapter-kit";
+import { curatedConnector } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import { COMPOSIO_MULTI_EXECUTE_TOOL, composioToolBatch } from "./composio-batch.js";
 import type { ToolkitDirectoryEntry } from "./composio-catalog-cache.js";
@@ -472,9 +473,19 @@ export class ComposioConnector implements ComposioProvider {
       this.directory(),
       this.listConnectedSlugs(context.userId),
     ]);
-    return filterCatalog(mergeCatalogWithConnected(directory, connected), query ?? "").map(
-      (item) => ({ ...item, connectorId: "composio" }),
+    // Only curated apps are offered, plus any app this user already connected.
+    const offered = mergeCatalogWithConnected(directory, connected).filter(
+      (item) => item.connected || curatedConnector(item.slug),
     );
+    return filterCatalog(offered, query ?? "").map((item) => {
+      const curated = curatedConnector(item.slug);
+      return {
+        ...item,
+        connectorId: "composio",
+        category: curated?.category ?? null,
+        description: curated?.description ?? null,
+      };
+    });
   }
 
   async warmDirectory(): Promise<void> {
@@ -614,6 +625,13 @@ export class ComposioConnector implements ComposioProvider {
     request: { provider: string; redirectUrl: string },
     context: AdapterContext,
   ): Promise<{ authorizationUrl: string | null; state: string }> {
+    if (!curatedConnector(request.provider)) {
+      const connected = await this.listConnectedSlugs(context.userId);
+      const wanted = composioSlugKey(request.provider);
+      if (!connected.some((slug) => composioSlugKey(slug) === wanted)) {
+        throw new Error("This app is not available in the catalog.");
+      }
+    }
     const session = await this.sessionFor(context.userId);
     try {
       const connectionRequest = await session.authorize(request.provider, {

@@ -3830,10 +3830,6 @@ msgstr "Los créditos mensuales vencen al renovar. Las recargas no vencen."
 msgid "More"
 msgstr "Más"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr "Más apps"
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "Más acciones de computadora"

@@ -3830,10 +3830,6 @@ msgstr "月間クレジットは更新時に失効します。追加購入分は
 msgid "More"
 msgstr "その他"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr ""
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "コンピューターのその他の操作"

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   comparePlugins,
   installedPluginParts,
+  isRecommendedPlugin,
   managedAppFor,
   matchesPluginQuery,
   matchesWordPrefixes,
@@ -50,10 +51,21 @@ describe("comparePlugins", () => {
     const sorted = [
       entry({ name: "aardvark" }),
       entry({ name: "zebra", logo: "https://example.test/zebra.svg", description: "Zebras" }),
-      entry({ name: "sentry" }),
-      entry({ name: "github" }),
+      entry({ name: "outreach" }),
+      entry({ name: "hubspot" }),
     ].sort(comparePlugins);
-    expect(sorted.map((row) => row.name)).toEqual(["github", "sentry", "zebra", "aardvark"]);
+    expect(sorted.map((row) => row.name)).toEqual(["hubspot", "outreach", "zebra", "aardvark"]);
+  });
+});
+
+describe("isRecommendedPlugin", () => {
+  it("recommends revenue brands first", () => {
+    for (const name of ["hubspot", "salesforce", "attio", "outreach", "profound"]) {
+      expect(isRecommendedPlugin({ name })).toBe(true);
+    }
+    for (const name of ["github", "vercel", "datadog"]) {
+      expect(isRecommendedPlugin({ name })).toBe(false);
+    }
   });
 });
 

@@ -3831,10 +3831,6 @@ msgstr "每月額度在續訂時到期。單次加值額度不會過期。"
 msgid "More"
 msgstr "更多"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr ""
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "更多電腦操作"

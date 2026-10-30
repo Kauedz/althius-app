@@ -3830,10 +3830,6 @@ msgstr ""
 msgid "More"
 msgstr "עוד"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "More apps"
-msgstr ""
-
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "פעולות נוספות במחשב"
