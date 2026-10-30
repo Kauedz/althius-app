@@ -25,26 +25,12 @@ describe("index.html theme bootstrap", () => {
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
   });
 
-  it.each([
-    ["MacIntel", 0, "mac"],
-    ["MacIntel", 5, undefined],
-    ["Win32", 0, undefined],
-    ["Linux x86_64", 0, undefined],
-  ] as const)("flags macOS (%s, %i touch points) for its regular weight", (platform, touch, os) => {
-    const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string> };
-    const run = new Function("document", "navigator", "localStorage", "matchMedia", script);
-    run(
-      { documentElement: root, querySelector: () => null },
-      { platform, maxTouchPoints: touch },
-      { getItem: () => null },
-      () => ({ matches: false }),
-    );
-    expect(root.dataset.os).toBe(os);
-  });
-
-  it("raises regular text to 420 only on macOS", () => {
+  // Oswald ships fixed weights (200 to 600), so a 420 would land on Medium.
+  it("keeps regular text at the font's own weight on every OS", () => {
     const css = read("../../../../packages/ui-web/src/styles.css");
-    expect(css).toMatch(/:root\[data-os="mac"\] \{\s*--font-weight-normal: 420;\s*\}/);
-    expect(read("../styles.css")).toContain("font-weight: var(--font-weight-normal);");
+    expect(css).not.toContain("data-os");
+    expect(css).not.toContain("--font-weight-normal");
+    expect(read("../styles.css")).not.toContain("--font-weight-normal");
+    expect(script).not.toContain("dataset.os");
   });
 });

@@ -1,4 +1,10 @@
 @import "tw-animate-css";
+@import "@fontsource/oswald/200.css";
+@import "@fontsource/oswald/300.css";
+@import "@fontsource/oswald/400.css";
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/600.css";
+@import "@fontsource/indie-flower/400.css";
 @import "./shadcn.css";
 @import "@rakazo/ui-tokens/css";
 
@@ -6,9 +12,11 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Web type: the system font and a 14/20 base scale. Mobile sets its own type natively. */
+/* Web type: Oswald (brand manual) and a 14/20 base scale. Indie Flower is for handwritten notes only. */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Oswald", "Arial Narrow", sans-serif;
+  --font-heading: "Oswald", "Arial Narrow", sans-serif;
+  --font-hand: "Indie Flower", "Segoe Script", cursive;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     monospace;
@@ -30,11 +38,6 @@
   --text-heading1: 26px;
   --text-heading1--line-height: 32px;
   --text-heading1--letter-spacing: -0.015em;
-}
-
-/* The system font reads light at 400 on macOS; regular text uses 420 there. Medium and semibold stay. */
-:root[data-os="mac"] {
-  --font-weight-normal: 420;
 }
 
 @theme inline {
