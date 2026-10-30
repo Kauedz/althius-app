@@ -1,3 +1,4 @@
+export { AlthiusLogo, AlthiusMark } from "./althius-logo.js";
 export { AppMarkStack } from "./app-mark-stack.js";
 export {
   BOT_AVATAR_COLORS,
@@ -8,7 +9,6 @@ export {
   defaultBotAvatarValue,
   parseBotAvatar,
   resolvePersonaColorDef,
-  Wordmark,
 } from "./bot-avatar.js";
 export type { BotAvatarActivitySource } from "./bot-avatar-activity.js";
 export { BotAvatarActivityProvider } from "./bot-avatar-activity.js";

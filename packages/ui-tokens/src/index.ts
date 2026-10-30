@@ -258,6 +258,18 @@ export const tokens = darkTokens;
 
 export const RADIUS = "0.75rem";
 
+/**
+ * The Althius symbol on the brand grid (manual v2.0), in units of the stem width x: 6x high and
+ * 5.1x wide, with a 1.5x dot 0.3x past it. The logo component and the icon export both draw it.
+ */
+export const ALTHIUS_MARK = {
+  symbol: "M0 6L2.36 0H2.84L5.1 6H3.46L2.592 1.244L1.66 6Z",
+  dot: { cx: 6.15, cy: 0.89, r: 0.75 },
+  symbolWidth: 5.1,
+  width: 6.9,
+  height: 6,
+} as const;
+
 export const fontWeight = { regular: "400", medium: "500", semibold: "600" } as const;
 
 /**

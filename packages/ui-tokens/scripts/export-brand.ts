@@ -1,86 +1,68 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { darkTokens } from "../src/index.ts";
+import { ALTHIUS_MARK, webDarkTokens } from "../src/index.ts";
 
-const root = new URL("../../../", import.meta.url);
-const path = (name: string) => fileURLToPath(new URL(name, root));
-const source = path("packages/ui-tokens/assets/Rakazo.icon/Assets/orange-bot.png");
+const publicDir = fileURLToPath(new URL("../../../apps/web/public/", import.meta.url));
+const GRID = 1024;
 
-// Match the Icon Composer portrait: the character sits 90 points below center.
-const portrait = await sharp(source).resize(1024, 1024).png().toBuffer();
-async function framed(background: string) {
-  return sharp({ create: { width: 1024, height: 1114, channels: 4, background } })
-    .composite([{ input: portrait, top: 90, left: 0 }])
-    .extract({ left: 0, top: 0, width: 1024, height: 1024 })
-    .png()
-    .toBuffer();
+type Plate = { dot: boolean; rounded: boolean };
+
+// The symbol in bone over graphite, with the primary-colored dot. Favicons at 32px and below drop
+// the dot (manual v2.0) and draw the symbol larger so it still reads.
+function plate({ dot, rounded }: Plate, size: number) {
+  const { symbol, symbolWidth, width, height } = ALTHIUS_MARK;
+  const { cx, cy, r } = ALTHIUS_MARK.dot;
+  const scale = ((dot ? 0.5 : 0.62) * GRID) / height;
+  const x = (GRID - (dot ? width : symbolWidth) * scale) / 2;
+  const y = (GRID - height * scale) / 2;
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${GRID} ${GRID}">` +
+      `<rect width="${GRID}" height="${GRID}" rx="${rounded ? 200 : 0}" fill="${webDarkTokens.background}"/>` +
+      `<g transform="translate(${x} ${y}) scale(${scale})">` +
+      `<path d="${symbol}" fill="${webDarkTokens.foreground}"/>` +
+      (dot ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${webDarkTokens.primary}"/>` : "") +
+      "</g></svg>",
+  );
 }
-const mask = Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" rx="200" fill="white"/></svg>',
-);
-async function roundedCorners(input: Buffer) {
-  return sharp(input)
-    .composite([{ input: mask, blend: "dest-in" }])
-    .png()
-    .toBuffer();
-}
-const square = await framed(darkTokens.background);
-const rounded = await roundedCorners(square);
 
-async function png(input: Buffer, name: string, size: number) {
-  await sharp(input).resize(size, size).png().toFile(path(name));
+const render = (variant: Plate, size: number) => sharp(plate(variant, size)).png().toBuffer();
+
+async function png(name: string, variant: Plate, size: number) {
+  await writeFile(`${publicDir}${name}`, await render(variant, size));
 }
 
 // PNG frames in ICO are supported by modern Windows and browser favicon loaders.
-async function ico(input: Buffer, name: string, sizes: number[]) {
-  const frames = await Promise.all(sizes.map((size) => sharp(input).resize(size).png().toBuffer()));
-  const header = Buffer.alloc(6 + frames.length * 16);
+async function ico(name: string, frames: { variant: Plate; size: number }[]) {
+  const images = await Promise.all(frames.map(({ variant, size }) => render(variant, size)));
+  const header = Buffer.alloc(6 + images.length * 16);
   header.writeUInt16LE(1, 2);
-  header.writeUInt16LE(frames.length, 4);
+  header.writeUInt16LE(images.length, 4);
   let offset = header.length;
-  frames.forEach((frame, index) => {
+  images.forEach((image, index) => {
     const entry = 6 + index * 16;
-    header[entry] = header[entry + 1] = sizes[index] === 256 ? 0 : sizes[index];
+    header[entry] = header[entry + 1] = frames[index]?.size ?? 0;
     header.writeUInt16LE(1, entry + 4);
     header.writeUInt16LE(32, entry + 6);
-    header.writeUInt32LE(frame.length, entry + 8);
+    header.writeUInt32LE(image.length, entry + 8);
     header.writeUInt32LE(offset, entry + 12);
-    offset += frame.length;
+    offset += image.length;
   });
-  await writeFile(path(name), Buffer.concat([header, ...frames]));
+  await writeFile(`${publicDir}${name}`, Buffer.concat([header, ...images]));
 }
 
-for (const app of ["web", "www"]) {
-  const publicDir = `apps/${app}/public`;
-  await png(rounded, `${publicDir}/favicon-16x16.png`, 16);
-  await png(rounded, `${publicDir}/favicon-32x32.png`, 32);
-  await png(rounded, `${publicDir}/favicon.png`, 128);
-  await png(square, `${publicDir}/apple-touch-icon.png`, 180);
-  await png(square, `${publicDir}/icon-192.png`, 192);
-  await png(square, `${publicDir}/icon-512.png`, 512);
-  await ico(rounded, `${publicDir}/favicon.ico`, [16, 32, 48]);
-}
-await mkdir(path("apps/www/public/brand"), { recursive: true });
-await png(rounded, "apps/www/public/brand/rakazo-mark.png", 256);
-await png(rounded, "apps/mobile/assets/favicon.png", 128);
-await png(square, "apps/desktop/assets/icon.png", 1024);
-await ico(rounded, "apps/desktop/assets/icon.ico", [16, 32, 48, 64, 128, 256]);
+const small = { dot: false, rounded: true };
+const rounded = { dot: true, rounded: true };
+const square = { dot: true, rounded: false };
 
-// The splash shows the character alone, with no plate, so it sits on either splash colour.
-// Keep the existing transparent padding so its visual size stays stable.
-await sharp(await roundedCorners(await framed("transparent")))
-  .resize(620, 620)
-  .extend({ top: 202, bottom: 202, left: 202, right: 202, background: "transparent" })
-  .png()
-  .toFile(path("apps/mobile/assets/splash-icon.png"));
-
-// Android notification icons must be white alpha silhouettes, with transparent eyes.
-const silhouette = await sharp(path("apps/mobile/assets/monochrome-icon.png"))
-  .resize(72, 72)
-  .extractChannel("alpha")
-  .toBuffer();
-await sharp({ create: { width: 72, height: 72, channels: 3, background: "white" } })
-  .joinChannel(silhouette)
-  .png()
-  .toFile(path("apps/mobile/assets/notification-icon.png"));
+await png("favicon-16x16.png", small, 16);
+await png("favicon-32x32.png", small, 32);
+await png("favicon.png", rounded, 128);
+await png("apple-touch-icon.png", square, 180);
+await png("icon-192.png", square, 192);
+await png("icon-512.png", square, 512);
+await ico("favicon.ico", [
+  { variant: small, size: 16 },
+  { variant: small, size: 32 },
+  { variant: rounded, size: 48 },
+]);
