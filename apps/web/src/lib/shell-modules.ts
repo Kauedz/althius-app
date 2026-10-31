@@ -1,0 +1,49 @@
+import type { ShellOverlay } from "../pages/shell-overlay";
+
+export type ShellModuleId =
+  | "accounts"
+  | "sequences"
+  | "agents"
+  | "signals"
+  | "approvals"
+  | "connections"
+  | "settings";
+
+export interface ShellModule {
+  id: ShellModuleId;
+  /** A page opens in the main pane; an overlay opens over it. */
+  kind: "page" | "overlay";
+  path?: string;
+}
+
+/** The sidebar menu, in order. Agentes is the chat, as the app has always shown it. */
+export const SHELL_MODULES = [
+  { id: "accounts", kind: "page", path: "/app/contas" },
+  { id: "sequences", kind: "page", path: "/app/sequencias" },
+  { id: "agents", kind: "page", path: "/app" },
+  { id: "signals", kind: "page", path: "/app/sinais" },
+  { id: "approvals", kind: "overlay" },
+  { id: "connections", kind: "overlay" },
+  { id: "settings", kind: "overlay" },
+] as const satisfies readonly ShellModule[];
+
+function overlayModule(overlay: ShellOverlay): ShellModuleId | null {
+  if (overlay?.kind === "integrations") return "connections";
+  if (overlay?.kind === "settings") {
+    return overlay.section === "confirmations" ? "approvals" : "settings";
+  }
+  return null;
+}
+
+/** The module a URL and an open overlay point at; an overlay wins, and any other `/app` path is the chat. */
+export function activeShellModule(pathname: string, overlay: ShellOverlay): ShellModuleId {
+  const fromOverlay = overlayModule(overlay);
+  if (fromOverlay) return fromOverlay;
+  const page = SHELL_MODULES.find(
+    (module) =>
+      module.id !== "agents" &&
+      "path" in module &&
+      (pathname === module.path || pathname.startsWith(`${module.path}/`)),
+  );
+  return page?.id ?? "agents";
+}
