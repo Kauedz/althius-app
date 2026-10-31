@@ -28,6 +28,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "account_list",
   "contact_list",
   "interaction_list",
+  "sequence_list",
   "skill_read",
   "web_search",
   "web_fetch",

@@ -1,0 +1,74 @@
+import { ORPCError } from "@orpc/server";
+import {
+  approveSequence,
+  createSequence,
+  endSequence,
+  listSequenceRows,
+  pauseSequence,
+  rejectSequence,
+  resumeSequence,
+  toSequenceDto,
+} from "@rakazo/db";
+import type { RouterContext } from "./context.js";
+
+/** The sequences planned for accounts. Approving is a person's act: no bot tool reaches it. */
+export function targetSequencesRoutes(ctx: RouterContext) {
+  const { authed, deps } = ctx;
+  const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
+
+  async function changed(spaceId: string) {
+    await deps.accountEvents.notify(spaceId);
+  }
+
+  return {
+    sequences: {
+      list: authed.sequences.list.handler(async ({ context, input }) => {
+        const rows = await listSequenceRows(deps.prisma, context.actor.spaceId, input);
+        return rows.map(toSequenceDto);
+      }),
+      create: authed.sequences.create.handler(async ({ context, input }) => {
+        const result = await createSequence(deps.prisma, context.actor.spaceId, input, {
+          createdByUserId: context.actor.userId,
+        });
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      approve: authed.sequences.approve.handler(async ({ context, input }) => {
+        const result = await approveSequence(
+          deps.prisma,
+          context.actor.spaceId,
+          input.id,
+          context.actor.userId,
+        );
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      reject: authed.sequences.reject.handler(async ({ context, input }) => {
+        const result = await rejectSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      pause: authed.sequences.pause.handler(async ({ context, input }) => {
+        const result = await pauseSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      resume: authed.sequences.resume.handler(async ({ context, input }) => {
+        const result = await resumeSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      end: authed.sequences.end.handler(async ({ context, input }) => {
+        const result = await endSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+    },
+  };
+}

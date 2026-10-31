@@ -18,6 +18,10 @@ import {
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
   PURCHASE_CARD_FIELDS,
+  SEQUENCE_CHANNELS,
+  SEQUENCE_MAX_STEPS,
+  SEQUENCE_NAME_MAX_LENGTH,
+  SEQUENCE_STEP_BODY_MAX_LENGTH,
   SecretAskPurpose,
   SecretHttpRequest,
   SIGNAL_PHRASE_MAX_LENGTH,
@@ -1281,6 +1285,49 @@ export const builtinAgentTools: ConnectorTool[] = [
         url: { type: "string", description: "Link to the company record in the CRM, when known." },
       },
       required: ["accountId", "crm"],
+    },
+  },
+  {
+    name: "sequence_list",
+    description: "List an account's sequences with their steps and status.",
+    inputSchema: {
+      type: "object",
+      properties: { accountId: { type: "string", description: "Account id." } },
+      required: ["accountId"],
+    },
+    readOnly: true,
+  },
+  {
+    name: "sequence_propose",
+    description:
+      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account has at most one sequence at a time.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        name: { type: "string", maxLength: SEQUENCE_NAME_MAX_LENGTH },
+        steps: {
+          type: "array",
+          minItems: 1,
+          maxItems: SEQUENCE_MAX_STEPS,
+          items: {
+            type: "object",
+            properties: {
+              channel: { type: "string", enum: SEQUENCE_CHANNELS },
+              contactId: { type: "string", description: "A contact of this account." },
+              delayDays: {
+                type: "number",
+                description: "Business days after the previous step.",
+              },
+              title: { type: "string", maxLength: 120 },
+              subject: { type: "string", description: "Required for an e-mail step." },
+              body: { type: "string", maxLength: SEQUENCE_STEP_BODY_MAX_LENGTH },
+            },
+            required: ["channel", "title", "body"],
+          },
+        },
+      },
+      required: ["accountId", "name", "steps"],
     },
   },
   {

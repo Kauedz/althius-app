@@ -455,7 +455,7 @@ export async function updateAccount(
 
 /** Archives or restores an account of the space. Nothing is deleted: the stage and the history stay. */
 export async function setAccountArchived(
-  prisma: Pick<PrismaClient, "targetAccount">,
+  prisma: Pick<PrismaClient, "targetAccount" | "targetSequence">,
   spaceId: string,
   id: string,
   archived: boolean,
@@ -465,6 +465,13 @@ export async function setAccountArchived(
     data: { archivedAt: archived ? new Date() : null },
   });
   if (count === 0) return { ok: false, error: NOT_FOUND };
+  // Nothing goes out for an archived account; restoring does not resume what it paused.
+  if (archived) {
+    await prisma.targetSequence.updateMany({
+      where: { accountId: id, spaceId, status: "active" },
+      data: { status: "paused", pauseReason: "account_archived" },
+    });
+  }
   const full = await getAccountRow(prisma, spaceId, id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }

@@ -62,6 +62,8 @@ model User {
   createdTargetContacts       TargetContact[]                 @relation("TargetContactCreatorUser")
   createdTargetSignals        TargetAccountSignal[]           @relation("TargetSignalCreatorUser")
   createdTargetInteractions   TargetInteraction[]             @relation("TargetInteractionCreatorUser")
+  createdTargetSequences      TargetSequence[]                @relation("TargetSequenceCreatorUser")
+  approvedTargetSequences     TargetSequence[]                @relation("TargetSequenceApprover")
   pushToken                   PushToken?
   trustedLinkSites            TrustedLinkSite[]
   emailSends                  EmailSend[]
@@ -413,6 +415,8 @@ model Space {
   targetContacts              TargetContact[]
   targetAccountSignals        TargetAccountSignal[]
   targetInteractions          TargetInteraction[]
+  targetSequences             TargetSequence[]
+  targetSequenceSteps         TargetSequenceStep[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -667,6 +671,7 @@ model Bot {
   createdTargetContacts     TargetContact[]       @relation("TargetContactCreatorBot")
   createdTargetSignals      TargetAccountSignal[] @relation("TargetSignalCreatorBot")
   createdTargetInteractions TargetInteraction[]   @relation("TargetInteractionCreatorBot")
+  createdTargetSequences    TargetSequence[]      @relation("TargetSequenceCreatorBot")
 
   externalConversations    ExternalConversation[]
   messagingInstallations   MessagingInstallation[]
@@ -2213,6 +2218,7 @@ model TargetAccount {
   contacts        TargetContact[]
   signals         TargetAccountSignal[]
   interactions    TargetInteraction[]
+  sequences       TargetSequence[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2222,11 +2228,11 @@ model TargetAccount {
 }
 
 model TargetContact {
-  id              String              @id @default(cuid())
+  id              String               @id @default(cuid())
   spaceId         String
-  space           Space               @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space           Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   accountId       String
-  account         TargetAccount       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account         TargetAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
   name            String
   role            String?
   email           String?
@@ -2237,12 +2243,13 @@ model TargetContact {
   /// suggested | accepted | discarded; null for a person added by hand.
   committeeStatus String?
   createdByBotId  String?
-  createdByBot    Bot?                @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByBot    Bot?                 @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
-  createdByUser   User?               @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?                @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
   interactions    TargetInteraction[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  sequenceSteps   TargetSequenceStep[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
 
   @@unique([accountId, email])
   @@index([accountId])
@@ -2291,4 +2298,59 @@ model TargetInteraction {
   @@index([accountId, occurredAt])
   @@index([spaceId])
   @@map("target_interactions")
+}
+
+/// The outreach planned for one account. It starts proposed; a person approves it once and it becomes active.
+model TargetSequence {
+  id               String               @id @default(cuid())
+  spaceId          String
+  space            Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId        String
+  account          TargetAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name             String
+  /// proposed | active | paused | ended
+  status           String               @default("proposed")
+  /// manual | account_archived, while paused.
+  pauseReason      String?
+  /// manual | rejected, once ended.
+  endedBy          String?
+  approvedByUserId String?
+  approvedByUser   User?                @relation("TargetSequenceApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  approvedAt       DateTime?
+  createdByBotId   String?
+  createdByBot     Bot?                 @relation("TargetSequenceCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByUserId  String?
+  createdByUser    User?                @relation("TargetSequenceCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  steps            TargetSequenceStep[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([accountId, status])
+  @@index([spaceId, status])
+  @@map("target_sequences")
+}
+
+model TargetSequenceStep {
+  id         String         @id @default(cuid())
+  spaceId    String
+  space      Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  sequenceId String
+  sequence   TargetSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  contactId  String?
+  contact    TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  order      Int
+  /// email | linkedin | whatsapp
+  channel    String
+  /// Business days after the step before it.
+  delayDays  Int            @default(0)
+  title      String
+  subject    String?
+  body       String
+  /// pending | sent | skipped
+  status     String         @default("pending")
+  sentAt     DateTime?
+
+  @@unique([sequenceId, order])
+  @@index([spaceId])
+  @@map("target_sequence_steps")
 }

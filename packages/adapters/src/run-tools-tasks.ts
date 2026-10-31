@@ -30,6 +30,7 @@ import {
   removeScratchpadItemFromTool,
   updateScratchpadItemFromTool,
 } from "./scratchpad-tools.js";
+import { sequenceList, sequencePropose } from "./sequence-tools.js";
 import {
   skillCreateFromTool,
   skillDeleteFromTool,
@@ -277,6 +278,29 @@ export const taskTools: ToolHandlers = {
         accountId: String(args.accountId ?? ""),
         crm: String(args.crm ?? ""),
         url: args.url !== undefined ? String(args.url) : undefined,
+      }),
+    );
+  },
+  async sequence_list(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await sequenceList(deps, {
+        spaceId: run.spaceId,
+        accountId: String(call.args.accountId ?? ""),
+      }),
+    );
+  },
+  async sequence_propose(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    return call.finish(
+      await sequencePropose(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        accountId: String(args.accountId ?? ""),
+        name: String(args.name ?? ""),
+        steps: args.steps,
       }),
     );
   },

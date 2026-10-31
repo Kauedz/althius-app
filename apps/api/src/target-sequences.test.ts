@@ -1,0 +1,226 @@
+import { createRouterClient } from "@orpc/server";
+import type { Actor } from "@rakazo/contracts";
+import { describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "./router.js";
+import { createRouter } from "./router.js";
+
+const actor: Actor = {
+  spaceId: "space-1",
+  userId: "user-1",
+  email: "user@rakazo.test",
+  isDeploymentOwner: false,
+};
+
+const now = new Date("2026-10-31T12:00:00.000Z");
+
+const stepRow = (order: number, overrides: Record<string, unknown> = {}) => ({
+  id: `st-${order}`,
+  spaceId: "space-1",
+  sequenceId: "seq-1",
+  contactId: null,
+  order,
+  channel: "email",
+  delayDays: 0,
+  title: `Step ${order}`,
+  subject: "Hello",
+  body: "Hi there",
+  status: "pending",
+  sentAt: null,
+  ...overrides,
+});
+
+const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
+  id: "seq-1",
+  spaceId: "space-1",
+  accountId: "acc-1",
+  name: "Acme outreach",
+  status: "proposed",
+  pauseReason: null,
+  endedBy: null,
+  approvedByUserId: null,
+  approvedAt: null,
+  createdByBotId: "bot-1",
+  createdByUserId: "user-1",
+  createdAt: now,
+  updatedAt: now,
+  steps: [stepRow(1), stepRow(2, { delayDays: 3 })],
+  account: { name: "Acme", archivedAt: null },
+  createdByBot: { name: "Chief" },
+  createdByUser: null,
+  ...overrides,
+});
+
+function setup(prisma: Record<string, unknown>) {
+  const client = createRouterClient(
+    createRouter({
+      prisma,
+      env: {},
+      accountEvents: { notify: vi.fn(async () => {}), follow: vi.fn() },
+    } as unknown as RouterDeps),
+    { context: { actor } },
+  );
+  return { client };
+}
+
+const input = {
+  accountId: "acc-1",
+  name: "Acme outreach",
+  steps: [
+    { channel: "email" as const, title: "Intro", subject: "Hello", body: "Hi there" },
+    { channel: "linkedin" as const, title: "Nudge", body: "Saw your post", delayDays: 3 },
+  ],
+};
+
+describe("sequences API", () => {
+  it("creates a proposed sequence with its steps in order", async () => {
+    const create = vi.fn(async () => sequenceRow());
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetSequence: { findFirst: vi.fn(async () => null), create },
+    });
+    const sequence = await client.sequences.create(input);
+    expect(sequence).toMatchObject({ id: "seq-1", status: "proposed", accountName: "Acme" });
+    expect(sequence.steps.map((step) => step.order)).toEqual([1, 2]);
+    const args = create.mock.calls[0] as unknown as [
+      { data: { status: string; steps: { create: { order: number; delayDays: number }[] } } },
+    ];
+    expect(args[0].data.status).toBe("proposed");
+    expect(args[0].data.steps.create.map((step) => [step.order, step.delayDays])).toEqual([
+      [1, 0],
+      [2, 3],
+    ]);
+  });
+
+  it("refuses a second live sequence on the same account", async () => {
+    const create = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetSequence: { findFirst: vi.fn(async () => ({ id: "seq-0" })), create },
+    });
+    await expect(client.sequences.create(input)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an archived account, a missing account and a contact of another account", async () => {
+    const create = vi.fn();
+    const archived = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: now })) },
+      targetSequence: { create },
+    });
+    await expect(archived.client.sequences.create(input)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    const missing = setup({
+      targetAccount: { findFirst: vi.fn(async () => null) },
+      targetSequence: { create },
+    });
+    await expect(missing.client.sequences.create(input)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    const foreign = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: { findMany: vi.fn(async () => []) },
+      targetSequence: { findFirst: vi.fn(async () => null), create },
+    });
+    await expect(
+      foreign.client.sequences.create({
+        ...input,
+        steps: [{ ...input.steps[0]!, contactId: "c-foreign" }],
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a sequence without steps and an e-mail step without a subject", async () => {
+    const { client } = setup({});
+    await expect(client.sequences.create({ ...input, steps: [] })).rejects.toBeDefined();
+    await expect(
+      client.sequences.create({
+        ...input,
+        steps: [{ channel: "email", title: "Intro", body: "Hi there" }],
+      }),
+    ).rejects.toBeDefined();
+  });
+
+  it("approves a proposed sequence of a live account", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(sequenceRow())
+      .mockResolvedValue(
+        sequenceRow({ status: "active", approvedByUserId: "user-1", approvedAt: now }),
+      );
+    const { client } = setup({ targetSequence: { findFirst, updateMany } });
+    const sequence = await client.sequences.approve({ id: "seq-1" });
+    expect(sequence.status).toBe("active");
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "proposed" });
+    expect(args[0].data).toMatchObject({ status: "active", approvedByUserId: "user-1" });
+  });
+
+  it("refuses to approve a sequence that is not proposed, or whose account is archived", async () => {
+    const notProposed = setup({
+      targetSequence: {
+        findFirst: vi.fn(async () => sequenceRow({ status: "active" })),
+        updateMany: vi.fn(async () => ({ count: 0 })),
+      },
+    });
+    await expect(notProposed.client.sequences.approve({ id: "seq-1" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    const updateMany = vi.fn();
+    const archived = setup({
+      targetSequence: {
+        findFirst: vi.fn(async () => sequenceRow({ account: { name: "Acme", archivedAt: now } })),
+        updateMany,
+      },
+    });
+    await expect(archived.client.sequences.approve({ id: "seq-1" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("pauses an active sequence, resumes a paused one and ends a live one", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => sequenceRow({ status: "paused" }));
+    const { client } = setup({ targetSequence: { findFirst, updateMany } });
+    await client.sequences.pause({ id: "seq-1" });
+    await client.sequences.resume({ id: "seq-1" });
+    await client.sequences.end({ id: "seq-1" });
+    const calls = updateMany.mock.calls as unknown as [
+      { where: Record<string, unknown>; data: Record<string, unknown> },
+    ][];
+    expect(calls[0]?.[0].where).toMatchObject({ status: "active" });
+    expect(calls[0]?.[0].data).toMatchObject({ status: "paused", pauseReason: "manual" });
+    expect(calls[1]?.[0].where).toMatchObject({ status: "paused" });
+    expect(calls[1]?.[0].data).toMatchObject({ status: "active", pauseReason: null });
+    expect(calls[2]?.[0].where).toMatchObject({ status: { in: ["proposed", "active", "paused"] } });
+    expect(calls[2]?.[0].data).toMatchObject({ status: "ended", endedBy: "manual" });
+  });
+
+  it("rejects a proposal as ended by rejection", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client } = setup({
+      targetSequence: {
+        findFirst: vi.fn(async () => sequenceRow({ status: "ended", endedBy: "rejected" })),
+        updateMany,
+      },
+    });
+    const sequence = await client.sequences.reject({ id: "seq-1" });
+    expect(sequence).toMatchObject({ status: "ended", endedBy: "rejected" });
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown }];
+    expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "proposed" });
+  });
+
+  it("lists the sequences of the space, filtered by status or account", async () => {
+    const findMany = vi.fn(async () => [sequenceRow()]);
+    const { client } = setup({ targetSequence: { findMany } });
+    const rows = await client.sequences.list({ status: "proposed" });
+    expect(rows.map((row) => row.id)).toEqual(["seq-1"]);
+    await client.sequences.list({ accountId: "acc-1" });
+    const calls = findMany.mock.calls as unknown as [{ where: Record<string, unknown> }][];
+    expect(calls[0]?.[0].where).toEqual({ spaceId: "space-1", status: "proposed" });
+    expect(calls[1]?.[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
+  });
+});

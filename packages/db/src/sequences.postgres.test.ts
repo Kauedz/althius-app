@@ -1,0 +1,164 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { PrismaClient } from "./client.js";
+import { createDb } from "./client.js";
+import { asSystem, runAsTenant } from "./row-security.js";
+import {
+  approveSequence,
+  createSequence,
+  getSequenceRow,
+  listSequenceRows,
+  pauseSequence,
+} from "./sequences.js";
+
+const databaseUrl = process.env.DATABASE_URL;
+const describePostgres =
+  process.env.VERIFY_DATABASE && databaseUrl ? describe.sequential : describe.skip;
+
+describePostgres("sequences (PostgreSQL)", () => {
+  const suffix = `${process.pid}-${Date.now()}`;
+  const organizationId = `seq-organization-${suffix}`;
+  const spaceA = `seq-space-a-${suffix}`;
+  const spaceB = `seq-space-b-${suffix}`;
+  const userId = `seq-user-${suffix}`;
+  const tenantA = { spaceId: spaceA, userId };
+  const tenantB = { spaceId: spaceB, userId };
+  const steps = [
+    { channel: "email" as const, title: "Intro", subject: "Hello", body: "Hi there", delayDays: 0 },
+    { channel: "linkedin" as const, title: "Nudge", body: "Saw your post", delayDays: 3 },
+  ];
+  let prisma: PrismaClient;
+  let fixtures: PrismaClient;
+  let close: () => Promise<void>;
+
+  beforeAll(async () => {
+    const db = createDb(databaseUrl!);
+    prisma = db.prisma;
+    fixtures = asSystem(prisma);
+    close = async () => {
+      await prisma.$disconnect();
+      await db.pool.end();
+    };
+    await fixtures.user.create({
+      data: { id: userId, name: "Sequences tester", email: `${userId}@example.test` },
+    });
+    await fixtures.organization.create({
+      data: { id: organizationId, name: "Seq Org", slug: organizationId, createdAt: new Date() },
+    });
+    for (const id of [spaceA, spaceB]) {
+      await fixtures.space.create({ data: { id, organizationId, name: id } });
+    }
+  });
+
+  afterAll(async () => {
+    if (!prisma) return;
+    await fixtures.organization.deleteMany({ where: { id: organizationId } });
+    await fixtures.user.delete({ where: { id: userId } });
+    await close();
+  });
+
+  it("hides a sequence and its steps from another space", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "Hidden", domain: "hidden-seq.example" },
+    });
+    const created = await runAsTenant(tenantA, () =>
+      createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "Hidden", steps },
+        {
+          createdByUserId: userId,
+        },
+      ),
+    );
+    expect(created.ok).toBe(true);
+    const seen = await runAsTenant(tenantB, async () => ({
+      sequences: await prisma.targetSequence.count(),
+      steps: await prisma.targetSequenceStep.count(),
+      listed: await listSequenceRows(prisma, spaceB, {}),
+    }));
+    expect(seen).toEqual({ sequences: 0, steps: 0, listed: [] });
+  });
+
+  it("keeps one live sequence per account and numbers the steps in order", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "One", domain: "one-seq.example" },
+    });
+    const [first, second] = await runAsTenant(tenantA, async () => [
+      await createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "A", steps },
+        {
+          createdByUserId: userId,
+        },
+      ),
+      await createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "B", steps },
+        {
+          createdByUserId: userId,
+        },
+      ),
+    ]);
+    expect(first?.ok).toBe(true);
+    expect(second).toEqual({ ok: false, error: "This account already has a sequence." });
+    if (!first?.ok) throw new Error("first sequence missing");
+    expect(first.value.steps.map((step) => [step.order, step.delayDays])).toEqual([
+      [1, 0],
+      [2, 3],
+    ]);
+  });
+
+  it("approves once, pauses, and does not approve again", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "Flow", domain: "flow-seq.example" },
+    });
+    const result = await runAsTenant(tenantA, async () => {
+      const created = await createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "F", steps },
+        {
+          createdByUserId: userId,
+        },
+      );
+      if (!created.ok) throw new Error(created.error);
+      const approved = await approveSequence(prisma, spaceA, created.value.id, userId);
+      const again = await approveSequence(prisma, spaceA, created.value.id, userId);
+      const paused = await pauseSequence(prisma, spaceA, created.value.id);
+      return {
+        approved,
+        again,
+        paused,
+        row: await getSequenceRow(prisma, spaceA, created.value.id),
+      };
+    });
+    expect(result.approved).toMatchObject({ ok: true, value: { status: "active" } });
+    expect(result.approved.ok && result.approved.value.approvedByUserId).toBe(userId);
+    expect(result.again).toEqual({ ok: false, error: "Only a proposed sequence can be approved." });
+    expect(result.paused).toMatchObject({
+      ok: true,
+      value: { status: "paused", pauseReason: "manual" },
+    });
+  });
+
+  it("goes with its account", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "Gone", domain: "gone-seq.example" },
+    });
+    await runAsTenant(tenantA, () =>
+      createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "G", steps },
+        { createdByUserId: userId },
+      ),
+    );
+    const ofAccount = { sequence: { accountId: account.id } };
+    expect(await fixtures.targetSequenceStep.count({ where: ofAccount })).toBe(2);
+    await fixtures.targetAccount.delete({ where: { id: account.id } });
+    expect(await fixtures.targetSequence.count({ where: { accountId: account.id } })).toBe(0);
+    expect(await fixtures.targetSequenceStep.count({ where: ofAccount })).toBe(0);
+  });
+});

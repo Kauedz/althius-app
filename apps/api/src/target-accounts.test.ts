@@ -142,9 +142,16 @@ describe("accounts API", () => {
       .fn<() => Promise<unknown>>()
       .mockResolvedValueOnce(accountRow({ archivedAt: now }))
       .mockResolvedValueOnce(accountRow());
-    const { client, notify } = setup({ targetAccount: { updateMany, findFirst } });
+    const pauseSequences = vi.fn(async () => ({ count: 1 }));
+    const { client, notify } = setup({
+      targetAccount: { updateMany, findFirst },
+      targetSequence: { updateMany: pauseSequences },
+    });
     const archived = await client.accounts.archive({ id: "acc-1" });
     expect(archived.archivedAt).not.toBeNull();
+    const paused = pauseSequences.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(paused[0].where).toEqual({ accountId: "acc-1", spaceId: "space-1", status: "active" });
+    expect(paused[0].data).toEqual({ status: "paused", pauseReason: "account_archived" });
     const restored = await client.accounts.restore({ id: "acc-1" });
     expect(restored.archivedAt).toBeNull();
     const calls = updateMany.mock.calls as unknown as Array<[{ where: { spaceId: string } }]>;

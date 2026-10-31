@@ -184,6 +184,12 @@ import {
 } from "./runs.js";
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
+import {
+  CreateSequenceInput,
+  ListSequencesInput,
+  SequenceIdInput,
+  SequenceSchema,
+} from "./sequences.js";
 import { SettingsScopeSchema, SpaceSettingSchema, settingsScopeInput } from "./settings-scope.js";
 
 const botId = z.object({ botId: Id });
@@ -874,6 +880,15 @@ export const appContract = {
   },
   signals: {
     list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
+  },
+  sequences: {
+    list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),
+    create: oc.input(CreateSequenceInput).output(SequenceSchema),
+    approve: oc.input(SequenceIdInput).output(SequenceSchema),
+    reject: oc.input(SequenceIdInput).output(SequenceSchema),
+    pause: oc.input(SequenceIdInput).output(SequenceSchema),
+    resume: oc.input(SequenceIdInput).output(SequenceSchema),
+    end: oc.input(SequenceIdInput).output(SequenceSchema),
   },
   interactions: {
     list: oc.input(ListInteractionsInput).output(z.array(InteractionSchema)),

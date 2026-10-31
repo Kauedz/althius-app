@@ -4,7 +4,7 @@ import { builtinAgentTools } from "./builtin-tools.js";
 import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
 import { taskTools } from "./run-tools-tasks.js";
 
-const READ = ["account_list", "contact_list", "interaction_list"];
+const READ = ["account_list", "contact_list", "interaction_list", "sequence_list"];
 const WRITE = [
   "account_create",
   "account_update",
@@ -12,6 +12,7 @@ const WRITE = [
   "signal_add",
   "interaction_add",
   "account_mark_in_crm",
+  "sequence_propose",
 ];
 
 describe("account tools", () => {
