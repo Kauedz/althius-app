@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
+import { BrasilApiRegistry } from "@rakazo/adapters";
 import type { AccountEvent } from "@rakazo/contracts";
-import { ACCOUNT_LIST_LIMIT } from "@rakazo/contracts";
+import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@rakazo/contracts";
 import {
   createAccount,
   createContact,
@@ -13,6 +14,7 @@ import {
   listInteractionRows,
   listSignalRows,
   setAccountArchived,
+  setAccountRegistry,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
@@ -47,6 +49,25 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Account not found.");
         return toAccountDetailDto(row, new Date());
+      }),
+      refreshRegistry: authed.accounts.refreshRegistry.handler(async ({ context, input }) => {
+        const { spaceId } = context.actor;
+        const row = await getAccountDetailRow(deps.prisma, spaceId, input.id);
+        if (!row) throw refuse("Account not found.");
+        const cnpj = normalizeCnpj(input.cnpj ?? row.legalIdentifier ?? "");
+        if (!cnpj) throw refuse("Enter a valid CNPJ.");
+        const registry = await (deps.companyRegistry ?? new BrasilApiRegistry())
+          .lookup(cnpj)
+          .catch(() => {
+            throw new ORPCError("SERVICE_UNAVAILABLE", {
+              message: "The company registry is unavailable. Try again.",
+            });
+          });
+        if (!registry) throw refuse("No company found for this CNPJ.");
+        const updated = await setAccountRegistry(deps.prisma, spaceId, input.id, cnpj, registry);
+        if (!updated) throw refuse("Account not found.");
+        await deps.accountEvents.notify(spaceId);
+        return toAccountDetailDto(updated, new Date());
       }),
       create: authed.accounts.create.handler(async ({ context, input }) => {
         const result = await createAccount(deps.prisma, context.actor.spaceId, input, {

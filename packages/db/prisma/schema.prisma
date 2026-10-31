@@ -2196,6 +2196,10 @@ model TargetAccount {
   fit             String?
   stage           String                @default("discovery")
   archivedAt      DateTime?
+  /// The company's CNPJ, digits only.
+  legalIdentifier String?
+  /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
+  registryData    Json?
   createdByBotId  String?
   createdByBot    Bot?                  @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?

@@ -23,6 +23,7 @@ import {
   ListInteractionsInput,
   ListSignalsInput,
   MoveAccountInput,
+  RefreshRegistryInput,
   SignalSchema,
   UpdateAccountInput,
 } from "./accounts.js";
@@ -860,6 +861,7 @@ export const appContract = {
   accounts: {
     list: oc.input(ListAccountsInput).output(z.array(AccountSchema)),
     get: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
+    refreshRegistry: oc.input(RefreshRegistryInput).output(AccountDetailSchema),
     create: oc.input(CreateAccountInput).output(AccountSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),

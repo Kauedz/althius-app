@@ -33,6 +33,26 @@ export function isSignalValid(firedAt: string, now: Date): boolean {
   return fired <= now.getTime() && now.getTime() < fired + SIGNAL_VALIDITY_DAYS * DAY_MS;
 }
 
+const CNPJ_LENGTH = 14;
+const CNPJ_WEIGHTS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+function cnpjDigit(digits: number[], length: number): number {
+  const weights = CNPJ_WEIGHTS.slice(CNPJ_WEIGHTS.length - length);
+  const sum = weights.reduce((total, weight, index) => total + weight * (digits[index] ?? 0), 0);
+  const rest = sum % 11;
+  return rest < 2 ? 0 : 11 - rest;
+}
+
+/** The 14 digits of a CNPJ typed with or without punctuation; null unless both check digits hold. */
+export function normalizeCnpj(input: string): string | null {
+  const digits = input.replace(/[.\-/\s]/g, "");
+  if (!/^\d{14}$/.test(digits) || /^(\d)\1+$/.test(digits)) return null;
+  const numbers = [...digits].map(Number);
+  const first = cnpjDigit(numbers, CNPJ_LENGTH - 2);
+  const second = cnpjDigit([...numbers.slice(0, CNPJ_LENGTH - 2), first], CNPJ_LENGTH - 1);
+  return numbers[CNPJ_LENGTH - 2] === first && numbers[CNPJ_LENGTH - 1] === second ? digits : null;
+}
+
 const DOMAIN_MAX_LENGTH = 253;
 
 /** `https://www.Acme.com/pt` and `acme.com` are the same company; text with no dot is not a domain. */
@@ -85,7 +105,24 @@ export const AccountSchema = z.object({
 export type Account = z.infer<typeof AccountSchema>;
 
 /** An account with who created it, for its own page. */
-export const AccountDetailSchema = AccountSchema.extend({ createdByName: z.string().nullable() });
+/** What the public company registry says about an account's CNPJ. */
+export const CompanyRegistrySchema = z.object({
+  legalName: z.string(),
+  tradeName: z.string().optional(),
+  status: z.string(),
+  openedAt: z.string().optional(),
+  mainActivity: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+});
+export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
+
+export const AccountDetailSchema = AccountSchema.extend({
+  createdByName: z.string().nullable(),
+  /** The CNPJ, digits only. */
+  legalIdentifier: z.string().nullable(),
+  registry: CompanyRegistrySchema.nullable(),
+});
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
 export const COMMITTEE_ROLES = ["decision_maker", "influencer", "champion"] as const;
@@ -135,6 +172,13 @@ export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
 
 export const ArchiveAccountInput = z.object({ id: Id });
 export type ArchiveAccountInput = z.infer<typeof ArchiveAccountInput>;
+
+/** Without a CNPJ the one already on the account is looked up again. */
+export const RefreshRegistryInput = z.object({
+  id: Id,
+  cnpj: z.string().trim().max(40).optional(),
+});
+export type RefreshRegistryInput = z.infer<typeof RefreshRegistryInput>;
 
 export const MoveAccountInput = z.object({ id: Id, stage: AssignableAccountStageSchema });
 export type MoveAccountInput = z.infer<typeof MoveAccountInput>;

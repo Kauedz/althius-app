@@ -31,13 +31,17 @@ const accountRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function setup(prisma: Record<string, unknown>) {
+function setup(
+  prisma: Record<string, unknown>,
+  companyRegistry?: { lookup: () => Promise<unknown> },
+) {
   const notify = vi.fn(async () => {});
   const client = createRouterClient(
     createRouter({
       prisma,
       env: {},
       accountEvents: { notify, follow: vi.fn() },
+      ...(companyRegistry ? { companyRegistry } : {}),
     } as unknown as RouterDeps),
     { context: { actor } },
   );
@@ -313,6 +317,55 @@ describe("accounts API", () => {
       code: "BAD_REQUEST",
     });
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("refuses an invalid CNPJ before any request", async () => {
+    const lookup = vi.fn();
+    const { client } = setup(
+      { targetAccount: { findFirst: vi.fn(async () => accountRow()), updateMany: vi.fn() } },
+      { lookup },
+    );
+    await expect(
+      client.accounts.refreshRegistry({ id: "acc-1", cnpj: "11.222.333/0001-82" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(client.accounts.refreshRegistry({ id: "acc-1" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("stores the registry data on the account", async () => {
+    const registry = { legalName: "ACME CARGAS LTDA", status: "ATIVA", city: "SAO PAULO" };
+    const lookup = vi.fn(async () => registry);
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(accountRow())
+      .mockResolvedValue(accountRow({ legalIdentifier: "11222333000181", registryData: registry }));
+    const { client, notify } = setup({ targetAccount: { findFirst, updateMany } }, { lookup });
+    const account = await client.accounts.refreshRegistry({
+      id: "acc-1",
+      cnpj: "11.222.333/0001-81",
+    });
+    expect(lookup).toHaveBeenCalledWith("11222333000181");
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
+    expect(args[0].data).toEqual({ legalIdentifier: "11222333000181", registryData: registry });
+    expect(account).toMatchObject({ legalIdentifier: "11222333000181", registry });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("answers that the registry is unavailable when the lookup fails", async () => {
+    const lookup = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    const { client } = setup(
+      { targetAccount: { findFirst: vi.fn(async () => accountRow()), updateMany: vi.fn() } },
+      { lookup },
+    );
+    await expect(
+      client.accounts.refreshRegistry({ id: "acc-1", cnpj: "11222333000181" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 
   it("lists only archived accounts when asked", async () => {

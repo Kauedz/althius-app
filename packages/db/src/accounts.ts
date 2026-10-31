@@ -5,6 +5,7 @@ import type {
   AddSignalInput,
   CommitteeRole,
   CommitteeStatus,
+  CompanyRegistry,
   Contact,
   CreateAccountInput,
   CreateContactInput,
@@ -13,7 +14,12 @@ import type {
   Signal,
   UpdateAccountInput,
 } from "@rakazo/contracts";
-import { COMMITTEE_ROLES, isSignalValid, normalizeDomain } from "@rakazo/contracts";
+import {
+  COMMITTEE_ROLES,
+  CompanyRegistrySchema,
+  isSignalValid,
+  normalizeDomain,
+} from "@rakazo/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
@@ -117,7 +123,24 @@ export function toAccountDetailDto(
   return {
     ...toAccountDto(row, now),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
+    legalIdentifier: row.legalIdentifier ?? null,
+    registry: CompanyRegistrySchema.safeParse(row.registryData).data ?? null,
   };
+}
+
+/** Keeps the CNPJ and what the registry said about it on the account. */
+export async function setAccountRegistry(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+  cnpj: string,
+  registry: CompanyRegistry,
+) {
+  const { count } = await prisma.targetAccount.updateMany({
+    where: { id, spaceId },
+    data: { legalIdentifier: cnpj, registryData: registry },
+  });
+  return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
 }
 
 /** One account of the space, archived or not, with the names of who created it. */

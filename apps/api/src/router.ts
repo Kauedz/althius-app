@@ -12,6 +12,7 @@ import type {
 import type {
   CloudAgentConnection,
   CodexLiveCatalog,
+  CompanyRegistryProvider,
   ComposioProvider,
   ConnectorRegistry,
   FaviconResolver,
@@ -67,6 +68,8 @@ export interface RouterDeps {
   events: ThreadEvents;
   boardEvents: BoardEvents;
   accountEvents: AccountEvents;
+  /** Looks companies up by CNPJ; defaults to BrasilAPI. */
+  companyRegistry?: CompanyRegistryProvider;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;

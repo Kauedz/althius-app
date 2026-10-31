@@ -13,6 +13,7 @@ import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
 import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
+import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound } from "./account-section";
 import { AccountSignals } from "./account-signals";
 
@@ -50,7 +51,7 @@ function Header({ account }: { account: AccountDetail }) {
 
 /** One account of the workspace, on a single scroll. Sections are added below the header. */
 export function AccountPage({ accountId }: { accountId: string }) {
-  const { account, loading, notFound } = useAccount(accountId);
+  const { account, loading, notFound, refreshRegistry } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
@@ -119,6 +120,13 @@ export function AccountPage({ accountId }: { accountId: string }) {
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
             <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+          </AccountSection>
+          <AccountSection id="registry" title={<Trans>Federal Revenue</Trans>}>
+            <AccountRegistry
+              legalIdentifier={account.legalIdentifier}
+              registry={account.registry}
+              onRefresh={refreshRegistry}
+            />
           </AccountSection>
         </>
       ) : null}

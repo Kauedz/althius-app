@@ -39,10 +39,20 @@ export function useAccount(id: string): {
   account: AccountDetail | undefined;
   loading: boolean;
   notFound: boolean;
+  refreshRegistry(cnpj: string | undefined): Promise<void>;
 } {
   const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
   const query = useQuery(queries.accounts.get.queryOptions({ input: { id } }));
-  return { account: query.data, loading: query.isPending, notFound: query.isError };
+  return {
+    account: query.data,
+    loading: query.isPending,
+    notFound: query.isError,
+    async refreshRegistry(cnpj) {
+      await rpc.accounts.refreshRegistry({ id, ...(cnpj ? { cnpj } : {}) });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
+  };
 }
 
 /** The signals of one account, newest first. */

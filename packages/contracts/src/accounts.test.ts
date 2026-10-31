@@ -7,10 +7,22 @@ import {
   ImportAccountsInput,
   isSignalValid,
   MoveAccountInput,
+  normalizeCnpj,
   normalizeDomain,
 } from "./accounts.js";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+describe("normalizeCnpj", () => {
+  it("validates the CNPJ check digits", () => {
+    expect(normalizeCnpj("11.222.333/0001-81")).toBe("11222333000181");
+    expect(normalizeCnpj(" 11222333000181 ")).toBe("11222333000181");
+    expect(normalizeCnpj("11.222.333/0001-82")).toBeNull();
+    expect(normalizeCnpj("00000000000000")).toBeNull();
+    expect(normalizeCnpj("1122233300018")).toBeNull();
+    expect(normalizeCnpj("")).toBeNull();
+  });
+});
 
 describe("normalizeDomain", () => {
   it.each([
