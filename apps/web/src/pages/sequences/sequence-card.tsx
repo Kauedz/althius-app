@@ -103,7 +103,9 @@ export function SequenceCard({
               {step.title}
             </p>
             <details className="text-muted-foreground">
-              <summary className="cursor-pointer text-xs">{step.subject ?? step.title}</summary>
+              <summary className="cursor-pointer truncate text-xs">
+                {step.subject ?? step.body}
+              </summary>
               <p className="mt-1 whitespace-pre-wrap">{step.body}</p>
             </details>
           </li>

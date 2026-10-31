@@ -96,6 +96,8 @@ describe("SequenceCard", () => {
     expect(steps[0]).toContain("Hi there");
     expect(steps[1]).toContain("LinkedIn");
     expect(steps[1]).toContain("D+3");
+    const summaries = [...container.querySelectorAll("summary")].map((s) => s.textContent);
+    expect(summaries).toEqual(["Hello", "Saw your post"]);
   });
 
   it("links to the account when asked", () => {
