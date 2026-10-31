@@ -34,3 +34,13 @@ Decisões tomadas durante a execução do plano `docs/superpowers/plans/2026-10-
 - Task 3: complete (commits 1acb646..131a8a9)
 - Task 4: complete (commits 131a8a9..8a6f709)
 - Task 5: complete (commits 8a6f709..e5be521)
+
+## Fase 3b: barra com os bots em primeiro lugar (2026-10-31)
+
+Pedido do Kauê: o app é "bot first". A lista de bots aparece sempre; as páginas de trabalho são ramificação.
+
+- **Feito:** o registro de módulos tem só Contas e Contatos, Sequências, Sinais e Aprovações (`activeShellModule` devolve `null` para o chat e para os outros overlays). A lista de bots, a busca e os arquivados aparecem em todas as telas; os quatro módulos ficam fixos embaixo da lista, com um filete. "Agentes", "Conexões" e "Configurações" saíram do menu de módulos; Configurações voltou ao menu do nome (e "Connect apps" também, só com a barra recolhida). O tema continua no menu do nome.
+- **Verificado:** suíte do web inteira verde (1700 testes), tipos e Biome limpos, catálogo pt-BR com 0 faltando; no navegador, em tema escuro e claro: bots no topo em `/app/contas`, clicar num bot abre o chat, módulos fixos embaixo, menu do nome com Configurações. A gaveta do celular existe no DOM com os quatro módulos, mas a captura de tela do emulador de celular não renderizou, então o arranjo visual do celular **não foi visto**.
+- **Ruling:** o `ShellSidebar` não é montado em teste unitário (props demais); a ordem lista-antes-dos-módulos ficou na conferência do navegador.
+- **Não verificado:** barra recolhida com muitos bots; E2E atualizados (reabrem Configurações pelo menu do nome) nunca foram rodados.
+- **Pendência herdada:** trocar de workspace estando numa página de módulo ainda leva a um chat.
