@@ -51,6 +51,8 @@ export interface ExecutorDeps {
   jobs: JobPublisher;
   /** Publishes board-change signals and wakes ticket owners; absent disables both. */
   onTicketChange?: TicketChangeNotifier;
+  /** Tells the open screens that a space's accounts changed; absent disables the live update. */
+  onAccountChange?: (spaceId: string) => Promise<void>;
   ticketBoardEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   phoneCallCooldownMinutes?: number;

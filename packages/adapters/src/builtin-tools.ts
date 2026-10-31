@@ -1,5 +1,9 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
+  ACCOUNT_NAME_MAX_LENGTH,
+  ACCOUNT_SEGMENT_MAX_LENGTH,
+  ACCOUNT_STAGES,
+  ASSIGNABLE_ACCOUNT_STAGES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BotSecretName,
@@ -12,6 +16,7 @@ import {
   PURCHASE_CARD_FIELDS,
   SecretAskPurpose,
   SecretHttpRequest,
+  SIGNAL_PHRASE_MAX_LENGTH,
   TICKET_COMMENT_MAX_LENGTH,
   TICKET_DESCRIPTION_MAX_LENGTH,
   TICKET_PRIORITIES,
@@ -1147,6 +1152,107 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
       },
       required: ["id", "body"],
+    },
+  },
+  {
+    name: "account_list",
+    description:
+      "List this workspace's target accounts, newest first, with stage, signals and committee names. Continue with nextCursor when returned.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        q: { type: "string", description: "Match on company name or domain." },
+        stage: { type: "string", enum: ACCOUNT_STAGES, description: "Filter by stage." },
+        cursor: {
+          type: "string",
+          description: "nextCursor from the previous page. Omit for the first page.",
+        },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "account_create",
+    description:
+      "Add a company to the workspace's accounts. Repeating a domain returns the account that already exists, so searching again is safe. New accounts start in discovery.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH, description: "Company name." },
+        domain: { type: "string", description: "Website or domain, such as acme.com." },
+        segment: { type: "string", maxLength: ACCOUNT_SEGMENT_MAX_LENGTH },
+        fit: { type: "string", enum: ["fit", "not_fit"], description: "Fit with the ICP." },
+        stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },
+      },
+      required: ["name"],
+    },
+  },
+  {
+    name: "account_update",
+    description: "Update an account's name, segment, fit or stage. in_crm cannot be set.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Account id." },
+        name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH },
+        segment: { type: "string", maxLength: ACCOUNT_SEGMENT_MAX_LENGTH },
+        fit: { type: "string", enum: ["fit", "not_fit"] },
+        stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "contact_list",
+    description:
+      "List an account's contacts with role, e-mail, phone and LinkedIn. Continue with nextCursor when returned.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        cursor: {
+          type: "string",
+          description: "nextCursor from the previous page. Omit for the first page.",
+        },
+      },
+      required: ["accountId"],
+    },
+    readOnly: true,
+  },
+  {
+    name: "contact_add",
+    description:
+      "Add a person to an account's buying committee. The same e-mail on the same account returns the existing contact.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH },
+        role: { type: "string", maxLength: 120, description: "Job title." },
+        email: { type: "string" },
+        phone: { type: "string" },
+        linkedinUrl: { type: "string" },
+      },
+      required: ["accountId", "name"],
+    },
+  },
+  {
+    name: "signal_add",
+    description:
+      "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        phrase: {
+          type: "string",
+          maxLength: SIGNAL_PHRASE_MAX_LENGTH,
+          description: "What happened, such as 'Opened 3 data engineering jobs'.",
+        },
+        source: { type: "string", description: "Where it was seen." },
+        firedAt: { type: "string", description: "ISO date-time; defaults to now." },
+      },
+      required: ["accountId", "phrase"],
     },
   },
   {

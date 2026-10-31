@@ -1,4 +1,12 @@
 import {
+  accountCreate,
+  accountList,
+  accountUpdate,
+  contactAdd,
+  contactList,
+  signalAdd,
+} from "./account-tools.js";
+import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
@@ -168,6 +176,91 @@ export const taskTools: ToolHandlers = {
         userId: run.userId,
         id: String(args.id ?? ""),
         body: String(args.body ?? ""),
+      }),
+    );
+  },
+  async account_list(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountList(deps, {
+        spaceId: run.spaceId,
+        q: args.q !== undefined ? String(args.q) : undefined,
+        stage: args.stage !== undefined ? String(args.stage) : undefined,
+        cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
+      }),
+    );
+  },
+  async account_create(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountCreate(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        name: String(args.name ?? ""),
+        domain: args.domain !== undefined ? String(args.domain) : undefined,
+        segment: args.segment !== undefined ? String(args.segment) : undefined,
+        fit: args.fit !== undefined ? String(args.fit) : undefined,
+        stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async account_update(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountUpdate(deps, {
+        spaceId: run.spaceId,
+        id: String(args.id ?? ""),
+        name: args.name !== undefined ? String(args.name) : undefined,
+        segment: args.segment !== undefined ? String(args.segment) : undefined,
+        fit: args.fit !== undefined ? String(args.fit) : undefined,
+        stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async contact_list(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await contactList(deps, {
+        spaceId: run.spaceId,
+        accountId: String(args.accountId ?? ""),
+        cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
+      }),
+    );
+  },
+  async contact_add(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    return call.finish(
+      await contactAdd(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        accountId: String(args.accountId ?? ""),
+        name: String(args.name ?? ""),
+        role: args.role !== undefined ? String(args.role) : undefined,
+        email: args.email !== undefined ? String(args.email) : undefined,
+        phone: args.phone !== undefined ? String(args.phone) : undefined,
+        linkedinUrl: args.linkedinUrl !== undefined ? String(args.linkedinUrl) : undefined,
+      }),
+    );
+  },
+  async signal_add(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    return call.finish(
+      await signalAdd(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        accountId: String(args.accountId ?? ""),
+        phrase: String(args.phrase ?? ""),
+        source: args.source !== undefined ? String(args.source) : undefined,
+        firedAt: args.firedAt !== undefined ? String(args.firedAt) : undefined,
       }),
     );
   },

@@ -323,6 +323,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   });
   const ticketBoardEnabled = env.ticketBoardEnabled;
   const boardEvents = createBoardEvents(realtime);
+  const accountEvents = createAccountEvents(realtime);
   const environmentSignupPolicy = signupPolicyFromEnv(env);
   // Mirror the env policy for the previous release during a rolling deploy.
   await prisma.deploymentSettings.upsert({
@@ -646,6 +647,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     jobs,
     events,
     onTicketChange: ticketChanges,
+    onAccountChange: (spaceId) => accountEvents.notify(spaceId),
     ticketBoardEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
@@ -741,7 +743,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     events,
     ticketChanges,
     boardEvents,
-    accountEvents: createAccountEvents(realtime),
+    accountEvents,
     auth,
     jobs,
     sandbox,

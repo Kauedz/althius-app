@@ -1,0 +1,275 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  accountCreate,
+  accountList,
+  accountUpdate,
+  contactAdd,
+  contactList,
+  signalAdd,
+} from "./account-tools.js";
+
+const NOW = new Date("2026-10-31T12:00:00.000Z");
+const creator = { createdByBotId: "bot-1", createdByUserId: "user-1" };
+
+function accountRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "acc-1",
+    spaceId: "ws",
+    name: "Acme",
+    domain: "acme.example",
+    segment: null,
+    fit: null,
+    stage: "discovery",
+    createdByBotId: "bot-1",
+    createdByUserId: "user-1",
+    createdAt: NOW,
+    updatedAt: NOW,
+    contacts: [],
+    signals: [],
+    ...overrides,
+  };
+}
+
+function deps(prisma: Record<string, unknown>) {
+  const onAccountChange = vi.fn(async () => {});
+  return { deps: { prisma, onAccountChange } as never, onAccountChange };
+}
+
+describe("accountCreate", () => {
+  it("creates an account in Discovery by default and tells the screens", async () => {
+    const created = accountRow();
+    const create = vi.fn(async () => created);
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: {
+        findFirst: vi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(created),
+        create,
+      },
+    });
+    const result = await accountCreate(d, {
+      spaceId: "ws",
+      name: "Acme",
+      domain: "ACME.example",
+      ...creator,
+    });
+    expect(result).toMatchObject({ account: { name: "Acme", stage: "discovery" } });
+    const data = (
+      create.mock.calls[0] as unknown as [
+        { data: { stage: string; domain: string; createdByBotId: string } },
+      ]
+    )[0].data;
+    expect(data).toMatchObject({
+      stage: "discovery",
+      domain: "acme.example",
+      createdByBotId: "bot-1",
+    });
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
+  });
+
+  it("returns the existing account for a repeated domain instead of duplicating", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => accountRow({ id: "acc-9", name: "First" })),
+        create,
+      },
+    });
+    const result = await accountCreate(d, {
+      spaceId: "ws",
+      name: "Second",
+      domain: "acme.example",
+      ...creator,
+    });
+    expect(result).toMatchObject({ account: { id: "acc-9", name: "First" } });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses In CRM and reports it as text", async () => {
+    const { deps: d, onAccountChange } = deps({ targetAccount: {} });
+    const result = await accountCreate(d, {
+      spaceId: "ws",
+      name: "Acme",
+      stage: "in_crm",
+      ...creator,
+    });
+    expect(result).toEqual({ error: expect.stringContaining("in_crm") });
+    expect(onAccountChange).not.toHaveBeenCalled();
+  });
+
+  it("reports invalid input as an error text, not a throw", async () => {
+    const { deps: d } = deps({ targetAccount: {} });
+    expect(await accountCreate(d, { spaceId: "ws", name: "  ", ...creator })).toEqual({
+      error: expect.stringContaining("name"),
+    });
+    expect(
+      await accountCreate(d, { spaceId: "ws", name: "Acme", domain: "acme", ...creator }),
+    ).toEqual({
+      error: expect.stringContaining("domain"),
+    });
+  });
+});
+
+describe("accountUpdate", () => {
+  it("refuses an account id from another space", async () => {
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    });
+    expect(await accountUpdate(d, { spaceId: "ws", id: "other", stage: "fit" })).toEqual({
+      error: "Account not found.",
+    });
+    expect(onAccountChange).not.toHaveBeenCalled();
+  });
+
+  it("refuses In CRM as a stage", async () => {
+    const updateMany = vi.fn();
+    const { deps: d } = deps({ targetAccount: { updateMany } });
+    expect(await accountUpdate(d, { spaceId: "ws", id: "acc-1", stage: "in_crm" })).toEqual({
+      error: expect.stringContaining("in_crm"),
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("accountList", () => {
+  it("pages the list from 50 on", async () => {
+    const rows = Array.from({ length: 51 }, (_, index) =>
+      accountRow({ id: `acc-${index}`, createdAt: new Date(NOW.getTime() - index * 1000) }),
+    );
+    const findMany = vi.fn(async () => rows);
+    const { deps: d } = deps({ targetAccount: { findMany } });
+    const first = (await accountList(d, { spaceId: "ws" })) as {
+      accounts: unknown[];
+      nextCursor?: string;
+    };
+    expect(first.accounts).toHaveLength(50);
+    expect(first.nextCursor).toBeTruthy();
+    const call = findMany.mock.calls[0] as unknown as [
+      { take: number; where: { spaceId: string } },
+    ];
+    expect(call[0].take).toBe(51);
+    expect(call[0].where.spaceId).toBe("ws");
+    await accountList(d, { spaceId: "ws", cursor: first.nextCursor });
+    const second = findMany.mock.calls[1] as unknown as [{ where: { AND?: unknown } }];
+    expect(second[0].where.AND).toBeDefined();
+  });
+
+  it("rejects a broken cursor with an error text", async () => {
+    const { deps: d } = deps({ targetAccount: { findMany: vi.fn() } });
+    expect(await accountList(d, { spaceId: "ws", cursor: "nonsense" })).toEqual({
+      error: "cursor is invalid.",
+    });
+  });
+});
+
+describe("contacts", () => {
+  const contactRow = {
+    id: "c-1",
+    spaceId: "ws",
+    accountId: "acc-1",
+    name: "Rita",
+    role: "CFO",
+    email: "rita@acme.example",
+    phone: "+55 11 99999-0000",
+    linkedinUrl: "https://linkedin.example/in/rita",
+    createdAt: NOW,
+    updatedAt: NOW,
+    account: { name: "Acme" },
+  };
+
+  it("lists a account's contacts with email, phone and LinkedIn", async () => {
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findMany: vi.fn(async () => [contactRow]) },
+    });
+    const result = await contactList(d, { spaceId: "ws", accountId: "acc-1" });
+    expect(result).toMatchObject({
+      contacts: [
+        {
+          name: "Rita",
+          email: "rita@acme.example",
+          phone: "+55 11 99999-0000",
+          linkedinUrl: "https://linkedin.example/in/rita",
+          accountName: "Acme",
+        },
+      ],
+    });
+  });
+
+  it("refuses to list the contacts of another space's account", async () => {
+    const findMany = vi.fn();
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => null) },
+      targetContact: { findMany },
+    });
+    expect(await contactList(d, { spaceId: "ws", accountId: "foreign" })).toEqual({
+      error: "Account not found.",
+    });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("adds a contact and returns the existing one for the same e-mail", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => contactRow), create },
+    });
+    const result = await contactAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Other",
+      email: "RITA@acme.example",
+      ...creator,
+    });
+    expect(result).toMatchObject({ contact: { id: "c-1", name: "Rita" } });
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("signalAdd", () => {
+  it("adds a signal dated now by default and keeps a given date", async () => {
+    const create = vi.fn(
+      async ({ data }: { data: { firedAt: Date; phrase: string; source: string | null } }) => ({
+        id: "s-1",
+        ...data,
+      }),
+    );
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetAccountSignal: { create },
+    });
+    const before = Date.now();
+    const now = (await signalAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      phrase: "Opened 3 jobs",
+      ...creator,
+    })) as {
+      signal: { firedAt: string };
+    };
+    expect(new Date(now.signal.firedAt).getTime()).toBeGreaterThanOrEqual(before);
+    const dated = (await signalAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      phrase: "Funding round",
+      firedAt: "2026-10-01T00:00:00.000Z",
+      ...creator,
+    })) as { signal: { firedAt: string } };
+    expect(dated.signal.firedAt).toBe("2026-10-01T00:00:00.000Z");
+    expect(onAccountChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses an account of another space and a missing phrase", async () => {
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => null) },
+      targetAccountSignal: { create: vi.fn() },
+    });
+    expect(
+      await signalAdd(d, { spaceId: "ws", accountId: "foreign", phrase: "x", ...creator }),
+    ).toEqual({ error: "Account not found." });
+    expect(
+      await signalAdd(d, { spaceId: "ws", accountId: "acc-1", phrase: " ", ...creator }),
+    ).toEqual({ error: expect.stringContaining("phrase") });
+  });
+});

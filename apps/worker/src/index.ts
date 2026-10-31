@@ -75,6 +75,7 @@ import {
 } from "@rakazo/adapters";
 import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@rakazo/core";
 import {
+  createAccountEvents,
   createBoardEvents,
   createDb,
   createSecurityEventPruner,
@@ -138,6 +139,7 @@ async function main() {
   });
   const ticketBoardEnabled = process.env.TICKET_BOARD_ENABLED === "true";
   const boardEvents = createBoardEvents(realtime);
+  const accountEvents = createAccountEvents(realtime);
   const dataDir = process.env.DATA_DIR ?? "./data";
   const runtime =
     process.env.AGENT_RUNTIME === "scripted"
@@ -288,6 +290,7 @@ async function main() {
     jobs,
     events,
     onTicketChange: ticketChanges,
+    onAccountChange: (spaceId) => accountEvents.notify(spaceId),
     ticketBoardEnabled,
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,

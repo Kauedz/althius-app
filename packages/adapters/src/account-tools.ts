@@ -1,0 +1,248 @@
+import type { AccountStage } from "@rakazo/contracts";
+import {
+  AddSignalInput,
+  AssignableAccountStageSchema,
+  CRM_STAGE,
+  CreateAccountInput,
+  CreateContactInput,
+  UpdateAccountInput,
+} from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import {
+  createAccount,
+  createContact,
+  createSignal,
+  listAccountRows,
+  listContactRows,
+  toAccountDto,
+  toContactDto,
+  updateAccount,
+} from "@rakazo/db";
+
+export type AccountToolDeps = {
+  prisma: PrismaClient;
+  /** Tells the open screens that the space's accounts changed. */
+  onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
+};
+
+const PAGE_SIZE = 50;
+const STAGE_ERROR = `stage must be one of ${AssignableAccountStageSchema.options.join(", ")}; ${CRM_STAGE} is set by the CRM send, not assigned.`;
+
+type Creator = { createdByBotId?: string | undefined; createdByUserId: string };
+
+function inputError(error: { issues: Array<{ path: PropertyKey[]; message: string }> }) {
+  return error.issues
+    .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
+    .join("; ");
+}
+
+/** Newest-first pages keyed on `createdAt` and `id`, which never change, so a scan stays complete. */
+function encodeCursor(row: { createdAt: Date; id: string }): string {
+  return Buffer.from(`${row.createdAt.toISOString()}|${row.id}`, "utf8").toString("base64url");
+}
+
+function decodeCursor(cursor: string): { createdAt: Date; id: string } | { error: string } {
+  const raw = Buffer.from(cursor, "base64url").toString("utf8");
+  const split = raw.indexOf("|");
+  const createdAt = new Date(raw.slice(0, split));
+  const id = raw.slice(split + 1);
+  if (split <= 0 || Number.isNaN(createdAt.getTime()) || !id)
+    return { error: "cursor is invalid." };
+  return { createdAt, id };
+}
+
+function parseStage(value: string | undefined): { stage?: AccountStage } | { error: string } {
+  if (value === undefined) return {};
+  const parsed = AssignableAccountStageSchema.safeParse(value);
+  return parsed.success ? { stage: parsed.data } : { error: STAGE_ERROR };
+}
+
+async function changed(deps: AccountToolDeps, spaceId: string) {
+  await deps.onAccountChange?.(spaceId);
+}
+
+export async function accountList(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    q?: string | undefined;
+    stage?: string | undefined;
+    cursor?: string | undefined;
+  },
+) {
+  let stage: AccountStage | undefined;
+  if (input.stage !== undefined) {
+    const parsed = parseStage(input.stage);
+    // Listing may also ask for accounts already In CRM.
+    if ("error" in parsed && input.stage !== CRM_STAGE) return parsed;
+    stage = input.stage as AccountStage;
+  }
+  const cursor = input.cursor?.trim();
+  let page: { createdAt: Date; id: string } | undefined;
+  if (cursor) {
+    const decoded = decodeCursor(cursor);
+    if ("error" in decoded) return decoded;
+    page = decoded;
+  }
+  const rows = await listAccountRows(
+    deps.prisma,
+    input.spaceId,
+    { q: input.q, stage },
+    PAGE_SIZE + 1,
+    page,
+  );
+  const shown = rows.slice(0, PAGE_SIZE);
+  const next = rows.length > PAGE_SIZE ? shown.at(-1) : undefined;
+  const now = new Date();
+  return {
+    accounts: shown.map((row) => toAccountDto(row, now)),
+    ...(next ? { nextCursor: encodeCursor(next) } : {}),
+  };
+}
+
+export async function accountCreate(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    name: string;
+    domain?: string | undefined;
+    segment?: string | undefined;
+    fit?: string | undefined;
+    stage?: string | undefined;
+  } & Creator,
+) {
+  const stage = parseStage(input.stage);
+  if ("error" in stage) return stage;
+  const parsed = CreateAccountInput.safeParse({
+    name: input.name,
+    domain: input.domain,
+    segment: input.segment,
+    fit: input.fit,
+    ...(stage.stage ? { stage: stage.stage } : {}),
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await createAccount(deps.prisma, input.spaceId, parsed.data, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  return { account: toAccountDto(result.value, new Date()) };
+}
+
+export async function accountUpdate(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    id: string;
+    name?: string | undefined;
+    segment?: string | undefined;
+    fit?: string | undefined;
+    stage?: string | undefined;
+  },
+) {
+  const stage = parseStage(input.stage);
+  if ("error" in stage) return stage;
+  const parsed = UpdateAccountInput.safeParse({
+    id: input.id,
+    name: input.name,
+    segment: input.segment,
+    fit: input.fit,
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await updateAccount(deps.prisma, input.spaceId, { ...parsed.data, ...stage });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  return { account: toAccountDto(result.value, new Date()) };
+}
+
+export async function contactList(
+  deps: AccountToolDeps,
+  input: { spaceId: string; accountId: string; cursor?: string | undefined },
+) {
+  if (!input.accountId.trim()) return { error: "accountId is required." };
+  const account = await deps.prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId: input.spaceId },
+    select: { id: true },
+  });
+  if (!account) return { error: "Account not found." };
+  const cursor = input.cursor?.trim();
+  let page: { createdAt: Date; id: string } | undefined;
+  if (cursor) {
+    const decoded = decodeCursor(cursor);
+    if ("error" in decoded) return decoded;
+    page = decoded;
+  }
+  const rows = await listContactRows(
+    deps.prisma,
+    input.spaceId,
+    input.accountId,
+    PAGE_SIZE + 1,
+    page,
+  );
+  const shown = rows.slice(0, PAGE_SIZE);
+  const next = rows.length > PAGE_SIZE ? shown.at(-1) : undefined;
+  return {
+    contacts: shown.map(toContactDto),
+    ...(next ? { nextCursor: encodeCursor(next) } : {}),
+  };
+}
+
+export async function contactAdd(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    accountId: string;
+    name: string;
+    role?: string | undefined;
+    email?: string | undefined;
+    phone?: string | undefined;
+    linkedinUrl?: string | undefined;
+  } & Creator,
+) {
+  const parsed = CreateContactInput.safeParse({
+    accountId: input.accountId,
+    name: input.name,
+    role: input.role,
+    email: input.email,
+    phone: input.phone,
+    linkedinUrl: input.linkedinUrl,
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await createContact(deps.prisma, input.spaceId, parsed.data, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  return { contact: toContactDto(result.value) };
+}
+
+export async function signalAdd(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    accountId: string;
+    phrase: string;
+    source?: string | undefined;
+    firedAt?: string | undefined;
+  } & Creator,
+) {
+  const parsed = AddSignalInput.safeParse({
+    accountId: input.accountId,
+    phrase: input.phrase,
+    source: input.source,
+    firedAt: input.firedAt,
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await createSignal(deps.prisma, input.spaceId, parsed.data, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  const { id, phrase, source, firedAt } = result.value;
+  return {
+    signal: { id, accountId: input.accountId, phrase, source, firedAt: firedAt.toISOString() },
+  };
+}

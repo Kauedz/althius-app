@@ -1,0 +1,34 @@
+import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
+import { describe, expect, it } from "vitest";
+import { builtinAgentTools } from "./builtin-tools.js";
+import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
+import { taskTools } from "./run-tools-tasks.js";
+
+const READ = ["account_list", "contact_list"];
+const WRITE = ["account_create", "account_update", "contact_add", "signal_add"];
+
+describe("account tools", () => {
+  it.each([...READ, ...WRITE])("offers %s to the bot with a handler", (name) => {
+    expect(builtinAgentTools.some((tool) => tool.name === name)).toBe(true);
+    expect(BUILTIN_TOOL_NAMES).toContain(name);
+    expect(typeof taskTools[name as keyof typeof taskTools]).toBe("function");
+  });
+
+  it("counts only the listing tools as read-only", () => {
+    for (const name of READ) expect(READ_ONLY_AGENT_TOOLS.has(name)).toBe(true);
+    for (const name of WRITE) expect(READ_ONLY_AGENT_TOOLS.has(name)).toBe(false);
+  });
+
+  it("keeps In CRM out of every stage a bot can choose", () => {
+    for (const name of ["account_create", "account_update"]) {
+      const tool = builtinAgentTools.find((candidate) => candidate.name === name);
+      const stage = (tool?.inputSchema as { properties: { stage: { enum: string[] } } }).properties
+        .stage;
+      expect(stage.enum).not.toContain("in_crm");
+    }
+    const list = builtinAgentTools.find((tool) => tool.name === "account_list");
+    const listStages = (list?.inputSchema as { properties: { stage: { enum: string[] } } })
+      .properties.stage.enum;
+    expect(listStages).toContain("in_crm");
+  });
+});
