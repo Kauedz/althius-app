@@ -560,7 +560,7 @@ function oauthPopupWindowOptions(partition: string | null) {
     frame: true,
     titleBarStyle: "default" as const,
     autoHideMenuBar: true,
-    backgroundColor: "#161616",
+    backgroundColor: "#131313",
     webPreferences: oauthPopupSessionPreferences(partition),
   };
 }
