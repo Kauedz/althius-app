@@ -705,10 +705,6 @@ msgstr "पहले से कनेक्ट है"
 msgid "Already have an account?"
 msgstr "पहले से खाता है?"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Althius"
-msgstr "Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -4299,13 +4295,13 @@ msgstr "वैकल्पिक हेडर मान"
 msgid "Or paste an API key"
 msgstr "या एक API कुंजी पेस्ट करें"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Orbe"
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "संगठन API कुंजी"
-
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Original"
-msgstr ""
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4454,6 +4450,10 @@ msgstr "पिन करें"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "पिन किए गए"
+
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Planets"
+msgstr "ग्रह"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -5301,7 +5301,7 @@ msgstr "सेटअप सहायता"
 msgid "Shape"
 msgstr "आकार"
 
-#. placeholder {0}: index + 1
+#. placeholder {0}: bodyIndex + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
 msgstr ""

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
+import { CELESTIAL_BODY_KEYS, ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -76,13 +76,12 @@ describe("CreateBotDialog", () => {
     expect(button("Create").disabled).toBe(false);
   });
 
-  it("defaults new bots to the Original set with the family the preview draws", async () => {
+  it("defaults new bots to the Planets set with the family of the body the preview draws", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    expect(button("Original").getAttribute("aria-selected")).toBe("true");
-    const family = Number(
-      document.querySelector(".althius-organic-avatar")?.getAttribute("data-shape-family"),
-    );
+    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
+    const body = document.querySelector(".althius-celestial")?.getAttribute("data-body");
+    const family = ORGANIC_AVATAR_LOOKS[CELESTIAL_BODY_KEYS.indexOf(body as never)];
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({
@@ -93,10 +92,10 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("id");
   });
 
-  it("sends the Rakazo preview id without an organic family", async () => {
+  it("sends the Orbe preview id without an organic family", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    await click(button("Althius"));
+    await click(button("Orbe"));
     await typeName("Scout");
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
@@ -107,12 +106,12 @@ describe("CreateBotDialog", () => {
     expect(input.color?.toUpperCase()).toBe(preview.getAttribute("data-color")?.toUpperCase());
   });
 
-  it("preserves an explicitly chosen Rakazo colour through a failed create and retry", async () => {
+  it("preserves an explicitly chosen Orbe colour through a failed create and retry", async () => {
     const onCreate = vi
       .fn(async (_input: CreateBotDialogInput) => undefined)
       .mockRejectedValueOnce(new Error("Try again"));
     await render(onCreate);
-    await click(button("Althius"));
+    await click(button("Orbe"));
     await click(button("Color #10B981"));
     await typeName("Scout");
     await click(button("Create"));
@@ -121,13 +120,14 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "rakazo", color: "#10B981" });
   });
 
-  it("sends the organic family the preview draws", async () => {
+  it("sends the family of the body the user picks", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
     await click(button("Shape 2"));
     await click(button("Color #10B981"));
-    const preview = document.querySelector(".althius-organic-avatar");
-    const family = Number(preview?.getAttribute("data-shape-family"));
+    const preview = document.querySelector(".althius-celestial");
+    expect(preview?.getAttribute("data-body")).toBe(CELESTIAL_BODY_KEYS[1]);
+    const family = ORGANIC_AVATAR_LOOKS[1];
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate).toHaveBeenCalledWith({
@@ -139,18 +139,18 @@ describe("CreateBotDialog", () => {
     expect(family).toBe(ORGANIC_AVATAR_LOOKS[1]);
   });
 
-  it("sends a studio shape without an organic family", async () => {
+  it("offers eight bodies, each sent as an organic family", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    await click(button("Color #F97316"));
-    await click(button("wedge"));
+    expect(document.querySelectorAll('button[aria-label^="Shape "]')).toHaveLength(8);
+    await click(button("Shape 8"));
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith({
-      name: "Scout",
-      color: "#F97316::shape_1",
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
       avatarSet: "organic",
+      avatarFamily: ORGANIC_AVATAR_LOOKS[7],
     });
+    expect(onCreate.mock.lastCall?.[0].color).not.toContain("::shape_");
   });
 
   it("shows the error and stays open when creating fails", async () => {
@@ -171,13 +171,13 @@ it("retains the preview identity and colour through rerenders, set toggles and a
     .fn(async (_input: CreateBotDialogInput) => undefined)
     .mockRejectedValueOnce(new Error("Try again"));
   await render(onCreate);
-  await click(button("Althius"));
+  await click(button("Orbe"));
   const colour = document.querySelector(".althius-logo-avatar")!.getAttribute("data-color");
   await typeName("First name");
   await render(onCreate);
   expect(document.querySelector(".althius-logo-avatar")!.getAttribute("data-color")).toBe(colour);
-  await click(button("Original"));
-  await click(button("Althius"));
+  await click(button("Planets"));
+  await click(button("Orbe"));
   await click(button("Create"));
   const first = onCreate.mock.lastCall![0];
   await typeName("Retry name");

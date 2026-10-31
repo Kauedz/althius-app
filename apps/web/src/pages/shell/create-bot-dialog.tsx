@@ -18,13 +18,12 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  parseBotAvatar,
 } from "@rakazo/ui-web";
 import { useRef, useState } from "react";
 import { errorText } from "../../lib/user-error";
 import { BotLookPicker } from "./avatar-studio-popover";
 
-/** One preview identity per organic look, so the dialog can show a body before the bot has an id. */
+/** One preview identity per body, so the dialog can show a body before the bot has an id. */
 const ORGANIC_IDENTITIES = ORGANIC_AVATAR_LOOKS.map(organicAvatarSampleIdentity);
 
 function pick<T>(options: readonly T[]): T {
@@ -37,7 +36,7 @@ export interface CreateBotDialogInput {
   /** Reserve the logo preview's persistent seed through creation and retries. */
   id?: string;
   avatarSet: BotAvatarSet;
-  /** The organic family the preview drew; omitted when a studio shape is picked. */
+  /** The organic family of the body the preview draws; omitted for the Orbe set. */
   avatarFamily?: number;
 }
 
@@ -72,14 +71,13 @@ export function CreateBotDialog({
     if (!trimmed || submitting) return;
     setError(null);
     setSubmitting(true);
-    const organic = avatarSet === "organic" && parseBotAvatar(look.value).shapeIndex === undefined;
     try {
       await onCreate({
         name: trimmed,
         color: look.value,
         ...(avatarSet === "rakazo" ? { id: previewId } : {}),
         avatarSet,
-        ...(organic ? { avatarFamily: organicAvatarFamily(look.identity) } : {}),
+        ...(avatarSet === "organic" ? { avatarFamily: organicAvatarFamily(look.identity) } : {}),
       });
     } catch (err) {
       setError(errorText(err, t`Could not create bot`));

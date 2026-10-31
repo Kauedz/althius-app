@@ -705,10 +705,6 @@ msgstr "Zaten bağlı"
 msgid "Already have an account?"
 msgstr "Zaten hesabın var mı?"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Althius"
-msgstr "Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -4299,13 +4295,13 @@ msgstr "İsteğe bağlı üstbilgi değeri"
 msgid "Or paste an API key"
 msgstr "Veya bir API anahtarı yapıştır"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Orbe"
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "Kuruluş API anahtarı"
-
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Original"
-msgstr ""
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4454,6 +4450,10 @@ msgstr "Sabitle"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "Sabitlenenler"
+
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Planets"
+msgstr "Gezegenler"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -5301,7 +5301,7 @@ msgstr "Kurulum yardımı"
 msgid "Shape"
 msgstr "Şekil"
 
-#. placeholder {0}: index + 1
+#. placeholder {0}: bodyIndex + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
 msgstr ""

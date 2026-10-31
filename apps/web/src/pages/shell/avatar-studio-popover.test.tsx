@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet } from "@rakazo/contracts";
+import { CELESTIAL_BODY_KEYS } from "@rakazo/core";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
@@ -73,22 +74,49 @@ async function render(value: string, avatarSet?: BotAvatarSet, key = "initial") 
 }
 
 describe("selectable bot icon sets", () => {
-  it("keeps a legacy appearance on open, saves a Rakazo switch, and restores the saved set on reload", async () => {
+  it("keeps a legacy appearance on open, saves an Orbe switch, and restores the saved set on reload", async () => {
     await render("#10B981");
     await click("Customize bot avatar");
-    expect(button("Original").getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelector(".althius-organic-avatar")).not.toBeNull();
+    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".althius-celestial")).not.toBeNull();
     expect(changed).not.toHaveBeenCalled();
-    await click("Althius");
+    await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "rakazo");
     expect(document.querySelector(".althius-logo-avatar")).not.toBeNull();
     await render("#10B981", "rakazo", "reload");
     await click("Customize bot avatar");
-    expect(button("Althius").getAttribute("aria-selected")).toBe("true");
-    await click("Original");
+    expect(button("Orbe").getAttribute("aria-selected")).toBe("true");
+    await click("Planets");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "organic");
-    expect(document.querySelector(".althius-organic-avatar")).not.toBeNull();
-    expect(button("wedge")).toBeDefined();
+    expect(document.querySelector(".althius-celestial")).not.toBeNull();
+  });
+
+  it("offers the eight celestial bodies in one row and nothing else", async () => {
+    await render("#10B981");
+    await click("Customize bot avatar");
+    const bodies = [...document.querySelectorAll('button[aria-label^="Shape "]')];
+    expect(bodies).toHaveLength(CELESTIAL_BODY_KEYS.length);
+    expect(bodies.map((node) => node.querySelector("svg")?.getAttribute("data-body"))).toEqual([
+      ...CELESTIAL_BODY_KEYS,
+    ]);
+    expect(document.querySelector('button[aria-label="wedge"]')).toBeNull();
+  });
+
+  it("saves the chosen body as a shape and keeps the color", async () => {
+    await render("#10B981");
+    await click("Customize bot avatar");
+    await click("Shape 3");
+    expect(changed).toHaveBeenLastCalledWith("#10B981::shape_2", undefined);
+    expect(button("Shape 3").getAttribute("aria-pressed")).toBe("true");
+    await click("Color #EF4444");
+    expect(changed).toHaveBeenLastCalledWith("#EF4444::shape_2", undefined);
+  });
+
+  it("returns to the bot's own body with Default", async () => {
+    await render("#10B981::shape_5", "organic");
+    await click("Customize bot avatar");
+    await click("Default");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
   });
 
   it("leaves a photo intact until the user explicitly selects another set", async () => {
@@ -98,19 +126,19 @@ describe("selectable bot icon sets", () => {
     await click("Customize bot avatar");
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
-    await click("Althius");
+    await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "rakazo");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });
 
-  it("keeps explicit original shapes and their chosen set while changing colour", async () => {
+  it("keeps an explicit body and its chosen set while changing colour", async () => {
     await render("#8B5CF6::shape_2", "organic");
     await click("Customize bot avatar");
     expect(changed).not.toHaveBeenCalled();
     await click("Color #10B981");
     expect(changed).toHaveBeenLastCalledWith("#10B981::shape_2", undefined);
-    expect(button("Original").getAttribute("aria-selected")).toBe("true");
-    await click("Althius");
+    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
+    await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "rakazo");
   });
 });

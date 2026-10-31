@@ -705,10 +705,6 @@ msgstr "Déjà connecté"
 msgid "Already have an account?"
 msgstr "Vous avez déjà un compte ?"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Althius"
-msgstr "Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -4299,13 +4295,13 @@ msgstr "Valeur d'en-tête optionnelle"
 msgid "Or paste an API key"
 msgstr "Ou collez une clé API"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Orbe"
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "Clé API de l'organisation"
-
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Original"
-msgstr ""
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4454,6 +4450,10 @@ msgstr "Épingler"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "Épinglés"
+
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Planets"
+msgstr "Planètes"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -5301,7 +5301,7 @@ msgstr "Aide à la configuration"
 msgid "Shape"
 msgstr "Forme"
 
-#. placeholder {0}: index + 1
+#. placeholder {0}: bodyIndex + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
 msgstr ""

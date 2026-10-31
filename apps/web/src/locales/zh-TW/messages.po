@@ -706,10 +706,6 @@ msgstr "已連結"
 msgid "Already have an account?"
 msgstr "已有帳號？"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Althius"
-msgstr "Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -4300,13 +4296,13 @@ msgstr "選填標頭值"
 msgid "Or paste an API key"
 msgstr "或貼上 API 金鑰"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Orbe"
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "組織 API 金鑰"
-
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Original"
-msgstr ""
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4455,6 +4451,10 @@ msgstr "置頂"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "置頂"
+
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Planets"
+msgstr "行星"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -5302,7 +5302,7 @@ msgstr "設定說明"
 msgid "Shape"
 msgstr "形狀"
 
-#. placeholder {0}: index + 1
+#. placeholder {0}: bodyIndex + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
 msgstr "形狀 {0}"

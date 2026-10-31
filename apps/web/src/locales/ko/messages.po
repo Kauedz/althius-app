@@ -705,10 +705,6 @@ msgstr "이미 연결됨"
 msgid "Already have an account?"
 msgstr "이미 계정이 있나요?"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Althius"
-msgstr "Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -4299,13 +4295,13 @@ msgstr "선택 사항인 헤더 값"
 msgid "Or paste an API key"
 msgstr "또는 API 키 붙여넣기"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Orbe"
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "조직 API 키"
-
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Original"
-msgstr ""
 
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
@@ -4454,6 +4450,10 @@ msgstr "고정"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "고정됨"
+
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Planets"
+msgstr "행성"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -5301,7 +5301,7 @@ msgstr "설정 도움말"
 msgid "Shape"
 msgstr "모양"
 
-#. placeholder {0}: index + 1
+#. placeholder {0}: bodyIndex + 1
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Shape {0}"
 msgstr ""

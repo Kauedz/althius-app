@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@rakazo/contracts";
 import { resolveBotAvatarSet } from "@rakazo/contracts";
-import { SHIPPED_BOT_AVATAR_SHAPE_KEYS } from "@rakazo/core";
+import { CELESTIAL_BODY_KEYS, celestialBodyForIdentity } from "@rakazo/core";
 import {
   BOT_AVATAR_COLORS,
   BotAvatar,
@@ -27,9 +27,9 @@ import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
 /**
- * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
- * the organic body each identity draws (for a bot that has no id yet); without them, "Default"
- * restores the bot's own organic body.
+ * The body grid and color row for a bot's look. With `organicIdentities` (one per body, for a bot
+ * that has no id yet), picking a body chooses the identity that draws it; without them, picking a
+ * body saves it as a shape and "Default" restores the body the bot's own id draws.
  */
 export function BotLookPicker({
   value,
@@ -64,10 +64,10 @@ export function BotLookPicker({
       >
         <TabsList className="w-full" aria-label={t`Icon set`}>
           <TabsTrigger value="organic" className="flex-1">
-            <Trans>Original</Trans>
+            <Trans>Planets</Trans>
           </TabsTrigger>
           <TabsTrigger value="rakazo" className="flex-1">
-            <Trans>Althius</Trans>
+            <Trans>Orbe</Trans>
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -98,26 +98,23 @@ export function BotLookPicker({
               </Button>
             </div>
           )}
-          <div
-            className={`grid place-items-center gap-2 ${organicIdentities ? "grid-cols-4 sm:grid-cols-8 sm:gap-1" : "grid-cols-4"}`}
-          >
-            {organicIdentities?.map((organicIdentity, index) => (
-              <BotShapePreview
-                key={organicIdentity}
-                identity={organicIdentity}
-                label={t`Shape ${index + 1}`}
-                color={currentColor}
-                selected={isDefaultLook && identity === organicIdentity}
-                onClick={() => onChange(currentColor, organicIdentity)}
-              />
-            ))}
-            {SHIPPED_BOT_AVATAR_SHAPE_KEYS.map((key, shapeIndex) => (
+          <div className="grid grid-cols-4 place-items-center gap-2 sm:grid-cols-8 sm:gap-1">
+            {CELESTIAL_BODY_KEYS.map((key, bodyIndex) => (
               <BotShapePreview
                 key={key}
-                shapeIndex={shapeIndex}
+                shapeIndex={bodyIndex}
+                label={t`Shape ${bodyIndex + 1}`}
                 color={currentColor}
-                selected={!parsed.isImage && parsed.shapeIndex === shapeIndex}
-                onClick={() => onChange(`${currentColor}::shape_${shapeIndex}`)}
+                selected={
+                  organicIdentities
+                    ? isDefaultLook && celestialBodyForIdentity(identity ?? "") === key
+                    : !parsed.isImage && parsed.shapeIndex === bodyIndex
+                }
+                onClick={() =>
+                  organicIdentities
+                    ? onChange(currentColor, organicIdentities[bodyIndex])
+                    : onChange(`${currentColor}::shape_${bodyIndex}`)
+                }
               />
             ))}
           </div>
