@@ -128,6 +128,19 @@ describe("SequenceCard", () => {
     expect(labels()).toEqual([]);
   });
 
+  it("says a reply paused it, with Resume still allowed, and a meeting ended it", () => {
+    render(sequence({ status: "paused", pauseReason: "replied" }));
+    expect(container.textContent).toContain("The contact replied");
+    const resume = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Resume",
+    );
+    expect(resume?.hasAttribute("disabled")).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(sequence({ status: "ended", endedBy: "meeting" }));
+    expect(container.textContent).toContain("Meeting booked");
+  });
+
   it("says why it is paused or ended and keeps Resume off while the account is archived", () => {
     render(sequence({ status: "paused", pauseReason: "account_archived" }));
     expect(container.textContent).toContain("The account is archived");

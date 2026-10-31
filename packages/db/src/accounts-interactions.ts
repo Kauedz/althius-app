@@ -33,7 +33,10 @@ export async function listInteractionRows(
 
 /** An interaction goes on a live account of the space, and its contact must belong to that account. */
 export async function createInteraction(
-  prisma: Pick<PrismaClient, "targetAccount" | "targetContact" | "targetInteraction">,
+  prisma: Pick<
+    PrismaClient,
+    "targetAccount" | "targetContact" | "targetInteraction" | "targetSequence"
+  >,
   spaceId: string,
   input: CreateInteractionInput,
   creator: Creator,
@@ -63,5 +66,29 @@ export async function createInteraction(
       createdByUserId: creator.createdByUserId ?? null,
     },
   });
+  await stopSequenceFor(prisma, spaceId, input.accountId, input.kind);
   return { ok: true, value: row };
+}
+
+/**
+ * A reply pauses the account's active sequence, and the person decides whether to resume it. A meeting means the
+ * sequence did its job, so what is still going ends. Other kinds leave it alone.
+ */
+async function stopSequenceFor(
+  prisma: Pick<PrismaClient, "targetSequence">,
+  spaceId: string,
+  accountId: string,
+  kind: InteractionKind,
+) {
+  if (kind === "email_received") {
+    await prisma.targetSequence.updateMany({
+      where: { accountId, spaceId, status: "active" },
+      data: { status: "paused", pauseReason: "replied" },
+    });
+  } else if (kind === "meeting") {
+    await prisma.targetSequence.updateMany({
+      where: { accountId, spaceId, status: { in: ["active", "paused"] } },
+      data: { status: "ended", endedBy: "meeting" },
+    });
+  }
 }

@@ -278,6 +278,7 @@ describe("accounts API", () => {
     const { client, notify } = setup({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
       targetInteraction: { create },
+      targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
     });
     const item = await client.interactions.create({ accountId: "acc-1", kind: "meeting" });
     expect(item).toMatchObject({ id: "i-1", kind: "meeting", accountId: "acc-1" });

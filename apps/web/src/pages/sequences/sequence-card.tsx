@@ -54,9 +54,13 @@ export function SequenceCard({
   const why =
     sequence.status === "paused" && archived
       ? t`The account is archived`
-      : sequence.status === "ended" && sequence.endedBy === "rejected"
-        ? t`Rejected`
-        : null;
+      : sequence.status === "paused" && sequence.pauseReason === "replied"
+        ? t`The contact replied`
+        : sequence.status === "ended" && sequence.endedBy === "rejected"
+          ? t`Rejected`
+          : sequence.status === "ended" && sequence.endedBy === "meeting"
+            ? t`Meeting booked`
+            : null;
 
   async function run(action: SequenceAction) {
     if (busy) return;
