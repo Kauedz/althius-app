@@ -2,7 +2,6 @@ export { AlthiusLogo, AlthiusMark } from "./althius-logo.js";
 export { AppMarkStack } from "./app-mark-stack.js";
 export {
   BOT_AVATAR_COLORS,
-  BOT_MASCOT_SHAPES,
   BotAvatar,
   BotShapePreview,
   DEFAULT_BOT_AVATAR_COLOR,

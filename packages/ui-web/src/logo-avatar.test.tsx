@@ -1,4 +1,9 @@
-import { BOT_COLOR_LIST, contrastRatio, seededLogoAvatarColor } from "@rakazo/core";
+import {
+  BOT_COLOR_LIST,
+  celestialBodyForShape,
+  contrastRatio,
+  seededLogoAvatarColor,
+} from "@rakazo/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";
@@ -56,7 +61,7 @@ describe("logo-derived avatar prototype", () => {
 
   it("leaves a manually selected shape intact", () => {
     const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="rakazo" />);
-    expect(html).toContain("bot-character-eyes");
+    expect(html).toContain(`data-body="${celestialBodyForShape(3)}"`);
     expect(html).not.toContain("bot-avatar-body.png");
   });
 

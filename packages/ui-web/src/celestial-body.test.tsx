@@ -35,7 +35,7 @@ describe("celestial bodies", () => {
     );
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBeGreaterThan(2);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
   });
 
   it("keeps eyes readable on every bot color", () => {

@@ -29,7 +29,10 @@ const STAR =
   "M50 14L59.99 36.25L84.24 38.88L66.17 55.25L71.16 79.12L50 67L28.84 79.12L33.83 55.25L15.76 38.88L40.01 36.25Z";
 
 /** The gradient every body is filled with, so one color reads as soft clay. */
-function Surfaces({ id, paint }: { id: string; paint: Paint }) {
+/** Bodies whose details are cut to the planet's outline. */
+const CLIPPED: readonly CelestialBodyKey[] = ["ocean", "striped", "ice"];
+
+function Surfaces({ id, paint, body }: { id: string; paint: Paint; body: CelestialBodyKey }) {
   return (
     <defs>
       <radialGradient id={`fill-${id}`} cx="0.38" cy="0.3" r="0.8">
@@ -37,20 +40,24 @@ function Surfaces({ id, paint }: { id: string; paint: Paint }) {
         <stop offset="0.5" stopColor={paint.base} />
         <stop offset="1" stopColor={paint.shadow} />
       </radialGradient>
-      <clipPath id={`clip-${id}`}>
-        <circle {...BODY} />
-      </clipPath>
-      <linearGradient
-        id={`tail-${id}`}
-        gradientUnits="userSpaceOnUse"
-        x1="10"
-        y1="12"
-        x2="64"
-        y2="58"
-      >
-        <stop offset="0" stopColor={paint.base} stopOpacity="0" />
-        <stop offset="1" stopColor={paint.light} stopOpacity="0.95" />
-      </linearGradient>
+      {CLIPPED.includes(body) ? (
+        <clipPath id={`clip-${id}`}>
+          <circle {...BODY} />
+        </clipPath>
+      ) : null}
+      {body === "comet" ? (
+        <linearGradient
+          id={`tail-${id}`}
+          gradientUnits="userSpaceOnUse"
+          x1="10"
+          y1="12"
+          x2="64"
+          y2="58"
+        >
+          <stop offset="0" stopColor={paint.base} stopOpacity="0" />
+          <stop offset="1" stopColor={paint.light} stopOpacity="0.95" />
+        </linearGradient>
+      ) : null}
     </defs>
   );
 }
@@ -208,11 +215,14 @@ export function CelestialBody({
       data-body={body}
       data-working={working}
       data-motion={canMove}
-      style={
-        working ? { filter: `drop-shadow(0 0 ${Math.round(size * 0.16)}px ${color})` } : undefined
-      }
+      // Inline size so a parent's icon sizing (Button sizes bare SVGs) cannot shrink it.
+      style={{
+        width: size,
+        height: size,
+        ...(working ? { filter: `drop-shadow(0 0 ${Math.round(size * 0.16)}px ${color})` } : {}),
+      }}
     >
-      <Surfaces id={id} paint={paint} />
+      <Surfaces id={id} paint={paint} body={body} />
       <ellipse cx="50" cy="91" rx="24" ry="4" fill={paint.contact} opacity="0.32" />
       <g className="althius-celestial-body">
         <Shape body={body} id={id} paint={paint} />
