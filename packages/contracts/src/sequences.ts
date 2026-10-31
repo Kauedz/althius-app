@@ -55,6 +55,10 @@ export const SequenceStepSchema = z.object({
 });
 export type SequenceStep = z.infer<typeof SequenceStepSchema>;
 
+/** The next step to go out and when it falls due; only an approved, active sequence has one. */
+export const NextStepSchema = z.object({ order: z.number().int().positive(), dueAt: z.string() });
+export type NextStep = z.infer<typeof NextStepSchema>;
+
 export const SequenceSchema = z.object({
   id: Id,
   accountId: Id,
@@ -66,6 +70,7 @@ export const SequenceSchema = z.object({
   /** manual, rejected. */
   endedBy: z.string().nullable(),
   approvedAt: z.string().nullable(),
+  nextStep: NextStepSchema.nullable(),
   createdByName: z.string().nullable(),
   createdAt: z.string(),
   steps: z.array(SequenceStepSchema),
@@ -80,3 +85,34 @@ export type ListSequencesInput = z.infer<typeof ListSequencesInput>;
 
 export const SequenceIdInput = z.object({ id: Id });
 export type SequenceIdInput = z.infer<typeof SequenceIdInput>;
+
+/** Moves a date forward by working days (Monday to Friday); a weekend start counts as the next working day. */
+export function addBusinessDays(fromIso: string, days: number): string {
+  const date = new Date(fromIso);
+  let left = days;
+  while (left > 0) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    const weekday = date.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) left -= 1;
+  }
+  return date.toISOString();
+}
+
+/** The first pending step, due its wait after the last step sent, or after approval for the first one. */
+export function nextStepOf(sequence: {
+  status: SequenceStatus;
+  approvedAt: string | null;
+  steps: { order: number; delayDays: number; status: string; sentAt: string | null }[];
+}): NextStep | null {
+  if (sequence.status !== "active" || !sequence.approvedAt) return null;
+  const ordered = [...sequence.steps].sort((a, b) => a.order - b.order);
+  const next = ordered.find((step) => step.status === "pending");
+  if (!next) return null;
+  const lastSent = ordered.findLast(
+    (step) => step.order < next.order && step.status === "sent" && step.sentAt,
+  );
+  return {
+    order: next.order,
+    dueAt: addBusinessDays(lastSent?.sentAt ?? sequence.approvedAt, next.delayDays),
+  };
+}

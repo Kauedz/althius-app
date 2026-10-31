@@ -42,6 +42,7 @@ const proposed = (id: string, name: string): Sequence => ({
   pauseReason: null,
   endedBy: null,
   approvedAt: null,
+  nextStep: null,
   createdByName: "Chief",
   createdAt: "2026-10-31T00:00:00.000Z",
   steps: [],

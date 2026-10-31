@@ -42,6 +42,7 @@ const sequence = (id: string, status: Sequence["status"], name: string): Sequenc
   pauseReason: null,
   endedBy: null,
   approvedAt: null,
+  nextStep: null,
   createdByName: null,
   createdAt: "2026-10-31T00:00:00.000Z",
   steps: [],

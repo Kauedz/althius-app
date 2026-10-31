@@ -213,6 +213,21 @@ describe("sequences API", () => {
     expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "proposed" });
   });
 
+  it("shows the next step of an active sequence and none for the others", async () => {
+    const approvedAt = new Date("2026-10-30T12:00:00.000Z");
+    const findMany = vi.fn(async () => [
+      sequenceRow({ id: "seq-a", status: "active", approvedAt }),
+      sequenceRow({ id: "seq-p", status: "proposed" }),
+    ]);
+    const { client } = setup({ targetSequence: { findMany } });
+    const rows = await client.sequences.list({});
+    expect(rows.find((row) => row.id === "seq-a")?.nextStep).toEqual({
+      order: 1,
+      dueAt: approvedAt.toISOString(),
+    });
+    expect(rows.find((row) => row.id === "seq-p")?.nextStep).toBeNull();
+  });
+
   it("lists the sequences of the space, filtered by status or account", async () => {
     const findMany = vi.fn(async () => [sequenceRow()]);
     const { client } = setup({ targetSequence: { findMany } });

@@ -51,6 +51,7 @@ export function SequenceCard({
     end: t`End`,
   };
   const archived = sequence.pauseReason === "account_archived";
+  const next = sequence.steps.find((step) => step.order === sequence.nextStep?.order);
   const why =
     sequence.status === "paused" && archived
       ? t`The account is archived`
@@ -95,6 +96,11 @@ export function SequenceCard({
         ) : null}
         {why ? <span className="text-xs text-muted-foreground">{why}</span> : null}
       </header>
+      {next ? (
+        <p className="text-sm text-muted-foreground">
+          {t`Next: ${next.title} · ${new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()}`}
+        </p>
+      ) : null}
       <ol className="flex flex-col gap-2">
         {sequence.steps.map((step) => (
           <li key={step.id} className="flex flex-col gap-0.5 text-sm">

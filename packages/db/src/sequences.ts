@@ -1,5 +1,5 @@
 import type { Sequence, SequenceStatus } from "@rakazo/contracts";
-import { CreateSequenceInput, LIVE_SEQUENCE_STATUSES } from "@rakazo/contracts";
+import { CreateSequenceInput, LIVE_SEQUENCE_STATUSES, nextStepOf } from "@rakazo/contracts";
 import type { AccountOpResult } from "./accounts.js";
 import type {
   PrismaClient,
@@ -30,29 +30,33 @@ function coerceStatus(value: string): SequenceStatus {
 }
 
 export function toSequenceDto(row: SequenceRowFull): Sequence {
+  const steps = row.steps.map((step) => ({
+    id: step.id,
+    order: step.order,
+    channel: step.channel as Sequence["steps"][number]["channel"],
+    contactId: step.contactId,
+    delayDays: step.delayDays,
+    title: step.title,
+    subject: step.subject,
+    body: step.body,
+    status: step.status as Sequence["steps"][number]["status"],
+    sentAt: step.sentAt ? step.sentAt.toISOString() : null,
+  }));
+  const status = coerceStatus(row.status);
+  const approvedAt = row.approvedAt ? row.approvedAt.toISOString() : null;
   return {
     id: row.id,
     accountId: row.accountId,
     accountName: row.account.name,
     name: row.name,
-    status: coerceStatus(row.status),
+    status,
     pauseReason: row.pauseReason,
     endedBy: row.endedBy,
-    approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
+    approvedAt,
+    nextStep: nextStepOf({ status, approvedAt, steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     createdAt: row.createdAt.toISOString(),
-    steps: row.steps.map((step) => ({
-      id: step.id,
-      order: step.order,
-      channel: step.channel as Sequence["steps"][number]["channel"],
-      contactId: step.contactId,
-      delayDays: step.delayDays,
-      title: step.title,
-      subject: step.subject,
-      body: step.body,
-      status: step.status as Sequence["steps"][number]["status"],
-      sentAt: step.sentAt ? step.sentAt.toISOString() : null,
-    })),
+    steps,
   };
 }
 

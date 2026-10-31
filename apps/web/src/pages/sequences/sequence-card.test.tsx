@@ -25,6 +25,7 @@ const sequence = (overrides: Partial<Sequence> = {}): Sequence => ({
   pauseReason: null,
   endedBy: null,
   approvedAt: null,
+  nextStep: null,
   createdByName: "Chief",
   createdAt: "2026-10-31T00:00:00.000Z",
   steps: [
@@ -98,6 +99,15 @@ describe("SequenceCard", () => {
     expect(steps[1]).toContain("D+3");
     const summaries = [...container.querySelectorAll("summary")].map((s) => s.textContent);
     expect(summaries).toEqual(["Hello", "Saw your post"]);
+  });
+
+  it("shows when the next step is due", () => {
+    render(
+      sequence({ status: "active", nextStep: { order: 2, dueAt: "2026-11-04T12:00:00.000Z" } }),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("Nudge");
+    expect(text).toContain(new Date("2026-11-04T12:00:00.000Z").toLocaleDateString());
   });
 
   it("links to the account when asked", () => {
