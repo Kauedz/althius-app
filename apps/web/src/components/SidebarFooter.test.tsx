@@ -34,6 +34,7 @@ async function render(
   onIntegrations = vi.fn(),
   onBoard?: () => void,
   logos?: Array<{ name: string; logo?: string }>,
+  mini = false,
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -41,6 +42,7 @@ async function render(
       <DesktopUpdatesProvider>
         <SidebarFooter
           logos={logos}
+          mini={mini}
           name={name}
           initials={name
             .split(" ")
@@ -56,7 +58,6 @@ async function render(
           onSkills={vi.fn()}
           onBoard={onBoard}
           onArtifacts={() => {}}
-          onSettings={() => {}}
           onUsage={() => {}}
           onLogOut={() => {}}
           signingOut={false}
@@ -141,12 +142,13 @@ it("opens integrations and keeps the existing account actions and links", async 
   expect(onIntegrations).toHaveBeenCalledOnce();
   const menu = document.querySelector('[data-slot="popover-content"]')!;
   expect([...menu.querySelectorAll("button, a")].map((row) => row.textContent)).toEqual([
-    "Settings",
+    "System",
+    "Light",
+    "Dark",
     "Skills",
     "Artifacts",
     "Board",
     "Usage",
-    "Get the mobile app",
     "Docs",
     "Log out",
   ]);
@@ -161,15 +163,48 @@ it("omits Board when unavailable", async () => {
   );
 });
 
-it("offers the existing Android download on Android", async () => {
+it("no longer offers a mobile app or repeats Settings in the menu", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Android");
   await render();
-  const mobile = [...document.querySelectorAll("a")].find(
-    (link) => link.textContent === "Get the mobile app",
-  )!;
-  expect(mobile.href).toBe(
-    "https://github.com/elie222/rakazo/releases/download/android/rakazo.apk",
+  const menu = document.querySelector('[data-slot="popover-content"]')!;
+  expect(menu.textContent).not.toContain("mobile app");
+  expect(menu.textContent).not.toContain("Settings");
+  expect(menu.querySelector("a[href*='.apk'], a[href*='apps.apple.com']")).toBeNull();
+});
+
+it("does not repeat Connect apps in the collapsed menu", async () => {
+  await render("Demo User", undefined, vi.fn(), undefined, undefined, true);
+  const menu = document.querySelector('[data-slot="popover-content"]')!;
+  expect(menu.textContent).not.toContain("Connect apps");
+});
+
+it("offers light, dark and system", async () => {
+  await render();
+  const menu = document.querySelector('[data-slot="popover-content"]')!;
+  const options = ["system", "light", "dark"].map((value) =>
+    menu.querySelector(`[data-testid="ui-appearance-${value}"]`),
   );
+  expect(options.every(Boolean)).toBe(true);
+});
+
+it("saves the chosen theme under the stored appearance key and applies it", async () => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+  await render();
+  const pick = async (value: string) =>
+    act(async () =>
+      document.querySelector<HTMLElement>(`[data-testid="ui-appearance-${value}"]`)?.click(),
+    );
+  await pick("light");
+  expect(localStorage.getItem("althius.uiAppearance")).toBe("light");
+  expect(document.documentElement.dataset.theme).toBe("light");
+  await pick("dark");
+  expect(localStorage.getItem("althius.uiAppearance")).toBe("dark");
+  expect(document.documentElement.dataset.theme).toBe("dark");
 });
 
 it("falls back when app artwork fails and accepts replacement artwork", async () => {

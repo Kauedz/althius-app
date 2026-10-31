@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { NavLink } from "@rakazo/contracts";
-import { ANDROID_APK_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
 import {
   AppMarkStack,
   Button,
@@ -16,15 +15,15 @@ import {
   Gauge,
   Link2,
   LogOut,
-  Plug,
   ScrollText,
-  Settings,
-  Smartphone,
   SquareKanban,
   UserPlus,
   UserRound,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import type { AppearancePreference } from "../lib/ui-appearance";
+import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
+import { AppearancePicker } from "./AppearancePicker";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
 
@@ -43,7 +42,6 @@ type Props = {
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
-  onSettings: () => void;
   onUsage: () => void;
   onInvite?: () => void;
   onLogOut: () => void;
@@ -54,6 +52,24 @@ type Props = {
 // Marks are 24px wide, overlap by 2px, and need 2px for the outer ring.
 export function sidebarMarkCount(availableWidth: number) {
   return Math.max(0, Math.min(3, Math.floor((availableWidth - 26) / 22) + 1));
+}
+
+/** Light, dark or system, saved and applied at once, the same choice Settings offers. */
+function FooterAppearance() {
+  const [appearance, setAppearance] = useState<AppearancePreference>(() =>
+    getUiAppearancePreference(),
+  );
+  return (
+    <div className="px-1.5 pb-1">
+      <AppearancePicker
+        value={appearance}
+        onChange={(next) => {
+          setAppearance(next);
+          setUiAppearance(next);
+        }}
+      />
+    </div>
+  );
 }
 
 export function SidebarFooter({
@@ -71,7 +87,6 @@ export function SidebarFooter({
   links = [],
   onLink,
   onArtifacts,
-  onSettings,
   onUsage,
   onInvite,
   onLogOut,
@@ -144,25 +159,8 @@ export function SidebarFooter({
                 <p className="truncate text-xs text-muted-foreground">{email}</p>
               ) : null}
             </div>
-            {mini ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onIntegrations}
-              >
-                <Plug className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Connect apps</Trans>
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              className="h-9 w-full justify-start gap-2.5 font-normal"
-              aria-label={t`Settings`}
-              onClick={onSettings}
-            >
-              <Settings className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Settings</Trans>
-            </Button>
+            <FooterAppearance />
+            <div className="my-1 border-t border-border" />
             <Button
               variant="ghost"
               className="h-9 w-full justify-start gap-2.5 font-normal"
@@ -209,15 +207,6 @@ export function SidebarFooter({
               <Trans>Usage</Trans>
             </Button>
             <div className="my-1 border-t border-border" />
-            <a
-              className={`${buttonVariants({ variant: "ghost" })} h-9 w-full justify-start gap-2.5 font-normal`}
-              href={/Android/i.test(navigator.userAgent) ? ANDROID_APK_URL : IOS_APP_STORE_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Get the mobile app</Trans>
-            </a>
             {onInvite ? (
               <Button
                 variant="ghost"

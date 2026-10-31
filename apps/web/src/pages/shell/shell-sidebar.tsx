@@ -377,10 +377,6 @@ function ShellSidebarFooter({
           closeMobileSidebar();
           navigate("/app/artifacts");
         }}
-        onSettings={() => {
-          setMenuOpen(false);
-          openSettings("general");
-        }}
         onUsage={() => {
           setMenuOpen(false);
           openSettings("usage");
