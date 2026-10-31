@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { CommitteeStack, FitLabel, SignalBadge, useStageLabel } from "./account-parts";
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const show = (node: ReactNode) => act(async () => root.render(node));
+
+describe("SignalBadge", () => {
+  it("shows nothing for zero hot signals", async () => {
+    await show(<SignalBadge count={0} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("names the signal count for screen readers", async () => {
+    await show(<SignalBadge count={3} />);
+    const badge = container.querySelector('[role="img"]');
+    expect(badge?.getAttribute("aria-label")).toBe("Hot, 3 signals");
+    expect(container.textContent).toBe("3");
+    await show(<SignalBadge count={1} />);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      "Hot, 1 signal",
+    );
+  });
+});
+
+describe("FitLabel", () => {
+  it("names fit and not-fit in words", async () => {
+    await show(<FitLabel fit="fit" />);
+    expect(container.textContent).toBe("Fit");
+    await show(<FitLabel fit="not_fit" />);
+    expect(container.textContent).toBe("Not a fit");
+  });
+
+  it("shows a dash for an account never evaluated", async () => {
+    await show(<FitLabel fit={null} />);
+    expect(container.textContent).toBe("—");
+    expect(container.querySelector("[aria-label]")?.getAttribute("aria-label")).toBe(
+      "Fit not evaluated",
+    );
+  });
+});
+
+describe("CommitteeStack", () => {
+  it("shows three avatars and the rest as +N", async () => {
+    await show(<CommitteeStack names={["Ana Lima", "Bruno Reis", "Carla Dias"]} total={5} />);
+    expect(container.querySelectorAll('[role="img"]')).toHaveLength(3);
+    expect(container.textContent).toContain("AL");
+    expect(container.textContent).toContain("+2");
+    expect(container.querySelector('[aria-label="Ana Lima"]')).not.toBeNull();
+  });
+
+  it("shows a dash when the committee is empty", async () => {
+    await show(<CommitteeStack names={[]} total={0} />);
+    expect(container.textContent).toBe("—");
+  });
+});
+
+describe("useStageLabel", () => {
+  it("names every stage", async () => {
+    let labels: string[] = [];
+    function Probe() {
+      const label = useStageLabel();
+      labels = [
+        "discovery",
+        "hot",
+        "fit",
+        "reaching_out",
+        "replied",
+        "meeting",
+        "in_crm",
+        "discarded",
+      ].map((stage) => label(stage as never));
+      return null;
+    }
+    await show(<Probe />);
+    expect(labels).toEqual([
+      "Discovery",
+      "Hot",
+      "Fit",
+      "Reaching out",
+      "Replied",
+      "Meeting",
+      "In CRM",
+      "Discarded",
+    ]);
+  });
+});

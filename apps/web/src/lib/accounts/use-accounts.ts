@@ -1,0 +1,112 @@
+import type {
+  Account,
+  AssignableAccountStage,
+  Contact,
+  CreateAccountInput,
+  CreateContactInput,
+  Fit,
+} from "@rakazo/contracts";
+import { isRetryableError, retryDelayMs } from "@rakazo/core";
+import { fetchFresh } from "@rakazo/core/query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useSpaceQueries } from "../query";
+import { rpc } from "../rpc";
+
+export interface AccountsData {
+  accounts: Account[];
+  contacts: Contact[];
+  loading: boolean;
+  error: boolean;
+  moveAccount(id: string, stage: AssignableAccountStage): Promise<void>;
+  setFit(id: string, fit: Fit | null): Promise<void>;
+  createAccount(input: CreateAccountInput): Promise<void>;
+  createContact(input: CreateContactInput): Promise<void>;
+}
+
+/**
+ * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
+ * screen through the live stream, and a write made here reads fresh data back.
+ */
+export function useAccounts(): AccountsData {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const accountsOptions = queries.accounts.list.queryOptions({ input: {} });
+  const contactsOptions = queries.contacts.list.queryOptions({ input: {} });
+  const accountsQuery = useQuery(accountsOptions);
+  const contactsQuery = useQuery(contactsOptions);
+
+  const reload = async () => {
+    await Promise.all([
+      fetchFresh(queryClient, accountsOptions),
+      fetchFresh(queryClient, contactsOptions),
+    ]);
+  };
+
+  useEffect(() => {
+    let active = true;
+    let controller: AbortController | undefined;
+    let cancelRetry: (() => void) | undefined;
+    const refresh = () =>
+      Promise.all([
+        fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: {} })),
+        fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
+      ]);
+    void (async () => {
+      while (active) {
+        controller = new AbortController();
+        let failure: unknown;
+        try {
+          const stream = await rpc.accounts.subscribe(undefined, { signal: controller.signal });
+          if (!active) return;
+          await refresh();
+          for await (const _ of stream) {
+            if (!active) return;
+            await refresh();
+          }
+        } catch (cause) {
+          failure = cause;
+        } finally {
+          controller.abort();
+        }
+        if (!active || !isRetryableError(failure)) return;
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, retryDelayMs(failure, 1_000));
+          cancelRetry = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+        cancelRetry = undefined;
+      }
+    })();
+    return () => {
+      active = false;
+      controller?.abort();
+      cancelRetry?.();
+    };
+  }, [queries, queryClient]);
+
+  return {
+    accounts: accountsQuery.data ?? [],
+    contacts: contactsQuery.data ?? [],
+    loading: accountsQuery.isPending || contactsQuery.isPending,
+    error: Boolean(accountsQuery.error ?? contactsQuery.error),
+    async moveAccount(id, stage) {
+      await rpc.accounts.move({ id, stage });
+      await reload();
+    },
+    async setFit(id, fit) {
+      await rpc.accounts.update({ id, fit });
+      await reload();
+    },
+    async createAccount(input) {
+      await rpc.accounts.create(input);
+      await reload();
+    },
+    async createContact(input) {
+      await rpc.contacts.create(input);
+      await reload();
+    },
+  };
+}
