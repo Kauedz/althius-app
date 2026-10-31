@@ -1,4 +1,4 @@
-import type { ShellOverlay } from "../pages/shell-overlay";
+import type { SettingsSection, ShellOverlay } from "../pages/shell-overlay";
 
 export type ShellModuleId =
   | "accounts"
@@ -64,4 +64,19 @@ export function suspendOnModulePage(
   return (path) => {
     if (!onModulePage()) redirect(path);
   };
+}
+
+export type ModuleAction =
+  | { kind: "navigate"; path: string }
+  | { kind: "settings"; section: SettingsSection }
+  | { kind: "integrations" };
+
+/** What choosing a module does: open its page, or open the screen the app already has for it. */
+export function moduleAction(id: ShellModuleId, context: { agentsRoute: string }): ModuleAction {
+  if (id === "agents") return { kind: "navigate", path: context.agentsRoute };
+  if (id === "approvals") return { kind: "settings", section: "confirmations" };
+  if (id === "connections") return { kind: "integrations" };
+  if (id === "settings") return { kind: "settings", section: "general" };
+  const page = SHELL_MODULES.find((module) => module.id === id);
+  return { kind: "navigate", path: page && "path" in page ? page.path : "/app" };
 }

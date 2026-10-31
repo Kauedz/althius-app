@@ -58,7 +58,13 @@ import { usePreloadRecoveryState } from "../lib/preload-recovery";
 import { lastChatKey, lastChatOf, queryClient, spaceQueries, spaceSeedKey } from "../lib/query";
 import { rightPanelStorageKey } from "../lib/right-panel-state";
 import { createSpaceRpc, selectedSpaceId, selectSpace } from "../lib/rpc";
-import { routeModulePage, suspendOnModulePage } from "../lib/shell-modules";
+import type { ShellModuleId } from "../lib/shell-modules";
+import {
+  activeShellModule,
+  moduleAction,
+  routeModulePage,
+  suspendOnModulePage,
+} from "../lib/shell-modules";
 import { markShellReady, useSpaceEpoch } from "../lib/space-switch";
 import { activeThreadRuns } from "../lib/thread-events";
 import { getToolActivityEnabled, subscribeToolActivity } from "../lib/tool-activity-preference";
@@ -97,7 +103,7 @@ import { useMobileSidebar } from "./shell/use-mobile-sidebar";
 import { useReadAloud } from "./shell/use-read-aloud";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
-import { useShellNavigation } from "./shell/use-shell-navigation";
+import { firstThreadRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useSidebarExpansion } from "./shell/use-sidebar-expansion";
 import { useSidebarSearch } from "./shell/use-sidebar-search";
 import { useRosterDrop, useSpaceBootstrap, useSpaceRoster } from "./shell/use-space-roster";
@@ -646,6 +652,20 @@ function SpaceShell() {
     setOverlay({ kind: "settings", section, spaceId });
   }
 
+  /** A module either opens its page or the screen the app already has for it. */
+  function selectModule(id: ShellModuleId) {
+    setMobileSidebarOpen(false);
+    const agentsRoute = activeGroup
+      ? `/app/g/${activeGroup.id}`
+      : active
+        ? `/app/${active.id}`
+        : firstThreadRoute(bots, groups);
+    const action = moduleAction(id, { agentsRoute });
+    if (action.kind === "navigate") navigate(action.path);
+    else if (action.kind === "settings") openSettings(action.section);
+    else setOverlay({ kind: "integrations" });
+  }
+
   // Space-scoped sections bind their own rpc client to this space, so another
   // space's settings open in place without switching the app or reloading.
   function openSpaceSettings(spaceId: string) {
@@ -862,6 +882,9 @@ function SpaceShell() {
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
+        activeModule={activeShellModule(pathname, overlay)}
+        showRoster={pageModule === null}
+        onSelectModule={selectModule}
       />
 
       {/* Keep the composer's z-index inside the chat so phone overlays like the side panel cover it. */}

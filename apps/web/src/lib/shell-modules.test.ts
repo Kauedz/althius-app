@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   activeShellModule,
+  moduleAction,
   routeModulePage,
   SHELL_MODULES,
   suspendOnModulePage,
@@ -80,5 +81,40 @@ describe("module pages", () => {
     onModulePage = false;
     guarded("/app/first-bot");
     expect(redirect).toHaveBeenCalledWith("/app/first-bot");
+  });
+});
+
+describe("module actions", () => {
+  const ctx = { agentsRoute: "/app/bot-1" };
+
+  it.each([
+    ["accounts", "/app/contas"],
+    ["sequences", "/app/sequencias"],
+    ["signals", "/app/sinais"],
+  ] as const)("opens the %s page", (id, path) => {
+    expect(moduleAction(id, ctx)).toEqual({ kind: "navigate", path });
+  });
+
+  it("returns Agentes to the chat that was open", () => {
+    expect(moduleAction("agents", ctx)).toEqual({ kind: "navigate", path: "/app/bot-1" });
+  });
+
+  it("opens Settings at Confirmacoes for Aprovacoes", () => {
+    expect(moduleAction("approvals", ctx)).toEqual({ kind: "settings", section: "confirmations" });
+  });
+
+  it("opens Integrations for Conexoes", () => {
+    expect(moduleAction("connections", ctx)).toEqual({ kind: "integrations" });
+  });
+
+  it("opens General settings for Configuracoes", () => {
+    expect(moduleAction("settings", ctx)).toEqual({ kind: "settings", section: "general" });
+  });
+
+  it("agrees with the module each action leads to", () => {
+    expect(activeShellModule("/app/contas", null)).toBe("accounts");
+    expect(
+      activeShellModule("/app", { kind: "settings", section: "confirmations", spaceId: null }),
+    ).toBe("approvals");
   });
 });

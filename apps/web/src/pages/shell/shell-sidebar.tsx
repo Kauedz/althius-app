@@ -19,10 +19,12 @@ import { useBilling } from "../../components/SubscriptionGate";
 import { formatBillingDate } from "../../lib/billing";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
 import type { Panel } from "../../lib/right-panel-state";
+import type { ShellModuleId } from "../../lib/shell-modules";
 import { useSignOut } from "../../lib/sign-out";
 import { ActivityList } from "../ActivityList";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
+import { ModuleMenu } from "./module-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
@@ -54,6 +56,9 @@ export function ShellSidebar({
   openSettings,
   openIntegrations,
   openSkills,
+  activeModule,
+  showRoster,
+  onSelectModule,
 }: {
   isMobile: boolean;
   mobileOpen: boolean;
@@ -79,6 +84,11 @@ export function ShellSidebar({
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
   openSkills: () => void;
+  /** The module the URL or an open overlay points at. */
+  activeModule: ShellModuleId;
+  /** The bot list, search and archive belong to Agentes only. */
+  showRoster: boolean;
+  onSelectModule: (id: ShellModuleId) => void;
 }) {
   const { t } = useLingui();
   const {
@@ -163,7 +173,8 @@ export function ShellSidebar({
           setNewSpaceOpen={setNewSpaceOpen}
           setCreateBotOpen={setCreateBotOpen}
         />
-        {mini || !(activityMode || searchOpen || query) ? null : (
+        <ModuleMenu active={activeModule} mini={mini} onSelect={onSelectModule} />
+        {mini || !showRoster || !(activityMode || searchOpen || query) ? null : (
           <InputGroup
             data-testid="sidebar-search"
             className="mx-2.5 mb-3 w-auto rounded-xl bg-card dark:bg-input border border-border text-muted-foreground focus-within:border-ring"
@@ -219,33 +230,37 @@ export function ShellSidebar({
             ) : null}
           </InputGroup>
         )}
-        <div className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5">
-          {showSpaceSearch && !mini ? (
-            <SpaceSearchResults
-              hits={searchHits}
-              loading={searchLoading}
-              onSelect={(hit) => jumpToSearchHit(hit)}
-            />
-          ) : (
-            <>
-              {activityMode && !mini ? (
-                <ActivityList
-                  filters={activityFilters}
-                  onFiltersChange={setActivityFilters}
-                  filtersExpanded={activityFiltersExpanded}
-                  filtersId={activityFiltersId}
-                  onOpenRun={(run) => {
-                    setMobileOpen(false);
-                    if (run.groupId) navigate(`/app/g/${run.groupId}`);
-                    else navigate(`/app/${run.botId}`);
-                  }}
-                />
-              ) : null}
-              {roster}
-            </>
-          )}
-          <div className={mini ? "hidden" : "contents"}>{archived}</div>
-        </div>
+        {showRoster ? (
+          <div className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5">
+            {showSpaceSearch && !mini ? (
+              <SpaceSearchResults
+                hits={searchHits}
+                loading={searchLoading}
+                onSelect={(hit) => jumpToSearchHit(hit)}
+              />
+            ) : (
+              <>
+                {activityMode && !mini ? (
+                  <ActivityList
+                    filters={activityFilters}
+                    onFiltersChange={setActivityFilters}
+                    filtersExpanded={activityFiltersExpanded}
+                    filtersId={activityFiltersId}
+                    onOpenRun={(run) => {
+                      setMobileOpen(false);
+                      if (run.groupId) navigate(`/app/g/${run.groupId}`);
+                      else navigate(`/app/${run.botId}`);
+                    }}
+                  />
+                ) : null}
+                {roster}
+              </>
+            )}
+            <div className={mini ? "hidden" : "contents"}>{archived}</div>
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1" />
+        )}
         <div className={mini ? "hidden" : "contents"}>
           <PasskeyOffer />
         </div>
