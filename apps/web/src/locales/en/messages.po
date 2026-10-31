@@ -437,6 +437,7 @@ msgstr "About {label}"
 msgid "Access token (optional)"
 msgstr "Access token (optional)"
 
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Account"
 msgstr "Account"
@@ -457,6 +458,10 @@ msgstr "Account label"
 #: src/components/SidebarFooter.tsx
 msgid "Account menu for {name}"
 msgstr "Account menu for {name}"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Accounts"
+msgstr "Accounts"
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -1148,6 +1153,8 @@ msgstr "Can't read images"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1216,6 +1223,10 @@ msgstr "Change password"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Changing…"
+
+#: src/pages/accounts/contacts-table.tsx
+msgid "Channels"
+msgstr "Channels"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Chart failed to render: {error}"
@@ -1351,6 +1362,10 @@ msgstr "Clear conversation"
 msgid "Clear filter {label}"
 msgstr "Clear filter {label}"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Clear search"
+msgstr "Clear search"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
 msgstr "Clearing…"
@@ -1483,6 +1498,10 @@ msgstr "Command variable"
 msgid "Comment"
 msgstr "Comment"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Committee"
+msgstr "Committee"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr "Communication"
@@ -1490,6 +1509,11 @@ msgstr "Communication"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "Compact"
+
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/contacts-table.tsx
+msgid "Company"
+msgstr "Company"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
@@ -1672,6 +1696,10 @@ msgstr "Connection to {0} is still pending. You can close this and check again."
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
 msgstr "Connector"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Contacts"
+msgstr "Contacts"
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -2274,6 +2302,15 @@ msgstr "Couldn't load submissions"
 msgid "Couldn't load your wallet"
 msgstr "Couldn't load your wallet"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Couldn't load. Try again."
+msgstr "Couldn't load. Try again."
+
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Couldn't save. Try again."
+msgstr "Couldn't save. Try again."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Couldn't update messaging settings"
@@ -2286,6 +2323,8 @@ msgstr "Couldn't update your timezone"
 msgid "Couldn't update your wallet"
 msgstr "Couldn't update your wallet"
 
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2571,6 +2610,10 @@ msgstr "Disabled"
 msgid "Discard recording"
 msgstr "Discard recording"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Discarded"
+msgstr "Discarded"
+
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2601,6 +2644,10 @@ msgstr "Disconnected {disconnectName}."
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnecting…"
 msgstr "Disconnecting…"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Discovery"
+msgstr "Discovery"
 
 #: src/components/AskCard.tsx
 #: src/components/ComputerUpdateProgress.tsx
@@ -2716,6 +2763,8 @@ msgstr "Edit name"
 msgid "Edit Profile"
 msgstr "Edit Profile"
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 msgid "Email"
 msgstr "Email"
@@ -2991,6 +3040,15 @@ msgstr "Finished."
 msgid "Finishing MCP connection…"
 msgstr "Finishing MCP connection…"
 
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
+msgid "Fit"
+msgstr "Fit"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not evaluated"
+msgstr "Fit not evaluated"
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Forgot password?"
@@ -3147,6 +3205,18 @@ msgstr "Hold to talk"
 msgid "Hold to talk, release to send"
 msgstr "Hold to talk, release to send"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot"
+msgstr "Hot"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, {count} signals"
+msgstr "Hot, {count} signals"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, 1 signal"
+msgstr "Hot, 1 signal"
+
 #: src/lib/cron.ts
 msgid "hour"
 msgstr "hour"
@@ -3217,6 +3287,10 @@ msgstr "Import an agent"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "Import data"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "In CRM"
+msgstr "In CRM"
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -3360,6 +3434,10 @@ msgstr "Jump to replied message: {excerpt}"
 msgid "just now"
 msgstr "just now"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Kanban"
+msgstr "Kanban"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Keep memories"
 msgstr "Keep memories"
@@ -3385,6 +3463,10 @@ msgstr "Last check {0}: changed"
 #: src/pages/RoutineEditor.tsx
 msgid "Last check {0}: no changes"
 msgstr "Last check {0}: no changes"
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last signal"
+msgstr "Last signal"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -3422,6 +3504,11 @@ msgstr "Link DMs"
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "Link SSO"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "LinkedIn"
+msgstr "LinkedIn"
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
@@ -3634,6 +3721,10 @@ msgstr "Medium"
 #: src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "Medium"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Meeting"
+msgstr "Meeting"
 
 #: src/lib/identity-display.ts
 msgid "Member"
@@ -3854,6 +3945,7 @@ msgstr "Move down"
 msgid "Move them to your shared memory."
 msgstr "Move them to your shared memory."
 
+#: src/pages/accounts/accounts-board.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Move to"
 msgstr "Move to"
@@ -3872,6 +3964,9 @@ msgstr "Muted"
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -3938,11 +4033,21 @@ msgstr "Never ask"
 msgid "New"
 msgstr "New"
 
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "New account"
+msgstr "New account"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "New bot"
 msgstr "New bot"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "New contact"
+msgstr "New contact"
 
 #: src/pages/GroupPanel.tsx
 msgid "New group"
@@ -3996,6 +4101,14 @@ msgstr "Next page"
 msgid "Next settings sections"
 msgstr "Next settings sections"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts match"
+msgstr "No accounts match"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts yet"
+msgstr "No accounts yet"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
 msgstr "No apps match your search."
@@ -4016,6 +4129,10 @@ msgstr "No authentication"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "No bots match"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No contacts yet"
+msgstr "No contacts yet"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -4105,6 +4222,10 @@ msgstr "No trigger"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normal"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Not a fit"
+msgstr "Not a fit"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Not a valid skill"
@@ -4426,6 +4547,11 @@ msgstr "Persona"
 msgid "Personal"
 msgstr "Personal"
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Phone"
+msgstr "Phone"
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Phone call"
 msgstr "Phone call"
@@ -4569,6 +4695,10 @@ msgstr "Queued"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
 msgstr "rakazo-shared and IDs starting with bot- are reserved for Althius."
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Reaching out"
+msgstr "Reaching out"
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -4849,6 +4979,10 @@ msgstr "Replace key"
 msgid "Replace value"
 msgstr "Replace value"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Replied"
+msgstr "Replied"
+
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
@@ -4975,6 +5109,11 @@ msgstr "Review provider settings and test again."
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "Revoke"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Role"
+msgstr "Role"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Room guidance"
@@ -5136,6 +5275,7 @@ msgstr "Scopes (optional)"
 msgid "Screen not connected"
 msgstr "Screen not connected"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -5147,6 +5287,10 @@ msgstr "Screen not connected"
 #: src/pages/shell/sidebar-header.tsx
 msgid "Search"
 msgstr "Search"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search accounts"
+msgstr "Search accounts"
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5200,6 +5344,10 @@ msgstr "Security"
 #: src/pages/PluginsOverlay.tsx
 msgid "Security & Ops"
 msgstr "Security & Ops"
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Segment"
+msgstr "Segment"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Select a bot"
@@ -5420,6 +5568,7 @@ msgstr "Sign up"
 msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5554,6 +5703,10 @@ msgstr "Speech model"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is temporarily unavailable. Try again."
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Stage"
+msgstr "Stage"
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "Start"
@@ -5685,6 +5838,7 @@ msgid "System"
 msgstr "System"
 
 #: src/components/markdown-copy.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Table"
 msgstr "Table"
 
@@ -6300,6 +6454,10 @@ msgstr "Verifying…"
 msgid "Version"
 msgstr "Version"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "View"
+msgstr "View"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr "View all"
@@ -6346,6 +6504,10 @@ msgstr "Web, desktop and mobile apps"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Website"
+msgstr "Website"
 
 #: src/components/VaultSettings.tsx
 msgid "Website login"

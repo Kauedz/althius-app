@@ -437,6 +437,7 @@ msgstr "{label}について"
 msgid "Access token (optional)"
 msgstr "アクセストークン（任意）"
 
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Account"
 msgstr "アカウント"
@@ -457,6 +458,10 @@ msgstr "アカウントラベル"
 #: src/components/SidebarFooter.tsx
 msgid "Account menu for {name}"
 msgstr "{name}のアカウントメニュー"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Accounts"
+msgstr ""
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -1148,6 +1153,8 @@ msgstr "画像を読み取れません"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1216,6 +1223,10 @@ msgstr "パスワードを変更"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "変更中…"
+
+#: src/pages/accounts/contacts-table.tsx
+msgid "Channels"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Chart failed to render: {error}"
@@ -1351,6 +1362,10 @@ msgstr "会話をクリア"
 msgid "Clear filter {label}"
 msgstr "フィルター{label}を解除"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Clear search"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
 msgstr "クリア中…"
@@ -1483,6 +1498,10 @@ msgstr "コマンド変数"
 msgid "Comment"
 msgstr "コメント"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Committee"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr ""
@@ -1490,6 +1509,11 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "コンパクト"
+
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/contacts-table.tsx
+msgid "Company"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
@@ -1671,6 +1695,10 @@ msgstr "{0}への接続はまだ保留中です。閉じてから後で再確認
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Contacts"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -2274,6 +2302,15 @@ msgstr ""
 msgid "Couldn't load your wallet"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Couldn't load. Try again."
+msgstr ""
+
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Couldn't save. Try again."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "メッセージ設定を更新できませんでした"
@@ -2286,6 +2323,8 @@ msgstr "タイムゾーンを更新できませんでした"
 msgid "Couldn't update your wallet"
 msgstr ""
 
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2571,6 +2610,10 @@ msgstr "無効"
 msgid "Discard recording"
 msgstr "録音を破棄"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Discarded"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2601,6 +2644,10 @@ msgstr "{disconnectName}を切断しました。"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnecting…"
 msgstr "切断中…"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Discovery"
+msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/components/ComputerUpdateProgress.tsx
@@ -2716,6 +2763,8 @@ msgstr "名前を編集"
 msgid "Edit Profile"
 msgstr "プロフィールを編集"
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 msgid "Email"
 msgstr "メールアドレス"
@@ -2991,6 +3040,15 @@ msgstr "完了しました。"
 msgid "Finishing MCP connection…"
 msgstr "MCP接続を完了しています…"
 
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
+msgid "Fit"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not evaluated"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "パスワードをお忘れですか？"
@@ -3147,6 +3205,18 @@ msgstr "長押しで話す"
 msgid "Hold to talk, release to send"
 msgstr "長押しで話し、離すと送信"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, {count} signals"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, 1 signal"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "hour"
 msgstr "時間"
@@ -3217,6 +3287,10 @@ msgstr "エージェントをインポート"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "データをインポート"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "In CRM"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -3360,6 +3434,10 @@ msgstr "返信元のメッセージへ移動: {excerpt}"
 msgid "just now"
 msgstr "たった今"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Kanban"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Keep memories"
 msgstr "メモリを保持"
@@ -3385,6 +3463,10 @@ msgstr "前回の確認 {0}: 変更あり"
 #: src/pages/RoutineEditor.tsx
 msgid "Last check {0}: no changes"
 msgstr "前回の確認 {0}: 変更なし"
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last signal"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -3422,6 +3504,11 @@ msgstr "DMを連携"
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "SSOを連携"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "LinkedIn"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
@@ -3634,6 +3721,10 @@ msgstr "中"
 #: src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "中"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Meeting"
+msgstr ""
 
 #: src/lib/identity-display.ts
 msgid "Member"
@@ -3854,6 +3945,7 @@ msgstr "下へ移動"
 msgid "Move them to your shared memory."
 msgstr "共有メモリに移動します。"
 
+#: src/pages/accounts/accounts-board.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Move to"
 msgstr "移動先"
@@ -3872,6 +3964,9 @@ msgstr "ミュート中"
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -3938,11 +4033,21 @@ msgstr "確認しない"
 msgid "New"
 msgstr "新規"
 
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "New account"
+msgstr ""
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "New bot"
 msgstr "新しいボット"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "New contact"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "New group"
@@ -3996,6 +4101,14 @@ msgstr "次のページ"
 msgid "Next settings sections"
 msgstr "次の設定セクション"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts match"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts yet"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
 msgstr "検索に一致するアプリはありません。"
@@ -4016,6 +4129,10 @@ msgstr "認証なし"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "一致するボットはありません"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No contacts yet"
+msgstr ""
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -4105,6 +4222,10 @@ msgstr "トリガーなし"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "通常"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Not a fit"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Not a valid skill"
@@ -4426,6 +4547,11 @@ msgstr "ペルソナ"
 msgid "Personal"
 msgstr "個人"
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Phone"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Phone call"
 msgstr "電話"
@@ -4569,6 +4695,10 @@ msgstr "待機中"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
 msgstr "rakazo-sharedおよびbot-で始まるIDはAlthius用に予約されています。"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Reaching out"
+msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -4849,6 +4979,10 @@ msgstr "キーを置き換え"
 msgid "Replace value"
 msgstr "値を置き換え"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Replied"
+msgstr ""
+
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
@@ -4975,6 +5109,11 @@ msgstr "プロバイダー設定を確認して、もう一度テストしてく
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "取り消す"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Role"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Room guidance"
@@ -5136,6 +5275,7 @@ msgstr "スコープ（任意）"
 msgid "Screen not connected"
 msgstr "画面が接続されていません"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -5147,6 +5287,10 @@ msgstr "画面が接続されていません"
 #: src/pages/shell/sidebar-header.tsx
 msgid "Search"
 msgstr "検索"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search accounts"
+msgstr ""
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5199,6 +5343,10 @@ msgstr "セキュリティ"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Security & Ops"
+msgstr ""
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Segment"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -5420,6 +5568,7 @@ msgstr "新規登録"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5554,6 +5703,10 @@ msgstr "音声モデル"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSOは一時的に利用できません。もう一度お試しください。"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Stage"
+msgstr ""
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr ""
@@ -5685,6 +5838,7 @@ msgid "System"
 msgstr "システム"
 
 #: src/components/markdown-copy.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Table"
 msgstr "テーブル"
 
@@ -6300,6 +6454,10 @@ msgstr "確認中…"
 msgid "Version"
 msgstr "バージョン"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "View"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr ""
@@ -6346,6 +6504,10 @@ msgstr "Web、デスクトップ、モバイルアプリ"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Website"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Website login"

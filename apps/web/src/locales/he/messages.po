@@ -437,6 +437,7 @@ msgstr "על {label}"
 msgid "Access token (optional)"
 msgstr "טוקן גישה (אופציונלי)"
 
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Account"
 msgstr "חשבון"
@@ -457,6 +458,10 @@ msgstr "תווית חשבון"
 #: src/components/SidebarFooter.tsx
 msgid "Account menu for {name}"
 msgstr "תפריט החשבון של {name}"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Accounts"
+msgstr ""
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -1148,6 +1153,8 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1216,6 +1223,10 @@ msgstr "שינוי סיסמה"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "משנה…"
+
+#: src/pages/accounts/contacts-table.tsx
+msgid "Channels"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Chart failed to render: {error}"
@@ -1351,6 +1362,10 @@ msgstr "ניקוי השיחה"
 msgid "Clear filter {label}"
 msgstr "ניקוי המסנן {label}"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Clear search"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
 msgstr "מנקה…"
@@ -1483,6 +1498,10 @@ msgstr "משתנה פקודה"
 msgid "Comment"
 msgstr "תגובה"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Committee"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr ""
@@ -1490,6 +1509,11 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "צפוף"
+
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/contacts-table.tsx
+msgid "Company"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
@@ -1671,6 +1695,10 @@ msgstr "החיבור ל-{0} עדיין ממתין. אפשר לסגור את הח
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Contacts"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -2274,6 +2302,15 @@ msgstr ""
 msgid "Couldn't load your wallet"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Couldn't load. Try again."
+msgstr ""
+
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Couldn't save. Try again."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "לא ניתן לעדכן את הגדרות ההודעות"
@@ -2286,6 +2323,8 @@ msgstr ""
 msgid "Couldn't update your wallet"
 msgstr ""
 
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2571,6 +2610,10 @@ msgstr "מושבת"
 msgid "Discard recording"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Discarded"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2601,6 +2644,10 @@ msgstr "{disconnectName} נותק."
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnecting…"
 msgstr "מנתק…"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Discovery"
+msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/components/ComputerUpdateProgress.tsx
@@ -2716,6 +2763,8 @@ msgstr "עריכת שם"
 msgid "Edit Profile"
 msgstr "עריכת פרופיל"
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 msgid "Email"
 msgstr "אימייל"
@@ -2991,6 +3040,15 @@ msgstr "הסתיים."
 msgid "Finishing MCP connection…"
 msgstr "משלים את חיבור ה-MCP…"
 
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
+msgid "Fit"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not evaluated"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "שכחת סיסמה?"
@@ -3147,6 +3205,18 @@ msgstr ""
 msgid "Hold to talk, release to send"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, {count} signals"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Hot, 1 signal"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "hour"
 msgstr "שעה"
@@ -3217,6 +3287,10 @@ msgstr "ייבוא סוכן"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "ייבוא נתונים"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "In CRM"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -3360,6 +3434,10 @@ msgstr "מעבר להודעה שנענתה: {excerpt}"
 msgid "just now"
 msgstr "הרגע"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Kanban"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Keep memories"
 msgstr "שמירת הזיכרונות"
@@ -3384,6 +3462,10 @@ msgstr ""
 #. placeholder {0}: new Date(state.checkedAt).toLocaleString()
 #: src/pages/RoutineEditor.tsx
 msgid "Last check {0}: no changes"
+msgstr ""
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last signal"
 msgstr ""
 
 #: src/components/DesktopUpdates.tsx
@@ -3422,6 +3504,11 @@ msgstr "קישור הודעות פרטיות"
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "קישור SSO"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "LinkedIn"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
@@ -3634,6 +3721,10 @@ msgstr "בינוני"
 #: src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "בינוני"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Meeting"
+msgstr ""
 
 #: src/lib/identity-display.ts
 msgid "Member"
@@ -3854,6 +3945,7 @@ msgstr "הזזה למטה"
 msgid "Move them to your shared memory."
 msgstr "אפשר להעביר אותם לזיכרון המשותף."
 
+#: src/pages/accounts/accounts-board.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Move to"
 msgstr "העברה אל"
@@ -3872,6 +3964,9 @@ msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -3938,11 +4033,21 @@ msgstr "לא לשאול אף פעם"
 msgid "New"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "New account"
+msgstr ""
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "New bot"
 msgstr "בוט חדש"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "New contact"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "New group"
@@ -3996,6 +4101,14 @@ msgstr "העמוד הבא"
 msgid "Next settings sections"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts match"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No accounts yet"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
 msgstr "אין אפליקציות שתואמות לחיפוש."
@@ -4016,6 +4129,10 @@ msgstr "ללא אימות"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "אין בוטים תואמים"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "No contacts yet"
+msgstr ""
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -4105,6 +4222,10 @@ msgstr "ללא טריגר"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "רגיל"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Not a fit"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Not a valid skill"
@@ -4426,6 +4547,11 @@ msgstr "פרסונה"
 msgid "Personal"
 msgstr ""
 
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Phone"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Phone call"
 msgstr ""
@@ -4568,6 +4694,10 @@ msgstr "בתור"
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Reaching out"
 msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
@@ -4849,6 +4979,10 @@ msgstr "החלפת מפתח"
 msgid "Replace value"
 msgstr "החלפת ערך"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Replied"
+msgstr ""
+
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
@@ -4975,6 +5109,11 @@ msgstr "יש לבדוק את הגדרות הספק ולבדוק שוב."
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "ביטול הרשאה"
+
+#: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/new-contact-dialog.tsx
+msgid "Role"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Room guidance"
@@ -5136,6 +5275,7 @@ msgstr "היקפים (אופציונלי)"
 msgid "Screen not connected"
 msgstr "המסך אינו מחובר"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -5147,6 +5287,10 @@ msgstr "המסך אינו מחובר"
 #: src/pages/shell/sidebar-header.tsx
 msgid "Search"
 msgstr "חיפוש"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search accounts"
+msgstr ""
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5199,6 +5343,10 @@ msgstr "אבטחה"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Security & Ops"
+msgstr ""
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Segment"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -5420,6 +5568,7 @@ msgstr "הרשמה"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5554,6 +5703,10 @@ msgstr "מודל דיבור"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO אינו זמין כרגע. אפשר לנסות שוב."
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Stage"
+msgstr ""
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr ""
@@ -5685,6 +5838,7 @@ msgid "System"
 msgstr "מערכת"
 
 #: src/components/markdown-copy.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Table"
 msgstr "טבלה"
 
@@ -6300,6 +6454,10 @@ msgstr "מאמת…"
 msgid "Version"
 msgstr "גרסה"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "View"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr ""
@@ -6346,6 +6504,10 @@ msgstr "אפליקציות ווב, דסקטופ ומובייל"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/accounts/new-account-dialog.tsx
+msgid "Website"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Website login"
