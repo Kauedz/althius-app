@@ -24,6 +24,12 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
+vi.mock("../../lib/accounts/csv", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/accounts/csv")>()),
+  downloadCsv: csv.downloadCsv,
+}));
+
 import { AccountsPage } from "./accounts-page";
 
 const account = (
@@ -190,6 +196,27 @@ describe("AccountsPage", () => {
     root = createRoot(container);
     await mount("/app/contas?order=nonsense");
     expect(document.body.querySelector("tbody tr")?.textContent).toContain("Acme");
+  });
+
+  it("exports only what the list shows", async () => {
+    csv.downloadCsv.mockReset();
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Acme", "discovery", { fit: "fit" }),
+      account("a2", "Beta"),
+    ]);
+    await mount("/app/contas?fit=fit");
+    await click(buttonByText("Export CSV"));
+    expect(csv.downloadCsv).toHaveBeenCalledOnce();
+    const [filename, content] = csv.downloadCsv.mock.calls[0] as [string, string];
+    expect(filename).toMatch(/^accounts-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(content).toContain("Acme");
+    expect(content).not.toContain("Beta");
+  });
+
+  it("hides the export button when the list is empty", async () => {
+    api.accounts.list.mockResolvedValue([]);
+    await mount();
+    expect(buttonByText("Export CSV")).toBeUndefined();
   });
 
   it("offers Clear search and filters when nothing matches", async () => {

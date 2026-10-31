@@ -10,9 +10,10 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@rakazo/ui-web";
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
   type AccountFilters,
   type AccountOrder,
@@ -121,6 +122,20 @@ export function AccountsPage() {
             onChange={(next) => applyFilters(next)}
             onClear={() => applyFilters(NO_FILTERS)}
           />
+          {shown.length > 0 ? (
+            <Button
+              variant="outline"
+              onClick={() =>
+                downloadCsv(
+                  `accounts-${new Date().toISOString().slice(0, 10)}.csv`,
+                  accountsToCsv(shown),
+                )
+              }
+            >
+              <Download size={16} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Export CSV</Trans>
+            </Button>
+          ) : null}
           <NativeSelect
             aria-label={t`Sort by`}
             value={order}
