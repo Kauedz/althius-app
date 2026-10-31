@@ -6,6 +6,17 @@ import type {
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
 import {
+  AccountEventSchema,
+  AccountSchema,
+  ContactSchema,
+  CreateAccountInput,
+  CreateContactInput,
+  ListAccountsInput,
+  ListContactsInput,
+  MoveAccountInput,
+  UpdateAccountInput,
+} from "./accounts.js";
+import {
   AgentImportCreateInput,
   AgentImportPlanSchema,
   AgentImportPreviewInput,
@@ -835,6 +846,17 @@ export const appContract = {
     move: oc.input(MoveTicketInput).output(TicketSchema),
     comment: oc.input(CommentTicketInput).output(TicketCommentSchema),
     comments: oc.input(z.object({ ticketId: Id })).output(z.array(TicketCommentSchema)),
+  },
+  accounts: {
+    list: oc.input(ListAccountsInput).output(z.array(AccountSchema)),
+    create: oc.input(CreateAccountInput).output(AccountSchema),
+    update: oc.input(UpdateAccountInput).output(AccountSchema),
+    move: oc.input(MoveAccountInput).output(AccountSchema),
+    subscribe: oc.output(eventIterator(AccountEventSchema)),
+  },
+  contacts: {
+    list: oc.input(ListContactsInput).output(z.array(ContactSchema)),
+    create: oc.input(CreateContactInput).output(ContactSchema),
   },
   skills: {
     list: oc.input(botId).output(z.array(TaughtSkillSchema)),

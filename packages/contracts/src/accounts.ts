@@ -1,0 +1,150 @@
+import * as z from "zod";
+import { Id } from "./ids.js";
+
+export const ACCOUNT_STAGES = [
+  "discovery",
+  "hot",
+  "fit",
+  "reaching_out",
+  "replied",
+  "meeting",
+  "in_crm",
+  "discarded",
+] as const;
+export const AccountStageSchema = z.enum(ACCOUNT_STAGES);
+export type AccountStage = z.infer<typeof AccountStageSchema>;
+
+/** Only the CRM send puts an account in `in_crm`, so neither a person nor a bot assigns it. */
+export const CRM_STAGE = "in_crm" as const;
+export const AssignableAccountStageSchema = AccountStageSchema.exclude([CRM_STAGE]);
+export const ASSIGNABLE_ACCOUNT_STAGES = AssignableAccountStageSchema.options;
+
+export const FitSchema = z.enum(["fit", "not_fit"]);
+export type Fit = z.infer<typeof FitSchema>;
+
+export const SIGNAL_VALIDITY_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A signal counts from its firing until it completes 30 days; one fired in the future does not count yet. */
+export function isSignalValid(firedAt: string, now: Date): boolean {
+  const fired = new Date(firedAt).getTime();
+  if (Number.isNaN(fired)) return false;
+  return fired <= now.getTime() && now.getTime() < fired + SIGNAL_VALIDITY_DAYS * DAY_MS;
+}
+
+const DOMAIN_MAX_LENGTH = 253;
+
+/** `https://www.Acme.com/pt` and `acme.com` are the same company; text with no dot is not a domain. */
+export function normalizeDomain(input: string): string | null {
+  let host = input.trim().toLowerCase();
+  host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  host = host.split(/[/?#]/)[0] ?? "";
+  host = host.slice(host.lastIndexOf("@") + 1);
+  host = host.replace(/:\d*$/, "");
+  host = host.replace(/^www\./, "").replace(/\.$/, "");
+  if (!host || host.length > DOMAIN_MAX_LENGTH) return null;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) return null;
+  return host;
+}
+
+export const ACCOUNT_NAME_MAX_LENGTH = 200;
+export const ACCOUNT_SEGMENT_MAX_LENGTH = 80;
+export const SIGNAL_PHRASE_MAX_LENGTH = 300;
+
+const Name = z.string().trim().min(1).max(ACCOUNT_NAME_MAX_LENGTH);
+
+export const AccountSignalSummarySchema = z.object({
+  phrase: z.string(),
+  firedAt: z.string(),
+  source: z.string().nullable(),
+});
+
+export const AccountSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  name: z.string(),
+  domain: z.string().nullable(),
+  segment: z.string().nullable(),
+  fit: FitSchema.nullable(),
+  stage: AccountStageSchema,
+  hotSignals: z.number().int().nonnegative(),
+  lastSignal: AccountSignalSummarySchema.nullable(),
+  contactCount: z.number().int().nonnegative(),
+  /** Up to three contact names, for the avatar stack. */
+  committee: z.array(z.string()),
+  createdByBotId: Id.nullable(),
+  createdByUserId: Id.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Account = z.infer<typeof AccountSchema>;
+
+export const ContactSchema = z.object({
+  id: Id,
+  accountId: Id,
+  accountName: z.string(),
+  name: z.string(),
+  role: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  linkedinUrl: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Contact = z.infer<typeof ContactSchema>;
+
+export const CreateAccountInput = z.object({
+  name: Name,
+  domain: z
+    .string()
+    .trim()
+    .max(DOMAIN_MAX_LENGTH + 60)
+    .optional(),
+  segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).optional(),
+  fit: FitSchema.optional(),
+  stage: AssignableAccountStageSchema.default("discovery"),
+});
+export type CreateAccountInput = z.infer<typeof CreateAccountInput>;
+
+export const UpdateAccountInput = z.object({
+  id: Id,
+  name: Name.optional(),
+  segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).nullable().optional(),
+  fit: FitSchema.nullable().optional(),
+});
+export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
+
+export const MoveAccountInput = z.object({ id: Id, stage: AssignableAccountStageSchema });
+export type MoveAccountInput = z.infer<typeof MoveAccountInput>;
+
+export const ListAccountsInput = z.object({
+  q: z.string().trim().max(200).optional(),
+  stage: AccountStageSchema.optional(),
+});
+export type ListAccountsInput = z.infer<typeof ListAccountsInput>;
+
+export const CreateContactInput = z.object({
+  accountId: Id,
+  name: Name,
+  role: z.string().trim().max(120).optional(),
+  email: z.string().trim().max(254).optional(),
+  phone: z.string().trim().max(60).optional(),
+  linkedinUrl: z.string().trim().max(300).optional(),
+});
+export type CreateContactInput = z.infer<typeof CreateContactInput>;
+
+export const ListContactsInput = z.object({ accountId: Id.optional() });
+export type ListContactsInput = z.infer<typeof ListContactsInput>;
+
+export const AddSignalInput = z.object({
+  accountId: Id,
+  phrase: z.string().trim().min(1).max(SIGNAL_PHRASE_MAX_LENGTH),
+  source: z.string().trim().max(120).optional(),
+  firedAt: z.string().datetime().optional(),
+});
+export type AddSignalInput = z.infer<typeof AddSignalInput>;
+
+export const AccountEventSchema = z.object({ spaceId: Id, createdAt: z.string() });
+export type AccountEvent = z.infer<typeof AccountEventSchema>;
+
+/** Most accounts one list call returns, newest first. */
+export const ACCOUNT_LIST_LIMIT = 500;
