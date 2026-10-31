@@ -461,6 +461,10 @@ msgstr "サブスクリプションの認証情報は安全に保存されてい
 msgid "About {label}"
 msgstr "{label}について"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Accept"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "アクセストークン（任意）"
@@ -487,6 +491,11 @@ msgstr "アカウントラベル"
 msgid "Account menu for {name}"
 msgstr "{name}のアカウントメニュー"
 
+#: src/pages/accounts/account-section.tsx
+msgid "Account not found"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
 msgstr ""
@@ -522,6 +531,7 @@ msgid "Activity"
 msgstr "アクティビティ"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1149,6 +1159,11 @@ msgstr "MCPサーバーを探す"
 msgid "Built-in"
 msgstr "組み込み"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Buying committee"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "通話"
@@ -1241,6 +1256,10 @@ msgstr "変更案"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "カード表示"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Champion"
+msgstr ""
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -1492,6 +1511,10 @@ msgstr "音声設定を閉じる"
 msgid "Cloud"
 msgstr "クラウド"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "CNPJ"
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -1741,6 +1764,11 @@ msgstr "{0}への接続はまだ保留中です。閉じてから後で再確認
 msgid "Connector"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Contact"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -2356,6 +2384,11 @@ msgstr ""
 msgid "Couldn't load. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Couldn't look it up. Check the CNPJ and try again."
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -2412,6 +2445,11 @@ msgstr "Althiusを作成"
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "作成済み"
+
+#. placeholder {0}: account.createdByName
+#: src/pages/accounts/account-page.tsx
+msgid "Created by {0}"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2502,6 +2540,10 @@ msgstr "日々の業務"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "日"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Decision maker"
+msgstr ""
 
 #: src/components/call/IncomingCall.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2659,6 +2701,10 @@ msgstr "ツールを無効にする"
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "無効"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Discard"
+msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Discard recording"
@@ -2831,6 +2877,14 @@ msgstr "このメールアドレスは登録できません"
 msgid "Email me a code"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email received"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email sent"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "メールアドレスの確認が必要です"
@@ -2972,6 +3026,10 @@ msgstr "テーブルを拡大"
 msgid "expired"
 msgstr "期限切れ"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Expired"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Export"
 msgstr "エクスポート"
@@ -3028,6 +3086,10 @@ msgstr "失敗しました。"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "失敗時の対応"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Federal Revenue"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
@@ -3390,6 +3452,10 @@ msgstr "APIキーを含める"
 msgid "Incoming call"
 msgstr "着信"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Influencer"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
 msgstr "デフォルトを継承"
@@ -3448,6 +3514,10 @@ msgstr "連携ドメイン"
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "連携"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3538,6 +3608,10 @@ msgstr "前回の確認 {0}: 変更あり"
 msgid "Last check {0}: no changes"
 msgstr "前回の確認 {0}: 変更なし"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last contact"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -3550,6 +3624,10 @@ msgstr "後で"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "退出"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Legal name"
+msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -3667,11 +3745,19 @@ msgstr "ローカルアクセスでは、ボットが確認なしでコマンド
 msgid "Local computer access requires the latest desktop app."
 msgstr "ローカルコンピューターへのアクセスには最新のデスクトップアプリが必要です。"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Location"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "ログアウト"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Look up"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
@@ -3691,6 +3777,10 @@ msgstr "低"
 #: src/components/VaultSettings.tsx
 msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
 msgstr "小文字、数字、ハイフン、アンダースコアのみ使用でき、先頭は文字にしてください。"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Main activity"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
@@ -3797,6 +3887,7 @@ msgstr "中"
 msgid "Medium"
 msgstr "中"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 msgid "Meeting"
 msgstr ""
@@ -3875,6 +3966,10 @@ msgstr "{peer}からのメッセージ"
 #: src/lib/activity-list-filters.ts
 msgid "Message from another agent"
 msgstr "他のエージェントからのメッセージ"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Message sent"
+msgstr ""
 
 #: src/pages/shell/composer.tsx
 msgid "Message…"
@@ -4109,6 +4204,10 @@ msgstr "対応が必要"
 msgid "Needs: {names}"
 msgstr "必要: {names}"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Never"
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Never ask"
 msgstr "確認しない"
@@ -4128,6 +4227,7 @@ msgstr ""
 msgid "New bot"
 msgstr "新しいボット"
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
@@ -4218,8 +4318,13 @@ msgstr "一致するボットはありません"
 msgid "No contacts match"
 msgstr ""
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No interactions"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -4264,6 +4369,10 @@ msgstr "利用できるモデルカタログがありません。"
 msgid "No models listed."
 msgstr "モデルが一覧にありません。"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "No one in the committee"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "No OpenClaw, Hermes or agent document found."
 msgstr "OpenClaw、Hermes、またはエージェントのドキュメントが見つかりません。"
@@ -4290,6 +4399,10 @@ msgstr "このフィルターに一致する実行はありません。"
 #: src/pages/RoutineRunHistory.tsx
 msgid "No runs yet"
 msgstr "実行はまだありません"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "No signals"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
@@ -4357,6 +4470,10 @@ msgstr "Althiusでは使用しません"
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "動作していません"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Note"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -4497,6 +4614,10 @@ msgstr "OpenAI互換サーバーのURL"
 msgid "OpenClaw or Hermes"
 msgstr "OpenClawまたはHermes"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Opened"
+msgstr ""
+
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4524,6 +4645,10 @@ msgstr "組織のAPIキー"
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "元のメッセージを表示できません"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Other"
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4912,6 +5037,7 @@ msgstr "リダイレクトURI"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
+#: src/pages/accounts/account-registry.tsx
 msgid "Refresh"
 msgstr "更新"
 
@@ -5145,6 +5271,7 @@ msgid "Restart to update"
 msgstr "再起動してアップデート"
 
 #: src/components/InstructionSettings.tsx
+#: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
 msgstr "復元"
@@ -5679,6 +5806,7 @@ msgstr "新規登録"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5842,6 +5970,7 @@ msgstr "開始中"
 msgid "Starting…"
 msgstr "開始中…"
 
+#: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
 msgid "Status"
@@ -6098,6 +6227,10 @@ msgstr "思考"
 msgid "Thinking: {0}"
 msgstr "思考: {0}"
 
+#: src/pages/accounts/account-page.tsx
+msgid "This account is archived"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
 msgstr "このアプリを接続するには、専用のサインイン設定が必要です。"
@@ -6297,6 +6430,10 @@ msgstr "ツール名"
 msgid "Tools"
 msgstr "ツール"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Trade name"
+msgstr ""
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr "文字起こし中…"
@@ -6351,6 +6488,7 @@ msgid "Tuesday"
 msgstr "火曜日"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "種類"
 
@@ -6553,6 +6691,10 @@ msgstr "APIキーを使用中"
 #: src/components/ModelCredits.tsx
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "自分の API キーを使用中。無料プランは{freeUntil}に終了します。"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Valid"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx

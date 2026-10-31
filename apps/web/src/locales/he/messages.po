@@ -461,6 +461,10 @@ msgstr "פרטי גישה של המנוי נשמרים בצורה מאובטחת
 msgid "About {label}"
 msgstr "על {label}"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Accept"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "טוקן גישה (אופציונלי)"
@@ -487,6 +491,11 @@ msgstr "תווית חשבון"
 msgid "Account menu for {name}"
 msgstr "תפריט החשבון של {name}"
 
+#: src/pages/accounts/account-section.tsx
+msgid "Account not found"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
 msgstr ""
@@ -522,6 +531,7 @@ msgid "Activity"
 msgstr "פעילות"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1149,6 +1159,11 @@ msgstr "עיון בשרתי MCP"
 msgid "Built-in"
 msgstr "מובנה"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Buying committee"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr ""
@@ -1241,6 +1256,10 @@ msgstr "כלל מוצע"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "תצוגת כרטיסים"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Champion"
+msgstr ""
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -1492,6 +1511,10 @@ msgstr "סגירת הגדרות הקול"
 msgid "Cloud"
 msgstr "ענן"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "CNPJ"
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -1741,6 +1764,11 @@ msgstr "החיבור ל-{0} עדיין ממתין. אפשר לסגור את הח
 msgid "Connector"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Contact"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -2356,6 +2384,11 @@ msgstr ""
 msgid "Couldn't load. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Couldn't look it up. Check the CNPJ and try again."
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -2412,6 +2445,11 @@ msgstr "יצירת Althius משלך"
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "נוצר"
+
+#. placeholder {0}: account.createdByName
+#: src/pages/accounts/account-page.tsx
+msgid "Created by {0}"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2502,6 +2540,10 @@ msgstr "עבודה יומיומית"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "ימים"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Decision maker"
+msgstr ""
 
 #: src/components/call/IncomingCall.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2659,6 +2701,10 @@ msgstr "השבתת כלי"
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "מושבת"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Discard"
+msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Discard recording"
@@ -2831,6 +2877,14 @@ msgstr "האימייל הזה לא מורשה להירשם"
 msgid "Email me a code"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email received"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email sent"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "נדרש אימות אימייל"
@@ -2972,6 +3026,10 @@ msgstr "הרחבת טבלה"
 msgid "expired"
 msgstr "פג תוקף"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Expired"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Export"
 msgstr "ייצוא"
@@ -3028,6 +3086,10 @@ msgstr "נכשל."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "טיפול בכשלים"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Federal Revenue"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
@@ -3390,6 +3452,10 @@ msgstr "לכלול מפתחות API"
 msgid "Incoming call"
 msgstr ""
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Influencer"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
 msgstr "ירושה מברירת המחדל"
@@ -3448,6 +3514,10 @@ msgstr "דומיין האינטגרציה"
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "אינטגרציות"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3538,6 +3608,10 @@ msgstr ""
 msgid "Last check {0}: no changes"
 msgstr ""
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last contact"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -3550,6 +3624,10 @@ msgstr "מאוחר יותר"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "יציאה"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Legal name"
+msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -3667,11 +3745,19 @@ msgstr "גישה מקומית מאפשרת לבוטים להריץ פקודות 
 msgid "Local computer access requires the latest desktop app."
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Location"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "התנתקות"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Look up"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
@@ -3691,6 +3777,10 @@ msgstr "נמוך"
 #: src/components/VaultSettings.tsx
 msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
 msgstr "אותיות לטיניות קטנות, ספרות, מקפים וקווים תחתונים, ובהתחלה אות."
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Main activity"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
@@ -3797,6 +3887,7 @@ msgstr "בינוני"
 msgid "Medium"
 msgstr "בינוני"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 msgid "Meeting"
 msgstr ""
@@ -3875,6 +3966,10 @@ msgstr "הודעה מ-{peer}"
 #: src/lib/activity-list-filters.ts
 msgid "Message from another agent"
 msgstr "הודעה מסוכן אחר"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Message sent"
+msgstr ""
 
 #: src/pages/shell/composer.tsx
 msgid "Message…"
@@ -4109,6 +4204,10 @@ msgstr "נדרשת פעולה"
 msgid "Needs: {names}"
 msgstr "דורש: {names}"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Never"
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Never ask"
 msgstr "לא לשאול אף פעם"
@@ -4128,6 +4227,7 @@ msgstr ""
 msgid "New bot"
 msgstr "בוט חדש"
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
@@ -4218,8 +4318,13 @@ msgstr "אין בוטים תואמים"
 msgid "No contacts match"
 msgstr ""
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No interactions"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -4264,6 +4369,10 @@ msgstr "אין קטלוג מודלים זמין."
 msgid "No models listed."
 msgstr "לא נמצאו מודלים ברשימה."
 
+#: src/pages/accounts/account-committee.tsx
+msgid "No one in the committee"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "No OpenClaw, Hermes or agent document found."
 msgstr "לא נמצאו קבצי OpenClaw, Hermes או מסמך סוכן."
@@ -4290,6 +4399,10 @@ msgstr "אין הרצות שתואמות למסננים האלה."
 #: src/pages/RoutineRunHistory.tsx
 msgid "No runs yet"
 msgstr "עדיין אין הרצות"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "No signals"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
@@ -4357,6 +4470,10 @@ msgstr "לא בשימוש ב-Althius"
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "לא עובד"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Note"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -4497,6 +4614,10 @@ msgstr "כתובת URL של שרת תואם OpenAI"
 msgid "OpenClaw or Hermes"
 msgstr "OpenClaw או Hermes"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Opened"
+msgstr ""
+
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4524,6 +4645,10 @@ msgstr "מפתח API של הארגון"
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "ההודעה המקורית אינה זמינה"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Other"
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4912,6 +5037,7 @@ msgstr "כתובת הפניה (Redirect URI)"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
+#: src/pages/accounts/account-registry.tsx
 msgid "Refresh"
 msgstr "רענון"
 
@@ -5145,6 +5271,7 @@ msgid "Restart to update"
 msgstr "הפעלה מחדש לעדכון"
 
 #: src/components/InstructionSettings.tsx
+#: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
 msgstr "שחזור"
@@ -5679,6 +5806,7 @@ msgstr "הרשמה"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5842,6 +5970,7 @@ msgstr "מתחיל"
 msgid "Starting…"
 msgstr "מתחיל…"
 
+#: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
 msgid "Status"
@@ -6098,6 +6227,10 @@ msgstr "חשיבה"
 msgid "Thinking: {0}"
 msgstr "חשיבה: {0}"
 
+#: src/pages/accounts/account-page.tsx
+msgid "This account is archived"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
 msgstr "האפליקציה הזו צריכה הגדרת התחברות משלה כדי להתחבר."
@@ -6297,6 +6430,10 @@ msgstr "שם הכלי"
 msgid "Tools"
 msgstr "כלים"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Trade name"
+msgstr ""
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr ""
@@ -6351,6 +6488,7 @@ msgid "Tuesday"
 msgstr "יום שלישי"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "סוג"
 
@@ -6553,6 +6691,10 @@ msgstr ""
 #: src/components/ModelCredits.tsx
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "נעשה שימוש במפתח ה-API שלך. התוכנית החינמית מסתיימת ב-{freeUntil}."
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Valid"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx

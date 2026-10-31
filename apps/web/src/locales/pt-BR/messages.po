@@ -461,6 +461,10 @@ msgstr "Uma credencial de assinatura está armazenada com segurança."
 msgid "About {label}"
 msgstr "Sobre {label}"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Accept"
+msgstr "Aceitar"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "Token de acesso (opcional)"
@@ -487,6 +491,11 @@ msgstr "Rótulo da conta"
 msgid "Account menu for {name}"
 msgstr "Menu da conta de {name}"
 
+#: src/pages/accounts/account-section.tsx
+msgid "Account not found"
+msgstr "Conta não encontrada"
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
 msgstr "Contas"
@@ -522,6 +531,7 @@ msgid "Activity"
 msgstr "Atividade"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1149,6 +1159,11 @@ msgstr "Explorar servidores MCP"
 msgid "Built-in"
 msgstr "Integrado"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Buying committee"
+msgstr "Comitê de compra"
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "Ligar"
@@ -1241,6 +1256,10 @@ msgstr "Regra proposta"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Visualização em cartões"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Champion"
+msgstr "Campeão"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -1492,6 +1511,10 @@ msgstr "Fechar configurações de voz"
 msgid "Cloud"
 msgstr "Nuvem"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "CNPJ"
+msgstr "CNPJ"
+
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -1741,6 +1764,11 @@ msgstr "A conexão com o {0} ainda está pendente. Você pode fechar isso e veri
 msgid "Connector"
 msgstr "Conector"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Contact"
+msgstr "Contato"
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -2356,6 +2384,11 @@ msgstr "Não foi possível carregar sua carteira"
 msgid "Couldn't load. Try again."
 msgstr "Não foi possível carregar. Tente de novo."
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Couldn't look it up. Check the CNPJ and try again."
+msgstr "Não foi possível consultar. Confira o CNPJ e tente de novo."
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -2412,6 +2445,11 @@ msgstr "Crie o seu Althius"
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "Criado"
+
+#. placeholder {0}: account.createdByName
+#: src/pages/accounts/account-page.tsx
+msgid "Created by {0}"
+msgstr "Criada por {0}"
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2502,6 +2540,10 @@ msgstr "Trabalho do dia a dia"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "dias"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Decision maker"
+msgstr "Decisor"
 
 #: src/components/call/IncomingCall.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2659,6 +2701,10 @@ msgstr "Desativar uma ferramenta"
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "Desativado"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Discard"
+msgstr "Descartar"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Discard recording"
@@ -2831,6 +2877,14 @@ msgstr "Este e-mail não tem permissão para se cadastrar"
 msgid "Email me a code"
 msgstr "Enviar um código por e-mail"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email received"
+msgstr "E-mail recebido"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email sent"
+msgstr "E-mail enviado"
+
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "É necessário verificar o e-mail"
@@ -2972,6 +3026,10 @@ msgstr "Expandir tabela"
 msgid "expired"
 msgstr "expirado"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Expired"
+msgstr "Expirado"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Export"
 msgstr "Exportar"
@@ -3028,6 +3086,10 @@ msgstr "Falhou."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "Tratamento de falhas"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Federal Revenue"
+msgstr "Receita Federal"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
@@ -3390,6 +3452,10 @@ msgstr "Incluir chaves de API"
 msgid "Incoming call"
 msgstr "Chamada recebida"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Influencer"
+msgstr "Influenciador"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
 msgstr "Herdar (padrão)"
@@ -3448,6 +3514,10 @@ msgstr "Domínio da integração"
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "Integrações"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions"
+msgstr "Interações"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3538,6 +3608,10 @@ msgstr "Última verificação {0}: alterações"
 msgid "Last check {0}: no changes"
 msgstr "Última verificação {0}: sem alterações"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last contact"
+msgstr "Último contato"
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -3550,6 +3624,10 @@ msgstr "Mais tarde"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "Sair"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Legal name"
+msgstr "Razão social"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -3667,11 +3745,19 @@ msgstr "O acesso local permite que os bots executem comandos sem perguntar. Evit
 msgid "Local computer access requires the latest desktop app."
 msgstr "O acesso ao computador local exige o app de desktop mais recente."
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Location"
+msgstr "Localização"
+
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "Sair"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Look up"
+msgstr "Consultar"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
@@ -3691,6 +3777,10 @@ msgstr "Baixo"
 #: src/components/VaultSettings.tsx
 msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
 msgstr "Letras minúsculas, números, hifens e sublinhados, começando com uma letra."
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Main activity"
+msgstr "Atividade principal"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
@@ -3797,6 +3887,7 @@ msgstr "Médio"
 msgid "Medium"
 msgstr "Médio"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 msgid "Meeting"
 msgstr "Reunião"
@@ -3875,6 +3966,10 @@ msgstr "Mensagem de {peer}"
 #: src/lib/activity-list-filters.ts
 msgid "Message from another agent"
 msgstr "Mensagem de outro agente"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Message sent"
+msgstr "Mensagem enviada"
 
 #: src/pages/shell/composer.tsx
 msgid "Message…"
@@ -4109,6 +4204,10 @@ msgstr "Precisa de você"
 msgid "Needs: {names}"
 msgstr "Precisa de: {names}"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Never"
+msgstr "Nunca"
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Never ask"
 msgstr "Nunca perguntar"
@@ -4128,6 +4227,7 @@ msgstr "Nova conta"
 msgid "New bot"
 msgstr "Novo bot"
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
@@ -4218,9 +4318,14 @@ msgstr "Nenhum bot corresponde"
 msgid "No contacts match"
 msgstr "Nenhum contato encontrado"
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr "Nenhum contato ainda"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No interactions"
+msgstr "Nenhuma interação"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -4264,6 +4369,10 @@ msgstr "Nenhum catálogo de modelos está disponível."
 msgid "No models listed."
 msgstr "Nenhum modelo listado."
 
+#: src/pages/accounts/account-committee.tsx
+msgid "No one in the committee"
+msgstr "Ninguém no comitê"
+
 #: src/pages/shell/agent-import.tsx
 msgid "No OpenClaw, Hermes or agent document found."
 msgstr "Nenhum arquivo do OpenClaw, Hermes ou documento de agente encontrado."
@@ -4290,6 +4399,10 @@ msgstr "Nenhuma execução corresponde a estes filtros."
 #: src/pages/RoutineRunHistory.tsx
 msgid "No runs yet"
 msgstr "Ainda não há execuções"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "No signals"
+msgstr "Nenhum sinal"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
@@ -4357,6 +4470,10 @@ msgstr "Não usado pelo Althius"
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "Não está funcionando"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Note"
+msgstr "Observação"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -4497,6 +4614,10 @@ msgstr "URL do servidor compatível com OpenAI"
 msgid "OpenClaw or Hermes"
 msgstr "OpenClaw ou Hermes"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Opened"
+msgstr "Abertura"
+
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4524,6 +4645,10 @@ msgstr "Chave da API da organização"
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "Mensagem original indisponível"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Other"
+msgstr "Outros"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4912,6 +5037,7 @@ msgstr "URI de redirecionamento"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
+#: src/pages/accounts/account-registry.tsx
 msgid "Refresh"
 msgstr "Atualizar"
 
@@ -5145,6 +5271,7 @@ msgid "Restart to update"
 msgstr "Reiniciar para atualizar"
 
 #: src/components/InstructionSettings.tsx
+#: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
 msgstr "Restaurar"
@@ -5679,6 +5806,7 @@ msgstr "Cadastre-se"
 msgid "Sign-in cancelled. Try again."
 msgstr "Login cancelado. Tente de novo."
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5842,6 +5970,7 @@ msgstr "Iniciando"
 msgid "Starting…"
 msgstr "Iniciando…"
 
+#: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
 msgid "Status"
@@ -6098,6 +6227,10 @@ msgstr "Pensando"
 msgid "Thinking: {0}"
 msgstr "Raciocínio: {0}"
 
+#: src/pages/accounts/account-page.tsx
+msgid "This account is archived"
+msgstr "Esta conta está arquivada"
+
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
 msgstr "Este app precisa da própria configuração de login para se conectar."
@@ -6297,6 +6430,10 @@ msgstr "Nome da ferramenta"
 msgid "Tools"
 msgstr "Ferramentas"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Trade name"
+msgstr "Nome fantasia"
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr "Transcrevendo…"
@@ -6351,6 +6488,7 @@ msgid "Tuesday"
 msgstr "terça-feira"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "Tipo"
 
@@ -6553,6 +6691,10 @@ msgstr "Usando sua chave de API"
 #: src/components/ModelCredits.tsx
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "Usando sua chave de API. O plano gratuito termina em {freeUntil}."
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Valid"
+msgstr "Válido"
 
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx

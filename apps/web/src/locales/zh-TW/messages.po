@@ -462,6 +462,10 @@ msgstr "訂閱憑證已安全儲存。"
 msgid "About {label}"
 msgstr "關於 {label}"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Accept"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "存取權杖（選填）"
@@ -488,6 +492,11 @@ msgstr "帳號標籤"
 msgid "Account menu for {name}"
 msgstr "{name} 的帳號選單"
 
+#: src/pages/accounts/account-section.tsx
+msgid "Account not found"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
 msgstr ""
@@ -523,6 +532,7 @@ msgid "Activity"
 msgstr "動態"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1150,6 +1160,11 @@ msgstr "瀏覽 MCP 伺服器"
 msgid "Built-in"
 msgstr "內建"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Buying committee"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "通話"
@@ -1242,6 +1257,10 @@ msgstr "候選規則"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "卡片檢視"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Champion"
+msgstr ""
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -1493,6 +1512,10 @@ msgstr "關閉語音設定"
 msgid "Cloud"
 msgstr "雲端"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "CNPJ"
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -1742,6 +1765,11 @@ msgstr "與 {0} 的連線仍在等待。可以關閉此視窗稍後再看。"
 msgid "Connector"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Contact"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -2357,6 +2385,11 @@ msgstr ""
 msgid "Couldn't load. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Couldn't look it up. Check the CNPJ and try again."
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -2413,6 +2446,11 @@ msgstr "建立你的 Althius"
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "已建立"
+
+#. placeholder {0}: account.createdByName
+#: src/pages/accounts/account-page.tsx
+msgid "Created by {0}"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2503,6 +2541,10 @@ msgstr "日常工作"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "天"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Decision maker"
+msgstr ""
 
 #: src/components/call/IncomingCall.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2660,6 +2702,10 @@ msgstr "停用工具"
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "已停用"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Discard"
+msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Discard recording"
@@ -2832,6 +2878,14 @@ msgstr "該電子信箱不允許註冊"
 msgid "Email me a code"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email received"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Email sent"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "需要驗證電子信箱"
@@ -2973,6 +3027,10 @@ msgstr "展開表格"
 msgid "expired"
 msgstr "已過期"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Expired"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Export"
 msgstr "匯出"
@@ -3029,6 +3087,10 @@ msgstr "失敗。"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "失敗處理"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Federal Revenue"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
@@ -3391,6 +3453,10 @@ msgstr "包含 API 金鑰"
 msgid "Incoming call"
 msgstr "來電"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Influencer"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
 msgstr "沿用預設"
@@ -3449,6 +3515,10 @@ msgstr "整合服務網域"
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "整合"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3539,6 +3609,10 @@ msgstr "上次檢查 {0}：有變化"
 msgid "Last check {0}: no changes"
 msgstr "上次檢查 {0}：無變化"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Last contact"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -3551,6 +3625,10 @@ msgstr "稍後"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "退出"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Legal name"
+msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -3668,11 +3746,19 @@ msgstr "本機存取權限允許機器人無需詢問就執行命令。請勿在
 msgid "Local computer access requires the latest desktop app."
 msgstr "存取本機電腦需要最新版桌面應用程式。"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Location"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "登出"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Look up"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
@@ -3692,6 +3778,10 @@ msgstr "低"
 #: src/components/VaultSettings.tsx
 msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
 msgstr "使用小寫英文字母、數字、連字號與底線，並以字母開頭。"
+
+#: src/pages/accounts/account-registry.tsx
+msgid "Main activity"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
@@ -3798,6 +3888,7 @@ msgstr "中"
 msgid "Medium"
 msgstr "中"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 msgid "Meeting"
 msgstr ""
@@ -3876,6 +3967,10 @@ msgstr "來自 {peer} 的訊息"
 #: src/lib/activity-list-filters.ts
 msgid "Message from another agent"
 msgstr "來自其他代理程式的訊息"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Message sent"
+msgstr ""
 
 #: src/pages/shell/composer.tsx
 msgid "Message…"
@@ -4110,6 +4205,10 @@ msgstr "需要你處理"
 msgid "Needs: {names}"
 msgstr "需要：{names}"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Never"
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Never ask"
 msgstr "永不詢問"
@@ -4129,6 +4228,7 @@ msgstr ""
 msgid "New bot"
 msgstr "新增機器人"
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
@@ -4219,8 +4319,13 @@ msgstr "沒有符合的機器人"
 msgid "No contacts match"
 msgstr ""
 
+#: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No interactions"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -4265,6 +4370,10 @@ msgstr "沒有可用的模型目錄。"
 msgid "No models listed."
 msgstr "未列出模型。"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "No one in the committee"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "No OpenClaw, Hermes or agent document found."
 msgstr "找不到 OpenClaw、Hermes 或代理程式文件。"
@@ -4291,6 +4400,10 @@ msgstr "沒有符合篩選條件的執行紀錄。"
 #: src/pages/RoutineRunHistory.tsx
 msgid "No runs yet"
 msgstr "還沒有執行紀錄"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "No signals"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
@@ -4358,6 +4471,10 @@ msgstr "Althius 不使用"
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "無法正常工作"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Note"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -4498,6 +4615,10 @@ msgstr "OpenAI 相容伺服器 URL"
 msgid "OpenClaw or Hermes"
 msgstr "OpenClaw 或 Hermes"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Opened"
+msgstr ""
+
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4525,6 +4646,10 @@ msgstr "組織 API 金鑰"
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "原訊息不可用"
+
+#: src/pages/accounts/account-committee.tsx
+msgid "Other"
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4913,6 +5038,7 @@ msgstr "重新導向 URI"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
+#: src/pages/accounts/account-registry.tsx
 msgid "Refresh"
 msgstr "重新整理"
 
@@ -5146,6 +5272,7 @@ msgid "Restart to update"
 msgstr "重新啟動以更新"
 
 #: src/components/InstructionSettings.tsx
+#: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
 msgstr "還原"
@@ -5680,6 +5807,7 @@ msgstr "註冊"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5843,6 +5971,7 @@ msgstr "正在開始"
 msgid "Starting…"
 msgstr "正在開始…"
 
+#: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
 msgid "Status"
@@ -6099,6 +6228,10 @@ msgstr "思考"
 msgid "Thinking: {0}"
 msgstr "思考：{0}"
 
+#: src/pages/accounts/account-page.tsx
+msgid "This account is archived"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
 msgstr "此應用程式需要單獨設定登入才能連線。"
@@ -6298,6 +6431,10 @@ msgstr "工具名稱"
 msgid "Tools"
 msgstr "工具"
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Trade name"
+msgstr ""
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr "轉錄中…"
@@ -6352,6 +6489,7 @@ msgid "Tuesday"
 msgstr "週二"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "類型"
 
@@ -6554,6 +6692,10 @@ msgstr "使用你的 API 金鑰"
 #: src/components/ModelCredits.tsx
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "正在使用你的 API 金鑰。免費方案將於 {freeUntil} 結束。"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Valid"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx
