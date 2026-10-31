@@ -4,6 +4,7 @@ import {
   ASSIGNABLE_ACCOUNT_STAGES,
   CreateAccountInput,
   CreateContactInput,
+  ImportAccountsInput,
   isSignalValid,
   MoveAccountInput,
   normalizeDomain,
@@ -64,5 +65,23 @@ describe("inputs", () => {
     expect(CreateAccountInput.parse({ name: "  Acme  " }).name).toBe("Acme");
     expect(CreateAccountInput.safeParse({ name: "   " }).success).toBe(false);
     expect(CreateAccountInput.safeParse({ name: "x".repeat(201) }).success).toBe(false);
+  });
+});
+
+describe("ImportAccountsInput", () => {
+  const row = { name: "Acme" };
+
+  it("takes between one and a thousand rows", () => {
+    expect(ImportAccountsInput.safeParse({ rows: [] }).success).toBe(false);
+    expect(ImportAccountsInput.safeParse({ rows: [row] }).success).toBe(true);
+    expect(ImportAccountsInput.safeParse({ rows: Array(1000).fill(row) }).success).toBe(true);
+    expect(ImportAccountsInput.safeParse({ rows: Array(1001).fill(row) }).success).toBe(false);
+  });
+
+  it("lets a bad line through so it can be refused with a reason", () => {
+    expect(ImportAccountsInput.safeParse({ rows: [{ name: "" }] }).success).toBe(true);
+    expect(ImportAccountsInput.safeParse({ rows: [{ name: "A", fit: "maybe" }] }).success).toBe(
+      false,
+    );
   });
 });

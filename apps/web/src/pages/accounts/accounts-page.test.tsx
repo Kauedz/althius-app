@@ -9,7 +9,14 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  accounts: { list: vi.fn(), create: vi.fn(), update: vi.fn(), move: vi.fn(), subscribe: vi.fn() },
+  accounts: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    move: vi.fn(),
+    import: vi.fn(),
+    subscribe: vi.fn(),
+  },
   contacts: { list: vi.fn(), create: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
@@ -211,6 +218,29 @@ describe("AccountsPage", () => {
     expect(filename).toMatch(/^accounts-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(content).toContain("Acme");
     expect(content).not.toContain("Beta");
+  });
+
+  it("imports a file through the API and shows the new accounts", async () => {
+    let imported = false;
+    api.accounts.list.mockImplementation(async () => (imported ? [account("a1", "Acme")] : []));
+    api.accounts.import.mockImplementation(async () => {
+      imported = true;
+      return { created: 1, existing: 0, rejected: [] };
+    });
+    await mount();
+    await click(buttonByText("Import CSV"));
+    const input = document.body.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File(["Company,Website\nAcme,acme.example\n"], "a.csv", { type: "text/csv" });
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await click(buttonByText("Import"));
+    expect(api.accounts.import).toHaveBeenCalledWith({
+      rows: [{ name: "Acme", domain: "acme.example" }],
+    });
+    expect(document.body.textContent).toContain("1 created");
   });
 
   it("hides the export button when the list is empty", async () => {

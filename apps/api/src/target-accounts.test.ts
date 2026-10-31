@@ -96,6 +96,40 @@ describe("accounts API", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("imports rows, counts what exists and tells the followers once", async () => {
+    const existing = accountRow({ id: "acc-9", name: "First" });
+    const findFirst = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValue(null);
+    const create = vi.fn(async () => accountRow());
+    const { client, notify } = setup({ targetAccount: { findFirst, create } });
+    const result = await client.accounts.import({
+      rows: [
+        { name: "First", domain: "first.example" },
+        { name: "Second", domain: "second.example" },
+        { name: "" },
+      ],
+    });
+    expect(result).toEqual({
+      created: 1,
+      existing: 1,
+      rejected: [{ row: 3, reason: "Missing name" }],
+    });
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it("refuses more than 1000 rows before touching the database", async () => {
+    const query = vi.fn(() => {
+      throw new Error("Unexpected database access");
+    });
+    const { client } = setup({ targetAccount: { findFirst: query, create: query } });
+    await expect(
+      client.accounts.import({ rows: Array.from({ length: 1001 }, () => ({ name: "A" })) }),
+    ).rejects.toBeDefined();
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("moves an account between stages", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const { client, notify } = setup({

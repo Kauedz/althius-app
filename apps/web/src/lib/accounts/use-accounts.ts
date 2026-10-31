@@ -5,6 +5,8 @@ import type {
   CreateAccountInput,
   CreateContactInput,
   Fit,
+  ImportAccountsOutput,
+  ImportRow,
 } from "@rakazo/contracts";
 import { isRetryableError, retryDelayMs } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
@@ -22,6 +24,7 @@ export interface AccountsData {
   setFit(id: string, fit: Fit | null): Promise<void>;
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
+  importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
 }
 
 /**
@@ -103,6 +106,11 @@ export function useAccounts(): AccountsData {
     async createAccount(input) {
       await rpc.accounts.create(input);
       await reload();
+    },
+    async importAccounts(rows) {
+      const result = await rpc.accounts.import({ rows });
+      await reload();
+      return result;
     },
     async createContact(input) {
       await rpc.contacts.create(input);

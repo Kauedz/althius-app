@@ -11,6 +11,8 @@ import {
   ContactSchema,
   CreateAccountInput,
   CreateContactInput,
+  ImportAccountsInput,
+  ImportAccountsOutput,
   ListAccountsInput,
   ListContactsInput,
   MoveAccountInput,
@@ -852,6 +854,7 @@ export const appContract = {
     create: oc.input(CreateAccountInput).output(AccountSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),
+    import: oc.input(ImportAccountsInput).output(ImportAccountsOutput),
     subscribe: oc.output(eventIterator(AccountEventSchema)),
   },
   contacts: {

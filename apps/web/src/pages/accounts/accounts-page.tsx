@@ -10,7 +10,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@rakazo/ui-web";
-import { Download, Search } from "lucide-react";
+import { Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
@@ -29,6 +29,7 @@ import { AccountsBoard } from "./accounts-board";
 import { AccountsTable } from "./accounts-table";
 import { ContactsTable } from "./contacts-table";
 import { FilterChips, FiltersMenu } from "./filters-menu";
+import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 
@@ -45,6 +46,7 @@ export function AccountsPage() {
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<Tab | null>(null);
+  const [importing, setImporting] = useState(false);
 
   function setParam(key: "tab" | "view", value: string | null) {
     const next = new URLSearchParams(params);
@@ -122,6 +124,10 @@ export function AccountsPage() {
             onChange={(next) => applyFilters(next)}
             onClear={() => applyFilters(NO_FILTERS)}
           />
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
+            <Trans>Import CSV</Trans>
+          </Button>
           {shown.length > 0 ? (
             <Button
               variant="outline"
@@ -224,6 +230,7 @@ export function AccountsPage() {
         onOpenChange={(open) => setCreating(open ? "accounts" : null)}
         onCreate={data.createAccount}
       />
+      <ImportDialog open={importing} onOpenChange={setImporting} onImport={data.importAccounts} />
       <NewContactDialog
         open={creating === "contacts"}
         onOpenChange={(open) => setCreating(open ? "contacts" : null)}

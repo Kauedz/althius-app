@@ -4,6 +4,7 @@ import { ACCOUNT_LIST_LIMIT } from "@rakazo/contracts";
 import {
   createAccount,
   createContact,
+  importAccounts,
   listAccountRows,
   listContactRows,
   toAccountDto,
@@ -55,6 +56,13 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
+      }),
+      import: authed.accounts.import.handler(async ({ context, input }) => {
+        const result = await importAccounts(deps.prisma, context.actor.spaceId, input.rows, {
+          createdByUserId: context.actor.userId,
+        });
+        if (result.created > 0) await deps.accountEvents.notify(context.actor.spaceId);
+        return result;
       }),
       subscribe: authed.accounts.subscribe.handler(async function* ({ context }) {
         const spaceId = context.actor.spaceId;

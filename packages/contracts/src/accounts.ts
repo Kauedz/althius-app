@@ -144,6 +144,30 @@ export const AddSignalInput = z.object({
 });
 export type AddSignalInput = z.infer<typeof AddSignalInput>;
 
+/** Most rows one import call takes. */
+export const ACCOUNT_IMPORT_MAX_ROWS = 1000;
+
+/** One line of an imported file; a bad line is refused with a reason rather than failing the file. */
+export const ImportRowSchema = z.object({
+  name: z.string().max(300),
+  domain: z.string().max(400).optional(),
+  segment: z.string().max(200).optional(),
+  fit: FitSchema.optional(),
+});
+export type ImportRow = z.infer<typeof ImportRowSchema>;
+
+export const ImportAccountsInput = z.object({
+  rows: z.array(ImportRowSchema).min(1).max(ACCOUNT_IMPORT_MAX_ROWS),
+});
+export type ImportAccountsInput = z.infer<typeof ImportAccountsInput>;
+
+export const ImportAccountsOutput = z.object({
+  created: z.number().int().nonnegative(),
+  existing: z.number().int().nonnegative(),
+  rejected: z.array(z.object({ row: z.number().int().positive(), reason: z.string() })),
+});
+export type ImportAccountsOutput = z.infer<typeof ImportAccountsOutput>;
+
 export const AccountEventSchema = z.object({ spaceId: Id, createdAt: z.string() });
 export type AccountEvent = z.infer<typeof AccountEventSchema>;
 
