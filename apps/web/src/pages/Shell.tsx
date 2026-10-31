@@ -655,15 +655,9 @@ function SpaceShell() {
   /** A module either opens its page or the screen the app already has for it. */
   function selectModule(id: ShellModuleId) {
     setMobileSidebarOpen(false);
-    const agentsRoute = activeGroup
-      ? `/app/g/${activeGroup.id}`
-      : active
-        ? `/app/${active.id}`
-        : firstThreadRoute(bots, groups);
-    const action = moduleAction(id, { agentsRoute });
+    const action = moduleAction(id);
     if (action.kind === "navigate") navigate(action.path);
-    else if (action.kind === "settings") openSettings(action.section);
-    else setOverlay({ kind: "integrations" });
+    else openSettings(action.section);
   }
 
   // Space-scoped sections bind their own rpc client to this space, so another
@@ -883,7 +877,6 @@ function SpaceShell() {
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
         activeModule={activeShellModule(pathname, overlay)}
-        showRoster={pageModule === null}
         onSelectModule={selectModule}
       />
 

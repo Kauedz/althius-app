@@ -1,27 +1,24 @@
 import { useLingui } from "@lingui/react/macro";
 import { cn } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
-import { Bot, Building2, Plug, Radar, Send, Settings, ShieldCheck } from "lucide-react";
+import { Building2, Radar, Send, ShieldCheck } from "lucide-react";
 import type { ShellModuleId } from "../../lib/shell-modules";
 import { SHELL_MODULES } from "../../lib/shell-modules";
 
 const ICONS: Record<ShellModuleId, LucideIcon> = {
   accounts: Building2,
   sequences: Send,
-  agents: Bot,
   signals: Radar,
   approvals: ShieldCheck,
-  connections: Plug,
-  settings: Settings,
 };
 
-/** The Althius modules, one row each. Collapsed to icons, every row keeps its name for screen readers. */
+/** The work modules, one row each, pinned under the bot roster. Collapsed to icons, every row keeps its name for screen readers. */
 export function ModuleMenu({
   active,
   mini,
   onSelect,
 }: {
-  active: ShellModuleId;
+  active: ShellModuleId | null;
   mini: boolean;
   onSelect: (id: ShellModuleId) => void;
 }) {
@@ -29,14 +26,14 @@ export function ModuleMenu({
   const labels: Record<ShellModuleId, string> = {
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
-    agents: t`Agents`,
     signals: t`Signals`,
     approvals: t`Approvals`,
-    connections: t`Connections`,
-    settings: t`Settings`,
   };
   return (
-    <nav aria-label={t`Modules`} className="flex flex-col gap-0.5 px-2.5 pb-2">
+    <nav
+      aria-label={t`Modules`}
+      className="flex flex-col gap-0.5 border-t border-sidebar-border px-2.5 pt-2 pb-2"
+    >
       {SHELL_MODULES.map(({ id }) => {
         const Icon = ICONS[id];
         const selected = id === active;

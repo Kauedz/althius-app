@@ -267,7 +267,7 @@ function SessionApp() {
                 <Route path="/app" element={<ShellPage />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 {SHELL_MODULES.flatMap((module) =>
-                  module.kind === "page" && module.id !== "agents"
+                  module.kind === "page"
                     ? [<Route key={module.id} path={`${module.path}/*`} element={<ShellPage />} />]
                     : [],
                 )}

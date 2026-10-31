@@ -15,15 +15,7 @@ vi.mock("@lingui/react/macro", () => {
 
 import { ModuleMenu } from "./module-menu";
 
-const NAMES = [
-  "Accounts and Contacts",
-  "Sequences",
-  "Agents",
-  "Signals",
-  "Approvals",
-  "Connections",
-  "Settings",
-];
+const NAMES = ["Accounts and Contacts", "Sequences", "Signals", "Approvals"];
 
 let container: HTMLDivElement;
 let root: Root;
@@ -40,7 +32,7 @@ afterEach(() => {
   container.remove();
 });
 
-async function show(active: ShellModuleId, mini = false, onSelect = vi.fn()) {
+async function show(active: ShellModuleId | null, mini = false, onSelect = vi.fn()) {
   await act(async () =>
     root.render(<ModuleMenu active={active} mini={mini} onSelect={onSelect} />),
   );
@@ -50,8 +42,8 @@ async function show(active: ShellModuleId, mini = false, onSelect = vi.fn()) {
 const buttons = () => [...container.querySelectorAll<HTMLButtonElement>("nav button")];
 
 describe("ModuleMenu", () => {
-  it("renders the seven modules in order with short names", async () => {
-    await show("agents");
+  it("renders the four work modules in order", async () => {
+    await show(null);
     expect(buttons().map((button) => button.textContent)).toEqual(NAMES);
   });
 
@@ -61,21 +53,26 @@ describe("ModuleMenu", () => {
     expect(current.map((button) => button.textContent)).toEqual(["Signals"]);
   });
 
+  it("marks no row when the chat is open", async () => {
+    await show(null);
+    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+  });
+
   it("keeps names for screen readers when the sidebar is collapsed", async () => {
-    await show("agents", true);
+    await show(null, true);
     expect(buttons().map((button) => button.getAttribute("aria-label"))).toEqual(NAMES);
     expect(container.textContent).toBe("");
   });
 
   it("reports the chosen module", async () => {
-    const onSelect = await show("agents");
+    const onSelect = await show(null);
     await act(async () => buttons()[0]?.click());
-    await act(async () => buttons()[6]?.click());
-    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "settings"]);
+    await act(async () => buttons()[3]?.click());
+    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "approvals"]);
   });
 
   it("has a navigation landmark", async () => {
-    await show("agents");
+    await show(null);
     expect(container.querySelector("nav")?.getAttribute("aria-label")).toBe("Modules");
   });
 });
