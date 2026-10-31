@@ -523,6 +523,7 @@ msgstr "Acciones del espacio"
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Active"
 msgstr "Activo"
 
@@ -535,6 +536,7 @@ msgstr "Actividad"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
+#: src/pages/signals/signals-page.tsx
 msgid "Add"
 msgstr "Agregar"
 
@@ -699,6 +701,10 @@ msgstr "Los {credit} completos se destinan al uso de modelos."
 #: src/pages/shell/agent-import.tsx
 msgid "All bots"
 msgstr "Todos los bots"
+
+#: src/pages/signals/signals-page.tsx
+msgid "All niches"
+msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -880,12 +886,14 @@ msgstr "Modelo de aprobación"
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Approvals"
 msgstr "Aprobaciones"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "Aprobar"
@@ -941,6 +949,10 @@ msgstr "Preguntar"
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "Regla de aprobación"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Ask the bot"
+msgstr ""
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -1092,11 +1104,13 @@ msgid "bot"
 msgstr "bot"
 
 #: src/lib/identity-display.ts
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/signals/signals-page.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
 msgstr "Bot"
@@ -1206,6 +1220,7 @@ msgstr "No puede leer imágenes"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -1220,6 +1235,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signals-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1256,6 +1272,10 @@ msgstr "Regla propuesta"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Vista de tarjetas"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Catalog"
+msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1582,6 +1602,11 @@ msgstr "Compacta"
 msgid "Company"
 msgstr ""
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-actions.tsx
+msgid "Company: {0}"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Completado"
@@ -1773,6 +1798,10 @@ msgstr ""
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Contacts"
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Contacts:"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -2364,6 +2393,12 @@ msgstr "No se pudo actualizar el alcance de memoria predeterminado"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "No se pudo verificar la configuración de la computadora ({failureMessage}). Corrige la conexión y vuelve a comprobar."
 
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Couldn't do it. Try again."
+msgstr ""
+
 #: src/pages/accounts/import-dialog.tsx
 msgid "Couldn't import. Try again."
 msgstr ""
@@ -2375,6 +2410,14 @@ msgstr "No se pudo cargar la configuración de mensajería"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "No se pudieron cargar los envíos"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Couldn't load the approvals"
+msgstr ""
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "Couldn't load the sequences"
+msgstr ""
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Couldn't load your wallet"
@@ -2478,6 +2521,10 @@ msgstr "Credenciales: {names}"
 msgid "Credit amount"
 msgstr "Cantidad de créditos"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "CRM"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Cron"
 msgstr "Cron"
@@ -2518,6 +2565,10 @@ msgstr "Personalizar {label}"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Customize bot avatar"
 msgstr "Personalizar avatar del bot"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "D+{days}"
+msgstr ""
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -2655,6 +2706,10 @@ msgstr "Denegado"
 #: src/components/AskCard.tsx
 msgid "Deny"
 msgstr "Denegar"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Describe a signal"
+msgstr ""
 
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2829,6 +2884,11 @@ msgstr "Descargar CSV"
 msgid "Downloading…"
 msgstr "Descargando…"
 
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "Habilidad en borrador"
@@ -2866,6 +2926,7 @@ msgstr "Editar perfil"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Email"
 msgstr "Correo"
 
@@ -2893,6 +2954,14 @@ msgstr "Se requiere verificar el correo"
 #: src/pages/shell/bot-panel.tsx
 msgid "Enable {0}"
 msgstr "Activar {0}"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "End"
+msgstr ""
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "Ended"
+msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Ends {day}"
@@ -2974,6 +3043,10 @@ msgstr "Cada {n} horas en el minuto :{minute}"
 msgid "Every bot in this space reads these notes and keeps them up to date."
 msgstr "Todos los bots de este espacio leen estas notas y las mantienen al día."
 
+#: src/pages/signals/signals-page.tsx
+msgid "Every business day"
+msgstr ""
+
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3002,6 +3075,7 @@ msgstr "Cada mes"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/signals/signals-page.tsx
 msgid "Every week"
 msgstr "Cada semana"
 
@@ -3231,6 +3305,14 @@ msgstr "Evento de Git"
 #: src/pages/NotFound.tsx
 msgid "Go home"
 msgstr "Ir al inicio"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Goes to the CRM: the company, its contacts and a note with the signals."
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
@@ -3646,6 +3728,7 @@ msgstr "Claro"
 msgid "Linear issue"
 msgstr "Issue de Linear"
 
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Link"
 msgstr "Enlace"
@@ -3660,6 +3743,7 @@ msgstr "Vincular SSO"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "LinkedIn"
 msgstr ""
 
@@ -3755,6 +3839,11 @@ msgstr ""
 msgid "Log out"
 msgstr "Cerrar sesión"
 
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr ""
@@ -3818,6 +3907,10 @@ msgstr "Manual"
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual setup required"
 msgstr "Requiere configuración manual"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Mark as in CRM"
+msgstr ""
 
 #: src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -4086,6 +4179,25 @@ msgstr ""
 msgid "Monday"
 msgstr "lunes"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor"
+msgstr ""
+
+#. placeholder {0}: type.name
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor {0}"
+msgstr ""
+
+#. placeholder {0}: type.name
+#. placeholder {1}: type.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "Monitoring"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "month"
 msgstr "mes"
@@ -4135,6 +4247,10 @@ msgstr "Silenciar"
 #: src/components/call/CallCard.tsx
 msgid "Muted"
 msgstr "Silenciado"
+
+#: src/pages/signals/signals-page.tsx
+msgid "My signals"
+msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4285,6 +4401,10 @@ msgstr "Página siguiente"
 msgid "Next settings sections"
 msgstr "Siguientes secciones de configuración"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Niche"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "No accounts match"
 msgstr ""
@@ -4400,8 +4520,20 @@ msgstr "Ninguna ejecución coincide con estos filtros."
 msgid "No runs yet"
 msgstr "Aún no hay ejecuciones"
 
+#: src/pages/accounts/account-page.tsx
+msgid "No sequence"
+msgstr ""
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "No sequences yet"
+msgstr ""
+
 #: src/pages/accounts/account-signals.tsx
 msgid "No signals"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "No signals monitored yet"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -4478,6 +4610,10 @@ msgstr ""
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "Aún no hay recuerdos"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Nothing waiting for you"
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
@@ -4739,7 +4875,13 @@ msgstr "Pega tu clave de API"
 msgid "Paste your API key, then test again."
 msgstr "Pega tu clave de API y vuelve a probar."
 
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Pause"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-card.tsx
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "En pausa"
@@ -4884,6 +5026,14 @@ msgstr "Productividad"
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Programa: {name}"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Propose a sequence"
+msgstr ""
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "Proposed"
+msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
@@ -5058,6 +5208,7 @@ msgid "Registration is closed"
 msgstr "El registro está cerrado"
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Reject"
 msgstr "Rechazar"
 
@@ -5067,6 +5218,7 @@ msgid "Reject {0}"
 msgstr "Rechazar {0}"
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Rejected"
 msgstr "Rechazado"
 
@@ -5297,6 +5449,11 @@ msgstr "Restaurado"
 msgid "Restoring your workspace"
 msgstr "Restaurando tu espacio de trabajo"
 
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Resume"
+msgstr ""
+
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5421,6 +5578,7 @@ msgstr "sábado"
 #: src/components/AskCard.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/SkillDraftCard.tsx
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -5495,6 +5653,10 @@ msgstr "Guardando…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Di sí o no, o responde en una frase."
 
+#: src/pages/signals/signals-page.tsx
+msgid "Schedule"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "Rutinas programadas"
@@ -5545,6 +5707,10 @@ msgstr "Buscar por dominio"
 msgid "Search contacts"
 msgstr ""
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Search for new signals"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "Buscar en integrations.sh"
@@ -5585,6 +5751,11 @@ msgstr "Seguridad y operaciones"
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Segment"
+msgstr ""
+
+#. placeholder {0}: account.segment
+#: src/pages/accounts/account-actions.tsx
+msgid "Segment: {0}"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -5631,6 +5802,14 @@ msgstr "Enviar grabación"
 msgid "Send reset link"
 msgstr "Enviar enlace de restablecimiento"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Send to CRM"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "Enviar con Enter"
@@ -5643,9 +5822,18 @@ msgstr "Enviando…"
 msgid "Sent"
 msgstr "Enviado"
 
+#. placeholder {0}: account.crmName
+#: src/pages/accounts/account-actions.tsx
+msgid "Sent to {0}"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Sentry alert"
 msgstr "Alerta de Sentry"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Sequence"
+msgstr ""
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5811,6 +5999,10 @@ msgstr "Se canceló el inicio de sesión. Vuelve a intentarlo."
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Signals:"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -6139,6 +6331,10 @@ msgstr "Pruebas"
 #: src/pages/McpServersOverlay.tsx
 msgid "Testing…"
 msgstr "Probando…"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "The account is archived"
+msgstr ""
 
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -6778,6 +6974,11 @@ msgstr ""
 msgid "Website login"
 msgstr "Inicio de sesión en un sitio web"
 
+#. placeholder {0}: account.domain
+#: src/pages/accounts/account-actions.tsx
+msgid "Website: {0}"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Wednesday"
 msgstr "miércoles"
@@ -6836,6 +7037,10 @@ msgstr "Qué devolver"
 msgid "What to watch"
 msgstr "Qué observar"
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "WhatsApp"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr "Cuando se dispara un webhook"
@@ -6847,6 +7052,11 @@ msgstr "Cuando termine o necesite una respuesta"
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
 msgstr "Cuando algo cambie"
+
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"

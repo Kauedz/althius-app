@@ -524,6 +524,7 @@ msgstr "空間操作"
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Active"
 msgstr "啟用"
 
@@ -536,6 +537,7 @@ msgstr "動態"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
+#: src/pages/signals/signals-page.tsx
 msgid "Add"
 msgstr "新增"
 
@@ -700,6 +702,10 @@ msgstr "全部 {credit} 都用於模型用量。"
 #: src/pages/shell/agent-import.tsx
 msgid "All bots"
 msgstr "所有機器人"
+
+#: src/pages/signals/signals-page.tsx
+msgid "All niches"
+msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -881,12 +887,14 @@ msgstr "核准模型"
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Approvals"
 msgstr "核准"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "核准"
@@ -942,6 +950,10 @@ msgstr "詢問"
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "審批規則"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Ask the bot"
+msgstr ""
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -1093,11 +1105,13 @@ msgid "bot"
 msgstr "機器人"
 
 #: src/lib/identity-display.ts
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/signals/signals-page.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
 msgstr "機器人"
@@ -1207,6 +1221,7 @@ msgstr "無法讀取影像"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -1221,6 +1236,7 @@ msgstr "無法讀取影像"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signals-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "取消"
@@ -1257,6 +1273,10 @@ msgstr "候選規則"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "卡片檢視"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Catalog"
+msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1583,6 +1603,11 @@ msgstr "緊湊"
 msgid "Company"
 msgstr ""
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-actions.tsx
+msgid "Company: {0}"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "完成"
@@ -1774,6 +1799,10 @@ msgstr ""
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Contacts"
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Contacts:"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -2365,6 +2394,12 @@ msgstr "無法更新預設記憶範圍"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再次檢查。"
 
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Couldn't do it. Try again."
+msgstr ""
+
 #: src/pages/accounts/import-dialog.tsx
 msgid "Couldn't import. Try again."
 msgstr ""
@@ -2375,6 +2410,14 @@ msgstr "無法載入訊息設定"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Couldn't load the approvals"
+msgstr ""
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "Couldn't load the sequences"
 msgstr ""
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -2479,6 +2522,10 @@ msgstr "憑證：{names}"
 msgid "Credit amount"
 msgstr "額度金額"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "CRM"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Cron"
 msgstr "Cron"
@@ -2519,6 +2566,10 @@ msgstr "自訂{label}"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Customize bot avatar"
 msgstr "自訂機器人頭像"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "D+{days}"
+msgstr ""
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -2656,6 +2707,10 @@ msgstr "已拒絕"
 #: src/components/AskCard.tsx
 msgid "Deny"
 msgstr "拒絕"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Describe a signal"
+msgstr ""
 
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2830,6 +2885,11 @@ msgstr "下載 CSV"
 msgid "Downloading…"
 msgstr "下載中…"
 
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "技能草稿"
@@ -2867,6 +2927,7 @@ msgstr "編輯資料"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Email"
 msgstr "電子信箱"
 
@@ -2894,6 +2955,14 @@ msgstr "需要驗證電子信箱"
 #: src/pages/shell/bot-panel.tsx
 msgid "Enable {0}"
 msgstr "啟用 {0}"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "End"
+msgstr ""
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "Ended"
+msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Ends {day}"
@@ -2975,6 +3044,10 @@ msgstr "每 {n} 小時 {minute} 分"
 msgid "Every bot in this space reads these notes and keeps them up to date."
 msgstr "此空間中的每個機器人都會讀取並更新這些筆記。"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Every business day"
+msgstr ""
+
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -3003,6 +3076,7 @@ msgstr "每月"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/signals/signals-page.tsx
 msgid "Every week"
 msgstr "每週"
 
@@ -3232,6 +3306,14 @@ msgstr "Git 事件"
 #: src/pages/NotFound.tsx
 msgid "Go home"
 msgstr "返回首頁"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Goes to the CRM: the company, its contacts and a note with the signals."
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
@@ -3647,6 +3729,7 @@ msgstr "淺色"
 msgid "Linear issue"
 msgstr "Linear 工單"
 
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Link"
 msgstr ""
@@ -3661,6 +3744,7 @@ msgstr "關聯 SSO"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "LinkedIn"
 msgstr ""
 
@@ -3756,6 +3840,11 @@ msgstr ""
 msgid "Log out"
 msgstr "登出"
 
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr ""
@@ -3819,6 +3908,10 @@ msgstr "手動"
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual setup required"
 msgstr "需要手動設定"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Mark as in CRM"
+msgstr ""
 
 #: src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -4087,6 +4180,25 @@ msgstr ""
 msgid "Monday"
 msgstr "週一"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor"
+msgstr ""
+
+#. placeholder {0}: type.name
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor {0}"
+msgstr ""
+
+#. placeholder {0}: type.name
+#. placeholder {1}: type.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "Monitoring"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "month"
 msgstr "月"
@@ -4136,6 +4248,10 @@ msgstr "靜音"
 #: src/components/call/CallCard.tsx
 msgid "Muted"
 msgstr "已靜音"
+
+#: src/pages/signals/signals-page.tsx
+msgid "My signals"
+msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4286,6 +4402,10 @@ msgstr "下一頁"
 msgid "Next settings sections"
 msgstr "下一組設定區段"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Niche"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "No accounts match"
 msgstr ""
@@ -4401,8 +4521,20 @@ msgstr "沒有符合篩選條件的執行紀錄。"
 msgid "No runs yet"
 msgstr "還沒有執行紀錄"
 
+#: src/pages/accounts/account-page.tsx
+msgid "No sequence"
+msgstr ""
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "No sequences yet"
+msgstr ""
+
 #: src/pages/accounts/account-signals.tsx
 msgid "No signals"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "No signals monitored yet"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -4479,6 +4611,10 @@ msgstr ""
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "尚無記憶"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Nothing waiting for you"
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
@@ -4740,7 +4876,13 @@ msgstr "貼上你的 API 金鑰"
 msgid "Paste your API key, then test again."
 msgstr "請貼上你的 API 金鑰，然後重新測試。"
 
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Pause"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-card.tsx
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "已暫停"
@@ -4885,6 +5027,14 @@ msgstr ""
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "程式：{name}"
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Propose a sequence"
+msgstr ""
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "Proposed"
+msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
@@ -5059,6 +5209,7 @@ msgid "Registration is closed"
 msgstr "註冊已關閉"
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Reject"
 msgstr ""
 
@@ -5068,6 +5219,7 @@ msgid "Reject {0}"
 msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Rejected"
 msgstr ""
 
@@ -5298,6 +5450,11 @@ msgstr "已還原"
 msgid "Restoring your workspace"
 msgstr "正在還原工作空間"
 
+#: src/pages/sequences/sequence-card.tsx
+#: src/pages/signals/signals-page.tsx
+msgid "Resume"
+msgstr ""
+
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5422,6 +5579,7 @@ msgstr "週六"
 #: src/components/AskCard.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/SkillDraftCard.tsx
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -5496,6 +5654,10 @@ msgstr "正在儲存…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "回答是或否，或一句話說明。"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Schedule"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "排程例行任務"
@@ -5546,6 +5708,10 @@ msgstr "依網域搜尋"
 msgid "Search contacts"
 msgstr ""
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Search for new signals"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "搜尋 integrations.sh"
@@ -5586,6 +5752,11 @@ msgstr ""
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Segment"
+msgstr ""
+
+#. placeholder {0}: account.segment
+#: src/pages/accounts/account-actions.tsx
+msgid "Segment: {0}"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -5632,6 +5803,14 @@ msgstr "傳送錄製內容"
 msgid "Send reset link"
 msgstr "傳送重設連結"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Send to CRM"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "按 Enter 傳送"
@@ -5644,9 +5823,18 @@ msgstr "正在傳送…"
 msgid "Sent"
 msgstr ""
 
+#. placeholder {0}: account.crmName
+#: src/pages/accounts/account-actions.tsx
+msgid "Sent to {0}"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Sentry alert"
 msgstr "Sentry 警示"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Sequence"
+msgstr ""
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -5812,6 +6000,10 @@ msgstr ""
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
+msgstr ""
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Signals:"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -6140,6 +6332,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 msgid "Testing…"
 msgstr "正在測試…"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "The account is archived"
+msgstr ""
 
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -6779,6 +6975,11 @@ msgstr ""
 msgid "Website login"
 msgstr "網站登入"
 
+#. placeholder {0}: account.domain
+#: src/pages/accounts/account-actions.tsx
+msgid "Website: {0}"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Wednesday"
 msgstr "週三"
@@ -6837,6 +7038,10 @@ msgstr "回傳內容"
 msgid "What to watch"
 msgstr "監視內容"
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "WhatsApp"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr "當 Webhook 觸發時"
@@ -6848,6 +7053,11 @@ msgstr "完成任務或需要輸入時"
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
 msgstr "發生變化時"
+
+#. placeholder {0}: account.id
+#: src/pages/accounts/account-actions.tsx
+msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"
