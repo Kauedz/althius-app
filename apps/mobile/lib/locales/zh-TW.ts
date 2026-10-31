@@ -88,7 +88,7 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "Your Anthropic": "你的 Anthropic",
   "Your model provider": "你的模型供應商",
   "Connect a model in Settings before running bots.": "執行機器人前，請先在設定中連接模型。",
-  "Connect your own API key in Models or choose Rakazo credits in Billing.":
+  "Connect your own API key in Models or choose Althius credits in Billing.":
     "請在「模型」中連接你自己的 API 金鑰，或在「帳務」中選擇 Rakazo 點數。",
   "The model provider returned an error.": "模型供應商回傳了錯誤。",
   "{provider} is rate limiting requests. Try again shortly.":
@@ -741,7 +741,7 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "Open conversation": "開啟對話",
   "Open in full window": "在全視窗中開啟",
   "OpenAPI JSON": "OpenAPI JSON",
-  "Paste the OpenAI-compatible address from your server. Rakazo adds /v1 if needed.":
+  "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed.":
     "貼上你伺服器的 OpenAI 相容地址。如有需要，Rakazo 會自動補上 /v1。",
   Paused: "已暫停",
   Prompt: "提示詞",

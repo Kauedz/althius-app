@@ -20,6 +20,9 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@rakazo/ui-web", () => ({
+  AlthiusLogo: ({ className }: { className?: string }) => (
+    <svg role="img" aria-label="Althius" className={className} />
+  ),
   Button: ({
     children,
     variant,
