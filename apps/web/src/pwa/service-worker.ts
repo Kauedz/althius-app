@@ -1,4 +1,4 @@
-export const SKIP_WAITING = "rakazo:skip-waiting";
+export const SKIP_WAITING = "althius:skip-waiting";
 export const CACHE_PREFIX = "althius-shell-";
 
 // Live data, auth callbacks and the screen proxy always go straight to the server.

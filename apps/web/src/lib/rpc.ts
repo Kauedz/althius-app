@@ -11,7 +11,7 @@ import { i18n } from "./i18n";
 import { identityLabels } from "./identity-display";
 import { reportClientError } from "./monitoring";
 
-const SPACE_STORAGE_KEY = "rakazo:space-id";
+const SPACE_STORAGE_KEY = "althius:space-id";
 
 type RpcClientContext = { spaceId?: string | null };
 
