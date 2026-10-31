@@ -1,0 +1,56 @@
+# Auditoria de Textos "Rakazo", Menções a Apps Móveis/Desktop e Self-Host
+
+Esta auditoria identifica textos e menções legados visíveis aos usuários finais, em e-mails transacionais ou inspecionáveis via navegador (Inspect Element, LocalStorage, DOM, Console, Network) que ainda fazem referência a "Rakazo", aplicativos de desktop/mobile ou infraestrutura self-host.
+
+Conforme as diretrizes, nenhum código foi modificado.
+
+| arquivo:linha | texto encontrado | quem vê (usuário/e-mail/Inspect Element) | sugestão de troca |
+|---|---|---|---|
+| `packages/auth/src/email.tsx:65` | `rakazo` (cabeçalho da caixa/card do e-mail) | E-mail (todo usuário ao receber qualquer e-mail transacional) | Substituir por `althius` ou logotipo oficial Althius |
+| `packages/auth/src/welcome-email.tsx:11` | `["Mac", "https://rakazo.com/api/download?platform=mac"]` | E-mail (novo usuário cadastrado) | Atualizar domínio para `althius.com.br` ou remover link de download de desktop |
+| `packages/auth/src/welcome-email.tsx:12` | `["Windows", "https://rakazo.com/api/download?platform=windows"]` | E-mail (novo usuário cadastrado) | Atualizar domínio para `althius.com.br` ou remover link de download de desktop |
+| `packages/auth/src/welcome-email.tsx:13` | `["Linux", "https://rakazo.com/api/download?platform=linux"]` | E-mail (novo usuário cadastrado) | Atualizar domínio para `althius.com.br` ou remover link de download de desktop |
+| `packages/auth/src/welcome-email.tsx:27-37` | `Althius also has apps for iPhone, Android, Mac, Windows, and Linux.` | E-mail (novo usuário cadastrado) | Adequar a lista de plataformas ativas da Althius (remover menções a apps ainda não lançados) |
+| `packages/auth/src/welcome-email.tsx:47` | `<Link href="https://github.com/elie222/rakazo" style={linkStyle}> a star on GitHub </Link>` | E-mail (novo usuário cadastrado) | Atualizar para o repositório correto da Althius ou remover pedido de estrela |
+| `packages/auth/src/welcome-email.tsx:55` | `href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"` | E-mail (novo usuário cadastrado) | Remover seção de self-host ou apontar para documentação oficial Althius |
+| `packages/auth/src/welcome-email.tsx:58` | `<Text>Want to run it on your own servers? Self-host Althius.</Text>` | E-mail (novo usuário cadastrado) | Remover bloco caso Althius opere exclusivamente como SaaS em nuvem |
+| `packages/auth/src/welcome-email.tsx:63` | `<Text>Elie</Text>` | E-mail (novo usuário cadastrado) | Substituir pela assinatura do responsável ou "Equipe Althius" |
+| `packages/auth/src/referral-email.tsx:28` | `<Link href="https://github.com/elie222/rakazo" style={linkStyle}> give us a star on GitHub </Link>` | E-mail (usuário convidado / participante de referral) | Atualizar link do repositório ou remover chamada |
+| `packages/auth/src/referral-email.tsx:33` | `<Text>Elie</Text>` | E-mail (usuário participante de referral) | Substituir por "Equipe Althius" |
+| `apps/web/src/components/SidebarFooter.tsx:245` | `href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"` | Usuário (ao clicar no menu "Docs" no rodapé da barra lateral) | Apontar para documentação de ajuda do Althius |
+| `apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx:87` | `placeholder="rakazo-<space>"` | Usuário (placeholder visível no campo de texto de Workspace) | Alterar placeholder para `althius-<space>` |
+| `apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx:121` | `<Trans>rakazo-shared and IDs starting with bot- are reserved for Althius.</Trans>` | Usuário (mensagem de erro ao validar ID de peer) | Alterar para `althius-shared and IDs starting with bot- are reserved for Althius.` |
+| `apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx:11` | `return value === "rakazo-shared" \|\| value.startsWith("bot-");` | Usuário (validação de peer reservado) | Atualizar regra para bloquear `althius-shared` |
+| `apps/web/src/components/DesktopUpdates.tsx:176` | `<Trans>Desktop app</Trans>` | Usuário (título da seção de versão e atualizações nas configurações) | Avaliar se seção desktop deve ser ocultada/removida no Althius web |
+| `apps/web/src/lib/dictation.ts:275` | `error: t`This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app.`` | Usuário (mensagem de erro quando navegador não tem suporte a ditado) | Remover menção ao "desktop app" (ex: "ou use o Google Chrome") |
+| `apps/web/src/lib/dictation.ts:459` | `t`This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer.`` | Usuário (alerta quando o navegador não detecta pausa na fala) | Remover menção ao "desktop app" (ex: "Use o Google Chrome ou mantenha pressionado para falar no composer") |
+| `apps/web/src/pages/HostComputerPrompt.tsx:87` | `throw new Error(t`Local computer access requires the latest desktop app.`);` | Usuário (mensagem de erro ao tentar acesso ao computador local) | Ajustar texto para Althius ou ocultar opção de computador local |
+| `apps/web/src/pages/memory-providers/ConnectionModeFields.tsx:38` | `{option === "cloud" ? <Trans>Cloud</Trans> : <Trans>Self-hosted</Trans>}` | Usuário (seletor de modo nas configurações de memória Honcho) | Avaliar tradução/adaptação de "Self-hosted" para contexto Althius |
+| `apps/web/src/pages/memory-providers/registry.ts:32` | `: `Self-hosted (${config.settings.baseUrl})`` | Usuário (rótulo descritivo do provedor de memória conectado) | Adaptar para "Servidor próprio" ou manter conforme diretriz de produto |
+| `apps/web/src/pages/memory-providers/registry.ts:52` | `return [`Self-hosted (${baseUrl})`, workspaceId].filter(Boolean).join(", ");` | Usuário (rótulo descritivo do provedor de memória conectado) | Adaptar para "Servidor próprio" ou manter conforme diretriz de produto |
+| `apps/web/src/pages/VoiceSettingsOverlay.tsx:388` | `<Trans>Disconnect Self-hosted</Trans>` | Usuário (botão de desconexão nas configurações de voz) | Adaptar para "Desconectar servidor próprio" ou "Disconnect Self-hosted" |
+| `apps/api/src/account-export.ts:201` | `return `rakazo-export-${now.toISOString().slice(0, 10)}.zip`;` | Usuário (nome do arquivo .zip baixado ao exportar dados da conta) | Alterar nome do arquivo para `althius-export-${...}.zip` |
+| `apps/api/src/plugin-submissions.ts:25` | `const PLUGIN_REGISTRY = "Rakazo";` | Usuário / E-mail (notificações e submissões de plugins) | Alterar valor para `"Althius"` |
+| `apps/api/src/team-chat-bridge.ts:504` | `throw new Error("Team chat conversation belongs to a different Rakazo target");` | Usuário / Logs de integração com Slack/Discord | Alterar mensagem para "...a different Althius target" |
+| `apps/api/src/team-chat-bridge.ts:690` | `if (!conversation.thread) throw new Error("Team chat conversation has no Rakazo thread");` | Usuário / Logs de integração com Slack/Discord | Alterar mensagem para "...has no Althius thread" |
+| `apps/api/src/team-chat-bridge.ts:1247` | `if (!thread) throw new Error("Team chat conversation has no Rakazo thread");` | Usuário / Logs de integração com Slack/Discord | Alterar mensagem para "...has no Althius thread" |
+| `apps/api/src/app-association.ts:4` | `const ANDROID_PACKAGE = "com.rakazo.app";` | Inspect Element / Requisição HTTP em `assetlinks.json` | Atualizar pacote Android para `com.althius.app` |
+| `apps/api/src/app.ts:200, 1451, 1459` | `"rakazo://"` | Usuário / Inspect Element (redirecionamentos de deep link OAuth) | Atualizar scheme de URL para `"althius://"` |
+| `packages/auth/src/index.ts:162` | `trustedOrigins: [...buildTrustedOrigins(env), "rakazo://"],` | Inspect Element (origens de autenticação permitidas) | Atualizar scheme de URL para `"althius://"` |
+| `apps/web/src/pages/shell/avatar-studio-popover.tsx:69` | `<TabsTrigger value="rakazo" className="flex-1">` | Inspect Element (atributo `value` na aba de ícones) | Alterar `value="rakazo"` para `value="orbe"` ou `value="althius"` |
+| `packages/ui-web/src/bot-avatar.tsx:127` | `if (parsed.shapeIndex === undefined && avatarSet === "rakazo")` | Inspect Element (seletor/estado do avatar) | Atualizar identificador de conjunto de avatar para `"orbe"` ou `"althius"` |
+| `apps/web/public/wuying/screen.js:20` | `const session = window.Wuying.WebSDK.createSession("rakazo-desktop", {` | Inspect Element / Console de desenvolvedor | Renomear sessão para `"althius-desktop"` |
+| `apps/web/src/pages/Artifacts.tsx:56` | `const VIEW_MODE_STORAGE_KEY = "rakazo:artifacts-view-mode";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo de armazenamento para `"althius:artifacts-view-mode"` |
+| `apps/web/src/pages/Onboarding.tsx:87` | `const FIRST_BOT_LOCK = "rakazo:onboarding-first-bot";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:onboarding-first-bot"` |
+| `apps/web/src/pages/ResizableSidePanel.tsx:6` | `const STORAGE_KEY = "rakazo:right-panel-width";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:right-panel-width"` |
+| `apps/web/src/pages/shell/use-sidebar-expansion.ts:5` | `return `rakazo:collapsed-sidebar-sections:${userId}`;` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para ``althius:collapsed-sidebar-sections:${userId}`` |
+| `apps/web/src/lib/referral.ts:3` | `const STORAGE_KEY = "rakazo:referral";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:referral"` |
+| `apps/web/src/lib/bots-sidebar-pref.ts:1, 40` | `const STORAGE_PREFIX = "rakazo:bots-sidebar-collapsed:";` e `rakazo:bots-sidebar-width:` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:bots-sidebar-collapsed:"` e `"althius:bots-sidebar-width:"` |
+| `apps/web/src/lib/rpc.ts:14` | `const SPACE_STORAGE_KEY = "rakazo:space-id";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:space-id"` |
+| `apps/web/src/lib/run-error-storage.ts:2` | `const SEEN_RUN_ERROR_STORAGE_KEY_PREFIX = "rakazo:seen-run-error:";` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para `"althius:seen-run-error:"` |
+| `apps/web/src/lib/right-panel-state.ts:28` | `return `rakazo:right-panel-state:${userId}:${spaceId}:${kind}:${targetId}`;` | Inspect Element (LocalStorage do navegador) | Trocar prefixo para ``althius:right-panel-state:...`` |
+| `apps/web/src/pwa/service-worker.ts:1` | `export const SKIP_WAITING = "rakazo:skip-waiting";` | Inspect Element (Mensagens do Service Worker) | Alterar mensagem de controle para `"althius:skip-waiting"` |
+| `apps/web/src/lib/bootstrap.ts:35` | `Boolean(window.rakazoDesktop),` | Inspect Element (Objeto global exposto na janela) | Renomear ponte para `window.althiusDesktop` |
+| `apps/web/src/lib/computer-screen.ts:117` | `rakazoScreen: ScreenFrameState;` e mensagens postMessage | Inspect Element (Comunicação postMessage da tela) | Renomear mensagens para `althiusScreen` e `althiusScreenFocus` |
+| `apps/web/src/novnc-html.ts:98` | `const report = (rakazoScreen, detail) => { ... }` | Inspect Element (Script do noVNC) | Renomear mensagens para `althiusScreen` |
+| `apps/web/src/lib/client-build.ts:2` | `export const CLIENT_BUILD = import.meta.env.RAKAZO_BUILD ?? "";` | Inspect Element (Variáveis de ambiente do bundle cliente) | Alterar para `ALTHIUS_BUILD` ou `CLIENT_BUILD` |
