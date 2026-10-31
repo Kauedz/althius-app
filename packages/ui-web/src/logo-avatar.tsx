@@ -1,6 +1,6 @@
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
-import { contrastRatio, logoAvatarTraits } from "@rakazo/core";
+import { contrastRatio, LOGO_EYE, logoAvatarTraits } from "@rakazo/core";
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
@@ -119,24 +119,38 @@ export const LogoAvatar = memo(function LogoAvatar({
                 />
                 <g className="logo-avatar-gaze">
                   <g className="logo-avatar-scan">
-                    {[40.5, 59.5].map((x, index) => (
-                      <g
-                        className={`logo-avatar-eye-lid logo-avatar-eye-${index}`}
-                        key={x}
-                        style={{ transformOrigin: `${x}px 40px` }}
-                      >
-                        <g className="logo-avatar-eye" style={{ transformOrigin: `${x}px 40px` }}>
-                          <ellipse cx={x} cy="40" rx="5.2" ry="8" fill={`url(#logo-eye-${id})`} />
-                          <ellipse
-                            className="logo-avatar-glint"
-                            cx={x - 1.2}
-                            cy="36.4"
-                            rx="1.4"
-                            ry="2.2"
-                          />
+                    {LOGO_EYE.xs.map((x, index) => {
+                      const slant = `rotate(${index === 0 ? LOGO_EYE.tilt : -LOGO_EYE.tilt} ${x} ${LOGO_EYE.cy})`;
+                      return (
+                        <g
+                          className={`logo-avatar-eye-lid logo-avatar-eye-${index}`}
+                          key={x}
+                          style={{ transformOrigin: `${x}px ${LOGO_EYE.cy}px` }}
+                        >
+                          <g
+                            className="logo-avatar-eye"
+                            style={{ transformOrigin: `${x}px ${LOGO_EYE.cy}px` }}
+                          >
+                            <ellipse
+                              cx={x}
+                              cy={LOGO_EYE.cy}
+                              rx={LOGO_EYE.rx}
+                              ry={LOGO_EYE.ry}
+                              transform={slant}
+                              fill={`url(#logo-eye-${id})`}
+                            />
+                            <ellipse
+                              className="logo-avatar-glint"
+                              cx={x + LOGO_EYE.glint.dx}
+                              cy={LOGO_EYE.cy + LOGO_EYE.glint.dy}
+                              rx={LOGO_EYE.glint.rx}
+                              ry={LOGO_EYE.glint.ry}
+                              transform={slant}
+                            />
+                          </g>
                         </g>
-                      </g>
-                    ))}
+                      );
+                    })}
                   </g>
                 </g>
               </g>

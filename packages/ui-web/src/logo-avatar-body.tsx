@@ -1,4 +1,6 @@
 import {
+  LOGO_ANTENNA_BULBS,
+  LOGO_ANTENNA_PATHS,
   LOGO_BODY_PATH,
   LOGO_LEFT_HAND_PATH,
   LOGO_RIGHT_HAND_PATH,
@@ -183,7 +185,34 @@ export const LogoAvatarBody = memo(function LogoAvatarBody({
             <stop offset="1" stopColor={paint.rim} stopOpacity="0" />
           </radialGradient>
         ))}
+        <radialGradient id={`bulb-${id}`} cx=".35" cy=".3" r=".75">
+          <stop stopColor={paint.light} />
+          <stop offset="1" stopColor={paint.base} />
+        </radialGradient>
       </defs>
+      <g className="logo-avatar-antennae">
+        {LOGO_ANTENNA_PATHS.map((d) => (
+          <path
+            key={d}
+            className="logo-avatar-antenna"
+            d={d}
+            fill="none"
+            stroke={paint.shadow}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        ))}
+        {LOGO_ANTENNA_BULBS.map(({ cx, cy, r }) => (
+          <circle
+            key={cx}
+            className="logo-avatar-bulb"
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill={`url(#bulb-${id})`}
+          />
+        ))}
+      </g>
       <path d={LOGO_BODY_PATH} fill={`url(#body-fill-${id})`} />
       <path d={LOGO_BODY_PATH} fill={`url(#body-shade-${id})`} />
       <path d={LOGO_BODY_PATH} fill={`url(#body-light-${id})`} />

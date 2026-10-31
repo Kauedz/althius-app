@@ -2,6 +2,8 @@ import {
   BOT_COLOR_LIST,
   celestialBodyForShape,
   contrastRatio,
+  LOGO_EYE,
+  logoAvatarPaint,
   seededLogoAvatarColor,
 } from "@rakazo/core";
 import { renderToString } from "react-dom/server";
@@ -63,6 +65,25 @@ describe("logo-derived avatar prototype", () => {
     const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="rakazo" />);
     expect(html).toContain(`data-body="${celestialBodyForShape(3)}"`);
     expect(html).not.toContain("bot-avatar-body.png");
+  });
+
+  it("draws two antennas with bulbs tinted from the body color", () => {
+    const color = "#3B82F6";
+    const html = renderToString(<LogoAvatar identity="alien" avatarValue={color} />);
+    expect([...html.matchAll(/class="logo-avatar-antenna"/g)]).toHaveLength(2);
+    expect([...html.matchAll(/class="logo-avatar-bulb"/g)]).toHaveLength(2);
+    expect(html.toLowerCase()).toContain(`stroke="${logoAvatarPaint(color).shadow}"`);
+  });
+
+  it("keeps the eyes where the blink rotates around them", () => {
+    const html = renderToString(<LogoAvatar identity="alien" avatarValue="#3B82F6" />);
+    for (const x of LOGO_EYE.xs) {
+      expect(html).toContain(
+        `cx="${x}" cy="${LOGO_EYE.cy}" rx="${LOGO_EYE.rx}" ry="${LOGO_EYE.ry}"`,
+      );
+      const origin = `transform-origin:${x}px ${LOGO_EYE.cy}px`;
+      expect(html.split(origin).length - 1).toBe(2);
+    }
   });
 
   it("does not load arbitrary avatar URLs", () => {

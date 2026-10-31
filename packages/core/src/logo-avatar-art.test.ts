@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { LOGO_BODY_PATH } from "./logo-avatar-art.js";
+import {
+  LOGO_ANTENNA_BULBS,
+  LOGO_ANTENNA_PATHS,
+  LOGO_BODY_PATH,
+  LOGO_EYE,
+  LOGO_LEFT_HAND_PATH,
+  LOGO_RIGHT_HAND_PATH,
+} from "./logo-avatar-art.js";
 
 type Point = [number, number];
 type Segment = [Point, Point, Point, Point];
@@ -54,4 +61,51 @@ it("keeps the body contour smooth through cubic joins and across its crown", () 
       expect(curvature).toBeGreaterThan(0);
       expect(curvature).toBeLessThan(0.08);
     }
+});
+
+const pairs = (path: string) => {
+  const values = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map(([n]) => Number(n));
+  return {
+    xs: values.filter((_, index) => index % 2 === 0),
+    ys: values.filter((_, index) => index % 2 === 1),
+  };
+};
+
+it("leaves room above the head for the antennas", () => {
+  expect(Math.min(...pairs(LOGO_BODY_PATH).ys)).toBeGreaterThanOrEqual(12);
+});
+
+it("draws two antennas above the head, inside the avatar", () => {
+  const headTop = Math.min(...pairs(LOGO_BODY_PATH).ys);
+  expect(LOGO_ANTENNA_PATHS).toHaveLength(2);
+  expect(LOGO_ANTENNA_BULBS).toHaveLength(2);
+  for (const path of LOGO_ANTENNA_PATHS) {
+    const { xs, ys } = pairs(path);
+    expect(Math.min(...ys)).toBeLessThan(headTop);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(100);
+  }
+  for (const { cx, cy, r } of LOGO_ANTENNA_BULBS) {
+    // The body is drawn 9 units down inside the plate, so a bulb may sit up to 8 above zero.
+    expect(cy - r).toBeGreaterThanOrEqual(-8);
+    expect(cx - r).toBeGreaterThanOrEqual(0);
+    expect(cx + r).toBeLessThanOrEqual(100);
+  }
+});
+
+it("mirrors the antennas and the eyes around the centre line", () => {
+  const [left, right] = LOGO_ANTENNA_BULBS;
+  expect(left!.cx + right!.cx).toBe(100);
+  expect(LOGO_EYE.xs[0] + LOGO_EYE.xs[1]).toBe(100);
+});
+
+it("keeps the hands where the motion tracks expect them", () => {
+  expect(LOGO_LEFT_HAND_PATH).toBe("M-2 74C7 68 22 75 26 83C31 93 26 102 19 107H-2Z");
+  expect(LOGO_RIGHT_HAND_PATH).toBe("M102 73C92 68 78 75 74 83C69 93 74 102 81 107H102Z");
+});
+
+it("gives Orbe big eyes that slant outward and down", () => {
+  expect(LOGO_EYE.tilt).toBeGreaterThan(0);
+  expect(LOGO_EYE.rx).toBeGreaterThanOrEqual(7);
+  expect(LOGO_EYE.ry).toBeGreaterThan(LOGO_EYE.rx);
 });

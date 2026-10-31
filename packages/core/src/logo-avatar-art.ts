@@ -1,6 +1,29 @@
-/** Smooth cubic fit to the canonical silhouette; no raster image is embedded. */
+/**
+ * Orbe's silhouette: a closed cubic spline through twelve anchors, a domed head over narrower
+ * shoulders. The head starts at y=13 so the antennas fit above it. No raster image is embedded.
+ */
 export const LOGO_BODY_PATH =
-  "M-1.759 76.330C0.959 69.782 7.117 63.647 10.602 56.566C14.086 49.486 14.898 41.460 17.063 33.747C19.227 26.034 22.744 18.634 28.465 13.175C34.186 7.716 42.110 4.197 50.032 4.183C57.954 4.169 65.874 7.660 71.581 13.121C77.288 18.582 80.783 26.014 82.945 33.732C85.107 41.449 85.935 49.451 89.402 56.543C92.869 63.634 98.975 69.814 101.767 76.305L108 108H-8Z";
+  "M50 13C59.767 13 69.533 14.835 77 20C84.467 25.165 89.633 33.662 91 42C92.367 50.338 89.933 58.519 86 64C82.067 69.481 76.633 72.262 79 77C81.367 81.738 91.533 88.435 88 96C84.467 103.565 67.233 112 50 112C32.767 112 15.533 103.565 12 96C8.467 88.435 18.633 81.738 21 77C23.367 72.262 17.933 69.481 14 64C10.067 58.519 7.633 50.338 9 42C10.367 33.662 15.533 25.165 23 20C30.467 14.835 40.233 13 50 13Z";
+
+/** Two antenna stalks behind the head, mirrored around the centre line. */
+export const LOGO_ANTENNA_PATHS = ["M42 15Q38 7 31 4", "M58 15Q62 7 69 4"] as const;
+
+/** The bulbs at the stalk tips. */
+export const LOGO_ANTENNA_BULBS = [
+  { cx: 30, cy: 3.6, r: 3.4 },
+  { cx: 70, cy: 3.6, r: 3.4 },
+] as const;
+
+/** Big almond eyes that slant outward and down; `tilt` is the left eye's angle, the right mirrors it. */
+export const LOGO_EYE = {
+  xs: [36, 64],
+  cy: 44,
+  rx: 7.5,
+  ry: 10.5,
+  tilt: 16,
+  glint: { dx: -2.4, dy: -4.4, rx: 1.6, ry: 2.4 },
+} as const;
+
 export const LOGO_LEFT_HAND_PATH = "M-2 74C7 68 22 75 26 83C31 93 26 102 19 107H-2Z";
 export const LOGO_RIGHT_HAND_PATH = "M102 73C92 68 78 75 74 83C69 93 74 102 81 107H102Z";
 
