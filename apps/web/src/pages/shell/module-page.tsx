@@ -1,7 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button } from "@rakazo/ui-web";
 import { Menu } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
+import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
@@ -13,6 +15,8 @@ export function ModulePage({
   onOpenNavigation: () => void;
 }) {
   const { t } = useLingui();
+  const { pathname } = useLocation();
+  const accountId = pathname.split("/")[3];
   const titles: Record<ShellPageModuleId, string> = {
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
@@ -32,7 +36,13 @@ export function ModulePage({
         </Button>
       </div>
       <h1 className="px-6 pt-6 pb-4 text-heading2 font-semibold md:pt-10">{titles[module]}</h1>
-      {module === "accounts" ? <AccountsPage /> : null}
+      {module === "accounts" ? (
+        accountId ? (
+          <AccountPage accountId={decodeURIComponent(accountId)} />
+        ) : (
+          <AccountsPage />
+        )
+      ) : null}
     </div>
   );
 }

@@ -4,10 +4,12 @@ import { ACCOUNT_LIST_LIMIT } from "@rakazo/contracts";
 import {
   createAccount,
   createContact,
+  getAccountDetailRow,
   importAccounts,
   listAccountRows,
   listContactRows,
   setAccountArchived,
+  toAccountDetailDto,
   toAccountDto,
   toContactDto,
   updateAccount,
@@ -34,6 +36,11 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         );
         const now = new Date();
         return rows.map((row) => toAccountDto(row, now));
+      }),
+      get: authed.accounts.get.handler(async ({ context, input }) => {
+        const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
+        if (!row) throw refuse("Account not found.");
+        return toAccountDetailDto(row, new Date());
       }),
       create: authed.accounts.create.handler(async ({ context, input }) => {
         const result = await createAccount(deps.prisma, context.actor.spaceId, input, {

@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { AccountStage, Fit } from "@rakazo/contracts";
 import { Badge, cn } from "@rakazo/ui-web";
 import { Flame } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
 const COMMITTEE_VISIBLE = 3;
 
@@ -26,6 +27,31 @@ export function CompanyMark({ name, className }: { name: string; className?: str
     >
       {initials(name)}
     </span>
+  );
+}
+
+/** The company name as a link to its page, remembering the list address to come back to. */
+export function AccountLink({
+  id,
+  name,
+  title,
+  className,
+}: {
+  id: string;
+  name: string;
+  title?: string | undefined;
+  className?: string;
+}) {
+  const location = useLocation();
+  return (
+    <Link
+      to={`/app/contas/${id}`}
+      state={{ from: `${location.pathname}${location.search}` }}
+      title={title}
+      className={cn("truncate font-medium hover:underline", className)}
+    >
+      {name}
+    </Link>
   );
 }
 

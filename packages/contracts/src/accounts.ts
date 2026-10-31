@@ -82,6 +82,10 @@ export const AccountSchema = z.object({
 });
 export type Account = z.infer<typeof AccountSchema>;
 
+/** An account with who created it, for its own page. */
+export const AccountDetailSchema = AccountSchema.extend({ createdByName: z.string().nullable() });
+export type AccountDetail = z.infer<typeof AccountDetailSchema>;
+
 export const ContactSchema = z.object({
   id: Id,
   accountId: Id,

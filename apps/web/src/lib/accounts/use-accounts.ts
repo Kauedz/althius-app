@@ -1,5 +1,6 @@
 import type {
   Account,
+  AccountDetail,
   AssignableAccountStage,
   Contact,
   CreateAccountInput,
@@ -29,6 +30,17 @@ export interface AccountsData {
   restoreAccount(id: string): Promise<void>;
 }
 
+/** One account of the workspace, archived or not, with who created it. */
+export function useAccount(id: string): {
+  account: AccountDetail | undefined;
+  loading: boolean;
+  notFound: boolean;
+} {
+  const queries = useSpaceQueries();
+  const query = useQuery(queries.accounts.get.queryOptions({ input: { id } }));
+  return { account: query.data, loading: query.isPending, notFound: query.isError };
+}
+
 /**
  * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
  * screen through the live stream, and a write made here reads fresh data back.
@@ -44,6 +56,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
 
   const reload = async () => {
     await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
       fetchFresh(queryClient, accountsOptions),
       fetchFresh(queryClient, contactsOptions),
     ]);
@@ -55,6 +68,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     let cancelRetry: (() => void) | undefined;
     const refresh = () =>
       Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
         fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: accountsInput })),
         fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
       ]);

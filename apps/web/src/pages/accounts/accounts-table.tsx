@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@rakazo/ui-web/components/ui/table";
 import { Archive, ArchiveRestore } from "lucide-react";
-import { CommitteeStack, CompanyMark, FitLabel, SignalBadge } from "./account-parts";
+import { AccountLink, CommitteeStack, CompanyMark, FitLabel, SignalBadge } from "./account-parts";
 
 // The header stays put on vertical scroll and the company column on horizontal scroll.
 const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-foreground";
@@ -66,9 +66,11 @@ export function AccountsTable({
             <TableCell className={FIRST_CELL}>
               <span className="flex min-w-0 items-center gap-2.5">
                 <CompanyMark name={account.name} />
-                <span className="truncate font-medium" title={account.domain ?? undefined}>
-                  {account.name}
-                </span>
+                <AccountLink
+                  id={account.id}
+                  name={account.name}
+                  title={account.domain ?? undefined}
+                />
               </span>
             </TableCell>
             <TableCell>

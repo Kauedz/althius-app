@@ -157,6 +157,31 @@ describe("accounts API", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("gets an account of the space, archived or not, with who created it", async () => {
+    const findFirst = vi.fn(async () =>
+      accountRow({
+        archivedAt: now,
+        createdByBot: { name: "Prospectora" },
+        createdByUser: null,
+      }),
+    );
+    const { client } = setup({ targetAccount: { findFirst } });
+    const account = await client.accounts.get({ id: "acc-1" });
+    expect(account).toMatchObject({ id: "acc-1", createdByName: "Prospectora" });
+    expect(account.archivedAt).not.toBeNull();
+    const args = findFirst.mock.calls[0] as unknown as [
+      { where: { id: string; spaceId: string; archivedAt?: unknown } },
+    ];
+    expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
+  });
+
+  it("answers not found for an account of another space", async () => {
+    const { client } = setup({ targetAccount: { findFirst: vi.fn(async () => null) } });
+    await expect(client.accounts.get({ id: "other" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
   it("lists only archived accounts when asked", async () => {
     const findMany = vi.fn(async () => []);
     const { client } = setup({ targetAccount: { findMany } });

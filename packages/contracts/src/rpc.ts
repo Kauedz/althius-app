@@ -6,6 +6,7 @@ import type {
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
 import {
+  AccountDetailSchema,
   AccountEventSchema,
   AccountSchema,
   ArchiveAccountInput,
@@ -852,6 +853,7 @@ export const appContract = {
   },
   accounts: {
     list: oc.input(ListAccountsInput).output(z.array(AccountSchema)),
+    get: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
     create: oc.input(CreateAccountInput).output(AccountSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),

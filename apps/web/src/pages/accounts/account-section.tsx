@@ -1,0 +1,48 @@
+import { Trans } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+
+/** A titled block of the account page; `id` is also its anchor (`#contacts`). */
+export function AccountSection({
+  id,
+  title,
+  count,
+  action,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  count?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`section-${id}`}
+      className="flex scroll-mt-4 flex-col gap-3 border-b border-border py-6"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h3 id={`section-${id}`} className="flex items-baseline gap-2 text-lg font-medium">
+          {title}
+          {count !== undefined ? (
+            <span className="text-sm font-normal text-muted-foreground">{count}</span>
+          ) : null}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function SectionEmpty({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+export function NotFound() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      <Trans>Account not found</Trans>
+    </p>
+  );
+}

@@ -1,5 +1,6 @@
 import type {
   Account,
+  AccountDetail,
   AccountStage,
   AddSignalInput,
   Contact,
@@ -74,6 +75,35 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+export function toAccountDetailDto(
+  row: AccountRowWithRelations & {
+    createdByBot: { name: string } | null;
+    createdByUser: { name: string } | null;
+  },
+  now: Date,
+): AccountDetail {
+  return {
+    ...toAccountDto(row, now),
+    createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
+  };
+}
+
+/** One account of the space, archived or not, with the names of who created it. */
+export async function getAccountDetailRow(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+) {
+  return prisma.targetAccount.findFirst({
+    where: { id, spaceId },
+    include: {
+      ...accountInclude,
+      createdByBot: { select: { name: true } },
+      createdByUser: { select: { name: true } },
+    },
+  });
 }
 
 export function toContactDto(row: ContactRow & { account: { name: string } }): Contact {

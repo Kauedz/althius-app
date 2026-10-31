@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
@@ -55,7 +56,13 @@ const account = (
 });
 
 async function show(accounts: Account[], onMove = vi.fn()) {
-  await act(async () => root.render(<AccountsBoard accounts={accounts} onMove={onMove} />));
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <AccountsBoard accounts={accounts} onMove={onMove} />
+      </MemoryRouter>,
+    ),
+  );
   return onMove;
 }
 
@@ -91,6 +98,13 @@ describe("AccountsBoard", () => {
       "In CRM, 0",
       "Discarded, 0",
     ]);
+  });
+
+  it("links the company name on a card to its page", async () => {
+    await show([account("a", "hot")]);
+    expect(container.querySelector('article a[href="/app/contas/a"]')?.textContent).toBe(
+      "Company a",
+    );
   });
 
   it("makes cards draggable", async () => {

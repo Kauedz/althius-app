@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
@@ -31,7 +32,7 @@ afterEach(() => {
   container.remove();
 });
 
-const show = (node: ReactNode) => act(async () => root.render(node));
+const show = (node: ReactNode) => act(async () => root.render(<MemoryRouter>{node}</MemoryRouter>));
 
 const account = (overrides: Partial<Account> = {}): Account => ({
   id: "a1",
@@ -131,9 +132,9 @@ describe("AccountsTable", () => {
     expect(container.querySelector("tbody td")?.className).toContain("sticky");
   });
 
-  it("does not link the company name yet", async () => {
+  it("links the company name to the account page", async () => {
     await show(<AccountsTable accounts={[account()]} />);
-    expect(container.querySelector("a")).toBeNull();
+    expect(container.querySelector('a[href="/app/contas/a1"]')?.textContent).toBe("Acme Cargas");
   });
 
   it("shows the last signal phrase or a dash", async () => {

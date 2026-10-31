@@ -3,7 +3,14 @@ import type { Account, AccountStage, AssignableAccountStage } from "@rakazo/cont
 import { ACCOUNT_STAGES, AssignableAccountStageSchema, CRM_STAGE } from "@rakazo/contracts";
 import { cn, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
 import { type DragEvent, useState } from "react";
-import { CommitteeStack, CompanyMark, FitLabel, SignalBadge, useStageLabel } from "./account-parts";
+import {
+  AccountLink,
+  CommitteeStack,
+  CompanyMark,
+  FitLabel,
+  SignalBadge,
+  useStageLabel,
+} from "./account-parts";
 
 const DRAG_TYPE = "application/x-althius-account";
 
@@ -32,9 +39,7 @@ function AccountCard({
     >
       <span className="flex min-w-0 items-center gap-2">
         <CompanyMark name={account.name} />
-        <span className="truncate font-medium" title={account.domain ?? undefined}>
-          {account.name}
-        </span>
+        <AccountLink id={account.id} name={account.name} title={account.domain ?? undefined} />
       </span>
       <span className="flex flex-wrap items-center gap-2">
         <SignalBadge count={account.hotSignals} />

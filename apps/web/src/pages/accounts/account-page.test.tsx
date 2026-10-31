@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({
+  accounts: {
+    get: vi.fn(),
+    list: vi.fn(),
+    restore: vi.fn(),
+    subscribe: vi.fn(),
+  },
+  contacts: { list: vi.fn(), create: vi.fn() },
+}));
+vi.mock("../../lib/rpc", () => ({
+  rpc: api,
+  rpcForSpace: () => api,
+  createSpaceRpc: () => api,
+  selectedSpaceId: () => null,
+}));
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { AccountPage } from "./account-page";
+
+const detail = (overrides: Record<string, unknown> = {}) => ({
+  id: "acc-1",
+  spaceId: "s",
+  name: "Acme Cargas",
+  domain: "acme.example",
+  segment: "Logística",
+  fit: "fit",
+  stage: "discovery",
+  hotSignals: 2,
+  lastSignal: null,
+  contactCount: 0,
+  committee: [],
+  createdByBotId: "bot-1",
+  createdByUserId: null,
+  createdByName: "Prospectora",
+  archivedAt: null,
+  createdAt: "",
+  updatedAt: "",
+  ...overrides,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+}
+
+async function mount(state?: unknown) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[{ pathname: "/app/contas/acc-1", state }]}>
+          <AccountPage accountId="acc-1" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  await settle();
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  for (const group of [api.accounts, api.contacts]) {
+    for (const fn of Object.values(group)) fn.mockReset();
+  }
+  api.accounts.list.mockResolvedValue([]);
+  api.contacts.list.mockResolvedValue([]);
+  api.accounts.subscribe.mockResolvedValue({
+    [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
+  });
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  document.body.innerHTML = "";
+});
+
+describe("AccountPage", () => {
+  it("shows the header of the account", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    await mount();
+    expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
+    const site = container.querySelector<HTMLAnchorElement>('a[href="https://acme.example"]');
+    expect(site?.getAttribute("rel")).toContain("noopener");
+    expect(container.textContent).toContain("Logística");
+    expect(container.textContent).toContain("Created by Prospectora");
+    expect(container.querySelector('[aria-label="Hot, 2 signals"]')).not.toBeNull();
+  });
+
+  it("shows a not-found page for an unknown id", async () => {
+    api.accounts.get.mockRejectedValue(new Error("Account not found."));
+    await mount();
+    expect(container.textContent).toContain("Account not found");
+    expect(container.querySelector("h2")).toBeNull();
+  });
+
+  it("links back to the list, keeping the filters it came from", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    await mount({ from: "/app/contas?fit=fit&view=kanban" });
+    const back = container.querySelector<HTMLAnchorElement>('a[href^="/app/contas?"]');
+    expect(back?.getAttribute("href")).toBe("/app/contas?fit=fit&view=kanban");
+  });
+
+  it("falls back to the plain list when it was opened by address", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    await mount();
+    expect(container.querySelector('a[href="/app/contas"]')).not.toBeNull();
+  });
+
+  it("shows a short archived notice with Restore", async () => {
+    api.accounts.get.mockResolvedValue(detail({ archivedAt: "2026-10-31T00:00:00.000Z" }));
+    api.accounts.restore.mockResolvedValue(detail());
+    await mount();
+    expect(container.textContent).toContain("This account is archived");
+    const restore = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Restore",
+    );
+    await act(async () => restore?.click());
+    expect(api.accounts.restore).toHaveBeenCalledWith({ id: "acc-1" });
+  });
+});

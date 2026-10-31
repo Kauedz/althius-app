@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
@@ -12,6 +13,11 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+vi.mock("../accounts/account-page", () => ({
+  AccountPage: ({ accountId }: { accountId: string }) => (
+    <div data-testid="account-page">{accountId}</div>
+  ),
+}));
 vi.mock("../accounts/accounts-page", () => ({
   AccountsPage: () => <div data-testid="accounts-page" />,
 }));
@@ -33,9 +39,17 @@ afterEach(() => {
   container.remove();
 });
 
-async function show(module: "accounts" | "sequences" | "signals", onOpenNavigation = vi.fn()) {
+async function show(
+  module: "accounts" | "sequences" | "signals",
+  onOpenNavigation = vi.fn(),
+  path = "/app/contas",
+) {
   await act(async () =>
-    root.render(<ModulePage module={module} onOpenNavigation={onOpenNavigation} />),
+    root.render(
+      <MemoryRouter initialEntries={[path]}>
+        <ModulePage module={module} onOpenNavigation={onOpenNavigation} />
+      </MemoryRouter>,
+    ),
   );
   return onOpenNavigation;
 }
@@ -54,6 +68,12 @@ describe("ModulePage", () => {
   it.each(["sequences", "signals"] as const)("shows only the title for %s", async (module) => {
     await show(module);
     expect(container.textContent).toBe(module === "sequences" ? "Sequences" : "Signals");
+    expect(container.querySelector('[data-testid="accounts-page"]')).toBeNull();
+  });
+
+  it("opens the account page for an address with an account id", async () => {
+    await show("accounts", vi.fn(), "/app/contas/acc-9");
+    expect(container.querySelector('[data-testid="account-page"]')?.textContent).toBe("acc-9");
     expect(container.querySelector('[data-testid="accounts-page"]')).toBeNull();
   });
 

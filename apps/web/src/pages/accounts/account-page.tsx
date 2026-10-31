@@ -1,0 +1,81 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { AccountDetail } from "@rakazo/contracts";
+import { Button } from "@rakazo/ui-web";
+import { ChevronLeft } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { useAccount, useAccounts } from "../../lib/accounts/use-accounts";
+import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
+import { NotFound } from "./account-section";
+
+const LIST_PATH = "/app/contas";
+
+function Header({ account }: { account: AccountDetail }) {
+  const { t } = useLingui();
+  return (
+    <header className="flex items-start gap-4 border-b border-border pb-6">
+      <CompanyMark name={account.name} className="size-11 rounded-md text-sm" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <h2 className="truncate text-4xl leading-none font-medium">{account.name}</h2>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          {account.domain ? (
+            <a
+              href={`https://${account.domain}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-3 hover:text-foreground"
+            >
+              {account.domain}
+            </a>
+          ) : null}
+          {account.segment ? <span>{account.segment}</span> : null}
+          <SignalBadge count={account.hotSignals} />
+          <FitLabel fit={account.fit} />
+        </div>
+        {account.createdByName ? (
+          <p className="text-xs text-muted-foreground">{t`Created by ${account.createdByName}`}</p>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+/** One account of the workspace, on a single scroll. Sections are added below the header. */
+export function AccountPage({ accountId }: { accountId: string }) {
+  const { account, loading, notFound } = useAccount(accountId);
+  const data = useAccounts();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
+  const archived = Boolean(account?.archivedAt);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pb-6">
+      <Link
+        to={from}
+        className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+        <Trans>Accounts</Trans>
+      </Link>
+      {notFound ? <NotFound /> : null}
+      {!loading && account ? (
+        <>
+          <Header account={account} />
+          {archived ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              <span>
+                <Trans>This account is archived</Trans>
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void data.restoreAccount(account.id)}
+              >
+                <Trans>Restore</Trans>
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
