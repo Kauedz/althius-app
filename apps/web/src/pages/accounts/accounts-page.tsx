@@ -13,6 +13,7 @@ import {
 import { Archive, Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
   type AccountFilters,
@@ -49,6 +50,8 @@ export function AccountsPage() {
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<Tab | null>(null);
   const [importing, setImporting] = useState(false);
+  const [contactQuery, setContactQuery] = useState("");
+  const [contactOrder, setContactOrder] = useState<ContactOrder>("name");
 
   function setParam(key: "tab" | "view", value: string | null) {
     const next = new URLSearchParams(params);
@@ -69,6 +72,7 @@ export function AccountsPage() {
     : total === 1
       ? t`${total} account`
       : t`${total} accounts`;
+  const shownContacts = sortContacts(searchContacts(data.contacts, contactQuery), contactOrder);
   const loaded = !data.loading;
 
   return (
@@ -177,6 +181,35 @@ export function AccountsPage() {
         </div>
       ) : null}
 
+      {tab === "contacts" ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-xs">
+            <Search
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label={t`Search contacts`}
+              placeholder={t`Search`}
+              value={contactQuery}
+              onChange={(event) => setContactQuery(event.target.value)}
+              className="pl-8"
+            />
+          </div>
+          <NativeSelect
+            aria-label={t`Sort by`}
+            value={contactOrder}
+            onChange={(event) => setContactOrder(event.target.value as ContactOrder)}
+          >
+            <NativeSelectOption value="name">{t`Name`}</NativeSelectOption>
+            <NativeSelectOption value="company">{t`Company`}</NativeSelectOption>
+            <NativeSelectOption value="role">{t`Role`}</NativeSelectOption>
+          </NativeSelect>
+        </div>
+      ) : null}
+
       {tab === "accounts" ? (
         <FilterChips
           filters={filters}
@@ -233,9 +266,13 @@ export function AccountsPage() {
           <p className="text-sm text-muted-foreground">
             <Trans>No contacts yet</Trans>
           </p>
+        ) : shownContacts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            <Trans>No contacts match</Trans>
+          </p>
         ) : (
           <div className="min-h-0 overflow-auto">
-            <ContactsTable contacts={data.contacts} />
+            <ContactsTable contacts={shownContacts} />
           </div>
         )
       ) : null}

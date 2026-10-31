@@ -346,6 +346,37 @@ describe("AccountsPage", () => {
     expect(document.body.querySelector('section[aria-label="Discovery, 0"]')).not.toBeNull();
   });
 
+  it("searches and sorts the contacts", async () => {
+    api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
+    const person = (id: string, name: string, accountName: string) => ({
+      id,
+      accountId: "a1",
+      accountName,
+      name,
+      role: null,
+      email: null,
+      phone: null,
+      linkedinUrl: null,
+      createdAt: "",
+    });
+    api.contacts.list.mockResolvedValue([
+      person("c1", "Rita", "Beta"),
+      person("c2", "Ana", "Acme"),
+    ]);
+    await mount("/app/contas?tab=contacts");
+    const first = () => document.body.querySelector("tbody tr")?.textContent ?? "";
+    expect(first()).toContain("Ana");
+    const sort = document.body.querySelector<HTMLSelectElement>('select[aria-label="Sort by"]')!;
+    await act(async () => {
+      sort.value = "company";
+      sort.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(first()).toContain("Acme");
+    await typeInto("Search contacts", "rita");
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(first()).toContain("Rita");
+  });
+
   it("shows a new contact on the Contacts tab", async () => {
     let contacts: unknown[] = [];
     api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
