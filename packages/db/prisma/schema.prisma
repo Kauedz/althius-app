@@ -61,6 +61,7 @@ model User {
   createdTargetAccounts       TargetAccount[]                 @relation("TargetAccountCreatorUser")
   createdTargetContacts       TargetContact[]                 @relation("TargetContactCreatorUser")
   createdTargetSignals        TargetAccountSignal[]           @relation("TargetSignalCreatorUser")
+  createdTargetInteractions   TargetInteraction[]             @relation("TargetInteractionCreatorUser")
   pushToken                   PushToken?
   trustedLinkSites            TrustedLinkSite[]
   emailSends                  EmailSend[]
@@ -411,6 +412,7 @@ model Space {
   targetAccounts              TargetAccount[]
   targetContacts              TargetContact[]
   targetAccountSignals        TargetAccountSignal[]
+  targetInteractions          TargetInteraction[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -604,66 +606,67 @@ model SpaceVoicePreference {
 }
 
 model Bot {
-  screenGeneration         Int                   @default(0)
-  id                       String                @id @default(cuid())
-  spaceId                  String
-  space                    Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId                   String
-  name                     String
-  description              String                @default("")
-  instructions             String                @default("")
-  instructionHistory       Json                  @default("[]")
-  pendingInstructionsRunId String?
-  color                    String
-  avatarSet                String                @default("organic")
-  notifyOnFinish           Boolean               @default(true)
-  pinned                   Boolean               @default(false)
-  position                 Int                   @default(0)
-  sectionId                String?
-  section                  BotSection?           @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  archivedAt               DateTime?
-  parentBotId              String?
-  spawnKey                 String?
-  memoryScope              String?
-  parent                   Bot?                  @relation("BotChildren", fields: [parentBotId], references: [id], onDelete: SetNull)
-  children                 Bot[]                 @relation("BotChildren")
-  createdAt                DateTime              @default(now())
-  updatedAt                DateTime              @updatedAt
-  thread                   Thread?
-  computerId               String?
-  computer                 Computer?             @relation(fields: [computerId], references: [id], onDelete: SetNull)
-  computerSwitching        Boolean               @default(false)
-  voiceId                  String?
-  autoSpeak                Boolean               @default(false)
-  modelProvider            String?
-  modelId                  String?
-  thinkingLevel            String?
-  disabledBuiltinTools     String[]              @default([])
-  webhookSecretId          String?
-  teamChatAmbientEnabled   Boolean               @default(false)
-  teamChatRules            String                @default("")
-  crossSpaceCommunication  Boolean               @default(false)
-  fleetManagement          Boolean               @default(true)
-  routines                 Routine[]
-  scratchpadItems          ScratchpadItem[]
-  taughtSkills             TaughtSkill[]
-  memoryDocuments          MemoryDocument[]
-  agentHome                AgentHome?
-  browserProfile           BrowserProfile?
-  artifacts                Artifact[]
-  tasks                    Task[]
-  runs                     Run[]
-  steeringMessages         SteeringMessage[]
-  mcpServers               BotMcpServer[]
-  agentImports             AgentImport[]
-  groupMembers             ChatGroupMember[]
-  botSecrets               BotSecret[]
-  assignedTickets          Ticket[]              @relation("TicketAssigneeBot")
-  createdTickets           Ticket[]              @relation("TicketCreatorBot")
-  ticketComments           TicketComment[]       @relation("TicketCommentAuthorBot")
-  createdTargetAccounts    TargetAccount[]       @relation("TargetAccountCreatorBot")
-  createdTargetContacts    TargetContact[]       @relation("TargetContactCreatorBot")
-  createdTargetSignals     TargetAccountSignal[] @relation("TargetSignalCreatorBot")
+  screenGeneration          Int                   @default(0)
+  id                        String                @id @default(cuid())
+  spaceId                   String
+  space                     Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId                    String
+  name                      String
+  description               String                @default("")
+  instructions              String                @default("")
+  instructionHistory        Json                  @default("[]")
+  pendingInstructionsRunId  String?
+  color                     String
+  avatarSet                 String                @default("organic")
+  notifyOnFinish            Boolean               @default(true)
+  pinned                    Boolean               @default(false)
+  position                  Int                   @default(0)
+  sectionId                 String?
+  section                   BotSection?           @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  archivedAt                DateTime?
+  parentBotId               String?
+  spawnKey                  String?
+  memoryScope               String?
+  parent                    Bot?                  @relation("BotChildren", fields: [parentBotId], references: [id], onDelete: SetNull)
+  children                  Bot[]                 @relation("BotChildren")
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  thread                    Thread?
+  computerId                String?
+  computer                  Computer?             @relation(fields: [computerId], references: [id], onDelete: SetNull)
+  computerSwitching         Boolean               @default(false)
+  voiceId                   String?
+  autoSpeak                 Boolean               @default(false)
+  modelProvider             String?
+  modelId                   String?
+  thinkingLevel             String?
+  disabledBuiltinTools      String[]              @default([])
+  webhookSecretId           String?
+  teamChatAmbientEnabled    Boolean               @default(false)
+  teamChatRules             String                @default("")
+  crossSpaceCommunication   Boolean               @default(false)
+  fleetManagement           Boolean               @default(true)
+  routines                  Routine[]
+  scratchpadItems           ScratchpadItem[]
+  taughtSkills              TaughtSkill[]
+  memoryDocuments           MemoryDocument[]
+  agentHome                 AgentHome?
+  browserProfile            BrowserProfile?
+  artifacts                 Artifact[]
+  tasks                     Task[]
+  runs                      Run[]
+  steeringMessages          SteeringMessage[]
+  mcpServers                BotMcpServer[]
+  agentImports              AgentImport[]
+  groupMembers              ChatGroupMember[]
+  botSecrets                BotSecret[]
+  assignedTickets           Ticket[]              @relation("TicketAssigneeBot")
+  createdTickets            Ticket[]              @relation("TicketCreatorBot")
+  ticketComments            TicketComment[]       @relation("TicketCommentAuthorBot")
+  createdTargetAccounts     TargetAccount[]       @relation("TargetAccountCreatorBot")
+  createdTargetContacts     TargetContact[]       @relation("TargetContactCreatorBot")
+  createdTargetSignals      TargetAccountSignal[] @relation("TargetSignalCreatorBot")
+  createdTargetInteractions TargetInteraction[]   @relation("TargetInteractionCreatorBot")
 
   externalConversations    ExternalConversation[]
   messagingInstallations   MessagingInstallation[]
@@ -2201,6 +2204,7 @@ model TargetAccount {
   updatedAt       DateTime              @updatedAt
   contacts        TargetContact[]
   signals         TargetAccountSignal[]
+  interactions    TargetInteraction[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2210,22 +2214,23 @@ model TargetAccount {
 }
 
 model TargetContact {
-  id              String        @id @default(cuid())
+  id              String              @id @default(cuid())
   spaceId         String
-  space           Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space           Space               @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   accountId       String
-  account         TargetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account         TargetAccount       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   name            String
   role            String?
   email           String?
   phone           String?
   linkedinUrl     String?
   createdByBotId  String?
-  createdByBot    Bot?          @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByBot    Bot?                @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
-  createdByUser   User?         @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdByUser   User?               @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  interactions    TargetInteraction[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   @@unique([accountId, email])
   @@index([accountId])
@@ -2251,4 +2256,27 @@ model TargetAccountSignal {
   @@index([accountId, firedAt])
   @@index([spaceId])
   @@map("target_account_signals")
+}
+
+/// A touch with an account: a call, a meeting, a message. The newest one is the account's last contact.
+model TargetInteraction {
+  id              String         @id @default(cuid())
+  spaceId         String
+  space           Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId       String
+  account         TargetAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contactId       String?
+  contact         TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  kind            String
+  occurredAt      DateTime       @default(now())
+  note            String?
+  createdByBotId  String?
+  createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByUserId String?
+  createdByUser   User?          @relation("TargetInteractionCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+
+  @@index([accountId, occurredAt])
+  @@index([spaceId])
+  @@map("target_interactions")
 }

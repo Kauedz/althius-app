@@ -5,17 +5,21 @@ import {
   CRM_STAGE,
   CreateAccountInput,
   CreateContactInput,
+  CreateInteractionInput,
   UpdateAccountInput,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
   createAccount,
   createContact,
+  createInteraction,
   createSignal,
   listAccountRows,
   listContactRows,
+  listInteractionRows,
   toAccountDto,
   toContactDto,
+  toInteractionDto,
   updateAccount,
 } from "@rakazo/db";
 
@@ -245,4 +249,46 @@ export async function signalAdd(
   return {
     signal: { id, accountId: input.accountId, phrase, source, firedAt: firedAt.toISOString() },
   };
+}
+
+export async function interactionList(
+  deps: AccountToolDeps,
+  input: { spaceId: string; accountId: string },
+) {
+  if (!input.accountId.trim()) return { error: "accountId is required." };
+  const account = await deps.prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId: input.spaceId },
+    select: { id: true },
+  });
+  if (!account) return { error: "Account not found." };
+  const rows = await listInteractionRows(deps.prisma, input.spaceId, input.accountId);
+  return { interactions: rows.map(toInteractionDto) };
+}
+
+export async function interactionAdd(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    accountId: string;
+    kind: string;
+    contactId?: string | undefined;
+    note?: string | undefined;
+    occurredAt?: string | undefined;
+  } & Creator,
+) {
+  const parsed = CreateInteractionInput.safeParse({
+    accountId: input.accountId,
+    kind: input.kind,
+    contactId: input.contactId,
+    note: input.note,
+    occurredAt: input.occurredAt,
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await createInteraction(deps.prisma, input.spaceId, parsed.data, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  return { interaction: toInteractionDto(result.value) };
 }

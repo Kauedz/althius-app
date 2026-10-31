@@ -76,6 +76,8 @@ export const BUILTIN_TOOL_NAMES = [
   "contact_list",
   "contact_add",
   "signal_add",
+  "interaction_add",
+  "interaction_list",
   "schedule_create",
   "schedule_list",
   "schedule_update",

@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
+  interactions: { list: vi.fn(), create: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -42,6 +43,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
   stage: "discovery",
   hotSignals: 2,
   lastSignal: null,
+  lastContactAt: null,
   contactCount: 0,
   committee: [],
   createdByBotId: "bot-1",
@@ -81,12 +83,13 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.accounts, api.contacts, api.signals]) {
+  for (const group of [api.accounts, api.contacts, api.signals, api.interactions]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.accounts.list.mockResolvedValue([]);
   api.contacts.list.mockResolvedValue([]);
   api.signals.list.mockResolvedValue([]);
+  api.interactions.list.mockResolvedValue([]);
   api.accounts.subscribe.mockResolvedValue({
     [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
   });

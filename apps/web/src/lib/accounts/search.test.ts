@@ -12,6 +12,7 @@ const account = (name: string, domain: string | null): Account => ({
   stage: "discovery",
   hotSignals: 0,
   lastSignal: null,
+  lastContactAt: null,
   contactCount: 0,
   committee: [],
   createdByBotId: null,

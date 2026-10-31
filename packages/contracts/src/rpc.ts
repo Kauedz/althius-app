@@ -13,10 +13,13 @@ import {
   ContactSchema,
   CreateAccountInput,
   CreateContactInput,
+  CreateInteractionInput,
   ImportAccountsInput,
   ImportAccountsOutput,
+  InteractionSchema,
   ListAccountsInput,
   ListContactsInput,
+  ListInteractionsInput,
   ListSignalsInput,
   MoveAccountInput,
   SignalSchema,
@@ -866,6 +869,10 @@ export const appContract = {
   },
   signals: {
     list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
+  },
+  interactions: {
+    list: oc.input(ListInteractionsInput).output(z.array(InteractionSchema)),
+    create: oc.input(CreateInteractionInput).output(InteractionSchema),
   },
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),

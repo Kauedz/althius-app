@@ -27,6 +27,7 @@ const accountRow = (overrides: Record<string, unknown> = {}) => ({
   updatedAt: now,
   contacts: [],
   signals: [],
+  interactions: [],
   ...overrides,
 });
 
@@ -212,6 +213,64 @@ describe("accounts API", () => {
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
     expect(args[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
     expect(args[0].orderBy).toEqual([{ firedAt: "desc" }, { id: "desc" }]);
+  });
+
+  it("lists the interactions of one account, newest first, within the actor's space", async () => {
+    const findMany = vi.fn(async () => [
+      {
+        id: "i-2",
+        spaceId: "space-1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        kind: "call",
+        occurredAt: now,
+        note: "Asked for a quote",
+        createdAt: now,
+      },
+    ]);
+    const { client } = setup({ targetInteraction: { findMany } });
+    const items = await client.interactions.list({ accountId: "acc-1" });
+    expect(items).toEqual([
+      {
+        id: "i-2",
+        accountId: "acc-1",
+        contactId: "c-1",
+        kind: "call",
+        occurredAt: now.toISOString(),
+        note: "Asked for a quote",
+      },
+    ]);
+    const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
+    expect(args[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
+    expect(args[0].orderBy).toEqual([{ occurredAt: "desc" }, { id: "desc" }]);
+  });
+
+  it("refuses to add an interaction to an archived account", async () => {
+    const create = vi.fn();
+    const { client, notify } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: now })) },
+      targetInteraction: { create },
+    });
+    await expect(
+      client.interactions.create({ accountId: "acc-1", kind: "call" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(create).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("adds an interaction and tells the screens", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-1",
+      createdAt: now,
+      ...data,
+    }));
+    const { client, notify } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetInteraction: { create },
+    });
+    const item = await client.interactions.create({ accountId: "acc-1", kind: "meeting" });
+    expect(item).toMatchObject({ id: "i-1", kind: "meeting", accountId: "acc-1" });
+    expect(notify).toHaveBeenCalledWith("space-1");
   });
 
   it("lists only archived accounts when asked", async () => {

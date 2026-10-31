@@ -5,6 +5,8 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  interactionAdd,
+  interactionList,
   signalAdd,
 } from "./account-tools.js";
 
@@ -27,6 +29,7 @@ function accountRow(overrides: Record<string, unknown> = {}) {
     updatedAt: NOW,
     contacts: [],
     signals: [],
+    interactions: [],
     ...overrides,
   };
 }
@@ -280,5 +283,101 @@ describe("signalAdd", () => {
     expect(
       await signalAdd(d, { spaceId: "ws", accountId: "acc-1", phrase: " ", ...creator }),
     ).toEqual({ error: expect.stringContaining("phrase") });
+  });
+});
+
+describe("interactionAdd", () => {
+  it("adds an interaction dated now by default", async () => {
+    const create = vi.fn(
+      async ({ data }: { data: { occurredAt: Date; kind: string; note: string | null } }) => ({
+        id: "i-1",
+        ...data,
+      }),
+    );
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetInteraction: { create },
+    });
+    const before = Date.now();
+    const result = (await interactionAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      kind: "call",
+      note: "Asked for a quote",
+      ...creator,
+    })) as { interaction: { occurredAt: string; kind: string } };
+    expect(result.interaction.kind).toBe("call");
+    expect(new Date(result.interaction.occurredAt).getTime()).toBeGreaterThanOrEqual(before);
+    expect(onAccountChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a contact that belongs to another account", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: { findFirst: vi.fn(async () => null) },
+      targetInteraction: { create },
+    });
+    expect(
+      await interactionAdd(d, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        contactId: "c-foreign",
+        kind: "email_sent",
+        ...creator,
+      }),
+    ).toEqual({ error: "Contact not found on this account." });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unknown kind, an archived account and a missing account", async () => {
+    const archived = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: NOW })) },
+      targetInteraction: { create: vi.fn() },
+    });
+    expect(
+      await interactionAdd(archived.deps, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        kind: "call",
+        ...creator,
+      }),
+    ).toEqual({ error: "Account is archived." });
+    expect(
+      await interactionAdd(archived.deps, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        kind: "carrier-pigeon",
+        ...creator,
+      }),
+    ).toEqual({ error: expect.stringContaining("kind") });
+    const missing = deps({ targetAccount: { findFirst: vi.fn(async () => null) } });
+    expect(
+      await interactionAdd(missing.deps, {
+        spaceId: "ws",
+        accountId: "foreign",
+        kind: "call",
+        ...creator,
+      }),
+    ).toEqual({ error: "Account not found." });
+  });
+});
+
+describe("interactionList", () => {
+  it("lists an account's interactions newest first", async () => {
+    const findMany = vi.fn(async () => [
+      { id: "i-2", accountId: "acc-1", contactId: null, kind: "call", occurredAt: NOW, note: null },
+    ]);
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetInteraction: { findMany },
+    });
+    const result = (await interactionList(d, { spaceId: "ws", accountId: "acc-1" })) as {
+      interactions: { id: string }[];
+    };
+    expect(result.interactions.map((item) => item.id)).toEqual(["i-2"]);
+    expect(await interactionList(d, { spaceId: "ws", accountId: " " })).toEqual({
+      error: "accountId is required.",
+    });
   });
 });

@@ -44,6 +44,7 @@ const account = (overrides: Partial<Account> = {}): Account => ({
   stage: "reaching_out",
   hotSignals: 2,
   lastSignal: { phrase: "Opened 3 jobs", firedAt: "2026-10-30T00:00:00.000Z", source: null },
+  lastContactAt: null,
   contactCount: 4,
   committee: ["Ana Lima", "Bruno Reis", "Carla Dias"],
   createdByBotId: null,
@@ -68,10 +69,34 @@ const contact = (overrides: Partial<Contact> = {}): Contact => ({
 });
 
 describe("AccountsTable", () => {
+  it("shows Never when there is no contact yet and the date once there is one", async () => {
+    await show(
+      <AccountsTable
+        accounts={[
+          account({ id: "a1", lastContactAt: null }),
+          account({ id: "a2", name: "Beta", lastContactAt: "2026-10-20T00:00:00.000Z" }),
+        ]}
+      />,
+    );
+    const lasts = [...container.querySelectorAll("tbody tr")].map(
+      (row) => row.querySelectorAll("td")[6]?.textContent,
+    );
+    expect(lasts[0]).toBe("Never");
+    expect(lasts[1]).toBe(new Date("2026-10-20T00:00:00.000Z").toLocaleDateString());
+  });
+
   it("lists the prototype columns in order", async () => {
     await show(<AccountsTable accounts={[account()]} />);
     const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
-    expect(heads).toEqual(["Company", "Hot", "Fit", "Contacts", "Last signal", "Segment"]);
+    expect(heads).toEqual([
+      "Company",
+      "Hot",
+      "Fit",
+      "Contacts",
+      "Last signal",
+      "Segment",
+      "Last contact",
+    ]);
   });
 
   it("renders one row per account and leaves the stage to the Kanban", async () => {
@@ -100,12 +125,9 @@ describe("AccountsTable", () => {
       />,
     );
     const rows = container.querySelectorAll("tbody tr");
-    const last = (row: Element | undefined) => {
-      const cells = row?.querySelectorAll("td");
-      return cells?.[cells.length - 1]?.textContent;
-    };
-    expect(last(rows[0])).toBe("Logística");
-    expect(last(rows[1])).toBe("—");
+    const segment = (row: Element | undefined) => row?.querySelectorAll("td")[5]?.textContent;
+    expect(segment(rows[0])).toBe("Logística");
+    expect(segment(rows[1])).toBe("—");
   });
 
   it("offers Archive per row and reports the account", async () => {
@@ -141,8 +163,7 @@ describe("AccountsTable", () => {
     await show(<AccountsTable accounts={[account(), account({ id: "a2", lastSignal: null })]} />);
     const rows = container.querySelectorAll("tbody tr");
     expect(rows[0]?.textContent).toContain("Opened 3 jobs");
-    const cells = rows[1]?.querySelectorAll("td");
-    expect(cells?.[cells.length - 1]?.textContent).toBe("—");
+    expect(rows[1]?.querySelectorAll("td")[4]?.textContent).toBe("—");
   });
 });
 

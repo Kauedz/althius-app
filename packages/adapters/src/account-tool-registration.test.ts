@@ -4,8 +4,8 @@ import { builtinAgentTools } from "./builtin-tools.js";
 import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
 import { taskTools } from "./run-tools-tasks.js";
 
-const READ = ["account_list", "contact_list"];
-const WRITE = ["account_create", "account_update", "contact_add", "signal_add"];
+const READ = ["account_list", "contact_list", "interaction_list"];
+const WRITE = ["account_create", "account_update", "contact_add", "signal_add", "interaction_add"];
 
 describe("account tools", () => {
   it.each([...READ, ...WRITE])("offers %s to the bot with a handler", (name) => {

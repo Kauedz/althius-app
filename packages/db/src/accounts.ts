@@ -14,6 +14,7 @@ import { isSignalValid, normalizeDomain } from "@rakazo/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
+  TargetInteraction as InteractionRow,
   Prisma,
   PrismaClient,
   TargetAccountSignal as SignalRow,
@@ -24,6 +25,7 @@ const COMMITTEE_PREVIEW = 3;
 export type AccountRowWithRelations = AccountRow & {
   contacts: Pick<ContactRow, "name">[];
   signals: Pick<SignalRow, "phrase" | "source" | "firedAt">[];
+  interactions: Pick<InteractionRow, "occurredAt">[];
 };
 
 const accountInclude = {
@@ -32,6 +34,7 @@ const accountInclude = {
     select: { phrase: true, source: true, firedAt: true },
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
   },
+  interactions: { select: { occurredAt: true }, orderBy: { occurredAt: "desc" }, take: 1 },
 } satisfies Prisma.TargetAccountInclude;
 
 /** Unknown or legacy stage strings fall back to `discovery`, so an old row still renders. */
@@ -68,6 +71,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     lastSignal: last
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,
+    lastContactAt: row.interactions[0]?.occurredAt.toISOString() ?? null,
     contactCount: row.contacts.length,
     committee: row.contacts.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
     createdByBotId: row.createdByBotId,

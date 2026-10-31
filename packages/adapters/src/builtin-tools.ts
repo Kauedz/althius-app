@@ -11,6 +11,8 @@ import {
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
+  INTERACTION_KINDS,
+  INTERACTION_NOTE_MAX_LENGTH,
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
   PURCHASE_CARD_FIELDS,
@@ -1253,6 +1255,33 @@ export const builtinAgentTools: ConnectorTool[] = [
         firedAt: { type: "string", description: "ISO date-time; defaults to now." },
       },
       required: ["accountId", "phrase"],
+    },
+  },
+  {
+    name: "interaction_list",
+    description:
+      "List an account's interactions (calls, meetings, messages), newest first. The newest one is the account's last contact.",
+    inputSchema: {
+      type: "object",
+      properties: { accountId: { type: "string", description: "Account id." } },
+      required: ["accountId"],
+    },
+    readOnly: true,
+  },
+  {
+    name: "interaction_add",
+    description:
+      "Record a touch with an account: an e-mail, a message, a call or a meeting. It becomes the account's last contact.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        kind: { type: "string", enum: INTERACTION_KINDS },
+        contactId: { type: "string", description: "A contact of this account, when known." },
+        note: { type: "string", maxLength: INTERACTION_NOTE_MAX_LENGTH },
+        occurredAt: { type: "string", description: "ISO date-time; defaults to now." },
+      },
+      required: ["accountId", "kind"],
     },
   },
   {

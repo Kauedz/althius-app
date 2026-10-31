@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
+  interactions: { list: vi.fn(), create: vi.fn() },
 }));
 vi.mock("../rpc", () => ({
   rpc: api,
@@ -38,6 +39,7 @@ const account = (id: string, stage = "discovery") => ({
   stage,
   hotSignals: 0,
   lastSignal: null,
+  lastContactAt: null,
   contactCount: 0,
   committee: [],
   createdByBotId: null,

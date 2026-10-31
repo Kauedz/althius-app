@@ -70,6 +70,8 @@ export const AccountSchema = z.object({
   stage: AccountStageSchema,
   hotSignals: z.number().int().nonnegative(),
   lastSignal: AccountSignalSummarySchema.nullable(),
+  /** When the newest interaction happened; null until there is one. */
+  lastContactAt: z.string().nullable(),
   contactCount: z.number().int().nonnegative(),
   /** Up to three contact names, for the avatar stack. */
   committee: z.array(z.string()),
@@ -168,6 +170,39 @@ export type Signal = z.infer<typeof SignalSchema>;
 
 export const ListSignalsInput = z.object({ accountId: Id });
 export type ListSignalsInput = z.infer<typeof ListSignalsInput>;
+
+export const INTERACTION_KINDS = [
+  "email_sent",
+  "email_received",
+  "message_sent",
+  "call",
+  "meeting",
+] as const;
+export const InteractionKindSchema = z.enum(INTERACTION_KINDS);
+export type InteractionKind = z.infer<typeof InteractionKindSchema>;
+export const INTERACTION_NOTE_MAX_LENGTH = 1000;
+
+export const InteractionSchema = z.object({
+  id: Id,
+  accountId: Id,
+  contactId: Id.nullable(),
+  kind: InteractionKindSchema,
+  occurredAt: z.string(),
+  note: z.string().nullable(),
+});
+export type Interaction = z.infer<typeof InteractionSchema>;
+
+export const ListInteractionsInput = z.object({ accountId: Id });
+export type ListInteractionsInput = z.infer<typeof ListInteractionsInput>;
+
+export const CreateInteractionInput = z.object({
+  accountId: Id,
+  contactId: Id.optional(),
+  kind: InteractionKindSchema,
+  occurredAt: z.string().datetime().optional(),
+  note: z.string().trim().max(INTERACTION_NOTE_MAX_LENGTH).optional(),
+});
+export type CreateInteractionInput = z.infer<typeof CreateInteractionInput>;
 
 /** Most rows one import call takes. */
 export const ACCOUNT_IMPORT_MAX_ROWS = 1000;

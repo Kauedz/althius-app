@@ -42,6 +42,7 @@ const account = (name: string, segment: string | null): Account => ({
   stage: "discovery",
   hotSignals: 0,
   lastSignal: null,
+  lastContactAt: null,
   contactCount: 0,
   committee: [],
   createdByBotId: null,

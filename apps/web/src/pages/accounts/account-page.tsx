@@ -3,8 +3,14 @@ import type { AccountDetail } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { useAccount, useAccountSignals, useAccounts } from "../../lib/accounts/use-accounts";
+import {
+  useAccount,
+  useAccountInteractions,
+  useAccountSignals,
+  useAccounts,
+} from "../../lib/accounts/use-accounts";
 import { AccountContacts } from "./account-contacts";
+import { AccountInteractions } from "./account-interactions";
 import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
 import { AccountSection, NotFound } from "./account-section";
 import { AccountSignals } from "./account-signals";
@@ -46,6 +52,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const { account, loading, notFound } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
+  const { interactions, createInteraction } = useAccountInteractions(accountId);
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
@@ -91,6 +98,19 @@ export function AccountPage({ accountId }: { accountId: string }) {
             count={contacts.length || undefined}
           >
             <AccountContacts account={account} contacts={contacts} onCreate={data.createContact} />
+          </AccountSection>
+          <AccountSection
+            id="interactions"
+            title={<Trans>Interactions</Trans>}
+            count={interactions.length || undefined}
+          >
+            <AccountInteractions
+              accountId={account.id}
+              interactions={interactions}
+              contacts={contacts}
+              archived={archived}
+              onCreate={createInteraction}
+            />
           </AccountSection>
         </>
       ) : null}

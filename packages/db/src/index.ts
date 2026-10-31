@@ -1,6 +1,7 @@
 export * from "./account-export.js";
 export * from "./accounts.js";
 export * from "./accounts-import.js";
+export * from "./accounts-interactions.js";
 export * from "./accounts-live.js";
 export * from "./approval-settings.js";
 export * from "./artifact-versions.js";

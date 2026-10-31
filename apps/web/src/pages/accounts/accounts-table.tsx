@@ -51,6 +51,9 @@ export function AccountsTable({
           <TableHead className={HEAD}>
             <Trans>Segment</Trans>
           </TableHead>
+          <TableHead className={HEAD}>
+            <Trans>Last contact</Trans>
+          </TableHead>
           {actions ? (
             <TableHead className={HEAD}>
               <span className="sr-only">
@@ -93,6 +96,13 @@ export function AccountsTable({
               {account.lastSignal?.phrase ?? "—"}
             </TableCell>
             <TableCell className="text-muted-foreground">{account.segment ?? "—"}</TableCell>
+            <TableCell className="text-muted-foreground">
+              {account.lastContactAt ? (
+                new Date(account.lastContactAt).toLocaleDateString()
+              ) : (
+                <Trans>Never</Trans>
+              )}
+            </TableCell>
             {actions ? (
               <TableCell className="text-right">
                 {onRestore ? (

@@ -66,6 +66,7 @@ const account = (id: string, name: string): Account => ({
   stage: "discovery",
   hotSignals: 0,
   lastSignal: null,
+  lastContactAt: null,
   contactCount: 0,
   committee: [],
   createdByBotId: null,

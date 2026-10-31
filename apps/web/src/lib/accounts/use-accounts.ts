@@ -5,9 +5,11 @@ import type {
   Contact,
   CreateAccountInput,
   CreateContactInput,
+  CreateInteractionInput,
   Fit,
   ImportAccountsOutput,
   ImportRow,
+  Interaction,
   Signal,
 } from "@rakazo/contracts";
 import { isRetryableError, retryDelayMs } from "@rakazo/core";
@@ -53,6 +55,27 @@ export function useAccountSignals(accountId: string): {
   return { signals: query.data ?? [], loading: query.isPending, error: query.isError };
 }
 
+/** The interactions of one account, newest first, and the way to record one. */
+export function useAccountInteractions(accountId: string): {
+  interactions: Interaction[];
+  createInteraction(input: CreateInteractionInput): Promise<void>;
+} {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const query = useQuery(queries.interactions.list.queryOptions({ input: { accountId } }));
+  return {
+    interactions: query.data ?? [],
+    async createInteraction(input) {
+      await rpc.interactions.create(input);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+      ]);
+    },
+  };
+}
+
 /**
  * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
  * screen through the live stream, and a write made here reads fresh data back.
@@ -70,6 +93,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
       queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
+      queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
       fetchFresh(queryClient, accountsOptions),
       fetchFresh(queryClient, contactsOptions),
     ]);
@@ -83,6 +107,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
         queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
         fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: accountsInput })),
         fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
       ]);

@@ -13,6 +13,7 @@ function account(name: string, overrides: Partial<Account> = {}): Account {
     stage: "discovery",
     hotSignals: 0,
     lastSignal: null,
+    lastContactAt: null,
     contactCount: 0,
     committee: [],
     createdByBotId: null,
@@ -34,6 +35,7 @@ describe("accountsToCsv", () => {
         contactCount: 3,
         hotSignals: 2,
         lastSignal: { phrase: "Opened jobs", firedAt: "2026-10-30T00:00:00.000Z", source: null },
+        lastContactAt: null,
       }),
       account("Beta"),
     ]);

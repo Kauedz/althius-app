@@ -4,6 +4,8 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  interactionAdd,
+  interactionList,
   signalAdd,
 } from "./account-tools.js";
 import {
@@ -261,6 +263,31 @@ export const taskTools: ToolHandlers = {
         phrase: String(args.phrase ?? ""),
         source: args.source !== undefined ? String(args.source) : undefined,
         firedAt: args.firedAt !== undefined ? String(args.firedAt) : undefined,
+      }),
+    );
+  },
+  async interaction_list(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await interactionList(deps, {
+        spaceId: run.spaceId,
+        accountId: String(call.args.accountId ?? ""),
+      }),
+    );
+  },
+  async interaction_add(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    return call.finish(
+      await interactionAdd(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        accountId: String(args.accountId ?? ""),
+        kind: String(args.kind ?? ""),
+        contactId: args.contactId !== undefined ? String(args.contactId) : undefined,
+        note: args.note !== undefined ? String(args.note) : undefined,
+        occurredAt: args.occurredAt !== undefined ? String(args.occurredAt) : undefined,
       }),
     );
   },

@@ -4,15 +4,18 @@ import { ACCOUNT_LIST_LIMIT } from "@rakazo/contracts";
 import {
   createAccount,
   createContact,
+  createInteraction,
   getAccountDetailRow,
   importAccounts,
   listAccountRows,
   listContactRows,
+  listInteractionRows,
   listSignalRows,
   setAccountArchived,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
+  toInteractionDto,
   toSignalDto,
   updateAccount,
 } from "@rakazo/db";
@@ -132,6 +135,20 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const rows = await listSignalRows(deps.prisma, context.actor.spaceId, input.accountId);
         const now = new Date();
         return rows.map((row) => toSignalDto(row, now));
+      }),
+    },
+    interactions: {
+      list: authed.interactions.list.handler(async ({ context, input }) => {
+        const rows = await listInteractionRows(deps.prisma, context.actor.spaceId, input.accountId);
+        return rows.map(toInteractionDto);
+      }),
+      create: authed.interactions.create.handler(async ({ context, input }) => {
+        const result = await createInteraction(deps.prisma, context.actor.spaceId, input, {
+          createdByUserId: context.actor.userId,
+        });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toInteractionDto(result.value);
       }),
     },
     contacts: {

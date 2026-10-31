@@ -45,6 +45,7 @@ const account = (
   stage,
   hotSignals: 2,
   lastSignal: { phrase: "Opened 3 jobs", firedAt: "2026-10-30T00:00:00.000Z", source: null },
+  lastContactAt: null,
   contactCount: 2,
   committee: ["Ana Lima", "Bruno Reis"],
   createdByBotId: null,
