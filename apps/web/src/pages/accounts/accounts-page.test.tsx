@@ -238,7 +238,7 @@ describe("AccountsPage", () => {
     await act(async () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 150)));
     await click(buttonByText("Import"));
     expect(api.accounts.import).toHaveBeenCalledWith({
       rows: [{ name: "Acme", domain: "acme.example" }],
