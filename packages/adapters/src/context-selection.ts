@@ -33,6 +33,11 @@ export interface ContextSelectionOptions {
   /** Never drop current request, steering, approvals or authoritative constraints. */
   protectedIndexes?: readonly number[];
   recentExchanges?: number;
+  /**
+   * Keep recent history up to this share of the input budget, however many exchanges that takes.
+   * Without it the recent history is the `recentExchanges` newest, whatever the window.
+   */
+  recentHistoryShare?: number;
   cacheWarmth?: "likely-warm" | "likely-cold" | "unknown";
   /** Keep tool protocol intact while shortening oversized result bodies. */
   truncateToolResults?: boolean;
@@ -633,6 +638,13 @@ export function selectContext<T extends ContextMessage>(
   const exchangeLimit = keepPrefix
     ? Number.POSITIVE_INFINITY
     : Math.max(1, options.recentExchanges ?? 8);
+  // History has its own budget, apart from the run's recent steps, so a message added mid-run does
+  // not push the oldest kept turn out and rewrite the cached prefix.
+  const historyBudget =
+    options.recentHistoryShare === undefined
+      ? Number.POSITIVE_INFINITY
+      : Math.floor(available * options.recentHistoryShare);
+  let historyUsed = 0;
   let exchanges = 0;
   // Retain a contiguous recent suffix. Skip no holes inside a retained tool group.
   for (let index = groups.length - 1; index >= 0; index--) {
@@ -640,7 +652,13 @@ export function selectContext<T extends ContextMessage>(
     if (group.indexes.some((i) => messages[i]!.role === "user")) exchanges += 1;
     if (exchanges > exchangeLimit && !selected.has(group)) break;
     if (selected.has(group)) continue;
+    // Only conversation history is capped; the run's own tool steps keep the whole budget.
+    const isHistory = group.indexes.every((i) =>
+      Boolean((messages[i] as { rakazoHistory?: boolean }).rakazoHistory),
+    );
     if (used + group.tokens > available) break;
+    if (isHistory && historyUsed + group.tokens > historyBudget) break;
+    if (isHistory) historyUsed += group.tokens;
     selected.add(group);
     used += group.tokens;
   }

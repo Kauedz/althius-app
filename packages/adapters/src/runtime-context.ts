@@ -18,6 +18,14 @@ import { withoutThinkingFrom } from "./thinking-signatures.js";
 
 /** Minimum whole-result window, unless the full model budget requires clipping. */
 const RECENT_TOOL_RESULTS_TO_KEEP = 3;
+/**
+ * With history retrieval, the share of the input budget that recent history may fill. The rest stays
+ * free for tool work and the answer; older turns remain one `search_history` away.
+ */
+const RETRIEVAL_HISTORY_SHARE = 0.4;
+/** Tells the model that older turns exist and where to read them; stable text keeps the cached prefix. */
+const OLDER_HISTORY_NOTICE =
+  "Earlier messages of this conversation are not shown here. Before answering anything that refers to what was said earlier, use search_history to find it and read_history for the exact text.";
 
 const accountSalt = randomBytes(32);
 const sharedCacheTracker = new ContextCacheTracker();
@@ -526,14 +534,34 @@ export function createRuntimeContextPolicy(
       fixed,
     );
     messages = retainedTokens <= contextWindow - reserve ? retained : shortenOlderResults(false);
+    const sharesHistory = strategy === "retrieval" && !standaloneHistoryFallback;
     const selected = selectContext(messages, {
       budget,
       strategy,
       protectedIndexes,
       cacheWarmth: predictedCache,
       recentExchanges:
-        retainShortHistory || standaloneHistoryFallback ? messages.length : 8 + laterUserMessages,
+        retainShortHistory || standaloneHistoryFallback || sharesHistory
+          ? messages.length
+          : 8 + laterUserMessages,
+      ...(sharesHistory ? { recentHistoryShare: RETRIEVAL_HISTORY_SHARE } : {}),
     });
+    // Only dropped conversation history calls for the notice; a run's own tool steps being shortened
+    // must not rewrite the head of the prefix.
+    const keptMessages = new Set(selected.messages);
+    const historyDropped = messages.some(
+      (message) =>
+        Boolean((message as Message & OriginalMetadata).rakazoHistory) &&
+        !keptMessages.has(message),
+    );
+    if (sharesHistory && historyDropped) {
+      const at = selected.messages.findIndex((message) => message.role !== "system");
+      selected.messages.splice(at < 0 ? selected.messages.length : at, 0, {
+        role: "user",
+        timestamp: 0,
+        content: OLDER_HISTORY_NOTICE,
+      });
+    }
     const shortenedStructuredResults = selected.messages.filter((message) => {
       if (message.role !== "toolResult") return false;
       try {
