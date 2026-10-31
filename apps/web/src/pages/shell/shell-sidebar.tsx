@@ -342,6 +342,10 @@ function ShellSidebarFooter({
           setMenuOpen(open);
           if (!open) setLogOutError(null);
         }}
+        onSettings={() => {
+          setMenuOpen(false);
+          openSettings("general");
+        }}
         onIntegrations={() => {
           setMenuOpen(false);
           openIntegrations();

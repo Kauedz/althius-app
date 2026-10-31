@@ -35,6 +35,7 @@ async function render(
   onBoard?: () => void,
   logos?: Array<{ name: string; logo?: string }>,
   mini = false,
+  onSettings = vi.fn(),
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -58,6 +59,7 @@ async function render(
           onSkills={vi.fn()}
           onBoard={onBoard}
           onArtifacts={() => {}}
+          onSettings={onSettings}
           onUsage={() => {}}
           onLogOut={() => {}}
           signingOut={false}
@@ -145,6 +147,7 @@ it("opens integrations and keeps the existing account actions and links", async 
     "System",
     "Light",
     "Dark",
+    "Settings",
     "Skills",
     "Artifacts",
     "Board",
@@ -163,19 +166,35 @@ it("omits Board when unavailable", async () => {
   );
 });
 
-it("no longer offers a mobile app or repeats Settings in the menu", async () => {
+it("no longer offers a mobile app", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Android");
   await render();
   const menu = document.querySelector('[data-slot="popover-content"]')!;
   expect(menu.textContent).not.toContain("mobile app");
-  expect(menu.textContent).not.toContain("Settings");
   expect(menu.querySelector("a[href*='.apk'], a[href*='apps.apple.com']")).toBeNull();
 });
 
-it("does not repeat Connect apps in the collapsed menu", async () => {
-  await render("Demo User", undefined, vi.fn(), undefined, undefined, true);
+it("offers Settings in the user menu", async () => {
+  const onSettings = vi.fn();
+  await render("Demo User", undefined, vi.fn(), undefined, undefined, false, onSettings);
   const menu = document.querySelector('[data-slot="popover-content"]')!;
-  expect(menu.textContent).not.toContain("Connect apps");
+  const row = [...menu.querySelectorAll("button")].find((b) => b.textContent === "Settings");
+  expect(row).toBeTruthy();
+  await act(async () => row?.click());
+  expect(onSettings).toHaveBeenCalledOnce();
+});
+
+it("offers Connect apps in the user menu only when collapsed", async () => {
+  await render("Demo User", undefined, vi.fn(), undefined, undefined, false);
+  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).not.toContain(
+    "Connect apps",
+  );
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await render("Demo User", undefined, vi.fn(), undefined, undefined, true);
+  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain(
+    "Connect apps",
+  );
 });
 
 it("offers light, dark and system", async () => {

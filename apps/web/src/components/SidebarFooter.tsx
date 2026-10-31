@@ -15,7 +15,9 @@ import {
   Gauge,
   Link2,
   LogOut,
+  Plug,
   ScrollText,
+  Settings,
   SquareKanban,
   UserPlus,
   UserRound,
@@ -42,6 +44,7 @@ type Props = {
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
+  onSettings: () => void;
   onUsage: () => void;
   onInvite?: () => void;
   onLogOut: () => void;
@@ -87,6 +90,7 @@ export function SidebarFooter({
   links = [],
   onLink,
   onArtifacts,
+  onSettings,
   onUsage,
   onInvite,
   onLogOut,
@@ -161,6 +165,25 @@ export function SidebarFooter({
             </div>
             <FooterAppearance />
             <div className="my-1 border-t border-border" />
+            {mini ? (
+              <Button
+                variant="ghost"
+                className="h-9 w-full justify-start gap-2.5 font-normal"
+                onClick={onIntegrations}
+              >
+                <Plug className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Connect apps</Trans>
+              </Button>
+            ) : null}
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2.5 font-normal"
+              aria-label={t`Settings`}
+              onClick={onSettings}
+            >
+              <Settings className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Settings</Trans>
+            </Button>
             <Button
               variant="ghost"
               className="h-9 w-full justify-start gap-2.5 font-normal"

@@ -252,6 +252,7 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
     "sidebar-search",
   );
 
+  await page.getByTestId("user-menu-trigger").click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
