@@ -68,6 +68,7 @@ function render(props: Partial<Parameters<typeof AccountActions>[0]> = {}) {
         contacts={contacts}
         signals={signals}
         bots={bots}
+        hasSequence={false}
         onAsk={onAsk}
         onMarkInCrm={onMarkInCrm}
         {...props}
@@ -144,6 +145,19 @@ describe("AccountActions", () => {
     expect(botId).toBe("b-1");
     expect(text).toContain("Acme Cargas");
     expect(text).toContain("signal_add");
+  });
+
+  it("asks the bot to propose a sequence, only when the account has none", async () => {
+    const { onAsk } = render();
+    await act(async () => button("Propose a sequence")?.click());
+    const [botId, text] = onAsk.mock.calls[0] as unknown as [string, string];
+    expect(botId).toBe("b-1");
+    expect(text).toContain("sequence_propose");
+    expect(text).toContain("Rita Souza");
+    act(() => root.unmount());
+    root = createRoot(container);
+    render({ hasSequence: true });
+    expect(button("Propose a sequence")).toBeUndefined();
   });
 
   it("offers only the manual way when there is no bot, and nothing for an archived account", () => {

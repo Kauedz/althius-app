@@ -10,13 +10,15 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { useSequences } from "../../lib/sequences/use-sequences";
+import { SequenceCard } from "../sequences/sequence-card";
 import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
 import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
-import { AccountSection, NotFound } from "./account-section";
+import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSignals } from "./account-signals";
 
 const LIST_PATH = "/app/contas";
@@ -61,6 +63,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const actions = useAccountActions(accountId);
+  const { sequences, act: actOnSequence } = useSequences({ accountId });
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
 
@@ -82,6 +85,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
             contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
             signals={signals}
             bots={actions.bots}
+            hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
             onAsk={async (botId, text) => {
               await actions.ask(botId, text);
               navigate(`/app/${botId}`);
@@ -132,6 +136,17 @@ export function AccountPage({ accountId }: { accountId: string }) {
               archived={archived}
               onCreate={createInteraction}
             />
+          </AccountSection>
+          <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>
+            {sequences.length === 0 ? (
+              <SectionEmpty>
+                <Trans>No sequence</Trans>
+              </SectionEmpty>
+            ) : (
+              sequences.map((sequence) => (
+                <SequenceCard key={sequence.id} sequence={sequence} onAction={actOnSequence} />
+              ))
+            )}
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
             <AccountCommittee contacts={contacts} onDecide={data.decideContact} />

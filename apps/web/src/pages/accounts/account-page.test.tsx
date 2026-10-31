@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
   bots: { list: vi.fn() },
+  sequences: { list: vi.fn(), approve: vi.fn() },
   threads: { send: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
@@ -92,6 +93,7 @@ beforeEach(() => {
     api.interactions,
     api.bots,
     api.threads,
+    api.sequences,
   ]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
@@ -100,6 +102,7 @@ beforeEach(() => {
   api.signals.list.mockResolvedValue([]);
   api.interactions.list.mockResolvedValue([]);
   api.bots.list.mockResolvedValue([]);
+  api.sequences.list.mockResolvedValue([]);
   api.accounts.subscribe.mockResolvedValue({
     [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
   });
@@ -179,6 +182,34 @@ describe("AccountPage", () => {
     const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("Acme Cargas");
+  });
+
+  it("shows the sequence of this account and lets the person approve it", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.sequences.list.mockResolvedValue([
+      {
+        id: "seq-1",
+        accountId: "acc-1",
+        accountName: "Acme Cargas",
+        name: "Acme outreach",
+        status: "proposed",
+        pauseReason: null,
+        endedBy: null,
+        approvedAt: null,
+        createdByName: "Chief",
+        createdAt: "",
+        steps: [],
+      },
+    ]);
+    api.sequences.approve.mockResolvedValue({});
+    await mount();
+    expect(api.sequences.list).toHaveBeenCalledWith({ accountId: "acc-1" }, expect.anything());
+    expect(container.querySelector("#sequence")?.textContent).toContain("Acme outreach");
+    const approve = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Approve",
+    );
+    await act(async () => approve?.click());
+    expect(api.sequences.approve).toHaveBeenCalledWith({ id: "seq-1" });
   });
 
   it("shows a not-found page for an unknown id", async () => {

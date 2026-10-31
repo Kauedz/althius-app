@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AccountDetail, Contact, MarkInCrmInput, Signal } from "@rakazo/contracts";
 import { Button, Input, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
-import { RefreshCw, Send } from "lucide-react";
+import { ListOrdered, RefreshCw, Send } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 export interface ActionBot {
@@ -38,6 +38,11 @@ function useRequestTexts() {
         t`When the records exist, call account_mark_in_crm with accountId ${account.id}, the CRM name and the link to the company record.`,
         ...known(account, contacts, signals),
       ].join("\n\n"),
+    sequence: (account: AccountDetail, contacts: Contact[], signals: Signal[]) =>
+      [
+        t`Draft an outreach sequence for this account and propose it with sequence_propose using accountId ${account.id}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it.`,
+        ...known(account, contacts, signals),
+      ].join("\n\n"),
     signals: (account: AccountDetail, contacts: Contact[], signals: Signal[]) =>
       [
         t`Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId ${account.id}. Skip the ones already recorded.`,
@@ -55,6 +60,7 @@ export function AccountActions({
   contacts,
   signals,
   bots,
+  hasSequence,
   onAsk,
   onMarkInCrm,
 }: {
@@ -62,6 +68,8 @@ export function AccountActions({
   contacts: Contact[];
   signals: Signal[];
   bots: ActionBot[];
+  /** The account already has a proposed, active or paused sequence. */
+  hasSequence: boolean;
   onAsk: (botId: string, text: string) => Promise<void>;
   onMarkInCrm: (input: Omit<MarkInCrmInput, "id">) => Promise<void>;
 }) {
@@ -133,6 +141,17 @@ export function AccountActions({
             <Trans>Send to CRM</Trans>
           </Button>
         )}
+        {chosen && !hasSequence ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => void ask(texts.sequence(account, contacts, signals))}
+          >
+            <ListOrdered strokeWidth={1.8} aria-hidden="true" />
+            <Trans>Propose a sequence</Trans>
+          </Button>
+        ) : null}
         {chosen ? (
           <Button
             variant="outline"

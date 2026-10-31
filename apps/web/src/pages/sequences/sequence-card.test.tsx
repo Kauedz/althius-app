@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+
+import type { Sequence } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { SequenceCard } from "./sequence-card";
+
+const sequence = (overrides: Partial<Sequence> = {}): Sequence => ({
+  id: "seq-1",
+  accountId: "acc-1",
+  accountName: "Acme Cargas",
+  name: "Acme outreach",
+  status: "proposed",
+  pauseReason: null,
+  endedBy: null,
+  approvedAt: null,
+  createdByName: "Chief",
+  createdAt: "2026-10-31T00:00:00.000Z",
+  steps: [
+    {
+      id: "st-1",
+      order: 1,
+      channel: "email",
+      contactId: null,
+      delayDays: 0,
+      title: "Intro",
+      subject: "Hello",
+      body: "Hi there",
+      status: "pending",
+      sentAt: null,
+    },
+    {
+      id: "st-2",
+      order: 2,
+      channel: "linkedin",
+      contactId: null,
+      delayDays: 3,
+      title: "Nudge",
+      subject: null,
+      body: "Saw your post",
+      status: "pending",
+      sentAt: null,
+    },
+  ],
+  ...overrides,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function render(value: Sequence, showAccount = false) {
+  const onAction = vi.fn(async () => {});
+  act(() =>
+    root.render(
+      <MemoryRouter>
+        <SequenceCard sequence={value} onAction={onAction} showAccount={showAccount} />
+      </MemoryRouter>,
+    ),
+  );
+  return onAction;
+}
+
+const labels = () => [...container.querySelectorAll("button")].map((b) => b.textContent);
+
+describe("SequenceCard", () => {
+  it("shows the steps in order with their channel and wait", () => {
+    render(sequence());
+    const steps = [...container.querySelectorAll("ol > li")].map((li) => li.textContent ?? "");
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toContain("Email");
+    expect(steps[0]).toContain("Intro");
+    expect(steps[0]).toContain("Hello");
+    expect(steps[0]).toContain("Hi there");
+    expect(steps[1]).toContain("LinkedIn");
+    expect(steps[1]).toContain("D+3");
+  });
+
+  it("links to the account when asked", () => {
+    render(sequence(), true);
+    expect(container.querySelector('a[href="/app/contas/acc-1"]')?.textContent).toBe("Acme Cargas");
+  });
+
+  it("offers Approve and Reject on a proposed sequence", async () => {
+    const onAction = render(sequence());
+    expect(labels()).toEqual(["Approve", "Reject"]);
+    const approve = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Approve",
+    );
+    await act(async () => approve?.click());
+    expect(onAction).toHaveBeenCalledWith("approve", "seq-1");
+  });
+
+  it("offers Pause and End when active, Resume and End when paused, nothing when ended", () => {
+    render(sequence({ status: "active" }));
+    expect(labels()).toEqual(["Pause", "End"]);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(sequence({ status: "paused", pauseReason: "manual" }));
+    expect(labels()).toEqual(["Resume", "End"]);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(sequence({ status: "ended", endedBy: "manual" }));
+    expect(labels()).toEqual([]);
+  });
+
+  it("says why it is paused or ended and keeps Resume off while the account is archived", () => {
+    render(sequence({ status: "paused", pauseReason: "account_archived" }));
+    expect(container.textContent).toContain("The account is archived");
+    const resume = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Resume",
+    );
+    expect(resume?.hasAttribute("disabled")).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(sequence({ status: "ended", endedBy: "rejected" }));
+    expect(container.textContent).toContain("Rejected");
+  });
+});

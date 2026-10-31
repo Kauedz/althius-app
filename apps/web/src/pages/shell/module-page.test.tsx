@@ -21,6 +21,9 @@ vi.mock("../accounts/account-page", () => ({
 vi.mock("../accounts/accounts-page", () => ({
   AccountsPage: () => <div data-testid="accounts-page" />,
 }));
+vi.mock("../sequences/sequences-page", () => ({
+  SequencesPage: () => <div data-testid="sequences-page" />,
+}));
 
 import { ModulePage } from "./module-page";
 
@@ -91,5 +94,12 @@ describe("ModulePage", () => {
     expect(button).not.toBeNull();
     await act(async () => button?.click());
     expect(onOpenNavigation).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ModulePage sequences", () => {
+  it("opens the sequences page", async () => {
+    await show("sequences", vi.fn(), "/app/sequencias");
+    expect(container.querySelector('[data-testid="sequences-page"]')).not.toBeNull();
   });
 });

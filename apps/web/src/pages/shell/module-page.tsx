@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
+import { SequencesPage } from "../sequences/sequences-page";
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
 export function ModulePage({
@@ -43,6 +44,7 @@ export function ModulePage({
           <AccountsPage />
         )
       ) : null}
+      {module === "sequences" ? <SequencesPage /> : null}
     </div>
   );
 }
