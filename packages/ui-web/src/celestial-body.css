@@ -1,0 +1,26 @@
+/* The body bobs gently; it bobs faster while the bot works. */
+.althius-celestial[data-motion="true"] .althius-celestial-body {
+  animation: althius-celestial-float 5.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.althius-celestial[data-motion="true"][data-working="true"] .althius-celestial-body {
+  animation-duration: 1.7s;
+}
+
+@keyframes althius-celestial-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .althius-celestial .althius-celestial-body {
+    animation: none;
+  }
+}
