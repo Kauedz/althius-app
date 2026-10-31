@@ -36,7 +36,7 @@
 
 ---
 
-### Tarefa 1: Catálogo de corpos celestes (`@rakazo/core`)
+### Task 1: Catálogo de corpos celestes (`@rakazo/core`)
 
 **Arquivos:**
 - Criar: `packages/core/src/celestial-bodies.ts`, `packages/core/src/celestial-bodies.test.ts`
@@ -51,7 +51,7 @@
 - [ ] **Passo 4:** rodar o teste e `pnpm --filter @rakazo/core check`. Esperado: PASSA e sem erro de tipo.
 - [ ] **Passo 5: commit** `git add packages/core && git commit -m "Add the celestial body catalog"`.
 
-### Tarefa 2: Componente `CelestialBody` (`@rakazo/ui-web`)
+### Task 2: Componente `CelestialBody` (`@rakazo/ui-web`)
 
 **Arquivos:**
 - Criar: `packages/ui-web/src/celestial-body.tsx`, `packages/ui-web/src/celestial-body.test.tsx`
@@ -68,7 +68,7 @@
 - [ ] **Passo 5:** rodar o teste. Esperado: PASSA.
 - [ ] **Passo 6: commit** `git add packages/ui-web && git commit -m "Draw the celestial bodies"`.
 
-### Tarefa 3: Ligar os corpos ao avatar do bot
+### Task 3: Ligar os corpos ao avatar do bot
 
 **Arquivos:**
 - Modificar: `packages/ui-web/src/bot-avatar.tsx` (o conjunto `organic` passa a desenhar `CelestialBody`; `BotShapePreview` idem), `packages/ui-web/src/styles.css` e `logo-avatar.css` (remover o CSS do corpo orgânico que morfa), testes de avatar em `packages/ui-web/src` e `apps/web/src/lib/logo-avatar-render.test.tsx`
@@ -82,7 +82,7 @@
 - [ ] **Passo 4:** `pnpm exec vitest run packages/ui-web apps/web/src/lib` e `pnpm --filter @rakazo/ui-web --filter @rakazo/web check`. Esperado: PASSA, ajustando os testes que fixavam o corpo orgânico.
 - [ ] **Passo 5: commit** `git add packages apps/web && git commit -m "Show celestial bodies for bot avatars"`.
 
-### Tarefa 4: Estúdio de avatar
+### Task 4: Estúdio de avatar
 
 **Arquivos:**
 - Modificar: `apps/web/src/pages/shell/avatar-studio-popover.tsx`, `apps/web/src/pages/shell/create-bot-dialog.tsx`, `apps/web/src/pages/shell/avatar-studio-popover.test.tsx`, `apps/web/src/pages/shell/create-bot-dialog.test.tsx`, `apps/web/e2e/avatar-studio.spec.ts`, catálogos `apps/web/src/locales/*/messages.po`
@@ -96,7 +96,7 @@
 - [ ] **Passo 4:** `pnpm exec vitest run apps/web/src/pages/shell apps/web/src/lib/i18n-catalog.test.ts apps/web/src/lib/brand-name.test.ts`. Esperado: PASSA. O E2E só é atualizado, não rodado (regra do AGENTS.md).
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Offer the celestial bodies in Avatar Studio"`.
 
-### Tarefa 5: Orbe, o alien, no lugar do fantasminha
+### Task 5: Orbe, o alien, no lugar do fantasminha
 
 **Arquivos:**
 - Modificar: `packages/core/src/logo-avatar-art.ts` (silhueta, mãos, antenas), `packages/ui-web/src/logo-avatar-body.tsx` (desenhar as antenas), `packages/ui-web/src/logo-avatar.tsx` (olhos maiores e inclinados), `packages/core/src/logo-avatar-art.test.ts`, `packages/ui-web/src/logo-avatar.test.tsx`, `apps/mobile/lib/bot-avatar-render.test.tsx` (só se fixar a geometria)
@@ -111,7 +111,7 @@
 - [ ] **Passo 5:** `pnpm exec vitest run packages/core packages/ui-web apps/web/src/lib apps/mobile/lib/bot-avatar-render.test.tsx`. Esperado: PASSA. As falhas antigas do Windows em `packages/core/src/node` ficam fora, com o nome registrado.
 - [ ] **Passo 6: commit** `git add packages apps && git commit -m "Replace the ghost with Orbe"`.
 
-### Tarefa 6: Verificação final
+### Task 6: Verificação final
 
 - [ ] **Passo 1:** `pnpm --filter @rakazo/core --filter @rakazo/ui-web --filter @rakazo/web --filter @rakazo/api check` e `pnpm exec biome check` nos arquivos alterados.
 - [ ] **Passo 2:** `pnpm exec vitest run packages/core packages/ui-web apps/web/src`. Falhas que já existem no Windows vão para o registro com o nome do arquivo.
