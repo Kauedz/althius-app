@@ -18,7 +18,8 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
 
   async lookup(cnpj: string): Promise<CompanyRegistry | null> {
     const response = await this.fetcher(`${BRASIL_API}${cnpj}`, {
-      headers: { accept: "application/json" },
+      // The registry answers 403 to a client that gives no name of its own.
+      headers: { accept: "application/json", "user-agent": "Althius/1.0" },
     });
     if (response.status === 404 || response.status === 400) return null;
     // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.

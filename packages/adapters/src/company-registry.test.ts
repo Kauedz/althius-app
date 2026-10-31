@@ -38,6 +38,15 @@ describe("BrasilApiRegistry", () => {
     );
   });
 
+  it("introduces itself, because the registry refuses anonymous clients", async () => {
+    const fetchMock = respond(FULL_ANSWER);
+    await new BrasilApiRegistry(fetchMock).lookup(CNPJ);
+    const init = (
+      fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }]
+    )[1];
+    expect(init.headers["user-agent"]).toMatch(/^Althius\/\d/);
+  });
+
   it("tolerates missing fields", async () => {
     const registry = new BrasilApiRegistry(
       respond({ razao_social: "ACME CARGAS LTDA", nome_fantasia: "", municipio: null }),
