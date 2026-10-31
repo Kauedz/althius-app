@@ -31,7 +31,7 @@ import type {
 } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import type { NavLink } from "@rakazo/contracts";
-import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
@@ -48,6 +48,7 @@ import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { spacesRoutes } from "./routes/spaces.js";
+import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { threadsRoutes } from "./routes/threads.js";
 import type { VoiceDeps } from "./voice.js";
 
@@ -65,6 +66,7 @@ export interface RouterDeps {
   prisma: PrismaClient;
   events: ThreadEvents;
   boardEvents: BoardEvents;
+  accountEvents: AccountEvents;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;
@@ -154,6 +156,7 @@ export function createRouter(deps: RouterDeps) {
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
     ...boardsRoutes(ctx),
+    ...targetAccountsRoutes(ctx),
     ...mcpRoutes(ctx),
     ...availabilityRoutes(ctx),
     ...connectionsRoutes(ctx),

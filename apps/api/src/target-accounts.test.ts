@@ -1,0 +1,170 @@
+import { createRouterClient } from "@orpc/server";
+import type { Actor } from "@rakazo/contracts";
+import { describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "./router.js";
+import { createRouter } from "./router.js";
+
+const actor: Actor = {
+  spaceId: "space-1",
+  userId: "user-1",
+  email: "user@rakazo.test",
+  isDeploymentOwner: false,
+};
+
+const now = new Date("2026-10-31T12:00:00.000Z");
+const accountRow = (overrides: Record<string, unknown> = {}) => ({
+  id: "acc-1",
+  spaceId: "space-1",
+  name: "Acme",
+  domain: "acme.example",
+  segment: null,
+  fit: null,
+  stage: "discovery",
+  createdByBotId: null,
+  createdByUserId: "user-1",
+  createdAt: now,
+  updatedAt: now,
+  contacts: [],
+  signals: [],
+  ...overrides,
+});
+
+function setup(prisma: Record<string, unknown>) {
+  const notify = vi.fn(async () => {});
+  const client = createRouterClient(
+    createRouter({
+      prisma,
+      env: {},
+      accountEvents: { notify, follow: vi.fn() },
+    } as unknown as RouterDeps),
+    { context: { actor } },
+  );
+  return { client, notify };
+}
+
+describe("accounts API", () => {
+  it("lists the actor's space only and caps the list at 500", async () => {
+    const findMany = vi.fn(async () => [accountRow()]);
+    const { client } = setup({ targetAccount: { findMany } });
+    const rows = await client.accounts.list({});
+    expect(rows).toHaveLength(1);
+    const args = findMany.mock.calls[0] as unknown as [
+      { where: { spaceId: string }; take: number },
+    ];
+    expect(args[0].where.spaceId).toBe("space-1");
+    expect(args[0].take).toBe(500);
+  });
+
+  it("creates an account with a normalized domain and tells the followers", async () => {
+    const created = accountRow({ name: "Acme" });
+    const create = vi.fn(async () => created);
+    const { client, notify } = setup({
+      targetAccount: {
+        findFirst: vi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(created),
+        create,
+      },
+    });
+    await client.accounts.create({ name: "Acme", domain: "https://www.Acme.example/pt" });
+    const data = (create.mock.calls[0] as unknown as [{ data: { domain: string } }])[0].data;
+    expect(data.domain).toBe("acme.example");
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("returns the existing account for a repeated domain without creating one", async () => {
+    const existing = accountRow({ id: "acc-9", name: "First" });
+    const create = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => existing), create },
+    });
+    const account = await client.accounts.create({ name: "Second", domain: "acme.example" });
+    expect(account.id).toBe("acc-9");
+    expect(account.name).toBe("First");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a domain without a dot before touching the database", async () => {
+    const query = vi.fn(() => {
+      throw new Error("Unexpected database access");
+    });
+    const { client } = setup({ targetAccount: { findFirst: query, create: query } });
+    await expect(client.accounts.create({ name: "Acme", domain: "acme" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("moves an account between stages", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client, notify } = setup({
+      targetAccount: { updateMany, findFirst: vi.fn(async () => accountRow({ stage: "meeting" })) },
+    });
+    const moved = await client.accounts.move({ id: "acc-1", stage: "meeting" });
+    expect(moved.stage).toBe("meeting");
+    const args = updateMany.mock.calls[0] as unknown as [{ where: { spaceId: string } }];
+    expect(args[0].where.spaceId).toBe("space-1");
+    expect(notify).toHaveBeenCalled();
+  });
+
+  it("refuses to move an account into In CRM", async () => {
+    const updateMany = vi.fn();
+    const { client, notify } = setup({ targetAccount: { updateMany } });
+    await expect(
+      client.accounts.move({ id: "acc-1", stage: "in_crm" as never }),
+    ).rejects.toBeDefined();
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("does not move an account of another space", async () => {
+    const { client, notify } = setup({
+      targetAccount: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    });
+    await expect(client.accounts.move({ id: "other", stage: "fit" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("creates a contact only on an account of the space", async () => {
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => null) },
+      targetContact: { create: vi.fn() },
+    });
+    await expect(
+      client.contacts.create({ accountId: "other", name: "Maria" }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("returns the existing contact for a repeated e-mail", async () => {
+    const existing = {
+      id: "c-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      name: "Rita",
+      role: null,
+      email: "rita@acme.example",
+      phone: null,
+      linkedinUrl: null,
+      createdAt: now,
+      updatedAt: now,
+      account: { name: "Acme" },
+    };
+    const create = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => existing), create },
+    });
+    const contact = await client.contacts.create({
+      accountId: "acc-1",
+      name: "Other",
+      email: "RITA@acme.example",
+    });
+    expect(contact.id).toBe("c-1");
+    expect(create).not.toHaveBeenCalled();
+  });
+});

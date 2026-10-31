@@ -107,6 +107,7 @@ import {
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@rakazo/core";
 import type { Pool, PrismaClient } from "@rakazo/db";
 import {
+  createAccountEvents,
   createBoardEvents,
   createDb,
   createPool,
@@ -740,6 +741,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     events,
     ticketChanges,
     boardEvents,
+    accountEvents: createAccountEvents(realtime),
     auth,
     jobs,
     sandbox,

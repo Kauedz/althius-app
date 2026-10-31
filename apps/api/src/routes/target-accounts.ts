@@ -1,0 +1,115 @@
+import { ORPCError } from "@orpc/server";
+import type { AccountEvent } from "@rakazo/contracts";
+import { ACCOUNT_LIST_LIMIT } from "@rakazo/contracts";
+import {
+  createAccount,
+  createContact,
+  listAccountRows,
+  listContactRows,
+  toAccountDto,
+  toContactDto,
+  updateAccount,
+} from "@rakazo/db";
+import type { RouterContext } from "./context.js";
+import { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./shared.js";
+
+const CONTACT_LIST_LIMIT = 1_000;
+
+/** The accounts a workspace prospects, their contacts, and the stream that tells the screen they changed. */
+export function targetAccountsRoutes(ctx: RouterContext) {
+  const { deps, authed } = ctx;
+  const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
+  const accountDto = (row: Parameters<typeof toAccountDto>[0]) => toAccountDto(row, new Date());
+
+  return {
+    accounts: {
+      list: authed.accounts.list.handler(async ({ context, input }) => {
+        const rows = await listAccountRows(
+          deps.prisma,
+          context.actor.spaceId,
+          input,
+          ACCOUNT_LIST_LIMIT,
+        );
+        const now = new Date();
+        return rows.map((row) => toAccountDto(row, now));
+      }),
+      create: authed.accounts.create.handler(async ({ context, input }) => {
+        const result = await createAccount(deps.prisma, context.actor.spaceId, input, {
+          createdByUserId: context.actor.userId,
+        });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      update: authed.accounts.update.handler(async ({ context, input }) => {
+        const result = await updateAccount(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      move: authed.accounts.move.handler(async ({ context, input }) => {
+        const result = await updateAccount(deps.prisma, context.actor.spaceId, {
+          id: input.id,
+          stage: input.stage,
+        });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      subscribe: authed.accounts.subscribe.handler(async function* ({ context }) {
+        const spaceId = context.actor.spaceId;
+        const follow = deps.accountEvents.follow(spaceId, context.signal);
+        // The signals are transient, so a heartbeat stands in for liveness and gives the client
+        // a periodic catch-up reload if a push was missed.
+        let pending: Promise<IteratorResult<AccountEvent>> | undefined;
+        let authorizedAt = Date.now();
+        const assertStillAuthorized = async () => {
+          if (!context.stillAuthorized || Date.now() - authorizedAt < SESSION_RECHECK_MS) return;
+          if (!(await context.stillAuthorized())) throw new ORPCError("UNAUTHORIZED");
+          authorizedAt = Date.now();
+        };
+        try {
+          while (!context.signal?.aborted) {
+            pending ??= follow.next();
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const next = await Promise.race([
+              pending,
+              new Promise<"silent">((resolve) => {
+                timer = setTimeout(() => resolve("silent"), HEARTBEAT_MS);
+              }),
+            ]).finally(() => clearTimeout(timer));
+            await assertStillAuthorized();
+            if (next === "silent") {
+              yield { spaceId, createdAt: new Date().toISOString() };
+              continue;
+            }
+            pending = undefined;
+            if (next.done) return;
+            yield next.value;
+          }
+        } finally {
+          void follow.return(undefined).catch(() => {});
+        }
+      }),
+    },
+    contacts: {
+      list: authed.contacts.list.handler(async ({ context, input }) => {
+        const rows = await listContactRows(
+          deps.prisma,
+          context.actor.spaceId,
+          input.accountId,
+          CONTACT_LIST_LIMIT,
+        );
+        return rows.map(toContactDto);
+      }),
+      create: authed.contacts.create.handler(async ({ context, input }) => {
+        const result = await createContact(deps.prisma, context.actor.spaceId, input, {
+          createdByUserId: context.actor.userId,
+        });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+    },
+  };
+}

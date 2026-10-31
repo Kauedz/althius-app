@@ -1,5 +1,14 @@
-import type { Account, AccountStage, Contact, Fit } from "@rakazo/contracts";
-import { isSignalValid } from "@rakazo/contracts";
+import type {
+  Account,
+  AccountStage,
+  AddSignalInput,
+  Contact,
+  CreateAccountInput,
+  CreateContactInput,
+  Fit,
+  UpdateAccountInput,
+} from "@rakazo/contracts";
+import { isSignalValid, normalizeDomain } from "@rakazo/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
@@ -248,4 +257,92 @@ export async function addContactToAccount(
       include,
     });
   }
+}
+
+export type AccountOpResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const NOT_FOUND = "Account not found.";
+
+/** Create an account from validated input; a repeated domain returns the account the space already has. */
+export async function createAccount(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  input: CreateAccountInput,
+  creator: Creator,
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  let domain: string | null = null;
+  if (input.domain) {
+    domain = normalizeDomain(input.domain);
+    if (!domain) return { ok: false, error: "domain must look like acme.com." };
+  }
+  const row = await createAccountWithDomain(prisma, {
+    spaceId,
+    name: input.name,
+    domain,
+    segment: input.segment || null,
+    fit: input.fit ?? null,
+    stage: input.stage,
+    ...creator,
+  });
+  const full = await getAccountRow(prisma, spaceId, row.id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+export async function updateAccount(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  input: UpdateAccountInput & { stage?: AccountStage | undefined },
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const { count } = await prisma.targetAccount.updateMany({
+    where: { id: input.id, spaceId },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.segment !== undefined ? { segment: input.segment || null } : {}),
+      ...(input.fit !== undefined ? { fit: input.fit } : {}),
+      ...(input.stage !== undefined ? { stage: input.stage } : {}),
+    },
+  });
+  if (count === 0) return { ok: false, error: NOT_FOUND };
+  const full = await getAccountRow(prisma, spaceId, input.id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+export async function createContact(
+  prisma: Pick<PrismaClient, "targetAccount" | "targetContact">,
+  spaceId: string,
+  input: CreateContactInput,
+  creator: Creator,
+): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+  const account = await prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId },
+    select: { id: true },
+  });
+  if (!account) return { ok: false, error: NOT_FOUND };
+  const row = await addContactToAccount(prisma, { ...input, spaceId, ...creator });
+  return { ok: true, value: row };
+}
+
+export async function createSignal(
+  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">,
+  spaceId: string,
+  input: AddSignalInput,
+  creator: Creator,
+): Promise<AccountOpResult<SignalRow>> {
+  const account = await prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId },
+    select: { id: true },
+  });
+  if (!account) return { ok: false, error: NOT_FOUND };
+  const row = await prisma.targetAccountSignal.create({
+    data: {
+      spaceId,
+      accountId: input.accountId,
+      phrase: input.phrase,
+      source: input.source || null,
+      firedAt: input.firedAt ? new Date(input.firedAt) : new Date(),
+      createdByBotId: creator.createdByBotId ?? null,
+      createdByUserId: creator.createdByUserId ?? null,
+    },
+  });
+  return { ok: true, value: row };
 }
