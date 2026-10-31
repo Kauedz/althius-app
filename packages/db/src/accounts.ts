@@ -11,12 +11,14 @@ import type {
   CreateContactInput,
   DecideContactInput,
   Fit,
+  MarkInCrmInput,
   Signal,
   UpdateAccountInput,
 } from "@rakazo/contracts";
 import {
   COMMITTEE_ROLES,
   CompanyRegistrySchema,
+  CRM_STAGE,
   isSignalValid,
   normalizeDomain,
 } from "@rakazo/contracts";
@@ -125,7 +127,31 @@ export function toAccountDetailDto(
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     legalIdentifier: row.legalIdentifier ?? null,
     registry: CompanyRegistrySchema.safeParse(row.registryData).data ?? null,
+    crmName: row.crmName ?? null,
+    crmUrl: row.crmUrl ?? null,
+    sentToCrmAt: row.sentToCrmAt ? row.sentToCrmAt.toISOString() : null,
   };
+}
+
+/** Puts the account In CRM. The date of the first send is kept; a later call only corrects the name or the link. */
+export async function markAccountInCrm(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  input: MarkInCrmInput,
+  now: Date = new Date(),
+) {
+  const before = await getAccountDetailRow(prisma, spaceId, input.id);
+  if (!before) return null;
+  await prisma.targetAccount.updateMany({
+    where: { id: input.id, spaceId },
+    data: {
+      stage: CRM_STAGE,
+      crmName: input.crmName,
+      crmUrl: input.crmUrl ?? null,
+      sentToCrmAt: before.sentToCrmAt ?? now,
+    },
+  });
+  return getAccountDetailRow(prisma, spaceId, input.id);
 }
 
 /** Keeps the CNPJ and what the registry said about it on the account. */

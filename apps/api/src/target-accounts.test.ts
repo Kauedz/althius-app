@@ -368,6 +368,54 @@ describe("accounts API", () => {
     ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 
+  it("marks an account as in the CRM once and keeps the first date", async () => {
+    const first = new Date("2026-10-01T00:00:00.000Z");
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(accountRow({ stage: "meeting", sentToCrmAt: first }))
+      .mockResolvedValue(
+        accountRow({
+          stage: "in_crm",
+          crmName: "HubSpot",
+          crmUrl: "https://app.example/c/1",
+          sentToCrmAt: first,
+        }),
+      );
+    const { client, notify } = setup({ targetAccount: { findFirst, updateMany } });
+    const account = await client.accounts.markInCrm({
+      id: "acc-1",
+      crmName: "HubSpot",
+      crmUrl: "https://app.example/c/1",
+    });
+    expect(account).toMatchObject({
+      stage: "in_crm",
+      crmName: "HubSpot",
+      crmUrl: "https://app.example/c/1",
+      sentToCrmAt: first.toISOString(),
+    });
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
+    expect(args[0].data).toEqual({
+      stage: "in_crm",
+      crmName: "HubSpot",
+      crmUrl: "https://app.example/c/1",
+      sentToCrmAt: first,
+    });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("refuses to mark another space's account as in the CRM", async () => {
+    const updateMany = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => null), updateMany },
+    });
+    await expect(
+      client.accounts.markInCrm({ id: "other", crmName: "HubSpot" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
   it("lists only archived accounts when asked", async () => {
     const findMany = vi.fn(async () => []);
     const { client } = setup({ targetAccount: { findMany } });

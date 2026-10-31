@@ -122,6 +122,10 @@ export const AccountDetailSchema = AccountSchema.extend({
   /** The CNPJ, digits only. */
   legalIdentifier: z.string().nullable(),
   registry: CompanyRegistrySchema.nullable(),
+  /** Set when the account was sent to a CRM, by the bot or by hand. */
+  crmName: z.string().nullable(),
+  crmUrl: z.string().nullable(),
+  sentToCrmAt: z.string().nullable(),
 });
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
@@ -179,6 +183,16 @@ export const RefreshRegistryInput = z.object({
   cnpj: z.string().trim().max(40).optional(),
 });
 export type RefreshRegistryInput = z.infer<typeof RefreshRegistryInput>;
+
+export const CRM_NAME_MAX_LENGTH = 80;
+
+/** The account is in the CRM: it leaves the funnel stages for In CRM, and the CRM is the source of truth. */
+export const MarkInCrmInput = z.object({
+  id: Id,
+  crmName: z.string().trim().min(1).max(CRM_NAME_MAX_LENGTH),
+  crmUrl: z.string().trim().url().max(500).optional(),
+});
+export type MarkInCrmInput = z.infer<typeof MarkInCrmInput>;
 
 export const MoveAccountInput = z.object({ id: Id, stage: AssignableAccountStageSchema });
 export type MoveAccountInput = z.infer<typeof MoveAccountInput>;

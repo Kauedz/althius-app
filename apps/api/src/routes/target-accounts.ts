@@ -13,6 +13,7 @@ import {
   listContactRows,
   listInteractionRows,
   listSignalRows,
+  markAccountInCrm,
   setAccountArchived,
   setAccountRegistry,
   toAccountDetailDto,
@@ -68,6 +69,13 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!updated) throw refuse("Account not found.");
         await deps.accountEvents.notify(spaceId);
         return toAccountDetailDto(updated, new Date());
+      }),
+      markInCrm: authed.accounts.markInCrm.handler(async ({ context, input }) => {
+        const { spaceId } = context.actor;
+        const row = await markAccountInCrm(deps.prisma, spaceId, input);
+        if (!row) throw refuse("Account not found.");
+        await deps.accountEvents.notify(spaceId);
+        return toAccountDetailDto(row, new Date());
       }),
       create: authed.accounts.create.handler(async ({ context, input }) => {
         const result = await createAccount(deps.prisma, context.actor.spaceId, input, {

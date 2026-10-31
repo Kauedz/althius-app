@@ -6,6 +6,7 @@ import {
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
+  MarkInCrmInput,
   UpdateAccountInput,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -17,6 +18,8 @@ import {
   listAccountRows,
   listContactRows,
   listInteractionRows,
+  markAccountInCrm,
+  toAccountDetailDto,
   toAccountDto,
   toContactDto,
   toInteractionDto,
@@ -293,4 +296,21 @@ export async function interactionAdd(
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);
   return { interaction: toInteractionDto(result.value) };
+}
+
+/** The bot finished sending the account to a CRM: In CRM, with where it went. */
+export async function accountMarkInCrm(
+  deps: AccountToolDeps,
+  input: { spaceId: string; accountId: string; crm: string; url?: string | undefined },
+) {
+  const parsed = MarkInCrmInput.safeParse({
+    id: input.accountId,
+    crmName: input.crm,
+    crmUrl: input.url,
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const row = await markAccountInCrm(deps.prisma, input.spaceId, parsed.data);
+  if (!row) return { error: "Account not found." };
+  await changed(deps, input.spaceId);
+  return { account: toAccountDetailDto(row, new Date()) };
 }

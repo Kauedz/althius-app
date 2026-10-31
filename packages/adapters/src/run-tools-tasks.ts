@@ -1,6 +1,7 @@
 import {
   accountCreate,
   accountList,
+  accountMarkInCrm,
   accountUpdate,
   contactAdd,
   contactList,
@@ -264,6 +265,18 @@ export const taskTools: ToolHandlers = {
         phrase: String(args.phrase ?? ""),
         source: args.source !== undefined ? String(args.source) : undefined,
         firedAt: args.firedAt !== undefined ? String(args.firedAt) : undefined,
+      }),
+    );
+  },
+  async account_mark_in_crm(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountMarkInCrm(deps, {
+        spaceId: run.spaceId,
+        accountId: String(args.accountId ?? ""),
+        crm: String(args.crm ?? ""),
+        url: args.url !== undefined ? String(args.url) : undefined,
       }),
     );
   },

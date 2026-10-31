@@ -9,6 +9,7 @@ import {
   BotSecretName,
   botSecretDestinationSchema,
   COMMITTEE_ROLES,
+  CRM_NAME_MAX_LENGTH,
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
@@ -1262,6 +1263,24 @@ export const builtinAgentTools: ConnectorTool[] = [
         firedAt: { type: "string", description: "ISO date-time; defaults to now." },
       },
       required: ["accountId", "phrase"],
+    },
+  },
+  {
+    name: "account_mark_in_crm",
+    description:
+      "Call this once the account, its contacts and its note are in the user's CRM: it moves the account to In CRM and keeps where it went. The CRM is the source of truth from then on, so do not call it before the records exist.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        crm: {
+          type: "string",
+          maxLength: CRM_NAME_MAX_LENGTH,
+          description: "CRM name, such as HubSpot.",
+        },
+        url: { type: "string", description: "Link to the company record in the CRM, when known." },
+      },
+      required: ["accountId", "crm"],
     },
   },
   {

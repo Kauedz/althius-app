@@ -2198,6 +2198,10 @@ model TargetAccount {
   archivedAt      DateTime?
   /// The company's CNPJ, digits only.
   legalIdentifier String?
+  /// Where the account went when it was sent to a CRM, and when. Set once by the bot or by hand.
+  crmName         String?
+  crmUrl          String?
+  sentToCrmAt     DateTime?
   /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
   registryData    Json?
   createdByBotId  String?

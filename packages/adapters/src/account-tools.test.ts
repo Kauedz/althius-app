@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   accountCreate,
   accountList,
+  accountMarkInCrm,
   accountUpdate,
   contactAdd,
   contactList,
@@ -409,6 +410,43 @@ describe("interactionList", () => {
     expect(result.interactions.map((item) => item.id)).toEqual(["i-2"]);
     expect(await interactionList(d, { spaceId: "ws", accountId: " " })).toEqual({
       error: "accountId is required.",
+    });
+  });
+});
+
+describe("accountMarkInCrm", () => {
+  it("marks the account and keeps the first date", async () => {
+    const first = new Date("2026-10-01T00:00:00.000Z");
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(accountRow({ stage: "meeting", sentToCrmAt: first }))
+      .mockResolvedValue(accountRow({ stage: "in_crm", crmName: "HubSpot", sentToCrmAt: first }));
+    const { deps: d, onAccountChange } = deps({ targetAccount: { findFirst, updateMany } });
+    const result = await accountMarkInCrm(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      crm: "HubSpot",
+      url: "https://app.example/c/1",
+    });
+    expect(result).toMatchObject({ account: { stage: "in_crm" } });
+    const args = updateMany.mock.calls[0] as unknown as [{ data: { sentToCrmAt: Date } }];
+    expect(args[0].data.sentToCrmAt).toEqual(first);
+    expect(onAccountChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a missing CRM name, a bad link and an account of another space", async () => {
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => null), updateMany: vi.fn() },
+    });
+    expect(await accountMarkInCrm(d, { spaceId: "ws", accountId: "acc-1", crm: " " })).toEqual({
+      error: expect.stringContaining("crmName"),
+    });
+    expect(
+      await accountMarkInCrm(d, { spaceId: "ws", accountId: "acc-1", crm: "HubSpot", url: "nope" }),
+    ).toEqual({ error: expect.stringContaining("crmUrl") });
+    expect(await accountMarkInCrm(d, { spaceId: "ws", accountId: "foreign", crm: "HubSpot" })).toEqual({
+      error: "Account not found.",
     });
   });
 });
