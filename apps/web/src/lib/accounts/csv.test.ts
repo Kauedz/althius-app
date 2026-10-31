@@ -17,6 +17,7 @@ function account(name: string, overrides: Partial<Account> = {}): Account {
     committee: [],
     createdByBotId: null,
     createdByUserId: null,
+    archivedAt: null,
     createdAt: "",
     updatedAt: "",
     ...overrides,

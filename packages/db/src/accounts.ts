@@ -70,6 +70,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     committee: row.contacts.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
     createdByBotId: row.createdByBotId,
     createdByUserId: row.createdByUserId,
+    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -93,7 +94,11 @@ export function toContactDto(row: ContactRow & { account: { name: string } }): C
 export async function listAccountRows(
   prisma: Pick<PrismaClient, "targetAccount">,
   spaceId: string,
-  filter: { q?: string | undefined; stage?: AccountStage | undefined },
+  filter: {
+    q?: string | undefined;
+    stage?: AccountStage | undefined;
+    archived?: boolean | undefined;
+  },
   take: number,
   cursor?: { createdAt: Date; id: string },
 ): Promise<AccountRowWithRelations[]> {
@@ -101,6 +106,7 @@ export async function listAccountRows(
   return prisma.targetAccount.findMany({
     where: {
       spaceId,
+      archivedAt: filter.archived ? { not: null } : null,
       ...(filter.stage ? { stage: filter.stage } : {}),
       ...(q
         ? {
@@ -150,7 +156,8 @@ export async function listContactRows(
   return prisma.targetContact.findMany({
     where: {
       spaceId,
-      ...(accountId ? { accountId } : {}),
+      // Contacts of archived accounts leave the default list, but stay reachable through their account.
+      ...(accountId ? { accountId } : { account: { archivedAt: null } }),
       ...(cursor
         ? {
             OR: [
@@ -304,6 +311,22 @@ export async function updateAccount(
   });
   if (count === 0) return { ok: false, error: NOT_FOUND };
   const full = await getAccountRow(prisma, spaceId, input.id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+/** Archives or restores an account of the space. Nothing is deleted: the stage and the history stay. */
+export async function setAccountArchived(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+  archived: boolean,
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const { count } = await prisma.targetAccount.updateMany({
+    where: { id, spaceId },
+    data: { archivedAt: archived ? new Date() : null },
+  });
+  if (count === 0) return { ok: false, error: NOT_FOUND };
+  const full = await getAccountRow(prisma, spaceId, id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }
 

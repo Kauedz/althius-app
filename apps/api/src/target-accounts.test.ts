@@ -22,6 +22,7 @@ const accountRow = (overrides: Record<string, unknown> = {}) => ({
   stage: "discovery",
   createdByBotId: null,
   createdByUserId: "user-1",
+  archivedAt: null,
   createdAt: now,
   updatedAt: now,
   contacts: [],
@@ -128,6 +129,40 @@ describe("accounts API", () => {
       client.accounts.import({ rows: Array.from({ length: 1001 }, () => ({ name: "A" })) }),
     ).rejects.toBeDefined();
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("archives and restores through the router and tells the followers", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(accountRow({ archivedAt: now }))
+      .mockResolvedValueOnce(accountRow());
+    const { client, notify } = setup({ targetAccount: { updateMany, findFirst } });
+    const archived = await client.accounts.archive({ id: "acc-1" });
+    expect(archived.archivedAt).not.toBeNull();
+    const restored = await client.accounts.restore({ id: "acc-1" });
+    expect(restored.archivedAt).toBeNull();
+    const calls = updateMany.mock.calls as unknown as Array<[{ where: { spaceId: string } }]>;
+    expect(calls.every(([call]) => call.where.spaceId === "space-1")).toBe(true);
+    expect(notify).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not archive an account of another space", async () => {
+    const { client, notify } = setup({
+      targetAccount: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    });
+    await expect(client.accounts.archive({ id: "other" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("lists only archived accounts when asked", async () => {
+    const findMany = vi.fn(async () => []);
+    const { client } = setup({ targetAccount: { findMany } });
+    await client.accounts.list({ archived: true });
+    const args = findMany.mock.calls[0] as unknown as [{ where: { archivedAt: unknown } }];
+    expect(args[0].where.archivedAt).toEqual({ not: null });
   });
 
   it("moves an account between stages", async () => {

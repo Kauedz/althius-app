@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
     update: vi.fn(),
     move: vi.fn(),
     import: vi.fn(),
+    archive: vi.fn(),
+    restore: vi.fn(),
     subscribe: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn() },
@@ -58,6 +60,7 @@ const account = (
   committee: [],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "",
   updatedAt: "",
   ...extra,
@@ -241,6 +244,50 @@ describe("AccountsPage", () => {
       rows: [{ name: "Acme", domain: "acme.example" }],
     });
     expect(document.body.textContent).toContain("1 created");
+  });
+
+  it("archives from the row and the account leaves the list", async () => {
+    let archived = false;
+    api.accounts.list.mockImplementation(async (input: { archived?: boolean }) =>
+      input.archived
+        ? archived
+          ? [account("a1", "Acme")]
+          : []
+        : archived
+          ? []
+          : [account("a1", "Acme")],
+    );
+    api.accounts.archive.mockImplementation(async () => {
+      archived = true;
+      return account("a1", "Acme");
+    });
+    await mount();
+    await click(document.body.querySelector('[aria-label="Archive Acme"]') ?? undefined);
+    expect(api.accounts.archive).toHaveBeenCalledWith({ id: "a1" });
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(0);
+  });
+
+  it("restores from the archived view", async () => {
+    let archived = true;
+    api.accounts.list.mockImplementation(async (input: { archived?: boolean }) =>
+      input.archived
+        ? archived
+          ? [account("a1", "Acme")]
+          : []
+        : archived
+          ? []
+          : [account("a1", "Acme")],
+    );
+    api.accounts.restore.mockImplementation(async () => {
+      archived = false;
+      return account("a1", "Acme");
+    });
+    await mount();
+    await click(buttonByText("Archived"));
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
+    await click(document.body.querySelector('[aria-label="Restore Acme"]') ?? undefined);
+    expect(api.accounts.restore).toHaveBeenCalledWith({ id: "a1" });
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(0);
   });
 
   it("hides the export button when the list is empty", async () => {

@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
     move: vi.fn(),
+    archive: vi.fn(),
+    restore: vi.fn(),
     subscribe: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn() },
@@ -38,6 +40,7 @@ const account = (id: string, stage = "discovery") => ({
   committee: [],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "2026-10-31T00:00:00.000Z",
   updatedAt: "2026-10-31T00:00:00.000Z",
 });
@@ -140,6 +143,43 @@ it("moves an account and shows the new stage after the refetch", async () => {
   expect(api.accounts.move).toHaveBeenCalledWith({ id: "a1", stage: "meeting" });
   expect(view.text()).toBe("a1:meeting|0");
   await view.cleanup();
+});
+
+it("archives and restores an account and reads fresh data back", async () => {
+  api.accounts.list.mockResolvedValue([account("a1")]);
+  api.accounts.subscribe.mockResolvedValue(controlledStream().iterable);
+  api.accounts.archive.mockResolvedValue(account("a1"));
+  api.accounts.restore.mockResolvedValue(account("a1"));
+  const view = await mount();
+  await act(async () => latest.archiveAccount("a1"));
+  expect(api.accounts.archive).toHaveBeenCalledWith({ id: "a1" });
+  await act(async () => latest.restoreAccount("a1"));
+  expect(api.accounts.restore).toHaveBeenCalledWith({ id: "a1" });
+  await view.cleanup();
+});
+
+it("asks for the archived list when told to", async () => {
+  api.accounts.list.mockResolvedValue([]);
+  api.accounts.subscribe.mockResolvedValue(controlledStream().iterable);
+  function ArchivedProbe() {
+    useAccounts({ archived: true });
+    return null;
+  }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <ArchivedProbe />
+      </QueryClientProvider>,
+    ),
+  );
+  await settle();
+  expect(api.accounts.list).toHaveBeenCalledWith({ archived: true }, expect.anything());
+  await act(async () => root.unmount());
+  container.remove();
 });
 
 it("surfaces a failed write as an error the caller can show", async () => {

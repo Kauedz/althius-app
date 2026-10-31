@@ -22,6 +22,7 @@ function accountRow(overrides: Record<string, unknown> = {}) {
     stage: "discovery",
     createdByBotId: "bot-1",
     createdByUserId: "user-1",
+    archivedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
     contacts: [],
@@ -153,6 +154,14 @@ describe("accountList", () => {
     await accountList(d, { spaceId: "ws", cursor: first.nextCursor });
     const second = findMany.mock.calls[1] as unknown as [{ where: { AND?: unknown } }];
     expect(second[0].where.AND).toBeDefined();
+  });
+
+  it("never lists archived accounts", async () => {
+    const findMany = vi.fn(async () => []);
+    const { deps: d } = deps({ targetAccount: { findMany } });
+    await accountList(d, { spaceId: "ws" });
+    const call = findMany.mock.calls[0] as unknown as [{ where: { archivedAt: unknown } }];
+    expect(call[0].where.archivedAt).toBeNull();
   });
 
   it("rejects a broken cursor with an error text", async () => {

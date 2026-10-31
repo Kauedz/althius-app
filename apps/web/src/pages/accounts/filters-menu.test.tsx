@@ -46,6 +46,7 @@ const account = (name: string, segment: string | null): Account => ({
   committee: [],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "",
   updatedAt: "",
 });

@@ -8,6 +8,7 @@ import * as z from "zod";
 import {
   AccountEventSchema,
   AccountSchema,
+  ArchiveAccountInput,
   ContactSchema,
   CreateAccountInput,
   CreateContactInput,
@@ -855,6 +856,8 @@ export const appContract = {
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),
     import: oc.input(ImportAccountsInput).output(ImportAccountsOutput),
+    archive: oc.input(ArchiveAccountInput).output(AccountSchema),
+    restore: oc.input(ArchiveAccountInput).output(AccountSchema),
     subscribe: oc.output(eventIterator(AccountEventSchema)),
   },
   contacts: {

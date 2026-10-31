@@ -7,6 +7,7 @@ import {
   importAccounts,
   listAccountRows,
   listContactRows,
+  setAccountArchived,
   toAccountDto,
   toContactDto,
   updateAccount,
@@ -53,6 +54,23 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           id: input.id,
           stage: input.stage,
         });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      archive: authed.accounts.archive.handler(async ({ context, input }) => {
+        const result = await setAccountArchived(deps.prisma, context.actor.spaceId, input.id, true);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      restore: authed.accounts.restore.handler(async ({ context, input }) => {
+        const result = await setAccountArchived(
+          deps.prisma,
+          context.actor.spaceId,
+          input.id,
+          false,
+        );
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);

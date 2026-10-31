@@ -47,6 +47,7 @@ const account = (overrides: Partial<Account> = {}): Account => ({
   committee: ["Ana Lima", "Bruno Reis", "Carla Dias"],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "",
   updatedAt: "",
   ...overrides,
@@ -104,6 +105,24 @@ describe("AccountsTable", () => {
     };
     expect(last(rows[0])).toBe("Logística");
     expect(last(rows[1])).toBe("—");
+  });
+
+  it("offers Archive per row and reports the account", async () => {
+    const onArchive = vi.fn();
+    await show(<AccountsTable accounts={[account()]} onArchive={onArchive} />);
+    const archive = container.querySelector<HTMLElement>('[aria-label="Archive Acme Cargas"]');
+    expect(archive).not.toBeNull();
+    await act(async () => archive?.click());
+    expect(onArchive).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
+  });
+
+  it("offers Restore per row in the archived view", async () => {
+    const onRestore = vi.fn();
+    await show(<AccountsTable accounts={[account()]} onRestore={onRestore} />);
+    const restore = container.querySelector<HTMLElement>('[aria-label="Restore Acme Cargas"]');
+    await act(async () => restore?.click());
+    expect(onRestore).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
+    expect(container.querySelector('[aria-label^="Archive"]')).toBeNull();
   });
 
   it("keeps the header and the company column sticky", async () => {

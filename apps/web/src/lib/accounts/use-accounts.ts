@@ -25,16 +25,19 @@ export interface AccountsData {
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
+  archiveAccount(id: string): Promise<void>;
+  restoreAccount(id: string): Promise<void>;
 }
 
 /**
  * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
  * screen through the live stream, and a write made here reads fresh data back.
  */
-export function useAccounts(): AccountsData {
+export function useAccounts({ archived = false }: { archived?: boolean } = {}): AccountsData {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const accountsOptions = queries.accounts.list.queryOptions({ input: {} });
+  const accountsInput = archived ? { archived: true } : {};
+  const accountsOptions = queries.accounts.list.queryOptions({ input: accountsInput });
   const contactsOptions = queries.contacts.list.queryOptions({ input: {} });
   const accountsQuery = useQuery(accountsOptions);
   const contactsQuery = useQuery(contactsOptions);
@@ -52,7 +55,7 @@ export function useAccounts(): AccountsData {
     let cancelRetry: (() => void) | undefined;
     const refresh = () =>
       Promise.all([
-        fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: {} })),
+        fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: accountsInput })),
         fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
       ]);
     void (async () => {
@@ -88,7 +91,7 @@ export function useAccounts(): AccountsData {
       controller?.abort();
       cancelRetry?.();
     };
-  }, [queries, queryClient]);
+  }, [queries, queryClient, archived]);
 
   return {
     accounts: accountsQuery.data ?? [],
@@ -105,6 +108,14 @@ export function useAccounts(): AccountsData {
     },
     async createAccount(input) {
       await rpc.accounts.create(input);
+      await reload();
+    },
+    async archiveAccount(id) {
+      await rpc.accounts.archive({ id });
+      await reload();
+    },
+    async restoreAccount(id) {
+      await rpc.accounts.restore({ id });
       await reload();
     },
     async importAccounts(rows) {

@@ -1,6 +1,6 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { Account } from "@rakazo/contracts";
-import { cn } from "@rakazo/ui-web";
+import { Button, cn } from "@rakazo/ui-web";
 import {
   Table,
   TableBody,
@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@rakazo/ui-web/components/ui/table";
+import { Archive, ArchiveRestore } from "lucide-react";
 import { CommitteeStack, CompanyMark, FitLabel, SignalBadge } from "./account-parts";
 
 // The header stays put on vertical scroll and the company column on horizontal scroll.
@@ -16,7 +17,18 @@ const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-fore
 const FIRST_HEAD = cn(HEAD, "left-0 z-3");
 const FIRST_CELL = "sticky left-0 z-1 bg-background";
 
-export function AccountsTable({ accounts }: { accounts: Account[] }) {
+/** With `onArchive` each row offers Archive; with `onRestore` (the archived view) it offers Restore. */
+export function AccountsTable({
+  accounts,
+  onArchive,
+  onRestore,
+}: {
+  accounts: Account[];
+  onArchive?: (account: Account) => void;
+  onRestore?: (account: Account) => void;
+}) {
+  const { t } = useLingui();
+  const actions = Boolean(onArchive ?? onRestore);
   return (
     <Table className="min-w-[52rem]">
       <TableHeader>
@@ -39,6 +51,13 @@ export function AccountsTable({ accounts }: { accounts: Account[] }) {
           <TableHead className={HEAD}>
             <Trans>Segment</Trans>
           </TableHead>
+          {actions ? (
+            <TableHead className={HEAD}>
+              <span className="sr-only">
+                <Trans>Actions</Trans>
+              </span>
+            </TableHead>
+          ) : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -72,6 +91,29 @@ export function AccountsTable({ accounts }: { accounts: Account[] }) {
               {account.lastSignal?.phrase ?? "—"}
             </TableCell>
             <TableCell className="text-muted-foreground">{account.segment ?? "—"}</TableCell>
+            {actions ? (
+              <TableCell className="text-right">
+                {onRestore ? (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t`Restore ${account.name}`}
+                    onClick={() => onRestore(account)}
+                  >
+                    <ArchiveRestore strokeWidth={1.8} aria-hidden="true" />
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t`Archive ${account.name}`}
+                    onClick={() => onArchive?.(account)}
+                  >
+                    <Archive strokeWidth={1.8} aria-hidden="true" />
+                  </Button>
+                )}
+              </TableCell>
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

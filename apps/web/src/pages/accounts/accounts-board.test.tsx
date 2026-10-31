@@ -48,6 +48,7 @@ const account = (
   committee: ["Ana Lima", "Bruno Reis"],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "",
   updatedAt: "",
   ...overrides,

@@ -75,6 +75,8 @@ export const AccountSchema = z.object({
   committee: z.array(z.string()),
   createdByBotId: Id.nullable(),
   createdByUserId: Id.nullable(),
+  /** Set while the account is archived: out of the lists, the board and the bots' tools. */
+  archivedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -114,12 +116,17 @@ export const UpdateAccountInput = z.object({
 });
 export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
 
+export const ArchiveAccountInput = z.object({ id: Id });
+export type ArchiveAccountInput = z.infer<typeof ArchiveAccountInput>;
+
 export const MoveAccountInput = z.object({ id: Id, stage: AssignableAccountStageSchema });
 export type MoveAccountInput = z.infer<typeof MoveAccountInput>;
 
 export const ListAccountsInput = z.object({
   q: z.string().trim().max(200).optional(),
   stage: AccountStageSchema.optional(),
+  /** true lists only the archived accounts; the default lists only the others. */
+  archived: z.boolean().optional(),
 });
 export type ListAccountsInput = z.infer<typeof ListAccountsInput>;
 

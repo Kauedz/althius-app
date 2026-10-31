@@ -10,7 +10,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@rakazo/ui-web";
-import { Download, Search, Upload } from "lucide-react";
+import { Archive, Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
@@ -39,9 +39,11 @@ type View = "table" | "kanban";
 /** Contas e Contatos: the workspace's accounts as a table or a Kanban, and its contacts. */
 export function AccountsPage() {
   const { t } = useLingui();
-  const data = useAccounts();
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get("tab") === "contacts" ? "contacts" : "accounts";
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedView = tab === "accounts" && showArchived;
+  const data = useAccounts({ archived: archivedView });
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
@@ -124,6 +126,14 @@ export function AccountsPage() {
             onChange={(next) => applyFilters(next)}
             onClear={() => applyFilters(NO_FILTERS)}
           />
+          <Button
+            variant="outline"
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived((current) => !current)}
+          >
+            <Archive size={16} strokeWidth={1.8} aria-hidden="true" />
+            <Trans>Archived</Trans>
+          </Button>
           <Button variant="outline" onClick={() => setImporting(true)}>
             <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
             <Trans>Import CSV</Trans>
@@ -201,14 +211,19 @@ export function AccountsPage() {
               <Trans>Clear search and filters</Trans>
             </Button>
           </div>
-        ) : view === "kanban" ? (
+        ) : view === "kanban" && !archivedView ? (
           <AccountsBoard
             accounts={shown}
             onMove={(id, stage) => void data.moveAccount(id, stage)}
           />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
-            <AccountsTable accounts={shown} />
+            <AccountsTable
+              accounts={shown}
+              {...(archivedView
+                ? { onRestore: (account) => void data.restoreAccount(account.id) }
+                : { onArchive: (account) => void data.archiveAccount(account.id) })}
+            />
           </div>
         )
       ) : null}

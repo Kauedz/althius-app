@@ -70,6 +70,7 @@ const account = (id: string, name: string): Account => ({
   committee: [],
   createdByBotId: null,
   createdByUserId: null,
+  archivedAt: null,
   createdAt: "",
   updatedAt: "",
 });
