@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+
+import type { Account, Contact } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { AccountContacts } from "./account-contacts";
+
+const account = { id: "acc-1", name: "Acme Cargas" } as Account;
+const contact = (overrides: Partial<Contact>): Contact => ({
+  id: "c-1",
+  accountId: "acc-1",
+  accountName: "Acme Cargas",
+  name: "Rita Souza",
+  role: "Compras",
+  email: null,
+  phone: null,
+  linkedinUrl: null,
+  createdAt: "",
+  ...overrides,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function setValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+describe("AccountContacts", () => {
+  it("lists the contacts without repeating the company", () => {
+    act(() =>
+      root.render(
+        <AccountContacts account={account} contacts={[contact({})]} onCreate={vi.fn()} />,
+      ),
+    );
+    expect(container.textContent).toContain("Rita Souza");
+    expect(container.querySelector("table")?.textContent).not.toContain("Acme Cargas");
+  });
+
+  it("shows the empty state for no contacts", () => {
+    act(() => root.render(<AccountContacts account={account} contacts={[]} onCreate={vi.fn()} />));
+    expect(container.textContent).toContain("No contacts yet");
+  });
+
+  it("creates a contact already attached to this account", async () => {
+    const onCreate = vi.fn(async () => {});
+    act(() => root.render(<AccountContacts account={account} contacts={[]} onCreate={onCreate} />));
+    const open = [...container.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes("New contact"),
+    );
+    await act(async () => open?.click());
+    const name = document.body.querySelector<HTMLInputElement>('input[aria-label="Name"]');
+    if (!name) throw new Error("name field missing");
+    await act(async () => setValue(name, "Paulo"));
+    const submit = [...document.body.querySelectorAll("button")].find(
+      (button) => button.textContent === "Create",
+    );
+    await act(async () => submit?.click());
+    expect(onCreate).toHaveBeenCalledWith({ accountId: "acc-1", name: "Paulo" });
+  });
+});

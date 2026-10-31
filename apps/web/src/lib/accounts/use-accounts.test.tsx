@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
     subscribe: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn() },
+  signals: { list: vi.fn() },
 }));
 vi.mock("../rpc", () => ({
   rpc: api,

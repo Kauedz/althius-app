@@ -8,10 +8,12 @@ import {
   importAccounts,
   listAccountRows,
   listContactRows,
+  listSignalRows,
   setAccountArchived,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
+  toSignalDto,
   updateAccount,
 } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
@@ -123,6 +125,13 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         } finally {
           void follow.return(undefined).catch(() => {});
         }
+      }),
+    },
+    signals: {
+      list: authed.signals.list.handler(async ({ context, input }) => {
+        const rows = await listSignalRows(deps.prisma, context.actor.spaceId, input.accountId);
+        const now = new Date();
+        return rows.map((row) => toSignalDto(row, now));
       }),
     },
     contacts: {

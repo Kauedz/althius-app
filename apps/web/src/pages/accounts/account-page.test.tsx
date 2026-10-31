@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
     subscribe: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn() },
+  signals: { list: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -80,11 +81,12 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.accounts, api.contacts]) {
+  for (const group of [api.accounts, api.contacts, api.signals]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.accounts.list.mockResolvedValue([]);
   api.contacts.list.mockResolvedValue([]);
+  api.signals.list.mockResolvedValue([]);
   api.accounts.subscribe.mockResolvedValue({
     [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
   });
@@ -106,6 +108,50 @@ describe("AccountPage", () => {
     expect(container.textContent).toContain("Logística");
     expect(container.textContent).toContain("Created by Prospectora");
     expect(container.querySelector('[aria-label="Hot, 2 signals"]')).not.toBeNull();
+  });
+
+  it("shows the signals and the contacts of this account only", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.signals.list.mockResolvedValue([
+      {
+        id: "s-1",
+        accountId: "acc-1",
+        phrase: "Hired a head of sales",
+        source: null,
+        firedAt: "2026-10-30T00:00:00.000Z",
+        valid: true,
+      },
+    ]);
+    api.contacts.list.mockResolvedValue([
+      {
+        id: "c-1",
+        accountId: "acc-1",
+        accountName: "Acme Cargas",
+        name: "Rita Souza",
+        role: null,
+        email: null,
+        phone: null,
+        linkedinUrl: null,
+        createdAt: "",
+      },
+      {
+        id: "c-2",
+        accountId: "acc-2",
+        accountName: "Other",
+        name: "Paulo Lima",
+        role: null,
+        email: null,
+        phone: null,
+        linkedinUrl: null,
+        createdAt: "",
+      },
+    ]);
+    await mount();
+    expect(api.signals.list).toHaveBeenCalledWith({ accountId: "acc-1" }, expect.anything());
+    expect(container.querySelector("#signals")?.textContent).toContain("Hired a head of sales");
+    const contacts = container.querySelector("#contacts")?.textContent ?? "";
+    expect(contacts).toContain("Rita Souza");
+    expect(contacts).not.toContain("Paulo Lima");
   });
 
   it("shows a not-found page for an unknown id", async () => {

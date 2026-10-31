@@ -155,6 +155,20 @@ export const AddSignalInput = z.object({
 });
 export type AddSignalInput = z.infer<typeof AddSignalInput>;
 
+export const SignalSchema = z.object({
+  id: Id,
+  accountId: Id,
+  phrase: z.string(),
+  source: z.string().nullable(),
+  firedAt: z.string(),
+  /** Still inside its 30 days of validity when listed. */
+  valid: z.boolean(),
+});
+export type Signal = z.infer<typeof SignalSchema>;
+
+export const ListSignalsInput = z.object({ accountId: Id });
+export type ListSignalsInput = z.infer<typeof ListSignalsInput>;
+
 /** Most rows one import call takes. */
 export const ACCOUNT_IMPORT_MAX_ROWS = 1000;
 

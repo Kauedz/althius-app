@@ -29,7 +29,13 @@ function Channels({ contact }: { contact: Contact }) {
   );
 }
 
-export function ContactsTable({ contacts }: { contacts: Contact[] }) {
+export function ContactsTable({
+  contacts,
+  showCompany = true,
+}: {
+  contacts: Contact[];
+  showCompany?: boolean;
+}) {
   return (
     <Table className="min-w-[36rem]">
       <TableHeader>
@@ -40,9 +46,11 @@ export function ContactsTable({ contacts }: { contacts: Contact[] }) {
           <TableHead>
             <Trans>Role</Trans>
           </TableHead>
-          <TableHead>
-            <Trans>Company</Trans>
-          </TableHead>
+          {showCompany ? (
+            <TableHead>
+              <Trans>Company</Trans>
+            </TableHead>
+          ) : null}
           <TableHead>
             <Trans>Channels</Trans>
           </TableHead>
@@ -53,7 +61,7 @@ export function ContactsTable({ contacts }: { contacts: Contact[] }) {
           <TableRow key={contact.id}>
             <TableCell className="font-medium">{contact.name}</TableCell>
             <TableCell className="text-muted-foreground">{contact.role ?? "—"}</TableCell>
-            <TableCell>{contact.accountName}</TableCell>
+            {showCompany ? <TableCell>{contact.accountName}</TableCell> : null}
             <TableCell>
               <Channels contact={contact} />
             </TableCell>

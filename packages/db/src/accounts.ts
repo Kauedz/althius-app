@@ -7,6 +7,7 @@ import type {
   CreateAccountInput,
   CreateContactInput,
   Fit,
+  Signal,
   UpdateAccountInput,
 } from "@rakazo/contracts";
 import { isSignalValid, normalizeDomain } from "@rakazo/contracts";
@@ -118,6 +119,30 @@ export function toContactDto(row: ContactRow & { account: { name: string } }): C
     linkedinUrl: row.linkedinUrl,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+export function toSignalDto(row: SignalRow, now: Date): Signal {
+  const firedAt = row.firedAt.toISOString();
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    phrase: row.phrase,
+    source: row.source,
+    firedAt,
+    valid: isSignalValid(firedAt, now),
+  };
+}
+
+/** The signals of one account of the space, newest first. */
+export async function listSignalRows(
+  prisma: Pick<PrismaClient, "targetAccountSignal">,
+  spaceId: string,
+  accountId: string,
+): Promise<SignalRow[]> {
+  return prisma.targetAccountSignal.findMany({
+    where: { spaceId, accountId },
+    orderBy: [{ firedAt: "desc" }, { id: "desc" }],
+  });
 }
 
 /** Newest first, with the contacts and signals the DTO derives from. `q` matches name and domain. */

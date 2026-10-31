@@ -182,6 +182,38 @@ describe("accounts API", () => {
     });
   });
 
+  it("lists the signals of one account, newest first, within the actor's space", async () => {
+    const findMany = vi.fn(async () => [
+      {
+        id: "s-2",
+        spaceId: "space-1",
+        accountId: "acc-1",
+        phrase: "Hired a head of sales",
+        source: "linkedin.com",
+        firedAt: new Date(),
+        createdAt: now,
+      },
+      {
+        id: "s-1",
+        spaceId: "space-1",
+        accountId: "acc-1",
+        phrase: "Opened a new office",
+        source: null,
+        firedAt: new Date("2020-01-01T00:00:00.000Z"),
+        createdAt: now,
+      },
+    ]);
+    const { client } = setup({ targetAccountSignal: { findMany } });
+    const signals = await client.signals.list({ accountId: "acc-1" });
+    expect(signals.map((signal) => [signal.id, signal.valid])).toEqual([
+      ["s-2", true],
+      ["s-1", false],
+    ]);
+    const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
+    expect(args[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
+    expect(args[0].orderBy).toEqual([{ firedAt: "desc" }, { id: "desc" }]);
+  });
+
   it("lists only archived accounts when asked", async () => {
     const findMany = vi.fn(async () => []);
     const { client } = setup({ targetAccount: { findMany } });

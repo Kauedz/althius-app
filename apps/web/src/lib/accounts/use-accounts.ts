@@ -8,6 +8,7 @@ import type {
   Fit,
   ImportAccountsOutput,
   ImportRow,
+  Signal,
 } from "@rakazo/contracts";
 import { isRetryableError, retryDelayMs } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
@@ -41,6 +42,17 @@ export function useAccount(id: string): {
   return { account: query.data, loading: query.isPending, notFound: query.isError };
 }
 
+/** The signals of one account, newest first. */
+export function useAccountSignals(accountId: string): {
+  signals: Signal[];
+  loading: boolean;
+  error: boolean;
+} {
+  const queries = useSpaceQueries();
+  const query = useQuery(queries.signals.list.queryOptions({ input: { accountId } }));
+  return { signals: query.data ?? [], loading: query.isPending, error: query.isError };
+}
+
 /**
  * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
  * screen through the live stream, and a write made here reads fresh data back.
@@ -57,6 +69,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
   const reload = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+      queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
       fetchFresh(queryClient, accountsOptions),
       fetchFresh(queryClient, contactsOptions),
     ]);
@@ -69,6 +82,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     const refresh = () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
         fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: accountsInput })),
         fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
       ]);

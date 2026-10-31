@@ -17,7 +17,9 @@ import {
   ImportAccountsOutput,
   ListAccountsInput,
   ListContactsInput,
+  ListSignalsInput,
   MoveAccountInput,
+  SignalSchema,
   UpdateAccountInput,
 } from "./accounts.js";
 import {
@@ -861,6 +863,9 @@ export const appContract = {
     archive: oc.input(ArchiveAccountInput).output(AccountSchema),
     restore: oc.input(ArchiveAccountInput).output(AccountSchema),
     subscribe: oc.output(eventIterator(AccountEventSchema)),
+  },
+  signals: {
+    list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
   },
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),

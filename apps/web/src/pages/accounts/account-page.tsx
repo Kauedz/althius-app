@@ -3,9 +3,11 @@ import type { AccountDetail } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { useAccount, useAccounts } from "../../lib/accounts/use-accounts";
+import { useAccount, useAccountSignals, useAccounts } from "../../lib/accounts/use-accounts";
+import { AccountContacts } from "./account-contacts";
 import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
-import { NotFound } from "./account-section";
+import { AccountSection, NotFound } from "./account-section";
+import { AccountSignals } from "./account-signals";
 
 const LIST_PATH = "/app/contas";
 
@@ -43,6 +45,8 @@ function Header({ account }: { account: AccountDetail }) {
 export function AccountPage({ accountId }: { accountId: string }) {
   const { account, loading, notFound } = useAccount(accountId);
   const data = useAccounts();
+  const { signals } = useAccountSignals(accountId);
+  const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
@@ -74,6 +78,20 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </Button>
             </div>
           ) : null}
+          <AccountSection
+            id="signals"
+            title={<Trans>Signals</Trans>}
+            count={signals.length || undefined}
+          >
+            <AccountSignals signals={signals} />
+          </AccountSection>
+          <AccountSection
+            id="contacts"
+            title={<Trans>Contacts</Trans>}
+            count={contacts.length || undefined}
+          >
+            <AccountContacts account={account} contacts={contacts} onCreate={data.createContact} />
+          </AccountSection>
         </>
       ) : null}
     </div>
