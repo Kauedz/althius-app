@@ -145,6 +145,13 @@ describe("runtime context policy", () => {
     }
   });
 
+  it("reports the window and the history size in the decision", () => {
+    const { request, context } = fixture(30);
+    const policy = createRuntimeContextPolicy(request);
+    policy.prepareContext(context, model);
+    expect(policy.getDecision()).toMatchObject({ contextWindow: 65_536, historyMessages: 30 });
+  });
+
   it("preserves fitting history with oversized output and warns once per policy", () => {
     const { request, context } = fixture(30);
     request.model.contextWindow = 32_768;

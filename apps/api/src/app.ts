@@ -67,6 +67,7 @@ import {
   isComposioEnabled,
   isMessagingSurfaceEnabled,
   isPipedreamEnabled,
+  logContextDecision,
   McpConnector,
   McpOAuthBroker,
   messagingPlatformsFromEnv,
@@ -499,6 +500,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ? new ScriptedAgentRuntime()
       : new PiAgentRuntime({
           sessionRoot: env.piSessionRecording ? piSessionsRoot(env.dataDir) : undefined,
+          onContextDecision: logContextDecision(getLogger()),
         }));
   const pushTokens = new PrismaPushTokenStore(prisma, env.encryptionKey);
   const notifications =

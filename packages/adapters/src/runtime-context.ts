@@ -109,6 +109,10 @@ export interface RuntimeContextDecision {
   droppedMessages: number;
   truncatedToolResults: number;
   observedReuse: boolean | null;
+  /** The window the policy budgeted against on the latest call. */
+  contextWindow?: number | undefined;
+  /** History messages the run had before any selection cut them. */
+  historyMessages?: number;
 }
 /** Applies one shared free context policy immediately before every model call.
  * Original history is untrusted evidence. Only in-memory hashes track cache timing.
@@ -152,6 +156,8 @@ export function createRuntimeContextPolicy(
   let pending: CacheRequest | undefined;
   let pendingProjection: { scope: string; entries: ProjectionEntry[] } | undefined;
   let decision: RuntimeContextDecision | undefined;
+  let lastWindow: number | undefined;
+  let lastHistoryMessages = 0;
   let metadataPresent = false;
   let warnedOutputClamp = false;
   function outputReserve(model: Model<Api>): number {
@@ -619,6 +625,10 @@ export function createRuntimeContextPolicy(
      * when rebuildPaysOff; thinking from the first rewritten message on is then dropped.
      */
     prepareContext(ctx: Context, model: Model<Api>): Context {
+      lastWindow = request.model.contextWindow ?? model.contextWindow;
+      lastHistoryMessages = ctx.messages.filter((message) =>
+        Boolean((message as Message & OriginalMetadata).rakazoHistory),
+      ).length;
       let built = rebuild(ctx, model);
       const head = createHash("sha256")
         .update(JSON.stringify([ctx.systemPrompt ?? "", ctx.tools ?? []]))
@@ -737,7 +747,9 @@ export function createRuntimeContextPolicy(
       }
     },
     getDecision(): RuntimeContextDecision | undefined {
-      return decision ? { ...decision } : undefined;
+      return decision
+        ? { ...decision, contextWindow: lastWindow, historyMessages: lastHistoryMessages }
+        : undefined;
     },
   };
 }
