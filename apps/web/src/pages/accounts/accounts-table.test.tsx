@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+
+import type { Account, Contact } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { AccountsTable } from "./accounts-table";
+import { ContactsTable } from "./contacts-table";
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const show = (node: ReactNode) => act(async () => root.render(node));
+
+const account = (overrides: Partial<Account> = {}): Account => ({
+  id: "a1",
+  spaceId: "s",
+  name: "Acme Cargas",
+  domain: "acme.example",
+  segment: null,
+  fit: "fit",
+  stage: "reaching_out",
+  hotSignals: 2,
+  lastSignal: { phrase: "Opened 3 jobs", firedAt: "2026-10-30T00:00:00.000Z", source: null },
+  contactCount: 4,
+  committee: ["Ana Lima", "Bruno Reis", "Carla Dias"],
+  createdByBotId: null,
+  createdByUserId: null,
+  createdAt: "",
+  updatedAt: "",
+  ...overrides,
+});
+
+const contact = (overrides: Partial<Contact> = {}): Contact => ({
+  id: "c1",
+  accountId: "a1",
+  accountName: "Acme Cargas",
+  name: "Ana Lima",
+  role: "CFO",
+  email: "ana@acme.example",
+  phone: null,
+  linkedinUrl: "https://linkedin.example/in/ana",
+  createdAt: "",
+  ...overrides,
+});
+
+describe("AccountsTable", () => {
+  it("lists the columns in order", async () => {
+    await show(<AccountsTable accounts={[account()]} />);
+    const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
+    expect(heads).toEqual(["Company", "Stage", "Signals", "Fit", "Committee", "Last signal"]);
+  });
+
+  it("renders one row per account with its stage in words", async () => {
+    await show(
+      <AccountsTable
+        accounts={[account(), account({ id: "a2", name: "Beta", stage: "meeting" })]}
+      />,
+    );
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain("Reaching out");
+    expect(rows[1]?.textContent).toContain("Meeting");
+  });
+
+  it("does not link the company name yet", async () => {
+    await show(<AccountsTable accounts={[account()]} />);
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("shows the last signal phrase or a dash", async () => {
+    await show(<AccountsTable accounts={[account(), account({ id: "a2", lastSignal: null })]} />);
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows[0]?.textContent).toContain("Opened 3 jobs");
+    const cells = rows[1]?.querySelectorAll("td");
+    expect(cells?.[cells.length - 1]?.textContent).toBe("—");
+  });
+});
+
+describe("ContactsTable", () => {
+  it("lists contacts with their company", async () => {
+    await show(<ContactsTable contacts={[contact()]} />);
+    const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
+    expect(heads).toEqual(["Name", "Role", "Company", "Channels"]);
+    const row = container.querySelector("tbody tr");
+    expect(row?.textContent).toContain("Ana Lima");
+    expect(row?.textContent).toContain("CFO");
+    expect(row?.textContent).toContain("Acme Cargas");
+  });
+
+  it("shows only the channels a contact has", async () => {
+    await show(
+      <ContactsTable
+        contacts={[
+          contact(),
+          contact({ id: "c2", email: null, linkedinUrl: null, phone: "+55 11 90000-0000" }),
+        ]}
+      />,
+    );
+    const rows = container.querySelectorAll("tbody tr");
+    const labels = (row: Element | undefined) =>
+      [...(row?.querySelectorAll('[role="img"]') ?? [])].map((icon) =>
+        icon.getAttribute("aria-label"),
+      );
+    expect(labels(rows[0])).toEqual(["Email", "LinkedIn"]);
+    expect(labels(rows[1])).toEqual(["Phone"]);
+  });
+});
