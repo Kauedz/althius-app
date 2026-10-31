@@ -3,6 +3,7 @@ import { isSignalValid } from "@rakazo/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
+  Prisma,
   PrismaClient,
   TargetAccountSignal as SignalRow,
 } from "./client.js";
@@ -20,7 +21,7 @@ const accountInclude = {
     select: { phrase: true, source: true, firedAt: true },
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
   },
-} as const;
+} satisfies Prisma.TargetAccountInclude;
 
 /** Unknown or legacy stage strings fall back to `discovery`, so an old row still renders. */
 function coerceStage(value: string): AccountStage {
