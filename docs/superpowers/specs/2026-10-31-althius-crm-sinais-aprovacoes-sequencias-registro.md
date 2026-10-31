@@ -27,11 +27,14 @@ Plano: `docs/superpowers/plans/2026-10-31-althius-crm-sinais-aprovacoes-sequenci
 
 - Testes de API, adaptadores, contratos e web dos arquivos novos e dos vizinhos verdes (web do bloco: 328 no último lote); tipos limpos em contracts, db, adapters, api, core e web; Biome limpo nos arquivos tocados; Postgres de sequências verde (isolamento por espaço, uma viva por conta, aprovar uma vez, cascata).
 - A pilha local subiu com as migrações aplicadas ao banco da branch e ao compartilhado.
+- No navegador, com a conta de teste: uma sequência criada pela API apareceu em Sequências e em Aprovações (com a atualização de 10 s), foi aprovada na fila e a fila ficou vazia; na conta, a seção Sequência mostrou "Ativo" com Pausar e Encerrar, e o botão "Propor uma sequência" sumiu; "Enviar ao CRM" abriu a confirmação e "Marcar como no CRM" terminou em "Enviada ao HubSpot"; a página de Sinais mostrou Meus sinais e o catálogo com o filtro de nicho; a seção Receita Federal mostrou os dados reais de um CNPJ público (a consulta passou pela BrasilAPI com o `User-Agent`).
+- Os jobs 2 e 3 do Antigravity (e-mails e chaves `rakazo:` do navegador, nome do arquivo de exportação e erros do bridge) foram revisados: 366 testes verdes, tipos limpos em auth, api e web, e commitados em separado.
 
 ## Não verificado
 
-- Nenhuma tela deste bloco foi vista no navegador (o Kauê saiu no meio).
-- O envio real ao CRM: depende de um conector de CRM ligado no Composio; só os testes e o pedido montado foram vistos.
+- "Pedir ao bot" e "Buscar sinais novos" não foram clicados: mandariam uma mensagem real ao bot e gastariam créditos. Só o pedido montado foi testado.
+- "Monitorar" um sinal do catálogo não foi clicado no navegador: criar uma rotina agendada é regra permanente e o sistema pediu a decisão do Kauê.
+- O envio real ao CRM pelo bot: depende de um conector de CRM ligado no Composio.
 - A rotina de sinais rodando de verdade, e o bot propondo uma sequência com `sequence_propose` numa conversa real.
 - Celular e tema escuro nas páginas novas.
 
