@@ -109,3 +109,56 @@ it("gives Orbe big eyes that slant outward and down", () => {
   expect(LOGO_EYE.rx).toBeGreaterThanOrEqual(7);
   expect(LOGO_EYE.ry).toBeGreaterThan(LOGO_EYE.rx);
 });
+
+/** The head outline as a polygon: each cubic segment sampled at 24 steps. */
+function headPolygon(): Point[] {
+  const [first, ...rest] = LOGO_BODY_PATH.replace("Z", "").split("C");
+  const numbers = (part: string) => [...part.matchAll(/-?\d+(?:\.\d+)?/g)].map(([n]) => Number(n));
+  let start: Point = [numbers(first ?? "")[0] ?? 0, numbers(first ?? "")[1] ?? 0];
+  const polygon: Point[] = [start];
+  for (const part of rest) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0, x = 0, y = 0] = numbers(part);
+    for (let step = 1; step <= 24; step++) {
+      const t = step / 24;
+      const u = 1 - t;
+      polygon.push([
+        u ** 3 * start[0] + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x,
+        u ** 3 * start[1] + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y,
+      ]);
+    }
+    start = [x, y];
+  }
+  return polygon;
+}
+
+const inside = (polygon: Point[], [px, py]: Point) => {
+  let hit = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i]!;
+    const [xj, yj] = polygon[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+// The gaze moves the eyes by up to 10 units sideways and 6 vertically (logo-avatar.css).
+const GAZE_REACH = { x: 10, y: 6 };
+
+it("keeps both eyes inside the head through the whole gaze travel", () => {
+  const head = headPolygon();
+  for (const [index, cx] of LOGO_EYE.xs.entries()) {
+    const tilt = ((index === 0 ? LOGO_EYE.tilt : -LOGO_EYE.tilt) * Math.PI) / 180;
+    for (const dx of [-GAZE_REACH.x, 0, GAZE_REACH.x])
+      for (const dy of [-GAZE_REACH.y, 0, GAZE_REACH.y])
+        for (let angle = 0; angle < 16; angle++) {
+          const a = (angle * Math.PI) / 8;
+          const ex = LOGO_EYE.rx * Math.cos(a);
+          const ey = LOGO_EYE.ry * Math.sin(a);
+          const point: Point = [
+            cx + dx + ex * Math.cos(tilt) - ey * Math.sin(tilt),
+            LOGO_EYE.cy + dy + ex * Math.sin(tilt) + ey * Math.cos(tilt),
+          ];
+          expect(inside(head, point), `eye ${index} at ${dx},${dy}`).toBe(true);
+        }
+  }
+});

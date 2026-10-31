@@ -465,7 +465,7 @@ test("thinking ponders in one direction with a long squint and a small reconside
     expect(avatar.reconsiderLooksUp).toBe(true);
     expect(avatar.rest).toEqual([0, -2]);
     expect(avatar.squint).toEqual([0.8, 0.68, 1]);
-    expect(avatar.eyeCenters).toEqual([40.5, 59.5]);
+    expect(avatar.eyeCenters).toEqual([36, 64]);
     for (const [start, end] of avatar.holds) expect(start).toEqual(end);
   }
 });
@@ -570,15 +570,17 @@ test("expressive gaze reads at24/32/38px and stays on the logo silhouette", asyn
             bounds[1]!.x +
               bounds[1]!.width / 2 -
               (bounds[0]!.x + bounds[0]!.width / 2) -
-              (19 * Number(avatar.getAttribute("width"))) / 100,
+              (28 * Number(avatar.getAttribute("width"))) / 100,
           ),
         );
         for (const eye of eyes) {
           const intoArtwork = imageElement.getCTM()!.inverse().multiply(eye.getCTM()!);
           for (let angle = 0; angle < 16; angle++) {
             const point = new DOMPoint(
-              Number(eye.getAttribute("cx")) + 5.2 * Math.cos((angle * Math.PI) / 8),
-              40 + 8 * Math.sin((angle * Math.PI) / 8),
+              Number(eye.getAttribute("cx")) +
+                Number(eye.getAttribute("rx")) * Math.cos((angle * Math.PI) / 8),
+              Number(eye.getAttribute("cy")) +
+                Number(eye.getAttribute("ry")) * Math.sin((angle * Math.PI) / 8),
             ).matrixTransform(intoArtwork);
             minAlpha = Math.min(
               minAlpha,
