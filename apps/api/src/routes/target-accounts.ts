@@ -5,6 +5,7 @@ import {
   createAccount,
   createContact,
   createInteraction,
+  decideContact,
   getAccountDetailRow,
   importAccounts,
   listAccountRows,
@@ -165,6 +166,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const result = await createContact(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
         });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      decide: authed.contacts.decide.handler(async ({ context, input }) => {
+        const result = await decideContact(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toContactDto(result.value);

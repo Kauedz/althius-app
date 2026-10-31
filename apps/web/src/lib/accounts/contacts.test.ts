@@ -12,6 +12,8 @@ function contact(name: string, role: string | null, accountName: string): Contac
     email: null,
     phone: null,
     linkedinUrl: null,
+    committeeRole: null,
+    committeeStatus: null,
     createdAt: "",
   };
 }

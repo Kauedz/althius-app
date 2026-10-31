@@ -14,6 +14,7 @@ import {
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
+  DecideContactInput,
   ImportAccountsInput,
   ImportAccountsOutput,
   InteractionSchema,
@@ -877,6 +878,7 @@ export const appContract = {
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),
     create: oc.input(CreateContactInput).output(ContactSchema),
+    decide: oc.input(DecideContactInput).output(ContactSchema),
   },
   skills: {
     list: oc.input(botId).output(z.array(TaughtSkillSchema)),

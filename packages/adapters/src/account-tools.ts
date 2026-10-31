@@ -202,6 +202,7 @@ export async function contactAdd(
     email?: string | undefined;
     phone?: string | undefined;
     linkedinUrl?: string | undefined;
+    committeeRole?: string | undefined;
   } & Creator,
 ) {
   const parsed = CreateContactInput.safeParse({
@@ -211,6 +212,7 @@ export async function contactAdd(
     email: input.email,
     phone: input.phone,
     linkedinUrl: input.linkedinUrl,
+    committeeRole: input.committeeRole,
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
   const result = await createContact(deps.prisma, input.spaceId, parsed.data, {

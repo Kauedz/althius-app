@@ -273,6 +273,48 @@ describe("accounts API", () => {
     expect(notify).toHaveBeenCalledWith("space-1");
   });
 
+  it("accepts a suggested contact", async () => {
+    const decided = {
+      id: "c-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      name: "Rita",
+      role: null,
+      email: null,
+      phone: null,
+      linkedinUrl: null,
+      committeeRole: "champion",
+      committeeStatus: "accepted",
+      createdAt: now,
+      updatedAt: now,
+      account: { name: "Acme" },
+    };
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client, notify } = setup({
+      targetContact: { updateMany, findFirst: vi.fn(async () => decided) },
+    });
+    const contact = await client.contacts.decide({ id: "c-1", status: "accepted" });
+    expect(contact).toMatchObject({
+      id: "c-1",
+      committeeRole: "champion",
+      committeeStatus: "accepted",
+    });
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(args[0].where).toEqual({ id: "c-1", spaceId: "space-1", committeeStatus: "suggested" });
+    expect(args[0].data).toEqual({ committeeStatus: "accepted" });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("refuses to decide a contact that is not suggested", async () => {
+    const { client, notify } = setup({
+      targetContact: { updateMany: vi.fn(async () => ({ count: 0 })), findFirst: vi.fn() },
+    });
+    await expect(client.contacts.decide({ id: "c-1", status: "discarded" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("lists only archived accounts when asked", async () => {
     const findMany = vi.fn(async () => []);
     const { client } = setup({ targetAccount: { findMany } });

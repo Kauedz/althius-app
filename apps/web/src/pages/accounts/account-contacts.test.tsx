@@ -25,6 +25,8 @@ const contact = (overrides: Partial<Contact>): Contact => ({
   email: null,
   phone: null,
   linkedinUrl: null,
+  committeeRole: null,
+  committeeStatus: null,
   createdAt: "",
   ...overrides,
 });

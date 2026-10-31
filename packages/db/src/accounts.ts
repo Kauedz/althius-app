@@ -3,14 +3,17 @@ import type {
   AccountDetail,
   AccountStage,
   AddSignalInput,
+  CommitteeRole,
+  CommitteeStatus,
   Contact,
   CreateAccountInput,
   CreateContactInput,
+  DecideContactInput,
   Fit,
   Signal,
   UpdateAccountInput,
 } from "@rakazo/contracts";
-import { isSignalValid, normalizeDomain } from "@rakazo/contracts";
+import { COMMITTEE_ROLES, isSignalValid, normalizeDomain } from "@rakazo/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
@@ -23,13 +26,22 @@ import type {
 const COMMITTEE_PREVIEW = 3;
 
 export type AccountRowWithRelations = AccountRow & {
-  contacts: Pick<ContactRow, "name">[];
+  contacts: Pick<ContactRow, "name" | "committeeStatus">[];
   signals: Pick<SignalRow, "phrase" | "source" | "firedAt">[];
   interactions: Pick<InteractionRow, "occurredAt">[];
 };
 
+/** A discarded suggestion stays in the table, so the same e-mail is not suggested again, but out of every list. */
+const notDiscarded = {
+  OR: [{ committeeStatus: null }, { committeeStatus: { not: "discarded" } }],
+} satisfies Prisma.TargetContactWhereInput;
+
 const accountInclude = {
-  contacts: { select: { name: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  contacts: {
+    where: notDiscarded,
+    select: { name: true, committeeStatus: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
   signals: {
     select: { phrase: true, source: true, firedAt: true },
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
@@ -52,12 +64,25 @@ function coerceStage(value: string): AccountStage {
   return stages.includes(value) ? (value as AccountStage) : "discovery";
 }
 
+function coerceCommitteeRole(value: string | null | undefined): CommitteeRole | null {
+  return COMMITTEE_ROLES.find((role) => role === value) ?? null;
+}
+
+function coerceCommitteeStatus(value: string | null | undefined): CommitteeStatus | null {
+  return value === "suggested" || value === "accepted" || value === "discarded" ? value : null;
+}
+
 function coerceFit(value: string | null): Fit | null {
   return value === "fit" || value === "not_fit" ? value : null;
 }
 
+/** A person added by hand or accepted is in the committee; a suggestion is not yet. */
+const inCommittee = (contact: Pick<ContactRow, "committeeStatus">) =>
+  contact.committeeStatus !== "suggested";
+
 export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
   const last = row.signals[0];
+  const members = row.contacts.filter(inCommittee);
   return {
     id: row.id,
     spaceId: row.spaceId,
@@ -72,8 +97,8 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,
     lastContactAt: row.interactions[0]?.occurredAt.toISOString() ?? null,
-    contactCount: row.contacts.length,
-    committee: row.contacts.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
+    contactCount: members.length,
+    committee: members.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
     createdByBotId: row.createdByBotId,
     createdByUserId: row.createdByUserId,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -121,6 +146,8 @@ export function toContactDto(row: ContactRow & { account: { name: string } }): C
     email: row.email,
     phone: row.phone,
     linkedinUrl: row.linkedinUrl,
+    committeeRole: coerceCommitteeRole(row.committeeRole),
+    committeeStatus: coerceCommitteeStatus(row.committeeStatus),
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -214,6 +241,7 @@ export async function listContactRows(
 ) {
   return prisma.targetContact.findMany({
     where: {
+      ...notDiscarded,
       spaceId,
       // Contacts of archived accounts leave the default list, but stay reachable through their account.
       ...(accountId ? { accountId } : { account: { archivedAt: null } }),
@@ -290,6 +318,7 @@ export async function addContactToAccount(
     email?: string | undefined;
     phone?: string | undefined;
     linkedinUrl?: string | undefined;
+    committeeRole?: CommitteeRole | undefined;
   } & Creator,
 ): Promise<ContactRow & { account: { name: string } }> {
   const email = data.email?.trim().toLowerCase() || null;
@@ -311,6 +340,8 @@ export async function addContactToAccount(
         email,
         phone: data.phone ?? null,
         linkedinUrl: data.linkedinUrl ?? null,
+        committeeRole: data.committeeRole ?? null,
+        committeeStatus: data.committeeRole ? "suggested" : null,
         createdByBotId: data.createdByBotId ?? null,
         createdByUserId: data.createdByUserId ?? null,
       },
@@ -402,6 +433,24 @@ export async function createContact(
   if (!account) return { ok: false, error: NOT_FOUND };
   const row = await addContactToAccount(prisma, { ...input, spaceId, ...creator });
   return { ok: true, value: row };
+}
+
+/** Accepting or discarding is for a suggestion only; a decision already taken is not reopened here. */
+export async function decideContact(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  input: DecideContactInput,
+): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+  const { count } = await prisma.targetContact.updateMany({
+    where: { id: input.id, spaceId, committeeStatus: "suggested" },
+    data: { committeeStatus: input.status },
+  });
+  if (count === 0) return { ok: false, error: "Suggested contact not found." };
+  const row = await prisma.targetContact.findFirst({
+    where: { id: input.id, spaceId },
+    include: { account: { select: { name: true } } },
+  });
+  return row ? { ok: true, value: row } : { ok: false, error: "Suggested contact not found." };
 }
 
 export async function createSignal(

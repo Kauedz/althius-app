@@ -248,6 +248,7 @@ export const taskTools: ToolHandlers = {
         email: args.email !== undefined ? String(args.email) : undefined,
         phone: args.phone !== undefined ? String(args.phone) : undefined,
         linkedinUrl: args.linkedinUrl !== undefined ? String(args.linkedinUrl) : undefined,
+        committeeRole: args.committeeRole !== undefined ? String(args.committeeRole) : undefined,
       }),
     );
   },

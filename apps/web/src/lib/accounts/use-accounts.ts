@@ -31,6 +31,7 @@ export interface AccountsData {
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
   archiveAccount(id: string): Promise<void>;
   restoreAccount(id: string): Promise<void>;
+  decideContact(id: string, status: "accepted" | "discarded"): Promise<void>;
 }
 
 /** One account of the workspace, archived or not, with who created it. */
@@ -178,6 +179,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async createContact(input) {
       await rpc.contacts.create(input);
+      await reload();
+    },
+    async decideContact(id, status) {
+      await rpc.contacts.decide({ id, status });
       await reload();
     },
   };

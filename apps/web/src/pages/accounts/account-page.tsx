@@ -9,6 +9,7 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
 import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
@@ -97,7 +98,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
             title={<Trans>Contacts</Trans>}
             count={contacts.length || undefined}
           >
-            <AccountContacts account={account} contacts={contacts} onCreate={data.createContact} />
+            <AccountContacts
+              account={account}
+              contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
+              onCreate={data.createContact}
+            />
           </AccountSection>
           <AccountSection
             id="interactions"
@@ -111,6 +116,9 @@ export function AccountPage({ accountId }: { accountId: string }) {
               archived={archived}
               onCreate={createInteraction}
             />
+          </AccountSection>
+          <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
+            <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
           </AccountSection>
         </>
       ) : null}

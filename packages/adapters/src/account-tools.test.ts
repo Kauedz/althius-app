@@ -209,6 +209,37 @@ describe("contacts", () => {
     });
   });
 
+  it("adds a contact as a suggested role", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      ...contactRow,
+      ...data,
+      id: "c-2",
+    }));
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await contactAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Paulo",
+      committeeRole: "decision_maker",
+      ...creator,
+    });
+    expect(result).toMatchObject({
+      contact: { committeeRole: "decision_maker", committeeStatus: "suggested" },
+    });
+    expect(
+      await contactAdd(d, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        name: "Paulo",
+        committeeRole: "king",
+        ...creator,
+      }),
+    ).toEqual({ error: expect.stringContaining("committeeRole") });
+  });
+
   it("refuses to list the contacts of another space's account", async () => {
     const findMany = vi.fn();
     const { deps: d } = deps({

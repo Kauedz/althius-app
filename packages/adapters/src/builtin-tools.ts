@@ -8,6 +8,7 @@ import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BotSecretName,
   botSecretDestinationSchema,
+  COMMITTEE_ROLES,
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
@@ -1234,6 +1235,12 @@ export const builtinAgentTools: ConnectorTool[] = [
         email: { type: "string" },
         phone: { type: "string" },
         linkedinUrl: { type: "string" },
+        committeeRole: {
+          type: "string",
+          enum: COMMITTEE_ROLES,
+          description:
+            "The place this person would have in the buying committee. They arrive as a suggestion for the user to accept or discard.",
+        },
       },
       required: ["accountId", "name"],
     },

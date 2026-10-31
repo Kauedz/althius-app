@@ -88,6 +88,13 @@ export type Account = z.infer<typeof AccountSchema>;
 export const AccountDetailSchema = AccountSchema.extend({ createdByName: z.string().nullable() });
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
+export const COMMITTEE_ROLES = ["decision_maker", "influencer", "champion"] as const;
+export const CommitteeRoleSchema = z.enum(COMMITTEE_ROLES);
+export type CommitteeRole = z.infer<typeof CommitteeRoleSchema>;
+
+export const CommitteeStatusSchema = z.enum(["suggested", "accepted", "discarded"]);
+export type CommitteeStatus = z.infer<typeof CommitteeStatusSchema>;
+
 export const ContactSchema = z.object({
   id: Id,
   accountId: Id,
@@ -97,6 +104,10 @@ export const ContactSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   linkedinUrl: z.string().nullable(),
+  /** The place suggested or chosen in the buying committee. */
+  committeeRole: CommitteeRoleSchema.nullable(),
+  /** null for a person added by hand, who counts in the committee right away. */
+  committeeStatus: CommitteeStatusSchema.nullable(),
   createdAt: z.string(),
 });
 export type Contact = z.infer<typeof ContactSchema>;
@@ -143,8 +154,16 @@ export const CreateContactInput = z.object({
   email: z.string().trim().max(254).optional(),
   phone: z.string().trim().max(60).optional(),
   linkedinUrl: z.string().trim().max(300).optional(),
+  /** With a role the person arrives as a suggestion to accept or discard. */
+  committeeRole: CommitteeRoleSchema.optional(),
 });
 export type CreateContactInput = z.infer<typeof CreateContactInput>;
+
+export const DecideContactInput = z.object({
+  id: Id,
+  status: z.enum(["accepted", "discarded"]),
+});
+export type DecideContactInput = z.infer<typeof DecideContactInput>;
 
 export const ListContactsInput = z.object({ accountId: Id.optional() });
 export type ListContactsInput = z.infer<typeof ListContactsInput>;

@@ -2224,6 +2224,10 @@ model TargetContact {
   email           String?
   phone           String?
   linkedinUrl     String?
+  /// decision_maker | influencer | champion, suggested by a bot or chosen by a person.
+  committeeRole   String?
+  /// suggested | accepted | discarded; null for a person added by hand.
+  committeeStatus String?
   createdByBotId  String?
   createdByBot    Bot?                @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
