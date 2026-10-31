@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { ModulePage } from "./module-page";
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+async function show(module: "accounts" | "sequences" | "signals", onOpenNavigation = vi.fn()) {
+  await act(async () =>
+    root.render(<ModulePage module={module} onOpenNavigation={onOpenNavigation} />),
+  );
+  return onOpenNavigation;
+}
+
+describe("ModulePage", () => {
+  it.each([
+    ["accounts", "Accounts and Contacts"],
+    ["sequences", "Sequences"],
+    ["signals", "Signals"],
+  ] as const)("titles the %s module", async (module, title) => {
+    await show(module);
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector("h1")?.textContent).toBe(title);
+  });
+
+  it("shows only the module title", async () => {
+    await show("accounts");
+    expect(container.textContent).toBe("Accounts and Contacts");
+  });
+
+  it("opens the navigation from the phone menu button", async () => {
+    const onOpenNavigation = await show("signals");
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open navigation"]',
+    );
+    expect(button).not.toBeNull();
+    await act(async () => button?.click());
+    expect(onOpenNavigation).toHaveBeenCalledOnce();
+  });
+});

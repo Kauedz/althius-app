@@ -35,6 +35,7 @@ import {
   sessionRetryDelayMs,
   showSessionUnavailable,
 } from "./lib/session-gate";
+import { SHELL_MODULES } from "./lib/shell-modules";
 import { syncLogOutFailure } from "./lib/sign-out";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/sso-flow";
 import { IntegrationCallbackPage } from "./pages/IntegrationCallback";
@@ -265,6 +266,11 @@ function SessionApp() {
                 <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                 <Route path="/app" element={<ShellPage />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
+                {SHELL_MODULES.flatMap((module) =>
+                  module.kind === "page" && module.id !== "agents"
+                    ? [<Route key={module.id} path={`${module.path}/*`} element={<ShellPage />} />]
+                    : [],
+                )}
                 <Route path="/app/artifacts" element={<ArtifactsPage />} />
                 <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
                 {ticketBoardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}

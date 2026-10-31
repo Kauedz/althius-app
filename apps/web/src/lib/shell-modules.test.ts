@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { activeShellModule, SHELL_MODULES } from "./shell-modules";
+import { describe, expect, it, vi } from "vitest";
+import {
+  activeShellModule,
+  routeModulePage,
+  SHELL_MODULES,
+  suspendOnModulePage,
+} from "./shell-modules";
 
 describe("shell modules", () => {
   it("lists the seven modules in menu order", () => {
@@ -47,5 +52,33 @@ describe("shell modules", () => {
 
   it("lets an overlay win over the route", () => {
     expect(activeShellModule("/app/contas", { kind: "integrations" })).toBe("connections");
+  });
+});
+
+describe("module pages", () => {
+  it.each([
+    ["/app/contas", "accounts"],
+    ["/app/sinais/familia", "signals"],
+    ["/app/sequencias", "sequences"],
+  ])("opens the page module for %s", (path, module) => {
+    expect(routeModulePage(path)).toBe(module);
+  });
+
+  it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/artifacts"])(
+    "opens no page module for %s",
+    (path) => {
+      expect(routeModulePage(path)).toBeNull();
+    },
+  );
+
+  it("holds back automatic redirects while a module page is open", () => {
+    const redirect = vi.fn();
+    let onModulePage = true;
+    const guarded = suspendOnModulePage(redirect, () => onModulePage);
+    guarded("/app/first-bot");
+    expect(redirect).not.toHaveBeenCalled();
+    onModulePage = false;
+    guarded("/app/first-bot");
+    expect(redirect).toHaveBeenCalledWith("/app/first-bot");
   });
 });

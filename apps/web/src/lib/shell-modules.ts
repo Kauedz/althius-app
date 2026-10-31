@@ -47,3 +47,21 @@ export function activeShellModule(pathname: string, overlay: ShellOverlay): Shel
   );
   return page?.id ?? "agents";
 }
+
+export type ShellPageModuleId = "accounts" | "sequences" | "signals";
+
+/** The new page module a route opens, if any; an open overlay is not considered. */
+export function routeModulePage(pathname: string): ShellPageModuleId | null {
+  const module = activeShellModule(pathname, null);
+  return module === "accounts" || module === "sequences" || module === "signals" ? module : null;
+}
+
+/** Keeps an automatic redirect, such as "open the first bot", quiet while a module page is open. */
+export function suspendOnModulePage(
+  redirect: (path: string) => void,
+  onModulePage: () => boolean,
+): (path: string) => void {
+  return (path) => {
+    if (!onModulePage()) redirect(path);
+  };
+}
