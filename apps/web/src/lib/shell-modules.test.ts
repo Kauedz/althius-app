@@ -29,17 +29,15 @@ describe("shell modules", () => {
     ["/app/contas/qualquer", "accounts"],
     ["/app/sinais", "signals"],
     ["/app/sequencias", "sequences"],
+    ["/app/aprovacoes", "approvals"],
   ])("maps the page route %s to %s", (path, module) => {
     expect(activeShellModule(path, null)).toBe(module);
   });
 
-  it("marks Approvals for the confirmations section", () => {
+  it("marks no module for any overlay, the confirmations rules included", () => {
     expect(
       activeShellModule("/app", { kind: "settings", section: "confirmations", spaceId: null }),
-    ).toBe("approvals");
-  });
-
-  it("marks no module for the other overlays", () => {
+    ).toBeNull();
     expect(activeShellModule("/app", { kind: "integrations" })).toBeNull();
     expect(
       activeShellModule("/app", { kind: "settings", section: "models", spaceId: null }),
@@ -58,6 +56,7 @@ describe("module pages", () => {
     ["/app/contas", "accounts"],
     ["/app/sinais/familia", "signals"],
     ["/app/sequencias", "sequences"],
+    ["/app/aprovacoes", "approvals"],
   ])("opens the page module for %s", (path, module) => {
     expect(routeModulePage(path)).toBe(module);
   });
@@ -86,18 +85,13 @@ describe("module actions", () => {
     ["accounts", "/app/contas"],
     ["sequences", "/app/sequencias"],
     ["signals", "/app/sinais"],
+    ["approvals", "/app/aprovacoes"],
   ] as const)("opens the %s page", (id, path) => {
     expect(moduleAction(id)).toEqual({ kind: "navigate", path });
   });
 
-  it("opens Settings at Confirmacoes for Aprovacoes", () => {
-    expect(moduleAction("approvals")).toEqual({ kind: "settings", section: "confirmations" });
-  });
-
   it("agrees with the module each action leads to", () => {
     expect(activeShellModule("/app/contas", null)).toBe("accounts");
-    expect(
-      activeShellModule("/app", { kind: "settings", section: "confirmations", spaceId: null }),
-    ).toBe("approvals");
+    expect(activeShellModule("/app/aprovacoes", null)).toBe("approvals");
   });
 });

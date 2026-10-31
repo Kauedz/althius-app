@@ -14,17 +14,12 @@ export const SHELL_MODULES = [
   { id: "accounts", kind: "page", path: "/app/contas" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
-  { id: "approvals", kind: "overlay" },
+  { id: "approvals", kind: "page", path: "/app/aprovacoes" },
 ] as const satisfies readonly ShellModule[];
 
-/**
- * The module a URL and an open overlay point at, or null for the chat. An open overlay wins:
- * Approvals is the confirmations section of Settings, and any other overlay marks no module.
- */
+/** The module a URL points at, or null for the chat. An open overlay wins and marks no module. */
 export function activeShellModule(pathname: string, overlay: ShellOverlay): ShellModuleId | null {
-  if (overlay) {
-    return overlay.kind === "settings" && overlay.section === "confirmations" ? "approvals" : null;
-  }
+  if (overlay) return null;
   const page = SHELL_MODULES.find(
     (module) =>
       "path" in module && (pathname === module.path || pathname.startsWith(`${module.path}/`)),
@@ -32,12 +27,11 @@ export function activeShellModule(pathname: string, overlay: ShellOverlay): Shel
   return page?.id ?? null;
 }
 
-export type ShellPageModuleId = "accounts" | "sequences" | "signals";
+export type ShellPageModuleId = ShellModuleId;
 
 /** The new page module a route opens, if any; an open overlay is not considered. */
 export function routeModulePage(pathname: string): ShellPageModuleId | null {
-  const module = activeShellModule(pathname, null);
-  return module === "accounts" || module === "sequences" || module === "signals" ? module : null;
+  return activeShellModule(pathname, null);
 }
 
 /** Keeps an automatic redirect, such as "open the first bot", quiet while a module page is open. */
@@ -54,9 +48,8 @@ export type ModuleAction =
   | { kind: "navigate"; path: string }
   | { kind: "settings"; section: SettingsSection };
 
-/** What choosing a module does: open its page, or open the screen the app already has for it. */
+/** What choosing a module does: open its page. */
 export function moduleAction(id: ShellModuleId): ModuleAction {
-  if (id === "approvals") return { kind: "settings", section: "confirmations" };
   const page = SHELL_MODULES.find((module) => module.id === id);
   return { kind: "navigate", path: page && "path" in page ? page.path : "/app" };
 }

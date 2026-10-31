@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
+import { ApprovalsPage } from "../approvals/approvals-page";
 import { SequencesPage } from "../sequences/sequences-page";
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
@@ -22,6 +23,7 @@ export function ModulePage({
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
     signals: t`Signals`,
+    approvals: t`Approvals`,
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -45,6 +47,7 @@ export function ModulePage({
         )
       ) : null}
       {module === "sequences" ? <SequencesPage /> : null}
+      {module === "approvals" ? <ApprovalsPage /> : null}
     </div>
   );
 }

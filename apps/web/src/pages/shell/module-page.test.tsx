@@ -21,6 +21,9 @@ vi.mock("../accounts/account-page", () => ({
 vi.mock("../accounts/accounts-page", () => ({
   AccountsPage: () => <div data-testid="accounts-page" />,
 }));
+vi.mock("../approvals/approvals-page", () => ({
+  ApprovalsPage: () => <div data-testid="approvals-page" />,
+}));
 vi.mock("../sequences/sequences-page", () => ({
   SequencesPage: () => <div data-testid="sequences-page" />,
 }));
@@ -43,7 +46,7 @@ afterEach(() => {
 });
 
 async function show(
-  module: "accounts" | "sequences" | "signals",
+  module: "accounts" | "sequences" | "signals" | "approvals",
   onOpenNavigation = vi.fn(),
   path = "/app/contas",
 ) {
@@ -61,6 +64,7 @@ describe("ModulePage", () => {
   it.each([
     ["accounts", "Accounts and Contacts"],
     ["sequences", "Sequences"],
+    ["approvals", "Approvals"],
     ["signals", "Signals"],
   ] as const)("titles the %s module", async (module, title) => {
     await show(module);
@@ -98,6 +102,11 @@ describe("ModulePage", () => {
 });
 
 describe("ModulePage sequences", () => {
+  it("opens the approvals page", async () => {
+    await show("approvals", vi.fn(), "/app/aprovacoes");
+    expect(container.querySelector('[data-testid="approvals-page"]')).not.toBeNull();
+  });
+
   it("opens the sequences page", async () => {
     await show("sequences", vi.fn(), "/app/sequencias");
     expect(container.querySelector('[data-testid="sequences-page"]')).not.toBeNull();
