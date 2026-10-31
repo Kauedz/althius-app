@@ -20,7 +20,7 @@ export interface AccountsData {
   error: boolean;
   moveAccount(id: string, stage: AssignableAccountStage): Promise<void>;
   setFit(id: string, fit: Fit | null): Promise<void>;
-  createAccount(input: CreateAccountInput): Promise<void>;
+  createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
 }
 
