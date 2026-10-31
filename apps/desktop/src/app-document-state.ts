@@ -2,14 +2,14 @@
  * Empty `#root` shells and session-pending skeletons count as loaded HTML but are
  * not a usable app. After session resolves, wait for a bootstrapped shell
  * (`data-ready` / shell-ready mark) or a route surface the web app marks with
- * `data-rakazo-surface` (welcome, onboarding) so a bare Suspense fallback or
+ * `data-althius-surface` (welcome, onboarding) so a bare Suspense fallback or
  * pre-bootstrap ShellPage cannot pass. Only a usable page may carry that marker,
  * never a loading state. Plain e2e fixtures omit the Rakazo app-state marker.
  * Runs in the renderer.
  */
 export const APP_DOCUMENT_STATE_SCRIPT = `(() => {
   const appState =
-    document.querySelector("[data-rakazo-app-state]")?.getAttribute("data-rakazo-app-state") ??
+    document.querySelector("[data-althius-app-state]")?.getAttribute("data-althius-app-state") ??
     null;
   if (appState === "session-pending") return "pending";
   // The web app's last-resort error screen: keep it so its Refresh can recover.
@@ -21,7 +21,7 @@ export const APP_DOCUMENT_STATE_SCRIPT = `(() => {
       performance.getEntriesByName("rk:renderer:shell-ready").length > 0,
   );
   const routeSurface = Boolean(
-    document.querySelector("[data-rakazo-surface]") ||
+    document.querySelector("[data-althius-surface]") ||
       document.querySelector(
         'form input[type="email"], form input[name="email"], form input#email',
       ) ||

@@ -56,7 +56,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       viewBox="0 0 100 100"
       width={size}
       height={size}
-      className={cn("rakazo-logo-avatar shrink-0", className)}
+      className={cn("althius-logo-avatar shrink-0", className)}
       data-activity={activity}
       data-working={activity !== "idle" && activity !== "error"}
       data-vector-body="true"

@@ -26,14 +26,14 @@ test(
     });
 
     await page.goto("/sign-up");
-    await expect(page.locator('[data-rakazo-app-state="session-pending"]')).toBeVisible();
+    await expect(page.locator('[data-althius-app-state="session-pending"]')).toBeVisible();
     await expect(page.locator("#root")).toHaveText("");
     await captureScreenshot(page, testInfo, "signup-session-pending");
 
     const capabilitiesRequested = page.waitForRequest("**/api/auth/capabilities");
     releaseSession();
     await capabilitiesRequested;
-    await expect(page.locator('[data-rakazo-app-state="ready"]')).toBeVisible();
+    await expect(page.locator('[data-althius-app-state="ready"]')).toBeVisible();
     await expect(page.locator("#root")).toHaveText("");
     await captureScreenshot(page, testInfo, "signup-options-pending");
 
@@ -102,7 +102,7 @@ test("an unknown page offers a way home", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await captureScreenshot(page, testInfo, "not-found");
   await page.getByRole("link", { name: "Go home" }).click();
-  await expect(page.locator('[data-rakazo-surface="welcome"]')).toBeVisible();
+  await expect(page.locator('[data-althius-surface="welcome"]')).toBeVisible();
 });
 
 test("logout protects bot deep links and sign-in restores the session", async ({
@@ -161,7 +161,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
   expect(pageErrors).toEqual([]);
   await page.goto("/");
-  await expect(page.locator('[data-rakazo-surface="welcome"]')).toBeVisible();
+  await expect(page.locator('[data-althius-surface="welcome"]')).toBeVisible();
   await expect(page.getByText(/Your team of always-on agents/)).toBeVisible();
   await page.getByRole("button", { name: /Sign up/ }).click();
   await expect(page).toHaveURL(/\/sign-up$/);

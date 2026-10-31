@@ -1,7 +1,10 @@
 import type { ModelHeaderRow } from "./model-headers.js";
 import { ModelHeaderRowsSchema, ModelHeadersSchema } from "./model-headers.js";
 
-/** Rakazo names its own request headers; a configured header must not replace them. */
+/**
+ * Althius names its own request headers; a configured header must not replace them. The
+ * `x-rakazo-` prefix stays reserved for the headers the sandbox supervisor still reads.
+ */
 function allowedServerHeaderName(name: string): boolean {
   const lower = name.trim().toLowerCase();
   return (
@@ -15,7 +18,9 @@ function allowedServerHeaderName(name: string): boolean {
       "x-forwarded-for",
       "x-forwarded-host",
       "x-forwarded-proto",
-    ].includes(lower) && !lower.startsWith("x-rakazo-")
+    ].includes(lower) &&
+    !lower.startsWith("x-althius-") &&
+    !lower.startsWith("x-rakazo-")
   );
 }
 

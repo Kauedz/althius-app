@@ -133,7 +133,7 @@
   }
 }
 
-@keyframes rakazo-avatar-spin {
+@keyframes althius-avatar-spin {
   0% {
     transform: rotate(0deg);
   }
@@ -142,21 +142,21 @@
   }
 }
 
-.rakazo-bot-avatar-ring {
-  animation: rakazo-avatar-spin 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.althius-bot-avatar-ring {
+  animation: althius-avatar-spin 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   opacity: 0;
   transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rakazo-bot-avatar {
+.althius-bot-avatar {
   transition: box-shadow 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rakazo-bot-avatar[data-working="true"] .rakazo-bot-avatar-ring {
+.althius-bot-avatar[data-working="true"] .althius-bot-avatar-ring {
   opacity: 1;
 }
 
-@keyframes rakazo-avatar-breathe {
+@keyframes althius-avatar-breathe {
   0%,
   100% {
     transform: scale(1);
@@ -168,124 +168,124 @@
   }
 }
 
-.rakazo-bot-avatar-picture {
+.althius-bot-avatar-picture {
   box-shadow: 0 2px 5px rgb(0 0 0 / 0.5);
 }
 
-.rakazo-bot-avatar-ring-working {
+.althius-bot-avatar-ring-working {
   filter: drop-shadow(0 0 4px var(--status-working));
 }
 
-.rakazo-bot-avatar[data-working="true"] .rakazo-bot-avatar-picture {
-  animation: rakazo-avatar-breathe 1.6s ease-in-out infinite;
+.althius-bot-avatar[data-working="true"] .althius-bot-avatar-picture {
+  animation: althius-avatar-breathe 1.6s ease-in-out infinite;
   box-shadow:
     0 0 0 2px var(--status-working),
     0 0 10px color-mix(in srgb, var(--status-working) 60%, transparent);
 }
 
-.rakazo-organic-avatar-body {
+.althius-organic-avatar-body {
   transform-origin: center;
   transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rakazo-organic-avatar-body-idle {
-  animation: rakazo-organic-idle 5.6s ease-in-out infinite;
+.althius-organic-avatar-body-idle {
+  animation: althius-organic-idle 5.6s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar-body-working {
+.althius-organic-avatar-body-working {
   opacity: 0;
 }
 
-.rakazo-organic-avatar[data-working="true"] .rakazo-organic-avatar-body-idle {
+.althius-organic-avatar[data-working="true"] .althius-organic-avatar-body-idle {
   opacity: 0;
 }
 
-.rakazo-organic-avatar[data-working="true"] .rakazo-organic-avatar-body-working {
+.althius-organic-avatar[data-working="true"] .althius-organic-avatar-body-working {
   opacity: 1;
 }
 
-.rakazo-organic-avatar-eyes {
+.althius-organic-avatar-eyes {
   transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rakazo-organic-avatar-eyes-working {
+.althius-organic-avatar-eyes-working {
   opacity: 0;
 }
 
-.rakazo-organic-avatar[data-working="true"] .rakazo-organic-avatar-eyes-idle {
+.althius-organic-avatar[data-working="true"] .althius-organic-avatar-eyes-idle {
   opacity: 0;
 }
 
-.rakazo-organic-avatar[data-working="true"] .rakazo-organic-avatar-eyes-working {
+.althius-organic-avatar[data-working="true"] .althius-organic-avatar-eyes-working {
   opacity: 1;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="0"] .rakazo-organic-avatar-eyes-idle {
-  animation: rakazo-eyes-idle-0 5.8s ease-in-out infinite;
+.althius-organic-avatar[data-eye-pattern="0"] .althius-organic-avatar-eyes-idle {
+  animation: althius-eyes-idle-0 5.8s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="1"] .rakazo-organic-avatar-eyes-idle {
-  animation: rakazo-eyes-idle-1 6.4s ease-in-out -1.7s infinite;
+.althius-organic-avatar[data-eye-pattern="1"] .althius-organic-avatar-eyes-idle {
+  animation: althius-eyes-idle-1 6.4s ease-in-out -1.7s infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="2"] .rakazo-organic-avatar-eyes-idle {
-  animation: rakazo-eyes-idle-2 5.2s ease-in-out -3.1s infinite;
+.althius-organic-avatar[data-eye-pattern="2"] .althius-organic-avatar-eyes-idle {
+  animation: althius-eyes-idle-2 5.2s ease-in-out -3.1s infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="3"] .rakazo-organic-avatar-eyes-idle {
-  animation: rakazo-eyes-idle-3 6.8s ease-in-out -2.3s infinite;
+.althius-organic-avatar[data-eye-pattern="3"] .althius-organic-avatar-eyes-idle {
+  animation: althius-eyes-idle-3 6.8s ease-in-out -2.3s infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="0"] .rakazo-organic-avatar-eyes-working {
-  animation: rakazo-organic-eyes-loop-0 6.6s ease-in-out infinite;
+.althius-organic-avatar[data-eye-pattern="0"] .althius-organic-avatar-eyes-working {
+  animation: althius-organic-eyes-loop-0 6.6s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="1"] .rakazo-organic-avatar-eyes-working {
-  animation: rakazo-organic-eyes-loop-1 7.2s ease-in-out -1.4s infinite;
+.althius-organic-avatar[data-eye-pattern="1"] .althius-organic-avatar-eyes-working {
+  animation: althius-organic-eyes-loop-1 7.2s ease-in-out -1.4s infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="2"] .rakazo-organic-avatar-eyes-working {
-  animation: rakazo-organic-eyes-loop-2 6.1s ease-in-out -3.2s infinite;
+.althius-organic-avatar[data-eye-pattern="2"] .althius-organic-avatar-eyes-working {
+  animation: althius-organic-eyes-loop-2 6.1s ease-in-out -3.2s infinite;
 }
 
-.rakazo-organic-avatar[data-eye-pattern="3"] .rakazo-organic-avatar-eyes-working {
-  animation: rakazo-organic-eyes-loop-3 7.8s ease-in-out -2.1s infinite;
+.althius-organic-avatar[data-eye-pattern="3"] .althius-organic-avatar-eyes-working {
+  animation: althius-organic-eyes-loop-3 7.8s ease-in-out -2.1s infinite;
 }
 
 /* Durations mirror @rakazo/core WORKING_AVATAR_DURATIONS_MS (avatar-motion). */
-.rakazo-organic-avatar[data-shape-family="0"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-float 1.8s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="0"] .althius-organic-avatar-body-working {
+  animation: althius-organic-float 1.8s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="1"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-stretch 1.35s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="1"] .althius-organic-avatar-body-working {
+  animation: althius-organic-stretch 1.35s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="2"] .rakazo-organic-avatar-body-working,
-.rakazo-organic-avatar[data-shape-family="8"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-sway 1.6s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="2"] .althius-organic-avatar-body-working,
+.althius-organic-avatar[data-shape-family="8"] .althius-organic-avatar-body-working {
+  animation: althius-organic-sway 1.6s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="3"] .rakazo-organic-avatar-body-working,
-.rakazo-organic-avatar[data-shape-family="4"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-turn 2.4s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="3"] .althius-organic-avatar-body-working,
+.althius-organic-avatar[data-shape-family="4"] .althius-organic-avatar-body-working {
+  animation: althius-organic-turn 2.4s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="5"] .rakazo-organic-avatar-body-working,
-.rakazo-organic-avatar[data-shape-family="9"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-squash 1.35s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="5"] .althius-organic-avatar-body-working,
+.althius-organic-avatar[data-shape-family="9"] .althius-organic-avatar-body-working {
+  animation: althius-organic-squash 1.35s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="6"] .rakazo-organic-avatar-body-working {
-  animation: rakazo-organic-pulse 1.1s ease-in-out infinite;
+.althius-organic-avatar[data-shape-family="6"] .althius-organic-avatar-body-working {
+  animation: althius-organic-pulse 1.1s ease-in-out infinite;
 }
 
-.rakazo-organic-avatar[data-shape-family="7"] .rakazo-organic-avatar-body-working {
+.althius-organic-avatar[data-shape-family="7"] .althius-organic-avatar-body-working {
   transform-origin: center 20%;
-  animation: rakazo-organic-ring 1.35s ease-in-out infinite;
+  animation: althius-organic-ring 1.35s ease-in-out infinite;
 }
 
-@keyframes rakazo-organic-float {
+@keyframes althius-organic-float {
   0%,
   100% {
     transform: translateY(2px) scaleX(1.02);
@@ -295,7 +295,7 @@
   }
 }
 
-@keyframes rakazo-organic-idle {
+@keyframes althius-organic-idle {
   0%,
   100% {
     transform: translateY(1.2px) scale(1.012, 0.988);
@@ -305,7 +305,7 @@
   }
 }
 
-@keyframes rakazo-organic-stretch {
+@keyframes althius-organic-stretch {
   0%,
   100% {
     transform: translateY(2px) scale(1.04, 0.96);
@@ -315,7 +315,7 @@
   }
 }
 
-@keyframes rakazo-organic-sway {
+@keyframes althius-organic-sway {
   0%,
   100% {
     transform: rotate(-3deg) translateX(-1px);
@@ -325,7 +325,7 @@
   }
 }
 
-@keyframes rakazo-organic-turn {
+@keyframes althius-organic-turn {
   0%,
   100% {
     transform: rotate(-4deg) scale(0.98);
@@ -335,7 +335,7 @@
   }
 }
 
-@keyframes rakazo-organic-squash {
+@keyframes althius-organic-squash {
   0%,
   100% {
     transform: scale(1.04, 0.96);
@@ -345,7 +345,7 @@
   }
 }
 
-@keyframes rakazo-organic-pulse {
+@keyframes althius-organic-pulse {
   0%,
   100% {
     transform: scale(0.96);
@@ -355,7 +355,7 @@
   }
 }
 
-@keyframes rakazo-organic-ring {
+@keyframes althius-organic-ring {
   0%,
   100% {
     transform: rotate(-4deg);
@@ -368,7 +368,7 @@
   }
 }
 
-@keyframes rakazo-organic-eyes-loop-0 {
+@keyframes althius-organic-eyes-loop-0 {
   0%,
   100% {
     transform: translate(-9%, 1%) scaleY(0.94);
@@ -396,7 +396,7 @@
   }
 }
 
-@keyframes rakazo-organic-eyes-loop-1 {
+@keyframes althius-organic-eyes-loop-1 {
   0%,
   100% {
     transform: translate(0, -8%) scale(1.06);
@@ -421,7 +421,7 @@
   }
 }
 
-@keyframes rakazo-organic-eyes-loop-2 {
+@keyframes althius-organic-eyes-loop-2 {
   0%,
   100% {
     transform: scale(0.9, 1.08);
@@ -446,7 +446,7 @@
   }
 }
 
-@keyframes rakazo-organic-eyes-loop-3 {
+@keyframes althius-organic-eyes-loop-3 {
   0%,
   100% {
     transform: translateY(7%) scaleY(0.9);
@@ -471,7 +471,7 @@
   }
 }
 
-@keyframes rakazo-eyes-idle-0 {
+@keyframes althius-eyes-idle-0 {
   0%,
   32%,
   100% {
@@ -499,7 +499,7 @@
   }
 }
 
-@keyframes rakazo-eyes-idle-1 {
+@keyframes althius-eyes-idle-1 {
   0%,
   25%,
   100% {
@@ -527,7 +527,7 @@
   }
 }
 
-@keyframes rakazo-eyes-idle-2 {
+@keyframes althius-eyes-idle-2 {
   0%,
   28%,
   100% {
@@ -555,7 +555,7 @@
   }
 }
 
-@keyframes rakazo-eyes-idle-3 {
+@keyframes althius-eyes-idle-3 {
   0%,
   24%,
   100% {
@@ -584,23 +584,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rakazo-bot-avatar-ring,
-  .rakazo-bot-avatar[data-working="true"] .rakazo-bot-avatar-picture {
+  .althius-bot-avatar-ring,
+  .althius-bot-avatar[data-working="true"] .althius-bot-avatar-picture {
     animation: none;
     transition: none;
   }
 
-  .rakazo-bot-avatar {
+  .althius-bot-avatar {
     transition: none;
   }
 
-  .rakazo-organic-avatar[data-shape-family] .rakazo-organic-avatar-body {
+  .althius-organic-avatar[data-shape-family] .althius-organic-avatar-body {
     animation: none;
-    d: var(--rakazo-organic-path);
+    d: var(--althius-organic-path);
     transition: none;
   }
 
-  .rakazo-organic-avatar[data-eye-pattern] .rakazo-organic-avatar-eyes {
+  .althius-organic-avatar[data-eye-pattern] .althius-organic-avatar-eyes {
     animation: none;
     transition: none;
   }

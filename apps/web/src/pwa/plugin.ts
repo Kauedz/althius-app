@@ -78,7 +78,7 @@ export function rakazoPwa(buildId: string): Plugin[] {
   const manifest = () => JSON.stringify(webManifest(), null, 2);
   return [
     {
-      name: "rakazo-pwa-manifest",
+      name: "althius-pwa-manifest",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url?.split("?", 1)[0] !== `/${MANIFEST_FILE}`) {
@@ -91,7 +91,7 @@ export function rakazoPwa(buildId: string): Plugin[] {
       },
     },
     {
-      name: "rakazo-pwa-service-worker",
+      name: "althius-pwa-service-worker",
       apply: "build",
       enforce: "post",
       buildStart() {

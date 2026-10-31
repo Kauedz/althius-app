@@ -800,7 +800,7 @@ describe("computer screen", () => {
       expect(screens.mounts).toBe(opened + 1);
       expect(fetchStub).toHaveBeenCalledTimes(1);
       // It asks the server's status-only probe, never the computer's page itself.
-      expect(String((fetchStub.mock.calls[0] as unknown[])[0])).toContain("rakazo_probe=1");
+      expect(String((fetchStub.mock.calls[0] as unknown[])[0])).toContain("althius_probe=1");
 
       // A second drop soon after is left showing; Retry is the user's.
       await load();
@@ -863,7 +863,7 @@ describe("computer screen", () => {
         await wait(1100);
         await settle();
         expect(String((fetchStub.mock.calls[0] as unknown[])[0])).toBe(
-          "http://192.168.1.10:5173/novnc/session/control/1.t/vnc.html?rakazo_probe=1",
+          "http://192.168.1.10:5173/novnc/session/control/1.t/vnc.html?althius_probe=1",
         );
         expect(screens.mounts).toBe(opened + 1);
       } finally {

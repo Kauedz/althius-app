@@ -81,7 +81,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     expect(button("Original").getAttribute("aria-selected")).toBe("true");
     const family = Number(
-      document.querySelector(".rakazo-organic-avatar")?.getAttribute("data-shape-family"),
+      document.querySelector(".althius-organic-avatar")?.getAttribute("data-shape-family"),
     );
     await typeName("Scout");
     await click(button("Create"));
@@ -100,7 +100,7 @@ describe("CreateBotDialog", () => {
     await typeName("Scout");
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
-    const preview = document.querySelector(".rakazo-logo-avatar")!;
+    const preview = document.querySelector(".althius-logo-avatar")!;
     expect(input).toMatchObject({ name: "Scout", avatarSet: "rakazo" });
     expect(input).not.toHaveProperty("avatarFamily");
     expect(input.id).toMatch(/^c[a-z0-9]{24}$/);
@@ -126,7 +126,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     await click(button("Shape 2"));
     await click(button("Color #10B981"));
-    const preview = document.querySelector(".rakazo-organic-avatar");
+    const preview = document.querySelector(".althius-organic-avatar");
     const family = Number(preview?.getAttribute("data-shape-family"));
     await typeName("Scout");
     await click(button("Create"));
@@ -172,10 +172,10 @@ it("retains the preview identity and colour through rerenders, set toggles and a
     .mockRejectedValueOnce(new Error("Try again"));
   await render(onCreate);
   await click(button("Althius"));
-  const colour = document.querySelector(".rakazo-logo-avatar")!.getAttribute("data-color");
+  const colour = document.querySelector(".althius-logo-avatar")!.getAttribute("data-color");
   await typeName("First name");
   await render(onCreate);
-  expect(document.querySelector(".rakazo-logo-avatar")!.getAttribute("data-color")).toBe(colour);
+  expect(document.querySelector(".althius-logo-avatar")!.getAttribute("data-color")).toBe(colour);
   await click(button("Original"));
   await click(button("Althius"));
   await click(button("Create"));
