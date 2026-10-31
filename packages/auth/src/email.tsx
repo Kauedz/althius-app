@@ -62,7 +62,7 @@ export async function message(
                 letterSpacing: "-0.5px",
               }}
             >
-              rakazo
+              althius
             </Text>
             {content}
             {unsubscribeUrl ? (

@@ -77,7 +77,42 @@ it("shares the layout across account, product and marketplace emails", async () 
   for (const message of messages) {
     expect(message.html!.match(/class="email-card"/g)).toHaveLength(1);
     expect(message.html).toContain('role="presentation"');
+    expect(message.html).toContain("althius");
+    expect(message.html).not.toContain("rakazo");
     expect(message.text.length).toBeGreaterThan(0);
     expect(message.text).not.toContain("<table");
   }
+});
+
+describe("welcome email template", () => {
+  it("renders welcome text and Althius signature without legacy store or self-host links", async () => {
+    const user = { id: "user-1", name: "Alex", email: "alex@example.com" };
+    const url = "https://app.example.com/unsubscribe";
+    const email = await welcomeEmail(user, url);
+
+    expect(email.subject).toBe("Welcome to Althius");
+    expect(email.text).toContain("Thanks for signing up for Althius.");
+    expect(email.text).toContain("Equipe Althius");
+    expect(email.text).not.toContain("rakazo");
+    expect(email.text).not.toContain("Elie");
+    expect(email.text).not.toContain("star on GitHub");
+    expect(email.text).not.toContain("Self-host");
+    expect(email.html).not.toContain("rakazo.com");
+  });
+});
+
+describe("referral email template", () => {
+  it("renders referral invitation and Althius signature without github star link", async () => {
+    const user = { id: "user-1", name: "Alex", email: "alex@example.com" };
+    const inviteUrl = "https://app.example.com/invite";
+    const unsubscribeUrl = "https://app.example.com/unsubscribe";
+    const email = await referralEmail(user, inviteUrl, unsubscribeUrl);
+
+    expect(email.subject).toBe("Invite a friend");
+    expect(email.text).toContain("Invite a friend to Althius");
+    expect(email.text).toContain("Equipe Althius");
+    expect(email.text).not.toContain("rakazo");
+    expect(email.text).not.toContain("Elie");
+    expect(email.text).not.toContain("star on GitHub");
+  });
 });

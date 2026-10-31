@@ -23,14 +23,7 @@ export function referralEmail(
         and choose Invite friends for your link.
       </Text>
       <Text>Have any questions? Just reply to this email.</Text>
-      <Text>
-        If you're enjoying Althius,{" "}
-        <Link href="https://github.com/elie222/rakazo" style={linkStyle}>
-          give us a star on GitHub
-        </Link>
-        .
-      </Text>
-      <Text>Elie</Text>
+      <Text>Equipe Althius</Text>
     </>,
     unsubscribeUrl,
   );
