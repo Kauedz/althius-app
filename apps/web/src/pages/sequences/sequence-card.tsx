@@ -1,9 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Sequence, SequenceChannel, SequenceStatus } from "@rakazo/contracts";
+import type {
+  Sequence,
+  SequenceChannel,
+  SequenceStatus,
+  UpdateSequenceInput,
+} from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
+import { SequenceEditor } from "./sequence-editor";
 
 function useLabels() {
   const { t } = useLingui();
@@ -33,16 +39,20 @@ const ACTIONS: Record<SequenceStatus, SequenceAction[]> = {
 export function SequenceCard({
   sequence,
   onAction,
+  onEdit,
   showAccount = false,
 }: {
   sequence: Sequence;
   onAction: (action: SequenceAction, id: string) => Promise<void>;
+  /** Offered only on a proposed sequence. */
+  onEdit?: (id: string, input: Omit<UpdateSequenceInput, "id">) => Promise<void>;
   showAccount?: boolean;
 }) {
   const { t } = useLingui();
   const { channels, statuses, wait } = useLabels();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
   const labels: Record<SequenceAction, string> = {
     approve: t`Approve`,
     reject: t`Reject`,
@@ -101,46 +111,64 @@ export function SequenceCard({
           {t`Next: ${next.title} · ${new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()}`}
         </p>
       ) : null}
-      <ol className="flex flex-col gap-2">
-        {sequence.steps.map((step) => (
-          <li key={step.id} className="flex flex-col gap-0.5 text-sm">
-            <p>
-              <span className="text-muted-foreground">
-                {step.order}. {channels[step.channel]}
-                {step.delayDays > 0 ? ` · ${wait(step.delayDays)}` : ""}
-                {" · "}
-              </span>
-              {step.title}
-            </p>
-            <details className="text-muted-foreground">
-              <summary className="cursor-pointer truncate text-xs">
-                {step.subject ?? step.body}
-              </summary>
-              <p className="mt-1 whitespace-pre-wrap">{step.body}</p>
-            </details>
-          </li>
-        ))}
-      </ol>
-      {ACTIONS[sequence.status].length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {ACTIONS[sequence.status].map((action, index) => (
-            <Button
-              key={action}
-              size="sm"
-              variant={index === 0 ? "default" : "outline"}
-              disabled={busy || (action === "resume" && archived)}
-              onClick={() => void run(action)}
-            >
-              {labels[action]}
-            </Button>
-          ))}
-          {failed ? (
-            <p role="alert" className="text-[13px] text-destructive">
-              <Trans>Couldn't do it. Try again.</Trans>
-            </p>
+      {editing && onEdit ? (
+        <SequenceEditor
+          sequence={sequence}
+          onSave={async (input) => {
+            await onEdit(sequence.id, input);
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          <ol className="flex flex-col gap-2">
+            {sequence.steps.map((step) => (
+              <li key={step.id} className="flex flex-col gap-0.5 text-sm">
+                <p>
+                  <span className="text-muted-foreground">
+                    {step.order}. {channels[step.channel]}
+                    {step.delayDays > 0 ? ` · ${wait(step.delayDays)}` : ""}
+                    {" · "}
+                  </span>
+                  {step.title}
+                </p>
+                <details className="text-muted-foreground">
+                  <summary className="cursor-pointer truncate text-xs">
+                    {step.subject ?? step.body}
+                  </summary>
+                  <p className="mt-1 whitespace-pre-wrap">{step.body}</p>
+                </details>
+              </li>
+            ))}
+          </ol>
+          {ACTIONS[sequence.status].length > 0 || (onEdit && sequence.status === "proposed") ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {ACTIONS[sequence.status].map((action, index) => (
+                <Button
+                  key={action}
+                  size="sm"
+                  variant={index === 0 ? "default" : "outline"}
+                  disabled={busy || (action === "resume" && archived)}
+                  onClick={() => void run(action)}
+                >
+                  {labels[action]}
+                </Button>
+              ))}
+              {onEdit && sequence.status === "proposed" ? (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
+                  <Trans>Edit</Trans>
+                </Button>
+              ) : null}
+              {failed ? (
+                <p role="alert" className="text-[13px] text-destructive">
+                  <Trans>Couldn't do it. Try again.</Trans>
+                </p>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
+        </>
+      )}
     </article>
   );
 }

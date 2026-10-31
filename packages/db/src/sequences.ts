@@ -1,5 +1,12 @@
-import type { Sequence, SequenceStatus } from "@rakazo/contracts";
-import { CreateSequenceInput, LIVE_SEQUENCE_STATUSES, nextStepOf } from "@rakazo/contracts";
+import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@rakazo/contracts";
+import {
+  CreateSequenceInput,
+  LIVE_SEQUENCE_STATUSES,
+  nextStepOf,
+  type SequenceStepInput,
+  UpdateSequenceInput as UpdateSequenceSchema,
+} from "@rakazo/contracts";
+import type { z } from "zod";
 import type { AccountOpResult } from "./accounts.js";
 import type {
   PrismaClient,
@@ -88,6 +95,36 @@ export async function getSequenceRow(
 
 type SequenceDb = Pick<PrismaClient, "targetAccount" | "targetContact" | "targetSequence">;
 
+type StepInputs = CreateSequenceInput["steps"];
+
+/** Every contact named by a step must belong to the account. */
+async function contactsBelong(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  accountId: string,
+  steps: StepInputs,
+): Promise<boolean> {
+  const ids = [...new Set(steps.flatMap((step) => (step.contactId ? [step.contactId] : [])))];
+  if (ids.length === 0) return true;
+  const found = await prisma.targetContact.findMany({
+    where: { id: { in: ids }, accountId, spaceId },
+    select: { id: true },
+  });
+  return found.length === ids.length;
+}
+
+const stepRows = (spaceId: string, steps: z.output<typeof SequenceStepInput>[]) =>
+  steps.map((step, index) => ({
+    spaceId,
+    order: index + 1,
+    channel: step.channel,
+    contactId: step.contactId ?? null,
+    delayDays: step.delayDays,
+    title: step.title,
+    subject: step.subject ?? null,
+    body: step.body,
+  }));
+
 /** A sequence is always proposed first: a person approves it before anything is sent. */
 export async function createSequence(
   prisma: SequenceDb,
@@ -107,17 +144,8 @@ export async function createSequence(
     select: { id: true },
   });
   if (live) return { ok: false, error: "This account already has a sequence." };
-  const contactIds = [
-    ...new Set(parsed.steps.flatMap((step) => (step.contactId ? [step.contactId] : []))),
-  ];
-  if (contactIds.length > 0) {
-    const found = await prisma.targetContact.findMany({
-      where: { id: { in: contactIds }, accountId: parsed.accountId, spaceId },
-      select: { id: true },
-    });
-    if (found.length !== contactIds.length) {
-      return { ok: false, error: "Contact not found on this account." };
-    }
+  if (!(await contactsBelong(prisma, spaceId, parsed.accountId, parsed.steps))) {
+    return { ok: false, error: "Contact not found on this account." };
   }
   const row = await prisma.targetSequence.create({
     data: {
@@ -127,22 +155,48 @@ export async function createSequence(
       status: "proposed",
       createdByBotId: creator.createdByBotId ?? null,
       createdByUserId: creator.createdByUserId ?? null,
-      steps: {
-        create: parsed.steps.map((step, index) => ({
-          spaceId,
-          order: index + 1,
-          channel: step.channel,
-          contactId: step.contactId ?? null,
-          delayDays: step.delayDays,
-          title: step.title,
-          subject: step.subject ?? null,
-          body: step.body,
-        })),
-      },
+      steps: { create: stepRows(spaceId, parsed.steps) },
     },
     include: sequenceInclude,
   });
   return { ok: true, value: row };
+}
+
+/** Changes the name and replaces the steps of a proposed sequence of a live account, in one write. */
+export async function updateSequence(
+  prisma: SequenceDb,
+  spaceId: string,
+  input: UpdateSequenceInput,
+): Promise<AccountOpResult<SequenceRowFull>> {
+  const parsed = UpdateSequenceSchema.parse(input);
+  const before = await getSequenceRow(prisma, spaceId, parsed.id);
+  if (!before) return { ok: false, error: "Sequence not found." };
+  if (before.status !== "proposed") {
+    return { ok: false, error: "Only a proposed sequence can be edited." };
+  }
+  if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
+  if (parsed.steps && !(await contactsBelong(prisma, spaceId, before.accountId, parsed.steps))) {
+    return { ok: false, error: "Contact not found on this account." };
+  }
+  try {
+    await prisma.targetSequence.update({
+      where: { id: parsed.id, spaceId, status: "proposed" },
+      data: {
+        ...(parsed.name ? { name: parsed.name } : {}),
+        ...(parsed.steps
+          ? { steps: { deleteMany: {}, create: stepRows(spaceId, parsed.steps) } }
+          : {}),
+      },
+    });
+  } catch (error) {
+    // Approved or rejected between the check and the write.
+    if ((error as { code?: string } | null)?.code === "P2025") {
+      return { ok: false, error: "Only a proposed sequence can be edited." };
+    }
+    throw error;
+  }
+  const after = await getSequenceRow(prisma, spaceId, parsed.id);
+  return after ? { ok: true, value: after } : { ok: false, error: "Sequence not found." };
 }
 
 async function transition(

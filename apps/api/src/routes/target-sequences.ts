@@ -8,6 +8,7 @@ import {
   rejectSequence,
   resumeSequence,
   toSequenceDto,
+  updateSequence,
 } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 
@@ -30,6 +31,12 @@ export function targetSequencesRoutes(ctx: RouterContext) {
         const result = await createSequence(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
         });
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      update: authed.sequences.update.handler(async ({ context, input }) => {
+        const result = await updateSequence(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await changed(context.actor.spaceId);
         return toSequenceDto(result.value);

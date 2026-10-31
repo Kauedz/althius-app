@@ -189,6 +189,7 @@ import {
   ListSequencesInput,
   SequenceIdInput,
   SequenceSchema,
+  UpdateSequenceInput,
 } from "./sequences.js";
 import { SettingsScopeSchema, SpaceSettingSchema, settingsScopeInput } from "./settings-scope.js";
 
@@ -884,6 +885,7 @@ export const appContract = {
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),
     create: oc.input(CreateSequenceInput).output(SequenceSchema),
+    update: oc.input(UpdateSequenceInput).output(SequenceSchema),
     approve: oc.input(SequenceIdInput).output(SequenceSchema),
     reject: oc.input(SequenceIdInput).output(SequenceSchema),
     pause: oc.input(SequenceIdInput).output(SequenceSchema),

@@ -72,16 +72,22 @@ afterEach(() => {
   container.remove();
 });
 
-function render(value: Sequence, showAccount = false) {
+function render(value: Sequence, showAccount = false, withEdit = false) {
   const onAction = vi.fn(async () => {});
+  const onEdit = vi.fn(async () => {});
   act(() =>
     root.render(
       <MemoryRouter>
-        <SequenceCard sequence={value} onAction={onAction} showAccount={showAccount} />
+        <SequenceCard
+          sequence={value}
+          onAction={onAction}
+          {...(withEdit ? { onEdit } : {})}
+          showAccount={showAccount}
+        />
       </MemoryRouter>,
     ),
   );
-  return onAction;
+  return Object.assign(onAction, { onEdit });
 }
 
 const labels = () => [...container.querySelectorAll("button")].map((b) => b.textContent);
@@ -108,6 +114,57 @@ describe("SequenceCard", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("Nudge");
     expect(text).toContain(new Date("2026-11-04T12:00:00.000Z").toLocaleDateString());
+  });
+
+  it("edits a step of a proposal and saves", async () => {
+    const { onEdit } = render(sequence(), false, true);
+    const edit = [...container.querySelectorAll("button")].find((b) => b.textContent === "Edit");
+    await act(async () => edit?.click());
+    const title = container.querySelector<HTMLInputElement>('input[aria-label="Title"]');
+    const body = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+    if (!title || !body) throw new Error("editor fields missing");
+    await act(async () => {
+      const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      inputSetter?.call(title, "New intro");
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+      const areaSetter = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      )?.set;
+      areaSetter?.call(body, "New message");
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const save = [...container.querySelectorAll("button")].find((b) => b.textContent === "Save");
+    await act(async () => save?.click());
+    expect(onEdit).toHaveBeenCalledWith("seq-1", {
+      name: "Acme outreach",
+      steps: [
+        {
+          channel: "email",
+          title: "New intro",
+          subject: "Hello",
+          body: "New message",
+          delayDays: 0,
+        },
+        { channel: "linkedin", title: "Nudge", body: "Saw your post", delayDays: 3 },
+      ],
+    });
+  });
+
+  it("removes a step but never the last one, and offers no editing once approved", async () => {
+    render(sequence(), false, true);
+    const edit = [...container.querySelectorAll("button")].find((b) => b.textContent === "Edit");
+    await act(async () => edit?.click());
+    const removers = () =>
+      [...container.querySelectorAll("button")].filter((b) => b.textContent === "Remove step");
+    expect(removers()).toHaveLength(2);
+    await act(async () => removers()[1]?.click());
+    expect(removers()).toHaveLength(1);
+    expect(removers()[0]?.hasAttribute("disabled")).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(sequence({ status: "active" }), false, true);
+    expect(labels()).not.toContain("Edit");
   });
 
   it("links to the account when asked", () => {

@@ -142,6 +142,65 @@ describe("sequences API", () => {
     ).rejects.toBeDefined();
   });
 
+  it("edits the name and replaces the steps of a proposed sequence", async () => {
+    const update = vi.fn(async () => ({}));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(sequenceRow())
+      .mockResolvedValue(sequenceRow({ name: "Renamed" }));
+    const { client } = setup({
+      targetSequence: { findFirst, update },
+      targetContact: { findMany: vi.fn(async () => [{ id: "c-1" }]) },
+    });
+    const sequence = await client.sequences.update({
+      id: "seq-1",
+      name: "Renamed",
+      steps: [
+        { channel: "email", title: "Intro", subject: "Hello", body: "New body", contactId: "c-1" },
+      ],
+    });
+    expect(sequence.name).toBe("Renamed");
+    const args = update.mock.calls[0] as unknown as [
+      { where: unknown; data: { name: string; steps: { deleteMany: unknown; create: unknown[] } } },
+    ];
+    expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "proposed" });
+    expect(args[0].data.name).toBe("Renamed");
+    expect(args[0].data.steps.deleteMany).toEqual({});
+    expect(args[0].data.steps.create).toEqual([
+      expect.objectContaining({ order: 1, contactId: "c-1", body: "New body", delayDays: 0 }),
+    ]);
+  });
+
+  it("refuses to edit a sequence that is not proposed, of an archived account or with a foreign contact", async () => {
+    const update = vi.fn();
+    const active = setup({
+      targetSequence: { findFirst: vi.fn(async () => sequenceRow({ status: "active" })), update },
+    });
+    await expect(active.client.sequences.update({ id: "seq-1", name: "x" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    const archived = setup({
+      targetSequence: {
+        findFirst: vi.fn(async () => sequenceRow({ account: { name: "Acme", archivedAt: now } })),
+        update,
+      },
+    });
+    await expect(
+      archived.client.sequences.update({ id: "seq-1", name: "x" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const foreign = setup({
+      targetSequence: { findFirst: vi.fn(async () => sequenceRow()), update },
+      targetContact: { findMany: vi.fn(async () => []) },
+    });
+    await expect(
+      foreign.client.sequences.update({
+        id: "seq-1",
+        steps: [{ channel: "linkedin", title: "Hi", body: "Hi", contactId: "c-foreign" }],
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("approves a proposed sequence of a live account", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const findFirst = vi

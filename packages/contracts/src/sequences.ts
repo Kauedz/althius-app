@@ -41,6 +41,14 @@ export const CreateSequenceInput = z.object({
 });
 export type CreateSequenceInput = z.input<typeof CreateSequenceInput>;
 
+/** Only a proposed sequence can be edited; the steps given replace all the old ones. */
+export const UpdateSequenceInput = z.object({
+  id: Id,
+  name: z.string().trim().min(1).max(SEQUENCE_NAME_MAX_LENGTH).optional(),
+  steps: z.array(SequenceStepInput).min(1).max(SEQUENCE_MAX_STEPS).optional(),
+});
+export type UpdateSequenceInput = z.input<typeof UpdateSequenceInput>;
+
 export const SequenceStepSchema = z.object({
   id: Id,
   order: z.number().int().positive(),

@@ -1,4 +1,4 @@
-import type { ListSequencesInput, Sequence } from "@rakazo/contracts";
+import type { ListSequencesInput, Sequence, UpdateSequenceInput } from "@rakazo/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
@@ -14,6 +14,7 @@ export function useSequences(filter: ListSequencesInput = {}): {
   loading: boolean;
   error: boolean;
   act(action: SequenceAction, id: string): Promise<void>;
+  edit(id: string, input: Omit<UpdateSequenceInput, "id">): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -27,6 +28,10 @@ export function useSequences(filter: ListSequencesInput = {}): {
     error: query.isError,
     async act(action, id) {
       await rpc.sequences[action]({ id });
+      await queryClient.invalidateQueries({ queryKey: queries.sequences.list.key() });
+    },
+    async edit(id, input) {
+      await rpc.sequences.update({ id, ...input });
       await queryClient.invalidateQueries({ queryKey: queries.sequences.list.key() });
     },
   };

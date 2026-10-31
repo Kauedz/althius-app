@@ -63,7 +63,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const actions = useAccountActions(accountId);
-  const { sequences, act: actOnSequence } = useSequences({ accountId });
+  const { sequences, act: actOnSequence, edit: editSequence } = useSequences({ accountId });
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
 
@@ -144,7 +144,12 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </SectionEmpty>
             ) : (
               sequences.map((sequence) => (
-                <SequenceCard key={sequence.id} sequence={sequence} onAction={actOnSequence} />
+                <SequenceCard
+                  key={sequence.id}
+                  sequence={sequence}
+                  onAction={actOnSequence}
+                  onEdit={editSequence}
+                />
               ))
             )}
           </AccountSection>

@@ -8,6 +8,7 @@ import {
   getSequenceRow,
   listSequenceRows,
   pauseSequence,
+  updateSequence,
 } from "./sequences.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -160,5 +161,47 @@ describePostgres("sequences (PostgreSQL)", () => {
     await fixtures.targetAccount.delete({ where: { id: account.id } });
     expect(await fixtures.targetSequence.count({ where: { accountId: account.id } })).toBe(0);
     expect(await fixtures.targetSequenceStep.count({ where: ofAccount })).toBe(0);
+  });
+
+  it("replaces the steps of a proposal in order and refuses once it is approved", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "Edit", domain: "edit-seq.example" },
+    });
+    const result = await runAsTenant(tenantA, async () => {
+      const created = await createSequence(
+        prisma,
+        spaceA,
+        { accountId: account.id, name: "E", steps },
+        { createdByUserId: userId },
+      );
+      if (!created.ok) throw new Error(created.error);
+      const edited = await updateSequence(prisma, spaceA, {
+        id: created.value.id,
+        name: "Edited",
+        steps: [
+          { channel: "email", title: "One", subject: "S", body: "B1", delayDays: 0 },
+          { channel: "whatsapp", title: "Two", body: "B2", delayDays: 1 },
+          { channel: "linkedin", title: "Three", body: "B3", delayDays: 2 },
+        ],
+      });
+      await approveSequence(prisma, spaceA, created.value.id, userId);
+      const afterApproval = await updateSequence(prisma, spaceA, {
+        id: created.value.id,
+        name: "Too late",
+      });
+      return { edited, afterApproval };
+    });
+    expect(result.edited.ok && result.edited.value.name).toBe("Edited");
+    expect(
+      result.edited.ok && result.edited.value.steps.map((step) => [step.order, step.title]),
+    ).toEqual([
+      [1, "One"],
+      [2, "Two"],
+      [3, "Three"],
+    ]);
+    expect(result.afterApproval).toEqual({
+      ok: false,
+      error: "Only a proposed sequence can be edited.",
+    });
   });
 });
