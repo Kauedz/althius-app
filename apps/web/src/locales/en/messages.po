@@ -86,10 +86,20 @@ msgstr "{0} (over {1})"
 msgid "{0} {unitLabel}"
 msgstr "{0} {unitLabel}"
 
+#. placeholder {0}: result.existing
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} already existed"
+msgstr "{0} already existed"
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
 msgstr "{0} connection"
+
+#. placeholder {0}: result.created
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} created"
+msgstr "{0} created"
 
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -130,6 +140,16 @@ msgstr "{0} KB"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: shown.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {total} accounts"
+msgstr "{0} of {total} accounts"
+
+#. placeholder {0}: result.rejected.length
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} rejected"
+msgstr "{0} rejected"
 
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -402,6 +422,14 @@ msgstr "{title}, saved as {savedAs}"
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# tool} other {# tools}}"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} account"
+msgstr "{total} account"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} accounts"
+msgstr "{total} accounts"
+
 #. placeholder {0}: mention.name
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
@@ -467,6 +495,10 @@ msgstr "Accounts"
 #: src/pages/shell/module-page.tsx
 msgid "Accounts and Contacts"
 msgstr "Accounts and Contacts"
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Actions"
+msgstr "Actions"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.spaceName
@@ -869,10 +901,16 @@ msgstr "Apps"
 msgid "Archive"
 msgstr "Archive"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Archive {0}"
+msgstr "Archive {0}"
+
 #: src/pages/shell/message-view.tsx
 msgid "archived"
 msgstr "archived"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "Archived"
@@ -1353,6 +1391,10 @@ msgstr "Clear"
 msgid "Clear {0}’s conversation?"
 msgstr "Clear {0}’s conversation?"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear all"
+msgstr "Clear all"
+
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Clear conversation"
@@ -1362,15 +1404,20 @@ msgstr "Clear conversation"
 msgid "Clear filter {label}"
 msgstr "Clear filter {label}"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear filters"
+msgstr "Clear filters"
+
 #: src/pages/accounts/accounts-page.tsx
-msgid "Clear search"
-msgstr "Clear search"
+msgid "Clear search and filters"
+msgstr "Clear search and filters"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
 msgstr "Clearing…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/pages/accounts/import-dialog.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -1498,10 +1545,6 @@ msgstr "Command variable"
 msgid "Comment"
 msgstr "Comment"
 
-#: src/pages/accounts/accounts-table.tsx
-msgid "Committee"
-msgstr "Committee"
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr "Communication"
@@ -1510,6 +1553,7 @@ msgstr "Communication"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Company"
@@ -1698,6 +1742,8 @@ msgid "Connector"
 msgstr "Connector"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Contacts"
 msgstr "Contacts"
 
@@ -2290,6 +2336,10 @@ msgstr "Could not update the default memory scope"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Couldn't import. Try again."
+msgstr "Couldn't import. Try again."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "Couldn't load messaging settings"
@@ -2397,6 +2447,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Cron expression"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "CSV file"
+msgstr "CSV file"
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
@@ -2922,6 +2976,10 @@ msgstr "expired"
 msgid "Export"
 msgstr "Export"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export CSV"
+msgstr "Export CSV"
+
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "Export data"
@@ -3000,6 +3058,7 @@ msgstr "Filter bots"
 msgid "Filter by date"
 msgstr "Filter by date"
 
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Filters"
@@ -3042,6 +3101,7 @@ msgstr "Finishing MCP connection…"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Fit"
 msgstr "Fit"
 
@@ -3206,6 +3266,7 @@ msgid "Hold to talk, release to send"
 msgstr "Hold to talk, release to send"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr "Hot"
 
@@ -3279,10 +3340,19 @@ msgstr "Image input is not configured for this model."
 msgid "Image upload area"
 msgstr "Image upload area"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import"
+msgstr "Import"
+
 #: src/components/AccountDataSettings.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Import an agent"
 msgstr "Import an agent"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import CSV"
+msgstr "Import CSV"
 
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
@@ -3396,6 +3466,10 @@ msgstr "Interval unit"
 msgid "Invalid code"
 msgstr "Invalid code"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid website"
+msgstr "Invalid website"
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -3464,6 +3538,7 @@ msgstr "Last check {0}: changed"
 msgid "Last check {0}: no changes"
 msgstr "Last check {0}: no changes"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
 msgstr "Last signal"
@@ -3853,6 +3928,10 @@ msgstr "minutes"
 msgid "Missed call"
 msgstr "Missed call"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Missing name"
+msgstr "Missing name"
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "Mode"
@@ -3964,6 +4043,7 @@ msgstr "Muted"
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -3993,6 +4073,10 @@ msgstr "Name this group"
 #: src/pages/RoutineEditor.tsx
 msgid "Name this routine"
 msgstr "Name this routine"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Name too long"
+msgstr "Name too long"
 
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
@@ -4131,6 +4215,10 @@ msgid "No bots match"
 msgstr "No bots match"
 
 #: src/pages/accounts/accounts-page.tsx
+msgid "No contacts match"
+msgstr "No contacts match"
+
+#: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr "No contacts yet"
 
@@ -4224,6 +4312,7 @@ msgid "Normal"
 msgstr "Normal"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr "Not a fit"
 
@@ -4650,6 +4739,7 @@ msgstr "Previous page"
 msgid "Previous settings sections"
 msgstr "Previous settings sections"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx
 msgid "Priority"
 msgstr "Priority"
@@ -4903,6 +4993,10 @@ msgstr "Remove {site}"
 msgid "Remove change trigger"
 msgstr "Remove change trigger"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Remove filter {label}"
+msgstr "Remove filter {label}"
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5055,6 +5149,11 @@ msgstr "Restart to update"
 msgid "Restore"
 msgstr "Restore"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Restore {0}"
+msgstr "Restore {0}"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
 msgstr "Restore the last saved workspace."
@@ -5110,6 +5209,7 @@ msgstr "Review provider settings and test again."
 msgid "Revoke"
 msgstr "Revoke"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
@@ -5142,6 +5242,11 @@ msgstr "Routines that run while you're away"
 #: src/components/markdown-copy.tsx
 msgid "Row"
 msgstr "Row"
+
+#. placeholder {0}: reasons[reason] ?? reason
+#: src/pages/accounts/import-dialog.tsx
+msgid "Row {row}: {0}"
+msgstr "Row {row}: {0}"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
@@ -5309,6 +5414,10 @@ msgstr "Search bots, actions, and settings"
 msgid "Search by domain"
 msgstr "Search by domain"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search contacts"
+msgstr "Search contacts"
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "Search integrations.sh"
@@ -5345,6 +5454,8 @@ msgstr "Security"
 msgid "Security & Ops"
 msgstr "Security & Ops"
 
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Segment"
 msgstr "Segment"
@@ -5568,7 +5679,7 @@ msgstr "Sign up"
 msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
-#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5650,6 +5761,10 @@ msgstr "Something with the same name was just added. Try again."
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "Something you chose cannot work here. Untick it and try again."
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Sort by"
+msgstr "Sort by"
+
 #: src/components/markdown-copy.tsx
 msgid "Sort by {column}"
 msgstr "Sort by {column}"
@@ -5702,10 +5817,6 @@ msgstr "Speech model"
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is temporarily unavailable. Try again."
-
-#: src/pages/accounts/accounts-table.tsx
-msgid "Stage"
-msgstr "Stage"
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -5911,6 +6022,18 @@ msgstr "The browser keeps dropping the microphone. Start dictation again to retr
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "The connection timed out."
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file has more than 1000 rows."
+msgstr "The file has more than 1000 rows."
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file is empty."
+msgstr "The file is empty."
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file needs a Company or Name column."
+msgstr "The file needs a Company or Name column."
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6594,6 +6717,22 @@ msgstr "When to use"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "Where should bots run?"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With contacts"
+msgstr "With contacts"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With signals"
+msgstr "With signals"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without contacts"
+msgstr "Without contacts"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without signals"
+msgstr "Without signals"
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"

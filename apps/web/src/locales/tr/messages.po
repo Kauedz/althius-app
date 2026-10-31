@@ -86,10 +86,20 @@ msgstr "{0} ({1} üzeri)"
 msgid "{0} {unitLabel}"
 msgstr "{0} {unitLabel}"
 
+#. placeholder {0}: result.existing
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} already existed"
+msgstr ""
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
 msgstr "{0} bağlantısı"
+
+#. placeholder {0}: result.created
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} created"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -130,6 +140,16 @@ msgstr "{0} KB"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: shown.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {total} accounts"
+msgstr ""
+
+#. placeholder {0}: result.rejected.length
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} rejected"
+msgstr ""
 
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -402,6 +422,14 @@ msgstr "{title}, {savedAs} olarak kaydedilir"
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# araç} other {# araç}}"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} account"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} accounts"
+msgstr ""
+
 #. placeholder {0}: mention.name
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
@@ -466,6 +494,10 @@ msgstr ""
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Accounts and Contacts"
+msgstr ""
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Actions"
 msgstr ""
 
 #. placeholder {0}: bot.name
@@ -869,10 +901,16 @@ msgstr ""
 msgid "Archive"
 msgstr "Arşivle"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Archive {0}"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "archived"
 msgstr "arşivlendi"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "Arşivlendi"
@@ -1353,6 +1391,10 @@ msgstr "Temizle"
 msgid "Clear {0}’s conversation?"
 msgstr "{0} sohbeti temizlensin mi?"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear all"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Clear conversation"
@@ -1362,8 +1404,12 @@ msgstr "Sohbeti temizle"
 msgid "Clear filter {label}"
 msgstr ""
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear filters"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
-msgid "Clear search"
+msgid "Clear search and filters"
 msgstr ""
 
 #: src/pages/shell/dialogs.tsx
@@ -1371,6 +1417,7 @@ msgid "Clearing…"
 msgstr "Temizleniyor…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/pages/accounts/import-dialog.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -1498,10 +1545,6 @@ msgstr "Komut değişkeni"
 msgid "Comment"
 msgstr ""
 
-#: src/pages/accounts/accounts-table.tsx
-msgid "Committee"
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr ""
@@ -1510,6 +1553,7 @@ msgstr ""
 msgid "Compact"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Company"
@@ -1698,6 +1742,8 @@ msgid "Connector"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Contacts"
 msgstr ""
 
@@ -2290,6 +2336,10 @@ msgstr "Varsayılan hafıza kapsamı güncellenemedi"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr ""
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Couldn't import. Try again."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr ""
@@ -2397,6 +2447,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Cron ifadesi"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "CSV file"
+msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
@@ -2922,6 +2976,10 @@ msgstr "süresi doldu"
 msgid "Export"
 msgstr "Dışa aktar"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export CSV"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "Verileri dışa aktar"
@@ -3000,6 +3058,7 @@ msgstr ""
 msgid "Filter by date"
 msgstr ""
 
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Filters"
@@ -3042,6 +3101,7 @@ msgstr "MCP bağlantısı tamamlanıyor…"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Fit"
 msgstr ""
 
@@ -3206,6 +3266,7 @@ msgid "Hold to talk, release to send"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr ""
 
@@ -3279,10 +3340,19 @@ msgstr "Bu model için görüntü girişi yapılandırılmamış."
 msgid "Image upload area"
 msgstr "Görüntü yükleme alanı"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Import an agent"
 msgstr "Bir agent içe aktar"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import CSV"
+msgstr ""
 
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
@@ -3396,6 +3466,10 @@ msgstr "Aralık birimi"
 msgid "Invalid code"
 msgstr "Geçersiz kod"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid website"
+msgstr ""
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -3464,6 +3538,7 @@ msgstr "Son kontrol {0}: değişiklik var"
 msgid "Last check {0}: no changes"
 msgstr "Son kontrol {0}: değişiklik yok"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
 msgstr ""
@@ -3853,6 +3928,10 @@ msgstr "dakika"
 msgid "Missed call"
 msgstr ""
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Missing name"
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "Mod"
@@ -3964,6 +4043,7 @@ msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -3992,6 +4072,10 @@ msgstr "Gruba bir ad ver"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Name this routine"
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Name too long"
 msgstr ""
 
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4131,6 +4215,10 @@ msgid "No bots match"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+msgid "No contacts match"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr ""
 
@@ -4224,6 +4312,7 @@ msgid "Normal"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr ""
 
@@ -4650,6 +4739,7 @@ msgstr "Önceki sayfa"
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx
 msgid "Priority"
 msgstr ""
@@ -4903,6 +4993,10 @@ msgstr "Kaldır: {site}"
 msgid "Remove change trigger"
 msgstr "Değişiklik tetikleyicisini kaldır"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Remove filter {label}"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5055,6 +5149,11 @@ msgstr ""
 msgid "Restore"
 msgstr "Geri yükle"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Restore {0}"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
 msgstr "Son kaydedilen çalışma alanını geri yükleyin."
@@ -5110,6 +5209,7 @@ msgstr "Sağlayıcı ayarlarını gözden geçir ve yeniden test et."
 msgid "Revoke"
 msgstr "İptal et"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
@@ -5142,6 +5242,11 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Row"
 msgstr "Satır"
+
+#. placeholder {0}: reasons[reason] ?? reason
+#: src/pages/accounts/import-dialog.tsx
+msgid "Row {row}: {0}"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
@@ -5309,6 +5414,10 @@ msgstr ""
 msgid "Search by domain"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search contacts"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr ""
@@ -5345,6 +5454,8 @@ msgstr "Güvenlik"
 msgid "Security & Ops"
 msgstr ""
 
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Segment"
 msgstr ""
@@ -5568,7 +5679,7 @@ msgstr "Kaydol"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
-#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5650,6 +5761,10 @@ msgstr "Aynı adda bir şey az önce eklendi. Yeniden dene."
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "Seçtiğin bir şey burada çalışamaz. İşaretini kaldırıp yeniden dene."
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Sort by"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Sort by {column}"
 msgstr "{column} sütununa göre sırala"
@@ -5702,10 +5817,6 @@ msgstr "Konuşma modeli"
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO geçici olarak kullanılamıyor. Yeniden deneyin."
-
-#: src/pages/accounts/accounts-table.tsx
-msgid "Stage"
-msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -5911,6 +6022,18 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "Bağlantı zaman aşımına uğradı."
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file has more than 1000 rows."
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file is empty."
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file needs a Company or Name column."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6594,6 +6717,22 @@ msgstr "Ne zaman kullanılır"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "Botlar nerede çalışsın?"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With contacts"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With signals"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without contacts"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without signals"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"

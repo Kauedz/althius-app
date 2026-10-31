@@ -86,10 +86,20 @@ msgstr "{0} ({1} 초과)"
 msgid "{0} {unitLabel}"
 msgstr "{0} {unitLabel}"
 
+#. placeholder {0}: result.existing
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} already existed"
+msgstr ""
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
 msgstr "{0} 연결"
+
+#. placeholder {0}: result.created
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} created"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -130,6 +140,16 @@ msgstr "{0} KB"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: shown.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {total} accounts"
+msgstr ""
+
+#. placeholder {0}: result.rejected.length
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} rejected"
+msgstr ""
 
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -402,6 +422,14 @@ msgstr "{title}, {savedAs}(으)로 저장"
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, other {도구 #개}}"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} account"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "{total} accounts"
+msgstr ""
+
 #. placeholder {0}: mention.name
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
@@ -466,6 +494,10 @@ msgstr ""
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Accounts and Contacts"
+msgstr ""
+
+#: src/pages/accounts/accounts-table.tsx
+msgid "Actions"
 msgstr ""
 
 #. placeholder {0}: bot.name
@@ -869,10 +901,16 @@ msgstr ""
 msgid "Archive"
 msgstr "보관"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Archive {0}"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "archived"
 msgstr "보관됨"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "보관됨"
@@ -1353,6 +1391,10 @@ msgstr "비우기"
 msgid "Clear {0}’s conversation?"
 msgstr "{0}와의 대화 내용을 비울까요?"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear all"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Clear conversation"
@@ -1362,8 +1404,12 @@ msgstr "대화 내용 비우기"
 msgid "Clear filter {label}"
 msgstr ""
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Clear filters"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
-msgid "Clear search"
+msgid "Clear search and filters"
 msgstr ""
 
 #: src/pages/shell/dialogs.tsx
@@ -1371,6 +1417,7 @@ msgid "Clearing…"
 msgstr "비우는 중…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/pages/accounts/import-dialog.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -1498,10 +1545,6 @@ msgstr "명령 변수"
 msgid "Comment"
 msgstr ""
 
-#: src/pages/accounts/accounts-table.tsx
-msgid "Committee"
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr ""
@@ -1510,6 +1553,7 @@ msgstr ""
 msgid "Compact"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Company"
@@ -1698,6 +1742,8 @@ msgid "Connector"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Contacts"
 msgstr ""
 
@@ -2290,6 +2336,10 @@ msgstr "기본 기억 범위를 변경하지 못했습니다."
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr ""
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Couldn't import. Try again."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "메시징 설정을 불러올 수 없습니다"
@@ -2397,6 +2447,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Cron 표현식"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "CSV file"
+msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
@@ -2922,6 +2976,10 @@ msgstr "만료됨"
 msgid "Export"
 msgstr "내보내기"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export CSV"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "데이터 내보내기"
@@ -3000,6 +3058,7 @@ msgstr ""
 msgid "Filter by date"
 msgstr ""
 
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Filters"
@@ -3042,6 +3101,7 @@ msgstr "MCP 연결을 마무리하는 중…"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Fit"
 msgstr ""
 
@@ -3206,6 +3266,7 @@ msgid "Hold to talk, release to send"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr ""
 
@@ -3279,10 +3340,19 @@ msgstr "이 모델에는 이미지 입력이 설정되어 있지 않습니다."
 msgid "Image upload area"
 msgstr "이미지 업로드 영역"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Import an agent"
 msgstr "에이전트 가져오기"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import CSV"
+msgstr ""
 
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
@@ -3396,6 +3466,10 @@ msgstr "간격 단위"
 msgid "Invalid code"
 msgstr "잘못된 코드"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid website"
+msgstr ""
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -3464,6 +3538,7 @@ msgstr "마지막 확인 {0}: 변경됨"
 msgid "Last check {0}: no changes"
 msgstr "마지막 확인 {0}: 변경 없음"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
 msgstr ""
@@ -3853,6 +3928,10 @@ msgstr "분"
 msgid "Missed call"
 msgstr ""
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Missing name"
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "모드"
@@ -3964,6 +4043,7 @@ msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -3993,6 +4073,10 @@ msgstr "그룹 이름"
 #: src/pages/RoutineEditor.tsx
 msgid "Name this routine"
 msgstr "이 루틴의 이름을 정하세요"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Name too long"
+msgstr ""
 
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
@@ -4131,6 +4215,10 @@ msgid "No bots match"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+msgid "No contacts match"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr ""
 
@@ -4224,6 +4312,7 @@ msgid "Normal"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr ""
 
@@ -4650,6 +4739,7 @@ msgstr "이전 페이지"
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx
 msgid "Priority"
 msgstr ""
@@ -4903,6 +4993,10 @@ msgstr "{site} 삭제"
 msgid "Remove change trigger"
 msgstr "변경 트리거 제거"
 
+#: src/pages/accounts/filters-menu.tsx
+msgid "Remove filter {label}"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5055,6 +5149,11 @@ msgstr ""
 msgid "Restore"
 msgstr "복원"
 
+#. placeholder {0}: account.name
+#: src/pages/accounts/accounts-table.tsx
+msgid "Restore {0}"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
 msgstr "마지막으로 저장한 작업 공간을 복원합니다."
@@ -5110,6 +5209,7 @@ msgstr "서비스 설정을 확인한 뒤 다시 테스트하세요."
 msgid "Revoke"
 msgstr "연결 해제"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
@@ -5142,6 +5242,11 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Row"
 msgstr "행"
+
+#. placeholder {0}: reasons[reason] ?? reason
+#: src/pages/accounts/import-dialog.tsx
+msgid "Row {row}: {0}"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
@@ -5309,6 +5414,10 @@ msgstr ""
 msgid "Search by domain"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search contacts"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr ""
@@ -5345,6 +5454,8 @@ msgstr "보안"
 msgid "Security & Ops"
 msgstr ""
 
+#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Segment"
 msgstr ""
@@ -5568,7 +5679,7 @@ msgstr "가입하기"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
-#: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -5650,6 +5761,10 @@ msgstr "같은 이름의 항목이 방금 추가되었습니다. 다시 시도�
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "선택한 항목 중 여기서 작동하지 않는 것이 있습니다. 선택을 해제하고 다시 시도하세요."
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Sort by"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Sort by {column}"
 msgstr "{column} 기준 정렬"
@@ -5702,10 +5817,6 @@ msgstr "음성 모델"
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO를 일시적으로 사용할 수 없습니다. 다시 시도하세요."
-
-#: src/pages/accounts/accounts-table.tsx
-msgid "Stage"
-msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -5911,6 +6022,18 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "연결 시간이 초과되었습니다."
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file has more than 1000 rows."
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file is empty."
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "The file needs a Company or Name column."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6594,6 +6717,22 @@ msgstr "언제 사용할지"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "Bot을 어디에서 실행할까요?"
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With contacts"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "With signals"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without contacts"
+msgstr ""
+
+#: src/pages/accounts/filters-menu.tsx
+msgid "Without signals"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"
