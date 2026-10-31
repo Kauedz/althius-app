@@ -215,7 +215,6 @@ export async function openUserSettings(
 ) {
   // A reload keeps settings open because the URL holds them; closing clears the URL at once.
   if (!new URL(page.url()).searchParams.has("settings")) {
-    await page.getByTestId("user-menu-trigger").click();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
   }
   const settings = page.getByTestId("user-settings");

@@ -458,6 +458,11 @@ msgstr "Account label"
 msgid "Account menu for {name}"
 msgstr "Account menu for {name}"
 
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Accounts and Contacts"
+msgstr "Accounts and Contacts"
+
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.spaceName
 #. placeholder {0}: section.name
@@ -630,6 +635,10 @@ msgstr "Advanced"
 #: src/pages/RoutineEditor.tsx
 msgid "Advanced..."
 msgstr "Advanced..."
+
+#: src/pages/shell/module-menu.tsx
+msgid "Agents"
+msgstr "Agents"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
@@ -805,6 +814,7 @@ msgstr "API key header"
 msgid "API keys"
 msgstr "API keys"
 
+#: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
 msgstr "Appearance"
@@ -826,6 +836,7 @@ msgid "Approval model"
 msgstr "Approval model"
 
 #: src/pages/settings-nav.ts
+#: src/pages/shell/module-menu.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Approvals"
 msgstr "Approvals"
@@ -1662,6 +1673,10 @@ msgstr "Connection test failed."
 msgid "Connection to {0} is still pending. You can close this and check again."
 msgstr "Connection to {0} is still pending. You can close this and check again."
 
+#: src/pages/shell/module-menu.tsx
+msgid "Connections"
+msgstr "Connections"
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
 msgstr "Connector"
@@ -2381,7 +2396,7 @@ msgstr "Customize {label}"
 msgid "Customize bot avatar"
 msgstr "Customize bot avatar"
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "Dark"
 msgstr "Dark"
@@ -3033,10 +3048,6 @@ msgstr "General"
 msgid "Get a free month for each friend who starts a trial."
 msgstr "Get a free month for each friend who starts a trial."
 
-#: src/components/SidebarFooter.tsx
-msgid "Get the mobile app"
-msgstr "Get the mobile app"
-
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
 msgstr "Getting ready"
@@ -3399,7 +3410,7 @@ msgstr "Let bots use this computer"
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
 msgstr "Lets bots save and recall facts by meaning, alongside MEMORY.md."
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "Light"
 msgstr "Light"
@@ -3809,6 +3820,10 @@ msgstr "Models from server"
 #: src/lib/model-connection-preflight.ts
 msgid "Models list OK. {modelCount, plural, one {# model} other {# models}} available. Chat was not tested."
 msgstr "Models list OK. {modelCount, plural, one {# model} other {# models}} available. Chat was not tested."
+
+#: src/pages/shell/module-menu.tsx
+msgid "Modules"
+msgstr "Modules"
 
 #: src/lib/cron.ts
 msgid "Monday"
@@ -4259,6 +4274,7 @@ msgid "Open in full window"
 msgstr "Open in full window"
 
 #: src/pages/shell/chat-header.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Open navigation"
 msgstr "Open navigation"
 
@@ -5253,6 +5269,11 @@ msgstr "Sent"
 msgid "Sentry alert"
 msgstr "Sentry alert"
 
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Sequences"
+msgstr "Sequences"
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Serenity endpoint is required."
 msgstr "Serenity endpoint is required."
@@ -5270,9 +5291,9 @@ msgid "Server URL"
 msgstr "Server URL"
 
 #: src/components/call/CallCard.tsx
-#: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
+#: src/pages/shell/module-menu.tsx
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Settings"
 msgstr "Settings"
@@ -5406,6 +5427,11 @@ msgstr "Sign up"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
+
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Signals"
+msgstr "Signals"
 
 #: src/components/VaultSettings.tsx
 msgid "Site"
@@ -5661,7 +5687,7 @@ msgstr "Switch"
 msgid "Switching…"
 msgstr "Switching…"
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "System"
 msgstr "System"

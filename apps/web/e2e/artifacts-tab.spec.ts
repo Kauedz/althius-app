@@ -17,10 +17,10 @@ test("opens Artifacts from the account menu and lists created files", async ({
   await expect(sidebar.getByRole("button", { name: "Connect apps" })).toBeVisible();
   await page.getByTestId("user-menu-trigger").click();
   const artifactsItem = page.getByRole("button", { name: "Artifacts", exact: true });
-  const settingsItem = page.getByRole("button", { name: "Settings", exact: true });
+  const themeChoice = page.getByTestId("ui-appearance-select");
   await expect(artifactsItem).toBeVisible();
-  await expect(settingsItem).toBeVisible();
-  expect((await settingsItem.boundingBox())?.y).toBeLessThan(
+  await expect(themeChoice).toBeVisible();
+  expect((await themeChoice.boundingBox())?.y).toBeLessThan(
     (await artifactsItem.boundingBox())?.y ?? 0,
   );
   await captureScreenshot(page, testInfo, "account-menu-artifacts");
@@ -73,6 +73,6 @@ test("opens Artifacts from the account menu and lists created files", async ({
   await mobileSidebar.getByTestId("user-menu-trigger").click();
   const mobileArtifacts = page.getByRole("button", { name: "Artifacts", exact: true });
   await expect(mobileArtifacts).toBeVisible();
-  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  await expect(page.getByTestId("ui-appearance-select")).toBeVisible();
   await captureScreenshot(page, testInfo, "account-menu-artifacts-mobile");
 });

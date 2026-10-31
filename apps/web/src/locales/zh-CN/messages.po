@@ -458,6 +458,11 @@ msgstr "账户名称"
 msgid "Account menu for {name}"
 msgstr "{name} 的账户菜单"
 
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Accounts and Contacts"
+msgstr ""
+
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.spaceName
 #. placeholder {0}: section.name
@@ -630,6 +635,10 @@ msgstr "高级"
 #: src/pages/RoutineEditor.tsx
 msgid "Advanced..."
 msgstr "高级..."
+
+#: src/pages/shell/module-menu.tsx
+msgid "Agents"
+msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
@@ -805,6 +814,7 @@ msgstr "API 密钥请求头"
 msgid "API keys"
 msgstr "API 密钥"
 
+#: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
 msgstr "外观"
@@ -826,6 +836,7 @@ msgid "Approval model"
 msgstr "审批模型"
 
 #: src/pages/settings-nav.ts
+#: src/pages/shell/module-menu.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Approvals"
 msgstr "审批"
@@ -1662,6 +1673,10 @@ msgstr "连接测试失败。"
 msgid "Connection to {0} is still pending. You can close this and check again."
 msgstr "与 {0} 的连接仍在等待。可以关闭此窗口稍后再看。"
 
+#: src/pages/shell/module-menu.tsx
+msgid "Connections"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Connector"
 msgstr "连接器"
@@ -2381,7 +2396,7 @@ msgstr "自定义{label}"
 msgid "Customize bot avatar"
 msgstr "自定义机器人头像"
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "Dark"
 msgstr "深色"
@@ -3033,10 +3048,6 @@ msgstr "通用"
 msgid "Get a free month for each friend who starts a trial."
 msgstr "每有一位朋友开始试用，你就能获得一个月免费。"
 
-#: src/components/SidebarFooter.tsx
-msgid "Get the mobile app"
-msgstr "获取移动应用"
-
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
 msgstr "正在准备"
@@ -3399,7 +3410,7 @@ msgstr "允许 Bot 使用这台电脑"
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
 msgstr "让机器人在 MEMORY.md 之外，按语义保存和回忆事实。"
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "Light"
 msgstr "浅色"
@@ -3809,6 +3820,10 @@ msgstr "来自服务器的模型"
 #: src/lib/model-connection-preflight.ts
 msgid "Models list OK. {modelCount, plural, one {# model} other {# models}} available. Chat was not tested."
 msgstr "模型列表正常。{modelCount, plural, one {# 个模型} other {# 个模型}}可用。未测试聊天。"
+
+#: src/pages/shell/module-menu.tsx
+msgid "Modules"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Monday"
@@ -4259,6 +4274,7 @@ msgid "Open in full window"
 msgstr "在完整窗口中打开"
 
 #: src/pages/shell/chat-header.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Open navigation"
 msgstr "打开导航"
 
@@ -5253,6 +5269,11 @@ msgstr "已发送"
 msgid "Sentry alert"
 msgstr "Sentry 告警"
 
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Sequences"
+msgstr ""
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Serenity endpoint is required."
 msgstr "请填写 Serenity 端点。"
@@ -5270,9 +5291,9 @@ msgid "Server URL"
 msgstr "服务器 URL"
 
 #: src/components/call/CallCard.tsx
-#: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
+#: src/pages/shell/module-menu.tsx
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Settings"
 msgstr "设置"
@@ -5406,6 +5427,11 @@ msgstr "注册"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
 msgstr "登录已取消。请重试。"
+
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Signals"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Site"
@@ -5661,7 +5687,7 @@ msgstr "切换"
 msgid "Switching…"
 msgstr "正在切换…"
 
-#: src/pages/AccountSettingsOverlay.tsx
+#: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
 msgid "System"
 msgstr "系统"
