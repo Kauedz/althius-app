@@ -20,15 +20,15 @@ describe("account tools", () => {
   });
 
   it("keeps In CRM out of every stage a bot can choose", () => {
-    for (const name of ["account_create", "account_update"]) {
+    const stageEnum = (name: string): string[] => {
       const tool = builtinAgentTools.find((candidate) => candidate.name === name);
-      const stage = (tool?.inputSchema as { properties: { stage: { enum: string[] } } }).properties
-        .stage;
-      expect(stage.enum).not.toContain("in_crm");
-    }
-    const list = builtinAgentTools.find((tool) => tool.name === "account_list");
-    const listStages = (list?.inputSchema as { properties: { stage: { enum: string[] } } })
-      .properties.stage.enum;
-    expect(listStages).toContain("in_crm");
+      if (!tool) throw new Error(`${name} is not registered`);
+      return (tool.inputSchema as { properties: { stage: { enum: string[] } } }).properties.stage
+        .enum;
+    };
+    expect(stageEnum("account_create")).not.toContain("in_crm");
+    expect(stageEnum("account_update")).not.toContain("in_crm");
+    // Listing may ask for the accounts already In CRM.
+    expect(stageEnum("account_list")).toContain("in_crm");
   });
 });
