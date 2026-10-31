@@ -26,7 +26,12 @@ vi.mock("@lingui/react/macro", () => {
 
 import { AccountsPage } from "./accounts-page";
 
-const account = (id: string, name: string, stage = "discovery") => ({
+const account = (
+  id: string,
+  name: string,
+  stage = "discovery",
+  extra: Record<string, unknown> = {},
+) => ({
   id,
   spaceId: "s",
   name,
@@ -42,6 +47,7 @@ const account = (id: string, name: string, stage = "discovery") => ({
   createdByUserId: null,
   createdAt: "",
   updatedAt: "",
+  ...extra,
 });
 
 let container: HTMLDivElement;
@@ -151,12 +157,47 @@ describe("AccountsPage", () => {
     expect(document.body.querySelectorAll("article")).toHaveLength(1);
   });
 
-  it("offers Clear search when nothing matches", async () => {
+  it("shows N of M accounts when the list is filtered", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Acme", "discovery", { fit: "fit" }),
+      account("a2", "Beta"),
+    ]);
+    await mount("/app/contas?fit=fit");
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(document.body.textContent).toContain("1 of 2 accounts");
+    expect(document.body.querySelector('[aria-label="Remove filter Fit"]')).not.toBeNull();
+  });
+
+  it("clears the filters from the chips and the address", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Acme", "discovery", { fit: "fit" }),
+      account("a2", "Beta"),
+    ]);
+    await mount("/app/contas?fit=fit&view=table");
+    await click(buttonByText("Clear filters"));
+    expect(search).not.toContain("fit=");
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(2);
+  });
+
+  it("sorts from the address and falls back for an unknown order", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Acme", "discovery", { contactCount: 1 }),
+      account("a2", "Beta", "discovery", { contactCount: 5 }),
+    ]);
+    await mount("/app/contas?order=contacts");
+    expect(document.body.querySelector("tbody tr")?.textContent).toContain("Beta");
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await mount("/app/contas?order=nonsense");
+    expect(document.body.querySelector("tbody tr")?.textContent).toContain("Acme");
+  });
+
+  it("offers Clear search and filters when nothing matches", async () => {
     api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
     await mount();
     await typeInto("Search accounts", "zzzz");
     expect(document.body.textContent).toContain("No accounts match");
-    await click(buttonByText("Clear search"));
+    await click(buttonByText("Clear search and filters"));
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
   });
 

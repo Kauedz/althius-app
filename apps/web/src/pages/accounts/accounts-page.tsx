@@ -2,6 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Input,
+  NativeSelect,
+  NativeSelectOption,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -11,11 +13,21 @@ import {
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import {
+  type AccountFilters,
+  type AccountOrder,
+  filterAccounts,
+  NO_FILTERS,
+  readFilters,
+  sortAccounts,
+  writeFilters,
+} from "../../lib/accounts/filters";
 import { searchAccounts } from "../../lib/accounts/search";
 import { useAccounts } from "../../lib/accounts/use-accounts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable } from "./accounts-table";
 import { ContactsTable } from "./contacts-table";
+import { FilterChips, FiltersMenu } from "./filters-menu";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 
@@ -29,6 +41,7 @@ export function AccountsPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get("tab") === "contacts" ? "contacts" : "accounts";
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
+  const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<Tab | null>(null);
 
@@ -39,7 +52,18 @@ export function AccountsPage() {
     setParams(next, { replace: true });
   }
 
-  const shown = searchAccounts(data.accounts, query);
+  function applyFilters(next: AccountFilters, nextOrder: AccountOrder = order) {
+    setParams(writeFilters(params, next, nextOrder), { replace: true });
+  }
+
+  const shown = sortAccounts(filterAccounts(searchAccounts(data.accounts, query), filters), order);
+  const total = data.accounts.length;
+  const narrowed = shown.length !== total;
+  const countLabel = narrowed
+    ? t`${shown.length} of ${total} accounts`
+    : total === 1
+      ? t`${total} account`
+      : t`${total} accounts`;
   const loaded = !data.loading;
 
   return (
@@ -86,11 +110,31 @@ export function AccountsPage() {
               className="pl-8"
             />
           </div>
+          {total > 0 ? (
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+              {countLabel}
+            </span>
+          ) : null}
+          <FiltersMenu
+            accounts={data.accounts}
+            filters={filters}
+            onChange={(next) => applyFilters(next)}
+            onClear={() => applyFilters(NO_FILTERS)}
+          />
+          <NativeSelect
+            aria-label={t`Sort by`}
+            value={order}
+            onChange={(event) => applyFilters(filters, event.target.value as AccountOrder)}
+          >
+            <NativeSelectOption value="priority">{t`Priority`}</NativeSelectOption>
+            <NativeSelectOption value="last-signal">{t`Last signal`}</NativeSelectOption>
+            <NativeSelectOption value="contacts">{t`Contacts`}</NativeSelectOption>
+          </NativeSelect>
           <ToggleGroup
             aria-label={t`View`}
             value={[view]}
             onValueChange={([next]) => setParam("view", next === "kanban" ? "kanban" : null)}
-            className="ml-auto rounded-lg bg-muted p-1"
+            className="rounded-lg bg-muted p-1"
           >
             <ToggleGroupItem value="table" className="text-[13px] aria-pressed:bg-background">
               <Trans>Table</Trans>
@@ -100,6 +144,14 @@ export function AccountsPage() {
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
+      ) : null}
+
+      {tab === "accounts" ? (
+        <FilterChips
+          filters={filters}
+          onChange={(next) => applyFilters(next)}
+          onClear={() => applyFilters(NO_FILTERS)}
+        />
       ) : null}
 
       {data.error && data.accounts.length === 0 ? (
@@ -118,8 +170,14 @@ export function AccountsPage() {
             <p className="text-sm text-muted-foreground">
               <Trans>No accounts match</Trans>
             </p>
-            <Button variant="outline" onClick={() => setQuery("")}>
-              <Trans>Clear search</Trans>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                applyFilters(NO_FILTERS);
+              }}
+            >
+              <Trans>Clear search and filters</Trans>
             </Button>
           </div>
         ) : view === "kanban" ? (
