@@ -41,11 +41,14 @@ describe("Althius web palette", () => {
     });
   });
 
-  it("keeps the sidebar dark in both themes", () => {
-    for (const palette of [webDarkTokens, webLightTokens]) {
-      expect(palette.sidebar).toBe("#131313");
-      expect(palette.sidebarForeground).toBe("#F4F4F4");
-    }
+  it("keeps the sidebar dark in the dark theme and light in the light theme", () => {
+    expect(webDarkTokens.sidebar).toBe("#131313");
+    expect(webDarkTokens.sidebarForeground).toBe("#F4F4F4");
+    expect(webLightTokens.sidebarForeground).toBe("#131313");
+    expect(luminance(webLightTokens.sidebar)).toBeGreaterThan(
+      luminance(webLightTokens.sidebarForeground),
+    );
+    expect(webLightTokens.sidebar).not.toBe(webLightTokens.background);
   });
 
   it("keeps the prototype's rounded corners", () => {
@@ -70,6 +73,7 @@ describe.each([
     ["popoverForeground", "popover"],
     ["primaryForeground", "primary"],
     ["sidebarForeground", "sidebar"],
+    ["sidebarAccentForeground", "sidebarAccent"],
     ["mutedForeground", "background"],
     ["mutedForeground", "card"],
     ["link", "background"],

@@ -16,7 +16,7 @@
 - Cores **só** pelo gerador de `packages/ui-tokens`; nenhum hex solto em componente (`AGENTS.md`).
 - **Valores do manual** (capítulos 6 e 11): grafite `#131313`, osso `#F4F4F4`, rosa sinal `#F7054F`, laranja sinal `#FD6D1F`, brasa `#FF4F2C`, grafite 2 `#212121` (superfície), grafite 3 `#353535` (filete), névoa `#8E8E8E`, cinza `#C1C1C1`; funcionais sucesso `#2E7D5B`, atenção `#C79A1F`, erro `#C0392B`; gradiente de 100° com rosa de 0 a 45% e laranja a 100%. **Fundo padrão grafite.** Rosa e laranja são sinal: no máximo cerca de 10% de uma tela.
 - Texto sobre fundo precisa de **4,5:1**. Onde o valor do manual não passa como texto (sucesso e erro sobre grafite), usar o valor do manual em preenchimento e uma variante mais clara só para texto, anotada no registro.
-- Barra lateral **escura nos dois temas**.
+- Barra lateral **escura no tema escuro e clara no tema claro** (o Kauê pediu a lateral clara no claro depois da primeira versão, que a deixava escura nos dois).
 - Fonte: Oswald (200, 300, 400, 500, 600) para tudo; Indie Flower só em anotação manuscrita. Nenhuma terceira fonte.
 - Logo pela malha do manual (altura do Λ 6x, largura 5,1x, ponto 1,5x, folga do ponto 0,3x, folga até a palavra 4x, palavra 3,2x). **Favicon e ícone com 32 px ou menos usam só o Λ, sem ponto.**
 - **Nomes visíveis no navegador mudam para Althius:** textos, classes de CSS, chaves salvas, atributos `data-*` e cabeçalhos HTTP. **Ficam como estão** só os nomes que o navegador não mostra: pacotes `@rakazo/*` e seus imports, variáveis de ambiente `RAKAZO_*` e nomes de pastas.

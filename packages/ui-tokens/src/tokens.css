@@ -77,11 +77,11 @@
   --border: #e2e2e2;
   --input: #dcdcdc;
   --ring: #f7054f;
-  --sidebar: #131313;
-  --sidebar-foreground: #f4f4f4;
-  --sidebar-border: #353535;
-  --sidebar-accent: #212121;
-  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar: #ececec;
+  --sidebar-foreground: #131313;
+  --sidebar-border: #dadada;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #131313;
   --link: #c40340;
   --favicon-plate: #ffffff;
   --success: #2e7d5b;
