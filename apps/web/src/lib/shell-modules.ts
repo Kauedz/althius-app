@@ -1,13 +1,6 @@
 import type { SettingsSection, ShellOverlay } from "../pages/shell-overlay";
 
-export type ShellModuleId =
-  | "accounts"
-  | "sequences"
-  | "agents"
-  | "signals"
-  | "approvals"
-  | "connections"
-  | "settings";
+export type ShellModuleId = "accounts" | "sequences" | "signals" | "approvals";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -16,36 +9,27 @@ export interface ShellModule {
   path?: string;
 }
 
-/** The sidebar menu, in order. Agentes is the chat, as the app has always shown it. */
+/** The work modules pinned under the bot roster, in order. The chat has no module of its own. */
 export const SHELL_MODULES = [
   { id: "accounts", kind: "page", path: "/app/contas" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
-  { id: "agents", kind: "page", path: "/app" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "overlay" },
-  { id: "connections", kind: "overlay" },
-  { id: "settings", kind: "overlay" },
 ] as const satisfies readonly ShellModule[];
 
-function overlayModule(overlay: ShellOverlay): ShellModuleId | null {
-  if (overlay?.kind === "integrations") return "connections";
-  if (overlay?.kind === "settings") {
-    return overlay.section === "confirmations" ? "approvals" : "settings";
+/**
+ * The module a URL and an open overlay point at, or null for the chat. An open overlay wins:
+ * Approvals is the confirmations section of Settings, and any other overlay marks no module.
+ */
+export function activeShellModule(pathname: string, overlay: ShellOverlay): ShellModuleId | null {
+  if (overlay) {
+    return overlay.kind === "settings" && overlay.section === "confirmations" ? "approvals" : null;
   }
-  return null;
-}
-
-/** The module a URL and an open overlay point at; an overlay wins, and any other `/app` path is the chat. */
-export function activeShellModule(pathname: string, overlay: ShellOverlay): ShellModuleId {
-  const fromOverlay = overlayModule(overlay);
-  if (fromOverlay) return fromOverlay;
   const page = SHELL_MODULES.find(
     (module) =>
-      module.id !== "agents" &&
-      "path" in module &&
-      (pathname === module.path || pathname.startsWith(`${module.path}/`)),
+      "path" in module && (pathname === module.path || pathname.startsWith(`${module.path}/`)),
   );
-  return page?.id ?? "agents";
+  return page?.id ?? null;
 }
 
 export type ShellPageModuleId = "accounts" | "sequences" | "signals";
@@ -68,15 +52,11 @@ export function suspendOnModulePage(
 
 export type ModuleAction =
   | { kind: "navigate"; path: string }
-  | { kind: "settings"; section: SettingsSection }
-  | { kind: "integrations" };
+  | { kind: "settings"; section: SettingsSection };
 
 /** What choosing a module does: open its page, or open the screen the app already has for it. */
-export function moduleAction(id: ShellModuleId, context: { agentsRoute: string }): ModuleAction {
-  if (id === "agents") return { kind: "navigate", path: context.agentsRoute };
+export function moduleAction(id: ShellModuleId): ModuleAction {
   if (id === "approvals") return { kind: "settings", section: "confirmations" };
-  if (id === "connections") return { kind: "integrations" };
-  if (id === "settings") return { kind: "settings", section: "general" };
   const page = SHELL_MODULES.find((module) => module.id === id);
   return { kind: "navigate", path: page && "path" in page ? page.path : "/app" };
 }

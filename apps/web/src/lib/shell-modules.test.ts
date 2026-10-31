@@ -8,22 +8,19 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the seven modules in menu order", () => {
+  it("lists the four work modules in menu order", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "accounts",
       "sequences",
-      "agents",
       "signals",
       "approvals",
-      "connections",
-      "settings",
     ]);
   });
 
   it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/contasfoo"])(
-    "treats %s as Agentes",
+    "treats %s as the chat, with no module",
     (path) => {
-      expect(activeShellModule(path, null)).toBe("agents");
+      expect(activeShellModule(path, null)).toBeNull();
     },
   );
 
@@ -36,23 +33,23 @@ describe("shell modules", () => {
     expect(activeShellModule(path, null)).toBe(module);
   });
 
-  it("marks the module an open overlay belongs to", () => {
-    expect(activeShellModule("/app", { kind: "integrations" })).toBe("connections");
+  it("marks Approvals for the confirmations section", () => {
     expect(
       activeShellModule("/app", { kind: "settings", section: "confirmations", spaceId: null }),
     ).toBe("approvals");
-    expect(activeShellModule("/app", { kind: "settings", section: "models", spaceId: null })).toBe(
-      "settings",
-    );
   });
 
-  it("keeps Skills and MCP overlays in Agentes", () => {
-    expect(activeShellModule("/app/abc123", { kind: "skills" })).toBe("agents");
-    expect(activeShellModule("/app/abc123", { kind: "mcp" })).toBe("agents");
+  it("marks no module for the other overlays", () => {
+    expect(activeShellModule("/app", { kind: "integrations" })).toBeNull();
+    expect(
+      activeShellModule("/app", { kind: "settings", section: "models", spaceId: null }),
+    ).toBeNull();
+    expect(activeShellModule("/app/abc123", { kind: "skills" })).toBeNull();
+    expect(activeShellModule("/app/abc123", { kind: "mcp" })).toBeNull();
   });
 
   it("lets an overlay win over the route", () => {
-    expect(activeShellModule("/app/contas", { kind: "integrations" })).toBe("connections");
+    expect(activeShellModule("/app/contas", { kind: "integrations" })).toBeNull();
   });
 });
 
@@ -85,30 +82,16 @@ describe("module pages", () => {
 });
 
 describe("module actions", () => {
-  const ctx = { agentsRoute: "/app/bot-1" };
-
   it.each([
     ["accounts", "/app/contas"],
     ["sequences", "/app/sequencias"],
     ["signals", "/app/sinais"],
   ] as const)("opens the %s page", (id, path) => {
-    expect(moduleAction(id, ctx)).toEqual({ kind: "navigate", path });
-  });
-
-  it("returns Agentes to the chat that was open", () => {
-    expect(moduleAction("agents", ctx)).toEqual({ kind: "navigate", path: "/app/bot-1" });
+    expect(moduleAction(id)).toEqual({ kind: "navigate", path });
   });
 
   it("opens Settings at Confirmacoes for Aprovacoes", () => {
-    expect(moduleAction("approvals", ctx)).toEqual({ kind: "settings", section: "confirmations" });
-  });
-
-  it("opens Integrations for Conexoes", () => {
-    expect(moduleAction("connections", ctx)).toEqual({ kind: "integrations" });
-  });
-
-  it("opens General settings for Configuracoes", () => {
-    expect(moduleAction("settings", ctx)).toEqual({ kind: "settings", section: "general" });
+    expect(moduleAction("approvals")).toEqual({ kind: "settings", section: "confirmations" });
   });
 
   it("agrees with the module each action leads to", () => {
