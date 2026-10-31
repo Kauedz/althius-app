@@ -9,6 +9,11 @@
       "development": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./signal-catalog": {
+      "types": "./src/signal-catalog/index.ts",
+      "development": "./src/signal-catalog/index.ts",
+      "default": "./src/signal-catalog/index.ts"
+    },
     "./user-error": {
       "types": "./src/user-error.ts",
       "development": "./src/user-error.ts",

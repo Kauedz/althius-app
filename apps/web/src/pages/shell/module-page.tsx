@@ -7,6 +7,7 @@ import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
 import { SequencesPage } from "../sequences/sequences-page";
+import { SignalsPage } from "../signals/signals-page";
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
 export function ModulePage({
@@ -48,6 +49,7 @@ export function ModulePage({
       ) : null}
       {module === "sequences" ? <SequencesPage /> : null}
       {module === "approvals" ? <ApprovalsPage /> : null}
+      {module === "signals" ? <SignalsPage /> : null}
     </div>
   );
 }

@@ -24,6 +24,9 @@ vi.mock("../accounts/accounts-page", () => ({
 vi.mock("../approvals/approvals-page", () => ({
   ApprovalsPage: () => <div data-testid="approvals-page" />,
 }));
+vi.mock("../signals/signals-page", () => ({
+  SignalsPage: () => <div data-testid="signals-page" />,
+}));
 vi.mock("../sequences/sequences-page", () => ({
   SequencesPage: () => <div data-testid="sequences-page" />,
 }));
@@ -102,6 +105,11 @@ describe("ModulePage", () => {
 });
 
 describe("ModulePage sequences", () => {
+  it("opens the signals page", async () => {
+    await show("signals", vi.fn(), "/app/sinais");
+    expect(container.querySelector('[data-testid="signals-page"]')).not.toBeNull();
+  });
+
   it("opens the approvals page", async () => {
     await show("approvals", vi.fn(), "/app/aprovacoes");
     expect(container.querySelector('[data-testid="approvals-page"]')).not.toBeNull();
