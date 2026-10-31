@@ -2,13 +2,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { AccountDetail } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   useAccount,
+  useAccountActions,
   useAccountInteractions,
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
@@ -57,6 +59,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const { interactions, createInteraction } = useAccountInteractions(accountId);
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const location = useLocation();
+  const navigate = useNavigate();
+  const actions = useAccountActions(accountId);
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
 
@@ -73,6 +77,17 @@ export function AccountPage({ accountId }: { accountId: string }) {
       {!loading && account ? (
         <>
           <Header account={account} />
+          <AccountActions
+            account={account}
+            contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
+            signals={signals}
+            bots={actions.bots}
+            onAsk={async (botId, text) => {
+              await actions.ask(botId, text);
+              navigate(`/app/${botId}`);
+            }}
+            onMarkInCrm={actions.markInCrm}
+          />
           {archived ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
               <span>

@@ -10,6 +10,7 @@ import type {
   ImportAccountsOutput,
   ImportRow,
   Interaction,
+  MarkInCrmInput,
   Signal,
 } from "@rakazo/contracts";
 import { isRetryableError, retryDelayMs } from "@rakazo/core";
@@ -51,6 +52,30 @@ export function useAccount(id: string): {
     async refreshRegistry(cnpj) {
       await rpc.accounts.refreshRegistry({ id, ...(cnpj ? { cnpj } : {}) });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
+  };
+}
+
+/** The bots that can be asked about an account, and the two ways to act on it: ask a bot, or mark it In CRM. */
+export function useAccountActions(accountId: string): {
+  bots: { id: string; name: string }[];
+  ask(botId: string, text: string): Promise<void>;
+  markInCrm(input: Omit<MarkInCrmInput, "id">): Promise<void>;
+} {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const bots = useQuery(queries.bots.list.queryOptions());
+  return {
+    bots: (bots.data ?? []).map(({ id, name }) => ({ id, name })),
+    async ask(botId, text) {
+      await rpc.threads.send({ botId, text, clientNonce: crypto.randomUUID() });
+    },
+    async markInCrm(input) {
+      await rpc.accounts.markInCrm({ id: accountId, ...input });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+      ]);
     },
   };
 }

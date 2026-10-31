@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
+  bots: { list: vi.fn() },
+  threads: { send: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -83,13 +85,21 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.accounts, api.contacts, api.signals, api.interactions]) {
+  for (const group of [
+    api.accounts,
+    api.contacts,
+    api.signals,
+    api.interactions,
+    api.bots,
+    api.threads,
+  ]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.accounts.list.mockResolvedValue([]);
   api.contacts.list.mockResolvedValue([]);
   api.signals.list.mockResolvedValue([]);
   api.interactions.list.mockResolvedValue([]);
+  api.bots.list.mockResolvedValue([]);
   api.accounts.subscribe.mockResolvedValue({
     [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
   });
@@ -155,6 +165,20 @@ describe("AccountPage", () => {
     const contacts = container.querySelector("#contacts")?.textContent ?? "";
     expect(contacts).toContain("Rita Souza");
     expect(contacts).not.toContain("Paulo Lima");
+  });
+
+  it("asks the first bot to search for new signals and opens its conversation", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
+    api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
+    await mount();
+    const search = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Search for new signals",
+    );
+    await act(async () => search?.click());
+    const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
+    expect(sent[0].botId).toBe("b-1");
+    expect(sent[0].text).toContain("Acme Cargas");
   });
 
   it("shows a not-found page for an unknown id", async () => {
