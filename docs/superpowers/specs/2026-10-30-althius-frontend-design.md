@@ -78,17 +78,18 @@ Cada tela vem do protótipo e fala com uma **fonte de dados simulada** (a mesma 
 
 **Como o app faz hoje** (verificado): cada bot guarda `#COR::shape_N` (8 formas do mascote) ou uma cor, ou uma imagem; o contrato `BotAvatarSetSchema` tem `organic` e `rakazo`; o estúdio de avatar tem abas "Original" e "Rakazo" e uma grade de 8 formas com seleção de cor; os corpos são SVG e o `LogoAvatar` (o fantasminha) tem animações de atividade.
 
-**Como fica o Althius:**
-- **Conjunto novo `althius`** no contrato (`BotAvatarSetSchema` passa a aceitar `althius`; valor desconhecido cai em `organic`, então clientes antigos não quebram).
-- **Oito corpos espaciais** nas 8 posições que o contrato já prevê (`BOT_AVATAR_SHAPE_COUNT = 8`): sol, lua, planeta azul de oceanos, planeta com anel, gigante listrado, planeta gelado, cometa e estrela. Cada um com olhinhos, recolorável por uma cor.
-- **Astronauta** como identidade do produto: no lugar do fantasminha em telas de entrada, estados vazios, carregamentos e onboarding, com as animações de atividade do `LogoAvatar` (parado, trabalhando, erro).
-- **Estúdio de avatar:** abas "Original" e "Espacial"; a grade mostra os 8 corpos e a linha de cores.
-- **Estilo massinha:** forma gorda e arredondada, superfície fosca, brilho suave no alto, sombra de contato embaixo, olhos grandes e simples, cor a partir de um gradiente da cor escolhida.
+**Como fica o Althius** (revisado em 2026-10-30, depois que o Kauê viu o estúdio de avatar rodando):
+- **Orbe é um alien**, não um astronauta (o Kauê deixou em aberto: "pode ser um alien"). Escolha minha: o corpo recebe a cor que a pessoa escolhe, como o fantasminha faz hoje, o que um traje de astronauta com visor não permitiria. Estilo massinha 3D, olhos grandes, duas antenas e as duas mãos. Ele **substitui o fantasminha** (conjunto `rakazo`) com as mesmas animações de atividade (parado, trabalhando, erro): o desenho muda, as âncoras de olhos e mãos ficam.
+- **Corpos celestes no lugar dos personagens de "Original"**: planetas, estrelas, luas e sóis, cada um com olhinhos, e a única escolha é a cor. São **8 corpos**, uma fileira só na grade (hoje são 16: 8 orgânicos e 8 formas fixas).
+- **Sem conjunto novo no contrato.** Os identificadores gravados `organic` e `rakazo` continuam; só o desenho muda. Valores `#COR::shape_N` e bots sem forma escolhida passam a mostrar o corpo celeste de índice N ou o do id do bot, então nenhum dado guardado quebra e não há migração.
+- **Estúdio de avatar:** duas abas com os nomes "Planets" e "Orbe" (traduzidas), uma fileira de 8 corpos e a linha de cores.
+- **Estilo massinha:** forma gorda e arredondada, superfície fosca, brilho suave no alto, sombra de contato embaixo, cor a partir de um gradiente da cor escolhida.
+- **Fora desta fase:** onde mais o Orbe aparece (estados vazios, carregamento, onboarding). Entra só se o Kauê pedir.
 
 ## 8. Fases
 
 1. Identidade: tokens, fonte, logo provisório, nome, favicons e ícones, tema escuro e claro.
-2. Mascote e avatares: astronauta, 8 corpos espaciais, conjunto `althius` e o estúdio.
+2. Mascote e avatares: Orbe (alien) no lugar do fantasminha, 8 corpos celestes no lugar de "Original" e o estúdio.
 3. Casca: menu do Althius e mapeamento dos módulos.
 4. Contas e Kanban.
 5. Página da conta.
