@@ -223,7 +223,7 @@ describe("AccountsPage", () => {
     expect(document.body.textContent).not.toContain("No accounts yet");
   });
 
-  it("shows a move made in the Kanban in the table", async () => {
+  it("shows a card in its new column after a move from its menu", async () => {
     let stage = "discovery";
     api.accounts.list.mockImplementation(async () => [account("a1", "Acme", stage)]);
     api.accounts.move.mockImplementation(async () => {
@@ -238,8 +238,8 @@ describe("AccountsPage", () => {
     });
     await settle();
     expect(api.accounts.move).toHaveBeenCalledWith({ id: "a1", stage: "meeting" });
-    await click(buttonByText("Table"));
-    expect(document.body.querySelector("tbody tr")?.textContent).toContain("Meeting");
+    expect(document.body.querySelector('section[aria-label="Meeting, 1"]')).not.toBeNull();
+    expect(document.body.querySelector('section[aria-label="Discovery, 0"]')).not.toBeNull();
   });
 
   it("shows a new contact on the Contacts tab", async () => {

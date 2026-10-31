@@ -186,7 +186,7 @@ export function AccountsPage() {
             onMove={(id, stage) => void data.moveAccount(id, stage)}
           />
         ) : (
-          <div className="min-h-0 overflow-auto">
+          <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
             <AccountsTable accounts={shown} />
           </div>
         )

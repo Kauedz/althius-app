@@ -66,13 +66,13 @@ const contact = (overrides: Partial<Contact> = {}): Contact => ({
 });
 
 describe("AccountsTable", () => {
-  it("lists the columns in order", async () => {
+  it("lists the prototype columns in order", async () => {
     await show(<AccountsTable accounts={[account()]} />);
     const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
-    expect(heads).toEqual(["Company", "Stage", "Signals", "Fit", "Committee", "Last signal"]);
+    expect(heads).toEqual(["Company", "Hot", "Fit", "Contacts", "Last signal", "Segment"]);
   });
 
-  it("renders one row per account with its stage in words", async () => {
+  it("renders one row per account and leaves the stage to the Kanban", async () => {
     await show(
       <AccountsTable
         accounts={[account(), account({ id: "a2", name: "Beta", stage: "meeting" })]}
@@ -80,8 +80,36 @@ describe("AccountsTable", () => {
     );
     const rows = container.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);
-    expect(rows[0]?.textContent).toContain("Reaching out");
-    expect(rows[1]?.textContent).toContain("Meeting");
+    expect(container.textContent).not.toContain("Reaching out");
+    expect(container.textContent).not.toContain("Meeting");
+  });
+
+  it("shows the contact count beside the avatar stack", async () => {
+    await show(<AccountsTable accounts={[account({ contactCount: 4 })]} />);
+    const cell = container.querySelectorAll("tbody tr td")[3];
+    expect(cell?.querySelectorAll('[role="img"]')).toHaveLength(3);
+    expect(cell?.textContent).toContain("4");
+  });
+
+  it("shows the segment or a dash", async () => {
+    await show(
+      <AccountsTable
+        accounts={[account({ segment: "Logística" }), account({ id: "a2", segment: null })]}
+      />,
+    );
+    const rows = container.querySelectorAll("tbody tr");
+    const last = (row: Element | undefined) => {
+      const cells = row?.querySelectorAll("td");
+      return cells?.[cells.length - 1]?.textContent;
+    };
+    expect(last(rows[0])).toBe("Logística");
+    expect(last(rows[1])).toBe("—");
+  });
+
+  it("keeps the header and the company column sticky", async () => {
+    await show(<AccountsTable accounts={[account()]} />);
+    expect(container.querySelector("th")?.className).toContain("sticky");
+    expect(container.querySelector("tbody td")?.className).toContain("sticky");
   });
 
   it("does not link the company name yet", async () => {
