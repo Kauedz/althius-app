@@ -12,6 +12,10 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+vi.mock("../accounts/accounts-page", () => ({
+  AccountsPage: () => <div data-testid="accounts-page" />,
+}));
+
 import { ModulePage } from "./module-page";
 
 let container: HTMLDivElement;
@@ -47,9 +51,16 @@ describe("ModulePage", () => {
     expect(container.querySelector("h1")?.textContent).toBe(title);
   });
 
-  it("shows only the module title", async () => {
+  it.each(["sequences", "signals"] as const)("shows only the title for %s", async (module) => {
+    await show(module);
+    expect(container.textContent).toBe(module === "sequences" ? "Sequences" : "Signals");
+    expect(container.querySelector('[data-testid="accounts-page"]')).toBeNull();
+  });
+
+  it("keeps the module title and shows the accounts page", async () => {
     await show("accounts");
-    expect(container.textContent).toBe("Accounts and Contacts");
+    expect(container.querySelector("h1")?.textContent).toBe("Accounts and Contacts");
+    expect(container.querySelector('[data-testid="accounts-page"]')).not.toBeNull();
   });
 
   it("opens the navigation from the phone menu button", async () => {
