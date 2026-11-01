@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SequenceSender } from "./sequence-dispatch.js";
-import { dispatchDueSteps } from "./sequence-dispatch.js";
+import { dispatchDueSteps, SequenceSendRefused } from "./sequence-dispatch.js";
 
 // 2026-10-30 is a Friday.
 const APPROVED = new Date("2026-10-30T12:00:00.000Z");
@@ -34,6 +34,7 @@ const sequence = (steps: ReturnType<typeof step>[], overrides: Record<string, un
   id: "seq-1",
   status: "active",
   approvedAt: APPROVED,
+  approvedByUserId: "user-1",
   steps,
   ...overrides,
 });
@@ -63,7 +64,7 @@ function setup(
 describe("dispatchDueSteps", () => {
   it("sends nothing without a sender and does not even look", async () => {
     const { prisma, findMany } = setup([sequence([step(1)])]);
-    expect(await dispatchDueSteps({ prisma, now: NOW })).toEqual({ sent: 0 });
+    expect(await dispatchDueSteps({ prisma, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -78,10 +79,11 @@ describe("dispatchDueSteps", () => {
     const { prisma, sender, send, claimStep } = setup([
       sequence([step(1), step(2, { delayDays: 3 })]),
     ]);
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1, uncertain: 0 });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith({
       channel: "email",
+      senderUserId: "user-1",
       to: {
         name: "Rita Souza",
         email: "rita@acme.example",
@@ -105,7 +107,7 @@ describe("dispatchDueSteps", () => {
         step(2, { delayDays: 3, channel: "linkedin" }),
       ]),
     ]);
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -126,7 +128,7 @@ describe("dispatchDueSteps", () => {
 
   it("sends one step per sequence per run", async () => {
     const { prisma, sender, send } = setup([sequence([step(1), step(2)])]);
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1, uncertain: 0 });
     expect(send).toHaveBeenCalledTimes(1);
   });
 
@@ -138,30 +140,54 @@ describe("dispatchDueSteps", () => {
         id: "seq-c",
       }),
     ]);
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
     expect(send).not.toHaveBeenCalled();
     expect(claimStep).not.toHaveBeenCalled();
   });
 
   it("does not send a step another run already took", async () => {
     const { prisma, sender, send } = setup([sequence([step(1)])], { claim: 0 });
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("puts the step back and carries on when the sender fails", async () => {
-    const failing = { send: vi.fn().mockRejectedValueOnce(new Error("offline")) };
-    const { prisma, sender, claimStep, send } = setup(
+  it("puts the step back when the sender refused for good, and carries on", async () => {
+    const failing = {
+      send: vi.fn().mockRejectedValueOnce(new SequenceSendRefused("no_sender_account")),
+    };
+    const { prisma, sender, claimStep } = setup(
       [sequence([step(1)], { id: "seq-a" }), sequence([step(1, { id: "st-b" })], { id: "seq-b" })],
       { sender: failing },
     );
     failing.send.mockResolvedValueOnce(undefined);
-    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1 });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1, uncertain: 0 });
     expect(claimStep).toHaveBeenCalledWith({
       where: { id: "st-1", status: "sent" },
       data: { status: "pending", sentAt: null },
     });
-    expect(send).not.toHaveBeenCalled();
     expect(failing.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the step as sent when the outcome is uncertain, so it never goes out twice", async () => {
+    const failing = { send: vi.fn().mockRejectedValue(new Error("503 from the provider")) };
+    const { prisma, sender, claimStep, endSequence } = setup([sequence([step(1)])], {
+      sender: failing,
+    });
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 1 });
+    expect(claimStep).toHaveBeenCalledTimes(1);
+    expect(claimStep).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: "pending", sentAt: null } }),
+    );
+    // Its last step is spent, so the sequence is over rather than stuck active.
+    expect(endSequence).toHaveBeenCalledWith({
+      where: { id: "seq-1", status: "active" },
+      data: { status: "ended", endedBy: "completed" },
+    });
+  });
+
+  it("leaves a sequence nobody approved alone", async () => {
+    const { prisma, sender, send } = setup([sequence([step(1)], { approvedByUserId: null })]);
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
+    expect(send).not.toHaveBeenCalled();
   });
 });

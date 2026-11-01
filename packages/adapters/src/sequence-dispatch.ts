@@ -4,6 +4,8 @@ import type { PrismaClient } from "@rakazo/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
+  /** Whose connected account sends it: whoever approved the sequence. */
+  senderUserId: string;
   to: {
     name: string;
     email: string | null;
@@ -19,6 +21,17 @@ export interface SequenceSender {
   send(message: SequenceMessage): Promise<void>;
 }
 
+/**
+ * The sender refused for good: nothing went out, so the step goes back to pending and the next run tries it again.
+ * Any other error from `send` means the outcome is unknown (the message may have gone out), and the step stays spent.
+ */
+export class SequenceSendRefused extends Error {
+  constructor(readonly reason: string) {
+    super(`The sender refused: ${reason}`);
+    this.name = "SequenceSendRefused";
+  }
+}
+
 /** The address a channel needs; a contact without it cannot receive the step. */
 function reachable(channel: SequenceChannel, to: SequenceMessage["to"]): boolean {
   if (channel === "email") return Boolean(to.email);
@@ -28,22 +41,25 @@ function reachable(channel: SequenceChannel, to: SequenceMessage["to"]): boolean
 
 /**
  * Sends the steps that have fallen due, one per active sequence per run. The step is taken before it is sent and
- * given back if the send fails, so a step goes out at most once. Without a sender nothing runs. `prisma` must see
- * every space (the worker's system client), since this walks all active sequences.
+ * given back only if the sender refused for good, so a step goes out at most once: an uncertain failure leaves it
+ * spent and is counted apart. Without a sender nothing runs. `prisma` must see every space (the worker's system
+ * client), since this walks all active sequences.
  */
 export async function dispatchDueSteps(deps: {
   prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
   sender?: SequenceSender | undefined;
   now: Date;
-}): Promise<{ sent: number }> {
+}): Promise<{ sent: number; uncertain: number }> {
   const { prisma, sender, now } = deps;
-  if (!sender) return { sent: 0 };
+  if (!sender) return { sent: 0, uncertain: 0 };
   const sequences = await prisma.targetSequence.findMany({
     where: { status: "active", account: { archivedAt: null } },
     include: { steps: { orderBy: { order: "asc" }, include: { contact: true } } },
   });
   let sent = 0;
+  let uncertain = 0;
   for (const sequence of sequences) {
+    if (!sequence.approvedByUserId) continue;
     const due = nextStepOf({
       status: "active",
       approvedAt: sequence.approvedAt?.toISOString() ?? null,
@@ -72,15 +88,24 @@ export async function dispatchDueSteps(deps: {
     });
     if (taken.count === 0) continue;
     try {
-      await sender.send({ channel, to, subject: step.subject, body: step.body });
-    } catch {
-      await prisma.targetSequenceStep.updateMany({
-        where: { id: step.id, status: "sent" },
-        data: { status: "pending", sentAt: null },
+      await sender.send({
+        channel,
+        senderUserId: sequence.approvedByUserId,
+        to,
+        subject: step.subject,
+        body: step.body,
       });
-      continue;
+      sent += 1;
+    } catch (error) {
+      if (error instanceof SequenceSendRefused) {
+        await prisma.targetSequenceStep.updateMany({
+          where: { id: step.id, status: "sent" },
+          data: { status: "pending", sentAt: null },
+        });
+        continue;
+      }
+      uncertain += 1;
     }
-    sent += 1;
     if (!sequence.steps.some((other) => other.order > step.order && other.status === "pending")) {
       await prisma.targetSequence.updateMany({
         where: { id: sequence.id, status: "active" },
@@ -88,5 +113,5 @@ export async function dispatchDueSteps(deps: {
       });
     }
   }
-  return { sent };
+  return { sent, uncertain };
 }
