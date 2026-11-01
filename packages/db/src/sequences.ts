@@ -3,10 +3,8 @@ import {
   CreateSequenceInput,
   LIVE_SEQUENCE_STATUSES,
   nextStepOf,
-  type SequenceStepInput,
   UpdateSequenceInput as UpdateSequenceSchema,
 } from "@rakazo/contracts";
-import type { z } from "zod";
 import type { AccountOpResult } from "./accounts.js";
 import type {
   PrismaClient,
@@ -95,7 +93,7 @@ export async function getSequenceRow(
 
 type SequenceDb = Pick<PrismaClient, "targetAccount" | "targetContact" | "targetSequence">;
 
-type StepInputs = CreateSequenceInput["steps"];
+type StepInputs = ReturnType<typeof CreateSequenceInput.parse>["steps"];
 
 /** Every contact named by a step must belong to the account. */
 async function contactsBelong(
@@ -113,7 +111,7 @@ async function contactsBelong(
   return found.length === ids.length;
 }
 
-const stepRows = (spaceId: string, steps: z.output<typeof SequenceStepInput>[]) =>
+const stepRows = (spaceId: string, steps: StepInputs) =>
   steps.map((step, index) => ({
     spaceId,
     order: index + 1,
