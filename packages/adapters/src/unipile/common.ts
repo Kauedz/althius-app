@@ -70,11 +70,11 @@ export const recordList = z
 
 /** A LinkedIn profile, loose: the network distance has several names and shapes (see readLinkedInProfile). */
 export const profileDistanceFields = {
-  network_distance: z.unknown(),
-  distance: z.unknown(),
-  connection_degree: z.unknown(),
-  relation: z.unknown(),
-  is_connection: z.unknown(),
+  network_distance: z.unknown().optional(),
+  distance: z.unknown().optional(),
+  connection_degree: z.unknown().optional(),
+  relation: z.unknown().optional(),
+  is_connection: z.unknown().optional(),
 };
 
 /** Reads with the schema or throws `UnipileUnreadableResponse` with the failed paths (never the values). */
