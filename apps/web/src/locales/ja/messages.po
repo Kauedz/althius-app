@@ -1173,6 +1173,10 @@ msgstr "MCPサーバーを探す"
 msgid "Built-in"
 msgstr "組み込み"
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Business days"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
 msgstr ""
@@ -1233,6 +1237,7 @@ msgstr "画像を読み取れません"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2395,6 +2400,7 @@ msgstr "コンピューターのセットアップを確認できませんでし
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "Couldn't do it. Try again."
 msgstr ""
@@ -2908,6 +2914,7 @@ msgstr "各名前は一度だけ使用できます。"
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Edit"
 msgstr "編集"
 
@@ -2926,7 +2933,7 @@ msgstr "プロフィールを編集"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Email"
 msgstr "メールアドレス"
 
@@ -3743,7 +3750,7 @@ msgstr "SSOを連携"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
 msgstr ""
 
@@ -3985,6 +3992,10 @@ msgstr "中"
 msgid "Meeting"
 msgstr ""
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "Meeting booked"
+msgstr ""
+
 #: src/lib/identity-display.ts
 msgid "Member"
 msgstr "メンバー"
@@ -4029,6 +4040,7 @@ msgstr "OpenClawの機能に言及しています"
 msgid "Mentions: {mentions}"
 msgstr "言及: {mentions}"
 
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
@@ -4265,6 +4277,7 @@ msgstr ""
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4400,6 +4413,12 @@ msgstr "次のページ"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "次の設定セクション"
+
+#. placeholder {0}: next.title
+#. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
+#: src/pages/sequences/sequence-card.tsx
+msgid "Next: {0} · {1}"
+msgstr ""
 
 #: src/pages/signals/signals-page.tsx
 msgid "Niche"
@@ -5307,6 +5326,10 @@ msgstr "スキル{0}を削除"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Remove step"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "Webhookを削除"
@@ -5589,6 +5612,7 @@ msgstr "土曜日"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Save"
@@ -6212,6 +6236,10 @@ msgstr "返信をストリーミング"
 msgid "subagent"
 msgstr "サブエージェント"
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Subject"
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Submit"
@@ -6347,6 +6375,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "接続がタイムアウトしました。"
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "The contact replied"
+msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file has more than 1000 rows."
@@ -6575,6 +6607,7 @@ msgid "Timing may differ"
 msgstr "実行タイミングが異なる場合があります"
 
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequence-editor.tsx
 msgid "Title"
 msgstr "タイトル"
 
@@ -7037,7 +7070,7 @@ msgstr "返す内容"
 msgid "What to watch"
 msgstr "監視する対象"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr ""
 

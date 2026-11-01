@@ -1173,6 +1173,10 @@ msgstr "Browse MCP servers"
 msgid "Built-in"
 msgstr "Built-in"
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Business days"
+msgstr "Business days"
+
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
 msgstr "Buying committee"
@@ -1233,6 +1237,7 @@ msgstr "Can't read images"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2395,6 +2400,7 @@ msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, 
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "Couldn't do it. Try again."
 msgstr "Couldn't do it. Try again."
@@ -2908,6 +2914,7 @@ msgstr "Each name can be used once."
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/sequences/sequence-card.tsx
 msgid "Edit"
 msgstr "Edit"
 
@@ -2926,7 +2933,7 @@ msgstr "Edit Profile"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Email"
 msgstr "Email"
 
@@ -3743,7 +3750,7 @@ msgstr "Link SSO"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
 msgstr "LinkedIn"
 
@@ -3985,6 +3992,10 @@ msgstr "Medium"
 msgid "Meeting"
 msgstr "Meeting"
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "Meeting booked"
+msgstr "Meeting booked"
+
 #: src/lib/identity-display.ts
 msgid "Member"
 msgstr "Member"
@@ -4029,6 +4040,7 @@ msgstr "Mentions OpenClaw features"
 msgid "Mentions: {mentions}"
 msgstr "Mentions: {mentions}"
 
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
@@ -4265,6 +4277,7 @@ msgstr "My signals"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4400,6 +4413,12 @@ msgstr "Next page"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Next settings sections"
+
+#. placeholder {0}: next.title
+#. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
+#: src/pages/sequences/sequence-card.tsx
+msgid "Next: {0} · {1}"
+msgstr "Next: {0} · {1}"
 
 #: src/pages/signals/signals-page.tsx
 msgid "Niche"
@@ -5307,6 +5326,10 @@ msgstr "Remove skill {0}"
 msgid "Remove skills"
 msgstr "Remove skills"
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Remove step"
+msgstr "Remove step"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "Remove webhook"
@@ -5589,6 +5612,7 @@ msgstr "Saturday"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Save"
@@ -6212,6 +6236,10 @@ msgstr "Stream replies"
 msgid "subagent"
 msgstr "subagent"
 
+#: src/pages/sequences/sequence-editor.tsx
+msgid "Subject"
+msgstr "Subject"
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Submit"
@@ -6347,6 +6375,10 @@ msgstr "The browser keeps dropping the microphone. Start dictation again to retr
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "The connection timed out."
+
+#: src/pages/sequences/sequence-card.tsx
+msgid "The contact replied"
+msgstr "The contact replied"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file has more than 1000 rows."
@@ -6575,6 +6607,7 @@ msgid "Timing may differ"
 msgstr "Timing may differ"
 
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequence-editor.tsx
 msgid "Title"
 msgstr "Title"
 
@@ -7037,7 +7070,7 @@ msgstr "What to return"
 msgid "What to watch"
 msgstr "What to watch"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr "WhatsApp"
 
