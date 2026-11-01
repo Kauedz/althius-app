@@ -120,6 +120,9 @@ describe("SequenceCard", () => {
     const { onEdit } = render(sequence(), false, true);
     const edit = [...container.querySelectorAll("button")].find((b) => b.textContent === "Edit");
     await act(async () => edit?.click());
+    const steps = [...container.querySelectorAll("ol > li")].map((li) => li.textContent ?? "");
+    expect(steps[0]).toContain("1. Email");
+    expect(steps[1]).toContain("2. LinkedIn");
     const title = container.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     const body = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
     if (!title || !body) throw new Error("editor fields missing");

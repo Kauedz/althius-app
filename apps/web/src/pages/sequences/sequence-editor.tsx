@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { Sequence, SequenceChannel, UpdateSequenceInput } from "@rakazo/contracts";
 import { Button, Input, Textarea } from "@rakazo/ui-web";
 import { useState } from "react";
+import { useChannelLabels } from "./sequence-labels";
 
 interface DraftStep {
   channel: SequenceChannel;
@@ -33,6 +34,7 @@ export function SequenceEditor({
   onCancel: () => void;
 }) {
   const { t } = useLingui();
+  const channels = useChannelLabels();
   const [name, setName] = useState(sequence.name);
   const [steps, setSteps] = useState(() => draftOf(sequence));
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export function SequenceEditor({
           <li key={index} className="flex flex-col gap-2 rounded-lg border border-border p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">
-                {index + 1}. {step.channel}
+                {index + 1}. {channels[step.channel]}
               </span>
               <Input
                 aria-label={t`Title`}

@@ -1,30 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type {
-  Sequence,
-  SequenceChannel,
-  SequenceStatus,
-  UpdateSequenceInput,
-} from "@rakazo/contracts";
+import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
 import { SequenceEditor } from "./sequence-editor";
+import { useChannelLabels } from "./sequence-labels";
 
 function useLabels() {
   const { t } = useLingui();
-  const channels: Record<SequenceChannel, string> = {
-    email: t`Email`,
-    linkedin: t`LinkedIn`,
-    whatsapp: t`WhatsApp`,
-  };
   const statuses: Record<SequenceStatus, string> = {
     proposed: t`Proposed`,
     active: t`Active`,
     paused: t`Paused`,
     ended: t`Ended`,
   };
-  return { channels, statuses, wait: (days: number) => t`D+${days}` };
+  return { statuses, wait: (days: number) => t`D+${days}` };
 }
 
 /** What a person can do with a sequence in each status; a bot can only propose. */
@@ -49,7 +40,8 @@ export function SequenceCard({
   showAccount?: boolean;
 }) {
   const { t } = useLingui();
-  const { channels, statuses, wait } = useLabels();
+  const channels = useChannelLabels();
+  const { statuses, wait } = useLabels();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
