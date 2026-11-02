@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { signalTypesByNiche } from "@rakazo/core/signal-catalog";
+import { SIGNAL_TYPES, signalTypesByNiche } from "@rakazo/core/signal-catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   bots: { list: vi.fn() },
   routines: { listForMentions: vi.fn(), create: vi.fn(), update: vi.fn() },
+  accounts: { list: vi.fn() },
+  sequences: { list: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -49,6 +51,26 @@ const routine = (id: string, name: string, active = true) => ({
   createdAt: "",
 });
 
+const account = (id: string, name: string, firedAt: string | null, hotSignals = 0) => ({
+  id,
+  spaceId: "s",
+  name,
+  domain: `${id}.example`,
+  segment: null,
+  fit: null,
+  stage: "discovery",
+  hotSignals,
+  lastSignal: firedAt ? { phrase: `Opened a role at ${name}`, firedAt, source: null } : null,
+  lastContactAt: null,
+  contactCount: 0,
+  committee: [],
+  createdByBotId: null,
+  createdByUserId: null,
+  archivedAt: null,
+  createdAt: "",
+  updatedAt: "",
+});
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -73,18 +95,20 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.bots, api.routines]) {
+  for (const group of [api.bots, api.routines, api.accounts, api.sequences]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
   api.routines.listForMentions.mockResolvedValue([
     {
       botId: "b-1",
-      routines: [routine("r-1", "Signal · Abertura de vagas"), routine("r-2", "Daily news", true)],
+      routines: [routine("r-1", "Signal · Vagas no Indeed"), routine("r-2", "Daily news", true)],
     },
   ]);
   api.routines.create.mockResolvedValue(routine("r-3", "x"));
   api.routines.update.mockResolvedValue(routine("r-1", "x"));
+  api.accounts.list.mockResolvedValue([]);
+  api.sequences.list.mockResolvedValue([]);
 });
 
 afterEach(async () => {
@@ -94,6 +118,23 @@ afterEach(async () => {
 
 const button = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
+const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
+const overview = () =>
+  Object.fromEntries(
+    [...container.querySelectorAll("#my-signals dl > div")].map((tile) => [
+      tile.querySelector("dt")?.textContent,
+      tile.querySelector("dd")?.textContent,
+    ]),
+  );
+
+/** A side card of a shelf moves to the centre on its first click and opens on the next. */
+async function open(card: Element | null) {
+  const target = card?.querySelector("button");
+  if (!target) throw new Error("card missing");
+  for (let tries = 0; tries < 3 && !dialog(); tries++) {
+    await act(async () => target.click());
+  }
+}
 
 describe("SignalsPage", () => {
   it("writes the note by hand when no signal is monitored yet", async () => {
@@ -108,7 +149,7 @@ describe("SignalsPage", () => {
   it("lists my signals and leaves out routines that are not signal monitors", async () => {
     await mount();
     const mine = container.querySelector("#my-signals")?.textContent ?? "";
-    expect(mine).toContain("Abertura de vagas");
+    expect(mine).toContain("Vagas no Indeed");
     expect(mine).not.toContain("Daily news");
   });
 
@@ -118,12 +159,59 @@ describe("SignalsPage", () => {
     expect(api.routines.update).toHaveBeenCalledWith({ routineId: "r-1", active: false });
   });
 
-  it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
+  it("counts the active signals, the hot accounts and the running sequences", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a", "Acme", "2026-10-30T00:00:00.000Z", 2),
+      account("b", "Beta", null, 0),
+      account("c", "Cargo", "2026-10-20T00:00:00.000Z", 1),
+    ]);
+    api.sequences.list.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
     await mount();
-    const card = container.querySelector('article[aria-label="Vagas no Indeed"]');
-    if (!card) throw new Error("catalog card missing");
-    await act(async () => button(card, "Monitor")?.click());
-    await act(async () => button(card, "Add")?.click());
+    expect(overview()).toEqual({
+      "Active signals": "1",
+      "Hot accounts": "2",
+      Sequences: "2",
+    });
+    expect(api.sequences.list).toHaveBeenCalledWith({ status: "active" }, expect.anything());
+  });
+
+  it("shows the companies a signal detected last, newest first", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a", "Acme", "2026-10-20T00:00:00.000Z"),
+      account("b", "Beta", "2026-10-30T00:00:00.000Z"),
+      account("c", "Cargo", null),
+    ]);
+    await mount();
+    const list = container.querySelector('ul[aria-label="Latest companies detected"]');
+    const names = [...(list?.querySelectorAll("li") ?? [])].map((li) => li.textContent ?? "");
+    expect(names).toHaveLength(2);
+    expect(names[0]).toContain("Beta");
+    expect(names[0]).toContain("Opened a role at Beta");
+    expect(names[1]).toContain("Acme");
+  });
+
+  it("says nothing was detected yet instead of an empty list", async () => {
+    await mount();
+    expect(container.querySelector('ul[aria-label="Latest companies detected"]')).toBeNull();
+    expect(container.textContent).toContain("No company detected yet");
+  });
+
+  it("features a signal of the week from the catalog and opens it", async () => {
+    await mount();
+    const hero = container.querySelector('section[aria-label^="Signal of the week:"]');
+    const name = hero?.querySelector("h2")?.textContent;
+    expect(SIGNAL_TYPES.some((type) => type.name === name)).toBe(true);
+    await act(async () => button(hero!, "See the signal")?.click());
+    expect(dialog()?.textContent).toContain(name);
+  });
+
+  it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    await act(async () => button(opened, "Monitor")?.click());
     expect(api.routines.create).toHaveBeenCalledTimes(1);
     const sent = api.routines.create.mock.calls[0]?.[0] as {
       botId: string;
@@ -141,18 +229,39 @@ describe("SignalsPage", () => {
     expect(sent.prompt).toContain("signal_add");
   });
 
-  it("narrows the catalog by niche", async () => {
+  it("does not offer to monitor a signal that is already monitored", async () => {
     await mount();
-    const all = container.querySelectorAll("#catalog article").length;
+    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    const opened = dialog();
+    expect(opened?.textContent).toContain("Monitoring");
+    expect(button(opened!, "Monitor")).toBeUndefined();
+  });
+
+  it("ranks the signals with active monitors on their own shelf", async () => {
+    await mount();
+    const shelf = container.querySelector("#shelf-most-active");
+    expect(shelf?.querySelector('article[aria-label="Vagas no Indeed"]')).not.toBeNull();
+  });
+
+  it("leaves that shelf out while no monitor is active", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    expect(container.querySelector("#shelf-most-active")).toBeNull();
+  });
+
+  it("narrows the shelves by niche", async () => {
+    await mount();
+    const inFamilies = () =>
+      container.querySelectorAll('section[id^="shelf-family-"] article').length;
+    expect(inFamilies()).toBe(SIGNAL_TYPES.length);
     const select = container.querySelector<HTMLSelectElement>('select[aria-label="Niche"]');
     if (!select) throw new Error("niche select missing");
     await act(async () => {
       select.value = "logistica-e-transporte";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    const narrowed = container.querySelectorAll("#catalog article").length;
-    expect(narrowed).toBe(signalTypesByNiche("logistica-e-transporte").length);
-    expect(narrowed).toBeLessThan(all);
+    expect(inFamilies()).toBe(signalTypesByNiche("logistica-e-transporte").length);
+    expect(inFamilies()).toBeLessThan(SIGNAL_TYPES.length);
   });
 
   it("points to the bot's chat for a signal the catalog lacks", async () => {
