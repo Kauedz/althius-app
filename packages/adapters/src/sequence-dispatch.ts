@@ -4,6 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
+  spaceId: string;
   /** Whose connected account sends it: whoever approved the sequence. */
   senderUserId: string;
   to: {
@@ -90,6 +91,7 @@ export async function dispatchDueSteps(deps: {
     try {
       await sender.send({
         channel,
+        spaceId: sequence.spaceId,
         senderUserId: sequence.approvedByUserId,
         to,
         subject: step.subject,

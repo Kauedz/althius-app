@@ -184,6 +184,8 @@ export * from "./unipile/bridge.js";
 export * from "./unipile/client.js";
 export * from "./unipile/errors.js";
 export * from "./unipile/sender.js";
+export * from "./unipile/settings.js";
+export * from "./unipile/webhook.js";
 export * from "./user-device-emulator.js";
 export * from "./user-device-gateway.js";
 export * from "./user-device-protocol.js";

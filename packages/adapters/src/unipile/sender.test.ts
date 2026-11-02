@@ -27,6 +27,7 @@ function setup(
 
 const message = (overrides: Partial<SequenceMessage> = {}): SequenceMessage => ({
   channel: "email",
+  spaceId: "ws",
   senderUserId: "user-1",
   to: {
     name: "Rita Souza",
@@ -49,7 +50,7 @@ describe("e-mail", () => {
   it("sends from the account of whoever approved the sequence", async () => {
     const { sender, bridge, accountFor } = setup();
     await sender.send(message());
-    expect(accountFor).toHaveBeenCalledWith("user-1", "email");
+    expect(accountFor).toHaveBeenCalledWith("ws", "user-1", "email");
     expect(bridge.sendEmail).toHaveBeenCalledWith("acc-1", {
       to: [{ email: "rita@acme.example", display_name: "Rita Souza" }],
       subject: "Hello",

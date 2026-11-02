@@ -32,6 +32,7 @@ const step = (order: number, overrides: Record<string, unknown> = {}) => ({
 
 const sequence = (steps: ReturnType<typeof step>[], overrides: Record<string, unknown> = {}) => ({
   id: "seq-1",
+  spaceId: "ws",
   status: "active",
   approvedAt: APPROVED,
   approvedByUserId: "user-1",
@@ -83,6 +84,7 @@ describe("dispatchDueSteps", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith({
       channel: "email",
+      spaceId: "ws",
       senderUserId: "user-1",
       to: {
         name: "Rita Souza",

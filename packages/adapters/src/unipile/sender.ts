@@ -10,8 +10,8 @@ import type { UnipileBridge } from "./bridge.js";
 import { failureKind, UnipileChatRequestError, UnipileRequestError } from "./errors.js";
 
 export interface SenderAccounts {
-  /** The Unipile account of this person for the channel, or null when they have none connected. */
-  accountFor(userId: string, channel: SequenceChannel): Promise<string | null>;
+  /** The Unipile account of this person in this space for the channel, or null when they have none connected. */
+  accountFor(spaceId: string, userId: string, channel: SequenceChannel): Promise<string | null>;
 }
 
 /** LinkedIn's invitation note: the longest one a paid account may add. A longer message is refused, never cut. */
@@ -81,7 +81,11 @@ export function createUnipileSequenceSender(deps: {
 
   return {
     async send(message) {
-      const accountId = await accounts.accountFor(message.senderUserId, message.channel);
+      const accountId = await accounts.accountFor(
+        message.spaceId,
+        message.senderUserId,
+        message.channel,
+      );
       if (!accountId) throw new SequenceSendRefused("no_sender_account");
       if (message.channel === "email") {
         await guarded(() =>
