@@ -445,7 +445,9 @@ describe("accountMarkInCrm", () => {
     expect(
       await accountMarkInCrm(d, { spaceId: "ws", accountId: "acc-1", crm: "HubSpot", url: "nope" }),
     ).toEqual({ error: expect.stringContaining("crmUrl") });
-    expect(await accountMarkInCrm(d, { spaceId: "ws", accountId: "foreign", crm: "HubSpot" })).toEqual({
+    expect(
+      await accountMarkInCrm(d, { spaceId: "ws", accountId: "foreign", crm: "HubSpot" }),
+    ).toEqual({
       error: "Account not found.",
     });
   });
