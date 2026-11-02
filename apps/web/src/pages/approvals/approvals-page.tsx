@@ -4,7 +4,7 @@ import { SequenceCard } from "../sequences/sequence-card";
 
 /** What the bots proposed and only goes ahead with a person's ok: for now, outreach sequences. */
 export function ApprovalsPage() {
-  const { sequences, loading, error, act, edit } = useSequences({ status: "proposed" });
+  const { sequences, loading, error, act } = useSequences({ status: "proposed" });
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6">
       {error ? (
@@ -17,13 +17,7 @@ export function ApprovalsPage() {
         </p>
       ) : (
         sequences.map((sequence) => (
-          <SequenceCard
-            key={sequence.id}
-            sequence={sequence}
-            onAction={act}
-            onEdit={edit}
-            showAccount
-          />
+          <SequenceCard key={sequence.id} sequence={sequence} onAction={act} showAccount />
         ))
       )}
     </div>

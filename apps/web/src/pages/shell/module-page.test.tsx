@@ -30,6 +30,11 @@ vi.mock("../signals/signals-page", () => ({
 vi.mock("../sequences/sequences-page", () => ({
   SequencesPage: () => <div data-testid="sequences-page" />,
 }));
+vi.mock("../sequences/sequence-page", () => ({
+  SequencePage: ({ sequenceId }: { sequenceId: string }) => (
+    <div data-testid="sequence-page">{sequenceId}</div>
+  ),
+}));
 
 import { ModulePage } from "./module-page";
 
@@ -124,6 +129,12 @@ describe("ModulePage sequences", () => {
   it("opens the approvals page", async () => {
     await show("approvals", vi.fn(), "/app/aprovacoes");
     expect(container.querySelector('[data-testid="approvals-page"]')).not.toBeNull();
+  });
+
+  it("opens a sequence's own page for an address with its id", async () => {
+    await show("sequences", vi.fn(), "/app/sequencias/seq-9");
+    expect(container.querySelector('[data-testid="sequence-page"]')?.textContent).toBe("seq-9");
+    expect(container.querySelector('[data-testid="sequences-page"]')).toBeNull();
   });
 
   it("opens the sequences page", async () => {

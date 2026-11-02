@@ -1,4 +1,6 @@
 import type {
+  Account,
+  Contact,
   CreateSequenceInput,
   ListSequencesInput,
   Sequence,
@@ -33,13 +35,20 @@ export function useSequences(filter: ListSequencesInput = {}): {
     sequences: query.data ?? [],
     loading: query.isPending,
     error: query.isError,
+    // A decision or an edit that fails may be because someone else decided first, so the list is read again either way.
     async act(action, id) {
-      await rpc.sequences[action]({ id });
-      await reload();
+      try {
+        await rpc.sequences[action]({ id });
+      } finally {
+        await reload();
+      }
     },
     async edit(id, input) {
-      await rpc.sequences.update({ id, ...input });
-      await reload();
+      try {
+        await rpc.sequences.update({ id, ...input });
+      } finally {
+        await reload();
+      }
     },
     async create(input) {
       const created = await rpc.sequences.create(input);
@@ -54,4 +63,21 @@ export function useAccountChoices(): { id: string; name: string }[] {
   const queries = useSpaceQueries();
   const query = useQuery(queries.accounts.list.queryOptions({ input: {} }));
   return (query.data ?? []).map(({ id, name }) => ({ id, name }));
+}
+
+/** The account a sequence is for, with its segment, and the people it can go to. */
+export function useSequenceContext(accountId: string | undefined): {
+  account: Account | undefined;
+  contacts: Contact[];
+} {
+  const queries = useSpaceQueries();
+  const accounts = useQuery(queries.accounts.list.queryOptions({ input: {} }));
+  const contacts = useQuery({
+    ...queries.contacts.list.queryOptions({ input: { accountId: accountId ?? "" } }),
+    enabled: Boolean(accountId),
+  });
+  return {
+    account: accounts.data?.find((account) => account.id === accountId),
+    contacts: contacts.data ?? [],
+  };
 }

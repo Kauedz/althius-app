@@ -6,6 +6,7 @@ import type { ShellPageModuleId } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
+import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
 import { MODULE_ICONS } from "./module-icons";
@@ -20,7 +21,8 @@ export function ModulePage({
 }) {
   const { t } = useLingui();
   const { pathname } = useLocation();
-  const accountId = pathname.split("/")[3];
+  // A module page can have one item open: /app/contas/:id or /app/sequencias/:id.
+  const itemId = pathname.split("/")[3];
   const titles: Record<ShellPageModuleId, string> = {
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
@@ -52,13 +54,19 @@ export function ModulePage({
         </span>
       </h1>
       {module === "accounts" ? (
-        accountId ? (
-          <AccountPage accountId={decodeURIComponent(accountId)} />
+        itemId ? (
+          <AccountPage accountId={decodeURIComponent(itemId)} />
         ) : (
           <AccountsPage />
         )
       ) : null}
-      {module === "sequences" ? <SequencesPage /> : null}
+      {module === "sequences" ? (
+        itemId ? (
+          <SequencePage sequenceId={decodeURIComponent(itemId)} />
+        ) : (
+          <SequencesPage />
+        )
+      ) : null}
       {module === "approvals" ? <ApprovalsPage /> : null}
       {module === "signals" ? <SignalsPage /> : null}
     </div>

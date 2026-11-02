@@ -17,10 +17,13 @@ const ACTIONS: Record<SequenceStatus, SequenceAction[]> = {
 export function SequenceActions({
   sequence,
   onAction,
+  disabled = false,
   children,
 }: {
   sequence: Pick<Sequence, "id" | "status" | "pauseReason">;
   onAction: (action: SequenceAction, id: string) => Promise<void>;
+  /** Holds every decision, for example while the page has changes that were not saved. */
+  disabled?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useLingui();
@@ -57,7 +60,7 @@ export function SequenceActions({
           key={action}
           size="sm"
           variant={index === 0 ? "default" : "outline"}
-          disabled={busy || (action === "resume" && archived)}
+          disabled={disabled || busy || (action === "resume" && archived)}
           onClick={() => void run(action)}
         >
           {labels[action]}
