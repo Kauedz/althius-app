@@ -789,6 +789,10 @@ msgstr "一律允許"
 msgid "Always open {site}"
 msgstr "一律開啟 {site}"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "An admin needs to set up Unipile first"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "此供應商儲存的是 API 金鑰，不是訂閱登入。"
@@ -848,6 +852,7 @@ msgstr "使用自己的金鑰連接任何模型"
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "API 金鑰"
@@ -1696,6 +1701,7 @@ msgstr "請確認此瀏覽器工作階段可以存取該 URL，然後重新測�
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "連線"
@@ -1758,6 +1764,7 @@ msgstr "請在「模型」中連接你自己的 API 金鑰，或在「帳務」�
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
@@ -2400,6 +2407,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再次檢查。"
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-card.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2781,6 +2789,7 @@ msgstr ""
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "中斷"
@@ -4316,6 +4325,10 @@ msgstr "需要回覆"
 msgid "Needs an OAuth client ID"
 msgstr "需要 OAuth 用戶端 ID"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Needs attention"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "需要輸入"
@@ -5127,6 +5140,7 @@ msgid "Recommended"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
 msgstr "重新連線"
@@ -5613,6 +5627,7 @@ msgstr "週六"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -5838,6 +5853,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "按 Enter 傳送"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Sender accounts"
+msgstr ""
 
 #: src/components/AskCard.tsx
 msgid "Sending…"
@@ -6428,6 +6447,10 @@ msgstr "螢幕連結已過期。"
 msgid "The selected memory provider is not available in this build."
 msgstr "所選記憶供應商在此版本中不可用。"
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "The sender account needs attention"
+msgstr ""
+
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "已清除機器人的個別模型設定。你可以隨時為各機器人重新選擇模型。"
@@ -6743,6 +6766,10 @@ msgstr "復原"
 msgid "Uninstall"
 msgstr "解除安裝"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Unipile calls this address: {webhookUrl}"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "取消關聯"
@@ -6976,6 +7003,10 @@ msgstr ""
 msgid "Wait a moment and test again."
 msgstr "請稍候並重新測試。"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Waiting for Unipile"
+msgstr ""
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "排隊等候…"
@@ -6999,6 +7030,10 @@ msgstr "網頁、桌面與手機應用程式"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Webhook secret"
+msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

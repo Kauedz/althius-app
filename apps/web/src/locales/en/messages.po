@@ -788,6 +788,10 @@ msgstr "Always allowed"
 msgid "Always open {site}"
 msgstr "Always open {site}"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "An admin needs to set up Unipile first"
+msgstr "An admin needs to set up Unipile first"
+
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "An API key is stored for this provider, not a subscription sign-in."
@@ -847,6 +851,7 @@ msgstr "Any model, with your own key"
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "API key"
@@ -1695,6 +1700,7 @@ msgstr "Confirm the URL is reachable from this browser session, then test again.
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "Connect"
@@ -1757,6 +1763,7 @@ msgstr "Connect your own API key in Models or choose Althius credits in Billing.
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
@@ -2399,6 +2406,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-card.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2780,6 +2788,7 @@ msgstr "Discarded"
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "Disconnect"
@@ -4315,6 +4324,10 @@ msgstr "Needs an answer"
 msgid "Needs an OAuth client ID"
 msgstr "Needs an OAuth client ID"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Needs attention"
+msgstr "Needs attention"
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "Needs input"
@@ -5126,6 +5139,7 @@ msgid "Recommended"
 msgstr "Recommended"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
 msgstr "Reconnect"
@@ -5612,6 +5626,7 @@ msgstr "Saturday"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -5837,6 +5852,10 @@ msgstr "Send to CRM"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "Send with Enter"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Sender accounts"
+msgstr "Sender accounts"
 
 #: src/components/AskCard.tsx
 msgid "Sending…"
@@ -6427,6 +6446,10 @@ msgstr "The screen link expired."
 msgid "The selected memory provider is not available in this build."
 msgstr "The selected memory provider is not available in this build."
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "The sender account needs attention"
+msgstr "The sender account needs attention"
+
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Their own model is cleared. You can pick one again in each bot."
@@ -6742,6 +6765,10 @@ msgstr "Undo"
 msgid "Uninstall"
 msgstr "Uninstall"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Unipile calls this address: {webhookUrl}"
+msgstr "Unipile calls this address: {webhookUrl}"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "Unlink"
@@ -6975,6 +7002,10 @@ msgstr "Voice request timed out."
 msgid "Wait a moment and test again."
 msgstr "Wait a moment and test again."
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Waiting for Unipile"
+msgstr "Waiting for Unipile"
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Waiting in line…"
@@ -6998,6 +7029,10 @@ msgstr "Web, desktop and mobile apps"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Webhook secret"
+msgstr "Webhook secret"
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

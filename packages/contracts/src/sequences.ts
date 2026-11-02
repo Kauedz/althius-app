@@ -73,7 +73,7 @@ export const SequenceSchema = z.object({
   accountName: z.string(),
   name: z.string(),
   status: SequenceStatusSchema,
-  /** manual, account_archived. */
+  /** manual, account_archived, replied, sender_lost. */
   pauseReason: z.string().nullable(),
   /** manual, rejected. */
   endedBy: z.string().nullable(),

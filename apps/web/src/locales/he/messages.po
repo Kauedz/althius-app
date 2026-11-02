@@ -788,6 +788,10 @@ msgstr "מאושר תמיד"
 msgid "Always open {site}"
 msgstr "תמיד לפתוח את {site}"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "An admin needs to set up Unipile first"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "לספק הזה שמור מפתח API, לא התחברות עם מנוי."
@@ -847,6 +851,7 @@ msgstr "כל מודל, עם מפתח משלך"
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "מפתח API"
@@ -1695,6 +1700,7 @@ msgstr "יש לוודא שאפשר להגיע לכתובת ה-URL מסשן הד�
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "חיבור"
@@ -1757,6 +1763,7 @@ msgstr "חבר מפתח API משלך במודלים או בחר בקרדיטים
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
@@ -2399,6 +2406,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "לא ניתן לאמת את הגדרת המחשב ({failureMessage}). יש לתקן את החיבור ולבדוק שוב."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-card.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2780,6 +2788,7 @@ msgstr ""
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "ניתוק"
@@ -4315,6 +4324,10 @@ msgstr "ממתין לתשובה"
 msgid "Needs an OAuth client ID"
 msgstr "נדרש מזהה לקוח OAuth"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Needs attention"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "ממתין לקלט"
@@ -5126,6 +5139,7 @@ msgid "Recommended"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
 msgstr "חיבור מחדש"
@@ -5612,6 +5626,7 @@ msgstr "שבת"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -5837,6 +5852,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "שליחה ב-Enter"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Sender accounts"
+msgstr ""
 
 #: src/components/AskCard.tsx
 msgid "Sending…"
@@ -6427,6 +6446,10 @@ msgstr "קישור המסך פג."
 msgid "The selected memory provider is not available in this build."
 msgstr "ספק הזיכרון שנבחר אינו זמין בגרסה הזו."
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "The sender account needs attention"
+msgstr ""
+
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr ""
@@ -6742,6 +6765,10 @@ msgstr "ביטול"
 msgid "Uninstall"
 msgstr "הסרת התקנה"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Unipile calls this address: {webhookUrl}"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "ביטול קישור"
@@ -6975,6 +7002,10 @@ msgstr ""
 msgid "Wait a moment and test again."
 msgstr "יש להמתין רגע ולבדוק שוב."
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Waiting for Unipile"
+msgstr ""
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "ממתין בתור…"
@@ -6998,6 +7029,10 @@ msgstr "אפליקציות ווב, דסקטופ ומובייל"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Webhook secret"
+msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

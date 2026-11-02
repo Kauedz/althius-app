@@ -788,6 +788,10 @@ msgstr "Sempre permitido"
 msgid "Always open {site}"
 msgstr "Sempre abrir {site}"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "An admin needs to set up Unipile first"
+msgstr "Um administrador precisa configurar o Unipile primeiro"
+
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "Há uma chave de API armazenada para este provedor, não um login de assinatura."
@@ -847,6 +851,7 @@ msgstr "Qualquer modelo, com a sua chave"
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "Chave de API"
@@ -1695,6 +1700,7 @@ msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste n
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "Conectar"
@@ -1757,6 +1763,7 @@ msgstr "Conecte sua própria chave de API em Modelos ou escolha créditos Althiu
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
@@ -2399,6 +2406,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "Não foi possível verificar a configuração do computador ({failureMessage}). Corrija a conexão e verifique de novo."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-card.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/signals/signals-page.tsx
@@ -2780,6 +2788,7 @@ msgstr "Descartada"
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "Desconectar"
@@ -4315,6 +4324,10 @@ msgstr "Precisa de uma resposta"
 msgid "Needs an OAuth client ID"
 msgstr "Precisa de um ID de cliente OAuth"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Needs attention"
+msgstr "Precisa de atenção"
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "Precisa de entrada"
@@ -5126,6 +5139,7 @@ msgid "Recommended"
 msgstr "Recomendados"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
 msgstr "Reconectar"
@@ -5612,6 +5626,7 @@ msgstr "sábado"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-editor.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -5837,6 +5852,10 @@ msgstr "Enviar ao CRM"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "Enviar com Enter"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Sender accounts"
+msgstr "Contas remetentes"
 
 #: src/components/AskCard.tsx
 msgid "Sending…"
@@ -6427,6 +6446,10 @@ msgstr "O link da tela expirou."
 msgid "The selected memory provider is not available in this build."
 msgstr "O provedor de memória selecionado não está disponível nesta compilação."
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "The sender account needs attention"
+msgstr "A conta remetente precisa de atenção"
+
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "O modelo próprio deles foi removido. Você pode escolher um de novo em cada bot."
@@ -6742,6 +6765,10 @@ msgstr "Desfazer"
 msgid "Uninstall"
 msgstr "Desinstalar"
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Unipile calls this address: {webhookUrl}"
+msgstr "O Unipile chama este endereço: {webhookUrl}"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "Desvincular"
@@ -6975,6 +7002,10 @@ msgstr "O pedido de voz expirou."
 msgid "Wait a moment and test again."
 msgstr "Aguarde um momento e teste novamente."
 
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Waiting for Unipile"
+msgstr "Aguardando o Unipile"
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Aguardando na fila…"
@@ -6998,6 +7029,10 @@ msgstr "Apps web, desktop e para celular"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Webhook secret"
+msgstr "Segredo do webhook"
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

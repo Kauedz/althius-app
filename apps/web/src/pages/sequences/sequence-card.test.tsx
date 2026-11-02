@@ -211,6 +211,15 @@ describe("SequenceCard", () => {
     expect(container.textContent).toContain("Meeting booked");
   });
 
+  it("says the sender account needs attention when losing it paused the sequence, and keeps Resume", () => {
+    render(sequence({ status: "paused", pauseReason: "sender_lost" }));
+    expect(container.textContent).toContain("The sender account needs attention");
+    const resume = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Resume",
+    );
+    expect(resume?.hasAttribute("disabled")).toBe(false);
+  });
+
   it("says why it is paused or ended and keeps Resume off while the account is archived", () => {
     render(sequence({ status: "paused", pauseReason: "account_archived" }));
     expect(container.textContent).toContain("The account is archived");
