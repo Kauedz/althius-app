@@ -99,8 +99,15 @@ async function mount(id = "seq-1") {
       </QueryClientProvider>,
     ),
   );
+  // The sequences come first and the contacts only after them, so wait until the contacts were asked for and answered.
+  for (let waited = 0; waited < 3000; waited += 25) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+    if (id === "nope" || api.contacts.list.mock.settledResults.length > 0) break;
+  }
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve) => setTimeout(resolve, 25));
   });
 }
 
