@@ -91,6 +91,7 @@ import {
   sandboxProviderOptionsFromEnv,
   stripeBillingConfigFromEnv,
   toTeamChatInbound,
+  UnipileSettings,
   UserDeviceHub,
   UserDevices,
   userDeviceForwardSecret,
@@ -108,6 +109,8 @@ import {
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@rakazo/core";
 import type { Pool, PrismaClient } from "@rakazo/db";
 import {
+  applySenderStatus,
+  completeSenderAttempt,
   createAccountEvents,
   createBoardEvents,
   createDb,
@@ -187,6 +190,7 @@ import {
   TEAM_CHAT_STARTUP_SHUTDOWN_MS,
   TeamChatStartupRetries,
 } from "./team-chat-startup.js";
+import { mountUnipileWebhook } from "./unipile-webhook.js";
 import { mountUserDeviceRoutes } from "./user-devices.js";
 import { mountVoiceHttpRoutes, voiceAccountErrorStatus } from "./voice.js";
 import { mountWebhookHttpRoutes } from "./webhook.js";
@@ -494,6 +498,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ...connectorOverrides,
   ]);
   integrationSettings.warmDirectories();
+  const unipile = new UnipileSettings(prisma, secrets);
   const runtime =
     runtimeOverride ??
     (env.agentRuntime === "scripted"
@@ -755,6 +760,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     secrets,
     oauthLogins,
     integrationSettings,
+    unipile,
     mcpOAuth,
     mcp,
     composio: stack.composio,
@@ -890,6 +896,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ["/api/v1/bots/*", "bot webhook"],
     ["/api/v1/messaging/*", "messaging webhook"],
     ["/api/v1/phone/*", "messaging webhook"],
+    ["/api/v1/unipile/*", "unipile webhook"],
   ] as const) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
   }
@@ -990,6 +997,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
+  mountUnipileWebhook(app, {
+    settings: unipile,
+    db: {
+      completeAttempt: (input) => completeSenderAttempt(prisma, input),
+      applyStatus: (unipileAccountId, status) =>
+        applySenderStatus(prisma, unipileAccountId, status),
+    },
+  });
   if (billing && billingProvider) {
     mountBillingRoutes(app, {
       billing,

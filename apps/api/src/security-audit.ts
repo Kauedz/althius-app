@@ -33,6 +33,7 @@ export const AUDITED_PROCEDURES: Record<string, AuditedProcedure> = {
     fields: ["connectionId"],
   },
   "integrationSetup.save": { type: "credential.changed", kind: "integration_provider" },
+  "unipileSetup.save": { type: "credential.changed", kind: "integration_provider" },
   "agentSecrets.put": { type: "credential.changed", kind: "agent_secret" },
   "agentSecrets.remove": { type: "credential.deleted", kind: "agent_secret", fields: ["id"] },
   "botSecrets.put": {

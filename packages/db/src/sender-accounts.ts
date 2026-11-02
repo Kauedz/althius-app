@@ -147,3 +147,89 @@ export async function removeSenderAccount(
   await pauseSequencesNeeding(prisma, spaceId, userId, channel);
   return rows.flatMap((row) => (row.unipileAccountId ? [row.unipileAccountId] : []));
 }
+
+/**
+ * The Unipile providers that make each channel. unconfirmed: the names; the hosted link takes them as given, and a
+ * wrong one is refused by Unipile before anything is stored.
+ */
+export const UNIPILE_PROVIDERS: Record<SequenceChannel, string[]> = {
+  whatsapp: ["WHATSAPP"],
+  linkedin: ["LINKEDIN"],
+  email: ["GOOGLE", "OUTLOOK", "MAIL"],
+};
+
+/** An account as Unipile lists it. */
+export interface ListedUnipileAccount {
+  id: string;
+  provider: string;
+  state: "connected" | "attention" | "unknown";
+  createdAt: string | null;
+}
+
+/** An account that appeared a little before its attempt was opened cannot be that attempt's. */
+const CLOCK_SLACK_MS = 60_000;
+
+/**
+ * Finishes the attempts the webhook has not, for a deployment Unipile cannot call (local use). It claims an account
+ * only when nothing is ambiguous: exactly one attempt waiting for the channel across the whole deployment, and
+ * exactly one new account of that channel's providers that no row has. Run it with a client that sees every space.
+ */
+export async function reconcileSenderAccounts(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  accounts: ListedUnipileAccount[],
+  now: Date = new Date(),
+): Promise<number> {
+  const pending = await prisma.senderAccount.findMany({ where: { unipileAccountId: null } });
+  const mine = pending.filter((row) => row.spaceId === spaceId && row.userId === userId);
+  if (mine.length === 0) return 0;
+  const used = new Set(
+    (
+      await prisma.senderAccount.findMany({
+        where: { unipileAccountId: { not: null } },
+        select: { unipileAccountId: true },
+      })
+    ).map((row) => row.unipileAccountId),
+  );
+  let claimed = 0;
+  for (const attempt of mine) {
+    const channel = attempt.channel as SequenceChannel;
+    if (pending.filter((row) => row.channel === channel).length !== 1) continue;
+    const candidates = accounts.filter(
+      (account) =>
+        UNIPILE_PROVIDERS[channel]?.includes(account.provider.toUpperCase()) &&
+        !used.has(account.id) &&
+        (account.createdAt === null ||
+          Date.parse(account.createdAt) >= attempt.createdAt.getTime() - CLOCK_SLACK_MS),
+    );
+    const [only] = candidates;
+    if (candidates.length !== 1 || !only) continue;
+    used.add(only.id);
+    const done = await completeSenderAttempt(
+      prisma,
+      {
+        attemptId: attempt.attemptId,
+        unipileAccountId: only.id,
+        ready: only.state === "connected",
+      },
+      now,
+    );
+    if (done === "completed") claimed += 1;
+  }
+  return claimed;
+}
+
+/** The Unipile ids behind the person's rows for the channel: what to delete at Unipile before the rows go. */
+export async function senderUnipileIds(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  channel: SequenceChannel,
+): Promise<string[]> {
+  const rows = await prisma.senderAccount.findMany({
+    where: { spaceId, userId, channel },
+    select: { unipileAccountId: true },
+  });
+  return rows.flatMap((row) => (row.unipileAccountId ? [row.unipileAccountId] : []));
+}

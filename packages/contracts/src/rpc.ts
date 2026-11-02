@@ -185,6 +185,13 @@ import {
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
+  ConnectSenderAccountInput,
+  SenderAccountSchema,
+  SenderChannelInput,
+  UnipileCredentialsInput,
+  UnipileSetupStateSchema,
+} from "./sender-accounts.js";
+import {
   CreateSequenceInput,
   ListSequencesInput,
   SequenceIdInput,
@@ -881,6 +888,16 @@ export const appContract = {
   },
   signals: {
     list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
+  },
+  senderAccounts: {
+    list: oc.output(z.array(SenderAccountSchema)),
+    connect: oc.input(ConnectSenderAccountInput).output(z.object({ url: z.string().url() })),
+    refresh: oc.output(z.array(SenderAccountSchema)),
+    disconnect: oc.input(SenderChannelInput).output(z.object({ ok: z.literal(true) })),
+  },
+  unipileSetup: {
+    get: oc.output(UnipileSetupStateSchema),
+    save: oc.input(UnipileCredentialsInput).output(z.object({ ok: z.literal(true) })),
   },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),

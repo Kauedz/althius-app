@@ -28,6 +28,7 @@ import type {
   PushTokenStore,
   RemoteConnectorDependencies,
   TicketChangeNotifier,
+  UnipileSettings,
   verifyModelServesAgents,
 } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
@@ -48,6 +49,7 @@ import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
 import { routinesRoutes } from "./routes/routines.js";
+import { senderAccountsRoutes } from "./routes/sender-accounts.js";
 import { spacesRoutes } from "./routes/spaces.js";
 import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { targetSequencesRoutes } from "./routes/target-sequences.js";
@@ -71,6 +73,8 @@ export interface RouterDeps {
   accountEvents: AccountEvents;
   /** Looks companies up by CNPJ; defaults to BrasilAPI. */
   companyRegistry?: CompanyRegistryProvider;
+  /** The deployment's Unipile credentials, for the people's sender accounts. */
+  unipile?: Pick<UnipileSettings, "configured" | "resolve" | "save">;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;
@@ -162,6 +166,7 @@ export function createRouter(deps: RouterDeps) {
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...targetSequencesRoutes(ctx),
+    ...senderAccountsRoutes(ctx),
     ...mcpRoutes(ctx),
     ...availabilityRoutes(ctx),
     ...connectionsRoutes(ctx),

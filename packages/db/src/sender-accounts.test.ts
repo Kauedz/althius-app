@@ -3,8 +3,10 @@ import {
   applySenderStatus,
   completeSenderAttempt,
   listSenderAccounts,
+  reconcileSenderAccounts,
   removeSenderAccount,
   senderAccountFor,
+  senderUnipileIds,
   startSenderAttempt,
 } from "./sender-accounts.js";
 
@@ -227,5 +229,105 @@ describe("removing an account", () => {
       where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
     });
     expect(sequences.updateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("reconciling by hand, for where the webhook cannot reach", () => {
+  const attempt = (channel: string, attemptId: string, createdAt = "2026-11-01T11:59:00.000Z") => ({
+    id: `sa-${attemptId}`,
+    channel,
+    attemptId,
+    createdAt: new Date(createdAt),
+    spaceId: "ws",
+    userId: "user-1",
+  });
+  const account = (
+    id: string,
+    provider: string,
+    createdAt: string | null = "2026-11-01T12:00:10.000Z",
+  ) => ({
+    id,
+    provider,
+    state: "connected" as const,
+    createdAt,
+  });
+  const run = (
+    pending: ReturnType<typeof attempt>[],
+    accounts: ReturnType<typeof account>[],
+    used: string[] = [],
+  ) => {
+    const found = setup({
+      findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
+        where.unipileAccountId === null
+          ? pending
+          : used.map((unipileAccountId) => ({ unipileAccountId })),
+      ),
+      findFirst: vi.fn(async ({ where }: { where: { attemptId: string } }) =>
+        pending.find((row) => row.attemptId === where.attemptId),
+      ),
+    });
+    return {
+      ...found,
+      done: reconcileSenderAccounts(found.prisma, "ws", "user-1", accounts, NOW),
+    };
+  };
+
+  it("claims the one new account when only one attempt is waiting for that channel", async () => {
+    const { done, sender } = run([attempt("linkedin", "att-1")], [account("uni-7", "LINKEDIN")]);
+    expect(await done).toBe(1);
+    expect(sender.update).toHaveBeenCalledWith({
+      where: { id: "sa-att-1" },
+      data: { unipileAccountId: "uni-7", status: "connected", connectedAt: NOW },
+    });
+  });
+
+  it("does not guess when two people are waiting for the same channel", async () => {
+    const { done, sender } = run(
+      [attempt("linkedin", "att-1"), attempt("linkedin", "att-2")],
+      [account("uni-7", "LINKEDIN")],
+    );
+    expect(await done).toBe(0);
+    expect(sender.update).not.toHaveBeenCalled();
+  });
+
+  it("does not guess among several new accounts", async () => {
+    const { done } = run(
+      [attempt("linkedin", "att-1")],
+      [account("uni-7", "LINKEDIN"), account("uni-8", "LINKEDIN")],
+    );
+    expect(await done).toBe(0);
+  });
+
+  it("leaves alone accounts already used, of another provider, or older than the attempt", async () => {
+    const { done } = run(
+      [attempt("whatsapp", "att-1")],
+      [
+        account("uni-used", "WHATSAPP"),
+        account("uni-mail", "GOOGLE"),
+        account("uni-old", "WHATSAPP", "2026-11-01T10:00:00.000Z"),
+      ],
+      ["uni-used"],
+    );
+    expect(await done).toBe(0);
+  });
+
+  it("reads e-mail from Google, Outlook or IMAP accounts", async () => {
+    for (const provider of ["GOOGLE", "OUTLOOK", "MAIL"]) {
+      const { done } = run([attempt("email", "att-1")], [account("uni-m", provider)]);
+      expect(await done).toBe(1);
+    }
+  });
+});
+
+describe("what to delete at Unipile", () => {
+  it("lists the Unipile ids of the person's rows for the channel", async () => {
+    const { prisma, sender } = setup({
+      findMany: vi.fn(async () => [{ unipileAccountId: "uni-1" }, { unipileAccountId: null }]),
+    });
+    expect(await senderUnipileIds(prisma, "ws", "user-1", "whatsapp")).toEqual(["uni-1"]);
+    expect(sender.findMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+      select: { unipileAccountId: true },
+    });
   });
 });
