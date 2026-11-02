@@ -36,6 +36,8 @@ const sequence = (steps: ReturnType<typeof step>[], overrides: Record<string, un
   status: "active",
   approvedAt: APPROVED,
   approvedByUserId: "user-1",
+  approvedByUser: { name: "Ana Lima" },
+  account: { name: "Acme Cargas", segment: "Logística", domain: "acme.example" },
   steps,
   ...overrides,
 });
@@ -74,6 +76,42 @@ describe("dispatchDueSteps", () => {
     await dispatchDueSteps({ prisma, sender, now: NOW });
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown }];
     expect(args[0].where).toEqual({ status: "active", account: { archivedAt: null } });
+  });
+
+  it("fills the variables of the subject and the body before sending", async () => {
+    const { prisma, sender, send } = setup([
+      sequence([
+        step(1, {
+          subject: "{{empresa}} e nós",
+          body: "Oi {{primeiro_nome}}, aqui é {{remetente.nome}}. Como vai a {{conta.nome}}?",
+        }),
+      ]),
+    ]);
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 1, uncertain: 0 });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Acme Cargas e nós",
+        body: "Oi Rita, aqui é Ana Lima. Como vai a Acme Cargas?",
+      }),
+    );
+  });
+
+  it("holds a step whose variable has no value: nothing is taken, sent or ended", async () => {
+    const { prisma, sender, send, claimStep, endSequence } = setup([
+      sequence([step(1, { body: "Setor {{conta.segmento}}" })], {
+        account: { name: "Acme Cargas", segment: null, domain: null },
+      }),
+    ]);
+    expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({ sent: 0, uncertain: 0 });
+    expect(claimStep).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(endSequence).not.toHaveBeenCalled();
+  });
+
+  it("holds a step with a variable nobody knows rather than sending the braces", async () => {
+    const { prisma, sender, send } = setup([sequence([step(1, { subject: "Oi {{foo}}" })])]);
+    await dispatchDueSteps({ prisma, sender, now: NOW });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("sends the due step once and marks it sent", async () => {

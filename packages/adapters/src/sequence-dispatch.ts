@@ -1,5 +1,5 @@
 import type { SequenceChannel } from "@rakazo/contracts";
-import { nextStepOf } from "@rakazo/contracts";
+import { missingVariables, nextStepOf, renderSequenceText } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 
 export interface SequenceMessage {
@@ -41,7 +41,8 @@ function reachable(channel: SequenceChannel, to: SequenceMessage["to"]): boolean
 }
 
 /**
- * Sends the steps that have fallen due, one per active sequence per run. The step is taken before it is sent and
+ * Sends the steps that have fallen due, one per active sequence per run, with the variables of their text filled.
+ * The step is taken before it is sent and
  * given back only if the sender refused for good, so a step goes out at most once: an uncertain failure leaves it
  * spent and is counted apart. Without a sender nothing runs. `prisma` must see every space (the worker's system
  * client), since this walks all active sequences.
@@ -55,7 +56,11 @@ export async function dispatchDueSteps(deps: {
   if (!sender) return { sent: 0, uncertain: 0 };
   const sequences = await prisma.targetSequence.findMany({
     where: { status: "active", account: { archivedAt: null } },
-    include: { steps: { orderBy: { order: "asc" }, include: { contact: true } } },
+    include: {
+      account: true,
+      approvedByUser: { select: { name: true } },
+      steps: { orderBy: { order: "asc" }, include: { contact: true } },
+    },
   });
   let sent = 0;
   let uncertain = 0;
@@ -83,6 +88,14 @@ export async function dispatchDueSteps(deps: {
       linkedinUrl: contact.linkedinUrl,
     };
     if (!reachable(channel, to)) continue;
+    // What a variable would read. A step with a variable that has no value is held, never sent with its braces.
+    const data = {
+      account: sequence.account,
+      contact: { name: contact.name, role: contact.role, email: contact.email },
+      sender: { name: sequence.approvedByUser?.name },
+    };
+    if ([step.subject ?? "", step.body].some((text) => missingVariables(text, data).length > 0))
+      continue;
     const taken = await prisma.targetSequenceStep.updateMany({
       where: { id: step.id, status: "pending" },
       data: { status: "sent", sentAt: now },
@@ -94,8 +107,8 @@ export async function dispatchDueSteps(deps: {
         spaceId: sequence.spaceId,
         senderUserId: sequence.approvedByUserId,
         to,
-        subject: step.subject,
-        body: step.body,
+        subject: step.subject === null ? null : renderSequenceText(step.subject, data),
+        body: renderSequenceText(step.body, data),
       });
       sent += 1;
     } catch (error) {
