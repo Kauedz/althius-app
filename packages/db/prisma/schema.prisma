@@ -64,6 +64,7 @@ model User {
   createdTargetInteractions   TargetInteraction[]             @relation("TargetInteractionCreatorUser")
   createdTargetSequences      TargetSequence[]                @relation("TargetSequenceCreatorUser")
   approvedTargetSequences     TargetSequence[]                @relation("TargetSequenceApprover")
+  senderAccounts              SenderAccount[]
   pushToken                   PushToken?
   trustedLinkSites            TrustedLinkSite[]
   emailSends                  EmailSend[]
@@ -417,6 +418,7 @@ model Space {
   targetInteractions          TargetInteraction[]
   targetSequences             TargetSequence[]
   targetSequenceSteps         TargetSequenceStep[]
+  senderAccounts              SenderAccount[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -2353,4 +2355,27 @@ model TargetSequenceStep {
   @@unique([sequenceId, order])
   @@index([spaceId])
   @@map("target_sequence_steps")
+}
+
+/// A person's own e-mail, WhatsApp or LinkedIn, connected through Unipile and used to send their sequences.
+model SenderAccount {
+  id               String    @id @default(cuid())
+  spaceId          String
+  space            Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// email | whatsapp | linkedin
+  channel          String
+  /// pending | connected | attention
+  status           String    @default("pending")
+  /// The id Unipile gave the account; null until the connection finishes.
+  unipileAccountId String?   @unique
+  /// The `state` of the hosted link: a UUID that comes back in the webhook.
+  attemptId        String    @unique
+  createdAt        DateTime  @default(now())
+  connectedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([spaceId, userId, channel])
+  @@map("sender_accounts")
 }

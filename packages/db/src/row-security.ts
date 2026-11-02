@@ -138,6 +138,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "TargetInteraction",
   "TargetSequence",
   "TargetSequenceStep",
+  "SenderAccount",
   "MessagingIdentity",
   "MessagingInstallation",
   "MessagingInstallSession",

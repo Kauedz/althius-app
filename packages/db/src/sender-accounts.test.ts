@@ -1,0 +1,231 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  applySenderStatus,
+  completeSenderAttempt,
+  listSenderAccounts,
+  removeSenderAccount,
+  senderAccountFor,
+  startSenderAttempt,
+} from "./sender-accounts.js";
+
+const NOW = new Date("2026-11-01T12:00:00.000Z");
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function setup(overrides: Record<string, unknown> = {}) {
+  const sender = {
+    findFirst: vi.fn(async () => null as unknown),
+    findMany: vi.fn(async () => [] as unknown[]),
+    create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "sa-new",
+      ...data,
+    })),
+    update: vi.fn(async () => ({})),
+    deleteMany: vi.fn(async () => ({ count: 0 })),
+    ...overrides,
+  };
+  const sequences = { updateMany: vi.fn(async () => ({ count: 1 })) };
+  return {
+    sender,
+    sequences,
+    prisma: { senderAccount: sender, targetSequence: sequences } as never,
+  };
+}
+
+describe("starting an attempt", () => {
+  it("opens a pending attempt with a UUID state and drops the abandoned ones", async () => {
+    const { prisma, sender } = setup();
+    const started = await startSenderAttempt(prisma, "ws", "user-1", "whatsapp");
+    expect(started.attemptId).toMatch(UUID);
+    expect(started.reconnectAccountId).toBeNull();
+    expect(sender.deleteMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", unipileAccountId: null },
+    });
+    expect(sender.create).toHaveBeenCalledWith({
+      data: {
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        status: "pending",
+        attemptId: started.attemptId,
+      },
+    });
+  });
+
+  it("reconnects the account the person already has, under a new state", async () => {
+    const { prisma, sender } = setup({
+      findFirst: vi.fn(async () => ({ id: "sa-1", unipileAccountId: "uni-1" })),
+    });
+    const started = await startSenderAttempt(prisma, "ws", "user-1", "linkedin", true);
+    expect(started.reconnectAccountId).toBe("uni-1");
+    expect(sender.update).toHaveBeenCalledWith({
+      where: { id: "sa-1" },
+      data: { attemptId: started.attemptId },
+    });
+    expect(sender.create).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to reconnect when the person has no account", async () => {
+    const { prisma } = setup();
+    const started = await startSenderAttempt(prisma, "ws", "user-1", "linkedin", true);
+    expect(started.reconnectAccountId).toBeNull();
+    expect(started.attemptId).toMatch(UUID);
+  });
+});
+
+describe("finishing an attempt", () => {
+  it("connects the account of the attempt and replaces the person's earlier one", async () => {
+    const { prisma, sender } = setup({
+      findFirst: vi.fn(async () => ({
+        id: "sa-2",
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        status: "pending",
+      })),
+    });
+    expect(
+      await completeSenderAttempt(prisma, { attemptId: "att-1", unipileAccountId: "uni-9" }, NOW),
+    ).toBe("completed");
+    expect(sender.deleteMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", id: { not: "sa-2" } },
+    });
+    expect(sender.update).toHaveBeenCalledWith({
+      where: { id: "sa-2" },
+      data: { unipileAccountId: "uni-9", status: "connected", connectedAt: NOW },
+    });
+  });
+
+  it("keeps the account pending until it is ready, as WhatsApp is only after its first sync", async () => {
+    const { prisma, sender } = setup({
+      findFirst: vi.fn(async () => ({
+        id: "sa-2",
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        status: "pending",
+      })),
+    });
+    await completeSenderAttempt(
+      prisma,
+      { attemptId: "att-1", unipileAccountId: "uni-9", ready: false },
+      NOW,
+    );
+    expect(sender.update).toHaveBeenCalledWith({
+      where: { id: "sa-2" },
+      data: { unipileAccountId: "uni-9", status: "pending", connectedAt: NOW },
+    });
+  });
+
+  it("ignores an attempt nobody opened", async () => {
+    const { prisma, sender } = setup();
+    expect(
+      await completeSenderAttempt(prisma, { attemptId: "unknown", unipileAccountId: "uni-9" }, NOW),
+    ).toBe("ignored");
+    expect(sender.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the account is doing", () => {
+  it("says an account that dropped needs attention and pauses what depended on it", async () => {
+    const { prisma, sender, sequences } = setup({
+      findFirst: vi.fn(async () => ({
+        id: "sa-1",
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "email",
+        status: "connected",
+      })),
+    });
+    expect(await applySenderStatus(prisma, "uni-1", "attention")).toEqual({
+      changed: true,
+      lost: true,
+    });
+    expect(sender.update).toHaveBeenCalledWith({
+      where: { id: "sa-1" },
+      data: { status: "attention" },
+    });
+    expect(sequences.updateMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: "ws",
+        approvedByUserId: "user-1",
+        status: "active",
+        steps: { some: { channel: "email", status: "pending" } },
+      },
+      data: { status: "paused", pauseReason: "sender_lost" },
+    });
+  });
+
+  it("brings an account back without touching any sequence", async () => {
+    const { prisma, sequences } = setup({
+      findFirst: vi.fn(async () => ({
+        id: "sa-1",
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "email",
+        status: "attention",
+      })),
+    });
+    expect(await applySenderStatus(prisma, "uni-1", "connected")).toEqual({
+      changed: true,
+      lost: false,
+    });
+    expect(sequences.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not know an account it never connected", async () => {
+    const { prisma, sender } = setup();
+    expect(await applySenderStatus(prisma, "stranger", "attention")).toEqual({
+      changed: false,
+      lost: false,
+    });
+    expect(sender.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("finding an account", () => {
+  it("only hands out a connected account of that person for that channel", async () => {
+    const { prisma, sender } = setup({
+      findFirst: vi.fn(async () => ({ unipileAccountId: "uni-1" })),
+    });
+    expect(await senderAccountFor(prisma, "ws", "user-1", "email")).toBe("uni-1");
+    expect(sender.findFirst).toHaveBeenCalledWith({
+      where: {
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "email",
+        status: "connected",
+        unipileAccountId: { not: null },
+      },
+      select: { unipileAccountId: true },
+    });
+    const none = setup();
+    expect(await senderAccountFor(none.prisma, "ws", "user-1", "email")).toBeNull();
+  });
+
+  it("lists the newest account of each channel with its state", async () => {
+    const { prisma } = setup({
+      findMany: vi.fn(async () => [
+        { channel: "email", status: "connected", connectedAt: NOW },
+        { channel: "email", status: "pending", connectedAt: null },
+        { channel: "linkedin", status: "attention", connectedAt: NOW },
+      ]),
+    });
+    expect(await listSenderAccounts(prisma, "ws", "user-1")).toEqual([
+      { channel: "email", status: "connected", connectedAt: NOW.toISOString() },
+      { channel: "linkedin", status: "attention", connectedAt: NOW.toISOString() },
+    ]);
+  });
+});
+
+describe("removing an account", () => {
+  it("removes the rows, pauses what depended on them and hands back the Unipile ids", async () => {
+    const { prisma, sender, sequences } = setup({
+      findMany: vi.fn(async () => [{ unipileAccountId: "uni-1" }, { unipileAccountId: null }]),
+    });
+    expect(await removeSenderAccount(prisma, "ws", "user-1", "whatsapp")).toEqual(["uni-1"]);
+    expect(sender.deleteMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+    });
+    expect(sequences.updateMany).toHaveBeenCalledTimes(1);
+  });
+});
