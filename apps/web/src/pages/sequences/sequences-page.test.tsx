@@ -6,12 +6,13 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   sequences: {
     list: vi.fn(),
+    create: vi.fn(),
     approve: vi.fn(),
     reject: vi.fn(),
     pause: vi.fn(),
@@ -25,6 +26,7 @@ const api = vi.hoisted(() => ({
     disconnect: vi.fn(),
   },
   unipileSetup: { get: vi.fn(), save: vi.fn() },
+  accounts: { list: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -39,6 +41,10 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { SequencesPage } from "./sequences-page";
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
 
 const sequence = (id: string, status: Sequence["status"], name: string): Sequence => ({
   id,
@@ -66,6 +72,7 @@ async function mount() {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <SequencesPage />
+          <Where />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -80,9 +87,12 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.sequences, api.senderAccounts, api.unipileSetup]) {
+  for (const group of [api.sequences, api.senderAccounts, api.unipileSetup, api.accounts]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
+  api.accounts.list.mockResolvedValue([
+    { id: "acc-1", name: "Acme Cargas", domain: "acme.example" },
+  ]);
   api.senderAccounts.list.mockResolvedValue([]);
   api.senderAccounts.refresh.mockResolvedValue([]);
   api.unipileSetup.get.mockResolvedValue({
@@ -96,6 +106,9 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
 });
+
+const button = (scope: ParentNode, label: string) =>
+  [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
 
 describe("SequencesPage", () => {
   it("lists the proposed ones first, then active, paused and ended", async () => {
@@ -163,6 +176,77 @@ describe("SequencesPage", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("links each sequence to its own page", async () => {
+    api.sequences.list.mockResolvedValue([sequence("b", "active", "Running")]);
+    await mount();
+    const link = container.querySelector("article h3 a");
+    expect(link?.textContent).toBe("Running");
+    expect(link?.getAttribute("href")).toBe("/app/sequencias/b");
+  });
+
+  it("shows the company, how many steps and the next one on each row", async () => {
+    const step = (order: number, title: string) => ({
+      id: `st-${order}`,
+      order,
+      channel: "email" as const,
+      contactId: null,
+      delayDays: 0,
+      title,
+      subject: "Hello",
+      body: "Hi",
+      status: "pending" as const,
+      sentAt: null,
+    });
+    api.sequences.list.mockResolvedValue([
+      {
+        ...sequence("b", "active", "Running"),
+        steps: [step(1, "Intro"), step(2, "Nudge")],
+        nextStep: { order: 2, dueAt: "2026-11-04T12:00:00.000Z" },
+      },
+    ]);
+    await mount();
+    const row = container.querySelector("article")?.textContent ?? "";
+    expect(row).toContain("Acme Cargas");
+    expect(row).toContain("2 steps");
+    expect(row).toContain("Next: Nudge");
+  });
+
+  it("creates a sequence by hand and opens it", async () => {
+    api.sequences.list.mockResolvedValue([]);
+    api.sequences.create.mockResolvedValue({ ...sequence("seq-9", "proposed", "Acme outreach") });
+    await mount();
+    await act(async () => button(container, "New sequence")?.click());
+    const typeInto = async (label: string, value: string) => {
+      const input = document.body.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        `[aria-label="${label}"]`,
+      );
+      if (!input) throw new Error(`${label} missing`);
+      const prototype =
+        input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(prototype.prototype, "value")?.set;
+      await act(async () => {
+        setter?.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    await typeInto("Name", "Acme outreach");
+    await typeInto("Title", "Intro");
+    await typeInto("Subject", "Hello");
+    await typeInto("Message", "Hi there");
+    const create = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent === "Create",
+    );
+    await act(async () => create?.click());
+    expect(api.sequences.create).toHaveBeenCalledWith({
+      accountId: "acc-1",
+      name: "Acme outreach",
+      steps: [{ channel: "email", title: "Intro", subject: "Hello", body: "Hi there" }],
+    });
+    expect(container.querySelector('[data-testid="where"]')?.textContent).toBe(
+      "/app/sequencias/seq-9",
+    );
   });
 
   it("shows the empty state", async () => {

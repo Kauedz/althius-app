@@ -1,31 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@rakazo/contracts";
+import type { Sequence, UpdateSequenceInput } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
+import { SequenceActions } from "./sequence-actions";
 import { SequenceEditor } from "./sequence-editor";
-import { useChannelLabels } from "./sequence-labels";
-
-function useLabels() {
-  const { t } = useLingui();
-  const statuses: Record<SequenceStatus, string> = {
-    proposed: t`Proposed`,
-    active: t`Active`,
-    paused: t`Paused`,
-    ended: t`Ended`,
-  };
-  return { statuses, wait: (days: number) => t`D+${days}` };
-}
-
-/** What a person can do with a sequence in each status; a bot can only propose. */
-const ACTIONS: Record<SequenceStatus, SequenceAction[]> = {
-  proposed: ["approve", "reject"],
-  active: ["pause", "end"],
-  paused: ["resume", "end"],
-  ended: [],
-};
+import { useChannelLabels, useSequenceNote, useStatusLabels } from "./sequence-labels";
 
 /** One sequence with its steps, and the decisions its status allows. */
 export function SequenceCard({
@@ -42,44 +24,11 @@ export function SequenceCard({
 }) {
   const { t } = useLingui();
   const channels = useChannelLabels();
-  const { statuses, wait } = useLabels();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const statuses = useStatusLabels();
+  const note = useSequenceNote(sequence);
   const [editing, setEditing] = useState(false);
-  const labels: Record<SequenceAction, string> = {
-    approve: t`Approve`,
-    reject: t`Reject`,
-    pause: t`Pause`,
-    resume: t`Resume`,
-    end: t`End`,
-  };
-  const archived = sequence.pauseReason === "account_archived";
+  const wait = (days: number) => t`D+${days}`;
   const next = sequence.steps.find((step) => step.order === sequence.nextStep?.order);
-  const why =
-    sequence.status === "paused" && archived
-      ? t`The account is archived`
-      : sequence.status === "paused" && sequence.pauseReason === "replied"
-        ? t`The contact replied`
-        : sequence.status === "paused" && sequence.pauseReason === "sender_lost"
-          ? t`The sender account needs attention`
-          : sequence.status === "ended" && sequence.endedBy === "rejected"
-            ? t`Rejected`
-            : sequence.status === "ended" && sequence.endedBy === "meeting"
-              ? t`Meeting booked`
-              : null;
-
-  async function run(action: SequenceAction) {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await onAction(action, sequence.id);
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <article
@@ -87,7 +36,11 @@ export function SequenceCard({
       className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-base font-medium">{sequence.name}</h3>
+        <h3 className="text-base font-medium">
+          <Link to={`/app/sequencias/${sequence.id}`} className="hover:underline">
+            {sequence.name}
+          </Link>
+        </h3>
         <span className="rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
           {statuses[sequence.status]}
         </span>
@@ -106,7 +59,7 @@ export function SequenceCard({
             </Link>
           </span>
         ) : null}
-        {why ? <span className="text-xs text-muted-foreground">{why}</span> : null}
+        {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </header>
       {next ? (
         <p className="text-sm text-muted-foreground">
@@ -144,31 +97,13 @@ export function SequenceCard({
               </li>
             ))}
           </ol>
-          {ACTIONS[sequence.status].length > 0 || (onEdit && sequence.status === "proposed") ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {ACTIONS[sequence.status].map((action, index) => (
-                <Button
-                  key={action}
-                  size="sm"
-                  variant={index === 0 ? "default" : "outline"}
-                  disabled={busy || (action === "resume" && archived)}
-                  onClick={() => void run(action)}
-                >
-                  {labels[action]}
-                </Button>
-              ))}
-              {onEdit && sequence.status === "proposed" ? (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
-                  <Trans>Edit</Trans>
-                </Button>
-              ) : null}
-              {failed ? (
-                <p role="alert" className="text-[13px] text-destructive">
-                  <Trans>Couldn't do it. Try again.</Trans>
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+          <SequenceActions sequence={sequence} onAction={onAction}>
+            {onEdit && sequence.status === "proposed" ? (
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                <Trans>Edit</Trans>
+              </Button>
+            ) : null}
+          </SequenceActions>
         </>
       )}
     </article>

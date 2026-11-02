@@ -93,6 +93,12 @@ describe("ApprovalsPage", () => {
     expect(container.textContent).toContain("Acme Cargas");
   });
 
+  it("links each proposal to its own page", async () => {
+    api.sequences.list.mockResolvedValue([proposed("a", "Acme outreach")]);
+    await mount();
+    expect(container.querySelector("article h3 a")?.getAttribute("href")).toBe("/app/sequencias/a");
+  });
+
   it("approves one and reads the queue again", async () => {
     api.sequences.list.mockResolvedValue([proposed("a", "Acme outreach")]);
     api.sequences.approve.mockResolvedValue({});
