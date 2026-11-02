@@ -46,6 +46,7 @@
   --scrollbar-hover: #f4f4f480;
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
+  --brand-warm: #fd6d1f;
   --radius: 0.75rem;
 }
 
@@ -94,5 +95,6 @@
   --scrollbar-hover: #13131385;
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
+  --brand-warm: #fd6d1f;
   --radius: 0.75rem;
 }

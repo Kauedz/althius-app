@@ -1,16 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { cn } from "@rakazo/ui-web";
-import type { LucideIcon } from "lucide-react";
-import { Building2, Radar, Send, ShieldCheck } from "lucide-react";
 import type { ShellModuleId } from "../../lib/shell-modules";
 import { SHELL_MODULES } from "../../lib/shell-modules";
-
-const ICONS: Record<ShellModuleId, LucideIcon> = {
-  accounts: Building2,
-  sequences: Send,
-  signals: Radar,
-  approvals: ShieldCheck,
-};
+import { MODULE_ICONS } from "./module-icons";
 
 /** The work modules, one row each, pinned under the bot roster. Collapsed to icons, every row keeps its name for screen readers. */
 export function ModuleMenu({
@@ -35,7 +27,7 @@ export function ModuleMenu({
       className="flex flex-col gap-0.5 border-t border-sidebar-border px-2.5 pt-2 pb-2"
     >
       {SHELL_MODULES.map(({ id }) => {
-        const Icon = ICONS[id];
+        const Icon = MODULE_ICONS[id];
         const selected = id === active;
         return (
           <button

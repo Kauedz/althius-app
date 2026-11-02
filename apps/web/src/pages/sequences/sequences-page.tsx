@@ -28,7 +28,7 @@ export function SequencesPage() {
           <Trans>Couldn't load the sequences</Trans>
         </p>
       ) : !loading && sorted.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="font-hand text-lg text-muted-foreground">
           <Trans>No sequences yet</Trans>
         </p>
       ) : (

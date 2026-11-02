@@ -114,4 +114,13 @@ describe("ApprovalsPage", () => {
     await mount();
     expect(container.textContent).toContain("Nothing waiting for you");
   });
+
+  it("writes the empty note by hand", async () => {
+    api.sequences.list.mockResolvedValue([]);
+    await mount();
+    const note = [...container.querySelectorAll("p")].find(
+      (p) => p.textContent === "Nothing waiting for you",
+    );
+    expect(note?.classList.contains("font-hand")).toBe(true);
+  });
 });

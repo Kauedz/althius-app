@@ -96,6 +96,15 @@ const button = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
 
 describe("SignalsPage", () => {
+  it("writes the note by hand when no signal is monitored yet", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    const note = [...container.querySelectorAll("p")].find(
+      (p) => p.textContent === "No signals monitored yet",
+    );
+    expect(note?.classList.contains("font-hand")).toBe(true);
+  });
+
   it("lists my signals and leaves out routines that are not signal monitors", async () => {
     await mount();
     const mine = container.querySelector("#my-signals")?.textContent ?? "";

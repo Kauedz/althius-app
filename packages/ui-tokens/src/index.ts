@@ -156,6 +156,8 @@ export const lightTokens = {
 export type WebColorTokens = ColorTokens & {
   primaryHover: string;
   primaryDisabled: string;
+  /** The brand's warm end, where the primary gradient on titles ends. */
+  brandWarm: string;
 };
 
 /**
@@ -202,6 +204,7 @@ export const webDarkOverrides = {
   statusWorking: "#FD6D1F",
   unread: "#F7054F",
   workingDot: "#3FA878",
+  brandWarm: "#FD6D1F",
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
@@ -245,6 +248,7 @@ export const webLightOverrides = {
   statusWorking: "#FD6D1F",
   unread: "#F7054F",
   workingDot: "#2E7D5B",
+  brandWarm: "#FD6D1F",
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",

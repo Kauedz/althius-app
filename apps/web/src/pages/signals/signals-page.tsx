@@ -137,7 +137,7 @@ function MySignals({
         <Trans>My signals</Trans>
       </h2>
       {monitors.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="font-hand text-lg text-muted-foreground">
           <Trans>No signals monitored yet</Trans>
         </p>
       ) : (

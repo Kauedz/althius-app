@@ -359,6 +359,15 @@ describe("web palette", () => {
     expect(css).toContain(`--primary-disabled: ${states.primaryDisabled.toLowerCase()};`);
     expect("primaryHover" in darkTokens || "primaryHover" in lightTokens).toBe(false);
   });
+
+  it.each([
+    ["dark", webDarkTokens],
+    ["light", webLightTokens],
+  ] as const)("gives the %s palette the web-only warm brand color", (_, web) => {
+    expect(web.brandWarm).toBe("#FD6D1F");
+    expect(renderTokensCss()).toContain("--brand-warm: #fd6d1f;");
+    expect("brandWarm" in darkTokens || "brandWarm" in lightTokens).toBe(false);
+  });
 });
 
 describe.each([

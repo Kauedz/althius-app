@@ -75,6 +75,17 @@ describe("ModulePage", () => {
     expect(container.querySelector("h1")?.textContent).toBe(title);
   });
 
+  it.each(["accounts", "sequences", "approvals", "signals"] as const)(
+    "draws the %s title in the brand gradient beside its icon",
+    async (module) => {
+      await show(module);
+      const heading = container.querySelector("h1");
+      expect(heading?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      const title = heading?.querySelector("span.text-brand-gradient");
+      expect(title?.textContent).toBe(heading?.textContent);
+    },
+  );
+
   it.each(["sequences", "signals"] as const)("shows only the title for %s", async (module) => {
     await show(module);
     expect(container.textContent).toBe(module === "sequences" ? "Sequences" : "Signals");

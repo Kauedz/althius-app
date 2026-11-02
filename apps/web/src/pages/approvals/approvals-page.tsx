@@ -12,7 +12,7 @@ export function ApprovalsPage() {
           <Trans>Couldn't load the approvals</Trans>
         </p>
       ) : !loading && sequences.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="font-hand text-lg text-muted-foreground">
           <Trans>Nothing waiting for you</Trans>
         </p>
       ) : (

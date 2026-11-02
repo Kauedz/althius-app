@@ -8,6 +8,7 @@ import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
+import { MODULE_ICONS } from "./module-icons";
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
 export function ModulePage({
@@ -26,6 +27,7 @@ export function ModulePage({
     signals: t`Signals`,
     approvals: t`Approvals`,
   };
+  const Icon = MODULE_ICONS[module];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center px-3 py-3 md:hidden">
@@ -39,7 +41,16 @@ export function ModulePage({
           <Menu strokeWidth={1.7} className="size-[19px]" />
         </Button>
       </div>
-      <h1 className="px-6 pt-6 pb-4 text-heading2 font-semibold md:pt-10">{titles[module]}</h1>
+      <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
+        <Icon
+          aria-hidden="true"
+          strokeWidth={1.6}
+          className="size-6 shrink-0 text-muted-foreground"
+        />
+        <span className="text-brand-gradient font-light tracking-wide uppercase">
+          {titles[module]}
+        </span>
+      </h1>
       {module === "accounts" ? (
         accountId ? (
           <AccountPage accountId={decodeURIComponent(accountId)} />

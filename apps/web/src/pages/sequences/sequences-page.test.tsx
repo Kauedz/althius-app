@@ -168,5 +168,9 @@ describe("SequencesPage", () => {
     api.sequences.list.mockResolvedValue([]);
     await mount();
     expect(container.textContent).toContain("No sequences yet");
+    const note = [...container.querySelectorAll("p")].find(
+      (p) => p.textContent === "No sequences yet",
+    );
+    expect(note?.classList.contains("font-hand")).toBe(true);
   });
 });
