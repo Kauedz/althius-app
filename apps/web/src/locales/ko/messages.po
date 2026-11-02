@@ -96,6 +96,16 @@ msgstr ""
 msgid "{0} connection"
 msgstr "{0} 연결"
 
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contact"
+msgstr ""
+
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contacts"
+msgstr ""
+
 #. placeholder {0}: result.created
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} created"
@@ -156,6 +166,16 @@ msgstr ""
 msgid "{0} rollup hours"
 msgstr ""
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} step"
+msgstr ""
+
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} steps"
+msgstr ""
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
@@ -164,6 +184,16 @@ msgstr "{0} TB"
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
+msgstr ""
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitor"
+msgstr ""
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitors"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -202,12 +232,28 @@ msgstr ""
 msgid "{count} months"
 msgstr ""
 
+#: src/pages/sequences/step-list.tsx
+msgid "{count} step"
+msgstr ""
+
+#: src/pages/sequences/step-list.tsx
+msgid "{count} steps"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "{count} weeks"
 msgstr ""
 
 #: src/lib/billing.ts
 msgid "{count} years"
+msgstr ""
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business day"
+msgstr ""
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business days"
 msgstr ""
 
 #: src/lib/relative-time.ts
@@ -388,6 +434,14 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr ""
 
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} step"
+msgstr ""
+
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} steps"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -471,6 +525,8 @@ msgstr "액세스 토큰(선택 사항)"
 
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Account"
 msgstr "계정"
 
@@ -523,9 +579,13 @@ msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Active"
 msgstr "활성"
+
+#: src/pages/signals/my-signals.tsx
+msgid "Active signals"
+msgstr ""
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -536,7 +596,6 @@ msgstr "활동"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
-#: src/pages/signals/signals-page.tsx
 msgid "Add"
 msgstr "추가"
 
@@ -647,6 +706,10 @@ msgstr ""
 msgid "Add skills"
 msgstr ""
 
+#: src/pages/sequences/step-list.tsx
+msgid "Add step"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
 msgstr "자동 실행에 추가"
@@ -702,6 +765,7 @@ msgstr "{credit} 전액이 모델 사용에 쓰입니다."
 msgid "All bots"
 msgstr ""
 
+#: src/pages/signals/signal-card.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "All niches"
 msgstr ""
@@ -845,6 +909,10 @@ msgstr ""
 msgid "Any model, with your own key"
 msgstr ""
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Any reply from this account pauses the whole sequence for human review."
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
@@ -898,7 +966,7 @@ msgstr "승인"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "승인"
@@ -1055,6 +1123,10 @@ msgstr "아바타 스튜디오"
 msgid "Back"
 msgstr "뒤로"
 
+#: src/pages/signals/signal-shelf.tsx
+msgid "Back in {title}"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Back to sign in"
 msgstr "로그인으로 돌아가기"
@@ -1115,7 +1187,7 @@ msgstr "Bot"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
 msgstr "봇"
@@ -1178,8 +1250,12 @@ msgstr ""
 msgid "Built-in"
 msgstr "기본 제공"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Business days"
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "business days after the step before"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -1242,10 +1318,10 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "취소"
@@ -1283,10 +1359,6 @@ msgstr "변경할 규칙"
 msgid "Card view"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
-msgid "Catalog"
-msgstr ""
-
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
 msgstr ""
@@ -1310,6 +1382,10 @@ msgstr "비밀번호 변경"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "변경 중…"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Channel"
+msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
@@ -1802,6 +1878,8 @@ msgid "Connector"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Contact"
 msgstr ""
 
@@ -2406,10 +2484,11 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/sequences/sequence-editor.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Couldn't do it. Try again."
 msgstr ""
 
@@ -2466,6 +2545,7 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
@@ -2695,6 +2775,10 @@ msgstr "섹션 삭제"
 msgid "Delete space"
 msgstr ""
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Delete step"
+msgstr ""
+
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
 msgstr "이 스페이스의 자격 증명을 삭제할까요?"
@@ -2772,6 +2856,7 @@ msgid "Disabled"
 msgstr "비활성화됨"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/sequences/sequence-page.tsx
 msgid "Discard"
 msgstr ""
 
@@ -2923,7 +3008,6 @@ msgstr "각 이름은 한 번만 사용할 수 있습니다."
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
-#: src/pages/sequences/sequence-card.tsx
 msgid "Edit"
 msgstr "편집"
 
@@ -2971,11 +3055,11 @@ msgstr "이메일 인증이 필요합니다"
 msgid "Enable {0}"
 msgstr "{0} 활성화"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Ended"
 msgstr ""
 
@@ -3059,7 +3143,7 @@ msgstr "{n}시간마다 {minute}분"
 msgid "Every bot in this space reads these notes and keeps them up to date."
 msgstr "이 공간의 모든 봇이 이 메모를 읽고 최신 상태로 유지합니다."
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
 msgstr ""
 
@@ -3091,7 +3175,7 @@ msgstr "매월"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "매주"
 
@@ -3261,9 +3345,17 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/pages/signals/signals-page.tsx
+msgid "For your niche"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "비밀번호를 잊으셨나요?"
+
+#: src/pages/signals/signal-shelf.tsx
+msgid "Forward in {title}"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -3430,6 +3522,10 @@ msgstr ""
 msgid "Hot"
 msgstr ""
 
+#: src/pages/signals/my-signals.tsx
+msgid "Hot accounts"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Hot, {count} signals"
 msgstr ""
@@ -3453,6 +3549,10 @@ msgstr ""
 
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
+msgstr ""
+
+#: src/pages/sequences/step-preview.tsx
+msgid "How it arrives"
 msgstr ""
 
 #: src/pages/RoutineSchedule.tsx
@@ -3719,6 +3819,10 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Latest companies detected"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "나가기"
@@ -3778,6 +3882,10 @@ msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
+msgstr ""
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Live"
 msgstr ""
 
 #: src/pages/shell/transcript.tsx
@@ -4001,7 +4109,7 @@ msgstr "보통"
 msgid "Meeting"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr ""
 
@@ -4049,7 +4157,9 @@ msgstr "OpenClaw 기능을 언급함"
 msgid "Mentions: {mentions}"
 msgstr "언급: {mentions}"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
@@ -4200,13 +4310,8 @@ msgstr ""
 msgid "Monday"
 msgstr "월요일"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitor"
-msgstr ""
-
-#. placeholder {0}: type.name
-#: src/pages/signals/signals-page.tsx
-msgid "Monitor {0}"
 msgstr ""
 
 #. placeholder {0}: type.name
@@ -4215,7 +4320,7 @@ msgstr ""
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitoring"
 msgstr ""
 
@@ -4244,7 +4349,12 @@ msgstr ""
 msgid "More computer actions"
 msgstr "컴퓨터 작업 더보기"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Most active"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move down"
 msgstr "아래로 이동"
 
@@ -4258,6 +4368,7 @@ msgid "Move to"
 msgstr "섹션으로 이동"
 
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move up"
 msgstr "위로 이동"
 
@@ -4269,7 +4380,7 @@ msgstr "음소거"
 msgid "Muted"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr ""
 
@@ -4286,7 +4397,8 @@ msgstr ""
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4407,6 +4519,11 @@ msgstr "새 비공개 스페이스"
 msgid "New section"
 msgstr "새 섹션"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequences-page.tsx
+msgid "New sequence"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "New skill"
 msgstr "새 스킬"
@@ -4414,6 +4531,10 @@ msgstr "새 스킬"
 #: src/pages/shell/dialogs.tsx
 msgid "New space"
 msgstr "새 스페이스"
+
+#: src/pages/sequences/step-list.tsx
+msgid "New step"
+msgstr ""
 
 #: src/pages/Board.tsx
 msgid "New ticket"
@@ -4430,6 +4551,7 @@ msgstr ""
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
 #: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-row.tsx
 msgid "Next: {0} · {1}"
 msgstr ""
 
@@ -4464,6 +4586,10 @@ msgstr "인증 없음"
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
+msgstr ""
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "No company detected yet"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -4564,7 +4690,7 @@ msgstr ""
 msgid "No signals"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr ""
 
@@ -4907,13 +5033,13 @@ msgstr "API 키를 붙여넣으세요"
 msgid "Paste your API key, then test again."
 msgstr "API 키를 붙여넣은 뒤 다시 테스트하세요."
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Pause"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "일시 중지됨"
@@ -5063,7 +5189,7 @@ msgstr "프로그램: {name}"
 msgid "Propose a sequence"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr ""
 
@@ -5241,7 +5367,7 @@ msgid "Registration is closed"
 msgstr "가입이 마감되었습니다"
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
 msgstr ""
 
@@ -5251,7 +5377,7 @@ msgid "Reject {0}"
 msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
 msgstr ""
 
@@ -5338,10 +5464,6 @@ msgstr "작업 기술 {0} 삭제"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Remove skills"
-msgstr ""
-
-#: src/pages/sequences/sequence-editor.tsx
-msgid "Remove step"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -5486,8 +5608,8 @@ msgstr "복원됨"
 msgid "Restoring your workspace"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Resume"
 msgstr ""
 
@@ -5627,7 +5749,7 @@ msgstr "토요일"
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Save"
@@ -5692,7 +5814,7 @@ msgstr "저장 중…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "예 또는 아니요로 답하거나 문장으로 답해 주세요."
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
 
@@ -5786,6 +5908,10 @@ msgstr "보안"
 msgid "Security & Ops"
 msgstr ""
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "See the signal"
+msgstr ""
+
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -5862,6 +5988,7 @@ msgid "Sending…"
 msgstr "보내는 중…"
 
 #: src/components/AskCard.tsx
+#: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr ""
 
@@ -5878,8 +6005,14 @@ msgstr "Sentry 알림"
 msgid "Sequence"
 msgstr ""
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Sequence not found"
+msgstr ""
+
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Sequences"
 msgstr ""
 
@@ -6035,6 +6168,15 @@ msgstr "가입하기"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
+msgstr ""
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week"
+msgstr ""
+
+#. placeholder {0}: type.name
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week: {0}"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -6211,6 +6353,11 @@ msgstr "시작하는 중…"
 msgid "Status"
 msgstr ""
 
+#. placeholder {0}: index + 1
+#: src/pages/sequences/step-editor.tsx
+msgid "Step {0} of {total}"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
 msgstr "실행 단계"
@@ -6255,7 +6402,9 @@ msgstr "답변 스트리밍"
 msgid "subagent"
 msgstr "보조 에이전트"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Subject"
 msgstr ""
 
@@ -6379,7 +6528,7 @@ msgstr ""
 msgid "Testing…"
 msgstr "테스트 중…"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
 
@@ -6395,7 +6544,7 @@ msgstr ""
 msgid "The connection timed out."
 msgstr "연결 시간이 초과되었습니다."
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr ""
 
@@ -6446,7 +6595,7 @@ msgstr "화면 링크가 만료되었습니다."
 msgid "The selected memory provider is not available in this build."
 msgstr "선택한 기억 서비스는 현재 빌드에서 사용할 수 없습니다."
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr ""
 
@@ -6630,7 +6779,8 @@ msgid "Timing may differ"
 msgstr "실행 시간이 달라질 수 있습니다"
 
 #: src/pages/Board.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "역할"
 
@@ -6998,6 +7148,16 @@ msgstr "음성"
 msgid "Voice request timed out."
 msgstr ""
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business day"
+msgstr ""
+
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business days"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "잠시 기다린 뒤 다시 테스트하세요."
@@ -7191,6 +7351,8 @@ msgid "Yesterday"
 msgstr "어제"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/shell-sidebar.tsx

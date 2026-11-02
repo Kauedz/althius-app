@@ -96,6 +96,16 @@ msgstr "{0} já existiam"
 msgid "{0} connection"
 msgstr "Conexão {0}"
 
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contact"
+msgstr "{0} contato"
+
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contacts"
+msgstr "{0} contatos"
+
 #. placeholder {0}: result.created
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} created"
@@ -156,6 +166,16 @@ msgstr "{0} recusadas"
 msgid "{0} rollup hours"
 msgstr "{0} horas de resumo"
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} step"
+msgstr "{0} passo"
+
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} steps"
+msgstr "{0} passos"
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
@@ -165,6 +185,16 @@ msgstr "{0} TB"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "{0} ainda responderá a menções diretas."
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitor"
+msgstr "{active} monitoramento ativo"
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitors"
+msgstr "{active} monitoramentos ativos"
 
 #: src/lib/billing.ts
 msgid "{amount} / {period}"
@@ -202,6 +232,14 @@ msgstr "{count} dias"
 msgid "{count} months"
 msgstr "{count} meses"
 
+#: src/pages/sequences/step-list.tsx
+msgid "{count} step"
+msgstr "{count} passo"
+
+#: src/pages/sequences/step-list.tsx
+msgid "{count} steps"
+msgstr "{count} passos"
+
 #: src/lib/billing.ts
 msgid "{count} weeks"
 msgstr "{count} semanas"
@@ -209,6 +247,14 @@ msgstr "{count} semanas"
 #: src/lib/billing.ts
 msgid "{count} years"
 msgstr "{count} anos"
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business day"
+msgstr "{days} dia útil"
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business days"
+msgstr "{days} dias úteis"
 
 #: src/lib/relative-time.ts
 msgid "{days}d ago"
@@ -388,6 +434,14 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr "{skillCount, plural, one {# habilidade} other {# habilidades}}"
 
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} step"
+msgstr "{steps} passo"
+
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} steps"
+msgstr "{steps} passos"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -471,6 +525,8 @@ msgstr "Token de acesso (opcional)"
 
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Account"
 msgstr "Conta"
 
@@ -523,9 +579,13 @@ msgstr "Ações do espaço"
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Active"
 msgstr "Ativo"
+
+#: src/pages/signals/my-signals.tsx
+msgid "Active signals"
+msgstr "Sinais ativos"
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -536,7 +596,6 @@ msgstr "Atividade"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
-#: src/pages/signals/signals-page.tsx
 msgid "Add"
 msgstr "Adicionar"
 
@@ -647,6 +706,10 @@ msgstr "Adicionar URL do servidor"
 msgid "Add skills"
 msgstr "Adicionar habilidades"
 
+#: src/pages/sequences/step-list.tsx
+msgid "Add step"
+msgstr "Adicionar passo"
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
 msgstr "Adicionar à rotina"
@@ -702,6 +765,7 @@ msgstr "Todos os {credit} vão para o uso de modelos."
 msgid "All bots"
 msgstr "Todos os bots"
 
+#: src/pages/signals/signal-card.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "All niches"
 msgstr "Todos os nichos"
@@ -845,6 +909,10 @@ msgstr "API da Anthropic"
 msgid "Any model, with your own key"
 msgstr "Qualquer modelo, com a sua chave"
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Any reply from this account pauses the whole sequence for human review."
+msgstr "Qualquer resposta desta conta pausa a sequência inteira para análise humana."
+
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
@@ -898,7 +966,7 @@ msgstr "Aprovações"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "Aprovar"
@@ -1055,6 +1123,10 @@ msgstr "Estúdio de avatar"
 msgid "Back"
 msgstr "Voltar"
 
+#: src/pages/signals/signal-shelf.tsx
+msgid "Back in {title}"
+msgstr "Voltar em {title}"
+
 #: src/pages/Auth.tsx
 msgid "Back to sign in"
 msgstr "Voltar para o login"
@@ -1115,7 +1187,7 @@ msgstr "bot"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
 msgstr "Bot"
@@ -1178,9 +1250,13 @@ msgstr "Explorar servidores MCP"
 msgid "Built-in"
 msgstr "Integrado"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Business days"
 msgstr "Dias úteis"
+
+#: src/pages/sequences/step-editor.tsx
+msgid "business days after the step before"
+msgstr "dias úteis depois do passo anterior"
 
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
@@ -1242,10 +1318,10 @@ msgstr "Não pode ler imagens"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1283,10 +1359,6 @@ msgstr "Regra proposta"
 msgid "Card view"
 msgstr "Visualização em cartões"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Catalog"
-msgstr "Catálogo"
-
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
 msgstr "Campeão"
@@ -1310,6 +1382,10 @@ msgstr "Alterar senha"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Alterando…"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Channel"
+msgstr "Canal"
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
@@ -1802,6 +1878,8 @@ msgid "Connector"
 msgstr "Conector"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Contact"
 msgstr "Contato"
 
@@ -2406,10 +2484,11 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "Não foi possível verificar a configuração do computador ({failureMessage}). Corrija a conexão e verifique de novo."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/sequences/sequence-editor.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Couldn't do it. Try again."
 msgstr "Não deu certo. Tente de novo."
 
@@ -2466,6 +2545,7 @@ msgstr "Não foi possível atualizar sua carteira"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
@@ -2695,6 +2775,10 @@ msgstr "Excluir seção"
 msgid "Delete space"
 msgstr "Excluir espaço"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Delete step"
+msgstr "Excluir passo"
+
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
 msgstr "Excluir as credenciais deste espaço?"
@@ -2772,6 +2856,7 @@ msgid "Disabled"
 msgstr "Desativado"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/sequences/sequence-page.tsx
 msgid "Discard"
 msgstr "Descartar"
 
@@ -2923,7 +3008,6 @@ msgstr "Cada nome só pode ser usado uma vez."
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
-#: src/pages/sequences/sequence-card.tsx
 msgid "Edit"
 msgstr "Editar"
 
@@ -2971,11 +3055,11 @@ msgstr "É necessário verificar o e-mail"
 msgid "Enable {0}"
 msgstr "Ativar {0}"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr "Encerrar"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Ended"
 msgstr "Encerrada"
 
@@ -3059,7 +3143,7 @@ msgstr "A cada {n} horas, aos {minute} minutos"
 msgid "Every bot in this space reads these notes and keeps them up to date."
 msgstr "Todos os bots deste espaço leem estas notas e as mantêm atualizadas."
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
 msgstr "Todo dia útil"
 
@@ -3091,7 +3175,7 @@ msgstr "A cada mês"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "A cada semana"
 
@@ -3261,9 +3345,17 @@ msgstr "Fit"
 msgid "Fit not evaluated"
 msgstr "Fit ainda não avaliado"
 
+#: src/pages/signals/signals-page.tsx
+msgid "For your niche"
+msgstr "Para o seu nicho"
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Esqueceu a senha?"
+
+#: src/pages/signals/signal-shelf.tsx
+msgid "Forward in {title}"
+msgstr "Avançar em {title}"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -3430,6 +3522,10 @@ msgstr "Segure para falar, solte para enviar"
 msgid "Hot"
 msgstr "Quente"
 
+#: src/pages/signals/my-signals.tsx
+msgid "Hot accounts"
+msgstr "Contas quentes"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Hot, {count} signals"
 msgstr "Quente, {count} sinais"
@@ -3454,6 +3550,10 @@ msgstr "Qual o tamanho da sua equipe?"
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
 msgstr "Como você nos conheceu?"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "How it arrives"
+msgstr "Como chega"
 
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
@@ -3719,6 +3819,10 @@ msgstr "Último sinal"
 msgid "Later"
 msgstr "Mais tarde"
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Latest companies detected"
+msgstr "Últimas empresas detectadas"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "Sair"
@@ -3779,6 +3883,10 @@ msgstr "Ouvindo"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "Ouvindo…"
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Live"
+msgstr "Ao vivo"
 
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
@@ -4001,7 +4109,7 @@ msgstr "Médio"
 msgid "Meeting"
 msgstr "Reunião"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr "Reunião marcada"
 
@@ -4049,7 +4157,9 @@ msgstr "Menciona recursos do OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
@@ -4200,14 +4310,9 @@ msgstr "Módulos"
 msgid "Monday"
 msgstr "segunda-feira"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitor"
 msgstr "Monitorar"
-
-#. placeholder {0}: type.name
-#: src/pages/signals/signals-page.tsx
-msgid "Monitor {0}"
-msgstr "Monitorar {0}"
 
 #. placeholder {0}: type.name
 #. placeholder {1}: type.description
@@ -4215,7 +4320,7 @@ msgstr "Monitorar {0}"
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr "Monitore este sinal de compra para as contas da minha lista: {0}. {1}"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitoring"
 msgstr "Monitorando"
 
@@ -4244,7 +4349,12 @@ msgstr "Mais"
 msgid "More computer actions"
 msgstr "Mais ações do computador"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Most active"
+msgstr "Mais ativos"
+
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move down"
 msgstr "Mover para baixo"
 
@@ -4258,6 +4368,7 @@ msgid "Move to"
 msgstr "Mover para"
 
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move up"
 msgstr "Mover para cima"
 
@@ -4269,7 +4380,7 @@ msgstr "Silenciar"
 msgid "Muted"
 msgstr "Silenciado"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr "Meus sinais"
 
@@ -4286,7 +4397,8 @@ msgstr "Meus sinais"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4407,6 +4519,11 @@ msgstr "Novo espaço privado"
 msgid "New section"
 msgstr "Nova seção"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequences-page.tsx
+msgid "New sequence"
+msgstr "Nova sequência"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "New skill"
 msgstr "Nova habilidade"
@@ -4414,6 +4531,10 @@ msgstr "Nova habilidade"
 #: src/pages/shell/dialogs.tsx
 msgid "New space"
 msgstr "Novo espaço"
+
+#: src/pages/sequences/step-list.tsx
+msgid "New step"
+msgstr "Novo passo"
 
 #: src/pages/Board.tsx
 msgid "New ticket"
@@ -4430,6 +4551,7 @@ msgstr "Próximas seções de configurações"
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
 #: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-row.tsx
 msgid "Next: {0} · {1}"
 msgstr "Próximo: {0} · {1}"
 
@@ -4465,6 +4587,10 @@ msgstr "Sem autenticação"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "No company detected yet"
+msgstr "Nenhuma empresa detectada ainda"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
@@ -4564,7 +4690,7 @@ msgstr "Nenhuma sequência ainda"
 msgid "No signals"
 msgstr "Nenhum sinal"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr "Nenhum sinal monitorado ainda"
 
@@ -4907,13 +5033,13 @@ msgstr "Cole sua chave API"
 msgid "Paste your API key, then test again."
 msgstr "Cole sua chave de API e teste novamente."
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Pause"
 msgstr "Pausar"
 
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "Pausado"
@@ -5063,7 +5189,7 @@ msgstr "Programa: {name}"
 msgid "Propose a sequence"
 msgstr "Propor uma sequência"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr "Proposta"
 
@@ -5241,7 +5367,7 @@ msgid "Registration is closed"
 msgstr "O cadastro está fechado"
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
 msgstr "Rejeitar"
 
@@ -5251,7 +5377,7 @@ msgid "Reject {0}"
 msgstr "Rejeitar {0}"
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
 msgstr "Rejeitado"
 
@@ -5339,10 +5465,6 @@ msgstr "Remover habilidade {0}"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Remove skills"
 msgstr "Remover habilidades"
-
-#: src/pages/sequences/sequence-editor.tsx
-msgid "Remove step"
-msgstr "Remover passo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
@@ -5486,8 +5608,8 @@ msgstr "Restaurado"
 msgid "Restoring your workspace"
 msgstr "Restaurando seu espaço de trabalho"
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Resume"
 msgstr "Retomar"
 
@@ -5627,7 +5749,7 @@ msgstr "sábado"
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Save"
@@ -5692,7 +5814,7 @@ msgstr "Salvando..."
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Diga sim ou não, ou responda em uma frase."
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr "Agenda"
 
@@ -5786,6 +5908,10 @@ msgstr "Segurança"
 msgid "Security & Ops"
 msgstr "Segurança e operações"
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "See the signal"
+msgstr "Conhecer o sinal"
+
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -5862,6 +5988,7 @@ msgid "Sending…"
 msgstr "Enviando…"
 
 #: src/components/AskCard.tsx
+#: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr "Enviado"
 
@@ -5878,8 +6005,14 @@ msgstr "Alerta do Sentry"
 msgid "Sequence"
 msgstr "Sequência"
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Sequence not found"
+msgstr "Sequência não encontrada"
+
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Sequences"
 msgstr "Sequências"
 
@@ -6036,6 +6169,15 @@ msgstr "Cadastre-se"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
 msgstr "Login cancelado. Tente de novo."
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week"
+msgstr "Sinal da semana"
+
+#. placeholder {0}: type.name
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week: {0}"
+msgstr "Sinal da semana: {0}"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -6211,6 +6353,11 @@ msgstr "Iniciando…"
 msgid "Status"
 msgstr "Status"
 
+#. placeholder {0}: index + 1
+#: src/pages/sequences/step-editor.tsx
+msgid "Step {0} of {total}"
+msgstr "Passo {0} de {total}"
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
 msgstr "Passos"
@@ -6255,7 +6402,9 @@ msgstr "Transmitir respostas"
 msgid "subagent"
 msgstr "subagente"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Subject"
 msgstr "Assunto"
 
@@ -6379,7 +6528,7 @@ msgstr "Testando"
 msgid "Testing…"
 msgstr "Testando…"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr "A conta está arquivada"
 
@@ -6395,7 +6544,7 @@ msgstr "O navegador continua perdendo o microfone. Inicie o ditado de novo para 
 msgid "The connection timed out."
 msgstr "O tempo da conexão se esgotou."
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr "O contato respondeu"
 
@@ -6446,7 +6595,7 @@ msgstr "O link da tela expirou."
 msgid "The selected memory provider is not available in this build."
 msgstr "O provedor de memória selecionado não está disponível nesta compilação."
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr "A conta remetente precisa de atenção"
 
@@ -6630,7 +6779,8 @@ msgid "Timing may differ"
 msgstr "O horário pode variar"
 
 #: src/pages/Board.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "Título"
 
@@ -6998,6 +7148,16 @@ msgstr "Voz"
 msgid "Voice request timed out."
 msgstr "O pedido de voz expirou."
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business day"
+msgstr "Aguardar {0} dia útil"
+
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business days"
+msgstr "Aguardar {0} dias úteis"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "Aguarde um momento e teste novamente."
@@ -7191,6 +7351,8 @@ msgid "Yesterday"
 msgstr "Ontem"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/shell-sidebar.tsx

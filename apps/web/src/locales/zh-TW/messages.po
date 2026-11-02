@@ -97,6 +97,16 @@ msgstr ""
 msgid "{0} connection"
 msgstr "{0} 連線"
 
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contact"
+msgstr ""
+
+#. placeholder {0}: people.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} contacts"
+msgstr ""
+
 #. placeholder {0}: result.created
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} created"
@@ -157,6 +167,16 @@ msgstr ""
 msgid "{0} rollup hours"
 msgstr "{0} 彙整時數"
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} step"
+msgstr ""
+
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-page.tsx
+msgid "{0} steps"
+msgstr ""
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
@@ -166,6 +186,16 @@ msgstr "{0} TB"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "直接提及 {0} 時，它仍會回應。"
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitor"
+msgstr ""
+
+#: src/pages/signals/signal-card.tsx
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "{active} active monitors"
+msgstr ""
 
 #: src/lib/billing.ts
 msgid "{amount} / {period}"
@@ -203,6 +233,14 @@ msgstr "{count} 天"
 msgid "{count} months"
 msgstr "{count} 個月"
 
+#: src/pages/sequences/step-list.tsx
+msgid "{count} step"
+msgstr ""
+
+#: src/pages/sequences/step-list.tsx
+msgid "{count} steps"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "{count} weeks"
 msgstr "{count} 週"
@@ -210,6 +248,14 @@ msgstr "{count} 週"
 #: src/lib/billing.ts
 msgid "{count} years"
 msgstr "{count} 年"
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business day"
+msgstr ""
+
+#: src/pages/sequences/step-list.tsx
+msgid "{days} business days"
+msgstr ""
 
 #: src/lib/relative-time.ts
 msgid "{days}d ago"
@@ -389,6 +435,14 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr ""
 
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} step"
+msgstr ""
+
+#: src/pages/sequences/sequence-row.tsx
+msgid "{steps} steps"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -472,6 +526,8 @@ msgstr "存取權杖（選填）"
 
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Account"
 msgstr "帳號"
 
@@ -524,9 +580,13 @@ msgstr "空間操作"
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Active"
 msgstr "啟用"
+
+#: src/pages/signals/my-signals.tsx
+msgid "Active signals"
+msgstr ""
 
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -537,7 +597,6 @@ msgstr "動態"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
-#: src/pages/signals/signals-page.tsx
 msgid "Add"
 msgstr "新增"
 
@@ -648,6 +707,10 @@ msgstr "新增伺服器網址"
 msgid "Add skills"
 msgstr ""
 
+#: src/pages/sequences/step-list.tsx
+msgid "Add step"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
 msgstr "加入例行任務"
@@ -703,6 +766,7 @@ msgstr "全部 {credit} 都用於模型用量。"
 msgid "All bots"
 msgstr "所有機器人"
 
+#: src/pages/signals/signal-card.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "All niches"
 msgstr ""
@@ -846,6 +910,10 @@ msgstr "Anthropic API"
 msgid "Any model, with your own key"
 msgstr "使用自己的金鑰連接任何模型"
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Any reply from this account pauses the whole sequence for human review."
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
@@ -899,7 +967,7 @@ msgstr "核准"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "核准"
@@ -1056,6 +1124,10 @@ msgstr "頭像工作室"
 msgid "Back"
 msgstr "返回"
 
+#: src/pages/signals/signal-shelf.tsx
+msgid "Back in {title}"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Back to sign in"
 msgstr "返回登入"
@@ -1116,7 +1188,7 @@ msgstr "機器人"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
 msgstr "機器人"
@@ -1179,8 +1251,12 @@ msgstr "瀏覽 MCP 伺服器"
 msgid "Built-in"
 msgstr "內建"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Business days"
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "business days after the step before"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -1243,10 +1319,10 @@ msgstr "無法讀取影像"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "取消"
@@ -1284,10 +1360,6 @@ msgstr "候選規則"
 msgid "Card view"
 msgstr "卡片檢視"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Catalog"
-msgstr ""
-
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
 msgstr ""
@@ -1311,6 +1383,10 @@ msgstr "修改密碼"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "正在修改…"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Channel"
+msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
@@ -1803,6 +1879,8 @@ msgid "Connector"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Contact"
 msgstr ""
 
@@ -2407,10 +2485,11 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再次檢查。"
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/sequences/sequence-editor.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Couldn't do it. Try again."
 msgstr ""
 
@@ -2467,6 +2546,7 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
@@ -2696,6 +2776,10 @@ msgstr "刪除分組"
 msgid "Delete space"
 msgstr "刪除空間"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Delete step"
+msgstr ""
+
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
 msgstr "要刪除此空間的憑證嗎？"
@@ -2773,6 +2857,7 @@ msgid "Disabled"
 msgstr "已停用"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/sequences/sequence-page.tsx
 msgid "Discard"
 msgstr ""
 
@@ -2924,7 +3009,6 @@ msgstr "每個名稱只能使用一次。"
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
-#: src/pages/sequences/sequence-card.tsx
 msgid "Edit"
 msgstr "編輯"
 
@@ -2972,11 +3056,11 @@ msgstr "需要驗證電子信箱"
 msgid "Enable {0}"
 msgstr "啟用 {0}"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Ended"
 msgstr ""
 
@@ -3060,7 +3144,7 @@ msgstr "每 {n} 小時 {minute} 分"
 msgid "Every bot in this space reads these notes and keeps them up to date."
 msgstr "此空間中的每個機器人都會讀取並更新這些筆記。"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
 msgstr ""
 
@@ -3092,7 +3176,7 @@ msgstr "每月"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "每週"
 
@@ -3262,9 +3346,17 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/pages/signals/signals-page.tsx
+msgid "For your niche"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "忘記密碼？"
+
+#: src/pages/signals/signal-shelf.tsx
+msgid "Forward in {title}"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -3431,6 +3523,10 @@ msgstr "按住說話，放開傳送"
 msgid "Hot"
 msgstr ""
 
+#: src/pages/signals/my-signals.tsx
+msgid "Hot accounts"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Hot, {count} signals"
 msgstr ""
@@ -3455,6 +3551,10 @@ msgstr "你的團隊有多大？"
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
 msgstr "你是如何知道我們的？"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "How it arrives"
+msgstr ""
 
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
@@ -3720,6 +3820,10 @@ msgstr ""
 msgid "Later"
 msgstr "稍後"
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Latest companies detected"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
 msgstr "退出"
@@ -3780,6 +3884,10 @@ msgstr "聆聽中"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "聆聽中…"
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Live"
+msgstr ""
 
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
@@ -4002,7 +4110,7 @@ msgstr "中"
 msgid "Meeting"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr ""
 
@@ -4050,7 +4158,9 @@ msgstr "提及 OpenClaw 功能"
 msgid "Mentions: {mentions}"
 msgstr "提及：{mentions}"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
@@ -4201,13 +4311,8 @@ msgstr ""
 msgid "Monday"
 msgstr "週一"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitor"
-msgstr ""
-
-#. placeholder {0}: type.name
-#: src/pages/signals/signals-page.tsx
-msgid "Monitor {0}"
 msgstr ""
 
 #. placeholder {0}: type.name
@@ -4216,7 +4321,7 @@ msgstr ""
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Monitoring"
 msgstr ""
 
@@ -4245,7 +4350,12 @@ msgstr "更多"
 msgid "More computer actions"
 msgstr "更多電腦操作"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Most active"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move down"
 msgstr "下移"
 
@@ -4259,6 +4369,7 @@ msgid "Move to"
 msgstr "移動到"
 
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Move up"
 msgstr "上移"
 
@@ -4270,7 +4381,7 @@ msgstr "靜音"
 msgid "Muted"
 msgstr "已靜音"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr ""
 
@@ -4287,7 +4398,8 @@ msgstr ""
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -4408,6 +4520,11 @@ msgstr "新增私人空間"
 msgid "New section"
 msgstr "新增分組"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequences-page.tsx
+msgid "New sequence"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "New skill"
 msgstr "新增技能"
@@ -4415,6 +4532,10 @@ msgstr "新增技能"
 #: src/pages/shell/dialogs.tsx
 msgid "New space"
 msgstr "新增空間"
+
+#: src/pages/sequences/step-list.tsx
+msgid "New step"
+msgstr ""
 
 #: src/pages/Board.tsx
 msgid "New ticket"
@@ -4431,6 +4552,7 @@ msgstr "下一組設定區段"
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
 #: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-row.tsx
 msgid "Next: {0} · {1}"
 msgstr ""
 
@@ -4466,6 +4588,10 @@ msgstr "無驗證"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "沒有符合的機器人"
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "No company detected yet"
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
@@ -4565,7 +4691,7 @@ msgstr ""
 msgid "No signals"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr ""
 
@@ -4908,13 +5034,13 @@ msgstr "貼上你的 API 金鑰"
 msgid "Paste your API key, then test again."
 msgstr "請貼上你的 API 金鑰，然後重新測試。"
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Pause"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "已暫停"
@@ -5064,7 +5190,7 @@ msgstr "程式：{name}"
 msgid "Propose a sequence"
 msgstr ""
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr ""
 
@@ -5242,7 +5368,7 @@ msgid "Registration is closed"
 msgstr "註冊已關閉"
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
 msgstr ""
 
@@ -5252,7 +5378,7 @@ msgid "Reject {0}"
 msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
 msgstr ""
 
@@ -5339,10 +5465,6 @@ msgstr "移除技能 {0}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Remove skills"
-msgstr ""
-
-#: src/pages/sequences/sequence-editor.tsx
-msgid "Remove step"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -5487,8 +5609,8 @@ msgstr "已還原"
 msgid "Restoring your workspace"
 msgstr "正在還原工作空間"
 
-#: src/pages/sequences/sequence-card.tsx
-#: src/pages/signals/signals-page.tsx
+#: src/pages/sequences/sequence-actions.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Resume"
 msgstr ""
 
@@ -5628,7 +5750,7 @@ msgstr "週六"
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sender-accounts.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Save"
@@ -5693,7 +5815,7 @@ msgstr "正在儲存…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "回答是或否，或一句話說明。"
 
-#: src/pages/signals/signals-page.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
 
@@ -5787,6 +5909,10 @@ msgstr "安全"
 msgid "Security & Ops"
 msgstr ""
 
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "See the signal"
+msgstr ""
+
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -5863,6 +5989,7 @@ msgid "Sending…"
 msgstr "正在傳送…"
 
 #: src/components/AskCard.tsx
+#: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr ""
 
@@ -5879,8 +6006,14 @@ msgstr "Sentry 警示"
 msgid "Sequence"
 msgstr ""
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Sequence not found"
+msgstr ""
+
+#: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Sequences"
 msgstr ""
 
@@ -6036,6 +6169,15 @@ msgstr "註冊"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Sign-in cancelled. Try again."
+msgstr ""
+
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week"
+msgstr ""
+
+#. placeholder {0}: type.name
+#: src/pages/signals/signal-of-the-week.tsx
+msgid "Signal of the week: {0}"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -6212,6 +6354,11 @@ msgstr "正在開始…"
 msgid "Status"
 msgstr "狀態"
 
+#. placeholder {0}: index + 1
+#: src/pages/sequences/step-editor.tsx
+msgid "Step {0} of {total}"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
 msgstr "步驟"
@@ -6256,7 +6403,9 @@ msgstr "串流回覆"
 msgid "subagent"
 msgstr "子代理程式"
 
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Subject"
 msgstr ""
 
@@ -6380,7 +6529,7 @@ msgstr ""
 msgid "Testing…"
 msgstr "正在測試…"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
 
@@ -6396,7 +6545,7 @@ msgstr ""
 msgid "The connection timed out."
 msgstr "連線超時。"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr ""
 
@@ -6447,7 +6596,7 @@ msgstr "螢幕連結已過期。"
 msgid "The selected memory provider is not available in this build."
 msgstr "所選記憶供應商在此版本中不可用。"
 
-#: src/pages/sequences/sequence-card.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr ""
 
@@ -6631,7 +6780,8 @@ msgid "Timing may differ"
 msgstr "執行時間可能不同"
 
 #: src/pages/Board.tsx
-#: src/pages/sequences/sequence-editor.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "標題"
 
@@ -6999,6 +7149,16 @@ msgstr "語音"
 msgid "Voice request timed out."
 msgstr ""
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business day"
+msgstr ""
+
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/step-list.tsx
+msgid "Wait {0} business days"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "請稍候並重新測試。"
@@ -7192,6 +7352,8 @@ msgid "Yesterday"
 msgstr "昨天"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/sequences/step-editor.tsx
+#: src/pages/sequences/step-preview.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/shell-sidebar.tsx
