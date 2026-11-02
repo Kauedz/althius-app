@@ -37,6 +37,7 @@ const proposed = (id: string, name: string): Sequence => ({
   id,
   accountId: "acc-1",
   accountName: "Acme Cargas",
+  accountDomain: "acme.example",
   name,
   status: "proposed",
   pauseReason: null,

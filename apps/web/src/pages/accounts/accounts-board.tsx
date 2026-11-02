@@ -38,7 +38,7 @@ function AccountCard({
       className="flex cursor-grab flex-col gap-2 rounded-lg border border-border bg-card p-2.5 text-sm active:cursor-grabbing"
     >
       <span className="flex min-w-0 items-center gap-2">
-        <CompanyMark name={account.name} />
+        <CompanyMark name={account.name} domain={account.domain} />
         <AccountLink id={account.id} name={account.name} title={account.domain ?? undefined} />
       </span>
       <span className="flex flex-wrap items-center gap-2">

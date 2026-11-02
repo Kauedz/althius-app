@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useLinkFavicon } from "@rakazo/chat-ui/web";
 import type { AccountStage, Fit } from "@rakazo/contracts";
 import { Badge, cn } from "@rakazo/ui-web";
 import { Flame } from "lucide-react";
@@ -15,17 +16,40 @@ function initials(name: string): string {
     .join("");
 }
 
-/** The company's initials in a circle. Decorative: the name is always beside it. */
-export function CompanyMark({ name, className }: { name: string; className?: string }) {
+/**
+ * The company's logo, the icon of its own site, or its initials in a circle while there is none. The API
+ * fetches and caches the icon, so the browser never contacts the site. Decorative: the name is always beside it.
+ */
+export function CompanyMark({
+  name,
+  domain,
+  className,
+}: {
+  name: string;
+  domain?: string | null | undefined;
+  className?: string;
+}) {
+  const favicon = useLinkFavicon(domain ? `https://${domain}` : "");
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground",
+        "flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-medium text-muted-foreground",
         className,
       )}
     >
-      {initials(name)}
+      {favicon.icon ? (
+        <img
+          src={favicon.icon}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={favicon.unusable}
+          className="size-full bg-favicon-plate object-contain p-1"
+        />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

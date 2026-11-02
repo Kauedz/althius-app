@@ -68,7 +68,7 @@ export function AccountsTable({
           <TableRow key={account.id} className="h-11">
             <TableCell className={FIRST_CELL}>
               <span className="flex min-w-0 items-center gap-2.5">
-                <CompanyMark name={account.name} />
+                <CompanyMark name={account.name} domain={account.domain} />
                 <AccountLink
                   id={account.id}
                   name={account.name}

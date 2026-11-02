@@ -27,7 +27,11 @@ function Header({ account }: { account: AccountDetail }) {
   const { t } = useLingui();
   return (
     <header className="flex items-start gap-4 border-b border-border pb-6">
-      <CompanyMark name={account.name} className="size-11 rounded-md text-sm" />
+      <CompanyMark
+        name={account.name}
+        domain={account.domain}
+        className="size-11 rounded-md text-sm"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <h2 className="truncate text-4xl leading-none font-medium">{account.name}</h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">

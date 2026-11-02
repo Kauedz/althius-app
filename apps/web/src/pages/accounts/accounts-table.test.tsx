@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
 import type { Account, Contact } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -71,6 +72,19 @@ const contact = (overrides: Partial<Contact> = {}): Contact => ({
 });
 
 describe("AccountsTable", () => {
+  it("draws each company's logo from its own site", async () => {
+    const load = vi.fn(async () => ({ icon: "data:image/png;base64,AAAA" }));
+    await show(
+      <LinkFaviconsContext.Provider value={{ endpoint: "table-logo", load }}>
+        <AccountsTable accounts={[account({ domain: "acme.example" })]} />
+      </LinkFaviconsContext.Provider>,
+    );
+    expect(load).toHaveBeenCalledWith("https://acme.example");
+    expect(container.querySelector("tbody img")?.getAttribute("src")).toBe(
+      "data:image/png;base64,AAAA",
+    );
+  });
+
   it("shows Never when there is no contact yet and the date once there is one", async () => {
     await show(
       <AccountsTable

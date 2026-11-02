@@ -4,6 +4,7 @@ import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
+import { CompanyMark } from "../accounts/account-parts";
 import { SequenceEditor } from "./sequence-editor";
 import { useChannelLabels } from "./sequence-labels";
 
@@ -91,12 +92,19 @@ export function SequenceCard({
           {statuses[sequence.status]}
         </span>
         {showAccount ? (
-          <Link
-            to={`/app/contas/${sequence.accountId}`}
-            className="text-sm text-muted-foreground underline underline-offset-3 hover:text-foreground"
-          >
-            {sequence.accountName}
-          </Link>
+          <span className="flex items-center gap-2">
+            <CompanyMark
+              name={sequence.accountName}
+              domain={sequence.accountDomain}
+              className="size-5 text-[10px]"
+            />
+            <Link
+              to={`/app/contas/${sequence.accountId}`}
+              className="text-sm text-muted-foreground underline underline-offset-3 hover:text-foreground"
+            >
+              {sequence.accountName}
+            </Link>
+          </span>
         ) : null}
         {why ? <span className="text-xs text-muted-foreground">{why}</span> : null}
       </header>

@@ -44,7 +44,7 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
   createdAt: now,
   updatedAt: now,
   steps: [stepRow(1), stepRow(2, { delayDays: 3 })],
-  account: { name: "Acme", archivedAt: null },
+  account: { name: "Acme", domain: "acme.example", archivedAt: null },
   createdByBot: { name: "Chief" },
   createdByUser: null,
   ...overrides,
@@ -79,7 +79,12 @@ describe("sequences API", () => {
       targetSequence: { findFirst: vi.fn(async () => null), create },
     });
     const sequence = await client.sequences.create(input);
-    expect(sequence).toMatchObject({ id: "seq-1", status: "proposed", accountName: "Acme" });
+    expect(sequence).toMatchObject({
+      id: "seq-1",
+      status: "proposed",
+      accountName: "Acme",
+      accountDomain: "acme.example",
+    });
     expect(sequence.steps.map((step) => step.order)).toEqual([1, 2]);
     const args = create.mock.calls[0] as unknown as [
       { data: { status: string; steps: { create: { order: number; delayDays: number }[] } } },
@@ -181,7 +186,9 @@ describe("sequences API", () => {
     });
     const archived = setup({
       targetSequence: {
-        findFirst: vi.fn(async () => sequenceRow({ account: { name: "Acme", archivedAt: now } })),
+        findFirst: vi.fn(async () =>
+          sequenceRow({ account: { name: "Acme", domain: null, archivedAt: now } }),
+        ),
         update,
       },
     });
@@ -230,7 +237,9 @@ describe("sequences API", () => {
     const updateMany = vi.fn();
     const archived = setup({
       targetSequence: {
-        findFirst: vi.fn(async () => sequenceRow({ account: { name: "Acme", archivedAt: now } })),
+        findFirst: vi.fn(async () =>
+          sequenceRow({ account: { name: "Acme", domain: null, archivedAt: now } }),
+        ),
         updateMany,
       },
     });

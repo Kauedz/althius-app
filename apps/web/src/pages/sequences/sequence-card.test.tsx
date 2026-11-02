@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
 import type { Sequence } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -20,6 +21,7 @@ const sequence = (overrides: Partial<Sequence> = {}): Sequence => ({
   id: "seq-1",
   accountId: "acc-1",
   accountName: "Acme Cargas",
+  accountDomain: "acme.example",
   name: "Acme outreach",
   status: "proposed",
   pauseReason: null,
@@ -93,6 +95,23 @@ function render(value: Sequence, showAccount = false, withEdit = false) {
 const labels = () => [...container.querySelectorAll("button")].map((b) => b.textContent);
 
 describe("SequenceCard", () => {
+  it("draws the account's logo from its own site beside the account link", async () => {
+    const load = vi.fn(async () => ({ icon: "data:image/png;base64,AAAA" }));
+    await act(async () =>
+      root.render(
+        <LinkFaviconsContext.Provider value={{ endpoint: "card-logo", load }}>
+          <MemoryRouter>
+            <SequenceCard sequence={sequence()} onAction={vi.fn(async () => {})} showAccount />
+          </MemoryRouter>
+        </LinkFaviconsContext.Provider>,
+      ),
+    );
+    expect(load).toHaveBeenCalledWith("https://acme.example");
+    expect(container.querySelector("header img")?.getAttribute("src")).toBe(
+      "data:image/png;base64,AAAA",
+    );
+  });
+
   it("shows the steps in order with their channel and wait", () => {
     render(sequence());
     const steps = [...container.querySelectorAll("ol > li")].map((li) => li.textContent ?? "");

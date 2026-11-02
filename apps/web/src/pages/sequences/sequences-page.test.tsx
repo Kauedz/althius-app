@@ -44,6 +44,7 @@ const sequence = (id: string, status: Sequence["status"], name: string): Sequenc
   id,
   accountId: "acc-1",
   accountName: "Acme Cargas",
+  accountDomain: "acme.example",
   name,
   status,
   pauseReason: null,

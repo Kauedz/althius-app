@@ -12,7 +12,8 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-import { CommitteeStack, FitLabel, SignalBadge, useStageLabel } from "./account-parts";
+import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
+import { CommitteeStack, CompanyMark, FitLabel, SignalBadge, useStageLabel } from "./account-parts";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -30,6 +31,58 @@ afterEach(() => {
 });
 
 const show = (node: ReactNode) => act(async () => root.render(node));
+
+// The icon answers are cached per endpoint and origin for the session, so each test asks its own endpoint.
+function withIcons(
+  endpoint: string,
+  load: (origin: string) => Promise<{ icon: string | null }>,
+  node: ReactNode,
+) {
+  return (
+    <LinkFaviconsContext.Provider value={{ endpoint, load }}>{node}</LinkFaviconsContext.Provider>
+  );
+}
+
+describe("CompanyMark", () => {
+  it("shows the initials when the company has no site", async () => {
+    const load = vi.fn(async () => ({ icon: "data:image/png;base64,AAAA" }));
+    await show(withIcons("mark-no-site", load, <CompanyMark name="Acme Cargas" />));
+    expect(container.textContent).toBe("AC");
+    expect(container.querySelector("img")).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("shows the site's icon once the API has one, asked by the site's origin", async () => {
+    const load = vi.fn(async () => ({ icon: "data:image/png;base64,AAAA" }));
+    await show(
+      withIcons("mark-icon", load, <CompanyMark name="Acme Cargas" domain="acme.example" />),
+    );
+    expect(load).toHaveBeenCalledWith("https://acme.example");
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    expect(container.textContent).toBe("");
+  });
+
+  it("keeps the initials when the site has no icon", async () => {
+    const load = vi.fn(async () => ({ icon: null }));
+    await show(
+      withIcons("mark-none", load, <CompanyMark name="Acme Cargas" domain="acme.example" />),
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toBe("AC");
+  });
+
+  it("goes back to the initials when the image does not load", async () => {
+    const load = vi.fn(async () => ({ icon: "data:image/png;base64,BROKEN" }));
+    await show(
+      withIcons("mark-broken", load, <CompanyMark name="Acme Cargas" domain="acme.example" />),
+    );
+    const image = container.querySelector("img");
+    expect(image).not.toBeNull();
+    await act(async () => image?.dispatchEvent(new Event("error")));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toBe("AC");
+  });
+});
 
 describe("SignalBadge", () => {
   it("shows nothing for zero hot signals", async () => {

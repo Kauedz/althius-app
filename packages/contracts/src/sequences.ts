@@ -71,6 +71,8 @@ export const SequenceSchema = z.object({
   id: Id,
   accountId: Id,
   accountName: z.string(),
+  /** The account's site, for its logo. */
+  accountDomain: z.string().nullable(),
   name: z.string(),
   status: SequenceStatusSchema,
   /** manual, account_archived, replied, sender_lost. */
