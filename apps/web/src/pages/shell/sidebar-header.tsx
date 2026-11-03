@@ -1,6 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
+import {
+  AlthiusLogo,
+  AlthiusMark,
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@rakazo/ui-web";
 import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -67,6 +74,11 @@ export function SidebarHeader({
       className={`app-drag flex items-center ${mini ? `flex-col gap-2 px-0 pb-2 ${hasWindowChrome ? "pt-4" : "pt-2"}` : "justify-between px-[18px] pb-3 pt-4"}`}
     >
       {!mini || hasWindowChrome ? <WindowChrome /> : null}
+      {mini ? (
+        <AlthiusMark className="h-5 text-sidebar-foreground" />
+      ) : (
+        <AlthiusLogo className="h-5 text-sidebar-foreground" />
+      )}
       <div className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-2.5"}`}>
         {onSearch ? (
           <IconTooltip label={t`Search`}>

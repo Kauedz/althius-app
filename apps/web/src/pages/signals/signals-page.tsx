@@ -12,6 +12,7 @@ import { SignalDialog } from "./signal-dialog";
 import { SignalOfTheWeek } from "./signal-of-the-week";
 import { SignalShelf } from "./signal-shelf";
 import { forYourNiche, mostActive, signalOfTheWeek } from "./signal-shelves";
+import { WhenNear } from "./when-near";
 
 /** What the bot is asked to do each time the monitor runs. */
 function useMonitorPrompt() {
@@ -99,9 +100,11 @@ export function SignalsPage() {
       {SIGNAL_FAMILIES.map((family) => {
         const inFamily = narrowed.filter((type) => type.familyId === family.id);
         return inFamily.length > 0 ? (
-          <SignalShelf key={family.id} id={`family-${family.id}`} title={family.name}>
-            {cards(inFamily)}
-          </SignalShelf>
+          <WhenNear key={family.id}>
+            <SignalShelf id={`family-${family.id}`} title={family.name}>
+              {cards(inFamily)}
+            </SignalShelf>
+          </WhenNear>
         ) : null;
       })}
       <SignalDialog

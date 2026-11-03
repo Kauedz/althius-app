@@ -54,7 +54,7 @@ import {
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
 import { markAfterPaint, markOnce } from "../lib/performance";
-import { usePreloadRecoveryState } from "../lib/preload-recovery";
+import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
 import { lastChatKey, lastChatOf, queryClient, spaceQueries, spaceSeedKey } from "../lib/query";
 import { rightPanelStorageKey } from "../lib/right-panel-state";
 import { createSpaceRpc, selectedSpaceId, selectSpace } from "../lib/rpc";
@@ -83,7 +83,6 @@ import { Composer } from "./shell/composer";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
-import { ModulePage } from "./shell/module-page";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
@@ -114,6 +113,11 @@ import type { SettingsSection } from "./shell-overlay";
 
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
+
+// The module pages (accounts, sequences, signals, approvals) load when one is opened, not with the chat.
+const ModulePage = lazyComponent(() =>
+  import("./shell/module-page").then((module) => module.ModulePage),
+);
 
 export function ShellPage() {
   // A new key per space switch, so nothing from the previous space survives it.
@@ -901,7 +905,9 @@ function SpaceShell() {
           {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
           <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
           {pageModule ? (
-            <ModulePage module={pageModule} onOpenNavigation={() => setMobileSidebarOpen(true)} />
+            <Suspense fallback={null}>
+              <ModulePage module={pageModule} onOpenNavigation={() => setMobileSidebarOpen(true)} />
+            </Suspense>
           ) : null}
           <div className={pageModule ? "hidden" : "contents"}>
             <ChatHeader

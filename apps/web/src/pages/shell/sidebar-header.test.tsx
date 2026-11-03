@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
-import { useCreateMenu } from "./sidebar-header";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SidebarHeader, useCreateMenu } from "./sidebar-header";
 
 // The header's copy is not under test.
 vi.mock("@lingui/react/macro", () => ({
@@ -43,4 +43,61 @@ it("keeps Cmd/Ctrl-N pressed before the sidebar shows, so the menu opens with it
   } finally {
     await act(async () => root.unmount());
   }
+});
+
+describe("SidebarHeader logo", () => {
+  async function show(mini: boolean) {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const collapse = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(
+        <SidebarHeader
+          mini={mini}
+          createMenuOpen={false}
+          setCreateMenuOpen={vi.fn()}
+          activityMode={false}
+          toggleActivityMode={vi.fn()}
+          searchOpen={false}
+          onSearch={vi.fn()}
+          setBotsSidebarCollapsedPref={collapse}
+          bots={[]}
+          setMobileSidebarOpen={vi.fn()}
+          setPanel={vi.fn()}
+          navigate={vi.fn()}
+          setNewSpaceOpen={vi.fn()}
+          setCreateBotOpen={vi.fn()}
+        />,
+      ),
+    );
+    return {
+      host,
+      collapse,
+      done: () => act(async () => root.unmount()).then(() => host.remove()),
+    };
+  }
+  const viewBox = (host: HTMLElement) =>
+    host.querySelector('svg[aria-label="Althius"]')?.getAttribute("viewBox");
+
+  it("opens with the symbol and the word, and the button folds the menu", async () => {
+    const { host, collapse, done } = await show(false);
+    expect(viewBox(host)).toMatch(/^0 0 25\.5 /);
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-testid="minimize-bots-sidebar"]')?.click(),
+    );
+    expect(collapse).toHaveBeenCalledWith(true);
+    await done();
+  });
+
+  it("folded, keeps only the symbol and the button unfolds the menu", async () => {
+    const { host, collapse, done } = await show(true);
+    expect(viewBox(host)).toMatch(/^0 0 6\.9 /);
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-testid="restore-bots-sidebar"]')?.click(),
+    );
+    expect(collapse).toHaveBeenCalledWith(false);
+    await done();
+  });
 });
