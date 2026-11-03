@@ -108,6 +108,61 @@ export async function senderAccountFor(
   return row?.unipileAccountId ?? null;
 }
 
+/**
+ * Records a login of a Matrix bridge as the person's account for the channel, replacing the ones they had, with the
+ * moment they accepted the risk. It is connected at once: the bridge only finishes a login when it works.
+ */
+export async function saveMatrixAccount(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  channel: SequenceChannel,
+  matrixLoginId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await prisma.senderAccount.deleteMany({ where: { spaceId, userId, channel } });
+  await prisma.senderAccount.create({
+    data: {
+      spaceId,
+      userId,
+      channel,
+      status: "connected",
+      attemptId: randomUUID(),
+      matrixLoginId,
+      riskAcceptedAt: now,
+      connectedAt: now,
+    },
+  });
+}
+
+/** The bridge login to send from: the person's connected one for the channel, or null. */
+export async function matrixLoginFor(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  channel: SequenceChannel,
+): Promise<string | null> {
+  const row = await prisma.senderAccount.findFirst({
+    where: { spaceId, userId, channel, status: "connected", matrixLoginId: { not: null } },
+    select: { matrixLoginId: true },
+  });
+  return row?.matrixLoginId ?? null;
+}
+
+/** The bridge logins the person has for the channel, to log them out of the bridge before the rows go. */
+export async function senderMatrixLogins(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  channel: SequenceChannel,
+): Promise<string[]> {
+  const rows = await prisma.senderAccount.findMany({
+    where: { spaceId, userId, channel },
+    select: { matrixLoginId: true },
+  });
+  return rows.flatMap((row) => (row.matrixLoginId ? [row.matrixLoginId] : []));
+}
+
 /** The newest account of each channel the person has, for the screen. */
 export async function listSenderAccounts(
   prisma: Pick<PrismaClient, "senderAccount">,

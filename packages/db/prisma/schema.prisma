@@ -2381,6 +2381,10 @@ model SenderAccount {
   unipileAccountId String?   @unique
   /// The `state` of the hosted link: a UUID that comes back in the webhook.
   attemptId        String    @unique
+  /// The login the Matrix bridge gave the account, for WhatsApp and LinkedIn; null for a Unipile account.
+  matrixLoginId    String?
+  /// When the person accepted that the connection is unofficial and may be blocked by the network.
+  riskAcceptedAt   DateTime?
   createdAt        DateTime  @default(now())
   connectedAt      DateTime?
   updatedAt        DateTime  @updatedAt

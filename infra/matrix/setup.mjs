@@ -13,7 +13,12 @@ const secretsPath = join(DATA, "secrets.json");
 
 const secrets = existsSync(secretsPath)
   ? JSON.parse(readFileSync(secretsPath, "utf8"))
-  : { postgresPassword: randomBytes(18).toString("hex"), provisioningSecret: randomBytes(24).toString("hex") };
+  : {};
+secrets.postgresPassword ??= randomBytes(18).toString("hex");
+secrets.provisioningSecret ??= randomBytes(24).toString("hex");
+// O próprio Althius é um appservice do Synapse: age como cada usuário seu e recebe os eventos sem consultar.
+secrets.asToken ??= randomBytes(32).toString("hex");
+secrets.hsToken ??= randomBytes(32).toString("hex");
 writeFileSync(secretsPath, JSON.stringify(secrets, null, 2));
 // O compose lê estas variáveis: docker compose --env-file <DATA>/.env up -d
 writeFileSync(join(DATA, ".env"), `MATRIX_POSTGRES_PASSWORD=${secrets.postgresPassword}\nALTHIUS_MATRIX_DATA=${DATA}\n`);
@@ -56,11 +61,34 @@ if (!readFileSync(homeserver, "utf8").includes("app_service_config_files")) {
   );
 }
 
+// URL por onde o Synapse, dentro do Docker, alcança a API do Althius rodando no PC.
+const apiUrl = process.env.ALTHIUS_API_URL_FOR_MATRIX ?? "http://host.docker.internal:3100";
+writeFileSync(
+  join(DATA, "synapse", "althius-registration.yaml"),
+  `id: althius
+url: ${apiUrl}
+as_token: ${secrets.asToken}
+hs_token: ${secrets.hsToken}
+sender_localpart: althius_bot
+rate_limited: false
+namespaces:
+  users:
+    - regex: ^@althius_.*:${SERVER_NAME.replaceAll(".", "\\.")}$
+      exclusive: true
+`,
+);
+patch(homeserver, [
+  [
+    "  - /data/whatsapp-registration.yaml\n",
+    "  - /data/whatsapp-registration.yaml\n  - /data/althius-registration.yaml\n",
+  ],
+]);
+
 const registration = join(DATA, "whatsapp", "registration.yaml");
 if (existsSync(registration)) {
   copyFileSync(registration, join(DATA, "synapse", "whatsapp-registration.yaml"));
   // O Synapse roda com outro usuário e precisa conseguir ler o registro.
-  execFileSync("docker", ["run", "--rm", "-v", `${join(DATA, "synapse")}:/d`, "postgres:16-alpine", "chmod", "644", "/d/whatsapp-registration.yaml"], { env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
+  execFileSync("docker", ["run", "--rm", "-v", `${join(DATA, "synapse")}:/d`, "postgres:16-alpine", "chmod", "644", "/d/whatsapp-registration.yaml", "/d/althius-registration.yaml"], { env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
   // A ponte lê do próprio config os tokens que o registro acabou de gerar.
   const token = (name) => readFileSync(registration, "utf8").match(new RegExp(`^${name}: (.+)$`, "m"))?.[1];
   patch(join(DATA, "whatsapp", "config.yaml"), [

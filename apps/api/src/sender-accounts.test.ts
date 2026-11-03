@@ -1,5 +1,5 @@
 import { createRouterClient } from "@orpc/server";
-import { UnipileRequestError } from "@rakazo/adapters";
+import { MatrixRequestError, UnipileRequestError } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -19,6 +19,7 @@ function setup(
     configured?: boolean;
     admin?: boolean;
     saveError?: Error;
+    matrix?: boolean;
   } = {},
 ) {
   const configured = options.configured ?? true;
@@ -42,6 +43,18 @@ function setup(
     deleteMany: vi.fn(async () => ({ count: 0 })),
     ...options.senderAccount,
   };
+  const matrixClient = {
+    ensureUser: vi.fn(async () => {}),
+    startLogin: vi.fn(async () => ({
+      kind: "qr" as const,
+      loginId: "L1",
+      stepId: "S1",
+      data: "https://wa.me/qr#abc",
+    })),
+    waitLogin: vi.fn(async () => null as unknown),
+    cancelLogin: vi.fn(async () => {}),
+    logout: vi.fn(async () => {}),
+  };
   const prisma = {
     user: {
       findUnique: vi.fn(async () => ({
@@ -61,10 +74,13 @@ function setup(
       },
       accountEvents: { notify: vi.fn(async () => {}), follow: vi.fn() },
       unipile: settings,
+      ...(options.matrix === false
+        ? {}
+        : { matrix: { client: matrixClient, channels: ["whatsapp"] } }),
     } as unknown as RouterDeps),
     { context: { actor } },
   );
-  return { client, bridge, settings, senderAccount, prisma };
+  return { client, bridge, settings, senderAccount, prisma, matrixClient };
 }
 
 describe("connecting a sender account", () => {
@@ -222,5 +238,110 @@ describe("the Unipile credentials", () => {
       message: "Could not verify these credentials",
     });
     expect(JSON.stringify(error)).not.toContain("key-1");
+  });
+});
+
+describe("connecting through a bridge", () => {
+  it("lists the channels this deployment connects that way, and none without one", async () => {
+    expect(await setup().client.senderAccounts.bridged()).toEqual(["whatsapp"]);
+    expect(await setup({ matrix: false }).client.senderAccounts.bridged()).toEqual([]);
+  });
+
+  it("starts a login for the person and hands back the code to scan", async () => {
+    const { client, matrixClient } = setup();
+    expect(
+      await client.senderAccounts.matrixStart({ channel: "whatsapp", acceptedRisk: true }),
+    ).toEqual({ status: "qr", loginId: "L1", stepId: "S1", qr: "https://wa.me/qr#abc" });
+    expect(matrixClient.ensureUser).toHaveBeenCalledWith("user-1");
+    expect(matrixClient.startLogin).toHaveBeenCalledWith("user-1", "whatsapp", "qr");
+  });
+
+  it("does not start without the person's acceptance of the risk", async () => {
+    const { client, matrixClient } = setup();
+    await expect(
+      client.senderAccounts.matrixStart({ channel: "whatsapp", acceptedRisk: false } as never),
+    ).rejects.toBeDefined();
+    expect(matrixClient.startLogin).not.toHaveBeenCalled();
+  });
+
+  it("refuses a channel the deployment has no bridge for", async () => {
+    const { client } = setup();
+    await expect(
+      client.senderAccounts.matrixStart({ channel: "linkedin", acceptedRisk: true }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      setup({ matrix: false }).client.senderAccounts.matrixStart({
+        channel: "whatsapp",
+        acceptedRisk: true,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("says nothing changed yet when the wait runs out", async () => {
+    const { client } = setup();
+    expect(
+      await client.senderAccounts.matrixWait({ channel: "whatsapp", loginId: "L1", stepId: "S1" }),
+    ).toEqual({ status: "waiting" });
+  });
+
+  it("hands over a refreshed code", async () => {
+    const { client, matrixClient } = setup();
+    matrixClient.waitLogin.mockResolvedValueOnce({
+      kind: "qr",
+      loginId: "L1",
+      stepId: "S2",
+      data: "https://wa.me/qr#new",
+    });
+    expect(
+      await client.senderAccounts.matrixWait({ channel: "whatsapp", loginId: "L1", stepId: "S1" }),
+    ).toEqual({ status: "qr", loginId: "L1", stepId: "S2", qr: "https://wa.me/qr#new" });
+  });
+
+  it("saves the account, with the acceptance, when the login completes", async () => {
+    const { client, matrixClient, senderAccount } = setup();
+    matrixClient.waitLogin.mockResolvedValueOnce({ kind: "complete", loginId: "L9" });
+    expect(
+      await client.senderAccounts.matrixWait({ channel: "whatsapp", loginId: "L1", stepId: "S1" }),
+    ).toEqual({ status: "connected" });
+    const created = (
+      senderAccount.create.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
+    )[0].data;
+    expect(created).toMatchObject({
+      spaceId: "space-1",
+      userId: "user-1",
+      channel: "whatsapp",
+      status: "connected",
+      matrixLoginId: "L9",
+    });
+    expect(created.riskAcceptedAt).toBeInstanceOf(Date);
+  });
+
+  it("turns a refusal of the bridge into a message for the person", async () => {
+    const { client, matrixClient } = setup();
+    matrixClient.startLogin.mockRejectedValueOnce(new MatrixRequestError(400, "M_BAD", "no"));
+    await expect(
+      client.senderAccounts.matrixStart({ channel: "whatsapp", acceptedRisk: true }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    matrixClient.startLogin.mockRejectedValueOnce(new Error("The Matrix server answered 502."));
+    await expect(
+      client.senderAccounts.matrixStart({ channel: "whatsapp", acceptedRisk: true }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  });
+
+  it("logs the person out of the bridge before removing the account", async () => {
+    const { client, matrixClient, senderAccount } = setup({
+      senderAccount: {
+        findMany: vi.fn(async () => [{ matrixLoginId: "L9", unipileAccountId: null }]),
+      },
+    });
+    await client.senderAccounts.disconnect({ channel: "whatsapp" });
+    expect(matrixClient.logout).toHaveBeenCalledWith("user-1", "whatsapp", "L9");
+    expect(senderAccount.deleteMany).toHaveBeenCalled();
+  });
+
+  it("cancels a login that was never finished", async () => {
+    const { client, matrixClient } = setup();
+    await client.senderAccounts.matrixCancel({ channel: "whatsapp", loginId: "L1" });
+    expect(matrixClient.cancelLogin).toHaveBeenCalledWith("user-1", "whatsapp", "L1");
   });
 });

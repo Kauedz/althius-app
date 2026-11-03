@@ -20,6 +20,39 @@ export const ConnectSenderAccountInput = z.object({
 });
 export type ConnectSenderAccountInput = z.infer<typeof ConnectSenderAccountInput>;
 
+/** Connecting through a bridge needs the person to have accepted the risk first. */
+export const MatrixLoginStartInput = z.object({
+  channel: SequenceChannelSchema,
+  acceptedRisk: z.literal(true),
+});
+export type MatrixLoginStartInput = z.infer<typeof MatrixLoginStartInput>;
+
+export const MatrixLoginWaitInput = z.object({
+  channel: SequenceChannelSchema,
+  loginId: z.string().min(1).max(200),
+  stepId: z.string().min(1).max(200),
+});
+export type MatrixLoginWaitInput = z.infer<typeof MatrixLoginWaitInput>;
+
+export const MatrixLoginCancelInput = z.object({
+  channel: SequenceChannelSchema,
+  loginId: z.string().min(1).max(200),
+});
+
+/** Where a login through a bridge stands: a code to scan, nothing new yet, or done. */
+export const MatrixLoginStateSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("qr"),
+    loginId: z.string(),
+    stepId: z.string(),
+    /** What the QR code encodes. */
+    qr: z.string(),
+  }),
+  z.object({ status: z.literal("waiting") }),
+  z.object({ status: z.literal("connected") }),
+]);
+export type MatrixLoginState = z.infer<typeof MatrixLoginStateSchema>;
+
 export const SenderChannelInput = z.object({ channel: SequenceChannelSchema });
 export type SenderChannelInput = z.infer<typeof SenderChannelInput>;
 

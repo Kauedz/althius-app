@@ -1,4 +1,4 @@
-# Althius: mensageria própria sobre Matrix (substitui a Unipile)
+# Althius: mensageria própria sobre Matrix (ao lado da Unipile)
 
 > Decisões do Kauê (2026-11-03): trocar a Unipile por pontes `mautrix` sobre um servidor Matrix próprio; rodar tudo neste PC por enquanto; e-mail pelo conector do Composio; cada conexão pede um aviso de ciência de risco (bloqueios por conta e risco do usuário).
 
@@ -15,7 +15,7 @@
 5. **Respostas** — o leitor de `/sync` registra a resposta na conta e pausa a sequência (regra que já existe).
 6. **E-mail pelo Composio** — o passo de e-mail envia por um conector Gmail ou Outlook do Composio, no lugar da Unipile.
 7. **LinkedIn e Instagram** — pontes `mautrix-linkedin` e `mautrix-meta`, no mesmo molde.
-8. **Retirar a Unipile** — remover adaptador, webhook, chave e telas; migração que preserva o histórico de contas remetentes.
+8. **Unipile continua como provedor opcional** — decisão do Kauê: o código da Unipile fica, para uso futuro. O despachante prefere a ponte quando a pessoa conectou por ela e cai na Unipile quando configurada. Nada é removido.
 
 ## Aviso de ciência (rascunho, para aprovar)
 

@@ -1,0 +1,88 @@
+// Sends a sequence step through a Matrix bridge, from the account the sender connected: WhatsApp as a chat with the
+// number, one message per block of text, and LinkedIn as a message to the profile. E-mail is not a bridge's job.
+// Every failure is one of two things for the dispatcher: a refusal for good (nothing went out) or an error it leaves
+// alone (the outcome is unknown, which includes a failure after some blocks went out).
+import { randomUUID } from "node:crypto";
+import type { SequenceChannel } from "@rakazo/contracts";
+import { whatsappBlocks } from "@rakazo/contracts";
+import type { SequenceSender } from "../sequence-dispatch.js";
+import { SequenceSendRefused } from "../sequence-dispatch.js";
+import type { MatrixClient, MatrixNetwork } from "./client.js";
+import { MatrixRequestError } from "./client.js";
+
+export interface MatrixLogins {
+  /** The bridge login of this person in this space for the channel, or null when they have none connected. */
+  loginFor(spaceId: string, userId: string, channel: SequenceChannel): Promise<string | null>;
+}
+
+const NETWORK_OF: Partial<Record<SequenceChannel, MatrixNetwork>> = {
+  whatsapp: "whatsapp",
+  linkedin: "linkedin",
+};
+
+/** The international number the bridge resolves: digits with a leading plus. */
+export function whatsappIdentifier(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  // A Brazilian number written without its country code.
+  return `+${digits.length <= 11 && !phone.trim().startsWith("+") ? `55${digits}` : digits}`;
+}
+
+/** The public profile identifier (`/in/<profile>`). */
+export function linkedinIdentifier(profileUrl: string): string | null {
+  const found = /^https:\/\/www\.linkedin\.com\/in\/([^/?#]+)\/?$/i.exec(profileUrl.trim());
+  return found?.[1] ? decodeURIComponent(found[1]) : null;
+}
+
+export function createMatrixSequenceSender(deps: {
+  client: MatrixClient;
+  logins: MatrixLogins;
+  /** The wait between two WhatsApp blocks, so they arrive as separate messages in order. */
+  pause?: (ms: number) => Promise<void>;
+}): SequenceSender {
+  const { client, logins } = deps;
+  const pause = deps.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+
+  return {
+    async send(message) {
+      const network = NETWORK_OF[message.channel];
+      if (!network) throw new SequenceSendRefused("channel_not_bridged");
+      const loginId = await logins.loginFor(message.spaceId, message.senderUserId, message.channel);
+      if (!loginId) throw new SequenceSendRefused("no_sender_account");
+      const identifier =
+        message.channel === "whatsapp"
+          ? message.to.phone
+            ? whatsappIdentifier(message.to.phone)
+            : null
+          : message.to.linkedinUrl
+            ? linkedinIdentifier(message.to.linkedinUrl)
+            : null;
+      if (!identifier) {
+        throw new SequenceSendRefused(
+          message.channel === "whatsapp" ? "invalid_phone" : "linkedin_profile_invalid",
+        );
+      }
+      const texts = message.channel === "whatsapp" ? whatsappBlocks(message.body) : [message.body];
+      if (texts.length === 0) throw new SequenceSendRefused("empty_message");
+
+      const userId = message.senderUserId;
+      let sent = 0;
+      try {
+        await client.ensureUser(userId);
+        const { roomId } = await client.startChat(userId, network, loginId, identifier);
+        await client.joinRoom(userId, roomId);
+        for (const [index, text] of texts.entries()) {
+          if (index > 0) await pause(1200);
+          await client.sendText(userId, roomId, text, randomUUID());
+          sent += 1;
+        }
+      } catch (error) {
+        // Refused before anything went out: nothing to undo. Once a block went out, the rest is unknown.
+        if (error instanceof MatrixRequestError && sent === 0) {
+          throw new SequenceSendRefused(error.code ?? `http_${error.status}`);
+        }
+        throw error;
+      }
+    },
+  };
+}

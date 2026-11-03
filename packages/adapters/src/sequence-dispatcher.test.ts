@@ -103,3 +103,62 @@ describe("createSequenceDispatcher", () => {
     });
   });
 });
+
+describe("through a Matrix bridge", () => {
+  const whatsappStep = {
+    ...dueEmail.steps[0],
+    channel: "whatsapp",
+    subject: null,
+    body: "Hi",
+    contact: { ...dueEmail.steps[0]?.contact, phone: "11999998888" },
+  };
+
+  function bridged(login: string | null, unipileOn: boolean) {
+    const prisma = {
+      targetSequence: {
+        findMany: vi.fn(async () => [{ ...dueEmail, steps: [whatsappStep] }]),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      targetSequenceStep: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    } as never;
+    const client = {
+      ensureUser: vi.fn(async () => {}),
+      startChat: vi.fn(async () => ({ roomId: "!r:x" })),
+      joinRoom: vi.fn(async () => {}),
+      sendText: vi.fn(async () => {}),
+    };
+    const startChat = vi.fn(async () => ({ id: "chat-1" }));
+    const dispatch = createSequenceDispatcher({
+      prisma,
+      unipile: {
+        resolve: vi.fn(async () =>
+          unipileOn ? ({ bridge: { startChat }, webhookSecret: "w" } as never) : undefined,
+        ),
+      },
+      accounts: { accountFor: vi.fn(async () => "uni-1") },
+      matrix: { client: client as never, logins: { loginFor: vi.fn(async () => login) } },
+      now: () => NOW,
+    });
+    return { dispatch, client, startChat };
+  }
+
+  it("sends WhatsApp through the bridge when the person connected through it", async () => {
+    const { dispatch, client, startChat } = bridged("login-1", true);
+    expect(await dispatch()).toEqual({ sent: 1, uncertain: 0 });
+    expect(client.sendText).toHaveBeenCalled();
+    expect(startChat).not.toHaveBeenCalled();
+  });
+
+  it("sends through Unipile when the person has no bridge login", async () => {
+    const { dispatch, client, startChat } = bridged(null, true);
+    await dispatch();
+    expect(client.sendText).not.toHaveBeenCalled();
+    expect(startChat).toHaveBeenCalled();
+  });
+
+  it("sends through the bridge alone when Unipile is not set up", async () => {
+    const { dispatch, client } = bridged("login-1", false);
+    expect(await dispatch()).toEqual({ sent: 1, uncertain: 0 });
+    expect(client.sendText).toHaveBeenCalled();
+  });
+});

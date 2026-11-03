@@ -187,6 +187,10 @@ import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
   ConnectSenderAccountInput,
+  MatrixLoginCancelInput,
+  MatrixLoginStartInput,
+  MatrixLoginStateSchema,
+  MatrixLoginWaitInput,
   SenderAccountSchema,
   SenderChannelInput,
   UnipileCredentialsInput,
@@ -196,6 +200,7 @@ import {
   CreateSequenceInput,
   ListSequencesInput,
   MarkStepSentInput,
+  SequenceChannelSchema,
   SequenceIdInput,
   SequenceSchema,
   UpdateSequenceInput,
@@ -897,6 +902,11 @@ export const appContract = {
     connect: oc.input(ConnectSenderAccountInput).output(z.object({ url: z.string().url() })),
     refresh: oc.output(z.array(SenderAccountSchema)),
     disconnect: oc.input(SenderChannelInput).output(z.object({ ok: z.literal(true) })),
+    /** The channels this deployment connects through a bridge, with the person's acceptance of the risk. */
+    bridged: oc.output(z.array(SequenceChannelSchema)),
+    matrixStart: oc.input(MatrixLoginStartInput).output(MatrixLoginStateSchema),
+    matrixWait: oc.input(MatrixLoginWaitInput).output(MatrixLoginStateSchema),
+    matrixCancel: oc.input(MatrixLoginCancelInput).output(z.object({ ok: z.literal(true) })),
   },
   unipileSetup: {
     get: oc.output(UnipileSetupStateSchema),

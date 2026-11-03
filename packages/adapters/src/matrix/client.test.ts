@@ -1,0 +1,142 @@
+import { describe, expect, it, vi } from "vitest";
+import { createMatrixClient, MatrixRequestError } from "./client.js";
+
+const config = {
+  homeserverUrl: "http://hs.example:8008/",
+  serverName: "althius.local",
+  asToken: "as-secret",
+  bridges: { whatsapp: { url: "http://wa.example:29318", secret: "bridge-secret" } },
+};
+
+function reply(body: unknown, status = 200) {
+  return vi.fn(async (..._args: unknown[]) => new Response(JSON.stringify(body), { status }));
+}
+const urlOf = (fetcher: ReturnType<typeof reply>, call = 0) =>
+  String(fetcher.mock.calls[call]?.[0]);
+const initOf = (fetcher: ReturnType<typeof reply>, call = 0) =>
+  fetcher.mock.calls[call]?.[1] as RequestInit & { headers: Record<string, string> };
+
+describe("createMatrixClient", () => {
+  it("names a user after their id, with only what Matrix accepts", () => {
+    const client = createMatrixClient(config, { fetcher: reply({}) });
+    expect(client.userMxid("Cl_9x-Ab")).toBe("@althius_cl9xab:althius.local");
+  });
+
+  it("registers a user as an appservice and accepts one that already exists", async () => {
+    const fetcher = reply({ errcode: "M_USER_IN_USE", error: "taken" }, 400);
+    await createMatrixClient(config, { fetcher }).ensureUser("u1");
+    expect(urlOf(fetcher)).toBe("http://hs.example:8008/_matrix/client/v3/register");
+    expect(initOf(fetcher).headers.authorization).toBe("Bearer as-secret");
+    expect(JSON.parse(String(initOf(fetcher).body))).toEqual({
+      type: "m.login.application_service",
+      username: "althius_u1",
+    });
+  });
+
+  it("starts a QR login and returns the code to show", async () => {
+    const fetcher = reply({
+      login_id: "L1",
+      type: "display_and_wait",
+      step_id: "fi.mau.whatsapp.login.qr",
+      display_and_wait: { type: "qr", data: "https://wa.me/qr#abc" },
+    });
+    const step = await createMatrixClient(config, { fetcher }).startLogin("u1", "whatsapp", "qr");
+    expect(step).toEqual({
+      kind: "qr",
+      loginId: "L1",
+      stepId: "fi.mau.whatsapp.login.qr",
+      data: "https://wa.me/qr#abc",
+    });
+    expect(urlOf(fetcher)).toBe(
+      "http://wa.example:29318/_matrix/provision/v3/login/start/qr?user_id=%40althius_u1%3Aalthius.local",
+    );
+    expect(initOf(fetcher).headers.authorization).toBe("Bearer bridge-secret");
+  });
+
+  it("reports the end of a login, and a step it does not handle", async () => {
+    const complete = reply({ login_id: "L1", type: "complete" });
+    expect(
+      await createMatrixClient(config, { fetcher: complete }).waitLogin(
+        "u1",
+        "whatsapp",
+        "L1",
+        "s",
+        1000,
+      ),
+    ).toEqual({ kind: "complete", loginId: "L1" });
+    const input = reply({ login_id: "L1", type: "user_input" });
+    expect(
+      await createMatrixClient(config, { fetcher: input }).waitLogin(
+        "u1",
+        "whatsapp",
+        "L1",
+        "s",
+        1000,
+      ),
+    ).toEqual({ kind: "unsupported", loginId: "L1", type: "user_input" });
+  });
+
+  it("returns nothing when a wait runs out", async () => {
+    const fetcher = vi.fn(async () => {
+      throw new DOMException("timed out", "TimeoutError");
+    });
+    const step = await createMatrixClient(config, { fetcher }).waitLogin(
+      "u1",
+      "whatsapp",
+      "L1",
+      "s",
+      10,
+    );
+    expect(step).toBeNull();
+  });
+
+  it("lists the logins of a person", async () => {
+    const fetcher = reply({ login_ids: ["a", "b"] });
+    expect(await createMatrixClient(config, { fetcher }).logins("u1", "whatsapp")).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("opens a chat and answers with its room", async () => {
+    const fetcher = reply({ dm_room_mxid: "!r:althius.local" });
+    const chat = await createMatrixClient(config, { fetcher }).startChat(
+      "u1",
+      "whatsapp",
+      "L1",
+      "+5511999998888",
+    );
+    expect(chat).toEqual({ roomId: "!r:althius.local" });
+    expect(urlOf(fetcher)).toContain("/create_dm/%2B5511999998888?");
+    expect(urlOf(fetcher)).toContain("login_id=L1");
+  });
+
+  it("sends text into a room as that user", async () => {
+    const fetcher = reply({ event_id: "$e" });
+    await createMatrixClient(config, { fetcher }).sendText("u1", "!r:althius.local", "Hi", "txn-1");
+    expect(urlOf(fetcher)).toBe(
+      "http://hs.example:8008/_matrix/client/v3/rooms/!r%3Aalthius.local/send/m.room.message/txn-1?user_id=%40althius_u1%3Aalthius.local",
+    );
+    expect(initOf(fetcher).method).toBe("PUT");
+    expect(JSON.parse(String(initOf(fetcher).body))).toEqual({ msgtype: "m.text", body: "Hi" });
+  });
+
+  it("turns a 4xx into a refusal and leaves a server error as an unknown outcome", async () => {
+    const refused = reply({ errcode: "M_FORBIDDEN", error: "no" }, 403);
+    await expect(
+      createMatrixClient(config, { fetcher: refused }).joinRoom("u1", "!r:x"),
+    ).rejects.toMatchObject({ status: 403, code: "M_FORBIDDEN" });
+    const broken = reply({}, 502);
+    const failure = await createMatrixClient(config, { fetcher: broken })
+      .joinRoom("u1", "!r:x")
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(MatrixRequestError);
+  });
+
+  it("has nothing to log into on a network without a bridge", async () => {
+    await expect(
+      createMatrixClient(config, { fetcher: reply({}) }).startLogin("u1", "linkedin", "qr"),
+    ).rejects.toMatchObject({ code: "NO_BRIDGE" });
+  });
+});

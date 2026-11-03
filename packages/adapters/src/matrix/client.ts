@@ -1,0 +1,236 @@
+// Talks to the Matrix server and its bridges (mautrix) on behalf of Althius users. Althius is an appservice of the
+// homeserver, so it acts as `@althius_<id>:<server>` with its own token: no password or access token is kept per
+// person. A login to WhatsApp or LinkedIn goes through the bridge's provisioning API, and messages through the
+// client API.
+
+export const MATRIX_NETWORKS = ["whatsapp", "linkedin", "instagram"] as const;
+export type MatrixNetwork = (typeof MATRIX_NETWORKS)[number];
+
+export interface MatrixConfig {
+  /** Where the homeserver listens, for example http://127.0.0.1:8008. */
+  homeserverUrl: string;
+  /** The homeserver's name, the part after the colon in a user id. */
+  serverName: string;
+  /** The token Althius presents to the homeserver as an appservice. */
+  asToken: string;
+  /** The bridges Althius can log people into; a network without one is unavailable. */
+  bridges: Partial<Record<MatrixNetwork, { url: string; secret: string }>>;
+}
+
+/** A step of a bridge login: a QR to show, the end of it, or something this client does not handle. */
+export type LoginStep =
+  | { kind: "qr"; loginId: string; stepId: string; data: string }
+  | { kind: "complete"; loginId: string }
+  | { kind: "unsupported"; loginId: string; type: string };
+
+/** The request was refused for good (HTTP 4xx); `status` is the HTTP code and `code` Matrix's errcode when it sent one. */
+export class MatrixRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    message: string,
+  ) {
+    super(message);
+    this.name = "MatrixRequestError";
+  }
+}
+
+export interface MatrixClient {
+  /** The Matrix id of an Althius user. */
+  userMxid(userId: string): string;
+  /** Makes sure the user exists on the homeserver; an existing one is fine. */
+  ensureUser(userId: string): Promise<void>;
+  startLogin(userId: string, network: MatrixNetwork, flow: string): Promise<LoginStep>;
+  /** Waits for the next step of a login: the QR refreshed, or the end. Null when nothing changed in the time given. */
+  waitLogin(
+    userId: string,
+    network: MatrixNetwork,
+    loginId: string,
+    stepId: string,
+    waitMs: number,
+  ): Promise<LoginStep | null>;
+  cancelLogin(userId: string, network: MatrixNetwork, loginId: string): Promise<void>;
+  /** The ids of the accounts the user has logged in to this network. */
+  logins(userId: string, network: MatrixNetwork): Promise<string[]>;
+  logout(userId: string, network: MatrixNetwork, loginId: string): Promise<void>;
+  /** Opens (or finds) the chat with someone on the network and returns its room. */
+  startChat(
+    userId: string,
+    network: MatrixNetwork,
+    loginId: string,
+    identifier: string,
+  ): Promise<{ roomId: string }>;
+  joinRoom(userId: string, roomId: string): Promise<void>;
+  sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
+}
+
+type Fetch = typeof fetch;
+
+function localpart(userId: string): string {
+  return `althius_${userId.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+}
+
+function toStep(raw: Record<string, unknown>): LoginStep {
+  const loginId = String(raw.login_id ?? "");
+  if (raw.type === "complete") return { kind: "complete", loginId };
+  const display = raw.display_and_wait as { type?: string; data?: string } | undefined;
+  if (
+    raw.type === "display_and_wait" &&
+    display?.type === "qr" &&
+    typeof display.data === "string"
+  ) {
+    return { kind: "qr", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
+  }
+  return { kind: "unsupported", loginId, type: String(raw.type ?? "unknown") };
+}
+
+export function createMatrixClient(
+  config: MatrixConfig,
+  deps: { fetcher?: Fetch } = {},
+): MatrixClient {
+  const fetcher = deps.fetcher ?? fetch;
+  const userMxid = (userId: string) => `@${localpart(userId)}:${config.serverName}`;
+  const home = config.homeserverUrl.replace(/\/$/, "");
+
+  async function call(
+    url: string,
+    init: { method?: string; token: string; body?: unknown; timeoutMs?: number },
+  ): Promise<Record<string, unknown>> {
+    const response = await fetcher(url, {
+      method: init.method ?? "GET",
+      headers: {
+        authorization: `Bearer ${init.token}`,
+        ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+      },
+      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      ...(init.timeoutMs ? { signal: AbortSignal.timeout(init.timeoutMs) } : {}),
+    });
+    const text = await response.text();
+    const body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    if (response.ok) return body;
+    // 4xx is a refusal; a server error leaves the outcome unknown, so it is thrown as it is.
+    if (response.status >= 400 && response.status < 500) {
+      const code = typeof body.errcode === "string" ? body.errcode : undefined;
+      const message = String(body.error ?? body.message ?? `HTTP ${response.status}`);
+      throw new MatrixRequestError(response.status, code, message);
+    }
+    throw new Error(`The Matrix server answered ${response.status}.`);
+  }
+
+  function bridge(network: MatrixNetwork) {
+    const found = config.bridges[network];
+    if (!found) throw new MatrixRequestError(404, "NO_BRIDGE", `No bridge for ${network}.`);
+    return found;
+  }
+
+  function provision(
+    userId: string,
+    network: MatrixNetwork,
+    path: string,
+    init: {
+      method?: string;
+      body?: unknown;
+      timeoutMs?: number;
+      query?: Record<string, string>;
+    } = {},
+  ) {
+    const { url, secret } = bridge(network);
+    const query = new URLSearchParams({ user_id: userMxid(userId), ...init.query });
+    return call(`${url.replace(/\/$/, "")}/_matrix/provision/v3${path}?${query}`, {
+      token: secret,
+      ...(init.method ? { method: init.method } : {}),
+      ...(init.body !== undefined ? { body: init.body } : {}),
+      ...(init.timeoutMs ? { timeoutMs: init.timeoutMs } : {}),
+    });
+  }
+
+  const asUser = (userId: string) => `user_id=${encodeURIComponent(userMxid(userId))}`;
+
+  return {
+    userMxid,
+
+    async ensureUser(userId) {
+      try {
+        await call(`${home}/_matrix/client/v3/register`, {
+          method: "POST",
+          token: config.asToken,
+          body: { type: "m.login.application_service", username: localpart(userId) },
+        });
+      } catch (error) {
+        if (error instanceof MatrixRequestError && error.code === "M_USER_IN_USE") return;
+        throw error;
+      }
+    },
+
+    async startLogin(userId, network, flow) {
+      return toStep(
+        await provision(userId, network, `/login/start/${encodeURIComponent(flow)}`, {
+          method: "POST",
+        }),
+      );
+    },
+
+    async waitLogin(userId, network, loginId, stepId, waitMs) {
+      try {
+        return toStep(
+          await provision(
+            userId,
+            network,
+            `/login/step/${encodeURIComponent(loginId)}/${encodeURIComponent(stepId)}/display_and_wait`,
+            { method: "POST", body: {}, timeoutMs: waitMs },
+          ),
+        );
+      } catch (error) {
+        // The wait ran out with nothing new: the caller asks again.
+        if (error instanceof DOMException && error.name === "TimeoutError") return null;
+        throw error;
+      }
+    },
+
+    async cancelLogin(userId, network, loginId) {
+      await provision(userId, network, `/login/cancel/${encodeURIComponent(loginId)}`, {
+        method: "POST",
+      });
+    },
+
+    async logins(userId, network) {
+      const body = await provision(userId, network, "/logins");
+      return Array.isArray(body.login_ids) ? body.login_ids.map(String) : [];
+    },
+
+    async logout(userId, network, loginId) {
+      await provision(userId, network, `/logout/${encodeURIComponent(loginId)}`, {
+        method: "POST",
+      });
+    },
+
+    async startChat(userId, network, loginId, identifier) {
+      const body = await provision(
+        userId,
+        network,
+        `/create_dm/${encodeURIComponent(identifier)}`,
+        { method: "POST", query: { login_id: loginId } },
+      );
+      const roomId = body.dm_room_mxid;
+      if (typeof roomId !== "string") {
+        throw new MatrixRequestError(404, "NO_ROOM", "The bridge returned no chat room.");
+      }
+      return { roomId };
+    },
+
+    async joinRoom(userId, roomId) {
+      await call(`${home}/_matrix/client/v3/join/${encodeURIComponent(roomId)}?${asUser(userId)}`, {
+        method: "POST",
+        token: config.asToken,
+        body: {},
+      });
+    },
+
+    async sendText(userId, roomId, text, txnId) {
+      await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
+        { method: "PUT", token: config.asToken, body: { msgtype: "m.text", body: text } },
+      );
+    },
+  };
+}

@@ -3,9 +3,12 @@ import {
   applySenderStatus,
   completeSenderAttempt,
   listSenderAccounts,
+  matrixLoginFor,
   reconcileSenderAccounts,
   removeSenderAccount,
+  saveMatrixAccount,
   senderAccountFor,
+  senderMatrixLogins,
   senderUnipileIds,
   startSenderAttempt,
 } from "./sender-accounts.js";
@@ -329,5 +332,48 @@ describe("what to delete at Unipile", () => {
       where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
       select: { unipileAccountId: true },
     });
+  });
+});
+
+describe("a Matrix bridge account", () => {
+  it("replaces the person's earlier accounts for the channel and records the accepted risk", async () => {
+    const { prisma, sender } = setup();
+    await saveMatrixAccount(prisma, "ws", "user-1", "whatsapp", "login-9", NOW);
+    expect(sender.deleteMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+    });
+    expect(sender.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        status: "connected",
+        matrixLoginId: "login-9",
+        riskAcceptedAt: NOW,
+        connectedAt: NOW,
+        attemptId: expect.stringMatching(UUID),
+      }),
+    });
+  });
+
+  it("sends from the connected login, or from none", async () => {
+    const found = setup({ findFirst: vi.fn(async () => ({ matrixLoginId: "login-9" })) });
+    expect(await matrixLoginFor(found.prisma, "ws", "user-1", "whatsapp")).toBe("login-9");
+    const args = found.sender.findFirst.mock.calls[0] as unknown as [{ where: unknown }];
+    expect(args[0].where).toEqual({
+      spaceId: "ws",
+      userId: "user-1",
+      channel: "whatsapp",
+      status: "connected",
+      matrixLoginId: { not: null },
+    });
+    expect(await matrixLoginFor(setup().prisma, "ws", "user-1", "whatsapp")).toBeNull();
+  });
+
+  it("lists the bridge logins of the person, leaving the rows without one out", async () => {
+    const { prisma } = setup({
+      findMany: vi.fn(async () => [{ matrixLoginId: "a" }, { matrixLoginId: null }]),
+    });
+    expect(await senderMatrixLogins(prisma, "ws", "user-1", "linkedin")).toEqual(["a"]);
   });
 });

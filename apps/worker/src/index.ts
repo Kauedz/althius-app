@@ -3,8 +3,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@rakazo/adapter-kit";
 import {
   ComposioConnector,
+  createMatrixClient,
   createSequenceDispatcher,
   IntegrationProviderSettings,
+  matrixConfigFromEnv,
   UnipileSettings,
 } from "@rakazo/adapters";
 import { phoneCallSettings } from "@rakazo/core";
@@ -90,6 +92,7 @@ import {
   installSecurityEventStore,
   isPoolCheckoutTimeout,
   isTooManyDatabaseConnections,
+  matrixLoginFor,
   parsePositiveInteger,
   pushSessionExpiresAt,
   rowSecurityWarning,
@@ -347,10 +350,21 @@ async function main() {
     paymentWallet,
     notifications,
   });
-  // The steps of approved sequences that fell due go out through Unipile, from the approver's connected account.
+  // The steps of approved sequences that fell due go out from the approver's connected account: through the Matrix
+  // bridge when they connected that way, through Unipile otherwise.
+  const matrixConfig = matrixConfigFromEnv(process.env);
   const dispatchSequences = createSequenceDispatcher({
     prisma,
     unipile: new UnipileSettings(prisma, secrets),
+    matrix: matrixConfig
+      ? {
+          client: createMatrixClient(matrixConfig),
+          logins: {
+            loginFor: (spaceId, userId, channel) =>
+              matrixLoginFor(prisma, spaceId, userId, channel),
+          },
+        }
+      : undefined,
     accounts: {
       accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
     },

@@ -1,10 +1,13 @@
 import { ORPCError } from "@orpc/server";
-import { failureKind } from "@rakazo/adapters";
+import { CHANNEL_NETWORK, failureKind, MatrixRequestError } from "@rakazo/adapters";
+import type { SequenceChannel } from "@rakazo/contracts";
 import {
   listSenderAccounts,
   reconcileSenderAccounts,
   removeSenderAccount,
   runAsSystem,
+  saveMatrixAccount,
+  senderMatrixLogins,
   senderUnipileIds,
   startSenderAttempt,
   UNIPILE_PROVIDERS,
@@ -28,9 +31,26 @@ export function senderAccountsRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
   const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
 
-  const unavailable = () => {
+  const unipileOff = () => {
     throw refuse("Unipile is not set up yet.");
   };
+
+  /** The bridge for a channel, when this deployment connects it that way. */
+  const bridged = (channel: SequenceChannel) => {
+    const network = CHANNEL_NETWORK[channel];
+    if (!deps.matrix || !network || !deps.matrix.channels.includes(channel)) {
+      throw refuse("This channel is not connected through a bridge.");
+    }
+    return { client: deps.matrix.client, network };
+  };
+
+  /** A bridge's refusal is the person's to fix; anything else is the bridge being unavailable. */
+  const bridgeFailure = (error: unknown) =>
+    error instanceof MatrixRequestError
+      ? refuse("The connection was refused. Try again.")
+      : new ORPCError("SERVICE_UNAVAILABLE", {
+          message: "The connection service is unavailable. Try again.",
+        });
 
   return {
     senderAccounts: {
@@ -40,7 +60,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       connect: authed.senderAccounts.connect.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
         const unipile = await deps.unipile?.resolve();
-        if (!unipile) return unavailable();
+        if (!unipile) return unipileOff();
         const { attemptId, reconnectAccountId } = await startSenderAttempt(
           deps.prisma,
           spaceId,
@@ -63,6 +83,63 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             });
           });
         return { url: link.url };
+      }),
+      bridged: authed.senderAccounts.bridged.handler(() => [...(deps.matrix?.channels ?? [])]),
+      matrixStart: authed.senderAccounts.matrixStart.handler(async ({ context, input }) => {
+        const { client, network } = bridged(input.channel);
+        const { userId, spaceId } = context.actor;
+        try {
+          await client.ensureUser(userId);
+          const step = await client.startLogin(userId, network, "qr");
+          if (step.kind === "qr") {
+            return {
+              status: "qr" as const,
+              loginId: step.loginId,
+              stepId: step.stepId,
+              qr: step.data,
+            };
+          }
+          if (step.kind === "complete") {
+            await saveMatrixAccount(deps.prisma, spaceId, userId, input.channel, step.loginId);
+            return { status: "connected" as const };
+          }
+          throw refuse("This connection needs a step that is not supported.");
+        } catch (error) {
+          if (error instanceof ORPCError) throw error;
+          throw bridgeFailure(error);
+        }
+      }),
+      matrixWait: authed.senderAccounts.matrixWait.handler(async ({ context, input }) => {
+        const { client, network } = bridged(input.channel);
+        const { userId, spaceId } = context.actor;
+        try {
+          const step = await client.waitLogin(userId, network, input.loginId, input.stepId, 20_000);
+          if (!step) return { status: "waiting" as const };
+          if (step.kind === "qr") {
+            return {
+              status: "qr" as const,
+              loginId: step.loginId,
+              stepId: step.stepId,
+              qr: step.data,
+            };
+          }
+          if (step.kind === "complete") {
+            await saveMatrixAccount(deps.prisma, spaceId, userId, input.channel, step.loginId);
+            return { status: "connected" as const };
+          }
+          throw refuse("This connection needs a step that is not supported.");
+        } catch (error) {
+          if (error instanceof ORPCError) throw error;
+          throw bridgeFailure(error);
+        }
+      }),
+      matrixCancel: authed.senderAccounts.matrixCancel.handler(async ({ context, input }) => {
+        const { client, network } = bridged(input.channel);
+        // Cancelling something already over is not a failure.
+        await client
+          .cancelLogin(context.actor.userId, network, input.loginId)
+          .catch(() => undefined);
+        return { ok: true as const };
       }),
       refresh: authed.senderAccounts.refresh.handler(async ({ context }) => {
         const { spaceId, userId } = context.actor;
@@ -89,6 +166,17 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       }),
       disconnect: authed.senderAccounts.disconnect.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
+        const logins = await senderMatrixLogins(deps.prisma, spaceId, userId, input.channel);
+        if (logins.length > 0) {
+          const { client, network } = bridged(input.channel);
+          for (const loginId of logins) {
+            // A login the bridge no longer knows is already gone; any other failure leaves it to try again.
+            await client.logout(userId, network, loginId).catch((error: unknown) => {
+              if (error instanceof MatrixRequestError && error.status === 404) return;
+              throw bridgeFailure(error);
+            });
+          }
+        }
         const ids = await senderUnipileIds(deps.prisma, spaceId, userId, input.channel);
         if (ids.length > 0) {
           const unipile = await deps.unipile?.resolve();

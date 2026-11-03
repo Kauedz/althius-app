@@ -1,0 +1,136 @@
+import { describe, expect, it, vi } from "vitest";
+import type { SequenceMessage } from "../sequence-dispatch.js";
+import { SequenceSendRefused } from "../sequence-dispatch.js";
+import type { MatrixClient } from "./client.js";
+import { MatrixRequestError } from "./client.js";
+import { createMatrixSequenceSender, linkedinIdentifier, whatsappIdentifier } from "./sender.js";
+
+function fakeClient(overrides: Partial<MatrixClient> = {}) {
+  const base = {
+    userMxid: (id: string) => `@althius_${id}:althius.local`,
+    ensureUser: vi.fn(async (_userId: string) => {}),
+    startChat: vi.fn(async (..._args: string[]) => ({ roomId: "!room:althius.local" })),
+    joinRoom: vi.fn(async (_userId: string, _roomId: string) => {}),
+    sendText: vi.fn(async (_userId: string, _roomId: string, _text: string, _txn: string) => {}),
+  };
+  return Object.assign(base, overrides) as typeof base & MatrixClient;
+}
+
+const message = (overrides: Partial<SequenceMessage> = {}): SequenceMessage => ({
+  channel: "whatsapp",
+  spaceId: "space-1",
+  senderUserId: "u1",
+  to: {
+    name: "Ana",
+    email: null,
+    phone: "(11) 99999-8888",
+    linkedinUrl: "https://www.linkedin.com/in/ana",
+  },
+  subject: null,
+  body: "Hi Ana!\n\nSaw your launch.\n\nGot a minute?",
+  ...overrides,
+});
+
+function setup(client = fakeClient(), loginId: string | null = "login-1") {
+  const pause = vi.fn(async () => {});
+  const sender = createMatrixSequenceSender({
+    client,
+    logins: { loginFor: vi.fn(async () => loginId) },
+    pause,
+  });
+  return { sender, client, pause };
+}
+
+describe("createMatrixSequenceSender", () => {
+  it("opens the chat and sends each WhatsApp block as its own message, in order", async () => {
+    const { sender, client, pause } = setup();
+    await sender.send(message());
+    expect(client.ensureUser).toHaveBeenCalledWith("u1");
+    expect(client.startChat).toHaveBeenCalledWith("u1", "whatsapp", "login-1", "+5511999998888");
+    expect(client.joinRoom).toHaveBeenCalledWith("u1", "!room:althius.local");
+    expect(client.sendText.mock.calls.map((call) => call[2])).toEqual([
+      "Hi Ana!",
+      "Saw your launch.",
+      "Got a minute?",
+    ]);
+    expect(pause).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends a LinkedIn message as one text to the profile", async () => {
+    const { sender, client } = setup();
+    await sender.send(message({ channel: "linkedin", body: "Hi Ana,\n\nGot a minute?" }));
+    expect(client.startChat).toHaveBeenCalledWith("u1", "linkedin", "login-1", "ana");
+    expect(client.sendText).toHaveBeenCalledTimes(1);
+    expect(client.sendText.mock.calls[0]?.[2]).toBe("Hi Ana,\n\nGot a minute?");
+  });
+
+  it("refuses for good when the person has no account connected for the channel", async () => {
+    const { sender, client } = setup(fakeClient(), null);
+    await expect(sender.send(message())).rejects.toThrow(SequenceSendRefused);
+    expect(client.startChat).not.toHaveBeenCalled();
+  });
+
+  it("leaves e-mail to someone else", async () => {
+    const { sender } = setup();
+    await expect(sender.send(message({ channel: "email" }))).rejects.toMatchObject({
+      reason: "channel_not_bridged",
+    });
+  });
+
+  it("refuses a phone or a profile that cannot be addressed", async () => {
+    const { sender } = setup();
+    await expect(
+      sender.send(message({ to: { ...message().to, phone: "12" } })),
+    ).rejects.toMatchObject({ reason: "invalid_phone" });
+    await expect(
+      sender.send(
+        message({ channel: "linkedin", to: { ...message().to, linkedinUrl: "https://x.example" } }),
+      ),
+    ).rejects.toMatchObject({ reason: "linkedin_profile_invalid" });
+  });
+
+  it("refuses for good when the bridge refuses before anything went out", async () => {
+    const client = fakeClient({
+      startChat: vi.fn(async () => {
+        throw new MatrixRequestError(404, "M_NOT_FOUND", "no such user");
+      }),
+    });
+    const { sender } = setup(client);
+    await expect(sender.send(message())).rejects.toMatchObject({ reason: "M_NOT_FOUND" });
+  });
+
+  it("keeps the outcome unknown when a block fails after another went out", async () => {
+    const sendText = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new MatrixRequestError(403, "M_FORBIDDEN", "no"));
+    const { sender } = setup(fakeClient({ sendText }));
+    const failure = await sender.send(message()).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(MatrixRequestError);
+    expect(failure).not.toBeInstanceOf(SequenceSendRefused);
+  });
+
+  it("does not treat a server error as a refusal", async () => {
+    const client = fakeClient({
+      startChat: vi.fn(async () => {
+        throw new Error("The Matrix server answered 502.");
+      }),
+    });
+    const { sender } = setup(client);
+    const failure = await sender.send(message()).catch((error: unknown) => error);
+    expect(failure).not.toBeInstanceOf(SequenceSendRefused);
+  });
+});
+
+describe("identifiers", () => {
+  it("puts a plus and a country code on a WhatsApp number", () => {
+    expect(whatsappIdentifier("(11) 99999-8888")).toBe("+5511999998888");
+    expect(whatsappIdentifier("+351 912 345 678")).toBe("+351912345678");
+    expect(whatsappIdentifier("123")).toBeNull();
+  });
+
+  it("takes the profile name from a LinkedIn address", () => {
+    expect(linkedinIdentifier("https://www.linkedin.com/in/ana-souza/")).toBe("ana-souza");
+    expect(linkedinIdentifier("https://example.com/in/ana")).toBeNull();
+  });
+});

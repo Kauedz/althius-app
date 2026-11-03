@@ -43,6 +43,7 @@ import {
   createConnectorStack,
   createIdleComputerSweeper,
   createJobReconciler,
+  createMatrixClient,
   createMessagingContextLoader,
   createMessagingTeamChatHistory,
   createMessagingTeamChatSender,
@@ -70,6 +71,8 @@ import {
   logContextDecision,
   McpConnector,
   McpOAuthBroker,
+  matrixChannels,
+  matrixConfigFromEnv,
   messagingPlatformsFromEnv,
   PiAgentRuntime,
   PiOAuthLogins,
@@ -499,6 +502,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   ]);
   integrationSettings.warmDirectories();
   const unipile = new UnipileSettings(prisma, secrets);
+  const matrixConfig = matrixConfigFromEnv(process.env);
+  const matrix = matrixConfig
+    ? { client: createMatrixClient(matrixConfig), channels: matrixChannels(matrixConfig) }
+    : undefined;
   const runtime =
     runtimeOverride ??
     (env.agentRuntime === "scripted"
@@ -761,6 +768,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     oauthLogins,
     integrationSettings,
     unipile,
+    matrix,
     mcpOAuth,
     mcp,
     composio: stack.composio,

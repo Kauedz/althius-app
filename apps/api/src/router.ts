@@ -17,6 +17,7 @@ import type {
   ConnectorRegistry,
   FaviconResolver,
   IntegrationProviderSettings,
+  MatrixClient,
   McpConnector,
   McpOAuthBroker,
   MemoryProviderResolver,
@@ -32,7 +33,7 @@ import type {
   verifyModelServesAgents,
 } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
-import type { NavLink } from "@rakazo/contracts";
+import type { NavLink, SequenceChannel } from "@rakazo/contracts";
 import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
@@ -73,6 +74,8 @@ export interface RouterDeps {
   accountEvents: AccountEvents;
   /** Looks companies up by CNPJ; defaults to BrasilAPI. */
   companyRegistry?: CompanyRegistryProvider;
+  /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
+  matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   /** The deployment's Unipile credentials, for the people's sender accounts. */
   unipile?: Pick<UnipileSettings, "configured" | "resolve" | "save">;
   ticketChanges: TicketChangeNotifier;
