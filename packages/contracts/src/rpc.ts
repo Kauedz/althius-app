@@ -190,6 +190,7 @@ import {
   MatrixLoginCancelInput,
   MatrixLoginStartInput,
   MatrixLoginStateSchema,
+  MatrixLoginSubmitInput,
   MatrixLoginWaitInput,
   SenderAccountSchema,
   SenderChannelInput,
@@ -906,6 +907,7 @@ export const appContract = {
     bridged: oc.output(z.array(SequenceChannelSchema)),
     matrixStart: oc.input(MatrixLoginStartInput).output(MatrixLoginStateSchema),
     matrixWait: oc.input(MatrixLoginWaitInput).output(MatrixLoginStateSchema),
+    matrixSubmit: oc.input(MatrixLoginSubmitInput).output(MatrixLoginStateSchema),
     matrixCancel: oc.input(MatrixLoginCancelInput).output(z.object({ ok: z.literal(true) })),
   },
   unipileSetup: {

@@ -24,6 +24,12 @@ export function useSenderAccounts(): {
   bridged: SequenceChannel[];
   bridge: {
     start(channel: SequenceChannel): Promise<MatrixLoginState>;
+    submit(
+      channel: SequenceChannel,
+      loginId: string,
+      stepId: string,
+      values: Record<string, string>,
+    ): Promise<MatrixLoginState>;
     wait(channel: SequenceChannel, loginId: string, stepId: string): Promise<MatrixLoginState>;
     cancel(channel: SequenceChannel, loginId: string): Promise<void>;
   };
@@ -54,6 +60,12 @@ export function useSenderAccounts(): {
     () => ({
       start: (channel: SequenceChannel) =>
         rpc.senderAccounts.matrixStart({ channel, acceptedRisk: true as const }),
+      submit: (
+        channel: SequenceChannel,
+        loginId: string,
+        stepId: string,
+        values: Record<string, string>,
+      ) => rpc.senderAccounts.matrixSubmit({ channel, loginId, stepId, values }),
       wait: (channel: SequenceChannel, loginId: string, stepId: string) =>
         rpc.senderAccounts.matrixWait({ channel, loginId, stepId }),
       cancel: async (channel: SequenceChannel, loginId: string) => {

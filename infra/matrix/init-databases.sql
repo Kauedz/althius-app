@@ -1,2 +1,3 @@
 CREATE DATABASE synapse LOCALE 'C' ENCODING 'UTF8' TEMPLATE template0;
 CREATE DATABASE mautrix_whatsapp;
+CREATE DATABASE mautrix_linkedin;

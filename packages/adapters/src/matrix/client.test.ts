@@ -90,6 +90,54 @@ describe("createMatrixClient", () => {
     expect(step).toBeNull();
   });
 
+  it("reads the fields of an input step, marking the secret ones", async () => {
+    const fetcher = reply({
+      login_id: "L2",
+      type: "user_input",
+      step_id: "fi.mau.linkedin.login.credentials",
+      user_input: {
+        fields: [
+          { type: "username", id: "identifier", name: "Email or phone number" },
+          { type: "password", id: "password", name: "Password" },
+          { type: "2fa_code", id: "code", name: "Code" },
+        ],
+      },
+    });
+    const step = await createMatrixClient(
+      { ...config, bridges: { linkedin: { url: "http://li.example:29341", secret: "s" } } },
+      { fetcher },
+    ).startLogin("u1", "linkedin", "password");
+    expect(step).toEqual({
+      kind: "input",
+      loginId: "L2",
+      stepId: "fi.mau.linkedin.login.credentials",
+      fields: [
+        { id: "identifier", label: "Email or phone number", secret: false },
+        { id: "password", label: "Password", secret: true },
+        { id: "code", label: "Code", secret: true },
+      ],
+    });
+  });
+
+  it("sends the answers of an input step and returns the next step", async () => {
+    const fetcher = reply({ login_id: "L2", type: "complete" });
+    const next = await createMatrixClient(config, { fetcher }).submitLogin(
+      "u1",
+      "whatsapp",
+      "L2",
+      "S1",
+      { identifier: "ana@acme.example", password: "pw" },
+    );
+    expect(next).toEqual({ kind: "complete", loginId: "L2" });
+    expect(urlOf(fetcher)).toBe(
+      "http://wa.example:29318/_matrix/provision/v3/login/step/L2/S1/user_input?user_id=%40althius_u1%3Aalthius.local",
+    );
+    expect(JSON.parse(String(initOf(fetcher).body))).toEqual({
+      identifier: "ana@acme.example",
+      password: "pw",
+    });
+  });
+
   it("lists the logins of a person", async () => {
     const fetcher = reply({ login_ids: ["a", "b"] });
     expect(await createMatrixClient(config, { fetcher }).logins("u1", "whatsapp")).toEqual([

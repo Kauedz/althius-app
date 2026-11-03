@@ -19,9 +19,24 @@ export interface MatrixConfig {
   bridges: Partial<Record<MatrixNetwork, { url: string; secret: string }>>;
 }
 
-/** A step of a bridge login: a QR to show, the end of it, or something this client does not handle. */
+/** A field the person fills in during a login; a secret one (a password, a code) is never shown or kept. */
+export interface LoginField {
+  id: string;
+  label: string;
+  secret: boolean;
+}
+
+/** The way each network logs a person in: scan a code, or answer the questions of the bridge. */
+export const LOGIN_FLOW: Record<MatrixNetwork, string> = {
+  whatsapp: "qr",
+  linkedin: "password",
+  instagram: "password",
+};
+
+/** A step of a bridge login: a QR to show, fields to fill in, the end of it, or something not handled here. */
 export type LoginStep =
   | { kind: "qr"; loginId: string; stepId: string; data: string }
+  | { kind: "input"; loginId: string; stepId: string; fields: LoginField[] }
   | { kind: "complete"; loginId: string }
   | { kind: "unsupported"; loginId: string; type: string };
 
@@ -51,6 +66,14 @@ export interface MatrixClient {
     stepId: string,
     waitMs: number,
   ): Promise<LoginStep | null>;
+  /** Answers the fields of an input step; the next step comes back. The values are passed on and never kept. */
+  submitLogin(
+    userId: string,
+    network: MatrixNetwork,
+    loginId: string,
+    stepId: string,
+    values: Record<string, string>,
+  ): Promise<LoginStep>;
   cancelLogin(userId: string, network: MatrixNetwork, loginId: string): Promise<void>;
   /** The ids of the accounts the user has logged in to this network. */
   logins(userId: string, network: MatrixNetwork): Promise<string[]>;
@@ -82,6 +105,21 @@ function toStep(raw: Record<string, unknown>): LoginStep {
     typeof display.data === "string"
   ) {
     return { kind: "qr", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
+  }
+  const input = raw.user_input as { fields?: unknown } | undefined;
+  if (raw.type === "user_input" && Array.isArray(input?.fields)) {
+    const fields = input.fields.flatMap((field: Record<string, unknown>) =>
+      typeof field.id === "string"
+        ? [
+            {
+              id: field.id,
+              label: String(field.name ?? field.id),
+              secret: field.type === "password" || field.type === "2fa_code",
+            },
+          ]
+        : [],
+    );
+    return { kind: "input", loginId, stepId: String(raw.step_id ?? ""), fields };
   }
   return { kind: "unsupported", loginId, type: String(raw.type ?? "unknown") };
 }
@@ -187,6 +225,17 @@ export function createMatrixClient(
         if (error instanceof DOMException && error.name === "TimeoutError") return null;
         throw error;
       }
+    },
+
+    async submitLogin(userId, network, loginId, stepId, values) {
+      return toStep(
+        await provision(
+          userId,
+          network,
+          `/login/step/${encodeURIComponent(loginId)}/${encodeURIComponent(stepId)}/user_input`,
+          { method: "POST", body: values },
+        ),
+      );
     },
 
     async cancelLogin(userId, network, loginId) {

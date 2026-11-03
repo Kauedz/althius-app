@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import { CHANNEL_NETWORK, failureKind, MatrixRequestError } from "@rakazo/adapters";
+import type { LoginStep } from "@rakazo/adapters";
+import { CHANNEL_NETWORK, failureKind, LOGIN_FLOW, MatrixRequestError } from "@rakazo/adapters";
 import type { SequenceChannel } from "@rakazo/contracts";
 import {
   connectedMailbox,
@@ -53,6 +54,30 @@ export function senderAccountsRoutes(ctx: RouterContext) {
     return { client: deps.matrix.client, network };
   };
 
+  /** Where a login stands after a step; a login that finished becomes the person's account for the channel. */
+  const loginState = async (
+    step: LoginStep,
+    channel: SequenceChannel,
+    actor: { spaceId: string; userId: string },
+  ) => {
+    if (step.kind === "qr") {
+      return { status: "qr" as const, loginId: step.loginId, stepId: step.stepId, qr: step.data };
+    }
+    if (step.kind === "input") {
+      return {
+        status: "input" as const,
+        loginId: step.loginId,
+        stepId: step.stepId,
+        fields: step.fields,
+      };
+    }
+    if (step.kind === "complete") {
+      await saveMatrixAccount(deps.prisma, actor.spaceId, actor.userId, channel, step.loginId);
+      return { status: "connected" as const };
+    }
+    throw refuse("This connection needs a step that is not supported.");
+  };
+
   /** A bridge's refusal is the person's to fix; anything else is the bridge being unavailable. */
   const bridgeFailure = (error: unknown) =>
     error instanceof MatrixRequestError
@@ -96,23 +121,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       bridged: authed.senderAccounts.bridged.handler(() => [...(deps.matrix?.channels ?? [])]),
       matrixStart: authed.senderAccounts.matrixStart.handler(async ({ context, input }) => {
         const { client, network } = bridged(input.channel);
-        const { userId, spaceId } = context.actor;
+        const { userId } = context.actor;
         try {
           await client.ensureUser(userId);
-          const step = await client.startLogin(userId, network, "qr");
-          if (step.kind === "qr") {
-            return {
-              status: "qr" as const,
-              loginId: step.loginId,
-              stepId: step.stepId,
-              qr: step.data,
-            };
-          }
-          if (step.kind === "complete") {
-            await saveMatrixAccount(deps.prisma, spaceId, userId, input.channel, step.loginId);
-            return { status: "connected" as const };
-          }
-          throw refuse("This connection needs a step that is not supported.");
+          const step = await client.startLogin(userId, network, LOGIN_FLOW[network]);
+          return await loginState(step, input.channel, context.actor);
         } catch (error) {
           if (error instanceof ORPCError) throw error;
           throw bridgeFailure(error);
@@ -120,23 +133,30 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       }),
       matrixWait: authed.senderAccounts.matrixWait.handler(async ({ context, input }) => {
         const { client, network } = bridged(input.channel);
-        const { userId, spaceId } = context.actor;
+        const { userId } = context.actor;
         try {
           const step = await client.waitLogin(userId, network, input.loginId, input.stepId, 20_000);
-          if (!step) return { status: "waiting" as const };
-          if (step.kind === "qr") {
-            return {
-              status: "qr" as const,
-              loginId: step.loginId,
-              stepId: step.stepId,
-              qr: step.data,
-            };
-          }
-          if (step.kind === "complete") {
-            await saveMatrixAccount(deps.prisma, spaceId, userId, input.channel, step.loginId);
-            return { status: "connected" as const };
-          }
-          throw refuse("This connection needs a step that is not supported.");
+          return step
+            ? await loginState(step, input.channel, context.actor)
+            : { status: "waiting" as const };
+        } catch (error) {
+          if (error instanceof ORPCError) throw error;
+          throw bridgeFailure(error);
+        }
+      }),
+      // What the person typed goes to the bridge and nowhere else: it is not stored, logged or put in an error.
+      matrixSubmit: authed.senderAccounts.matrixSubmit.handler(async ({ context, input }) => {
+        const { client, network } = bridged(input.channel);
+        const { userId } = context.actor;
+        try {
+          const step = await client.submitLogin(
+            userId,
+            network,
+            input.loginId,
+            input.stepId,
+            input.values,
+          );
+          return await loginState(step, input.channel, context.actor);
         } catch (error) {
           if (error instanceof ORPCError) throw error;
           throw bridgeFailure(error);

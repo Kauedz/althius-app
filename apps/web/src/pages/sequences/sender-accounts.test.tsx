@@ -126,6 +126,7 @@ describe("a channel connected through a bridge", () => {
   function renderBridged(state: UnipileSetupState = setup({ configured: false })) {
     const bridge = {
       start: vi.fn(async () => ({ status: "waiting" as const })),
+      submit: vi.fn(async () => ({ status: "waiting" as const })),
       wait: vi.fn(async () => ({ status: "waiting" as const })),
       cancel: vi.fn(async () => {}),
     };

@@ -42,6 +42,7 @@ function setup(wait: (...args: unknown[]) => Promise<MatrixLoginState>) {
   const api = {
     start: vi.fn(async () => qr("S1", "code-1")),
     wait: vi.fn(wait),
+    submit: vi.fn(async (..._args: unknown[]) => ({ status: "connected" }) as MatrixLoginState),
     cancel: vi.fn(async () => {}),
   };
   const onConnected = vi.fn();
@@ -135,5 +136,73 @@ describe("BridgeConnectDialog", () => {
     await show(options);
     await act(async () => button("I understand, connect")?.click());
     expect(document.body.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
+
+describe("a login that asks for fields", () => {
+  const fields = [
+    { id: "identifier", label: "Email or phone number", secret: false },
+    { id: "password", label: "Password", secret: true },
+  ];
+  const asksForFields = (options: ReturnType<typeof setup>) =>
+    options.api.start.mockResolvedValueOnce({
+      status: "input",
+      loginId: "L1",
+      stepId: "S1",
+      fields,
+    } as never);
+  const type = async (label: string, value: string) => {
+    const input = document.body.querySelector<HTMLInputElement>(`[aria-label="${label}"]`);
+    if (!input) throw new Error(`${label} missing`);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  it("shows a field for each question, hiding the secret ones", async () => {
+    const options = setup(() => new Promise(() => {}));
+    asksForFields(options);
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    expect(
+      document.body.querySelector<HTMLInputElement>('[aria-label="Email or phone number"]')?.type,
+    ).toBe("text");
+    expect(document.body.querySelector<HTMLInputElement>('[aria-label="Password"]')?.type).toBe(
+      "password",
+    );
+    expect(document.body.querySelector('svg[role="img"]')).toBeNull();
+    expect(button("Connect")?.disabled).toBe(true);
+  });
+
+  it("sends the answers and finishes when the login is connected", async () => {
+    const options = setup(() => new Promise(() => {}));
+    asksForFields(options);
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    await type("Email or phone number", "ana@acme.example");
+    await type("Password", "pw");
+    await act(async () => button("Connect")?.click());
+    expect(options.api.submit).toHaveBeenCalledWith("whatsapp", "L1", "S1", {
+      identifier: "ana@acme.example",
+      password: "pw",
+    });
+    expect(options.onConnected).toHaveBeenCalled();
+  });
+
+  it("clears what was typed and says so when the answer is refused", async () => {
+    const options = setup(() => new Promise(() => {}));
+    asksForFields(options);
+    options.api.submit.mockRejectedValueOnce(new Error("wrong"));
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    await type("Email or phone number", "ana@acme.example");
+    await type("Password", "pw");
+    await act(async () => button("Connect")?.click());
+    expect(document.body.querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.body.querySelector<HTMLInputElement>('[aria-label="Password"]')?.value).toBe(
+      "",
+    );
   });
 });

@@ -21,6 +21,7 @@ function setup(
     saveError?: Error;
     matrix?: boolean;
     mailbox?: { createdAt: Date };
+    channels?: string[];
   } = {},
 ) {
   const configured = options.configured ?? true;
@@ -46,6 +47,7 @@ function setup(
   };
   const matrixClient = {
     ensureUser: vi.fn(async () => {}),
+    submitLogin: vi.fn(async () => ({ kind: "complete" as const, loginId: "L7" }) as unknown),
     startLogin: vi.fn(async () => ({
       kind: "qr" as const,
       loginId: "L1",
@@ -78,7 +80,7 @@ function setup(
       unipile: settings,
       ...(options.matrix === false
         ? {}
-        : { matrix: { client: matrixClient, channels: ["whatsapp"] } }),
+        : { matrix: { client: matrixClient, channels: options.channels ?? ["whatsapp"] } }),
     } as unknown as RouterDeps),
     { context: { actor } },
   );
@@ -374,5 +376,91 @@ describe("a Gmail connected through Composio", () => {
     expect(await client.senderAccounts.list()).toEqual([
       { channel: "email", status: "pending", connectedAt: null },
     ]);
+  });
+});
+
+describe("a login that asks for fields", () => {
+  const inputStep = {
+    kind: "input" as const,
+    loginId: "L2",
+    stepId: "S1",
+    fields: [
+      { id: "identifier", label: "Email or phone number", secret: false },
+      { id: "password", label: "Password", secret: true },
+    ],
+  };
+
+  it("starts LinkedIn with its own way of logging in and asks for the fields", async () => {
+    const { client, matrixClient } = setup({ channels: ["whatsapp", "linkedin"] });
+    matrixClient.startLogin.mockResolvedValueOnce(inputStep as never);
+    expect(
+      await client.senderAccounts.matrixStart({ channel: "linkedin", acceptedRisk: true }),
+    ).toEqual({
+      status: "input",
+      loginId: "L2",
+      stepId: "S1",
+      fields: inputStep.fields,
+    });
+    expect(matrixClient.startLogin).toHaveBeenCalledWith("user-1", "linkedin", "password");
+  });
+
+  it("passes the answers on to the bridge and saves the account when the login completes", async () => {
+    const { client, matrixClient, senderAccount } = setup({ channels: ["whatsapp", "linkedin"] });
+    expect(
+      await client.senderAccounts.matrixSubmit({
+        channel: "linkedin",
+        loginId: "L2",
+        stepId: "S1",
+        values: { identifier: "ana@acme.example", password: "pw" },
+      }),
+    ).toEqual({ status: "connected" });
+    expect(matrixClient.submitLogin).toHaveBeenCalledWith("user-1", "linkedin", "L2", "S1", {
+      identifier: "ana@acme.example",
+      password: "pw",
+    });
+    const created = (
+      senderAccount.create.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
+    )[0].data;
+    expect(created).toMatchObject({
+      channel: "linkedin",
+      matrixLoginId: "L7",
+      status: "connected",
+    });
+    expect(JSON.stringify(created)).not.toContain("pw");
+  });
+
+  it("asks again when the bridge wants another answer, such as a code", async () => {
+    const { client, matrixClient } = setup({ channels: ["whatsapp", "linkedin"] });
+    matrixClient.submitLogin.mockResolvedValueOnce({
+      kind: "input",
+      loginId: "L2",
+      stepId: "S2",
+      fields: [{ id: "code", label: "Code", secret: true }],
+    });
+    expect(
+      await client.senderAccounts.matrixSubmit({
+        channel: "linkedin",
+        loginId: "L2",
+        stepId: "S1",
+        values: { identifier: "a", password: "b" },
+      }),
+    ).toMatchObject({ status: "input", stepId: "S2" });
+  });
+
+  it("never puts what the person typed in an error", async () => {
+    const { client, matrixClient } = setup({ channels: ["whatsapp", "linkedin"] });
+    matrixClient.submitLogin.mockRejectedValueOnce(
+      new MatrixRequestError(400, "M_BAD", "password hunter2 wrong"),
+    );
+    const failure = await client.senderAccounts
+      .matrixSubmit({
+        channel: "linkedin",
+        loginId: "L2",
+        stepId: "S1",
+        values: { password: "hunter2" },
+      })
+      .catch((error: unknown) => error);
+    expect(failure).toMatchObject({ code: "BAD_REQUEST" });
+    expect(String((failure as Error).message)).not.toContain("hunter2");
   });
 });

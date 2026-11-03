@@ -7,24 +7,33 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
 } from "@rakazo/ui-web";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useChannelLabels } from "./sequence-labels";
 
-/** What the dialog asks of the server: start a login, wait for its next step, give it up. */
+/** What the dialog asks of the server: start a login, answer it, wait for its next step, give it up. */
 export interface BridgeApi {
   start(channel: SequenceChannel): Promise<MatrixLoginState>;
+  submit(
+    channel: SequenceChannel,
+    loginId: string,
+    stepId: string,
+    values: Record<string, string>,
+  ): Promise<MatrixLoginState>;
   wait(channel: SequenceChannel, loginId: string, stepId: string): Promise<MatrixLoginState>;
   cancel(channel: SequenceChannel, loginId: string): Promise<void>;
 }
 
 type Qr = Extract<MatrixLoginState, { status: "qr" }>;
+type Input = Extract<MatrixLoginState, { status: "input" }>;
 
 /**
- * Connects the person's own account through the bridge. The login starts only after they accept that the connection
- * is unofficial and the network may block the account; then a code is shown to scan, refreshed as it changes, until
- * the bridge says the login is done.
+ * Connects the person's own account through the bridge. Nothing starts until they accept that the connection is
+ * unofficial and the network may block the account. Then the network asks its own way: a code to scan, refreshed as
+ * it changes, or fields to fill in (an e-mail and a password, a verification code). What is typed goes to the
+ * server once and is not kept on this screen.
  */
 export function BridgeConnectDialog({
   channel,
@@ -40,8 +49,9 @@ export function BridgeConnectDialog({
   onConnected: () => void;
 }) {
   const labels = useChannelLabels();
-  const [qr, setQr] = useState<Qr | null>(null);
-  const [starting, setStarting] = useState(false);
+  const [step, setStep] = useState<Qr | Input | null>(null);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // The login to give up when the dialog closes before it finished.
   const unfinished = useRef<string | null>(null);
@@ -51,14 +61,27 @@ export function BridgeConnectDialog({
     latest.current = { api, onConnected, onOpenChange };
   });
 
+  /** Moves to what the server says comes next. */
+  function follow(next: MatrixLoginState) {
+    setValues({});
+    if (next.status === "qr" || next.status === "input") {
+      unfinished.current = next.loginId;
+      setStep(next);
+    } else if (next.status === "connected") {
+      unfinished.current = null;
+      onConnected();
+      onOpenChange(false);
+    }
+  }
+
+  const scanning = step?.status === "qr" ? step : null;
   useEffect(() => {
-    if (!qr) return;
+    if (!scanning) return;
     let live = true;
-    let step = qr;
-    unfinished.current = qr.loginId;
+    let current = scanning;
     (async () => {
       while (live) {
-        const next = await latest.current.api.wait(channel, step.loginId, step.stepId);
+        const next = await latest.current.api.wait(channel, current.loginId, current.stepId);
         if (!live) return;
         if (next.status === "connected") {
           unfinished.current = null;
@@ -67,8 +90,11 @@ export function BridgeConnectDialog({
           return;
         }
         if (next.status === "qr") {
-          step = next;
-          setQr(next);
+          current = next;
+          setStep(next);
+        } else if (next.status === "input") {
+          setStep(next);
+          return;
         }
       }
     })().catch(() => {
@@ -78,34 +104,39 @@ export function BridgeConnectDialog({
       live = false;
     };
     // Only the login itself restarts the wait; a refreshed code keeps the same loop going.
-  }, [qr?.loginId, channel]);
+  }, [scanning?.loginId, channel]);
 
   function close(next: boolean) {
     if (!next) {
       if (unfinished.current) void api.cancel(channel, unfinished.current).catch(() => undefined);
       unfinished.current = null;
-      setQr(null);
+      setStep(null);
+      setValues({});
       setFailed(false);
     }
     onOpenChange(next);
   }
 
-  async function start() {
-    if (starting) return;
-    setStarting(true);
+  async function run(action: () => Promise<MatrixLoginState>) {
+    if (busy) return;
+    setBusy(true);
     setFailed(false);
     try {
-      const first = await api.start(channel);
-      if (first.status === "qr") setQr(first);
-      else if (first.status === "connected") {
-        onConnected();
-        onOpenChange(false);
-      }
+      follow(await action());
     } catch {
+      // A refused answer (a wrong password) leaves the form for another try, without what was typed.
+      setValues({});
       setFailed(true);
     } finally {
-      setStarting(false);
+      setBusy(false);
     }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (step?.status !== "input") return;
+    const answered = step;
+    void run(() => api.submit(channel, answered.loginId, answered.stepId, values));
   }
 
   return (
@@ -114,16 +145,32 @@ export function BridgeConnectDialog({
         <DialogHeader>
           <DialogTitle>{labels[channel]}</DialogTitle>
         </DialogHeader>
-        {qr ? (
+        {step?.status === "qr" ? (
           <div className="flex flex-col items-center gap-3">
             <div className="rounded-lg bg-white p-3">
-              <QRCodeSVG value={qr.qr} size={208} role="img" aria-label={labels[channel]} />
+              <QRCodeSVG value={step.qr} size={208} role="img" aria-label={labels[channel]} />
             </div>
             <p className="text-sm text-muted-foreground">
               <Trans>Scan with your phone</Trans>
             </p>
           </div>
-        ) : (
+        ) : null}
+        {step?.status === "input" ? (
+          <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
+            {step.fields.map((field) => (
+              <Input
+                key={field.id}
+                aria-label={field.label}
+                placeholder={field.label}
+                type={field.secret ? "password" : "text"}
+                autoComplete="off"
+                value={values[field.id] ?? ""}
+                onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
+              />
+            ))}
+          </form>
+        ) : null}
+        {step === null ? (
           <p className="text-sm">
             <Trans>
               This connection is unofficial. The network may limit or block accounts that send
@@ -131,7 +178,7 @@ export function BridgeConnectDialog({
               responsible for blocks.
             </Trans>
           </p>
-        )}
+        ) : null}
         {failed ? (
           <p role="alert" className="text-[13px] text-destructive">
             <Trans>Couldn't do it. Try again.</Trans>
@@ -141,11 +188,20 @@ export function BridgeConnectDialog({
           <Button variant="outline" onClick={() => close(false)}>
             <Trans>Cancel</Trans>
           </Button>
-          {qr ? null : (
-            <Button disabled={starting} onClick={() => void start()}>
+          {step === null ? (
+            <Button disabled={busy} onClick={() => void run(() => api.start(channel))}>
               <Trans>I understand, connect</Trans>
             </Button>
-          )}
+          ) : null}
+          {step?.status === "input" ? (
+            <Button
+              type="submit"
+              form="bridge-login"
+              disabled={busy || step.fields.some((field) => !values[field.id]?.trim())}
+            >
+              <Trans>Connect</Trans>
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

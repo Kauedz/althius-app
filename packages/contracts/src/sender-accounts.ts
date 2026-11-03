@@ -34,12 +34,24 @@ export const MatrixLoginWaitInput = z.object({
 });
 export type MatrixLoginWaitInput = z.infer<typeof MatrixLoginWaitInput>;
 
+/**
+ * The answers to the fields of a login step, such as an e-mail and a password. They go to the bridge and are never
+ * stored or logged.
+ */
+export const MatrixLoginSubmitInput = z.object({
+  channel: SequenceChannelSchema,
+  loginId: z.string().min(1).max(200),
+  stepId: z.string().min(1).max(200),
+  values: z.record(z.string().min(1).max(100), z.string().max(1000)),
+});
+export type MatrixLoginSubmitInput = z.infer<typeof MatrixLoginSubmitInput>;
+
 export const MatrixLoginCancelInput = z.object({
   channel: SequenceChannelSchema,
   loginId: z.string().min(1).max(200),
 });
 
-/** Where a login through a bridge stands: a code to scan, nothing new yet, or done. */
+/** Where a login through a bridge stands: a code to scan, fields to fill in, nothing new yet, or done. */
 export const MatrixLoginStateSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("qr"),
@@ -47,6 +59,12 @@ export const MatrixLoginStateSchema = z.discriminatedUnion("status", [
     stepId: z.string(),
     /** What the QR code encodes. */
     qr: z.string(),
+  }),
+  z.object({
+    status: z.literal("input"),
+    loginId: z.string(),
+    stepId: z.string(),
+    fields: z.array(z.object({ id: z.string(), label: z.string(), secret: z.boolean() })),
   }),
   z.object({ status: z.literal("waiting") }),
   z.object({ status: z.literal("connected") }),
