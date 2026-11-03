@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.js";
+import { builtinAgentTools } from "./builtin-tools.js";
+import { REVENUE_SPECIALIST_INSTRUCTION, runBotInstruction } from "./run-instructions.js";
+
+const bot = { name: "Ada", description: "Reads mail.", instructions: "Never send mail." };
+
+describe("the revenue specialist", () => {
+  it("is part of every run, after the bot's own identity and instructions", () => {
+    for (const trigger of ["user", "created", "routine"]) {
+      const prompt = runBotInstruction(bot, trigger);
+      expect(prompt).toContain("Never send mail.");
+      expect(prompt.endsWith(REVENUE_SPECIALIST_INSTRUCTION)).toBe(true);
+    }
+  });
+
+  it("says what it is for, and what to do outside it", () => {
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("revenue");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("say briefly what you are for");
+  });
+
+  it("has a go-to-market skill with the selling methods and the format of each channel", () => {
+    const skill = BUILTIN_AGENT_SKILLS.find((item) => item.name === "Go-to-market");
+    expect(skill).toBeDefined();
+    for (const word of [
+      "SPIN",
+      "NEPQ",
+      "Gap Selling",
+      "BANT",
+      "GPCTBA",
+      "Champion Ladder",
+      "COPIE",
+      "NLP",
+      "WhatsApp",
+      "LinkedIn",
+      "300 characters",
+    ]) {
+      expect(skill?.content).toContain(word);
+    }
+  });
+
+  it("asks for consultative, channel-formatted steps when a sequence is proposed", () => {
+    const tool = builtinAgentTools.find((item) => item.name === "sequence_propose");
+    expect(tool?.description).toContain("consultative");
+    expect(tool?.description).toContain("short blocks");
+    expect(tool?.description).toContain("300 characters");
+  });
+});

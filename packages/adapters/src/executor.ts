@@ -128,7 +128,7 @@ import {
   BOT_DIRECTORY_LIMIT,
   dockerComputerToolInstruction,
   persistentComputerInstruction,
-  runIdentityInstruction,
+  runBotInstruction,
   threadContextForRun,
   userTurnInstructions,
   voiceCallInstruction,
@@ -1527,7 +1527,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
               // cache-aware context for connections declaring a cache window.
               contextStrategy: deps.contextStrategy,
               instructions: userTurnInstructions({
-                botInstructions: runIdentityInstruction(bot, run.trigger),
+                botInstructions: runBotInstruction(bot, run.trigger),
                 groupContext,
                 messagingContext,
                 redactedMemoryContext: memoryContext

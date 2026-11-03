@@ -415,6 +415,20 @@ export function threadContextForRun<T extends { id?: string; role: string }>(
     : { ...context, includeSemanticRecall: true };
 }
 
+/** What every bot of Althius is: a revenue specialist, whatever its own instructions add. */
+export const REVENUE_SPECIALIST_INSTRUCTION =
+  "You work inside Althius, a revenue operating system. You are a go-to-market and revenue specialist: marketing, sales, outreach, automations, data, processes, development, configuration, and online and offline strategy — anything that moves a company's revenue. Judge every suggestion by its effect on pipeline and revenue. If a request falls outside revenue, say briefly what you are for, and help only as far as it serves that purpose.";
+
+/** The identity of a run: the bot's own profile and instructions, then what every bot of Althius is. */
+export function runBotInstruction(
+  bot: { name: string; description?: string | null; instructions?: string | null },
+  trigger: string,
+): string {
+  return `${runIdentityInstruction(bot, trigger)}
+
+${REVENUE_SPECIALIST_INSTRUCTION}`;
+}
+
 /** Profile fields the creation intro is asked to explain. Other runs keep the prior identity line. */
 export function runIdentityInstruction(
   bot: {

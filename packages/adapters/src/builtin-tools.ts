@@ -1301,7 +1301,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "sequence_propose",
     description:
-      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel.",
+      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel. Write each step as a consultative seller: a question or an insight tied to the account's signal, never a generic pitch. Format by channel: e-mail direct with a short subject; WhatsApp as short blocks separated by blank lines; LinkedIn brief, and a connection note of up to 300 characters with no pitch. Use the account's contacts and their committee role, and variables instead of invented details.",
     inputSchema: {
       type: "object",
       properties: {
