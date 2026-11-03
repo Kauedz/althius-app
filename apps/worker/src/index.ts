@@ -367,6 +367,22 @@ async function main() {
           chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
         }
       : undefined,
+    mail: {
+      resolve: () => integrationSettings.resolve("composio"),
+      connections: {
+        forUser: (spaceId, userId) =>
+          prisma.connection.findFirst({
+            where: {
+              spaceId,
+              userId,
+              connectorId: "composio",
+              provider: "gmail",
+              status: "connected",
+            },
+            select: { id: true, provider: true, displayName: true, providerRef: true },
+          }),
+      },
+    },
     accounts: {
       accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
     },

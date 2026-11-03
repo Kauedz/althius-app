@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { CHANNEL_NETWORK, failureKind, MatrixRequestError } from "@rakazo/adapters";
 import type { SequenceChannel } from "@rakazo/contracts";
 import {
+  connectedMailbox,
   listSenderAccounts,
   reconcileSenderAccounts,
   removeSenderAccount,
@@ -35,6 +36,14 @@ export function senderAccountsRoutes(ctx: RouterContext) {
     throw refuse("Unipile is not set up yet.");
   };
 
+  /** The person's accounts: the ones they connected here, and their Gmail when it came through Composio. */
+  const accountsOf = async (spaceId: string, userId: string) => {
+    const accounts = await listSenderAccounts(deps.prisma, spaceId, userId);
+    if (accounts.some((account) => account.channel === "email")) return accounts;
+    const mailbox = await connectedMailbox(deps.prisma, spaceId, userId);
+    return mailbox ? [...accounts, mailbox] : accounts;
+  };
+
   /** The bridge for a channel, when this deployment connects it that way. */
   const bridged = (channel: SequenceChannel) => {
     const network = CHANNEL_NETWORK[channel];
@@ -55,7 +64,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
   return {
     senderAccounts: {
       list: authed.senderAccounts.list.handler(({ context }) =>
-        listSenderAccounts(deps.prisma, context.actor.spaceId, context.actor.userId),
+        accountsOf(context.actor.spaceId, context.actor.userId),
       ),
       connect: authed.senderAccounts.connect.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
@@ -162,7 +171,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             }
           }
         }
-        return listSenderAccounts(deps.prisma, spaceId, userId);
+        return accountsOf(spaceId, userId);
       }),
       disconnect: authed.senderAccounts.disconnect.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;

@@ -20,6 +20,7 @@ function setup(
     admin?: boolean;
     saveError?: Error;
     matrix?: boolean;
+    mailbox?: { createdAt: Date };
   } = {},
 ) {
   const configured = options.configured ?? true;
@@ -64,6 +65,7 @@ function setup(
     },
     senderAccount,
     targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    connection: { findFirst: vi.fn(async () => options.mailbox ?? null) },
   };
   const client = createRouterClient(
     createRouter({
@@ -343,5 +345,34 @@ describe("connecting through a bridge", () => {
     const { client, matrixClient } = setup();
     await client.senderAccounts.matrixCancel({ channel: "whatsapp", loginId: "L1" });
     expect(matrixClient.cancelLogin).toHaveBeenCalledWith("user-1", "whatsapp", "L1");
+  });
+});
+
+describe("a Gmail connected through Composio", () => {
+  it("shows as the person's e-mail account", async () => {
+    const { client } = setup({ mailbox: { createdAt: new Date("2026-11-02T00:00:00.000Z") } });
+    expect(await client.senderAccounts.list()).toEqual([
+      { channel: "email", status: "connected", connectedAt: "2026-11-02T00:00:00.000Z" },
+    ]);
+  });
+
+  it("does not hide an e-mail account the person connected here", async () => {
+    const { client } = setup({
+      mailbox: { createdAt: new Date("2026-11-02T00:00:00.000Z") },
+      senderAccount: {
+        findMany: vi.fn(async () => [
+          {
+            channel: "email",
+            status: "pending",
+            connectedAt: null,
+            updatedAt: new Date(),
+            id: "sa-1",
+          },
+        ]),
+      },
+    });
+    expect(await client.senderAccounts.list()).toEqual([
+      { channel: "email", status: "pending", connectedAt: null },
+    ]);
   });
 });

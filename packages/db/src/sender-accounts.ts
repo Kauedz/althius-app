@@ -163,6 +163,24 @@ export async function senderMatrixLogins(
   return rows.flatMap((row) => (row.matrixLoginId ? [row.matrixLoginId] : []));
 }
 
+/**
+ * The e-mail account the person has when their Gmail is connected through Composio, which is no sender account row
+ * of its own: the connection is the account. Null when they have no such connection.
+ */
+export async function connectedMailbox(
+  prisma: Pick<PrismaClient, "connection">,
+  spaceId: string,
+  userId: string,
+): Promise<SenderAccount | null> {
+  const row = await prisma.connection.findFirst({
+    where: { spaceId, userId, connectorId: "composio", provider: "gmail", status: "connected" },
+    select: { createdAt: true },
+  });
+  return row
+    ? { channel: "email", status: "connected", connectedAt: row.createdAt.toISOString() }
+    : null;
+}
+
 /** The newest account of each channel the person has, for the screen. */
 export async function listSenderAccounts(
   prisma: Pick<PrismaClient, "senderAccount">,

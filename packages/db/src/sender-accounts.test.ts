@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applySenderStatus,
   completeSenderAttempt,
+  connectedMailbox,
   listSenderAccounts,
   matrixLoginFor,
   reconcileSenderAccounts,
@@ -375,5 +376,39 @@ describe("a Matrix bridge account", () => {
       findMany: vi.fn(async () => [{ matrixLoginId: "a" }, { matrixLoginId: null }]),
     });
     expect(await senderMatrixLogins(prisma, "ws", "user-1", "linkedin")).toEqual(["a"]);
+  });
+});
+
+describe("a mailbox connected through Composio", () => {
+  const prismaWith = (row: unknown) =>
+    ({ connection: { findFirst: vi.fn(async () => row) } }) as never;
+
+  it("is the person's e-mail account", async () => {
+    expect(await connectedMailbox(prismaWith({ createdAt: NOW }), "ws", "user-1")).toEqual({
+      channel: "email",
+      status: "connected",
+      connectedAt: NOW.toISOString(),
+    });
+  });
+
+  it("is nothing when the person has not connected one", async () => {
+    expect(await connectedMailbox(prismaWith(null), "ws", "user-1")).toBeNull();
+  });
+
+  it("looks only at the person's own connected Gmail in the space", async () => {
+    const prisma = prismaWith(null) as unknown as {
+      connection: { findFirst: ReturnType<typeof vi.fn> };
+    };
+    await connectedMailbox(prisma as never, "ws", "user-1");
+    expect(prisma.connection.findFirst).toHaveBeenCalledWith({
+      where: {
+        spaceId: "ws",
+        userId: "user-1",
+        connectorId: "composio",
+        provider: "gmail",
+        status: "connected",
+      },
+      select: { createdAt: true },
+    });
   });
 });

@@ -162,3 +162,60 @@ describe("through a Matrix bridge", () => {
     expect(client.sendText).toHaveBeenCalled();
   });
 });
+
+describe("e-mail through the person's Gmail", () => {
+  function mailed(mailbox: boolean, unipileOn: boolean) {
+    const prisma = {
+      targetSequence: {
+        findMany: vi.fn(async () => [dueEmail]),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      targetSequenceStep: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    } as never;
+    const execute = vi.fn(async function* () {
+      yield { type: "result" as const, data: {} };
+    });
+    const sendEmail = vi.fn(async () => ({ id: "m-1", message_id: null }));
+    const dispatch = createSequenceDispatcher({
+      prisma,
+      unipile: {
+        resolve: vi.fn(async () =>
+          unipileOn ? ({ bridge: { sendEmail }, webhookSecret: "w" } as never) : undefined,
+        ),
+      },
+      accounts: { accountFor: vi.fn(async () => "uni-1") },
+      mail: {
+        resolve: async () => ({ execute }),
+        connections: {
+          forUser: vi.fn(async () =>
+            mailbox
+              ? { id: "conn-1", provider: "gmail", displayName: "Gmail", providerRef: "ca_1" }
+              : null,
+          ),
+        },
+      },
+      now: () => NOW,
+    });
+    return { dispatch, execute, sendEmail };
+  }
+
+  it("sends through Gmail when the person connected it, even with Unipile set up", async () => {
+    const { dispatch, execute, sendEmail } = mailed(true, true);
+    expect(await dispatch()).toEqual({ sent: 1, uncertain: 0 });
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends through Unipile when the person has no Gmail connected", async () => {
+    const { dispatch, execute, sendEmail } = mailed(false, true);
+    await dispatch();
+    expect(execute).not.toHaveBeenCalled();
+    expect(sendEmail).toHaveBeenCalled();
+  });
+
+  it("sends through Gmail alone when Unipile is not set up", async () => {
+    const { dispatch, execute } = mailed(true, false);
+    expect(await dispatch()).toEqual({ sent: 1, uncertain: 0 });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+});

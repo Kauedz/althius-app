@@ -42,6 +42,7 @@ export * from "./cloud-agent-tools-select.js";
 export * from "./company-registry.js";
 export * from "./composio-catalog-cache.js";
 export * from "./composio-connector.js";
+export * from "./composio-email-sender.js";
 export * from "./composio-fake.js";
 export * from "./computer-browser.js";
 export * from "./computer-control.js";
