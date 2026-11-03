@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 
-export type SequenceAction = "approve" | "reject" | "pause" | "resume" | "end";
+export type SequenceAction = "approve" | "reject" | "pause" | "resume" | "end" | "delete";
 
 /** How often the lists look again: a bot may propose a sequence while a page is open. */
 const REFRESH_MS = 10_000;

@@ -182,6 +182,25 @@ describe("sequences API", () => {
     ]);
   });
 
+  describe("deleting", () => {
+    it("removes an ended sequence", async () => {
+      const deleteMany = vi.fn(async () => ({ count: 1 }));
+      const { client } = setup({ targetSequence: { deleteMany } });
+      await expect(client.sequences.delete({ id: "seq-1" })).resolves.toEqual({ ok: true });
+      const args = deleteMany.mock.calls[0] as unknown as [{ where: unknown }];
+      expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "ended" });
+    });
+
+    it("refuses a sequence that has not ended, or that is not there", async () => {
+      const { client } = setup({
+        targetSequence: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+      });
+      await expect(client.sequences.delete({ id: "seq-1" })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+    });
+  });
+
   describe("the schedule", () => {
     const schedule = {
       timezone: "America/Sao_Paulo",

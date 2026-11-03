@@ -10,7 +10,7 @@ const ACTIONS: Record<SequenceStatus, SequenceAction[]> = {
   proposed: ["approve", "reject"],
   active: ["pause", "end"],
   paused: ["resume", "end"],
-  ended: [],
+  ended: ["delete"],
 };
 
 /** The decisions a sequence's status allows, as buttons; anything given as children sits after them. */
@@ -29,6 +29,8 @@ export function SequenceActions({
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Deleting cannot be undone, so it asks once more.
+  const [confirming, setConfirming] = useState(false);
   const actions = ACTIONS[sequence.status];
   if (actions.length === 0 && !children) return null;
   const labels: Record<SequenceAction, string> = {
@@ -37,6 +39,7 @@ export function SequenceActions({
     pause: t`Pause`,
     resume: t`Resume`,
     end: t`End`,
+    delete: t`Delete`,
   };
   const archived = sequence.pauseReason === "account_archived";
 
@@ -46,6 +49,7 @@ export function SequenceActions({
     setFailed(false);
     try {
       await onAction(action, sequence.id);
+      setConfirming(false);
     } catch {
       setFailed(true);
     } finally {
@@ -55,17 +59,33 @@ export function SequenceActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {actions.map((action, index) => (
-        <Button
-          key={action}
-          size="sm"
-          variant={index === 0 ? "default" : "outline"}
-          disabled={disabled || busy || (action === "resume" && archived)}
-          onClick={() => void run(action)}
-        >
-          {labels[action]}
-        </Button>
-      ))}
+      {confirming ? (
+        <>
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={disabled || busy}
+            onClick={() => void run("delete")}
+          >
+            {t`Delete for good`}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
+            {t`Cancel`}
+          </Button>
+        </>
+      ) : (
+        actions.map((action, index) => (
+          <Button
+            key={action}
+            size="sm"
+            variant={action === "delete" ? "outline" : index === 0 ? "default" : "outline"}
+            disabled={disabled || busy || (action === "resume" && archived)}
+            onClick={() => (action === "delete" ? setConfirming(true) : void run(action))}
+          >
+            {labels[action]}
+          </Button>
+        ))
+      )}
       {children}
       {failed ? (
         <p role="alert" className="text-[13px] text-destructive">

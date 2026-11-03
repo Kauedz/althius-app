@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import {
   approveSequence,
   createSequence,
+  deleteSequence,
   endSequence,
   listSequenceRows,
   pauseSequence,
@@ -69,6 +70,12 @@ export function targetSequencesRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await changed(context.actor.spaceId);
         return toSequenceDto(result.value);
+      }),
+      delete: authed.sequences.delete.handler(async ({ context, input }) => {
+        const result = await deleteSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return { ok: true as const };
       }),
       end: authed.sequences.end.handler(async ({ context, input }) => {
         const result = await endSequence(deps.prisma, context.actor.spaceId, input.id);

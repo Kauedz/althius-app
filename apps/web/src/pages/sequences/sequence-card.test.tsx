@@ -131,6 +131,22 @@ describe("SequenceCard", () => {
     expect(text).toContain(new Date("2026-11-04T12:00:00.000Z").toLocaleDateString());
   });
 
+  it("asks again before it deletes an ended sequence, and Cancel leaves it", async () => {
+    const onAction = render(sequence({ status: "ended", endedBy: "manual" }));
+    const press = async (label: string) =>
+      act(async () =>
+        [...container.querySelectorAll("button")].find((b) => b.textContent === label)?.click(),
+      );
+    await press("Delete");
+    expect(onAction).not.toHaveBeenCalled();
+    expect(labels()).toEqual(["Delete for good", "Cancel"]);
+    await press("Cancel");
+    expect(labels()).toEqual(["Delete"]);
+    await press("Delete");
+    await press("Delete for good");
+    expect(onAction).toHaveBeenCalledWith("delete", "seq-1");
+  });
+
   it("links to the account when asked", () => {
     render(sequence(), true);
     expect(container.querySelector('a[href="/app/contas/acc-1"]')?.textContent).toBe("Acme Cargas");
@@ -156,7 +172,7 @@ describe("SequenceCard", () => {
     act(() => root.unmount());
     root = createRoot(container);
     render(sequence({ status: "ended", endedBy: "manual" }));
-    expect(labels()).toEqual([]);
+    expect(labels()).toEqual(["Delete"]);
   });
 
   it("says a reply paused it, with Resume still allowed, and a meeting ended it", () => {

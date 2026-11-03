@@ -3,7 +3,7 @@ import type { VariableData } from "@rakazo/contracts";
 import { Button, Input } from "@rakazo/ui-web";
 import { ArrowLeft, Pause } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
 import { useSequenceContext, useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
@@ -42,6 +42,7 @@ function BackLink() {
 export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const { t } = useLingui();
   const { sequences, loading, act, edit } = useSequences();
+  const navigate = useNavigate();
   const sequence = sequences.find((item) => item.id === sequenceId);
   const { account, contacts } = useSequenceContext(sequence?.accountId);
   const senderName = authClient.useSession().data?.user.name;
@@ -151,7 +152,14 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
           {statuses[sequence.status]}
         </span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
-        <SequenceActions sequence={sequence} onAction={act} disabled={dirty} />
+        <SequenceActions
+          sequence={sequence}
+          onAction={async (action, id) => {
+            await act(action, id);
+            if (action === "delete") navigate("/app/sequencias");
+          }}
+          disabled={dirty}
+        />
       </header>
       <p className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
         <Pause aria-hidden="true" className="size-4 shrink-0" />

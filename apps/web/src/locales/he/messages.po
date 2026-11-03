@@ -1321,6 +1321,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
@@ -2735,6 +2736,7 @@ msgstr "היקף ברירת מחדל"
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/SpaceSettingOverrides.tsx
@@ -2765,6 +2767,10 @@ msgstr "למחוק את {0}?"
 #: src/components/AccountAccess.tsx
 msgid "Delete account"
 msgstr "מחיקת החשבון"
+
+#: src/pages/sequences/sequence-actions.tsx
+msgid "Delete for good"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Delete group"

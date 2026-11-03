@@ -301,6 +301,20 @@ export function resumeSequence(
   });
 }
 
+/** Removes an ended sequence with its steps; one that is still live must be ended first. */
+export async function deleteSequence(
+  prisma: Pick<PrismaClient, "targetSequence">,
+  spaceId: string,
+  id: string,
+): Promise<AccountOpResult<true>> {
+  const { count } = await prisma.targetSequence.deleteMany({
+    where: { id, spaceId, status: "ended" },
+  });
+  return count === 0
+    ? { ok: false, error: "Only an ended sequence can be deleted." }
+    : { ok: true, value: true };
+}
+
 export function endSequence(
   prisma: Pick<PrismaClient, "targetSequence">,
   spaceId: string,
