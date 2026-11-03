@@ -8,6 +8,11 @@ function formatCnpj(digits: string): string {
   return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 }
 
+/** 1133334444 as (11) 3333-4444, and 11999998888 as (11) 99999-8888. */
+function formatPhone(digits: string): string {
+  return digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+}
+
 function Row({ label, value }: { label: ReactNode; value: string | undefined }) {
   if (!value) return null;
   return (
@@ -23,23 +28,26 @@ export function AccountRegistry({
   legalIdentifier,
   registry,
   onRefresh,
+  onClear,
 }: {
   legalIdentifier: string | null;
   registry: CompanyRegistry | null;
   /** Looks the CNPJ up; without one, the CNPJ already saved. */
   onRefresh: (cnpj: string | undefined) => Promise<void>;
+  /** Forgets the result and the CNPJ, so another can be looked up. */
+  onClear: () => Promise<void>;
 }) {
   const { t } = useLingui();
   const [cnpj, setCnpj] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function run(value: string | undefined) {
+  async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
-      await onRefresh(value);
+      await action();
     } catch {
       setFailed(true);
     } finally {
@@ -58,7 +66,7 @@ export function AccountRegistry({
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          if (cnpj.trim()) void run(cnpj.trim());
+          if (cnpj.trim()) void run(() => onRefresh(cnpj.trim()));
         }}
         className="flex flex-wrap items-center gap-2"
       >
@@ -91,14 +99,27 @@ export function AccountRegistry({
           value={registry.openedAt ? new Date(registry.openedAt).toLocaleDateString() : undefined}
         />
         <Row label={<Trans>Main activity</Trans>} value={registry.mainActivity} />
+        <Row label={<Trans>Email</Trans>} value={registry.email} />
+        <Row
+          label={<Trans>Phone</Trans>}
+          value={registry.phone ? formatPhone(registry.phone) : undefined}
+        />
         <Row
           label={<Trans>Location</Trans>}
           value={[registry.city, registry.state].filter(Boolean).join(", ") || undefined}
         />
       </dl>
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(undefined)}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => void run(() => onRefresh(undefined))}
+        >
           <Trans>Refresh</Trans>
+        </Button>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(onClear)}>
+          <Trans>Remove</Trans>
         </Button>
         {error}
       </div>

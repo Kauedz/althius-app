@@ -14,6 +14,9 @@ const FULL_ANSWER = {
   cnae_fiscal_descricao: "Transporte rodoviário de carga",
   municipio: "SAO PAULO",
   uf: "SP",
+  email: "Contato@Acme.example",
+  ddd_telefone_1: "1133334444",
+  ddd_telefone_2: "11999998888",
 };
 
 function respond(body: unknown, status = 200) {
@@ -32,6 +35,8 @@ describe("BrasilApiRegistry", () => {
       mainActivity: "Transporte rodoviário de carga",
       city: "SAO PAULO",
       state: "SP",
+      email: "contato@acme.example",
+      phone: "1133334444",
     });
     expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toBe(
       `https://brasilapi.com.br/api/cnpj/v1/${CNPJ}`,
@@ -45,6 +50,13 @@ describe("BrasilApiRegistry", () => {
       fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }]
     )[1];
     expect(init.headers["user-agent"]).toMatch(/^Althius\/\d/);
+  });
+
+  it("falls back to the second phone when the first is empty", async () => {
+    const registry = new BrasilApiRegistry(
+      respond({ ...FULL_ANSWER, ddd_telefone_1: "", ddd_telefone_2: "11999998888" }),
+    );
+    expect(await registry.lookup(CNPJ)).toMatchObject({ phone: "11999998888" });
   });
 
   it("tolerates missing fields", async () => {

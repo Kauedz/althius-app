@@ -27,10 +27,10 @@ import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
   TargetInteraction as InteractionRow,
-  Prisma,
   PrismaClient,
   TargetAccountSignal as SignalRow,
 } from "./client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 const COMMITTEE_PREVIEW = 3;
 
@@ -166,6 +166,19 @@ export async function setAccountRegistry(
   const { count } = await prisma.targetAccount.updateMany({
     where: { id, spaceId },
     data: { legalIdentifier: cnpj, registryData: registry },
+  });
+  return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
+}
+
+/** Forgets the CNPJ and what the registry said about it, so another can be looked up. */
+export async function clearAccountRegistry(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+) {
+  const { count } = await prisma.targetAccount.updateMany({
+    where: { id, spaceId },
+    data: { legalIdentifier: null, registryData: Prisma.DbNull },
   });
   return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
 }

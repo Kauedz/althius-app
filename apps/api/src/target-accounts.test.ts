@@ -432,6 +432,18 @@ describe("accounts API", () => {
     expect(notify).toHaveBeenCalledWith("space-1");
   });
 
+  it("removes the registry data and the CNPJ so another can be looked up", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => accountRow({ legalIdentifier: null, registryData: null }));
+    const { client, notify } = setup({ targetAccount: { findFirst, updateMany } });
+    const account = await client.accounts.clearRegistry({ id: "acc-1" });
+    const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+    expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
+    expect(args[0].data).toMatchObject({ legalIdentifier: null });
+    expect(account).toMatchObject({ legalIdentifier: null, registry: null });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
   it("answers that the registry is unavailable when the lookup fails", async () => {
     const lookup = vi.fn(async () => {
       throw new TypeError("fetch failed");

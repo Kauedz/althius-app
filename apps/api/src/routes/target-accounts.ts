@@ -3,6 +3,7 @@ import { BrasilApiRegistry } from "@rakazo/adapters";
 import type { AccountEvent } from "@rakazo/contracts";
 import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@rakazo/contracts";
 import {
+  clearAccountRegistry,
   createAccount,
   createContact,
   createInteraction,
@@ -67,6 +68,13 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           });
         if (!registry) throw refuse("No company found for this CNPJ.");
         const updated = await setAccountRegistry(deps.prisma, spaceId, input.id, cnpj, registry);
+        if (!updated) throw refuse("Account not found.");
+        await deps.accountEvents.notify(spaceId);
+        return toAccountDetailDto(updated, new Date());
+      }),
+      clearRegistry: authed.accounts.clearRegistry.handler(async ({ context, input }) => {
+        const { spaceId } = context.actor;
+        const updated = await clearAccountRegistry(deps.prisma, spaceId, input.id);
         if (!updated) throw refuse("Account not found.");
         await deps.accountEvents.notify(spaceId);
         return toAccountDetailDto(updated, new Date());

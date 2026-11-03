@@ -114,6 +114,9 @@ export const CompanyRegistrySchema = z.object({
   mainActivity: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
+  email: z.string().optional(),
+  /** DDD and number, digits only, as the registry keeps them. */
+  phone: z.string().optional(),
 });
 export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
 

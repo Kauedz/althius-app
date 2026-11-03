@@ -23,6 +23,8 @@ const registry: CompanyRegistry = {
   mainActivity: "Transporte rodoviário de carga",
   city: "SAO PAULO",
   state: "SP",
+  email: "contato@acme.example",
+  phone: "1133334444",
 };
 
 let container: HTMLDivElement;
@@ -53,7 +55,14 @@ describe("AccountRegistry", () => {
   it("asks for the CNPJ when there is none", async () => {
     const onRefresh = vi.fn(async () => {});
     act(() =>
-      root.render(<AccountRegistry legalIdentifier={null} registry={null} onRefresh={onRefresh} />),
+      root.render(
+        <AccountRegistry
+          legalIdentifier={null}
+          registry={null}
+          onRefresh={onRefresh}
+          onClear={async () => {}}
+        />,
+      ),
     );
     const input = container.querySelector<HTMLInputElement>('input[aria-label="CNPJ"]');
     if (!input) throw new Error("CNPJ field missing");
@@ -63,6 +72,7 @@ describe("AccountRegistry", () => {
   });
 
   it("shows the registry data and refreshes with the saved CNPJ", async () => {
+    const onClear = vi.fn(async () => {});
     const onRefresh = vi.fn(async () => {});
     act(() =>
       root.render(
@@ -70,6 +80,7 @@ describe("AccountRegistry", () => {
           legalIdentifier="11222333000181"
           registry={registry}
           onRefresh={onRefresh}
+          onClear={onClear}
         />,
       ),
     );
@@ -79,11 +90,14 @@ describe("AccountRegistry", () => {
     expect(text).toContain("Transporte rodoviário de carga");
     expect(text).toContain("SAO PAULO");
     expect(text).toContain("11.222.333/0001-81");
+    expect(text).toContain("contato@acme.example");
+    expect(text).toContain("(11) 3333-4444");
     await act(async () => button("Refresh")?.click());
     expect(onRefresh).toHaveBeenCalledWith(undefined);
   });
 
   it("says so when the lookup fails", async () => {
+    const onClear = vi.fn(async () => {});
     const onRefresh = vi.fn(async () => {
       throw new Error("nope");
     });
@@ -93,10 +107,26 @@ describe("AccountRegistry", () => {
           legalIdentifier="11222333000181"
           registry={registry}
           onRefresh={onRefresh}
+          onClear={onClear}
         />,
       ),
     );
     await act(async () => button("Refresh")?.click());
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  });
+  it("removes the result so another CNPJ can be looked up", async () => {
+    const onClear = vi.fn(async () => {});
+    act(() =>
+      root.render(
+        <AccountRegistry
+          legalIdentifier="11222333000181"
+          registry={registry}
+          onRefresh={async () => {}}
+          onClear={onClear}
+        />,
+      ),
+    );
+    await act(async () => button("Remove")?.click());
+    expect(onClear).toHaveBeenCalled();
   });
 });

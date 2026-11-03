@@ -59,7 +59,7 @@ function Header({ account }: { account: AccountDetail }) {
 
 /** One account of the workspace, on a single scroll. Sections are added below the header. */
 export function AccountPage({ accountId }: { accountId: string }) {
-  const { account, loading, notFound, refreshRegistry } = useAccount(accountId);
+  const { account, loading, notFound, refreshRegistry, clearRegistry } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
@@ -161,6 +161,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               legalIdentifier={account.legalIdentifier}
               registry={account.registry}
               onRefresh={refreshRegistry}
+              onClear={clearRegistry}
             />
           </AccountSection>
         </>

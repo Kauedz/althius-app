@@ -37,6 +37,8 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
       mainActivity: text(body.cnae_fiscal_descricao),
       city: text(body.municipio),
       state: text(body.uf),
+      email: text(body.email)?.toLowerCase(),
+      phone: text(body.ddd_telefone_1) ?? text(body.ddd_telefone_2),
     };
     return {
       legalName,

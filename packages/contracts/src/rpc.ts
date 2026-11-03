@@ -878,6 +878,7 @@ export const appContract = {
     list: oc.input(ListAccountsInput).output(z.array(AccountSchema)),
     get: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
     refreshRegistry: oc.input(RefreshRegistryInput).output(AccountDetailSchema),
+    clearRegistry: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
     markInCrm: oc.input(MarkInCrmInput).output(AccountDetailSchema),
     create: oc.input(CreateAccountInput).output(AccountSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),

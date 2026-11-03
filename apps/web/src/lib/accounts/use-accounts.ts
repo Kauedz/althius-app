@@ -43,6 +43,7 @@ export function useAccount(id: string): {
   loading: boolean;
   notFound: boolean;
   refreshRegistry(cnpj: string | undefined): Promise<void>;
+  clearRegistry(): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -51,6 +52,10 @@ export function useAccount(id: string): {
     account: query.data,
     loading: query.isPending,
     notFound: query.isError,
+    async clearRegistry() {
+      await rpc.accounts.clearRegistry({ id });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
     async refreshRegistry(cnpj) {
       await rpc.accounts.refreshRegistry({ id, ...(cnpj ? { cnpj } : {}) });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
