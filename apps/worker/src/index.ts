@@ -1,7 +1,12 @@
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@rakazo/adapter-kit";
-import { ComposioConnector, IntegrationProviderSettings } from "@rakazo/adapters";
+import {
+  ComposioConnector,
+  createSequenceDispatcher,
+  IntegrationProviderSettings,
+  UnipileSettings,
+} from "@rakazo/adapters";
 import { phoneCallSettings } from "@rakazo/core";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
@@ -90,6 +95,7 @@ import {
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
+  senderAccountFor,
   verifyContentKeys,
 } from "@rakazo/db";
 import { getLogger, SERVICE_NAMES } from "@rakazo/logging";
@@ -341,6 +347,14 @@ async function main() {
     paymentWallet,
     notifications,
   });
+  // The steps of approved sequences that fell due go out through Unipile, from the approver's connected account.
+  const dispatchSequences = createSequenceDispatcher({
+    prisma,
+    unipile: new UnipileSettings(prisma, secrets),
+    accounts: {
+      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
+    },
+  });
   const reconciler = createJobReconciler({
     prisma,
     jobs,
@@ -366,6 +380,10 @@ async function main() {
     reconcileHomeStorage: homeStorageSweeper(home),
     reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs }),
     reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
+    reconcileSequences: async () => {
+      const result = await dispatchSequences();
+      if (result.sent > 0 || result.uncertain > 0) logger.info("sequence steps sent", result);
+    },
   });
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;

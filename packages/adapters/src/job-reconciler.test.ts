@@ -455,6 +455,17 @@ describe("createJobReconciler", () => {
     });
   });
 
+  it("sends the sequence steps that fell due on each pass, and a failure there does not stop the scans", async () => {
+    const prisma = fakePrisma();
+    const { jobs } = publisher();
+    const sequences = vi.fn(async () => {
+      throw new Error("Unipile is down");
+    });
+    await createJobReconciler({ prisma, jobs, reconcileSequences: sequences }).reconcileOnce();
+    expect(sequences).toHaveBeenCalledOnce();
+    expect(prisma.routine.findMany).toHaveBeenCalled();
+  });
+
   it("publishes a thousand due routines in one bounded pass", async () => {
     const at = new Date("2026-01-01T00:00:00Z");
     const rows = Array.from({ length: 1_000 }, (_, index) => ({

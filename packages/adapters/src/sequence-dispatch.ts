@@ -17,6 +17,9 @@ export interface SequenceMessage {
   body: string;
 }
 
+/** What one pass of sending did: the steps that went out, and the ones whose outcome is unknown. */
+export type SequenceDispatchResult = { sent: number; uncertain: number };
+
 /** Where a step actually goes out. The platform's sender (Unipile) implements this; nothing here knows it. */
 export interface SequenceSender {
   send(message: SequenceMessage): Promise<void>;
@@ -51,7 +54,7 @@ export async function dispatchDueSteps(deps: {
   prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
   sender?: SequenceSender | undefined;
   now: Date;
-}): Promise<{ sent: number; uncertain: number }> {
+}): Promise<SequenceDispatchResult> {
   const { prisma, sender, now } = deps;
   if (!sender) return { sent: 0, uncertain: 0 };
   const sequences = await prisma.targetSequence.findMany({
