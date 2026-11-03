@@ -11,7 +11,7 @@ export const SEQUENCE_STATUSES = ["proposed", "active", "paused", "ended"] as co
 export const SequenceStatusSchema = z.enum(SEQUENCE_STATUSES);
 export type SequenceStatus = z.infer<typeof SequenceStatusSchema>;
 
-/** An account has at most one of these at a time. */
+/** The statuses of a sequence that has not ended; an account can have any number of them. */
 export const LIVE_SEQUENCE_STATUSES = ["proposed", "active", "paused"] as const;
 
 export const SEQUENCE_MAX_STEPS = 20;

@@ -69,7 +69,7 @@ describe("sequencePropose", () => {
     expect(onAccountChange).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a bad step list and an account that already has a sequence", async () => {
+  it("refuses a bad step list", async () => {
     const { deps: d } = deps({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
       targetSequence: { findFirst: vi.fn(async () => ({ id: "seq-0" })), create: vi.fn() },
@@ -83,9 +83,23 @@ describe("sequencePropose", () => {
         ...creator,
       }),
     ).toEqual({ error: expect.stringContaining("steps") });
-    expect(
-      await sequencePropose(d, { spaceId: "ws", accountId: "acc-1", name: "x", steps, ...creator }),
-    ).toEqual({ error: "This account already has a sequence." });
+  });
+
+  it("proposes another sequence for an account that already has one", async () => {
+    const create = vi.fn(async () => sequenceRow());
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetSequence: { findFirst: vi.fn(async () => ({ id: "seq-0" })), create },
+    });
+    const result = await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Second",
+      steps,
+      ...creator,
+    });
+    expect(result).not.toHaveProperty("error");
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

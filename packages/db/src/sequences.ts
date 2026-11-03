@@ -138,11 +138,6 @@ export async function createSequence(
   });
   if (!account) return { ok: false, error: "Account not found." };
   if (account.archivedAt) return { ok: false, error: "Account is archived." };
-  const live = await prisma.targetSequence.findFirst({
-    where: { accountId: parsed.accountId, spaceId, status: { in: [...LIVE_SEQUENCE_STATUSES] } },
-    select: { id: true },
-  });
-  if (live) return { ok: false, error: "This account already has a sequence." };
   if (!(await contactsBelong(prisma, spaceId, parsed.accountId, parsed.steps))) {
     return { ok: false, error: "Contact not found on this account." };
   }

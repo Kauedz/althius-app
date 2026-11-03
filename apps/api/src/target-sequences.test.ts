@@ -96,14 +96,14 @@ describe("sequences API", () => {
     ]);
   });
 
-  it("refuses a second live sequence on the same account", async () => {
-    const create = vi.fn();
+  it("lets an account have a second sequence while the first is live", async () => {
+    const create = vi.fn(async () => sequenceRow({ id: "seq-2" }));
     const { client } = setup({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
       targetSequence: { findFirst: vi.fn(async () => ({ id: "seq-0" })), create },
     });
-    await expect(client.sequences.create(input)).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(create).not.toHaveBeenCalled();
+    await expect(client.sequences.create(input)).resolves.toMatchObject({ id: "seq-2" });
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an archived account, a missing account and a contact of another account", async () => {

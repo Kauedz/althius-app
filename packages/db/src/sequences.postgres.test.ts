@@ -80,7 +80,7 @@ describePostgres("sequences (PostgreSQL)", () => {
     expect(seen).toEqual({ sequences: 0, steps: 0, listed: [] });
   });
 
-  it("keeps one live sequence per account and numbers the steps in order", async () => {
+  it("lets an account have several sequences and numbers the steps in order", async () => {
     const account = await fixtures.targetAccount.create({
       data: { spaceId: spaceA, name: "One", domain: "one-seq.example" },
     });
@@ -103,7 +103,7 @@ describePostgres("sequences (PostgreSQL)", () => {
       ),
     ]);
     expect(first?.ok).toBe(true);
-    expect(second).toEqual({ ok: false, error: "This account already has a sequence." });
+    expect(second?.ok).toBe(true);
     if (!first?.ok) throw new Error("first sequence missing");
     expect(first.value.steps.map((step) => [step.order, step.delayDays])).toEqual([
       [1, 0],

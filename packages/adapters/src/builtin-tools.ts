@@ -1300,7 +1300,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "sequence_propose",
     description:
-      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account has at most one sequence at a time.",
+      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel.",
     inputSchema: {
       type: "object",
       properties: {
