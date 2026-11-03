@@ -121,3 +121,52 @@ describe("SenderAccounts", () => {
     expect(button(row("WhatsApp"), "Connect")?.hasAttribute("disabled")).toBe(false);
   });
 });
+
+describe("a channel connected through a bridge", () => {
+  function renderBridged(state: UnipileSetupState = setup({ configured: false })) {
+    const bridge = {
+      start: vi.fn(async () => ({ status: "waiting" as const })),
+      wait: vi.fn(async () => ({ status: "waiting" as const })),
+      cancel: vi.fn(async () => {}),
+    };
+    const props = {
+      onConnect: vi.fn(async () => {}),
+      onDisconnect: vi.fn(async () => {}),
+      onSaveCredentials: vi.fn(async () => {}),
+    };
+    act(() =>
+      root.render(
+        <SenderAccounts
+          accounts={[]}
+          setup={state}
+          bridged={["whatsapp"]}
+          bridge={bridge}
+          {...props}
+        />,
+      ),
+    );
+    return { bridge, props };
+  }
+  const connect = (name: string) =>
+    [...row(name).querySelectorAll("button")].find((b) => b.textContent === "Connect");
+
+  it("opens the notice of the risk instead of leaving for Unipile", async () => {
+    const { props, bridge } = renderBridged();
+    await act(async () => connect("WhatsApp")?.click());
+    expect(document.body.textContent).toContain("at your own risk");
+    expect(props.onConnect).not.toHaveBeenCalled();
+    expect(bridge.start).not.toHaveBeenCalled();
+  });
+
+  it("connects without Unipile being set up", () => {
+    renderBridged();
+    expect(connect("WhatsApp")?.disabled).toBe(false);
+    expect(connect("LinkedIn")?.disabled).toBe(true);
+  });
+
+  it("leaves a channel that is not bridged to Unipile", async () => {
+    const { props } = renderBridged(setup());
+    await act(async () => connect("LinkedIn")?.click());
+    expect(props.onConnect).toHaveBeenCalledWith("linkedin", false);
+  });
+});

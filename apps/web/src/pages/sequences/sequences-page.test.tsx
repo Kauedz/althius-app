@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
     refresh: vi.fn(),
     connect: vi.fn(),
     disconnect: vi.fn(),
+    bridged: vi.fn(),
   },
   unipileSetup: { get: vi.fn(), save: vi.fn() },
   accounts: { list: vi.fn() },
@@ -97,6 +98,7 @@ beforeEach(() => {
   ]);
   api.senderAccounts.list.mockResolvedValue([]);
   api.senderAccounts.refresh.mockResolvedValue([]);
+  api.senderAccounts.bridged.mockResolvedValue([]);
   api.unipileSetup.get.mockResolvedValue({
     canConfigure: false,
     configured: true,

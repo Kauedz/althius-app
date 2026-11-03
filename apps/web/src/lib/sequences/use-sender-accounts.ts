@@ -1,10 +1,12 @@
 import type {
+  MatrixLoginState,
   SenderAccount,
   SequenceChannel,
   UnipileCredentialsInput,
   UnipileSetupState,
 } from "@rakazo/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 
@@ -18,6 +20,15 @@ const WAITING_REFRESH_MS = 5_000;
 export function useSenderAccounts(): {
   accounts: SenderAccount[];
   setup: UnipileSetupState | undefined;
+  /** The channels connected through a bridge: scanning a code, after accepting the risk. */
+  bridged: SequenceChannel[];
+  bridge: {
+    start(channel: SequenceChannel): Promise<MatrixLoginState>;
+    wait(channel: SequenceChannel, loginId: string, stepId: string): Promise<MatrixLoginState>;
+    cancel(channel: SequenceChannel, loginId: string): Promise<void>;
+  };
+  /** Reads the accounts again, after a login through a bridge finished. */
+  reload(): Promise<void>;
   connect(channel: SequenceChannel, reconnect: boolean): Promise<void>;
   disconnect(channel: SequenceChannel): Promise<void>;
   saveCredentials(input: UnipileCredentialsInput): Promise<void>;
@@ -37,9 +48,28 @@ export function useSenderAccounts(): {
     refetchInterval: (query) => (isWaiting(query.state.data) ? WAITING_REFRESH_MS : false),
   });
   const setup = useQuery(queries.unipileSetup.get.queryOptions());
+  const bridged = useQuery(queries.senderAccounts.bridged.queryOptions());
+  // One object for the life of the screen, so a login in progress is not restarted by a new render.
+  const bridge = useMemo(
+    () => ({
+      start: (channel: SequenceChannel) =>
+        rpc.senderAccounts.matrixStart({ channel, acceptedRisk: true as const }),
+      wait: (channel: SequenceChannel, loginId: string, stepId: string) =>
+        rpc.senderAccounts.matrixWait({ channel, loginId, stepId }),
+      cancel: async (channel: SequenceChannel, loginId: string) => {
+        await rpc.senderAccounts.matrixCancel({ channel, loginId });
+      },
+    }),
+    [],
+  );
   return {
     accounts: accounts.data ?? [],
     setup: setup.data,
+    bridged: bridged.data ?? [],
+    bridge,
+    async reload() {
+      await queryClient.invalidateQueries({ queryKey: accountsKey });
+    },
     async connect(channel, reconnect) {
       const { url } = await rpc.senderAccounts.connect({ channel, reconnect });
       window.location.assign(url);

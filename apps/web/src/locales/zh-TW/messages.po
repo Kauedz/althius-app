@@ -1321,6 +1321,7 @@ msgstr "無法讀取影像"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2501,6 +2502,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再次檢查。"
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -3615,6 +3617,10 @@ msgstr "如何檢查"
 #: src/components/SignupSurvey.tsx
 msgid "How will you use Althius?"
 msgstr "你會如何使用 Althius？"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "I understand, connect"
+msgstr ""
 
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
@@ -5903,6 +5909,10 @@ msgstr "正在儲存…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "回答是或否，或一句話說明。"
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Scan with your phone"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
@@ -6761,6 +6771,10 @@ msgstr "此操作無法復原。"
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
 msgstr "這臺電腦"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

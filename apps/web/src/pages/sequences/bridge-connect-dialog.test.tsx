@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+
+import type { MatrixLoginState } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+import { BridgeConnectDialog } from "./bridge-connect-dialog";
+
+const qr = (stepId: string, data: string): MatrixLoginState => ({
+  status: "qr",
+  loginId: "L1",
+  stepId,
+  qr: data,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  document.body.innerHTML = "";
+});
+
+function setup(wait: (...args: unknown[]) => Promise<MatrixLoginState>) {
+  const api = {
+    start: vi.fn(async () => qr("S1", "code-1")),
+    wait: vi.fn(wait),
+    cancel: vi.fn(async () => {}),
+  };
+  const onConnected = vi.fn();
+  const onOpenChange = vi.fn();
+  return { api, onConnected, onOpenChange };
+}
+
+async function show(options: ReturnType<typeof setup>) {
+  await act(async () =>
+    root.render(
+      <BridgeConnectDialog
+        channel="whatsapp"
+        open
+        onOpenChange={options.onOpenChange}
+        api={options.api}
+        onConnected={options.onConnected}
+      />,
+    ),
+  );
+}
+
+const button = (label: string) =>
+  [...document.body.querySelectorAll("button")].find((b) => b.textContent === label);
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+describe("BridgeConnectDialog", () => {
+  it("asks for the acceptance of the risk before anything starts", async () => {
+    const options = setup(() => new Promise(() => {}));
+    await show(options);
+    expect(document.body.textContent).toContain("at your own risk");
+    expect(options.api.start).not.toHaveBeenCalled();
+    expect(document.body.querySelector('svg[role="img"]')).toBeNull();
+  });
+
+  it("starts the login after the acceptance and shows the code to scan", async () => {
+    const options = setup(() => new Promise(() => {}));
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    expect(options.api.start).toHaveBeenCalledWith("whatsapp");
+    expect(document.body.querySelector('svg[role="img"]')).not.toBeNull();
+    expect(document.body.textContent).not.toContain("at your own risk");
+  });
+
+  it("waits on the login and finishes when it is connected", async () => {
+    const options = setup(async () => ({ status: "connected" }));
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    await settle();
+    expect(options.api.wait).toHaveBeenCalledWith("whatsapp", "L1", "S1");
+    expect(options.onConnected).toHaveBeenCalled();
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("follows a refreshed code, asking again with its step", async () => {
+    let calls = 0;
+    const options = setup(async () => {
+      calls += 1;
+      if (calls === 1) return qr("S2", "code-2");
+      return new Promise(() => {});
+    });
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    await settle();
+    expect(options.api.wait).toHaveBeenNthCalledWith(1, "whatsapp", "L1", "S1");
+    expect(options.api.wait).toHaveBeenNthCalledWith(2, "whatsapp", "L1", "S2");
+  });
+
+  it("gives the login up when the person cancels while the code is shown", async () => {
+    const options = setup(() => new Promise(() => {}));
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    await act(async () => button("Cancel")?.click());
+    expect(options.api.cancel).toHaveBeenCalledWith("whatsapp", "L1");
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("starts nothing when the person cancels at the notice", async () => {
+    const options = setup(() => new Promise(() => {}));
+    await show(options);
+    await act(async () => button("Cancel")?.click());
+    expect(options.api.start).not.toHaveBeenCalled();
+    expect(options.api.cancel).not.toHaveBeenCalled();
+  });
+
+  it("says so when the login cannot start", async () => {
+    const options = setup(() => new Promise(() => {}));
+    options.api.start.mockRejectedValueOnce(new Error("nope"));
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    expect(document.body.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});

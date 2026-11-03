@@ -29,6 +29,9 @@ export function SequencesPage() {
           onConnect={senders.connect}
           onDisconnect={senders.disconnect}
           onSaveCredentials={senders.saveCredentials}
+          bridged={senders.bridged}
+          bridge={senders.bridge}
+          onBridgeConnected={() => void senders.reload()}
         />
       ) : null}
       <div className="flex justify-end">

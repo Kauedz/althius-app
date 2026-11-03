@@ -1320,6 +1320,7 @@ msgstr "Can't read images"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2500,6 +2501,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -3614,6 +3616,10 @@ msgstr "How to check"
 #: src/components/SignupSurvey.tsx
 msgid "How will you use Althius?"
 msgstr "How will you use Althius?"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "I understand, connect"
+msgstr "I understand, connect"
 
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
@@ -5902,6 +5908,10 @@ msgstr "Saving…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Say yes or no, or answer in a sentence."
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Scan with your phone"
+msgstr "Scan with your phone"
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr "Schedule"
@@ -6760,6 +6770,10 @@ msgstr "This cannot be undone."
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
 msgstr "this computer"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
+msgstr "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

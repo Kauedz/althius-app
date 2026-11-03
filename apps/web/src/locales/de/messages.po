@@ -1320,6 +1320,7 @@ msgstr "Kann keine Bilder lesen"
 #: src/pages/Onboarding.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -2500,6 +2501,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -3613,6 +3615,10 @@ msgstr "So wird geprüft"
 
 #: src/components/SignupSurvey.tsx
 msgid "How will you use Althius?"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "I understand, connect"
 msgstr ""
 
 #: src/pages/shell/computer-release-actions.tsx
@@ -5902,6 +5908,10 @@ msgstr "Wird gespeichert…"
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Antworte mit Ja oder Nein oder in einem Satz."
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Scan with your phone"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
@@ -6760,6 +6770,10 @@ msgstr "Dies kann nicht rückgängig gemacht werden."
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
 msgstr "dieser Computer"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

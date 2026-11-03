@@ -8,6 +8,8 @@ import type {
 import { SEQUENCE_CHANNELS } from "@rakazo/contracts";
 import { Button, Input } from "@rakazo/ui-web";
 import { type FormEvent, useState } from "react";
+import type { BridgeApi } from "./bridge-connect-dialog";
+import { BridgeConnectDialog } from "./bridge-connect-dialog";
 import { useChannelLabels } from "./sequence-labels";
 
 function Credentials({
@@ -82,18 +84,22 @@ function ChannelRow({
   channel,
   account,
   ready,
+  bridge,
   onConnect,
   onDisconnect,
 }: {
   channel: SequenceChannel;
   account: SenderAccount | undefined;
   ready: boolean;
+  /** Set when the channel connects through a bridge instead of Unipile. */
+  bridge: { api: BridgeApi; onConnected: () => void } | undefined;
   onConnect: (channel: SequenceChannel, reconnect: boolean) => Promise<void>;
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   const labels = useChannelLabels();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [bridging, setBridging] = useState(false);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -122,8 +128,12 @@ function ChannelRow({
           <Button
             variant="outline"
             size="sm"
-            disabled={busy || !ready}
-            onClick={() => void run(() => onConnect(channel, status === "attention"))}
+            disabled={busy || (!ready && !bridge)}
+            onClick={() =>
+              bridge
+                ? setBridging(true)
+                : void run(() => onConnect(channel, status === "attention"))
+            }
           >
             {status === "attention" ? <Trans>Reconnect</Trans> : <Trans>Connect</Trans>}
           </Button>
@@ -144,6 +154,15 @@ function ChannelRow({
           <Trans>Couldn't do it. Try again.</Trans>
         </span>
       ) : null}
+      {bridge ? (
+        <BridgeConnectDialog
+          channel={channel}
+          open={bridging}
+          onOpenChange={setBridging}
+          api={bridge.api}
+          onConnected={bridge.onConnected}
+        />
+      ) : null}
     </li>
   );
 }
@@ -158,8 +177,15 @@ export function SenderAccounts({
   onConnect,
   onDisconnect,
   onSaveCredentials,
+  bridged = [],
+  bridge,
+  onBridgeConnected,
 }: {
   accounts: SenderAccount[];
+  /** The channels that connect through a bridge. */
+  bridged?: SequenceChannel[];
+  bridge?: BridgeApi;
+  onBridgeConnected?: () => void;
   setup: UnipileSetupState;
   onConnect: (channel: SequenceChannel, reconnect: boolean) => Promise<void>;
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
@@ -184,6 +210,11 @@ export function SenderAccounts({
             channel={channel}
             account={accounts.find((item) => item.channel === channel)}
             ready={setup.configured}
+            bridge={
+              bridge && bridged.includes(channel)
+                ? { api: bridge, onConnected: onBridgeConnected ?? (() => undefined) }
+                : undefined
+            }
             onConnect={onConnect}
             onDisconnect={onDisconnect}
           />
