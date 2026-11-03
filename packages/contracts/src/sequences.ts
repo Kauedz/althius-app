@@ -7,6 +7,17 @@ export const SEQUENCE_CHANNELS = ["email", "linkedin", "whatsapp"] as const;
 export const SequenceChannelSchema = z.enum(SEQUENCE_CHANNELS);
 export type SequenceChannel = z.infer<typeof SequenceChannelSchema>;
 
+/**
+ * What a LinkedIn step does: a message, a connection request, or a connection request with a note. The last two are
+ * sent by hand, since LinkedIn takes neither from a link.
+ */
+export const LINKEDIN_KINDS = ["message", "connection", "connection_note"] as const;
+export const LinkedinKindSchema = z.enum(LINKEDIN_KINDS);
+export type LinkedinKind = z.infer<typeof LinkedinKindSchema>;
+
+/** LinkedIn cuts the note of a connection request at 300 characters. */
+export const LINKEDIN_NOTE_MAX_LENGTH = 300;
+
 /** Proposed waits for a person's approval; paused and ended keep their history. */
 export const SEQUENCE_STATUSES = ["proposed", "active", "paused", "ended"] as const;
 export const SequenceStatusSchema = z.enum(SEQUENCE_STATUSES);
@@ -19,20 +30,39 @@ export const SEQUENCE_MAX_STEPS = 20;
 export const SEQUENCE_NAME_MAX_LENGTH = 120;
 export const SEQUENCE_STEP_BODY_MAX_LENGTH = 5000;
 
+/** A connection request with no note has no text to write. */
+const isPlainConnection = (step: { channel: string; linkedinKind: string }) =>
+  step.channel === "linkedin" && step.linkedinKind === "connection";
+
 export const SequenceStepInput = z
   .object({
     channel: SequenceChannelSchema,
+    /** Only read for LinkedIn. */
+    linkedinKind: LinkedinKindSchema.default("message"),
     contactId: Id.optional(),
     /** Business days after the step before it. */
     delayDays: z.number().int().min(0).max(60).default(0),
     title: z.string().trim().min(1).max(120),
     subject: z.string().trim().max(200).optional(),
-    body: z.string().trim().min(1).max(SEQUENCE_STEP_BODY_MAX_LENGTH),
+    body: z.string().trim().max(SEQUENCE_STEP_BODY_MAX_LENGTH),
   })
   .refine((step) => step.channel !== "email" || Boolean(step.subject), {
     message: "An e-mail step needs a subject",
     path: ["subject"],
-  });
+  })
+  .refine((step) => step.body !== "" || isPlainConnection(step), {
+    message: "A step needs a message",
+    path: ["body"],
+  })
+  .refine(
+    (step) =>
+      !(step.channel === "linkedin" && step.linkedinKind === "connection_note") ||
+      step.body.length <= LINKEDIN_NOTE_MAX_LENGTH,
+    {
+      message: `A connection note takes up to ${LINKEDIN_NOTE_MAX_LENGTH} characters`,
+      path: ["body"],
+    },
+  );
 export type SequenceStepInput = z.input<typeof SequenceStepInput>;
 
 export const CreateSequenceInput = z.object({
@@ -58,6 +88,7 @@ export const SequenceStepSchema = z.object({
   id: Id,
   order: z.number().int().positive(),
   channel: SequenceChannelSchema,
+  linkedinKind: LinkedinKindSchema,
   contactId: Id.nullable(),
   delayDays: z.number().int().nonnegative(),
   title: z.string(),
@@ -98,6 +129,10 @@ export const ListSequencesInput = z.object({
   status: SequenceStatusSchema.optional(),
 });
 export type ListSequencesInput = z.infer<typeof ListSequencesInput>;
+
+/** The step a person sent by hand, to record it as sent. */
+export const MarkStepSentInput = z.object({ id: Id, stepId: Id });
+export type MarkStepSentInput = z.infer<typeof MarkStepSentInput>;
 
 export const SequenceIdInput = z.object({ id: Id });
 export type SequenceIdInput = z.infer<typeof SequenceIdInput>;

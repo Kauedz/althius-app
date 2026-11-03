@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBusinessDays, nextStepOf } from "./sequences.js";
+import { addBusinessDays, nextStepOf, SequenceStepInput } from "./sequences.js";
 
 // 2026-10-30 is a Friday and 2026-10-31 a Saturday.
 const FRIDAY = "2026-10-30T12:00:00.000Z";
@@ -56,5 +56,36 @@ describe("nextStepOf", () => {
     expect(
       nextStepOf({ status: "active", approvedAt: FRIDAY, steps: [step(1, 0, "sent", FRIDAY)] }),
     ).toBeNull();
+  });
+});
+
+describe("SequenceStepInput", () => {
+  const linkedin = { channel: "linkedin" as const, title: "Connect", delayDays: 0 };
+
+  it("takes a plain connection request with no text", () => {
+    expect(
+      SequenceStepInput.safeParse({ ...linkedin, linkedinKind: "connection", body: "" }).success,
+    ).toBe(true);
+  });
+
+  it("still needs text for every other step", () => {
+    expect(SequenceStepInput.safeParse({ ...linkedin, body: "" }).success).toBe(false);
+    expect(
+      SequenceStepInput.safeParse({ channel: "whatsapp", title: "Hi", body: "" }).success,
+    ).toBe(false);
+  });
+
+  it("cuts a connection note at 300 characters", () => {
+    const note = (length: number) => ({
+      ...linkedin,
+      linkedinKind: "connection_note" as const,
+      body: "a".repeat(length),
+    });
+    expect(SequenceStepInput.safeParse(note(300)).success).toBe(true);
+    expect(SequenceStepInput.safeParse(note(301)).success).toBe(false);
+  });
+
+  it("reads a LinkedIn step as a message when no kind is given", () => {
+    expect(SequenceStepInput.parse({ ...linkedin, body: "Hi" }).linkedinKind).toBe("message");
   });
 });

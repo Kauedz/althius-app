@@ -2350,6 +2350,8 @@ model TargetSequenceStep {
   order      Int
   /// email | linkedin | whatsapp
   channel    String
+  /// message | connection | connection_note; only read for linkedin.
+  linkedinKind String       @default("message")
   /// Business days after the step before it.
   delayDays  Int            @default(0)
   title      String

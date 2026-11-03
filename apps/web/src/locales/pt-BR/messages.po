@@ -1867,6 +1867,15 @@ msgstr "Conectando…"
 msgid "Connection"
 msgstr "Conexão"
 
+#: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/step-preview.tsx
+msgid "Connection request"
+msgstr "Pedido de conexão"
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Connection request with a note"
+msgstr "Pedido de conexão com nota"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Connection test failed."
 msgstr "O teste de conexão falhou."
@@ -1956,6 +1965,10 @@ msgstr "Copiar"
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Copy .env example"
 msgstr "Copiar exemplo de .env"
+
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Copy block {number}"
+msgstr "Copiar bloco {number}"
 
 #: src/components/markdown-copy.tsx
 msgid "Copy code"
@@ -2532,6 +2545,7 @@ msgstr "Não foi possível consultar. Confira o CNPJ e tente de novo."
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/sequences/step-manual-send.tsx
 msgid "Couldn't save. Try again."
 msgstr "Não foi possível salvar. Tente de novo."
 
@@ -3311,6 +3325,10 @@ msgstr "Arquivos ou pastas no computador"
 msgid "Files or folders, one per line"
 msgstr "Arquivos ou pastas, um por linha"
 
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Fill in the missing variables first"
+msgstr "Preencha antes as variáveis que faltam"
+
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
 msgstr "Filtrar bots"
@@ -3894,6 +3912,10 @@ msgstr "Vincular SSO"
 msgid "LinkedIn"
 msgstr "LinkedIn"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "LinkedIn type"
+msgstr "Tipo no LinkedIn"
+
 #: src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "Visualização em lista"
@@ -4067,6 +4089,10 @@ msgstr "Marcar como no CRM"
 msgid "Mark as Read"
 msgstr "Marcar como Lido"
 
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Mark as sent"
+msgstr "Marcar como enviado"
+
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Mark as unread"
 msgstr "Marcar como não lida"
@@ -4185,6 +4211,7 @@ msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
 
 #: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 #: src/pages/shell/chat-shared.ts
@@ -4599,6 +4626,10 @@ msgstr "Nenhuma conta encontrada"
 msgid "No accounts yet"
 msgstr "Nenhuma conta ainda"
 
+#: src/pages/sequences/step-manual-send.tsx
+msgid "No address for this contact"
+msgstr "Este contato não tem endereço para este canal"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
 msgstr "Nenhum aplicativo corresponde à sua pesquisa."
@@ -4918,10 +4949,22 @@ msgstr "Abrir link externo?"
 msgid "Open in full window"
 msgstr "Abrir em janela cheia"
 
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Open in your email app"
+msgstr "Abrir no seu app de e-mail"
+
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Open LinkedIn"
+msgstr "Abrir o LinkedIn"
+
 #: src/pages/shell/chat-header.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Open navigation"
 msgstr "Abrir a navegação"
+
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Open WhatsApp"
+msgstr "Abrir o WhatsApp"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Open work"
@@ -4943,6 +4986,10 @@ msgstr "OpenClaw ou Hermes"
 #: src/pages/accounts/account-registry.tsx
 msgid "Opened"
 msgstr "Abertura"
+
+#: src/pages/sequences/step-manual-send.tsx
+msgid "Opening copies the message"
+msgstr "Ao abrir, a mensagem é copiada"
 
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx

@@ -1,8 +1,11 @@
-import type { Sequence, SequenceChannel, SequenceStepInput } from "@rakazo/contracts";
+import type { LinkedinKind, Sequence, SequenceChannel, SequenceStepInput } from "@rakazo/contracts";
+import { LINKEDIN_NOTE_MAX_LENGTH } from "@rakazo/contracts";
 
 /** A step as the editor holds it: every field is text or a number, so it can be typed into before it is complete. */
 export interface StepDraft {
   channel: SequenceChannel;
+  /** Only read for LinkedIn. */
+  linkedinKind: LinkedinKind;
   contactId: string | null;
   /** Business days after the step before it. */
   delayDays: number;
@@ -14,6 +17,7 @@ export interface StepDraft {
 /** A step to write: an e-mail that waits two business days after the one before it. */
 export const blankStep = (channel: SequenceChannel = "email", delayDays = 2): StepDraft => ({
   channel,
+  linkedinKind: "message",
   contactId: null,
   delayDays,
   title: "",
@@ -26,6 +30,7 @@ export function draftsOf(sequence: Pick<Sequence, "steps">): StepDraft[] {
     .sort((a, b) => a.order - b.order)
     .map((step) => ({
       channel: step.channel,
+      linkedinKind: step.linkedinKind,
       contactId: step.contactId,
       delayDays: step.delayDays,
       title: step.title,
@@ -40,16 +45,28 @@ export function toStepInputs(drafts: StepDraft[]): SequenceStepInput[] {
     channel: step.channel,
     title: step.title,
     ...(step.channel === "email" && step.subject ? { subject: step.subject } : {}),
-    body: step.body,
+    ...(step.channel === "linkedin" ? { linkedinKind: step.linkedinKind } : {}),
+    body: isPlainConnection(step) ? "" : step.body,
     delayDays: step.delayDays,
     ...(step.contactId ? { contactId: step.contactId } : {}),
   }));
 }
 
-/** A title and a message are needed, and a subject for e-mail. */
+/** A connection request with no note has no text to write. */
+export const isPlainConnection = (step: Pick<StepDraft, "channel" | "linkedinKind">) =>
+  step.channel === "linkedin" && step.linkedinKind === "connection";
+
+/** A title and a message are needed (not for a plain connection request), and a subject for e-mail. */
 export function isComplete(step: StepDraft): boolean {
+  const noteTooLong =
+    step.channel === "linkedin" &&
+    step.linkedinKind === "connection_note" &&
+    step.body.trim().length > LINKEDIN_NOTE_MAX_LENGTH;
   return Boolean(
-    step.title.trim() && step.body.trim() && (step.channel !== "email" || step.subject.trim()),
+    step.title.trim() &&
+      !noteTooLong &&
+      (step.body.trim() || isPlainConnection(step)) &&
+      (step.channel !== "email" || step.subject.trim()),
   );
 }
 
@@ -90,6 +107,7 @@ export function sameDrafts(a: StepDraft[], b: StepDraft[]): boolean {
       return (
         other !== undefined &&
         step.channel === other.channel &&
+        step.linkedinKind === other.linkedinKind &&
         step.contactId === other.contactId &&
         step.delayDays === other.delayDays &&
         step.title === other.title &&

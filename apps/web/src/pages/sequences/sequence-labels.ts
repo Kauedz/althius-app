@@ -1,9 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Sequence, SequenceChannel, SequenceStatus } from "@rakazo/contracts";
+import type { LinkedinKind, Sequence, SequenceChannel, SequenceStatus } from "@rakazo/contracts";
 
 export function useChannelLabels(): Record<SequenceChannel, string> {
   const { t } = useLingui();
   return { email: t`Email`, linkedin: t`LinkedIn`, whatsapp: t`WhatsApp` };
+}
+
+export function useLinkedinKindLabels(): Record<LinkedinKind, string> {
+  const { t } = useLingui();
+  return {
+    message: t`Message`,
+    connection: t`Connection request`,
+    connection_note: t`Connection request with a note`,
+  };
 }
 
 export function useStatusLabels(): Record<SequenceStatus, string> {

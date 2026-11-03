@@ -22,6 +22,7 @@ import { useSequenceNote, useStatusLabels } from "./sequence-labels";
 import { SequenceScheduleCard } from "./sequence-schedule-card";
 import { StepEditor } from "./step-editor";
 import { StepList } from "./step-list";
+import { StepManualSend } from "./step-manual-send";
 
 function BackLink() {
   return (
@@ -41,7 +42,7 @@ function BackLink() {
  */
 export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const { t } = useLingui();
-  const { sequences, loading, act, edit } = useSequences();
+  const { sequences, loading, act, edit, markSent } = useSequences();
   const navigate = useNavigate();
   const sequence = sequences.find((item) => item.id === sequenceId);
   const { account, contacts } = useSequenceContext(sequence?.accountId);
@@ -79,6 +80,14 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
     ((drafts !== null && !sameDrafts(drafts, server)) ||
       (name !== null && name.trim() !== sequence.name));
   const savable = dirty && shownName.trim() !== "" && steps.every(isComplete);
+
+  // Only the next step of a running sequence can be sent by hand, and only once it has been saved as it is.
+  const ordered = [...sequence.steps].sort((a, b) => a.order - b.order);
+  const nextPending = ordered.find((item) => item.status === "pending");
+  const sendable =
+    (sequence.status === "active" || sequence.status === "paused") &&
+    ordered[current] !== undefined &&
+    ordered[current]?.id === nextPending?.id;
 
   const people = [
     ...new Set(steps.flatMap((item) => (item.contactId ? [item.contactId] : []))),
@@ -196,25 +205,35 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 : undefined
             }
           />
-          <StepEditor
-            step={step}
-            index={current}
-            total={steps.length}
-            editable={editable}
-            contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
-            data={data}
-            onChange={(patch) =>
-              update(steps.map((item, at) => (at === current ? { ...item, ...patch } : item)))
-            }
-            onMove={(by) => {
-              update(moveStep(steps, current, by));
-              setSelected(current + by);
-            }}
-            onDelete={() => {
-              update(removeStep(steps, current));
-              setSelected(Math.max(0, current - 1));
-            }}
-          />
+          <div className="flex min-w-0 flex-col gap-4">
+            <StepEditor
+              step={step}
+              index={current}
+              total={steps.length}
+              editable={editable}
+              contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
+              data={data}
+              onChange={(patch) =>
+                update(steps.map((item, at) => (at === current ? { ...item, ...patch } : item)))
+              }
+              onMove={(by) => {
+                update(moveStep(steps, current, by));
+                setSelected(current + by);
+              }}
+              onDelete={() => {
+                update(removeStep(steps, current));
+                setSelected(Math.max(0, current - 1));
+              }}
+            />
+            {sendable && step ? (
+              <StepManualSend
+                step={step}
+                contact={contact}
+                data={data}
+                onSent={() => markSent(sequenceId, ordered[current]?.id ?? "")}
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
       {editable ? (

@@ -5,6 +5,7 @@ import {
   deleteSequence,
   endSequence,
   listSequenceRows,
+  markStepSent,
   pauseSequence,
   rejectSequence,
   resumeSequence,
@@ -67,6 +68,17 @@ export function targetSequencesRoutes(ctx: RouterContext) {
       }),
       resume: authed.sequences.resume.handler(async ({ context, input }) => {
         const result = await resumeSequence(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await changed(context.actor.spaceId);
+        return toSequenceDto(result.value);
+      }),
+      markStepSent: authed.sequences.markStepSent.handler(async ({ context, input }) => {
+        const result = await markStepSent(
+          deps.prisma,
+          context.actor.spaceId,
+          input.id,
+          input.stepId,
+        );
         if (!result.ok) throw refuse(result.error);
         await changed(context.actor.spaceId);
         return toSequenceDto(result.value);

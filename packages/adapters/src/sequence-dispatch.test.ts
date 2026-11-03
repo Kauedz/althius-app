@@ -19,6 +19,7 @@ const step = (order: number, overrides: Record<string, unknown> = {}) => ({
   id: `st-${order}`,
   order,
   channel: "email",
+  linkedinKind: "message",
   contactId: "c-1",
   contact: contact(),
   delayDays: 0,
@@ -209,6 +210,20 @@ describe("dispatchDueSteps", () => {
       where: { id: "st-1", status: "pending" },
       data: { status: "sent", sentAt: NOW },
     });
+  });
+
+  it("leaves a connection request for the person to send by hand", async () => {
+    for (const linkedinKind of ["connection", "connection_note"]) {
+      const { prisma, sender, claimStep, send } = setup([
+        sequence([step(1, { channel: "linkedin", linkedinKind })]),
+      ]);
+      expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({
+        sent: 0,
+        uncertain: 0,
+      });
+      expect(claimStep).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    }
   });
 
   it("waits for a step that is not due yet", async () => {

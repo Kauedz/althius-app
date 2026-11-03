@@ -61,7 +61,9 @@ export function StepPreview({ step, data }: { step: StepDraft; data: VariableDat
     <Filled text={step.body} data={data} />
   ) : (
     <span data-empty="true" className="text-muted-foreground italic">
-      {t`Message`}
+      {step.channel === "linkedin" && step.linkedinKind === "connection"
+        ? t`Connection request`
+        : t`Message`}
     </span>
   );
 

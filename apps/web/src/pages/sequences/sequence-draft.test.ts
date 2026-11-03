@@ -14,6 +14,7 @@ import {
 
 const draft = (overrides: Partial<StepDraft> = {}): StepDraft => ({
   channel: "email",
+  linkedinKind: "message",
   contactId: null,
   delayDays: 0,
   title: "Intro",
@@ -29,6 +30,7 @@ describe("draftsOf", () => {
         id: "s1",
         order: 1,
         channel: "email",
+        linkedinKind: "message",
         contactId: "c-1",
         delayDays: 0,
         title: "Intro",
@@ -41,6 +43,7 @@ describe("draftsOf", () => {
         id: "s2",
         order: 2,
         channel: "linkedin",
+        linkedinKind: "message",
         contactId: null,
         delayDays: 3,
         title: "Nudge",
@@ -84,6 +87,27 @@ describe("toStepInputs", () => {
   });
 });
 
+describe("a LinkedIn step", () => {
+  it("sends its kind, and no text for a plain connection request", () => {
+    expect(
+      toStepInputs([
+        draft({ channel: "linkedin", linkedinKind: "connection", body: "left over" }),
+        draft({ channel: "linkedin", linkedinKind: "connection_note", body: "Hi" }),
+      ]),
+    ).toMatchObject([
+      { channel: "linkedin", linkedinKind: "connection", body: "" },
+      { channel: "linkedin", linkedinKind: "connection_note", body: "Hi" },
+    ]);
+  });
+
+  it("needs no message for a plain connection request, but does for a note", () => {
+    const linkedin = { channel: "linkedin" as const, body: "" };
+    expect(isComplete(draft({ ...linkedin, linkedinKind: "connection" }))).toBe(true);
+    expect(isComplete(draft({ ...linkedin, linkedinKind: "connection_note" }))).toBe(false);
+    expect(isComplete(draft({ ...linkedin, linkedinKind: "message" }))).toBe(false);
+  });
+});
+
 describe("isComplete", () => {
   it("needs a title and a message, and a subject for e-mail only", () => {
     expect(isComplete(draft())).toBe(true);
@@ -98,6 +122,7 @@ describe("blankStep", () => {
   it("is an empty e-mail that waits two business days", () => {
     expect(blankStep()).toEqual({
       channel: "email",
+      linkedinKind: "message",
       contactId: null,
       delayDays: 2,
       title: "",

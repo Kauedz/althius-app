@@ -106,6 +106,8 @@ export async function dispatchDueSteps(deps: {
     const contact = step?.contact;
     if (!step || !contact) continue;
     const channel = step.channel as SequenceChannel;
+    // LinkedIn takes a connection request only from a person, so the sequence waits at it.
+    if (channel === "linkedin" && step.linkedinKind !== "message") continue;
     const to = {
       name: contact.name,
       email: contact.email,

@@ -18,6 +18,7 @@ import { StepPreview } from "./step-preview";
 
 const step = (overrides: Partial<StepDraft> = {}): StepDraft => ({
   channel: "email",
+  linkedinKind: "message",
   contactId: "c-1",
   delayDays: 0,
   title: "Intro",

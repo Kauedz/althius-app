@@ -17,6 +17,7 @@ import { StepList } from "./step-list";
 
 const step = (overrides: Partial<StepDraft> = {}): StepDraft => ({
   channel: "email",
+  linkedinKind: "message",
   contactId: null,
   delayDays: 0,
   title: "Intro",

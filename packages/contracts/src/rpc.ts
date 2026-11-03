@@ -195,6 +195,7 @@ import {
 import {
   CreateSequenceInput,
   ListSequencesInput,
+  MarkStepSentInput,
   SequenceIdInput,
   SequenceSchema,
   UpdateSequenceInput,
@@ -910,6 +911,7 @@ export const appContract = {
     pause: oc.input(SequenceIdInput).output(SequenceSchema),
     resume: oc.input(SequenceIdInput).output(SequenceSchema),
     end: oc.input(SequenceIdInput).output(SequenceSchema),
+    markStepSent: oc.input(MarkStepSentInput).output(SequenceSchema),
     delete: oc.input(SequenceIdInput).output(z.object({ ok: z.literal(true) })),
   },
   interactions: {

@@ -22,6 +22,7 @@ export function useSequences(filter: ListSequencesInput = {}): {
   error: boolean;
   act(action: SequenceAction, id: string): Promise<void>;
   edit(id: string, input: Omit<UpdateSequenceInput, "id">): Promise<void>;
+  markSent(id: string, stepId: string): Promise<void>;
   create(input: CreateSequenceInput): Promise<Sequence>;
 } {
   const queries = useSpaceQueries();
@@ -46,6 +47,13 @@ export function useSequences(filter: ListSequencesInput = {}): {
     async edit(id, input) {
       try {
         await rpc.sequences.update({ id, ...input });
+      } finally {
+        await reload();
+      }
+    },
+    async markSent(id, stepId) {
+      try {
+        await rpc.sequences.markStepSent({ id, stepId });
       } finally {
         await reload();
       }

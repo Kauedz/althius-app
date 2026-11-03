@@ -1,11 +1,17 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SequenceChannel, VariableData, VariableGroup } from "@rakazo/contracts";
-import { SEQUENCE_CHANNELS, SEQUENCE_VARIABLES } from "@rakazo/contracts";
+import type { LinkedinKind, SequenceChannel, VariableData, VariableGroup } from "@rakazo/contracts";
+import {
+  LINKEDIN_KINDS,
+  LINKEDIN_NOTE_MAX_LENGTH,
+  SEQUENCE_CHANNELS,
+  SEQUENCE_VARIABLES,
+} from "@rakazo/contracts";
 import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@rakazo/ui-web";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { StepDraft } from "./sequence-draft";
-import { useChannelLabels } from "./sequence-labels";
+import { isPlainConnection } from "./sequence-draft";
+import { useChannelLabels, useLinkedinKindLabels } from "./sequence-labels";
 import { StepPreview } from "./step-preview";
 
 const GROUPS: VariableGroup[] = ["contact", "account", "sender"];
@@ -37,6 +43,8 @@ export function StepEditor({
 }) {
   const { t } = useLingui();
   const channels = useChannelLabels();
+  const kinds = useLinkedinKindLabels();
+  const writesMessage = !isPlainConnection(step);
   const subject = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
   const [last, setLast] = useState<"subject" | "body">("body");
@@ -143,6 +151,19 @@ export function StepEditor({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
+            {step.channel === "linkedin" ? (
+              <NativeSelect
+                aria-label={t`LinkedIn type`}
+                value={step.linkedinKind}
+                onChange={(event) => onChange({ linkedinKind: event.target.value as LinkedinKind })}
+              >
+                {LINKEDIN_KINDS.map((kind) => (
+                  <NativeSelectOption key={kind} value={kind}>
+                    {kinds[kind]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            ) : null}
             {index > 0 ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Input
@@ -170,37 +191,53 @@ export function StepEditor({
               onChange={(event) => onChange({ subject: event.target.value })}
             />
           ) : null}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            {GROUPS.map((group) => (
-              <div key={group} className="flex flex-wrap items-center gap-1.5">
-                <span className="text-caption tracking-wide text-muted-foreground uppercase">
-                  {groupLabels[group]}
-                </span>
-                {SEQUENCE_VARIABLES.filter((variable) => variable.group === group).map(
-                  (variable) => (
-                    <button
-                      key={variable.name}
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => insert(variable.token)}
-                      className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 font-mono text-caption hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      {variable.token}
-                    </button>
-                  ),
-                )}
-              </div>
-            ))}
-          </div>
-          <Textarea
-            ref={body}
-            aria-label={t`Message`}
-            placeholder={t`Message`}
-            value={step.body}
-            onFocus={() => setLast("body")}
-            onChange={(event) => onChange({ body: event.target.value })}
-            className="min-h-32"
-          />
+          {writesMessage ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {GROUPS.map((group) => (
+                <div key={group} className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-caption tracking-wide text-muted-foreground uppercase">
+                    {groupLabels[group]}
+                  </span>
+                  {SEQUENCE_VARIABLES.filter((variable) => variable.group === group).map(
+                    (variable) => (
+                      <button
+                        key={variable.name}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => insert(variable.token)}
+                        className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 font-mono text-caption hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        {variable.token}
+                      </button>
+                    ),
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {writesMessage ? (
+            <Textarea
+              ref={body}
+              aria-label={t`Message`}
+              placeholder={t`Message`}
+              value={step.body}
+              onFocus={() => setLast("body")}
+              onChange={(event) => onChange({ body: event.target.value })}
+              className="min-h-32"
+            />
+          ) : null}
+          {step.channel === "linkedin" && step.linkedinKind === "connection_note" ? (
+            <p
+              className={cn(
+                "text-right text-xs",
+                step.body.length > LINKEDIN_NOTE_MAX_LENGTH
+                  ? "text-destructive"
+                  : "text-muted-foreground",
+              )}
+            >
+              {step.body.length}/{LINKEDIN_NOTE_MAX_LENGTH}
+            </p>
+          ) : null}
         </>
       ) : null}
       <StepPreview step={step} data={data} />

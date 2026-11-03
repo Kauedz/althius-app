@@ -17,6 +17,7 @@ import { StepEditor } from "./step-editor";
 
 const step = (overrides: Partial<StepDraft> = {}): StepDraft => ({
   channel: "email",
+  linkedinKind: "message",
   contactId: "c-1",
   delayDays: 2,
   title: "Intro",
@@ -113,6 +114,45 @@ describe("StepEditor", () => {
     root = createRoot(container);
     show(step({ channel: "whatsapp" }));
     expect(field("Subject")).toBeNull();
+  });
+
+  describe("on LinkedIn", () => {
+    const linkedin = (overrides: Partial<StepDraft> = {}) =>
+      step({ channel: "linkedin", ...overrides });
+
+    it("asks what the step does only there", () => {
+      show();
+      expect(field("LinkedIn type")).toBeNull();
+      act(() => root.unmount());
+      root = createRoot(container);
+      show(linkedin());
+      const select = field<HTMLSelectElement>("LinkedIn type");
+      expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
+        "Message",
+        "Connection request",
+        "Connection request with a note",
+      ]);
+    });
+
+    it("changes what the step does", async () => {
+      const { onChange } = show(linkedin());
+      const select = field<HTMLSelectElement>("LinkedIn type");
+      await act(async () => {
+        if (select) select.value = "connection";
+        select?.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(onChange).toHaveBeenCalledWith({ linkedinKind: "connection" });
+    });
+
+    it("has no message to write for a plain connection request", () => {
+      show(linkedin({ linkedinKind: "connection", body: "" }));
+      expect(field("Message")).toBeNull();
+    });
+
+    it("counts the characters of a connection note against the 300 LinkedIn allows", () => {
+      show(linkedin({ linkedinKind: "connection_note", body: "Hello" }));
+      expect(container.textContent).toContain("5/300");
+    });
   });
 
   it("chooses the contact the step goes to", async () => {

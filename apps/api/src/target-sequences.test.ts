@@ -20,6 +20,7 @@ const stepRow = (order: number, overrides: Record<string, unknown> = {}) => ({
   contactId: null,
   order,
   channel: "email",
+  linkedinKind: "message",
   delayDays: 0,
   title: `Step ${order}`,
   subject: "Hello",
@@ -198,6 +199,83 @@ describe("sequences API", () => {
       await expect(client.sequences.delete({ id: "seq-1" })).rejects.toMatchObject({
         code: "BAD_REQUEST",
       });
+    });
+  });
+
+  describe("sending a step by hand", () => {
+    const running = (steps: ReturnType<typeof stepRow>[], status = "active") =>
+      sequenceRow({ status, approvedAt: now, approvedByUserId: "user-1", steps });
+
+    it("records the next step as sent and keeps the sequence going while steps remain", async () => {
+      const stepUpdate = vi.fn(async () => ({ count: 1 }));
+      const sequenceUpdate = vi.fn(async () => ({ count: 1 }));
+      const findFirst = vi.fn(async () => running([stepRow(1), stepRow(2)]));
+      const { client } = setup({
+        targetSequence: { findFirst, updateMany: sequenceUpdate },
+        targetSequenceStep: { updateMany: stepUpdate },
+      });
+      await client.sequences.markStepSent({ id: "seq-1", stepId: "st-1" });
+      const args = stepUpdate.mock.calls[0] as unknown as [
+        { where: unknown; data: { status: string } },
+      ];
+      expect(args[0].where).toEqual({
+        id: "st-1",
+        sequenceId: "seq-1",
+        spaceId: "space-1",
+        status: "pending",
+      });
+      expect(args[0].data.status).toBe("sent");
+      expect(sequenceUpdate).not.toHaveBeenCalled();
+    });
+
+    it("ends the sequence as completed when the last step is the one sent", async () => {
+      const sequenceUpdate = vi.fn(async () => ({ count: 1 }));
+      const { client } = setup({
+        targetSequence: {
+          findFirst: vi.fn(async () => running([stepRow(1, { status: "sent" }), stepRow(2)])),
+          updateMany: sequenceUpdate,
+        },
+        targetSequenceStep: { updateMany: vi.fn(async () => ({ count: 1 })) },
+      });
+      await client.sequences.markStepSent({ id: "seq-1", stepId: "st-2" });
+      const args = sequenceUpdate.mock.calls[0] as unknown as [{ data: unknown }];
+      expect(args[0].data).toEqual({ status: "ended", endedBy: "completed" });
+    });
+
+    it("refuses a step that is not the next one", async () => {
+      const stepUpdate = vi.fn(async () => ({ count: 1 }));
+      const { client } = setup({
+        targetSequence: { findFirst: vi.fn(async () => running([stepRow(1), stepRow(2)])) },
+        targetSequenceStep: { updateMany: stepUpdate },
+      });
+      await expect(
+        client.sequences.markStepSent({ id: "seq-1", stepId: "st-2" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(stepUpdate).not.toHaveBeenCalled();
+    });
+
+    it("refuses a sequence that is not running", async () => {
+      const stepUpdate = vi.fn(async () => ({ count: 1 }));
+      for (const status of ["proposed", "ended"]) {
+        const { client } = setup({
+          targetSequence: { findFirst: vi.fn(async () => running([stepRow(1)], status)) },
+          targetSequenceStep: { updateMany: stepUpdate },
+        });
+        await expect(
+          client.sequences.markStepSent({ id: "seq-1", stepId: "st-1" }),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      }
+      expect(stepUpdate).not.toHaveBeenCalled();
+    });
+
+    it("refuses a step the automatic sender took first", async () => {
+      const { client } = setup({
+        targetSequence: { findFirst: vi.fn(async () => running([stepRow(1)])) },
+        targetSequenceStep: { updateMany: vi.fn(async () => ({ count: 0 })) },
+      });
+      await expect(
+        client.sequences.markStepSent({ id: "seq-1", stepId: "st-1" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
   });
 

@@ -39,6 +39,7 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     id: step.id,
     order: step.order,
     channel: step.channel as Sequence["steps"][number]["channel"],
+    linkedinKind: step.linkedinKind as Sequence["steps"][number]["linkedinKind"],
     contactId: step.contactId,
     delayDays: step.delayDays,
     title: step.title,
@@ -125,6 +126,7 @@ const stepRows = (spaceId: string, steps: StepInputs) =>
     spaceId,
     order: index + 1,
     channel: step.channel,
+    linkedinKind: step.channel === "linkedin" ? step.linkedinKind : "message",
     contactId: step.contactId ?? null,
     delayDays: step.delayDays,
     title: step.title,
@@ -313,6 +315,43 @@ export async function deleteSequence(
   return count === 0
     ? { ok: false, error: "Only an ended sequence can be deleted." }
     : { ok: true, value: true };
+}
+
+/**
+ * Records that a person sent the next step of a running sequence by hand. Only the first pending step can be marked,
+ * so the order holds, and the step is taken the way the automatic sender takes it: once, even if both race. The last
+ * step ends the sequence as completed.
+ */
+export async function markStepSent(
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  spaceId: string,
+  id: string,
+  stepId: string,
+  now: Date = new Date(),
+): Promise<AccountOpResult<SequenceRowFull>> {
+  const before = await getSequenceRow(prisma, spaceId, id);
+  if (!before) return { ok: false, error: "Sequence not found." };
+  if (before.status !== "active" && before.status !== "paused") {
+    return { ok: false, error: "Only an active or paused sequence can send a step." };
+  }
+  const pending = [...before.steps]
+    .sort((a, b) => a.order - b.order)
+    .filter((s) => s.status === "pending");
+  if (pending[0]?.id !== stepId)
+    return { ok: false, error: "Only the next step can be marked as sent." };
+  const taken = await prisma.targetSequenceStep.updateMany({
+    where: { id: stepId, sequenceId: id, spaceId, status: "pending" },
+    data: { status: "sent", sentAt: now },
+  });
+  if (taken.count === 0) return { ok: false, error: "This step was already sent." };
+  if (pending.length === 1) {
+    await prisma.targetSequence.updateMany({
+      where: { id, spaceId, status: { in: [...LIVE_SEQUENCE_STATUSES] } },
+      data: { status: "ended", endedBy: "completed" },
+    });
+  }
+  const after = await getSequenceRow(prisma, spaceId, id);
+  return after ? { ok: true, value: after } : { ok: false, error: "Sequence not found." };
 }
 
 export function endSequence(

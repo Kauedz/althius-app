@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
     pause: vi.fn(),
     resume: vi.fn(),
     end: vi.fn(),
+    markStepSent: vi.fn(),
   },
   accounts: { list: vi.fn() },
   contacts: { list: vi.fn() },
@@ -44,6 +45,7 @@ const step = (order: number, overrides: Partial<Sequence["steps"][number]> = {})
   id: `st-${order}`,
   order,
   channel: "email" as const,
+  linkedinKind: "message" as const,
   contactId: "c-1",
   delayDays: order === 1 ? 0 : 3,
   title: order === 1 ? "Intro" : "Nudge",
@@ -152,6 +154,39 @@ async function type(label: string, value: string) {
 }
 
 describe("SequencePage", () => {
+  describe("sending a step by hand", () => {
+    const running = (status: Sequence["status"] = "active") =>
+      sequence({ status, approvedAt: "2026-11-01T00:00:00.000Z" });
+    const manual = () =>
+      [...container.querySelectorAll("a")].find((a) => a.href.startsWith("mailto:"));
+
+    it("offers the next step of a running sequence, and records it as sent", async () => {
+      api.sequences.list.mockResolvedValue([running()]);
+      api.sequences.markStepSent.mockResolvedValue(running());
+      await mount();
+      expect(manual()?.getAttribute("href")).toContain("mailto:marina@acme.example?subject=Hello");
+      await act(async () => button("Mark as sent")?.click());
+      expect(api.sequences.markStepSent).toHaveBeenCalledWith({ id: "seq-1", stepId: "st-1" });
+    });
+
+    it("offers nothing on a step that is not the next one", async () => {
+      api.sequences.list.mockResolvedValue([running()]);
+      await mount();
+      await act(async () => stepButtons()[1]?.click());
+      expect(button("Mark as sent")).toBeUndefined();
+    });
+
+    it("offers nothing before the sequence is approved, or after it ended", async () => {
+      for (const status of ["proposed", "ended"] as const) {
+        api.sequences.list.mockResolvedValue([running(status)]);
+        await mount();
+        expect(button("Mark as sent")).toBeUndefined();
+        await act(async () => root.unmount());
+        root = createRoot(container);
+      }
+    });
+  });
+
   it("shows the sequence, its company and how many people and steps it has", async () => {
     await mount();
     const text = container.textContent ?? "";

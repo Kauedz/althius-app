@@ -15,6 +15,7 @@ import {
   HISTORY_QUERIES_MAX_BYTES,
   INTERACTION_KINDS,
   INTERACTION_NOTE_MAX_LENGTH,
+  LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
   PURCHASE_CARD_FIELDS,
@@ -1314,6 +1315,12 @@ export const builtinAgentTools: ConnectorTool[] = [
             type: "object",
             properties: {
               channel: { type: "string", enum: SEQUENCE_CHANNELS },
+              linkedinKind: {
+                type: "string",
+                enum: LINKEDIN_KINDS,
+                description:
+                  "LinkedIn only: message (default), connection (a request with no text, send an empty body) or connection_note (a request with a note of up to 300 characters). The last two are sent by a person.",
+              },
               contactId: { type: "string", description: "A contact of this account." },
               delayDays: {
                 type: "number",
