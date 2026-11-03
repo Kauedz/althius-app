@@ -1,0 +1,40 @@
+# Servidor Matrix local do Althius e as pontes para os mensageiros. Veja README.md.
+# Os dados ficam fora do repositório, em ALTHIUS_MATRIX_DATA (padrão C:/althius-matrix-data).
+name: althius-matrix
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matrix
+      POSTGRES_PASSWORD: ${MATRIX_POSTGRES_PASSWORD:?run setup.mjs first}
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/postgres:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matrix"]
+      interval: 5s
+      retries: 20
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/synapse:/data
+    ports:
+      - "127.0.0.1:8008:8008"
+
+  whatsapp:
+    # Construída do código da ponte (AGPL-3.0), sem modificação: ./build-bridge.sh
+    image: althius-mautrix-whatsapp:local
+    restart: unless-stopped
+    depends_on:
+      - synapse
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/whatsapp:/data
+    ports:
+      - "127.0.0.1:29318:29318"
