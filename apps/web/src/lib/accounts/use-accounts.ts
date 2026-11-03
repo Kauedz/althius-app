@@ -12,6 +12,7 @@ import type {
   Interaction,
   MarkInCrmInput,
   Signal,
+  UpdateContactInput,
 } from "@rakazo/contracts";
 import { isRetryableError, retryDelayMs } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
@@ -29,6 +30,7 @@ export interface AccountsData {
   setFit(id: string, fit: Fit | null): Promise<void>;
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
+  updateContact(input: UpdateContactInput): Promise<void>;
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
   archiveAccount(id: string): Promise<void>;
   restoreAccount(id: string): Promise<void>;
@@ -214,6 +216,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async createContact(input) {
       await rpc.contacts.create(input);
+      await reload();
+    },
+    async updateContact(input) {
+      await rpc.contacts.update(input);
       await reload();
     },
     async decideContact(id, status) {

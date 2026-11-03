@@ -217,6 +217,17 @@ export const CreateContactInput = z.object({
 });
 export type CreateContactInput = z.infer<typeof CreateContactInput>;
 
+/** What is sent changes; what is left out stays. An empty role, e-mail, phone or LinkedIn clears it. */
+export const UpdateContactInput = z.object({
+  id: Id,
+  name: Name.optional(),
+  role: z.string().trim().max(120).optional(),
+  email: z.string().trim().max(254).optional(),
+  phone: z.string().trim().max(60).optional(),
+  linkedinUrl: z.string().trim().max(300).optional(),
+});
+export type UpdateContactInput = z.infer<typeof UpdateContactInput>;
+
 export const DecideContactInput = z.object({
   id: Id,
   status: z.enum(["accepted", "discarded"]),

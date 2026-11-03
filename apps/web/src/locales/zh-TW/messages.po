@@ -563,6 +563,7 @@ msgid "Accounts and Contacts"
 msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Actions"
 msgstr ""
 
@@ -1307,6 +1308,7 @@ msgstr "無法讀取影像"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -2526,6 +2528,7 @@ msgid "Couldn't look it up. Check the CNPJ and try again."
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -3012,6 +3015,15 @@ msgstr "每個名稱只能使用一次。"
 msgid "Edit"
 msgstr "編輯"
 
+#. placeholder {0}: contact.name
+#: src/pages/accounts/contacts-table.tsx
+msgid "Edit {0}"
+msgstr ""
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Edit contact"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Edit first"
 msgstr "先編輯"
@@ -3025,6 +3037,7 @@ msgid "Edit Profile"
 msgstr "編輯資料"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3863,6 +3876,7 @@ msgid "Link SSO"
 msgstr "關聯 SSO"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
@@ -4389,6 +4403,7 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -5063,6 +5078,7 @@ msgid "Personal"
 msgstr "個人"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Phone"
 msgstr ""
@@ -5655,6 +5671,7 @@ msgstr "撤銷授權"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
 msgstr ""
@@ -5739,6 +5756,7 @@ msgstr "週六"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx

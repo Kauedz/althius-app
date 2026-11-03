@@ -27,6 +27,7 @@ import {
   RefreshRegistryInput,
   SignalSchema,
   UpdateAccountInput,
+  UpdateContactInput,
 } from "./accounts.js";
 import {
   AgentImportCreateInput,
@@ -916,6 +917,7 @@ export const appContract = {
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),
     create: oc.input(CreateContactInput).output(ContactSchema),
+    update: oc.input(UpdateContactInput).output(ContactSchema),
     decide: oc.input(DecideContactInput).output(ContactSchema),
   },
   skills: {

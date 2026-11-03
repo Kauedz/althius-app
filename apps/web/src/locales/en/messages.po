@@ -562,6 +562,7 @@ msgid "Accounts and Contacts"
 msgstr "Accounts and Contacts"
 
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Actions"
 msgstr "Actions"
 
@@ -1306,6 +1307,7 @@ msgstr "Can't read images"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -2525,6 +2527,7 @@ msgid "Couldn't look it up. Check the CNPJ and try again."
 msgstr "Couldn't look it up. Check the CNPJ and try again."
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Couldn't save. Try again."
@@ -3011,6 +3014,15 @@ msgstr "Each name can be used once."
 msgid "Edit"
 msgstr "Edit"
 
+#. placeholder {0}: contact.name
+#: src/pages/accounts/contacts-table.tsx
+msgid "Edit {0}"
+msgstr "Edit {0}"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Edit contact"
+msgstr "Edit contact"
+
 #: src/components/AskCard.tsx
 msgid "Edit first"
 msgstr "Edit first"
@@ -3024,6 +3036,7 @@ msgid "Edit Profile"
 msgstr "Edit Profile"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3862,6 +3875,7 @@ msgid "Link SSO"
 msgstr "Link SSO"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
@@ -4388,6 +4402,7 @@ msgstr "My signals"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -5062,6 +5077,7 @@ msgid "Personal"
 msgstr "Personal"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Phone"
 msgstr "Phone"
@@ -5654,6 +5670,7 @@ msgstr "Revoke"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
 msgstr "Role"
@@ -5738,6 +5755,7 @@ msgstr "Saturday"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx

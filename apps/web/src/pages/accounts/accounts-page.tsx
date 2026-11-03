@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { Contact } from "@rakazo/contracts";
 import {
   Button,
   Input,
@@ -29,6 +30,7 @@ import { useAccounts } from "../../lib/accounts/use-accounts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable } from "./accounts-table";
 import { ContactsTable } from "./contacts-table";
+import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
@@ -49,6 +51,7 @@ export function AccountsPage() {
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<Tab | null>(null);
+  const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [importing, setImporting] = useState(false);
   const [contactQuery, setContactQuery] = useState("");
   const [contactOrder, setContactOrder] = useState<ContactOrder>("name");
@@ -272,7 +275,7 @@ export function AccountsPage() {
           </p>
         ) : (
           <div className="min-h-0 overflow-auto">
-            <ContactsTable contacts={shownContacts} />
+            <ContactsTable contacts={shownContacts} onEdit={setEditingContact} />
           </div>
         )
       ) : null}
@@ -288,6 +291,11 @@ export function AccountsPage() {
         onOpenChange={(open) => setCreating(open ? "contacts" : null)}
         accounts={data.accounts}
         onCreate={data.createContact}
+      />
+      <EditContactDialog
+        contact={editingContact}
+        onSave={data.updateContact}
+        onClose={() => setEditingContact(null)}
       />
     </div>
   );

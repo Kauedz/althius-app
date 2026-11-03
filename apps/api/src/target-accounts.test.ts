@@ -317,6 +317,75 @@ describe("accounts API", () => {
     expect(notify).toHaveBeenCalledWith("space-1");
   });
 
+  describe("editing a contact", () => {
+    const row = {
+      id: "c-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      name: "Rita Souza",
+      role: "CFO",
+      email: "rita@acme.example",
+      phone: null,
+      linkedinUrl: null,
+      committeeRole: null,
+      committeeStatus: null,
+      createdAt: now,
+      updatedAt: now,
+      account: { name: "Acme" },
+    };
+
+    it("changes only what is sent, lowercases the e-mail and clears what is sent empty", async () => {
+      const updateMany = vi.fn(async () => ({ count: 1 }));
+      const { client, notify } = setup({
+        targetContact: { updateMany, findFirst: vi.fn(async () => row) },
+      });
+      const contact = await client.contacts.update({
+        id: "c-1",
+        email: " Rita@Acme.Example ",
+        phone: "",
+        role: "CFO",
+      });
+      expect(contact).toMatchObject({ id: "c-1", name: "Rita Souza", email: "rita@acme.example" });
+      const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+      expect(args[0].where).toEqual({ id: "c-1", spaceId: "space-1" });
+      expect(args[0].data).toEqual({ email: "rita@acme.example", phone: null, role: "CFO" });
+      expect(notify).toHaveBeenCalledWith("space-1");
+    });
+
+    it("refuses a contact that is not there", async () => {
+      const { client, notify } = setup({
+        targetContact: { updateMany: vi.fn(async () => ({ count: 0 })), findFirst: vi.fn() },
+      });
+      await expect(client.contacts.update({ id: "c-1", name: "Rita" })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it("refuses an e-mail another contact of the account already has", async () => {
+      const taken = Object.assign(new Error("unique"), { code: "P2002" });
+      const { client, notify } = setup({
+        targetContact: {
+          updateMany: vi.fn(async () => {
+            throw taken;
+          }),
+          findFirst: vi.fn(),
+        },
+      });
+      await expect(
+        client.contacts.update({ id: "c-1", email: "other@acme.example" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it("refuses a blank name", async () => {
+      const { client } = setup({
+        targetContact: { updateMany: vi.fn(), findFirst: vi.fn() },
+      });
+      await expect(client.contacts.update({ id: "c-1", name: "  " })).rejects.toBeDefined();
+    });
+  });
+
   it("refuses to decide a contact that is not suggested", async () => {
     const { client, notify } = setup({
       targetContact: { updateMany: vi.fn(async () => ({ count: 0 })), findFirst: vi.fn() },

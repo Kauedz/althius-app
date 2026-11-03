@@ -56,21 +56,59 @@ describe("AccountContacts", () => {
   it("lists the contacts without repeating the company", () => {
     act(() =>
       root.render(
-        <AccountContacts account={account} contacts={[contact({})]} onCreate={vi.fn()} />,
+        <AccountContacts
+          account={account}
+          contacts={[contact({})]}
+          onCreate={vi.fn()}
+          onUpdate={vi.fn()}
+        />,
       ),
     );
     expect(container.textContent).toContain("Rita Souza");
     expect(container.querySelector("table")?.textContent).not.toContain("Acme Cargas");
   });
 
+  it("edits a contact of the account", async () => {
+    const onUpdate = vi.fn(async () => {});
+    act(() =>
+      root.render(
+        <AccountContacts
+          account={account}
+          contacts={[contact({})]}
+          onCreate={vi.fn()}
+          onUpdate={onUpdate}
+        />,
+      ),
+    );
+    await act(async () =>
+      container.querySelector<HTMLElement>('[aria-label="Edit Rita Souza"]')?.click(),
+    );
+    const role = document.body.querySelector<HTMLInputElement>('input[aria-label="Role"]');
+    if (!role) throw new Error("role field missing");
+    await act(async () => setValue(role, "CEO"));
+    const save = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent === "Save",
+    );
+    await act(async () => save?.click());
+    expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: "c-1", role: "CEO" }));
+  });
+
   it("shows the empty state for no contacts", () => {
-    act(() => root.render(<AccountContacts account={account} contacts={[]} onCreate={vi.fn()} />));
+    act(() =>
+      root.render(
+        <AccountContacts account={account} contacts={[]} onCreate={vi.fn()} onUpdate={vi.fn()} />,
+      ),
+    );
     expect(container.textContent).toContain("No contacts yet");
   });
 
   it("creates a contact already attached to this account", async () => {
     const onCreate = vi.fn(async () => {});
-    act(() => root.render(<AccountContacts account={account} contacts={[]} onCreate={onCreate} />));
+    act(() =>
+      root.render(
+        <AccountContacts account={account} contacts={[]} onCreate={onCreate} onUpdate={vi.fn()} />,
+      ),
+    );
     const open = [...container.querySelectorAll("button")].find((button) =>
       button.textContent?.includes("New contact"),
     );

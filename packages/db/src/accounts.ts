@@ -14,6 +14,7 @@ import type {
   MarkInCrmInput,
   Signal,
   UpdateAccountInput,
+  UpdateContactInput,
 } from "@rakazo/contracts";
 import {
   COMMITTEE_ROLES,
@@ -489,6 +490,43 @@ export async function createContact(
   if (!account) return { ok: false, error: NOT_FOUND };
   const row = await addContactToAccount(prisma, { ...input, spaceId, ...creator });
   return { ok: true, value: row };
+}
+
+/** Changes the contact's name, role, e-mail, phone or LinkedIn; an empty value clears it. */
+export async function updateContact(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  input: UpdateContactInput,
+): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+  const data: {
+    name?: string;
+    role?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    linkedinUrl?: string | null;
+  } = {};
+  if (input.name !== undefined) data.name = input.name;
+  if (input.role !== undefined) data.role = input.role || null;
+  if (input.email !== undefined) data.email = input.email.toLowerCase() || null;
+  if (input.phone !== undefined) data.phone = input.phone || null;
+  if (input.linkedinUrl !== undefined) data.linkedinUrl = input.linkedinUrl || null;
+  try {
+    const { count } = await prisma.targetContact.updateMany({
+      where: { id: input.id, spaceId },
+      data,
+    });
+    if (count === 0) return { ok: false, error: "Contact not found." };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { ok: false, error: "Another contact of this account has that e-mail." };
+    }
+    throw error;
+  }
+  const row = await prisma.targetContact.findFirst({
+    where: { id: input.id, spaceId },
+    include: { account: { select: { name: true } } },
+  });
+  return row ? { ok: true, value: row } : { ok: false, error: "Contact not found." };
 }
 
 /** Accepting or discarding is for a suggestion only; a decision already taken is not reopened here. */

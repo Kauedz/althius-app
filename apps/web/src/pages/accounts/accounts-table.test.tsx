@@ -211,4 +211,48 @@ describe("ContactsTable", () => {
     expect(labels(rows[0])).toEqual(["Email", "LinkedIn"]);
     expect(labels(rows[1])).toEqual(["Phone"]);
   });
+
+  it("opens each channel: write, call and LinkedIn", async () => {
+    await show(<ContactsTable contacts={[contact({ phone: "+55 11 90000-0000" })]} />);
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("tbody a")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "mailto:ana@acme.example",
+      "tel:+5511900000000",
+      "https://linkedin.example/in/ana",
+    ]);
+    expect(links[2]?.getAttribute("target")).toBe("_blank");
+    expect(links[2]?.getAttribute("rel")).toContain("noopener");
+    expect(links.map((link) => link.getAttribute("title"))).toEqual([
+      "ana@acme.example",
+      "+55 11 90000-0000",
+      "https://linkedin.example/in/ana",
+    ]);
+  });
+
+  it("adds https to a LinkedIn address typed without it and never links anything else", async () => {
+    await show(
+      <ContactsTable
+        contacts={[
+          contact({ email: null, linkedinUrl: "linkedin.com/in/ana" }),
+          contact({ id: "c2", email: null, linkedinUrl: "javascript:alert(1)" }),
+        ]}
+      />,
+    );
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe("https://linkedin.com/in/ana");
+    expect(rows[1]?.querySelector("a")).toBeNull();
+    expect(rows[1]?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("LinkedIn");
+  });
+
+  it("offers Edit on each row only when it can", async () => {
+    const ana = contact();
+    await show(<ContactsTable contacts={[ana]} />);
+    expect(container.querySelector('[aria-label="Edit Ana Lima"]')).toBeNull();
+    const onEdit = vi.fn();
+    await show(<ContactsTable contacts={[ana]} onEdit={onEdit} />);
+    await act(async () =>
+      container.querySelector<HTMLElement>('[aria-label="Edit Ana Lima"]')?.click(),
+    );
+    expect(onEdit).toHaveBeenCalledWith(ana);
+  });
 });

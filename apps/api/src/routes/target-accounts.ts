@@ -22,6 +22,7 @@ import {
   toInteractionDto,
   toSignalDto,
   updateAccount,
+  updateContact,
 } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./shared.js";
@@ -195,6 +196,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const result = await createContact(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
         });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      update: authed.contacts.update.handler(async ({ context, input }) => {
+        const result = await updateContact(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toContactDto(result.value);
