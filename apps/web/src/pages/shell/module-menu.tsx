@@ -43,7 +43,12 @@ export function ModuleMenu({
               selected && "bg-sidebar-accent text-sidebar-accent-foreground",
             )}
           >
-            <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+            <Icon
+              size={20}
+              weight={selected ? "fill" : "regular"}
+              aria-hidden="true"
+              className="shrink-0"
+            />
             {mini ? null : <span className="truncate">{labels[id]}</span>}
           </button>
         );

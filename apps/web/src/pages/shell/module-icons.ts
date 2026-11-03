@@ -1,11 +1,11 @@
-import type { LucideIcon } from "lucide-react";
-import { Building2, Radar, Send, ShieldCheck } from "lucide-react";
+import type { Icon } from "@phosphor-icons/react";
+import { Buildings, Lightning, PaperPlaneTilt, SealCheck } from "@phosphor-icons/react";
 import type { ShellModuleId } from "../../lib/shell-modules";
 
 /** The icon each work module has in the sidebar and above its page. */
-export const MODULE_ICONS: Record<ShellModuleId, LucideIcon> = {
-  accounts: Building2,
-  sequences: Send,
-  signals: Radar,
-  approvals: ShieldCheck,
+export const MODULE_ICONS: Record<ShellModuleId, Icon> = {
+  accounts: Buildings,
+  sequences: PaperPlaneTilt,
+  signals: Lightning,
+  approvals: SealCheck,
 };

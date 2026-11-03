@@ -81,9 +81,9 @@ describe("SidebarHeader logo", () => {
   const viewBox = (host: HTMLElement) =>
     host.querySelector('svg[aria-label="Althius"]')?.getAttribute("viewBox");
 
-  it("opens with the symbol and the word, and the button folds the menu", async () => {
+  it("opens with the symbol alone, and the button folds the menu", async () => {
     const { host, collapse, done } = await show(false);
-    expect(viewBox(host)).toMatch(/^0 0 25\.5 /);
+    expect(viewBox(host)).toMatch(/^0 0 6\.9 /);
     await act(async () =>
       host.querySelector<HTMLElement>('[data-testid="minimize-bots-sidebar"]')?.click(),
     );
