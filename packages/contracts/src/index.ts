@@ -39,6 +39,7 @@ export * from "./runs.js";
 export * from "./search.js";
 export * from "./security-events.js";
 export * from "./sender-accounts.js";
+export * from "./sequence-schedule.js";
 export * from "./sequence-variables.js";
 export * from "./sequences.js";
 export * from "./server-headers.js";

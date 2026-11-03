@@ -62,6 +62,14 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     nextStep: nextStepOf({ status, approvedAt, steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     createdAt: row.createdAt.toISOString(),
+    schedule: {
+      timezone: row.timezone,
+      days: row.sendDays,
+      windowStart: row.windowStart,
+      windowEnd: row.windowEnd,
+      dailyLimit: row.dailyLimit,
+      intervalMinutes: row.intervalMinutes,
+    },
     steps,
   };
 }
@@ -165,8 +173,12 @@ export async function updateSequence(
   const parsed = UpdateSequenceSchema.parse(input);
   const before = await getSequenceRow(prisma, spaceId, parsed.id);
   if (!before) return { ok: false, error: "Sequence not found." };
-  if (before.status !== "proposed") {
+  const editsContent = parsed.name !== undefined || parsed.steps !== undefined;
+  if (editsContent && before.status !== "proposed") {
     return { ok: false, error: "Only a proposed sequence can be edited." };
+  }
+  if (!editsContent && before.status === "ended") {
+    return { ok: false, error: "This sequence already ended." };
   }
   if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
   if (parsed.steps && !(await contactsBelong(prisma, spaceId, before.accountId, parsed.steps))) {
@@ -174,8 +186,22 @@ export async function updateSequence(
   }
   try {
     await prisma.targetSequence.update({
-      where: { id: parsed.id, spaceId, status: "proposed" },
+      where: {
+        id: parsed.id,
+        spaceId,
+        status: editsContent ? "proposed" : { in: [...LIVE_SEQUENCE_STATUSES] },
+      },
       data: {
+        ...(parsed.schedule
+          ? {
+              timezone: parsed.schedule.timezone,
+              sendDays: parsed.schedule.days,
+              windowStart: parsed.schedule.windowStart,
+              windowEnd: parsed.schedule.windowEnd,
+              dailyLimit: parsed.schedule.dailyLimit,
+              intervalMinutes: parsed.schedule.intervalMinutes,
+            }
+          : {}),
         ...(parsed.name ? { name: parsed.name } : {}),
         ...(parsed.steps
           ? { steps: { deleteMany: {}, create: stepRows(spaceId, parsed.steps) } }

@@ -1,5 +1,11 @@
 import type { SequenceChannel } from "@rakazo/contracts";
-import { missingVariables, nextStepOf, renderSequenceText } from "@rakazo/contracts";
+import {
+  isSendTime,
+  missingVariables,
+  nextStepOf,
+  renderSequenceText,
+  sentOnLocalDay,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 
 export interface SequenceMessage {
@@ -69,6 +75,22 @@ export async function dispatchDueSteps(deps: {
   let uncertain = 0;
   for (const sequence of sequences) {
     if (!sequence.approvedByUserId) continue;
+    // The sequence's own schedule: its days and hours, its daily cap and the pause between two sends.
+    const schedule = {
+      timezone: sequence.timezone,
+      days: sequence.sendDays,
+      windowStart: sequence.windowStart,
+      windowEnd: sequence.windowEnd,
+      dailyLimit: sequence.dailyLimit,
+      intervalMinutes: sequence.intervalMinutes,
+    };
+    if (!isSendTime(now, schedule)) continue;
+    const sentTimes = sequence.steps.flatMap((step) =>
+      step.status === "sent" && step.sentAt ? [step.sentAt] : [],
+    );
+    if (sentOnLocalDay(sentTimes, now, schedule.timezone) >= schedule.dailyLimit) continue;
+    const lastSentAt = Math.max(0, ...sentTimes.map((at) => at.getTime()));
+    if (now.getTime() - lastSentAt < schedule.intervalMinutes * 60_000) continue;
     const due = nextStepOf({
       status: "active",
       approvedAt: sequence.approvedAt?.toISOString() ?? null,

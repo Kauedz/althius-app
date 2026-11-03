@@ -39,6 +39,12 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
   endedBy: null,
   approvedByUserId: null,
   approvedAt: null,
+  timezone: "America/Sao_Paulo",
+  sendDays: [1, 2, 3, 4, 5],
+  windowStart: "09:00",
+  windowEnd: "17:00",
+  dailyLimit: 3,
+  intervalMinutes: 30,
   createdByBotId: "bot-1",
   createdByUserId: "user-1",
   createdAt: now,
@@ -174,6 +180,78 @@ describe("sequences API", () => {
     expect(args[0].data.steps.create).toEqual([
       expect.objectContaining({ order: 1, contactId: "c-1", body: "New body", delayDays: 0 }),
     ]);
+  });
+
+  describe("the schedule", () => {
+    const schedule = {
+      timezone: "America/Sao_Paulo",
+      days: [1, 3, 5],
+      windowStart: "08:00",
+      windowEnd: "12:00",
+      dailyLimit: 5,
+      intervalMinutes: 15,
+    };
+
+    it("is part of what a sequence shows", async () => {
+      const { client } = setup({
+        targetSequence: {
+          findMany: vi.fn(async () => [sequenceRow({ windowStart: "08:00", dailyLimit: 7 })]),
+        },
+      });
+      const [sequence] = await client.sequences.list({});
+      expect(sequence?.schedule).toEqual({
+        timezone: "America/Sao_Paulo",
+        days: [1, 2, 3, 4, 5],
+        windowStart: "08:00",
+        windowEnd: "17:00",
+        dailyLimit: 7,
+        intervalMinutes: 30,
+      });
+    });
+
+    it("changes on a live sequence without touching its steps", async () => {
+      const update = vi.fn(async () => ({}));
+      const findFirst = vi
+        .fn()
+        .mockResolvedValueOnce(sequenceRow({ status: "active" }))
+        .mockResolvedValue(sequenceRow({ status: "active", windowEnd: "12:00" }));
+      const { client } = setup({ targetSequence: { findFirst, update } });
+      await client.sequences.update({ id: "seq-1", schedule });
+      const args = update.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
+      expect(args[0].where).toEqual({
+        id: "seq-1",
+        spaceId: "space-1",
+        status: { in: ["proposed", "active", "paused"] },
+      });
+      expect(args[0].data).toEqual({
+        timezone: "America/Sao_Paulo",
+        sendDays: [1, 3, 5],
+        windowStart: "08:00",
+        windowEnd: "12:00",
+        dailyLimit: 5,
+        intervalMinutes: 15,
+      });
+    });
+
+    it("is refused on an ended sequence, and an invalid one is refused before anything is read", async () => {
+      const update = vi.fn();
+      const ended = setup({
+        targetSequence: { findFirst: vi.fn(async () => sequenceRow({ status: "ended" })), update },
+      });
+      await expect(ended.client.sequences.update({ id: "seq-1", schedule })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      const findFirst = vi.fn();
+      const invalid = setup({ targetSequence: { findFirst, update } });
+      await expect(
+        invalid.client.sequences.update({
+          id: "seq-1",
+          schedule: { ...schedule, windowStart: "18:00" },
+        }),
+      ).rejects.toBeDefined();
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 
   it("refuses to edit a sequence that is not proposed, of an archived account or with a foreign contact", async () => {

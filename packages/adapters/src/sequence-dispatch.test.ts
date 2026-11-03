@@ -36,6 +36,12 @@ const sequence = (steps: ReturnType<typeof step>[], overrides: Record<string, un
   status: "active",
   approvedAt: APPROVED,
   approvedByUserId: "user-1",
+  timezone: "America/Sao_Paulo",
+  sendDays: [1, 2, 3, 4, 5],
+  windowStart: "09:00",
+  windowEnd: "17:00",
+  dailyLimit: 3,
+  intervalMinutes: 30,
   approvedByUser: { name: "Ana Lima" },
   account: { name: "Acme Cargas", segment: "Logística", domain: "acme.example" },
   steps,
@@ -112,6 +118,72 @@ describe("dispatchDueSteps", () => {
     const { prisma, sender, send } = setup([sequence([step(1, { subject: "Oi {{foo}}" })])]);
     await dispatchDueSteps({ prisma, sender, now: NOW });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  describe("the schedule", () => {
+    // Monday 2026-11-02, São Paulo is UTC-3: 12:00Z is 09:00, the start of the window.
+    const sentAt = (iso: string, order: number) =>
+      step(order, { status: "sent", sentAt: new Date(iso) });
+    const due = (order: number) => step(order, { delayDays: 0 });
+
+    it("holds a due step outside the hours of the window", async () => {
+      const { prisma, sender, send, claimStep } = setup([sequence([step(1)])]);
+      await dispatchDueSteps({ prisma, sender, now: new Date("2026-11-02T20:00:00.000Z") }); // 17:00
+      await dispatchDueSteps({ prisma, sender, now: new Date("2026-11-02T11:59:00.000Z") }); // 08:59
+      expect(send).not.toHaveBeenCalled();
+      expect(claimStep).not.toHaveBeenCalled();
+    });
+
+    it("holds a due step on a day that was not chosen", async () => {
+      const { prisma, sender, send } = setup([sequence([step(1)])]);
+      await dispatchDueSteps({ prisma, sender, now: new Date("2026-11-07T15:00:00.000Z") }); // Saturday
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("stops at the daily limit, counting the day by the sequence's own clock", async () => {
+      const steps = [
+        sentAt("2026-11-02T12:00:00.000Z", 1),
+        sentAt("2026-11-02T13:00:00.000Z", 2),
+        sentAt("2026-11-02T14:00:00.000Z", 3),
+        due(4),
+      ];
+      const { prisma, sender, send } = setup([sequence(steps)]);
+      await dispatchDueSteps({ prisma, sender, now: new Date("2026-11-02T16:00:00.000Z") });
+      expect(send).not.toHaveBeenCalled();
+      // The next day the count starts again.
+      const next = setup([sequence(steps)]);
+      await dispatchDueSteps({
+        prisma: next.prisma,
+        sender: next.sender,
+        now: new Date("2026-11-03T13:00:00.000Z"),
+      });
+      expect(next.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits the interval after the last send", async () => {
+      const steps = [sentAt("2026-11-02T15:00:00.000Z", 1), due(2)];
+      const soon = setup([sequence(steps)]);
+      await dispatchDueSteps({
+        prisma: soon.prisma,
+        sender: soon.sender,
+        now: new Date("2026-11-02T15:29:00.000Z"),
+      });
+      expect(soon.send).not.toHaveBeenCalled();
+      const later = setup([sequence(steps)]);
+      await dispatchDueSteps({
+        prisma: later.prisma,
+        sender: later.sender,
+        now: new Date("2026-11-02T15:30:00.000Z"),
+      });
+      expect(later.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("follows the schedule of each sequence", async () => {
+      const early = sequence([step(1)], { windowStart: "06:00", windowEnd: "08:00" });
+      const { prisma, sender, send } = setup([early]);
+      await dispatchDueSteps({ prisma, sender, now: new Date("2026-11-02T10:00:00.000Z") }); // 07:00
+      expect(send).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("sends the due step once and marks it sent", async () => {

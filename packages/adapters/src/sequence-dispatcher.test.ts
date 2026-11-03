@@ -11,6 +11,12 @@ const dueEmail = {
   status: "active",
   approvedAt: APPROVED,
   approvedByUserId: "user-1",
+  timezone: "America/Sao_Paulo",
+  sendDays: [1, 2, 3, 4, 5],
+  windowStart: "09:00",
+  windowEnd: "17:00",
+  dailyLimit: 3,
+  intervalMinutes: 30,
   approvedByUser: { name: "Ana Lima" },
   account: { name: "Acme Cargas", segment: null, domain: "acme.example" },
   steps: [

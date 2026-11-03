@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { Sequence } from "@rakazo/contracts";
+import { DEFAULT_SCHEDULE } from "@rakazo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -51,6 +52,7 @@ const sequence = (id: string, status: Sequence["status"], name: string): Sequenc
   accountId: "acc-1",
   accountName: "Acme Cargas",
   accountDomain: "acme.example",
+  schedule: DEFAULT_SCHEDULE,
   name,
   status,
   pauseReason: null,

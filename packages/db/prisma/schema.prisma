@@ -2319,6 +2319,13 @@ model TargetSequence {
   approvedByUserId String?
   approvedByUser   User?                @relation("TargetSequenceApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   approvedAt       DateTime?
+  /// When it may send: the time zone, the ISO weekdays (Monday is 1), the window (HH:MM), a daily cap and a pause.
+  timezone         String               @default("America/Sao_Paulo")
+  sendDays         Int[]                @default([1, 2, 3, 4, 5])
+  windowStart      String               @default("09:00")
+  windowEnd        String               @default("17:00")
+  dailyLimit       Int                  @default(3)
+  intervalMinutes  Int                  @default(30)
   createdByBotId   String?
   createdByBot     Bot?                 @relation("TargetSequenceCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId  String?

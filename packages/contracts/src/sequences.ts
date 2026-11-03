@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SequenceScheduleSchema } from "./sequence-schedule.js";
 
 const Id = z.string().min(1).max(200);
 
@@ -41,9 +42,13 @@ export const CreateSequenceInput = z.object({
 });
 export type CreateSequenceInput = z.input<typeof CreateSequenceInput>;
 
-/** Only a proposed sequence can be edited; the steps given replace all the old ones. */
+/**
+ * The name and the steps of a proposed sequence can be edited, and the steps given replace all the old ones. The
+ * schedule can be changed on any sequence that has not ended.
+ */
 export const UpdateSequenceInput = z.object({
   id: Id,
+  schedule: SequenceScheduleSchema.optional(),
   name: z.string().trim().min(1).max(SEQUENCE_NAME_MAX_LENGTH).optional(),
   steps: z.array(SequenceStepInput).min(1).max(SEQUENCE_MAX_STEPS).optional(),
 });
@@ -83,6 +88,7 @@ export const SequenceSchema = z.object({
   nextStep: NextStepSchema.nullable(),
   createdByName: z.string().nullable(),
   createdAt: z.string(),
+  schedule: SequenceScheduleSchema,
   steps: z.array(SequenceStepSchema),
 });
 export type Sequence = z.infer<typeof SequenceSchema>;
