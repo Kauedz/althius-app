@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from "vitest";
+import { handleMatrixTransaction } from "./appservice.js";
+
+const message = (overrides: Record<string, unknown> = {}) => ({
+  type: "m.room.message",
+  event_id: "$e1",
+  room_id: "!r:althius.local",
+  sender: "@whatsapp_5511999998888:althius.local",
+  content: { msgtype: "m.text", body: "Oi, pode ser!" },
+  ...overrides,
+});
+
+function run(
+  body: unknown,
+  options: { authorization?: string | null; recordReply?: () => Promise<unknown> } = {},
+) {
+  const recordReply = vi.fn(options.recordReply ?? (async () => "recorded"));
+  const result = handleMatrixTransaction({
+    authorization:
+      "authorization" in options ? (options.authorization ?? null) : "Bearer hs-secret",
+    hsToken: "hs-secret",
+    ownPrefix: "@althius_",
+    body,
+    db: { recordReply },
+  });
+  return { result, recordReply };
+}
+
+describe("handleMatrixTransaction", () => {
+  it("refuses a transaction without the right token, before reading it", async () => {
+    for (const authorization of [null, "Bearer wrong", "hs-secret", "Bearer hs-secre"]) {
+      const { result, recordReply } = run({ events: [message()] }, { authorization });
+      expect((await result).status).toBe(403);
+      expect(recordReply).not.toHaveBeenCalled();
+    }
+  });
+
+  it("records what someone else wrote in a room as a reply", async () => {
+    const { result, recordReply } = run({ events: [message()] });
+    expect(await result).toEqual({ status: 200, body: {} });
+    expect(recordReply).toHaveBeenCalledWith({
+      roomId: "!r:althius.local",
+      eventId: "$e1",
+      text: "Oi, pode ser!",
+    });
+  });
+
+  it("does not take a message of an Althius user for a reply", async () => {
+    const { result, recordReply } = run({
+      events: [message({ sender: "@althius_u1:althius.local" })],
+    });
+    await result;
+    expect(recordReply).not.toHaveBeenCalled();
+  });
+
+  it("does not take a notice of a bridge, a reaction or an unrelated event for a reply", async () => {
+    const { result, recordReply } = run({
+      events: [
+        message({ content: { msgtype: "m.notice", body: "Connected" } }),
+        message({ type: "m.reaction" }),
+        message({ type: "m.room.member" }),
+        message({ content: { msgtype: "m.image", body: "photo.png" } }),
+        message({ event_id: undefined }),
+        "not an event",
+      ],
+    });
+    await result;
+    expect(recordReply).not.toHaveBeenCalled();
+  });
+
+  it("handles every event of a batch", async () => {
+    const { result, recordReply } = run({
+      events: [
+        message(),
+        message({ event_id: "$e2", content: { msgtype: "m.text", body: "E aí?" } }),
+      ],
+    });
+    await result;
+    expect(recordReply).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers 400 when there are no events", async () => {
+    expect((await run({}).result).status).toBe(400);
+    expect((await run(null).result).status).toBe(400);
+  });
+
+  it("answers 500 when it cannot record, so the server sends the batch again", async () => {
+    const { result } = run(
+      { events: [message()] },
+      {
+        recordReply: async () => {
+          throw new Error("database down");
+        },
+      },
+    );
+    expect((await result).status).toBe(500);
+  });
+});

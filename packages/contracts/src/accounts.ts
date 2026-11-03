@@ -266,6 +266,7 @@ export const INTERACTION_KINDS = [
   "email_sent",
   "email_received",
   "message_sent",
+  "message_received",
   "call",
   "meeting",
 ] as const;

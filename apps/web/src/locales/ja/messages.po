@@ -4252,6 +4252,10 @@ msgid "Message from another agent"
 msgstr "他のエージェントからのメッセージ"
 
 #: src/pages/accounts/account-interactions.tsx
+msgid "Message received"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 msgid "Message sent"
 msgstr ""
 

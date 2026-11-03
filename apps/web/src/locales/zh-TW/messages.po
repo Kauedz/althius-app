@@ -4253,6 +4253,10 @@ msgid "Message from another agent"
 msgstr "來自其他代理程式的訊息"
 
 #: src/pages/accounts/account-interactions.tsx
+msgid "Message received"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
 msgid "Message sent"
 msgstr ""
 

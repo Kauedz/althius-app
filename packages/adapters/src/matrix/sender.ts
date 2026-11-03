@@ -34,9 +34,21 @@ export function linkedinIdentifier(profileUrl: string): string | null {
   return found?.[1] ? decodeURIComponent(found[1]) : null;
 }
 
+/** Remembers the chat opened for a contact, so a reply in it is found for them. */
+export interface MatrixChats {
+  remember(chat: {
+    spaceId: string;
+    userId: string;
+    accountId: string;
+    contactId: string | null;
+    roomId: string;
+  }): Promise<void>;
+}
+
 export function createMatrixSequenceSender(deps: {
   client: MatrixClient;
   logins: MatrixLogins;
+  chats?: MatrixChats | undefined;
   /** The wait between two WhatsApp blocks, so they arrive as separate messages in order. */
   pause?: (ms: number) => Promise<void>;
 }): SequenceSender {
@@ -71,6 +83,20 @@ export function createMatrixSequenceSender(deps: {
         await client.ensureUser(userId);
         const { roomId } = await client.startChat(userId, network, loginId, identifier);
         await client.joinRoom(userId, roomId);
+        if (deps.chats && message.accountId) {
+          // Before anything goes out: without the chat a reply could not be found, so the step waits and retries.
+          await deps.chats
+            .remember({
+              spaceId: message.spaceId,
+              userId,
+              accountId: message.accountId,
+              contactId: message.contactId ?? null,
+              roomId,
+            })
+            .catch(() => {
+              throw new SequenceSendRefused("chat_not_saved");
+            });
+        }
         for (const [index, text] of texts.entries()) {
           if (index > 0) await pause(1200);
           await client.sendText(userId, roomId, text, randomUUID());

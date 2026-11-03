@@ -127,6 +127,7 @@ import {
   parsePositiveInteger,
   provisionMessagingIdentity,
   pushSessionExpiresAt,
+  recordMatrixReply,
   requireMembership,
   rowSecurityWarning,
   runAsSystem,
@@ -168,6 +169,7 @@ import { loadEnv } from "./env.js";
 import { healthRoutes } from "./health.js";
 import { mountLocalComputerHost } from "./local-settings.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./marketing-email.js";
+import { mountMatrixAppservice } from "./matrix-appservice.js";
 import { moveMcpArgsIntoSecrets } from "./mcp-args-migration.js";
 import {
   createMessagingInboundHandler,
@@ -905,6 +907,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ["/api/v1/messaging/*", "messaging webhook"],
     ["/api/v1/phone/*", "messaging webhook"],
     ["/api/v1/unipile/*", "unipile webhook"],
+    ["/_matrix/app/v1/*", "matrix appservice"],
+    ["/transactions/*", "matrix appservice"],
   ] as const) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
   }
@@ -1013,6 +1017,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         applySenderStatus(prisma, unipileAccountId, status),
     },
   });
+  if (matrixConfig?.hsToken) {
+    mountMatrixAppservice(app, {
+      hsToken: matrixConfig.hsToken,
+      ownPrefix: "@althius_",
+      db: { recordReply: (reply) => recordMatrixReply(prisma, reply) },
+    });
+  }
   if (billing && billingProvider) {
     mountBillingRoutes(app, {
       billing,

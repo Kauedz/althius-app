@@ -21,6 +21,9 @@ export interface SequenceMessage {
   };
   subject: string | null;
   body: string;
+  /** The account and contact the step is for, so a reply can be found for them. */
+  accountId?: string;
+  contactId?: string | null;
 }
 
 /** What one pass of sending did: the steps that went out, and the ones whose outcome is unknown. */
@@ -133,6 +136,8 @@ export async function dispatchDueSteps(deps: {
         channel,
         spaceId: sequence.spaceId,
         senderUserId: sequence.approvedByUserId,
+        accountId: sequence.accountId,
+        contactId: contact.id,
         to,
         subject: step.subject === null ? null : renderSequenceText(step.subject, data),
         body: renderSequenceText(step.body, data),

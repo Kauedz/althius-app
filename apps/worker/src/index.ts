@@ -95,6 +95,7 @@ import {
   matrixLoginFor,
   parsePositiveInteger,
   pushSessionExpiresAt,
+  rememberMatrixChat,
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
@@ -363,6 +364,7 @@ async function main() {
             loginFor: (spaceId, userId, channel) =>
               matrixLoginFor(prisma, spaceId, userId, channel),
           },
+          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
         }
       : undefined,
     accounts: {

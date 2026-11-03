@@ -80,7 +80,7 @@ async function stopSequenceFor(
   accountId: string,
   kind: InteractionKind,
 ) {
-  if (kind === "email_received") {
+  if (kind === "email_received" || kind === "message_received") {
     await prisma.targetSequence.updateMany({
       where: { accountId, spaceId, status: "active" },
       data: { status: "paused", pauseReason: "replied" },

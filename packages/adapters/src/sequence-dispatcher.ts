@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import type { MatrixClient } from "./matrix/client.js";
-import type { MatrixLogins } from "./matrix/sender.js";
+import type { MatrixChats, MatrixLogins } from "./matrix/sender.js";
 import { createMatrixSequenceSender } from "./matrix/sender.js";
 import type { SequenceDispatchResult, SequenceSender } from "./sequence-dispatch.js";
 import { dispatchDueSteps, SequenceSendRefused } from "./sequence-dispatch.js";
@@ -18,7 +18,7 @@ export function createSequenceDispatcher(deps: {
   prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
   unipile: Pick<UnipileSettings, "resolve">;
   accounts: SenderAccounts;
-  matrix?: { client: MatrixClient; logins: MatrixLogins } | undefined;
+  matrix?: { client: MatrixClient; logins: MatrixLogins; chats?: MatrixChats } | undefined;
   now?: () => Date;
 }): () => Promise<SequenceDispatchResult> {
   return async () => {

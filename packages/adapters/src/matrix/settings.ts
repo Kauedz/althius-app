@@ -36,6 +36,7 @@ export function matrixConfigFromEnv(
     homeserverUrl,
     serverName: env.MATRIX_SERVER_NAME?.trim() || "althius.local",
     asToken,
+    ...(env.MATRIX_HS_TOKEN?.trim() ? { hsToken: env.MATRIX_HS_TOKEN.trim() } : {}),
     bridges,
   };
 }

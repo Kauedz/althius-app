@@ -122,6 +122,49 @@ describe("createMatrixSequenceSender", () => {
   });
 });
 
+describe("remembering the chat", () => {
+  const forContact = { accountId: "acc-1", contactId: "c-1" };
+
+  it("saves the chat before anything goes out, so a reply is found for the contact", async () => {
+    const remember = vi.fn(async () => {});
+    const client = fakeClient();
+    const sender = createMatrixSequenceSender({
+      client,
+      logins: { loginFor: vi.fn(async () => "login-1") },
+      chats: { remember },
+      pause: vi.fn(async () => {}),
+    });
+    await sender.send(message({ body: "Hi", ...forContact }));
+    expect(remember).toHaveBeenCalledWith({
+      spaceId: "space-1",
+      userId: "u1",
+      accountId: "acc-1",
+      contactId: "c-1",
+      roomId: "!room:althius.local",
+    });
+    expect(remember.mock.invocationCallOrder[0]).toBeLessThan(
+      client.sendText.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("sends nothing, and refuses for good, when the chat cannot be saved", async () => {
+    const client = fakeClient();
+    const sender = createMatrixSequenceSender({
+      client,
+      logins: { loginFor: vi.fn(async () => "login-1") },
+      chats: {
+        remember: vi.fn(async () => {
+          throw new Error("database down");
+        }),
+      },
+    });
+    await expect(sender.send(message({ ...forContact }))).rejects.toMatchObject({
+      reason: "chat_not_saved",
+    });
+    expect(client.sendText).not.toHaveBeenCalled();
+  });
+});
+
 describe("identifiers", () => {
   it("puts a plus and a country code on a WhatsApp number", () => {
     expect(whatsappIdentifier("(11) 99999-8888")).toBe("+5511999998888");

@@ -12,6 +12,7 @@ describe("matrixConfigFromEnv", () => {
     const config = matrixConfigFromEnv({
       MATRIX_HOMESERVER_URL: "http://hs:8008",
       MATRIX_AS_TOKEN: "as",
+      MATRIX_HS_TOKEN: "hs",
       MATRIX_BRIDGE_WHATSAPP_URL: "http://wa:29318",
       MATRIX_BRIDGE_WHATSAPP_SECRET: "s1",
       MATRIX_BRIDGE_LINKEDIN_URL: "http://li:29319",
@@ -20,6 +21,7 @@ describe("matrixConfigFromEnv", () => {
       homeserverUrl: "http://hs:8008",
       serverName: "althius.local",
       asToken: "as",
+      hsToken: "hs",
       bridges: { whatsapp: { url: "http://wa:29318", secret: "s1" } },
     });
     expect(config && matrixChannels(config)).toEqual(["whatsapp"]);

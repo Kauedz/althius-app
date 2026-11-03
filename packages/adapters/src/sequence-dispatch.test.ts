@@ -33,6 +33,7 @@ const step = (order: number, overrides: Record<string, unknown> = {}) => ({
 
 const sequence = (steps: ReturnType<typeof step>[], overrides: Record<string, unknown> = {}) => ({
   id: "seq-1",
+  accountId: "acc-1",
   spaceId: "ws",
   status: "active",
   approvedAt: APPROVED,
@@ -197,6 +198,8 @@ describe("dispatchDueSteps", () => {
       channel: "email",
       spaceId: "ws",
       senderUserId: "user-1",
+      accountId: "acc-1",
+      contactId: "c-1",
       to: {
         name: "Rita Souza",
         email: "rita@acme.example",

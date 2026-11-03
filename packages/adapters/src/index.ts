@@ -92,6 +92,7 @@ export * from "./key-provider-factory.js";
 export * from "./keyless-http-web.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./macos-voice.js";
+export * from "./matrix/appservice.js";
 export * from "./matrix/client.js";
 export * from "./matrix/sender.js";
 export * from "./matrix/settings.js";

@@ -13,6 +13,8 @@ export interface MatrixConfig {
   serverName: string;
   /** The token Althius presents to the homeserver as an appservice. */
   asToken: string;
+  /** The token the homeserver presents to Althius when it pushes events; without it replies are not received. */
+  hsToken?: string;
   /** The bridges Althius can log people into; a network without one is unavailable. */
   bridges: Partial<Record<MatrixNetwork, { url: string; secret: string }>>;
 }

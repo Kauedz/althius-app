@@ -15,6 +15,7 @@ function useKindLabel() {
   const labels: Record<InteractionKind, string> = {
     email_sent: t`Email sent`,
     email_received: t`Email received`,
+    message_received: t`Message received`,
     message_sent: t`Message sent`,
     call: t`Call`,
     meeting: t`Meeting`,

@@ -419,6 +419,7 @@ model Space {
   targetSequences             TargetSequence[]
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
+  matrixChats                 MatrixChat[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -2364,6 +2365,29 @@ model TargetSequenceStep {
   @@unique([sequenceId, order])
   @@index([spaceId])
   @@map("target_sequence_steps")
+}
+
+/// The chat room a bridge opened for someone a person wrote to, so a reply in it is found for its contact.
+model MatrixChat {
+  id        String   @id @default(cuid())
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String
+  accountId String
+  contactId String?
+  roomId    String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([spaceId])
+  @@map("matrix_chats")
+}
+
+/// A Matrix event already handled, because the server may deliver the same one twice.
+model MatrixEventSeen {
+  eventId   String   @id
+  createdAt DateTime @default(now())
+
+  @@map("matrix_events_seen")
 }
 
 /// A person's own e-mail, WhatsApp or LinkedIn, connected through Unipile and used to send their sequences.
