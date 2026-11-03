@@ -2530,6 +2530,7 @@ msgstr "Não foi possível consultar. Confira o CNPJ e tente de novo."
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr "Não foi possível salvar. Tente de novo."
 
@@ -2666,6 +2667,10 @@ msgstr "Personalizar avatar do bot"
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
+msgstr "Limite diário"
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -3384,6 +3389,7 @@ msgid "Friday"
 msgstr "sexta-feira"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "De"
 
@@ -4256,6 +4262,10 @@ msgstr "minuto"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "minutos"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr "Minutos entre envios"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5781,6 +5791,10 @@ msgstr "Salvar credencial"
 msgid "Save new value"
 msgstr "Salvar novo valor"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr "Salvar horários"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "Salvar o espaço de trabalho e instalar o software atual."
@@ -6788,6 +6802,10 @@ msgstr "quinta-feira"
 msgid "Time of day"
 msgstr "Hora do dia"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr "Fuso horário"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr "Fuso horário"
@@ -6953,6 +6971,10 @@ msgstr "Desafixar"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "Tipo de arquivo não suportado: {0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr "Até"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

@@ -2530,6 +2530,7 @@ msgstr "Couldn't look it up. Check the CNPJ and try again."
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr "Couldn't save. Try again."
 
@@ -2666,6 +2667,10 @@ msgstr "Customize bot avatar"
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
+msgstr "Daily limit"
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -3384,6 +3389,7 @@ msgid "Friday"
 msgstr "Friday"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "From"
 
@@ -4256,6 +4262,10 @@ msgstr "minute"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "minutes"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr "Minutes between sends"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5781,6 +5791,10 @@ msgstr "Save credential"
 msgid "Save new value"
 msgstr "Save new value"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr "Save schedule"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "Save the workspace and install current software."
@@ -6788,6 +6802,10 @@ msgstr "Thursday"
 msgid "Time of day"
 msgstr "Time of day"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr "Time zone"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr "Timezone"
@@ -6953,6 +6971,10 @@ msgstr "Unpin"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "Unsupported file type: {0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr "Until"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

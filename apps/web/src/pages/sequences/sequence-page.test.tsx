@@ -290,7 +290,25 @@ describe("SequencePage", () => {
     expect(container.textContent).toContain("Couldn't do it. Try again.");
     expect(container.textContent).toContain("Active");
     expect(button("Save")).toBeUndefined();
-    expect(container.querySelector("input, textarea")).toBeNull();
+    expect(field("Title")).toBeNull();
+    expect(field("Message")).toBeNull();
+  });
+
+  it("changes the schedule of a sequence that is already running, without touching its steps", async () => {
+    api.sequences.list.mockResolvedValue([
+      sequence({ status: "active", approvedAt: "2026-11-02T00:00:00.000Z" }),
+    ]);
+    await mount();
+    await type("Daily limit", "8");
+    const saveSchedule = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Save schedule",
+    );
+    await act(async () => saveSchedule?.click());
+    expect(api.sequences.update).toHaveBeenCalledTimes(1);
+    expect(api.sequences.update).toHaveBeenCalledWith({
+      id: "seq-1",
+      schedule: { ...DEFAULT_SCHEDULE, dailyLimit: 8 },
+    });
   });
 
   it("is read-only once the sequence is not a proposal, and still shows how it arrives", async () => {
@@ -300,7 +318,8 @@ describe("SequencePage", () => {
     await mount();
     expect(button("Save")).toBeUndefined();
     expect(button("Add step")).toBeUndefined();
-    expect(container.querySelector("input, textarea")).toBeNull();
+    expect(field("Title")).toBeNull();
+    expect(field("Message")).toBeNull();
     expect(button("Pause")).toBeDefined();
     expect(preview()?.textContent).toContain("Oi Marina");
   });

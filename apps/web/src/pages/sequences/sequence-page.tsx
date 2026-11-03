@@ -19,6 +19,7 @@ import {
   toStepInputs,
 } from "./sequence-draft";
 import { useSequenceNote, useStatusLabels } from "./sequence-labels";
+import { SequenceScheduleCard } from "./sequence-schedule-card";
 import { StepEditor } from "./step-editor";
 import { StepList } from "./step-list";
 
@@ -165,6 +166,12 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
           ))}
         </ul>
       ) : null}
+      <SequenceScheduleCard
+        key={JSON.stringify(sequence.schedule)}
+        schedule={sequence.schedule}
+        editable={sequence.status !== "ended"}
+        onSave={(schedule) => edit(sequenceId, { schedule })}
+      />
       {step ? (
         <div className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-[18rem_minmax(0,1fr)]">
           <StepList

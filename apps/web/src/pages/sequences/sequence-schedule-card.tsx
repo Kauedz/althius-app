@@ -1,0 +1,174 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { SequenceSchedule } from "@rakazo/contracts";
+import { SEND_DAYS } from "@rakazo/contracts";
+import { Button, cn, Input, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
+import { useState } from "react";
+
+/** The zones offered; the one a sequence already has is always among them. */
+const TIME_ZONES = [
+  "America/Sao_Paulo",
+  "America/Manaus",
+  "America/Fortaleza",
+  "Europe/Lisbon",
+  "America/New_York",
+  "UTC",
+];
+
+const zoneName = (zone: string) => (zone.split("/")[1] ?? zone).replaceAll("_", " ");
+
+/** The short name of an ISO weekday in the browser's language (Monday is 1). */
+const weekdayName = (day: number) =>
+  new Date(Date.UTC(2024, 0, day)).toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+
+const sameDays = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((d, i) => d === b[i]);
+
+/**
+ * When the sequence may send: the days and hours in its time zone, how many a day and the pause between sends. It can
+ * change while the sequence has not ended. Once it has, it is only shown.
+ */
+export function SequenceScheduleCard({
+  schedule,
+  editable,
+  onSave,
+}: {
+  schedule: SequenceSchedule;
+  editable: boolean;
+  onSave: (schedule: SequenceSchedule) => Promise<void>;
+}) {
+  const { t } = useLingui();
+  const [draft, setDraft] = useState(schedule);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const change = (patch: Partial<SequenceSchedule>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+    setFailed(false);
+  };
+  const changed =
+    draft.timezone !== schedule.timezone ||
+    !sameDays(draft.days, schedule.days) ||
+    draft.windowStart !== schedule.windowStart ||
+    draft.windowEnd !== schedule.windowEnd ||
+    draft.dailyLimit !== schedule.dailyLimit ||
+    draft.intervalMinutes !== schedule.intervalMinutes;
+  const valid =
+    draft.days.length > 0 &&
+    draft.windowStart < draft.windowEnd &&
+    draft.dailyLimit >= 1 &&
+    draft.intervalMinutes >= 0;
+  const zones = TIME_ZONES.includes(draft.timezone) ? TIME_ZONES : [draft.timezone, ...TIME_ZONES];
+
+  if (!editable) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {schedule.days.map((day) => weekdayName(day)).join(", ")}
+        {" · "}
+        {schedule.windowStart}–{schedule.windowEnd}
+        {" · "}
+        {zoneName(schedule.timezone)}
+      </p>
+    );
+  }
+
+  async function save() {
+    if (!changed || !valid || saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onSave({ ...draft, days: [...draft.days].sort((a, b) => a - b) });
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const number = (value: string) => Math.max(0, Math.trunc(Number(value) || 0));
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {SEND_DAYS.map((day) => {
+          const on = draft.days.includes(day);
+          return (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={on}
+              onClick={() =>
+                change({ days: on ? draft.days.filter((d) => d !== day) : [...draft.days, day] })
+              }
+              className={cn(
+                "h-7 min-w-10 rounded-md border px-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                on
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {weekdayName(day)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <Input
+          aria-label={t`From`}
+          type="time"
+          value={draft.windowStart}
+          onChange={(event) => change({ windowStart: event.target.value })}
+          className="w-28"
+        />
+        <Input
+          aria-label={t`Until`}
+          type="time"
+          value={draft.windowEnd}
+          onChange={(event) => change({ windowEnd: event.target.value })}
+          className="w-28"
+        />
+        <NativeSelect
+          aria-label={t`Time zone`}
+          value={draft.timezone}
+          onChange={(event) => change({ timezone: event.target.value })}
+        >
+          {zones.map((zone) => (
+            <NativeSelectOption key={zone} value={zone}>
+              {zoneName(zone)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <Input
+          aria-label={t`Daily limit`}
+          type="number"
+          min={1}
+          max={500}
+          value={draft.dailyLimit}
+          onChange={(event) => change({ dailyLimit: number(event.target.value) })}
+          className="w-24"
+        />
+        <Input
+          aria-label={t`Minutes between sends`}
+          type="number"
+          min={0}
+          max={1440}
+          value={draft.intervalMinutes}
+          onChange={(event) => change({ intervalMinutes: number(event.target.value) })}
+          className="w-24"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={!changed || !valid || saving} onClick={() => void save()}>
+          <Trans>Save schedule</Trans>
+        </Button>
+        {failed ? (
+          <p role="alert" className="text-[13px] text-destructive">
+            <Trans>Couldn't save. Try again.</Trans>
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}

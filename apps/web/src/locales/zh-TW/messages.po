@@ -2531,6 +2531,7 @@ msgstr ""
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr ""
 
@@ -2666,6 +2667,10 @@ msgstr "自訂機器人頭像"
 
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
+msgstr ""
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -3385,6 +3390,7 @@ msgid "Friday"
 msgstr "週五"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "從"
 
@@ -4257,6 +4263,10 @@ msgstr "分鐘"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "分鐘"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5782,6 +5792,10 @@ msgstr "儲存憑證"
 msgid "Save new value"
 msgstr "儲存新值"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "儲存工作空間並安裝最新軟體。"
@@ -6789,6 +6803,10 @@ msgstr "週四"
 msgid "Time of day"
 msgstr "時間"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr "時區"
@@ -6954,6 +6972,10 @@ msgstr "取消置頂"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "不支援的檔案類型：{0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

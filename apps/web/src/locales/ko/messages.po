@@ -2530,6 +2530,7 @@ msgstr ""
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr ""
 
@@ -2665,6 +2666,10 @@ msgstr "봇 아바타 맞춤설정"
 
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
+msgstr ""
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -3384,6 +3389,7 @@ msgid "Friday"
 msgstr "금요일"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr ""
 
@@ -4256,6 +4262,10 @@ msgstr "분"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "분"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5781,6 +5791,10 @@ msgstr ""
 msgid "Save new value"
 msgstr ""
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "작업 공간을 저장하고 최신 소프트웨어를 설치합니다."
@@ -6788,6 +6802,10 @@ msgstr "목요일"
 msgid "Time of day"
 msgstr "실행 시각"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr ""
@@ -6953,6 +6971,10 @@ msgstr "고정 해제"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "지원하지 않는 파일 형식: {0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

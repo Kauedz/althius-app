@@ -2530,6 +2530,7 @@ msgstr ""
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr ""
 
@@ -2665,6 +2666,10 @@ msgstr "התאמת תמונת הבוט"
 
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
+msgstr ""
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -3384,6 +3389,7 @@ msgid "Friday"
 msgstr "יום שישי"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "מתאריך"
 
@@ -4256,6 +4262,10 @@ msgstr "דקה"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "דקות"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5781,6 +5791,10 @@ msgstr "שמירת פרטי הגישה"
 msgid "Save new value"
 msgstr "שמירת הערך החדש"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "שמירת סביבת העבודה והתקנת התוכנה העדכנית."
@@ -6788,6 +6802,10 @@ msgstr "יום חמישי"
 msgid "Time of day"
 msgstr "שעה ביום"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr ""
@@ -6953,6 +6971,10 @@ msgstr "ביטול הצמדה"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "סוג קובץ לא נתמך: {0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

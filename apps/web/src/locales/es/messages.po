@@ -2530,6 +2530,7 @@ msgstr ""
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Couldn't save. Try again."
 msgstr ""
 
@@ -2665,6 +2666,10 @@ msgstr "Personalizar avatar del bot"
 
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
+msgstr ""
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Daily limit"
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -3384,6 +3389,7 @@ msgid "Friday"
 msgstr "viernes"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "Desde"
 
@@ -4256,6 +4262,10 @@ msgstr "minuto"
 #: src/pages/RoutineEditor.tsx
 msgid "minutes"
 msgstr "minutos"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Minutes between sends"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
@@ -5781,6 +5791,10 @@ msgstr "Guardar credencial"
 msgid "Save new value"
 msgstr "Guardar nuevo valor"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Save schedule"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "Guardar el espacio de trabajo e instalar el software actual."
@@ -6788,6 +6802,10 @@ msgstr "jueves"
 msgid "Time of day"
 msgstr "Hora del día"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Time zone"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Timezone"
 msgstr "Zona horaria"
@@ -6953,6 +6971,10 @@ msgstr "Desfijar"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Unsupported file type: {0}"
 msgstr "Tipo de archivo no compatible: {0}"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Until"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
