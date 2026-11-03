@@ -312,7 +312,7 @@ describe("reconciling by hand, for where the webhook cannot reach", () => {
   });
 
   it("reads e-mail from Google, Outlook or IMAP accounts", async () => {
-    for (const provider of ["GOOGLE", "OUTLOOK", "MAIL"]) {
+    for (const provider of ["GOOGLE", "OUTLOOK", "IMAP", "google", "imap"]) {
       const { done } = run([attempt("email", "att-1")], [account("uni-m", provider)]);
       expect(await done).toBe(1);
     }

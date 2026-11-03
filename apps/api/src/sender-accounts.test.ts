@@ -78,7 +78,7 @@ describe("connecting a sender account", () => {
       bridge.createAuthLink.mock.calls[0] as unknown as [Record<string, unknown>]
     )[0];
     expect(request).toMatchObject({
-      providers: ["WHATSAPP"],
+      providers: ["whatsapp"],
       redirectUrl: "https://app.test/app/sequencias",
     });
     expect(request.attemptId).toMatch(UUID);
@@ -102,7 +102,7 @@ describe("connecting a sender account", () => {
     const request = (
       bridge.createAuthLink.mock.calls[0] as unknown as [Record<string, unknown>]
     )[0];
-    expect(request.providers).toEqual(["GOOGLE", "OUTLOOK", "MAIL"]);
+    expect(request.providers).toEqual(["google", "outlook", "imap"]);
   });
 
   it("reconnects the account the person already has", async () => {

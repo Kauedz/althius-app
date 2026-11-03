@@ -149,13 +149,13 @@ export async function removeSenderAccount(
 }
 
 /**
- * The Unipile providers that make each channel. unconfirmed: the names; the hosted link takes them as given, and a
- * wrong one is refused by Unipile before anything is stored.
+ * The Unipile providers that make each channel, in the lowercase the v2 hosted link takes (a name it does not know
+ * is refused with HTTP 400 before anything is stored). A listed account's provider is compared without its case.
  */
 export const UNIPILE_PROVIDERS: Record<SequenceChannel, string[]> = {
-  whatsapp: ["WHATSAPP"],
-  linkedin: ["LINKEDIN"],
-  email: ["GOOGLE", "OUTLOOK", "MAIL"],
+  whatsapp: ["whatsapp"],
+  linkedin: ["linkedin"],
+  email: ["google", "outlook", "imap"],
 };
 
 /** An account as Unipile lists it. */
@@ -198,7 +198,7 @@ export async function reconcileSenderAccounts(
     if (pending.filter((row) => row.channel === channel).length !== 1) continue;
     const candidates = accounts.filter(
       (account) =>
-        UNIPILE_PROVIDERS[channel]?.includes(account.provider.toUpperCase()) &&
+        UNIPILE_PROVIDERS[channel]?.includes(account.provider.toLowerCase()) &&
         !used.has(account.id) &&
         (account.createdAt === null ||
           Date.parse(account.createdAt) >= attempt.createdAt.getTime() - CLOCK_SLACK_MS),
