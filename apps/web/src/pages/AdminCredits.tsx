@@ -2,8 +2,64 @@ import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { PageLoading } from "../components/PageLoading";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
+
+/** A top-up at or above this asks to be confirmed, so a slipped zero is caught before it is given. */
+const LARGE_TOP_UP = 1_000;
+
+function MonthlyForm({
+  organizationId,
+  name,
+  monthlyAllowance,
+  busy,
+  run,
+}: {
+  organizationId: string;
+  name: string;
+  monthlyAllowance: number;
+  busy: boolean;
+  run: (action: () => Promise<unknown>) => void;
+}) {
+  const { t } = useLingui();
+  const [allowance, setAllowance] = useState(String(monthlyAllowance));
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const value = Number(allowance);
+    if (!Number.isInteger(value) || value < 0) return;
+    run(() => rpc.creditsAdmin.setAllowance({ organizationId, monthlyAllowance: value }));
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        aria-label={t`Monthly credits for ${name}`}
+        value={allowance}
+        onChange={(event) => setAllowance(event.target.value)}
+        className="max-w-32"
+      />
+      <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+        <Trans>Set monthly</Trans>
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        onClick={() =>
+          run(() => rpc.creditsAdmin.setAllowance({ organizationId, monthlyAllowance: null }))
+        }
+      >
+        <Trans>Use default</Trans>
+      </Button>
+    </form>
+  );
+}
 
 function CreditsRow({
   row,
@@ -20,50 +76,61 @@ function CreditsRow({
 }) {
   const { t } = useLingui();
   const [extra, setExtra] = useState("");
-  const [allowance, setAllowance] = useState(String(row.monthlyAllowance));
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function run(action: () => Promise<unknown>) {
+  function run(action: () => Promise<unknown>) {
     if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-      await onChanged();
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
+    void (async () => {
+      setBusy(true);
+      setFailed(false);
+      try {
+        await action();
+        await onChanged();
+      } catch {
+        setFailed(true);
+      } finally {
+        setBusy(false);
+      }
+    })();
   }
+
+  const credits = Number(extra);
+  const valid = Number.isInteger(credits) && credits >= 1;
 
   function add(event: FormEvent) {
     event.preventDefault();
-    const credits = Number(extra);
-    if (!Number.isInteger(credits) || credits < 1) return;
-    void run(async () => {
+    if (!valid) return;
+    if (credits >= LARGE_TOP_UP && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
+    run(async () => {
       await rpc.creditsAdmin.grant({ organizationId: row.organizationId, credits });
       setExtra("");
     });
-  }
-
-  function setMonthly(event: FormEvent) {
-    event.preventDefault();
-    const monthlyAllowance = Number(allowance);
-    if (!Number.isInteger(monthlyAllowance) || monthlyAllowance < 0) return;
-    void run(() =>
-      rpc.creditsAdmin.setAllowance({ organizationId: row.organizationId, monthlyAllowance }),
-    );
   }
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate font-medium">{row.name}</span>
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-          {row.total} · +{row.topup}
-        </span>
+        <dl className="flex shrink-0 gap-3 text-sm tabular-nums">
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">
+              <Trans>Total</Trans>
+            </dt>
+            <dd>{row.total}</dd>
+          </div>
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">
+              <Trans>Top-up</Trans>
+            </dt>
+            <dd>{row.topup}</dd>
+          </div>
+        </dl>
       </div>
       <form onSubmit={add} className="flex items-center gap-2">
         <Input
@@ -73,27 +140,25 @@ function CreditsRow({
           aria-label={t`Add credits to ${row.name}`}
           placeholder={t`Credits`}
           value={extra}
-          onChange={(event) => setExtra(event.target.value)}
+          onChange={(event) => {
+            setExtra(event.target.value);
+            setConfirming(false);
+          }}
           className="max-w-32"
         />
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !extra}>
-          <Trans>Add</Trans>
+        <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+          {confirming ? <Trans>Confirm {credits}</Trans> : <Trans>Add</Trans>}
         </Button>
       </form>
-      <form onSubmit={setMonthly} className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          aria-label={t`Monthly credits for ${row.name}`}
-          value={allowance}
-          onChange={(event) => setAllowance(event.target.value)}
-          className="max-w-32"
-        />
-        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
-          <Trans>Monthly</Trans>
-        </Button>
-      </form>
+      <MonthlyForm
+        // A new allowance from the server starts the field over, so it never shows a stale number.
+        key={row.monthlyAllowance}
+        organizationId={row.organizationId}
+        name={row.name}
+        monthlyAllowance={row.monthlyAllowance}
+        busy={busy}
+        run={run}
+      />
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           <Trans>Could not save</Trans>
@@ -115,11 +180,22 @@ export function AdminCredits() {
       <h2 className="font-medium">
         <Trans>Credits</Trans>
       </h2>
+      {list.isPending ? <PageLoading /> : null}
+      {list.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          <Trans>Could not load</Trans>
+        </p>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {(list.data?.organizations ?? []).map((row) => (
           <CreditsRow key={row.organizationId} row={row} onChanged={refresh} />
         ))}
       </ul>
+      {list.data?.truncated ? (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Only the first organizations are shown.</Trans>
+        </p>
+      ) : null}
     </section>
   );
 }

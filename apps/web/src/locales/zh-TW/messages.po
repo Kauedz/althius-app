@@ -1779,6 +1779,10 @@ msgstr "請在伺服器上設定外掛程式目錄，以連接應用程式。"
 msgid "Configured servers"
 msgstr "已設定的伺服器"
 
+#: src/pages/AdminCredits.tsx
+msgid "Confirm {credits}"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 msgid "Confirm delete"
@@ -2219,6 +2223,7 @@ msgstr ""
 #: src/components/ErrorBoundary.tsx
 #: src/components/PasskeySettings.tsx
 #: src/lib/user-devices.ts
+#: src/pages/AdminCredits.tsx
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load"
 msgstr "無法載入"
@@ -4492,7 +4497,6 @@ msgid "month"
 msgstr "月"
 
 #: src/lib/cron.ts
-#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "每月"
 
@@ -4508,9 +4512,8 @@ msgstr "每月額度"
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "每月額度在續訂時到期。單次加值額度不會過期。"
 
-#. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
-msgid "Monthly credits for {0}"
+msgid "Monthly credits for {name}"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5027,6 +5030,10 @@ msgstr "一次性"
 #: src/components/ModelCredits.tsx
 msgid "One-time purchase. Credits do not expire."
 msgstr "單次購買，額度不會到期。"
+
+#: src/pages/AdminCredits.tsx
+msgid "Only the first organizations are shown."
+msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -6271,6 +6278,10 @@ msgstr "伺服器名稱"
 msgid "Server URL"
 msgstr "伺服器 URL"
 
+#: src/pages/AdminCredits.tsx
+msgid "Set monthly"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -7079,6 +7090,14 @@ msgstr "工具名稱"
 msgid "Tools"
 msgstr "工具"
 
+#: src/pages/AdminCredits.tsx
+msgid "Top-up"
+msgstr ""
+
+#: src/pages/AdminCredits.tsx
+msgid "Total"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr ""
@@ -7287,6 +7306,10 @@ msgstr "使用 Althius 額度"
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "請使用「連線」驗證金鑰。"
+
+#: src/pages/AdminCredits.tsx
+msgid "Use default"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Use default guidance"

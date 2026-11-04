@@ -1778,6 +1778,10 @@ msgstr "Configura un catálogo de plugins en el servidor para conectar apps."
 msgid "Configured servers"
 msgstr "Servidores configurados"
 
+#: src/pages/AdminCredits.tsx
+msgid "Confirm {credits}"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 msgid "Confirm delete"
@@ -2218,6 +2222,7 @@ msgstr "No se pudo instalar el plugin"
 #: src/components/ErrorBoundary.tsx
 #: src/components/PasskeySettings.tsx
 #: src/lib/user-devices.ts
+#: src/pages/AdminCredits.tsx
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load"
 msgstr "No se pudo cargar"
@@ -4491,7 +4496,6 @@ msgid "month"
 msgstr "mes"
 
 #: src/lib/cron.ts
-#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "Mensual"
 
@@ -4507,9 +4511,8 @@ msgstr "Créditos mensuales"
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "Los créditos mensuales vencen al renovar. Las recargas no vencen."
 
-#. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
-msgid "Monthly credits for {0}"
+msgid "Monthly credits for {name}"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5026,6 +5029,10 @@ msgstr "Una vez"
 #: src/components/ModelCredits.tsx
 msgid "One-time purchase. Credits do not expire."
 msgstr "Compra única. Los créditos no vencen."
+
+#: src/pages/AdminCredits.tsx
+msgid "Only the first organizations are shown."
+msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -6270,6 +6277,10 @@ msgstr "Nombre del servidor"
 msgid "Server URL"
 msgstr "URL del servidor"
 
+#: src/pages/AdminCredits.tsx
+msgid "Set monthly"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -7078,6 +7089,14 @@ msgstr "Nombre de la herramienta"
 msgid "Tools"
 msgstr "Herramientas"
 
+#: src/pages/AdminCredits.tsx
+msgid "Top-up"
+msgstr ""
+
+#: src/pages/AdminCredits.tsx
+msgid "Total"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr ""
@@ -7286,6 +7305,10 @@ msgstr "Usar créditos de Althius"
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "Usa Conectar para verificar la clave."
+
+#: src/pages/AdminCredits.tsx
+msgid "Use default"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Use default guidance"

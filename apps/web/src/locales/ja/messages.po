@@ -1778,6 +1778,10 @@ msgstr "アプリを接続するには、サーバーでプラグインカタロ
 msgid "Configured servers"
 msgstr "設定済みのサーバー"
 
+#: src/pages/AdminCredits.tsx
+msgid "Confirm {credits}"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 msgid "Confirm delete"
@@ -2218,6 +2222,7 @@ msgstr ""
 #: src/components/ErrorBoundary.tsx
 #: src/components/PasskeySettings.tsx
 #: src/lib/user-devices.ts
+#: src/pages/AdminCredits.tsx
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load"
 msgstr "読み込めませんでした"
@@ -4491,7 +4496,6 @@ msgid "month"
 msgstr "月"
 
 #: src/lib/cron.ts
-#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "毎月"
 
@@ -4507,9 +4511,8 @@ msgstr "月間クレジット"
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "月間クレジットは更新時に失効します。追加購入分は失効しません。"
 
-#. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
-msgid "Monthly credits for {0}"
+msgid "Monthly credits for {name}"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5026,6 +5029,10 @@ msgstr "1回のみ"
 #: src/components/ModelCredits.tsx
 msgid "One-time purchase. Credits do not expire."
 msgstr "1回限りの購入です。クレジットは失効しません。"
+
+#: src/pages/AdminCredits.tsx
+msgid "Only the first organizations are shown."
+msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -6270,6 +6277,10 @@ msgstr "サーバー名"
 msgid "Server URL"
 msgstr "サーバーURL"
 
+#: src/pages/AdminCredits.tsx
+msgid "Set monthly"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -7078,6 +7089,14 @@ msgstr "ツール名"
 msgid "Tools"
 msgstr "ツール"
 
+#: src/pages/AdminCredits.tsx
+msgid "Top-up"
+msgstr ""
+
+#: src/pages/AdminCredits.tsx
+msgid "Total"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr ""
@@ -7286,6 +7305,10 @@ msgstr "Althiusクレジットを使用"
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "「接続」でキーを確認してください。"
+
+#: src/pages/AdminCredits.tsx
+msgid "Use default"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Use default guidance"
