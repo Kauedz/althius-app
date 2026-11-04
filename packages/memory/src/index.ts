@@ -15,6 +15,20 @@ import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { Prisma, withTransactionRetry } from "@rakazo/db";
 
+const MAX_SEARCH_RESULTS = 8;
+
+/** The distinct lower-case words of a query, so a longer question still finds a document with only some of them. */
+function queryWords(query: string): string[] {
+  return [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((word) => word.length >= 2),
+    ),
+  ];
+}
+
 export class MarkdownMemoryStore implements MemoryStore {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -61,13 +75,21 @@ export class MarkdownMemoryStore implements MemoryStore {
         ...(request.botId ? { botId: request.botId } : {}),
       },
     });
-    const q = request.query.toLowerCase();
+    const words = queryWords(request.query);
     return documents
-      .filter((doc) => doc.content.toLowerCase().includes(q) || doc.path.toLowerCase().includes(q))
-      .map((doc) => ({
+      .map((doc) => {
+        const content = doc.content.toLowerCase();
+        const path = doc.path.toLowerCase();
+        const matched = words.filter((word) => content.includes(word) || path.includes(word));
+        return { doc, matched };
+      })
+      .filter(({ matched }) => matched.length > 0)
+      .sort((left, right) => right.matched.length - left.matched.length)
+      .slice(0, MAX_SEARCH_RESULTS)
+      .map(({ doc, matched }) => ({
         path: doc.path,
-        snippet: snippet(doc.content, q),
-        score: 1,
+        snippet: snippet(doc.content, matched[0]!),
+        score: matched.length,
       }));
   }
 

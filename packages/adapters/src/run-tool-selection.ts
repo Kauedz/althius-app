@@ -21,6 +21,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "run_subagent",
   "task_catalog",
   "recall_memory",
+  "search_memory",
   "schedule_list",
   "scratchpad_list",
   "board_tickets",

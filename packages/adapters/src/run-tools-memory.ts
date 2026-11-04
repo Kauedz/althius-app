@@ -120,6 +120,17 @@ export const memoryTools: ToolHandlers = {
       throw error;
     }
   },
+  async search_memory(ctx, call) {
+    const { deps, bot, context } = ctx;
+    const query = String(call.args.query ?? "").trim();
+    if (!query) return call.finish({ error: "query is required" });
+    const [own, shared] = await Promise.all([
+      deps.memory.search({ query, scope: "bot", botId: bot.id }, context),
+      deps.memory.search({ query, scope: "user" }, context),
+    ]);
+    const results = [...own, ...shared].sort((left, right) => right.score - left.score);
+    return call.finish({ results: results.slice(0, 8) });
+  },
   async recall_memory(ctx, call) {
     const { bot, thread, context } = ctx;
     const { args } = call;

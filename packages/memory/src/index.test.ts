@@ -81,3 +81,38 @@ describe("memory store contract shape", () => {
     });
   });
 });
+
+describe("memory search", () => {
+  const docs = [
+    { path: "notes/a.md", content: "We sell freight forwarding to importers in Santos." },
+    { path: "vault/icp.md", content: "Ideal customer: importers with monthly container volume." },
+    { path: "notes/b.md", content: "Lunch order for the team." },
+  ];
+  const storeWith = (rows: typeof docs) =>
+    new MarkdownMemoryStore({
+      memoryDocument: { findMany: vi.fn().mockResolvedValue(rows) },
+    } as never);
+
+  it("finds documents by any word of a multi-word query, best match first", async () => {
+    const results = await storeWith(docs).search(
+      { query: "importers container volume", scope: "all" },
+      context,
+    );
+    expect(results.map((result) => result.path)).toEqual(["vault/icp.md", "notes/a.md"]);
+    expect(results[0]!.score).toBeGreaterThan(results[1]!.score);
+  });
+
+  it("ignores case and returns nothing when no word matches", async () => {
+    const store = storeWith(docs);
+    expect((await store.search({ query: "FREIGHT", scope: "all" }, context)).length).toBe(1);
+    expect(await store.search({ query: "zebra", scope: "all" }, context)).toEqual([]);
+  });
+
+  it("shows the part of the document around the match", async () => {
+    const [result] = await storeWith([
+      { path: "long.md", content: `${"x".repeat(300)} the offer is annual ${"y".repeat(300)}` },
+    ]).search({ query: "offer", scope: "all" }, context);
+    expect(result!.snippet).toContain("the offer is annual");
+    expect(result!.snippet.length).toBeLessThan(200);
+  });
+});

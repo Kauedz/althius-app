@@ -25,8 +25,12 @@ Honcho, Supermemory e Serenity resolvem a busca e o resumo por conta própria, m
 
 ## Feito: cofre (item 1)
 
-Sem coluna nova: todo documento de memória com caminho sob `vault/` é o cofre. `loadAgentMemoryContext` lê o cofre primeiro, com teto próprio de 8 KiB (e no máximo metade do orçamento), e só depois as notas por data. O bot grava no cofre pela ferramenta que já existe, `save_shared_memory`, com um caminho como `vault/oferta.md`; a descrição da ferramenta explica quando usar. Falta o botão "Salvar no cofre" na interface e a busca (item 2).
+Sem coluna nova: todo documento de memória com caminho sob `vault/` é o cofre. `loadAgentMemoryContext` lê o cofre primeiro, com teto próprio de 8 KiB (e no máximo metade do orçamento), e só depois as notas por data. O bot grava no cofre pela ferramenta que já existe, `save_shared_memory`, com um caminho como `vault/oferta.md`; a descrição da ferramenta explica quando usar. Falta o botão "Salvar no cofre" na interface.
+
+## Feito: busca (item 2)
+
+A ferramenta `search_memory` procura por palavras nos documentos do bot e nos compartilhados, mesmo os que já não cabem no contexto. A busca do armazenamento deixou de exigir a frase inteira: pontua por quantas palavras da pergunta o documento contém e devolve os 8 melhores com um trecho. É busca lexical, sem embeddings; se a qualidade não bastar, o caminho é um provedor semântico.
 
 ## Decisão pendente (sua)
 
-Aprovar o item 2 (busca) e o botão do cofre na interface.
+Aprovar o botão do cofre na interface e o resumo periódico (item 3).

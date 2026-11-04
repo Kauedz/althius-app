@@ -673,6 +673,18 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "search_memory",
+    description:
+      "Search the notes and documents saved in memory by words. Memory that no longer fits the context is still found here; read what matches before answering from it. Returns paths and snippets.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "A few words that the document should contain." },
+      },
+      required: ["query"],
+    },
+  },
+  {
     name: "save_shared_memory",
     description:
       "Save a Space shared memory document every bot reads. Replaces the full content, so include everything it should keep. A path under vault/ is the vault: it is always in every bot's memory, never dropped as notes age, so use it only for what must always hold (ICP, offer, tone, rules).",

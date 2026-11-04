@@ -58,6 +58,7 @@ export const BUILTIN_TOOL_NAMES = [
   "read_history",
   "save_memory",
   "recall_memory",
+  "search_memory",
   "forget_memory",
   "task_catalog",
   "scratchpad_list",
