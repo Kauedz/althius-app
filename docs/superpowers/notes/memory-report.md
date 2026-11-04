@@ -31,6 +31,10 @@ Sem coluna nova: todo documento de memória com caminho sob `vault/` é o cofre.
 
 A ferramenta `search_memory` procura por palavras nos documentos do bot e nos compartilhados, mesmo os que já não cabem no contexto. A busca do armazenamento deixou de exigir a frase inteira: pontua por quantas palavras da pergunta o documento contém e devolve os 8 melhores com um trecho. É busca lexical, sem embeddings; se a qualidade não bastar, o caminho é um provedor semântico.
 
+## Feito: resumo (item 3)
+
+Sem agendador novo: a skill embutida "Memory upkeep" ensina o bot a condensar notas antigas em documentos sob `summaries/`, sem tocar no cofre e sem apagar as originais. Para rodar sozinha, basta uma rotina que a invoque (por exemplo semanal). Limite: o bot encontra notas por busca de palavras, então o resumo cobre os temas que ele pesquisa; uma varredura completa exigiria uma ferramenta de listagem de documentos.
+
 ## Decisão pendente (sua)
 
-Aprovar o botão do cofre na interface e o resumo periódico (item 3).
+Criar a rotina semanal do resumo, e decidir se vale uma ferramenta de listagem de documentos.
