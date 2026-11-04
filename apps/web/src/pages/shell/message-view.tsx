@@ -18,11 +18,9 @@ import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { SubagentCard } from "../../components/SubagentCard";
 import {
-  LIVE_TOOL_STEP_WINDOW,
   StandaloneToolActivity,
   ToolActivityDisclosure,
   ToolOnlyNarration,
-  ToolSteps,
 } from "../../components/ToolActivityDisclosure";
 import { SkillDraftCard } from "../../components/teach/SkillDraftCard";
 import type { ArtifactTarget } from "../../lib/artifact-open";
@@ -31,7 +29,6 @@ import {
   isToolOnlyNarration,
   renderableMessageBlocks,
   shouldRenderToolCard,
-  toolStepCount,
 } from "../../lib/tool-activity-view";
 import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
@@ -228,20 +225,7 @@ export const MessageView = memo(function MessageView({
             >
               {visibleNarrationBlocks.map((block, i) => {
                 if (block.kind === "steps") {
-                  return (
-                    <ToolActivityDisclosure
-                      key={i}
-                      live={isLive}
-                      stepCount={toolStepCount(block.steps)}
-                      durationMs={block.durationMs}
-                    >
-                      <ToolSteps
-                        steps={block.steps}
-                        currentIndex={isLive ? block.steps.length - 1 : undefined}
-                        limit={isLive ? LIVE_TOOL_STEP_WINDOW : undefined}
-                      />
-                    </ToolActivityDisclosure>
-                  );
+                  return <ToolActivityDisclosure key={i} live={isLive} />;
                 }
                 if (block.kind === "text" || block.kind === "progress") {
                   return (
@@ -289,15 +273,7 @@ export const MessageView = memo(function MessageView({
       >
         {blocks.map((block, i) => {
           if (block.kind === "steps" && shouldRenderToolCard(block, showToolActivity)) {
-            return (
-              <StandaloneToolActivity
-                key={i}
-                live={isLive}
-                steps={block.steps}
-                stepCount={toolStepCount(block.steps)}
-                durationMs={block.durationMs}
-              />
-            );
+            return <StandaloneToolActivity key={i} live={isLive} />;
           }
           if (isToolActivityBlock(block)) return null;
           if (block.kind === "handoff") {

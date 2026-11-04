@@ -276,10 +276,6 @@ msgstr "מ-{fromName} עד {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, עמודה {index}"
 
-#: src/components/ToolActivityDisclosure.tsx
-msgid "{hidden, plural, one {+# earlier step} other {+# earlier steps}}"
-msgstr "{hidden, plural, one {+# שלב קודם} other {+# שלבים קודמים}}"
-
 #: src/lib/relative-time.ts
 msgid "{hours}h ago"
 msgstr "לפני {hours} שע׳"
@@ -475,7 +471,6 @@ msgid "{title}, saved as {savedAs}"
 msgstr "{title}, יישמר בשם {savedAs}"
 
 #: src/components/McpServerHealthLine.tsx
-#: src/components/ToolActivityDisclosure.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# כלי} other {# כלים}}"
@@ -2992,7 +2987,6 @@ msgid "Don’t have an account?"
 msgstr "אין חשבון?"
 
 #: src/components/AccountDataSettings.tsx
-#: src/components/ToolActivityDisclosure.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -6264,13 +6258,13 @@ msgstr "הצגת סיסמה"
 msgid "Show selected"
 msgstr ""
 
-#: src/pages/AccountSettingsOverlay.tsx
-msgid "Show tool activity"
-msgstr "הצגת פעילות כלים"
-
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
 msgstr "הצגת תמליל"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Show when a bot is working"
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"

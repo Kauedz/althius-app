@@ -423,7 +423,7 @@ export function GeneralSettingsPanels({
                 htmlFor={showToolActivityId}
                 className="text-[14px] font-normal text-foreground"
               >
-                <Trans>Show tool activity</Trans>
+                <Trans>Show when a bot is working</Trans>
               </Label>
             }
             control={

@@ -31,14 +31,14 @@ function notify() {
   for (const listener of listeners) listener();
 }
 
-/** Only a saved "on" shows tool cards. Missing or unreadable storage stays off so chats stay clean. */
+/** Only a saved "off" hides the working indicator. Missing or unreadable storage shows it, since it names nothing. */
 export function normalizeToolActivityPreference(
   raw: string | null | undefined,
 ): ToolActivityPreference {
-  return raw?.trim().toLowerCase() === "on" ? "on" : "off";
+  return raw?.trim().toLowerCase() === "off" ? "off" : "on";
 }
 
-export function toolActivityEnabled(preference: ToolActivityPreference = "off"): boolean {
+export function toolActivityEnabled(preference: ToolActivityPreference = "on"): boolean {
   return preference === "on";
 }
 
