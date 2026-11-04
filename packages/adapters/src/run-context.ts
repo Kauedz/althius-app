@@ -21,6 +21,7 @@ import type { loadBotMessageContext } from "./bot-messages.js";
 import type { ComputerExecutionLease } from "./computer-lifecycle.js";
 import type { UnchangedVisualStreak } from "./computer-tools.js";
 import type { selectRunConnections } from "./connection-context.js";
+import type { EnrichmentProvider } from "./enrichment.js";
 import type { ExecutorDeps } from "./executor-deps.js";
 import type { FleetRun } from "./fleet-tools.js";
 import { namedAgentTools } from "./pi-runtime-tools.js";
@@ -214,6 +215,8 @@ export type RunTrust = ReturnType<typeof createRunTrustLoaders> & {
 
 export interface RunProviders {
   web: WebProvider;
+  /** The product's own lookups of people and companies; absent when the deployment has none. */
+  enrichment: EnrichmentProvider | undefined;
   mediaGeneration: MediaGenerationProvider | undefined;
   browser: BrowserProvider;
   cloudAgent: ExecutorDeps["cloudAgent"];

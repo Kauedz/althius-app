@@ -6,8 +6,10 @@ import {
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
+  EnrichmentSettings,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
+  RoutedEnrichment,
   type SenderRoutes,
   UnipileSettings,
 } from "@rakazo/adapters";
@@ -347,6 +349,9 @@ async function main() {
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
+    enrichment: new RoutedEnrichment({
+      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    }),
     cloudAgent,
     // Device sockets live in an API process; the worker forwards to whichever one holds it.
     userDevices:

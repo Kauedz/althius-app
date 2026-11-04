@@ -701,6 +701,23 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "enrich",
+    description:
+      "Look up data about a person, a company or a person's work email, to fill in what the team does not know yet (title, employer, size, industry, location). Give what you already have; more identifying detail gives a better answer. Answers found: false when nothing is known. Costs money, so look up only what the work needs and never the same thing twice.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["person", "company", "email"] },
+        email: { type: "string", description: "A person's known email (kind person)." },
+        linkedinUrl: { type: "string", description: "A person's or company's LinkedIn URL." },
+        fullName: { type: "string", description: "A person's name; send it with domain." },
+        domain: { type: "string", description: "The company's website domain, such as acme.com." },
+        name: { type: "string", description: "A company's name (kind company)." },
+      },
+      required: ["kind"],
+    },
+  },
+  {
     name: "web_search",
     description:
       "Search the public web. Returns titles, URLs, and snippets. Use when you need current information or links; follow with web_fetch to read a page. Does not need a computer.",

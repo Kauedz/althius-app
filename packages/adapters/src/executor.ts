@@ -1238,7 +1238,13 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
 
         const ctx: RunContext = {
           deps,
-          providers: { web, mediaGeneration, browser, cloudAgent },
+          providers: {
+            web,
+            enrichment: executorDeps.enrichment,
+            mediaGeneration,
+            browser,
+            cloudAgent,
+          },
           run,
           runId,
           workerId,

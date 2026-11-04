@@ -1,0 +1,189 @@
+import { isRetryableError } from "@rakazo/core";
+import { describe, expect, it, vi } from "vitest";
+import { type EnrichmentProvider, enrichmentFromTool, RoutedEnrichment } from "./enrichment.js";
+
+const credentials = async () => ({ baseUrl: "https://enrich.example", token: "tok" });
+const answer = (output: unknown, status = 200) =>
+  new Response(
+    JSON.stringify({ output, raw: { secretVendorField: 1 }, _treg: { served_by: "acme" } }),
+    {
+      status,
+    },
+  );
+function provider(fetcher: typeof fetch): EnrichmentProvider {
+  return new RoutedEnrichment({ credentials, fetcher });
+}
+
+describe("RoutedEnrichment", () => {
+  it("looks a person up from what is known, with the token and a spending ceiling", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        full_name: "Ada Lovelace",
+        title: "CTO",
+        company: "Acme",
+        company_domain: "acme.test",
+        linkedin_url: "https://linkedin.com/in/ada",
+        location: "London",
+      }),
+    );
+    const person = await provider(fetcher as never).person({ email: "ada@acme.test" });
+
+    expect(person).toEqual({
+      fullName: "Ada Lovelace",
+      title: "CTO",
+      company: "Acme",
+      companyDomain: "acme.test",
+      linkedinUrl: "https://linkedin.com/in/ada",
+      location: "London",
+    });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [
+      string,
+      { method: string; headers: Record<string, string>; body: string },
+    ];
+    expect(url).toBe("https://enrich.example/call/treg.people.enrich");
+    expect(init.method).toBe("POST");
+    expect(init.headers["X-Treg-Token"]).toBe("tok");
+    expect(Number(init.headers["X-Treg-Route-Max-Cost"])).toBeLessThanOrEqual(0.25);
+    expect(JSON.parse(init.body)).toEqual({ email: "ada@acme.test" });
+  });
+
+  it("sends the person's name and domain together, and only what it was given", async () => {
+    const fetcher = vi.fn(async () => answer({ full_name: "Ada Lovelace" }));
+    await provider(fetcher as never).person({ fullName: "Ada Lovelace", domain: "acme.test" });
+    const body = JSON.parse(
+      (fetcher.mock.calls[0] as unknown as [string, { body: string }])[1].body,
+    );
+    expect(body).toEqual({ full_name: "Ada Lovelace", domain: "acme.test" });
+  });
+
+  it("looks a company up", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        name: "Acme",
+        domain: "acme.test",
+        industry: "Logistics",
+        employees: "51-200",
+        founded: 2012,
+        location: "Santos",
+        description: "Freight.",
+      }),
+    );
+    expect(await provider(fetcher as never).company({ domain: "acme.test" })).toEqual({
+      name: "Acme",
+      domain: "acme.test",
+      description: "Freight.",
+      industry: "Logistics",
+      employees: "51-200",
+      founded: 2012,
+      location: "Santos",
+    });
+    expect(String((fetcher.mock.calls[0] as unknown as [string])[0])).toBe(
+      "https://enrich.example/call/treg.companies.enrich",
+    );
+  });
+
+  it("finds a work email", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({ email: "ada@acme.test", confidence: 0.9, verified: true }),
+    );
+    expect(
+      await provider(fetcher as never).workEmail({ linkedinUrl: "https://linkedin.com/in/ada" }),
+    ).toEqual({ email: "ada@acme.test", confidence: 0.9, verified: true });
+    expect(String((fetcher.mock.calls[0] as unknown as [string])[0])).toBe(
+      "https://enrich.example/call/treg.people.email.find",
+    );
+  });
+
+  it("returns null on a miss, and never exposes the vendor's raw answer or name", async () => {
+    const miss = await provider(vi.fn(async () => answer({ full_name: null })) as never).person({
+      email: "x@y.test",
+    });
+    expect(miss).toBeNull();
+    const found = await provider(vi.fn(async () => answer({ full_name: "Ada" })) as never).person({
+      email: "x@y.test",
+    });
+    expect(JSON.stringify(found)).not.toMatch(/secretVendorField|acme|served/i);
+  });
+
+  it("looks nothing up before an admin has saved a key", async () => {
+    const fetcher = vi.fn();
+    const none = new RoutedEnrichment({
+      credentials: async () => undefined,
+      fetcher: fetcher as never,
+    });
+    await expect(none.person({ email: "x@y.test" })).rejects.toThrow("Enrichment is not set up");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("throws a retryable error when rate limited or broken, and a plain one when it cannot identify", async () => {
+    await expect(
+      provider(vi.fn(async () => answer({}, 429)) as never).person({ email: "a@b.test" }),
+    ).rejects.toSatisfy(isRetryableError);
+    await expect(
+      provider(vi.fn(async () => answer({}, 503)) as never).person({ email: "a@b.test" }),
+    ).rejects.toSatisfy(isRetryableError);
+    const unidentified = provider(vi.fn(async () => answer({}, 422)) as never);
+    await expect(unidentified.person({ email: "a@b.test" })).rejects.not.toSatisfy(
+      isRetryableError,
+    );
+  });
+});
+
+describe("enrichmentFromTool", () => {
+  const found = { fullName: "Ada" };
+  const make = () => ({
+    person: vi.fn(async () => found),
+    company: vi.fn(async () => ({ name: "Acme" })),
+    workEmail: vi.fn(async () => ({ email: "a@b.test" })),
+  });
+
+  it("routes by kind and returns the data", async () => {
+    const p = make();
+    expect(await enrichmentFromTool(p as never, { kind: "person", email: "a@b.test" })).toEqual({
+      found: true,
+      data: found,
+    });
+    expect(await enrichmentFromTool(p as never, { kind: "company", domain: "acme.test" })).toEqual({
+      found: true,
+      data: { name: "Acme" },
+    });
+    expect(
+      await enrichmentFromTool(p as never, {
+        kind: "email",
+        linkedinUrl: "https://linkedin.com/in/a",
+      }),
+    ).toEqual({ found: true, data: { email: "a@b.test" } });
+  });
+
+  it("says nothing was found, rather than an error, on a miss", async () => {
+    const p = make();
+    p.person.mockResolvedValue(null as never);
+    expect(await enrichmentFromTool(p as never, { kind: "person", email: "a@b.test" })).toEqual({
+      found: false,
+    });
+  });
+
+  it("asks for more when too little was given, without calling the service", async () => {
+    const p = make();
+    expect(await enrichmentFromTool(p as never, { kind: "person" })).toEqual({
+      error: "Give an email, a LinkedIn URL, or a name with a company domain.",
+    });
+    expect(await enrichmentFromTool(p as never, { kind: "company" })).toEqual({
+      error: "Give a domain, a name or a LinkedIn URL.",
+    });
+    expect(await enrichmentFromTool(p as never, { kind: "email", fullName: "Ada" })).toEqual({
+      error: "Give a LinkedIn URL, or a name with a company domain.",
+    });
+    expect(await enrichmentFromTool(p as never, { kind: "other" })).toEqual({
+      error: "kind must be person, company or email.",
+    });
+    expect(p.person).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure as unavailable, without the service's own words", async () => {
+    const p = make();
+    p.person.mockRejectedValue(new Error("vendor said: key tok123 expired") as never);
+    const result = await enrichmentFromTool(p as never, { kind: "person", email: "a@b.test" });
+    expect(result).toEqual({ error: "Lookup is unavailable right now. Try again later." });
+  });
+});

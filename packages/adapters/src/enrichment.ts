@@ -1,0 +1,188 @@
+export type EnrichedPerson = {
+  fullName: string;
+  title?: string;
+  company?: string;
+  companyDomain?: string;
+  linkedinUrl?: string;
+  location?: string;
+};
+
+export type EnrichedCompany = {
+  name: string;
+  domain?: string;
+  description?: string;
+  industry?: string;
+  employees?: string;
+  founded?: number;
+  location?: string;
+};
+
+export type EnrichedEmail = { email: string; confidence?: number; verified?: boolean };
+
+export type PersonLookup = {
+  email?: string;
+  linkedinUrl?: string;
+  fullName?: string;
+  domain?: string;
+};
+export type CompanyLookup = { domain?: string; name?: string; linkedinUrl?: string };
+export type EmailLookup = { linkedinUrl?: string; fullName?: string; domain?: string };
+
+/** The product's own lookups of people and companies. Each answers null on a miss; failures throw. */
+export interface EnrichmentProvider {
+  person(lookup: PersonLookup): Promise<EnrichedPerson | null>;
+  company(lookup: CompanyLookup): Promise<EnrichedCompany | null>;
+  workEmail(lookup: EmailLookup): Promise<EnrichedEmail | null>;
+}
+
+/** One lookup may spend at most this much, in US dollars, however many sources it tries. */
+const MAX_COST_PER_LOOKUP_USD = "0.25";
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function defined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
+}
+
+/**
+ * The operator's enrichment service, which routes each lookup to the cheapest source that can answer it. The
+ * answer's raw payload and the name of the source are dropped here, so nothing about the vendor goes further.
+ */
+export class RoutedEnrichment implements EnrichmentProvider {
+  private readonly fetcher: typeof fetch;
+  private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+
+  /** `credentials` is asked on every lookup, so a key saved or changed in the app is used at once. */
+  constructor(options: {
+    credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+    fetcher?: typeof fetch;
+  }) {
+    this.credentials = options.credentials;
+    this.fetcher = options.fetcher ?? fetch;
+  }
+
+  private async call(endpoint: string, body: Record<string, string | undefined>) {
+    const credentials = await this.credentials();
+    if (!credentials) throw new Error("Enrichment is not set up");
+    const response = await this.fetcher(
+      `${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "X-Treg-Token": credentials.token,
+          "X-Treg-Route-Max-Cost": MAX_COST_PER_LOOKUP_USD,
+        },
+        body: JSON.stringify(defined(body)),
+      },
+    );
+    // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.
+    if (!response.ok) {
+      throw Object.assign(new Error(`The enrichment service answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const answer = (await response.json()) as { output?: Record<string, unknown> | null };
+    return answer.output ?? {};
+  }
+
+  async person(lookup: PersonLookup): Promise<EnrichedPerson | null> {
+    const output = await this.call("treg.people.enrich", {
+      email: lookup.email,
+      linkedin_url: lookup.linkedinUrl,
+      full_name: lookup.fullName,
+      domain: lookup.domain,
+    });
+    const fullName = text(output.full_name);
+    if (!fullName) return null;
+    return defined({
+      fullName,
+      title: text(output.title),
+      company: text(output.company),
+      companyDomain: text(output.company_domain),
+      linkedinUrl: text(output.linkedin_url),
+      location: text(output.location),
+    });
+  }
+
+  async company(lookup: CompanyLookup): Promise<EnrichedCompany | null> {
+    const output = await this.call("treg.companies.enrich", {
+      domain: lookup.domain,
+      name: lookup.name,
+      linkedin_url: lookup.linkedinUrl,
+    });
+    const name = text(output.name);
+    if (!name) return null;
+    return defined({
+      name,
+      domain: text(output.domain),
+      description: text(output.description),
+      industry: text(output.industry),
+      employees: text(output.employees),
+      founded: typeof output.founded === "number" ? output.founded : undefined,
+      location: text(output.location),
+    });
+  }
+
+  async workEmail(lookup: EmailLookup): Promise<EnrichedEmail | null> {
+    const output = await this.call("treg.people.email.find", {
+      linkedin_url: lookup.linkedinUrl,
+      full_name: lookup.fullName,
+      domain: lookup.domain,
+    });
+    const email = text(output.email);
+    if (!email) return null;
+    return defined({
+      email,
+      confidence: typeof output.confidence === "number" ? output.confidence : undefined,
+      verified: typeof output.verified === "boolean" ? output.verified : undefined,
+    });
+  }
+}
+
+type ToolResult = { found: true; data: object } | { found: false } | { error: string };
+
+/** The `enrich` tool: one of three kinds of lookup, answered in words a bot can use and nothing about the source. */
+export async function enrichmentFromTool(
+  provider: EnrichmentProvider,
+  args: Record<string, unknown>,
+): Promise<ToolResult> {
+  const email = text(args.email);
+  const linkedinUrl = text(args.linkedinUrl);
+  const fullName = text(args.fullName);
+  const domain = text(args.domain);
+  const name = text(args.name);
+  const named = Boolean(fullName && domain);
+  try {
+    let data: object | null;
+    switch (args.kind) {
+      case "person":
+        if (!email && !linkedinUrl && !named) {
+          return { error: "Give an email, a LinkedIn URL, or a name with a company domain." };
+        }
+        data = await provider.person({ email, linkedinUrl, fullName, domain });
+        break;
+      case "company":
+        if (!domain && !name && !linkedinUrl) {
+          return { error: "Give a domain, a name or a LinkedIn URL." };
+        }
+        data = await provider.company({ domain, name, linkedinUrl });
+        break;
+      case "email":
+        if (!linkedinUrl && !named) {
+          return { error: "Give a LinkedIn URL, or a name with a company domain." };
+        }
+        data = await provider.workEmail({ linkedinUrl, fullName, domain });
+        break;
+      default:
+        return { error: "kind must be person, company or email." };
+    }
+    return data ? { found: true, data } : { found: false };
+  } catch {
+    // The service's own words can carry the key or its name; neither goes to the bot.
+    return { error: "Lookup is unavailable right now. Try again later." };
+  }
+}
