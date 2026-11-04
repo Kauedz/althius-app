@@ -1,0 +1,28 @@
+# Memória, cofre e persistência (bloco 5)
+
+Pergunta de partida: depois de meses de uso, o cliente perde contexto?
+
+## Como a memória funciona hoje
+
+- **Memória embutida:** tabelas `memory_documents` e `memory_revisions` no Postgres. Cada documento tem espaço (`spaceId`), escopo (`bot` ou `user`), caminho, conteúdo e revisão numerada; toda edição guarda a revisão anterior. Nada é apagado por tempo.
+- **Provedores externos opcionais:** Honcho, Supermemory e Serenity, escolhidos por workspace em `space_memory_configs`, com a chave guardada como segredo cifrado. O padrão de escopo é `isolated`.
+- **O que entra no prompt:** `loadAgentMemoryContext` junta os documentos do bot e do usuário e limita o total a **32 KiB**, do mais recente para o mais antigo. Quando estoura, o que sobra é cortado.
+
+## Onde está o risco real
+
+Os dados não se perdem, mas **o que o bot enxerga encolhe com o tempo**. Passados os 32 KiB, as memórias mais antigas simplesmente deixam de entrar no prompt, mesmo que sejam as mais importantes (a oferta, o ICP, o tom da empresa). Quem escreveu pouco e há pouco tempo não percebe; quem usa há meses vai perceber.
+
+## Proposta
+
+1. **Cofre (vault) fixado.** Um documento pode ser marcado como fixo: entra sempre no prompt, antes do corte por data, com um teto próprio (por exemplo 8 KiB). Serve para ICP, oferta, objeções, tom de voz e regras da empresa. É o "Save to Vault" que você descreveu.
+2. **Busca em vez de despejo.** O resto da memória deixa de ser despejado por ordem de data e passa a ser consultado por uma ferramenta de busca sobre os documentos, só quando o bot precisa.
+3. **Resumo periódico.** Memórias antigas de baixo uso são condensadas em um documento de resumo, mantendo as revisões originais. Nada é apagado.
+4. **Exportação.** Já existe exportação de conta; incluir a memória e o cofre no pacote garante que o cliente leve o contexto embora.
+
+## Provedores externos
+
+Honcho, Supermemory e Serenity resolvem a busca e o resumo por conta própria, mas mandam o conteúdo do cliente para um terceiro. Pela regra do projeto ficam opcionais. Para a Althius, como serviço operado por você, a recomendação é **começar com a memória embutida mais cofre e busca**, e só adotar um provedor se a qualidade da busca se mostrar insuficiente.
+
+## Decisão pendente (sua)
+
+Aprovar os itens 1 e 2 como próximo passo. O item 1 exige uma coluna nova em `memory_documents` (aditiva, compatível com o deploy lado a lado).
