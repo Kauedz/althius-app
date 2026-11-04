@@ -722,6 +722,10 @@ msgstr ""
 msgid "Add to routine"
 msgstr "रूटीन में जोड़ें"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr ""
@@ -2275,6 +2279,10 @@ msgstr "आवाज़ सेटिंग्स लोड नहीं हो �
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "लॉग आउट नहीं हो सका। फिर से कोशिश करें।"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5585,6 +5593,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
+msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx

@@ -722,6 +722,10 @@ msgstr ""
 msgid "Add to routine"
 msgstr "Agregar a la rutina"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr "Agregar disparador"
@@ -2275,6 +2279,10 @@ msgstr "No se pudo cargar la configuración de voz"
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "No se pudo cerrar sesión. Inténtalo de nuevo."
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5586,6 +5594,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
 msgstr "¿Quitar de todos los espacios?"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove Git event"

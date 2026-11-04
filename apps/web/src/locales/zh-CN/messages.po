@@ -722,6 +722,10 @@ msgstr ""
 msgid "Add to routine"
 msgstr "加入例行任务"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr "添加触发器"
@@ -2275,6 +2279,10 @@ msgstr "无法加载语音设置"
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "无法退出登录。请重试。"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5586,6 +5594,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
 msgstr "从所有工作区移除？"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove Git event"

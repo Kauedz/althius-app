@@ -722,6 +722,10 @@ msgstr ""
 msgid "Add to routine"
 msgstr "자동 실행에 추가"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr "트리거 추가"
@@ -2275,6 +2279,10 @@ msgstr "음성 설정을 불러오지 못했습니다."
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "로그아웃하지 못했습니다. 다시 시도해 주세요."
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5585,6 +5593,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
+msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx

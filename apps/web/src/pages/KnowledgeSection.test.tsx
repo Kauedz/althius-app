@@ -13,6 +13,7 @@ const memoryApi = vi.hoisted(() => ({
   list: vi.fn(async () => []),
   remove: vi.fn(),
   update: vi.fn(),
+  setVault: vi.fn(),
 }));
 // One space, so no "Available in" choice appears.
 vi.mock("../components/integrations/space-availability", () => ({
@@ -426,6 +427,49 @@ it("opens skills from the composer's cached list and saves back into it", async 
     ]);
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("moves a document into the vault and back, and offers no move for the MEMORY.md index", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const entry = (id: string, path: string) => ({
+    id,
+    scope: "bot",
+    botId: "bot-fixture",
+    path,
+    content: "x",
+    revision: 1,
+    updatedAt: "",
+  });
+  api.list.mockReset();
+  api.list.mockResolvedValue([]);
+  memoryApi.list.mockResolvedValueOnce([
+    entry("index", "MEMORY.md"),
+    entry("offer", "offer.md"),
+  ] as never);
+  memoryApi.setVault.mockResolvedValueOnce(entry("offer", "vault/offer.md"));
+  memoryApi.setVault.mockResolvedValueOnce(entry("offer", "offer.md"));
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const toggle = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[aria-label="Add to vault"], [aria-label="Remove from vault"]',
+    )!;
+  try {
+    await show(root, <KnowledgeSection botId="bot-fixture" />);
+    expect(container.querySelectorAll('[aria-label="Add to vault"]')).toHaveLength(1);
+    await act(async () => toggle().click());
+    expect(memoryApi.setVault).toHaveBeenLastCalledWith({ documentId: "offer", vault: true });
+    expect(container.textContent).toContain("vault/offer.md");
+    expect(toggle().getAttribute("aria-label")).toBe("Remove from vault");
+    await act(async () => toggle().click());
+    expect(memoryApi.setVault).toHaveBeenLastCalledWith({ documentId: "offer", vault: false });
+    expect(toggle().getAttribute("aria-label")).toBe("Add to vault");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
     vi.unstubAllGlobals();
   }
 });

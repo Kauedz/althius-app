@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument, isEmptyBotMemory } from "@rakazo/contracts";
+import { isDeletableMemoryDocument, isEmptyBotMemory, isVaultPath } from "@rakazo/contracts";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { Badge, Button, Skeleton, Textarea } from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus } from "lucide-react";
+import { Download, Plus, Vault } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   AvailabilityControl,
@@ -163,6 +163,26 @@ function MemoryDocumentList({
     }
   }
 
+  async function toggleVault(doc: MemoryDocument) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await rpc.memory.setVault({
+        documentId: doc.id,
+        vault: !isVaultPath(doc.path),
+      });
+      await setDocs((current) =>
+        current.map((entry) => (entry.id === updated.id ? updated : entry)),
+      );
+      closeDoc();
+    } catch {
+      setError(t`Could not move`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function downloadDocument(doc: MemoryDocument) {
     if (busy) return;
     setBusy(true);
@@ -221,6 +241,28 @@ function MemoryDocumentList({
                     {doc.path}
                   </span>
                 </Button>
+                {isDeletableMemoryDocument(doc.path) ? (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<Button variant="ghost" size="icon-sm" />}
+                      aria-label={isVaultPath(doc.path) ? t`Remove from vault` : t`Add to vault`}
+                      aria-pressed={isVaultPath(doc.path)}
+                      disabled={busy}
+                      onClick={() => void toggleVault(doc)}
+                    >
+                      <Vault
+                        className={`size-4 ${isVaultPath(doc.path) ? "text-foreground" : "text-muted-foreground"}`}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {isVaultPath(doc.path) ? (
+                        <Trans>Remove from vault</Trans>
+                      ) : (
+                        <Trans>Add to vault</Trans>
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null}
                 <Tooltip>
                   <TooltipTrigger
                     render={<Button variant="ghost" size="icon-sm" />}

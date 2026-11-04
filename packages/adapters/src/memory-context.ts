@@ -1,4 +1,5 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
+import { isVaultPath } from "@rakazo/contracts";
 import { byteLength, truncateUtf8 } from "./utf8.js";
 
 const MAX_AGENT_MEMORY_BYTES = 32 * 1024;
@@ -54,11 +55,6 @@ export async function loadAgentMemoryContext(
   const sections = [...vault.sections, ...rest.sections];
 
   return `${preamble}${sections.join("")}${closing}`;
-}
-
-/** Documents under `vault/` are the vault: they are always part of the memory the bot is given. */
-export function isVaultPath(path: string): boolean {
-  return path.startsWith("vault/");
 }
 
 function renderDocuments(

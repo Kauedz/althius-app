@@ -722,6 +722,10 @@ msgstr "Add step"
 msgid "Add to routine"
 msgstr "Add to routine"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr "Add to vault"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr "Add trigger"
@@ -2275,6 +2279,10 @@ msgstr "Could not load voice settings"
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr "Could not move"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5586,6 +5594,10 @@ msgstr "Remove filter {label}"
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
 msgstr "Remove from every space?"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
+msgstr "Remove from vault"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove Git event"

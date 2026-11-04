@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
 import { isScratchpadStatus, listScratchpadItems, mapScratchpadItem } from "@rakazo/adapters";
-import { isDeletableMemoryDocument } from "@rakazo/contracts";
+import { isDeletableMemoryDocument, withVaultPath } from "@rakazo/contracts";
 import { findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
 import {
   disconnectMemoryProvider,
@@ -10,6 +10,26 @@ import {
   updateMemoryProviderDefaultScope,
 } from "../memory-provider-config.js";
 import type { RouterContext } from "./context.js";
+
+function toMemoryDocumentDto(doc: {
+  id: string;
+  scope: string;
+  botId: string | null;
+  path: string;
+  content: string;
+  revision: number;
+  updatedAt: Date;
+}) {
+  return {
+    id: doc.id,
+    scope: doc.scope as "bot" | "user",
+    botId: doc.botId,
+    path: doc.path,
+    content: doc.content,
+    revision: doc.revision,
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
@@ -75,6 +95,36 @@ export function memoryRoutes(ctx: RouterContext) {
           revision: updated.revision,
           updatedAt: new Date().toISOString(),
         };
+      }),
+      setVault: authed.memory.setVault.handler(async ({ context, input }) => {
+        const doc = await deps.prisma.memoryDocument.findFirst({
+          where: {
+            id: input.documentId,
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+          },
+        });
+        if (!doc) throw new IsolationError();
+        if (!isDeletableMemoryDocument(doc.path)) {
+          throw new ORPCError("BAD_REQUEST", { message: `${doc.path} cannot be moved.` });
+        }
+        const path = withVaultPath(doc.path, input.vault);
+        if (path === doc.path) return toMemoryDocumentDto(doc);
+        const taken = await deps.prisma.memoryDocument.findFirst({
+          where: {
+            spaceId: doc.spaceId,
+            scope: doc.scope,
+            botId: doc.botId,
+            path,
+          },
+          select: { id: true },
+        });
+        if (taken) {
+          throw new ORPCError("CONFLICT", { message: `A document named ${path} already exists.` });
+        }
+        return toMemoryDocumentDto(
+          await deps.prisma.memoryDocument.update({ where: { id: doc.id }, data: { path } }),
+        );
       }),
       remove: authed.memory.remove.handler(async ({ context, input }) => {
         const doc = await deps.prisma.memoryDocument.findFirst({

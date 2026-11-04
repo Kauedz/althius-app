@@ -753,6 +753,10 @@ export const appContract = {
         }),
       )
       .output(MemoryDocumentSchema),
+    /** Moves a document into the vault, where it is always in the bot's memory, or back out. */
+    setVault: oc
+      .input(z.object({ documentId: Id, vault: z.boolean() }))
+      .output(MemoryDocumentSchema),
     remove: oc.input(z.object({ documentId: Id })).output(z.object({ ok: z.literal(true) })),
     exportMarkdown: oc.input(z.object({ botId: Id.optional() })).output(z.string()),
     providerConfig: oc.output(SpaceMemoryConfigSchema.nullable()),

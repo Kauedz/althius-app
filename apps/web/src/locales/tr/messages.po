@@ -722,6 +722,10 @@ msgstr ""
 msgid "Add to routine"
 msgstr "Rutine ekle"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Add to vault"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add trigger"
 msgstr ""
@@ -2275,6 +2279,10 @@ msgstr "Ses ayarları yüklenemedi"
 #: src/lib/sign-out.ts
 msgid "Could not log out. Try again."
 msgstr "Çıkış yapılamadı. Tekrar deneyin."
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Could not move"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -5585,6 +5593,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Remove from every space?"
+msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Remove from vault"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
