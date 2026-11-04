@@ -2,7 +2,7 @@ import { normalizedHttpUrl } from "@rakazo/core/egress";
 import { executeCloudAgentTool } from "./cloud-agent-service.js";
 import { collectLogIds } from "./composio-connector.js";
 import { connectApp } from "./connect-app.js";
-import { enrichmentFromTool } from "./enrichment.js";
+import { enrichWithCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { addMcpServerFromTool } from "./mcp-server-tool.js";
 import type { RunContext } from "./run-context.js";
 import { runScopedToolExecutionId } from "./run-effects.js";
@@ -81,7 +81,16 @@ export const integrationTools: ToolHandlers = {
   },
   async enrich(ctx, call) {
     if (!ctx.providers.enrichment) return call.finish({ error: "Lookup is not set up." });
-    return call.finish(await enrichmentFromTool(ctx.providers.enrichment, call.args));
+    return call.finish(
+      await enrichWithCredits({
+        provider: ctx.providers.enrichment,
+        credits: platformCreditsOf(ctx.deps.prisma),
+        context: ctx.context,
+        botId: ctx.bot.id,
+        runId: ctx.runId,
+        args: call.args,
+      }),
+    );
   },
   async web_fetch(ctx, call) {
     const { context } = ctx;

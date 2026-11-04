@@ -26,6 +26,7 @@ export * from "./local-settings.js";
 export * from "./markdown-text.js";
 export * from "./mcp.js";
 export * from "./memory-vault.js";
+export * from "./platform-credits.js";
 export * from "./model-backups.js";
 export * from "./model-headers.js";
 export * from "./model-provider.js";

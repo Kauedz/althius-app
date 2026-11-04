@@ -222,20 +222,22 @@ model RateLimit {
 }
 
 model Organization {
-  id           String              @id
-  name         String
-  slug         String
-  logo         String?
-  createdAt    DateTime
-  metadata     String?
-  members      Member[]
-  invitations  Invitation[]
-  spaces       Space[]
-  billing      BillingAccount?
-  modelCredits ModelCreditAccount?
-  referralCode ReferralCode?
-  referredBy   Referral?           @relation("ReferredOrganization")
-  referrals    Referral[]          @relation("ReferrerOrganization")
+  id                    String                 @id
+  name                  String
+  slug                  String
+  logo                  String?
+  createdAt             DateTime
+  metadata              String?
+  members               Member[]
+  invitations           Invitation[]
+  spaces                Space[]
+  billing               BillingAccount?
+  modelCredits          ModelCreditAccount?
+  platformCredits       PlatformCreditAccount?
+  platformCreditEntries PlatformCreditEntry[]
+  referralCode          ReferralCode?
+  referredBy            Referral?              @relation("ReferredOrganization")
+  referrals             Referral[]             @relation("ReferrerOrganization")
 
   @@unique([slug])
   @@map("organization")
@@ -2419,4 +2421,43 @@ model SenderAccount {
 
   @@index([spaceId, userId, channel])
   @@map("sender_accounts")
+}
+
+/// The workspace group's platform credits: what the product's own services cost, apart from AI usage. One row per
+/// organization, locked while a spend is decided so two spends never use the same credits twice.
+model PlatformCreditAccount {
+  organizationId   String       @id
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// This organization's monthly allowance; null uses the product's default.
+  monthlyAllowance Int?
+  createdAt        DateTime     @default(now())
+
+  @@map("platform_credit_accounts")
+}
+
+/// The journal of platform credits: top-ups (grant), spends and refunds. The balance is derived from it, never stored.
+model PlatformCreditEntry {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// grant | spend | refund
+  kind           String
+  /// Positive for a grant or refund, negative for a spend.
+  credits        Int
+  /// For a spend, the part drawn from top-ups; for a refund, the part returned to them.
+  topupCredits   Int          @default(0)
+  /// What was bought, such as enrich.person.
+  action         String?
+  /// What the lookup really cost us, in millionths of a US dollar, when known.
+  costMicros     BigInt?
+  spaceId        String?
+  userId         String?
+  botId          String?
+  runId          String?
+  /// Makes a grant or refund safe to apply twice.
+  source         String?      @unique
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("platform_credit_entries")
 }

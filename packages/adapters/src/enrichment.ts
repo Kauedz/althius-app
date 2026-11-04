@@ -1,3 +1,5 @@
+import type { PlatformAction } from "@rakazo/contracts";
+
 export type EnrichedPerson = {
   fullName: string;
   title?: string;
@@ -143,43 +145,60 @@ export class RoutedEnrichment implements EnrichmentProvider {
   }
 }
 
-type ToolResult = { found: true; data: object } | { found: false } | { error: string };
+export type EnrichmentToolResult =
+  | { found: true; data: object }
+  | { found: false }
+  | { error: string };
 
-/** The `enrich` tool: one of three kinds of lookup, answered in words a bot can use and nothing about the source. */
-export async function enrichmentFromTool(
-  provider: EnrichmentProvider,
-  args: Record<string, unknown>,
-): Promise<ToolResult> {
+/** What a tool call asks for: its price class and how to ask, or what is missing from the request. */
+export type EnrichmentPlan =
+  | { action: PlatformAction; run: (provider: EnrichmentProvider) => Promise<object | null> }
+  | { error: string };
+
+export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
   const email = text(args.email);
   const linkedinUrl = text(args.linkedinUrl);
   const fullName = text(args.fullName);
   const domain = text(args.domain);
   const name = text(args.name);
   const named = Boolean(fullName && domain);
+  switch (args.kind) {
+    case "person":
+      if (!email && !linkedinUrl && !named) {
+        return { error: "Give an email, a LinkedIn URL, or a name with a company domain." };
+      }
+      return {
+        action: "enrich.person",
+        run: (provider) => provider.person({ email, linkedinUrl, fullName, domain }),
+      };
+    case "company":
+      if (!domain && !name && !linkedinUrl) {
+        return { error: "Give a domain, a name or a LinkedIn URL." };
+      }
+      return {
+        action: "enrich.company",
+        run: (provider) => provider.company({ domain, name, linkedinUrl }),
+      };
+    case "email":
+      if (!linkedinUrl && !named) {
+        return { error: "Give a LinkedIn URL, or a name with a company domain." };
+      }
+      return {
+        action: "enrich.email",
+        run: (provider) => provider.workEmail({ linkedinUrl, fullName, domain }),
+      };
+    default:
+      return { error: "kind must be person, company or email." };
+  }
+}
+
+/** Runs a planned lookup and answers in words a bot can use, with nothing about the source. */
+export async function runEnrichment(
+  provider: EnrichmentProvider,
+  plan: Exclude<EnrichmentPlan, { error: string }>,
+): Promise<EnrichmentToolResult> {
   try {
-    let data: object | null;
-    switch (args.kind) {
-      case "person":
-        if (!email && !linkedinUrl && !named) {
-          return { error: "Give an email, a LinkedIn URL, or a name with a company domain." };
-        }
-        data = await provider.person({ email, linkedinUrl, fullName, domain });
-        break;
-      case "company":
-        if (!domain && !name && !linkedinUrl) {
-          return { error: "Give a domain, a name or a LinkedIn URL." };
-        }
-        data = await provider.company({ domain, name, linkedinUrl });
-        break;
-      case "email":
-        if (!linkedinUrl && !named) {
-          return { error: "Give a LinkedIn URL, or a name with a company domain." };
-        }
-        data = await provider.workEmail({ linkedinUrl, fullName, domain });
-        break;
-      default:
-        return { error: "kind must be person, company or email." };
-    }
+    const data = await plan.run(provider);
     return data ? { found: true, data } : { found: false };
   } catch {
     // The service's own words can carry the key or its name; neither goes to the bot.

@@ -1,0 +1,71 @@
+import { PLATFORM_ACTION_CREDITS, type PlatformCreditBalance } from "@rakazo/contracts";
+import { type PrismaClient, refundPlatformCredits, spendPlatformCredits } from "@rakazo/db";
+import {
+  type EnrichmentProvider,
+  type EnrichmentToolResult,
+  planEnrichment,
+  runEnrichment,
+} from "./enrichment.js";
+
+/** What the metering needs from the database, kept to three calls so it can be tested without one. */
+export type EnrichmentCredits = {
+  organizationOf(spaceId: string): Promise<string>;
+  spend(input: {
+    organizationId: string;
+    credits: number;
+    action: string;
+    spaceId: string;
+    userId: string;
+    botId: string;
+    runId: string;
+  }): Promise<{ ok: true; entryId: string | null } | { ok: false; balance: PlatformCreditBalance }>;
+  refund(entryId: string): Promise<void>;
+};
+
+/**
+ * A lookup that is paid for in platform credits: the price is taken before the lookup is made and given back
+ * when nothing comes of it, so a workspace pays only for answers and can never spend what it does not have.
+ */
+export async function enrichWithCredits(input: {
+  provider: EnrichmentProvider;
+  credits: EnrichmentCredits;
+  context: { spaceId: string; userId: string };
+  botId: string;
+  runId: string;
+  args: Record<string, unknown>;
+}): Promise<EnrichmentToolResult> {
+  const plan = planEnrichment(input.args);
+  if ("error" in plan) return plan;
+  const spent = await input.credits.spend({
+    organizationId: await input.credits.organizationOf(input.context.spaceId),
+    credits: PLATFORM_ACTION_CREDITS[plan.action],
+    action: plan.action,
+    spaceId: input.context.spaceId,
+    userId: input.context.userId,
+    botId: input.botId,
+    runId: input.runId,
+  });
+  if (!spent.ok) {
+    return { error: "Not enough credits left. They renew at the start of next month." };
+  }
+  const result = await runEnrichment(input.provider, plan);
+  if (!("found" in result && result.found) && spent.entryId) {
+    await input.credits.refund(spent.entryId);
+  }
+  return result;
+}
+
+/** The credit calls backed by the database. */
+export function platformCreditsOf(prisma: PrismaClient): EnrichmentCredits {
+  return {
+    organizationOf: async (spaceId) =>
+      (
+        await prisma.space.findUniqueOrThrow({
+          where: { id: spaceId },
+          select: { organizationId: true },
+        })
+      ).organizationId,
+    spend: (input) => spendPlatformCredits(prisma, input, new Date()),
+    refund: (entryId) => refundPlatformCredits(prisma, entryId),
+  };
+}

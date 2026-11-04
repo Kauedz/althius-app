@@ -1,6 +1,17 @@
 import { isRetryableError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
-import { type EnrichmentProvider, enrichmentFromTool, RoutedEnrichment } from "./enrichment.js";
+import {
+  type EnrichmentProvider,
+  planEnrichment,
+  RoutedEnrichment,
+  runEnrichment,
+} from "./enrichment.js";
+
+/** A tool call, planned and run, without any charge. */
+async function enrichmentFromTool(provider: EnrichmentProvider, args: Record<string, unknown>) {
+  const plan = planEnrichment(args);
+  return "error" in plan ? plan : runEnrichment(provider, plan);
+}
 
 const credentials = async () => ({ baseUrl: "https://enrich.example", token: "tok" });
 const answer = (output: unknown, status = 200) =>
@@ -129,7 +140,7 @@ describe("RoutedEnrichment", () => {
   });
 });
 
-describe("enrichmentFromTool", () => {
+describe("planning and running a lookup", () => {
   const found = { fullName: "Ada" };
   const make = () => ({
     person: vi.fn(async () => found),
