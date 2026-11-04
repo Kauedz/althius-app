@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceMemoryConfig, UsageSummary } from "@rakazo/contracts";
+import type { PlatformCreditsSummary, SpaceMemoryConfig, UsageSummary } from "@rakazo/contracts";
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle } from "@rakazo/ui-web";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,6 +36,7 @@ export function SettingsOverlay({
   name,
   image,
   usage,
+  credits,
   onUsageOpen,
   section: requestedSection,
   onSectionChange,
@@ -64,6 +65,7 @@ export function SettingsOverlay({
   name: string;
   image?: string | null;
   usage?: UsageSummary | null;
+  credits?: PlatformCreditsSummary | null;
   onUsageOpen: () => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
@@ -395,7 +397,7 @@ export function SettingsOverlay({
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />
                   ) : null}
                   {section === "usage" ? (
-                    <UsageSettingsPanel usage={usage} panelRef={usageRef} />
+                    <UsageSettingsPanel usage={usage} credits={credits} panelRef={usageRef} />
                   ) : null}
                   {section === "computer" && showComputer ? (
                     <ComputerSettingsPanel

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AccountSecurity, UsageSummary } from "@rakazo/contracts";
+import type { AccountSecurity, PlatformCreditsSummary, UsageSummary } from "@rakazo/contracts";
 import {
   accountDisplay,
   displayName,
@@ -485,9 +485,11 @@ export function GeneralSettingsPanels({
 
 export function UsageSettingsPanel({
   usage,
+  credits,
   panelRef,
 }: {
   usage?: UsageSummary | null;
+  credits?: PlatformCreditsSummary | null;
   panelRef?: RefObject<HTMLDivElement | null>;
 }) {
   const { t, i18n } = useLingui();
@@ -499,6 +501,28 @@ export function UsageSettingsPanel({
   const models = usage?.models ?? [];
   return (
     <div ref={panelRef} tabIndex={-1} data-testid="usage-settings" className="outline-none">
+      {credits ? (
+        <dl data-testid="platform-credits" className="mb-3 grid grid-cols-2 gap-3">
+          {[
+            { label: t`Credits`, value: count.format(credits.total) },
+            {
+              label: t`Renews`,
+              value: new Intl.DateTimeFormat(i18n.locale, {
+                day: "numeric",
+                month: "short",
+                timeZone: "UTC",
+              }).format(new Date(credits.resetsAt)),
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-xl border border-border px-4 py-3">
+              <dt className="text-[12.5px] text-muted-foreground">{stat.label}</dt>
+              <dd className="mt-1 text-[18px] font-medium tabular-nums text-foreground">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {usage ? (
         <dl className="grid grid-cols-3 gap-3">
           {[

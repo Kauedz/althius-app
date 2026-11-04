@@ -2666,6 +2666,10 @@ msgstr "Identifiants : {names}"
 msgid "Credit amount"
 msgstr ""
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "CRM"
 msgstr ""
@@ -5660,6 +5664,10 @@ msgstr "Renommer"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Renommer la section"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Renews"
+msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Renews {day}"

@@ -1154,6 +1154,17 @@ export const UsageSummarySchema = UsageTotalsSchema.extend({
 });
 export type UsageSummary = z.infer<typeof UsageSummarySchema>;
 
+/** What a workspace has left of the credits that pay for the product's own services, apart from AI usage. */
+export const PlatformCreditsSummarySchema = z.object({
+  monthlyAllowance: z.number().int(),
+  monthlyRemaining: z.number().int(),
+  topup: z.number().int(),
+  total: z.number().int(),
+  /** When the monthly allowance is given again, as an ISO date. */
+  resetsAt: z.string(),
+});
+export type PlatformCreditsSummary = z.infer<typeof PlatformCreditsSummarySchema>;
+
 export const COMPUTER_UPDATE_STAGES = [
   "preparing",
   "saving",

@@ -551,3 +551,28 @@ it("closes the name editor before refresh finishes and ignores a refresh failure
     await editor.cleanup();
   }
 });
+
+it("shows the platform credits left and when they renew, apart from AI usage", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <UsageSettingsPanel
+        usage={null}
+        credits={{
+          monthlyAllowance: 100,
+          monthlyRemaining: 60,
+          topup: 25,
+          total: 85,
+          resetsAt: "2026-12-01T00:00:00.000Z",
+        }}
+      />,
+    ),
+  );
+  const card = host.querySelector('[data-testid="platform-credits"]')!;
+  expect(card.textContent).toContain("Credits");
+  expect(card.textContent).toContain("85");
+  expect(card.textContent).toContain("Renews");
+  expect(card.textContent).toContain("Dec");
+  await act(async () => root.unmount());
+});

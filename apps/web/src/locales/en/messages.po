@@ -2666,6 +2666,10 @@ msgstr "Credentials: {names}"
 msgid "Credit amount"
 msgstr "Credit amount"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits"
+msgstr "Credits"
+
 #: src/pages/accounts/account-actions.tsx
 msgid "CRM"
 msgstr "CRM"
@@ -5660,6 +5664,10 @@ msgstr "Rename"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Rename section"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Renews"
+msgstr "Renews"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Renews {day}"

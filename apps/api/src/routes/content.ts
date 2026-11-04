@@ -4,7 +4,7 @@ import { resolveBotWorkspacePath } from "@rakazo/adapters";
 import type { ExportManifest } from "@rakazo/contracts";
 import { attachmentMaxBytes, resolveBotAvatarSet } from "@rakazo/contracts";
 import { AttachmentValidationError } from "@rakazo/core";
-import { IsolationError, parseComputerMode } from "@rakazo/db";
+import { getPlatformCredits, IsolationError, parseComputerMode } from "@rakazo/db";
 import {
   ArtifactListCursorError,
   createOwnedArtifact,
@@ -142,6 +142,20 @@ export function contentRoutes(ctx: RouterContext) {
           agentId: row.agentId,
           createdAt: row.createdAt.toISOString(),
         }));
+      }),
+      platformCredits: authed.usage.platformCredits.handler(async ({ context }) => {
+        const space = await deps.prisma.space.findUniqueOrThrow({
+          where: { id: context.actor.spaceId },
+          select: { organizationId: true },
+        });
+        const credits = await getPlatformCredits(deps.prisma, space.organizationId, new Date());
+        return {
+          monthlyAllowance: credits.monthlyAllowance,
+          monthlyRemaining: credits.balance.monthlyRemaining,
+          topup: credits.balance.topup,
+          total: credits.balance.total,
+          resetsAt: credits.resetsAt.toISOString(),
+        };
       }),
       summary: authed.usage.summary.handler(async ({ context }) => {
         const where = { spaceId: context.actor.spaceId, userId: context.actor.userId };

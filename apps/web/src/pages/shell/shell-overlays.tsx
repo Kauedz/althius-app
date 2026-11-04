@@ -2,6 +2,7 @@ import type {
   Bot,
   BotAvatarSet,
   Me,
+  PlatformCreditsSummary,
   Space,
   SpaceMemoryConfig,
   UsageSummary,
@@ -132,8 +133,17 @@ export function SettingsOverlays({
   // Read when Usage opens; a reopened Usage shows the last summary while it refreshes.
   const usageQuery = useQuery({ ...queries.usage.summary.queryOptions(), enabled: false });
   const usage: UsageSummary | null = usageQuery.data ?? null;
+  const creditsQuery = useQuery({
+    ...queries.usage.platformCredits.queryOptions(),
+    enabled: false,
+  });
+  const credits: PlatformCreditsSummary | null = creditsQuery.data ?? null;
   const refetchUsage = usageQuery.refetch;
-  const refreshUsage = useCallback(() => void refetchUsage(), [refetchUsage]);
+  const refetchCredits = creditsQuery.refetch;
+  const refreshUsage = useCallback(() => {
+    void refetchUsage();
+    void refetchCredits();
+  }, [refetchUsage, refetchCredits]);
   const voiceStatusKey = queries.voice.status.queryKey();
   return (
     <>
@@ -154,6 +164,7 @@ export function SettingsOverlays({
           }}
           email={user?.email}
           usage={usage}
+          credits={credits}
           onUsageOpen={refreshUsage}
           section={overlay.section}
           onSectionChange={(section) => setOverlay({ ...overlay, section })}

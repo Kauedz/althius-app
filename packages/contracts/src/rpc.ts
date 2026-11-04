@@ -127,6 +127,7 @@ import {
   ModelCreditAmountSchema,
   ModelOAuthBeginSchema,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  PlatformCreditsSummarySchema,
   PluginMarketplaceCatalogSchema,
   PluginPartSchema,
   PluginPreviewSchema,
@@ -1348,6 +1349,7 @@ export const appContract = {
   usage: {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
+    platformCredits: oc.output(PlatformCreditsSummarySchema),
   },
   export: {
     bot: oc.input(botId).output(ExportManifestSchema),

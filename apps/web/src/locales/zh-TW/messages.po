@@ -2667,6 +2667,10 @@ msgstr "憑證：{names}"
 msgid "Credit amount"
 msgstr "額度金額"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "CRM"
 msgstr ""
@@ -5661,6 +5665,10 @@ msgstr "重新命名"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "重新命名分組"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Renews"
+msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Renews {day}"
