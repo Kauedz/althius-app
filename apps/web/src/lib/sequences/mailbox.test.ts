@@ -22,10 +22,12 @@ function api(overrides: Partial<MailboxApi> = {}): MailboxApi {
   };
 }
 
+const signal = () => new AbortController().signal;
+
 describe("connectMailbox", () => {
   it("authorizes Gmail through Composio, never through Unipile", async () => {
     const mailbox = api();
-    expect(await connectMailbox(mailbox, new AbortController().signal)).toBe("connected");
+    expect(await connectMailbox(mailbox, signal(), 1)).toBe("connected");
     expect(mailbox.begin).toHaveBeenCalledWith({
       connectorId: "composio",
       provider: "gmail",
@@ -38,14 +40,48 @@ describe("connectMailbox", () => {
     const mailbox = api({
       begin: vi.fn(async () => ({ connectionId: "c1", authorizationUrl: null })),
     });
-    await connectMailbox(mailbox, new AbortController().signal);
+    await connectMailbox(mailbox, signal(), 1);
     expect(mailbox.openUrl).not.toHaveBeenCalled();
+  });
+
+  it("notices a Gmail that got connected even when the attempt itself still reads pending", async () => {
+    let looks = 0;
+    const mailbox = api({
+      complete: vi.fn(async () => row({ status: "pending" })),
+      list: vi.fn(async () => {
+        looks += 1;
+        return looks < 3 ? [row({ status: "pending" })] : [row({ id: "other" })];
+      }),
+    });
+    expect(await connectMailbox(mailbox, signal(), 1)).toBe("connected");
+    expect(looks).toBe(3);
+  });
+
+  it("keeps looking when a look fails", async () => {
+    let looks = 0;
+    const mailbox = api({
+      complete: vi.fn(async () => {
+        throw new Error("network");
+      }),
+      list: vi.fn(async () => {
+        looks += 1;
+        if (looks === 1) throw new Error("network");
+        return [row({})];
+      }),
+    });
+    expect(await connectMailbox(mailbox, signal(), 1)).toBe("connected");
   });
 
   it("stops quietly when the person gives up", async () => {
     const controller = new AbortController();
     controller.abort();
-    expect(await connectMailbox(api(), controller.signal)).toBe("aborted");
+    expect(
+      await connectMailbox(
+        api({ complete: vi.fn(async () => row({ status: "pending" })) }),
+        controller.signal,
+        1,
+      ),
+    ).toBe("aborted");
   });
 });
 
