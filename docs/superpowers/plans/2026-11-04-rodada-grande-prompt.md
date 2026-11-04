@@ -20,10 +20,10 @@ Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê o
 2. **Créditos.** Um **saldo geral por workspace**, usado por todos os usuários dele. Dois medidores separados: *uso de IA* (como está) e *créditos da plataforma*. A **quantidade ideal de créditos precisa ser calculada** (bloco 6): custo real por evento (IA, enriquecimento, verificação de e-mail, envio, busca de CNPJ) mais a margem.
 3. **Login.** **Cadastro público fechado (0%)**: o fluxo é fechar contrato, criar o workspace e **adicionar as pessoas por convite**.
 4. **Cobrança.** Por enquanto **por fora, em contrato**, antes de tudo. O app mede o consumo e o saldo, mas não cobra sozinho agora. O código de cobrança existente (`billing*`) fica sem uso ativo, e nada dele é removido.
-5. **Projeto de origem.** O Kauê **não receberá atualizações** do projeto de origem e tem a autorização do dono para editar tudo e vender. Isso libera o rename completo de "Rakazo" para "Althius", inclusive nomes de pacote. A licença do repositório é **Apache 2.0**, que permite modificar e vender, mas exige **manter o `LICENSE` e os avisos de direito autoral**, indicar que houve alterações e não usar a marca do projeto de origem. Registrar isso num arquivo `NOTICE`, sem dados pessoais.
+5. **Projeto de origem.** O Kauê **não receberá atualizações** do projeto de origem e tem a autorização do dono para editar tudo e vender. Isso libera o rename completo de "Rakazo" para "Althius", inclusive nomes de pacote. **Licenças e avisos do projeto de origem não precisam ser mantidos**: o Kauê conversou com o dono e com o advogado, e está tudo encaminhado e documentado por eles. Portanto não se cria `NOTICE`, e na etapa de identidade (bloco 1) removem-se o `LICENSE` do projeto de origem e as menções de autoria dele, **num commit só e separado**, para ser fácil de revisar ou desfazer. O documento de autorização fica guardado pelo Kauê, **fora do repositório**.
 6. **"JEV".** Um **modelo de linguagem que responde muito rápido**. Entrega do bloco 7: comparar alternativas **open source** equivalentes (velocidade, qualidade em português, memória exigida, como plugar no app atrás da interface neutra de modelos) e recomendar.
 7. **Personagem principal.** Chama-se **Orb** e é o **astronauta** que já existe. Nasce com o workspace, é o bot padrão, e **não pode ser excluído nem arquivado**.
-8. **Conectores novos.** Pesquisar a **documentação de cada um** (Trag.to, Kiplow, Driva.io, Receita.ws, RD Station CRM, Tomba). **Quem conecta as chaves é o próprio usuário**, na tela de integrações. **Exceção: RD Station CRM** deve funcionar como os conectores de hoje do Composio, só com **login** (OAuth), sem colar chave.
+8. **Conectores novos.** Pesquisar a **documentação de cada um** (**Treg.to** — o Kauê corrigiu o nome: não é "Trag.to" —, Kipflow, Driva.io, Receita.ws, RD Station CRM, Tomba). **Quem conecta as chaves é o próprio usuário**, na tela de integrações. **Exceção: RD Station CRM** deve funcionar como os conectores de hoje do Composio, só com **login** (OAuth), sem colar chave.
 
 ## 4. Regras de trabalho (valem para todos os blocos)
 
@@ -110,3 +110,16 @@ Pesquisa na web e no catálogo do Composio (consulta com a chave do `.env`, sem 
 | **Trag.to** | **Nada encontrado**, nem produto nem documentação. | A definir. | Preciso do link ou do nome correto. |
 
 Conclusão: Receita.ws, Tomba e RD Station CRM já podem ser planejados. Kipflow, Driva e Trag.to dependem de o Kauê passar o link da documentação ou o contato de quem fornece a API (provavelmente é preciso pedir ao comercial deles).
+
+### Achado: Treg.to (corrige a linha "Trag.to" do relatório acima)
+
+`treg.to` é um **registro unificado de APIs para agentes**: 4.100+ endpoints de dezenas de provedores atrás de uma chave só, cobrança **pré-paga por chamada** (o preço de cada endpoint é conhecido), API REST (`/call/<endpoint>` com token), servidor MCP em `https://treg.to/mcp` e `/llms.txt` que ensina o protocolo. Ele mostra provedores lado a lado com taxa de sucesso, velocidade e preço, e deixa a escolha com quem chama.
+
+Serve ao Althius em vários pontos, com dados do catálogo consultado hoje:
+- **Foto do LinkedIn** do contato: `enrichlayer.person.profile-picture` (grátis, devolve a URL da foto a partir do endereço do perfil; limite de 2 requisições por minuto na chave gratuita).
+- **Verificação de e-mail**: `people.email.verify` roteado entre 17 provedores (de US$ 0,00025 a US$ 0,004 por chamada).
+- **Enriquecimento de empresa e de pessoa**: `companies.enrich` (31 provedores) e `people.enrich` (28), inclusive pelos endpoints da **Tomba** (US$ 0,0089 por chamada), e perfil do LinkedIn (`linkedin.user.profile`).
+- **Não tem** Driva nem Kipflow.
+- Os preços por chamada alimentam direto o **cálculo dos créditos** (bloco 6).
+
+Como conectar (pelo princípio de que o usuário conecta a própria chave): conector "Treg" com a chave do usuário em Integrações, atrás da interface neutra, carregado só quando configurado, com teste offline. Aqui a sessão da Treg está expirada, então só consegui **ler o catálogo**; chamadas de verdade exigem a chave, que o Kauê coloca no `.env`/tela, nunca no chat.
