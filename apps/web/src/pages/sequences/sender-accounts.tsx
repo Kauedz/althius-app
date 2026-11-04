@@ -10,6 +10,7 @@ import { Button, Input } from "@rakazo/ui-web";
 import { type FormEvent, useState } from "react";
 import type { BridgeApi } from "./bridge-connect-dialog";
 import { BridgeConnectDialog } from "./bridge-connect-dialog";
+import { ChannelMark } from "./channel-mark";
 import { useChannelLabels } from "./sequence-labels";
 
 function Credentials({
@@ -117,7 +118,10 @@ function ChannelRow({
   const status = account?.status;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="w-20 shrink-0">{labels[channel]}</span>
+      <span className="flex w-28 shrink-0 items-center gap-2">
+        <ChannelMark channel={channel} />
+        {labels[channel]}
+      </span>
       <span className="text-xs text-muted-foreground">
         {status === "connected" ? <Trans>Connected</Trans> : null}
         {status === "attention" ? <Trans>Needs attention</Trans> : null}
