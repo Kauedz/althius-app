@@ -31,16 +31,19 @@ vi.mock("../lib/query", () => ({
         key: () => ["credits"],
         queryOptions: () => ({
           queryKey: ["credits"],
-          queryFn: async () => [
-            {
-              organizationId: "o1",
-              name: "Acme",
-              monthlyAllowance: 100,
-              monthlyRemaining: 60,
-              topup: 20,
-              total: 80,
-            },
-          ],
+          queryFn: async () => ({
+            truncated: false,
+            organizations: [
+              {
+                organizationId: "o1",
+                name: "Acme",
+                monthlyAllowance: 100,
+                monthlyRemaining: 60,
+                topup: 20,
+                total: 80,
+              },
+            ],
+          }),
         }),
       },
     },

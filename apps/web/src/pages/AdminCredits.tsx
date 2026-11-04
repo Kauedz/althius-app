@@ -116,7 +116,7 @@ export function AdminCredits() {
         <Trans>Credits</Trans>
       </h2>
       <ul className="flex flex-col gap-2">
-        {(list.data ?? []).map((row) => (
+        {(list.data?.organizations ?? []).map((row) => (
           <CreditsRow key={row.organizationId} row={row} onChanged={refresh} />
         ))}
       </ul>

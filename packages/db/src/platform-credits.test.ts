@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   getPlatformCredits,
   grantPlatformCredits,
+  listPlatformCredits,
   refundPlatformCredits,
+  setPlatformMonthlyAllowance,
   spendPlatformCredits,
 } from "./platform-credits.js";
 
@@ -13,6 +15,7 @@ type Entry = {
   credits: number;
   topupCredits: number;
   action: string | null;
+  userId: string | null;
   source: string | null;
   createdAt: Date;
 };
@@ -21,35 +24,69 @@ type Entry = {
 function fakePrisma(allowance: number | null = null) {
   const entries: Entry[] = [];
   const locked: string[] = [];
+  const accounts = new Map<string, number | null>();
+  const calls = { groupBy: 0 };
   const db = {
     platformCreditAccount: {
-      upsert: async ({ create }: { create: { organizationId: string } }) => ({
-        organizationId: create.organizationId,
-        monthlyAllowance: allowance,
+      upsert: async ({
+        where,
+        create,
+        update,
+      }: {
+        where: { organizationId: string };
+        create: { organizationId: string; monthlyAllowance?: number | null };
+        update: { monthlyAllowance?: number | null };
+      }) => {
+        const known = accounts.has(where.organizationId);
+        const next = known ? update : create;
+        if ("monthlyAllowance" in next)
+          accounts.set(where.organizationId, next.monthlyAllowance ?? null);
+        else if (!known) accounts.set(where.organizationId, allowance);
+        return {
+          organizationId: where.organizationId,
+          monthlyAllowance: accounts.get(where.organizationId),
+        };
+      },
+      findUnique: async ({ where }: { where: { organizationId: string } }) => ({
+        monthlyAllowance: accounts.has(where.organizationId)
+          ? accounts.get(where.organizationId)
+          : allowance,
       }),
-      findUnique: async () => ({ monthlyAllowance: allowance }),
+      findMany: async ({ where }: { where: { organizationId: { in: string[] } } }) =>
+        where.organizationId.in
+          .filter((id) => accounts.has(id))
+          .map((id) => ({ organizationId: id, monthlyAllowance: accounts.get(id) ?? null })),
     },
     platformCreditEntry: {
       groupBy: async ({
+        by,
         where,
       }: {
-        where: { organizationId: string; createdAt?: { gte: Date } };
+        by: Array<"kind" | "organizationId">;
+        where: { organizationId: string | { in: string[] }; createdAt?: { gte: Date } };
       }) => {
+        calls.groupBy += 1;
+        const wanted = (id: string) =>
+          typeof where.organizationId === "string"
+            ? id === where.organizationId
+            : where.organizationId.in.includes(id);
         const rows = entries.filter(
           (entry) =>
-            entry.organizationId === where.organizationId &&
+            wanted(entry.organizationId) &&
             (!where.createdAt || entry.createdAt >= where.createdAt.gte),
         );
-        const kinds = [...new Set(rows.map((row) => row.kind))];
-        return kinds.map((kind) => ({
-          kind,
-          _sum: {
-            credits: rows.filter((row) => row.kind === kind).reduce((n, row) => n + row.credits, 0),
-            topupCredits: rows
-              .filter((row) => row.kind === kind)
-              .reduce((n, row) => n + row.topupCredits, 0),
-          },
-        }));
+        const key = (row: Entry) => by.map((column) => row[column]).join("|");
+        return [...new Set(rows.map(key))].map((group) => {
+          const members = rows.filter((row) => key(row) === group);
+          return {
+            kind: members[0]!.kind,
+            organizationId: members[0]!.organizationId,
+            _sum: {
+              credits: members.reduce((n, row) => n + row.credits, 0),
+              topupCredits: members.reduce((n, row) => n + row.topupCredits, 0),
+            },
+          };
+        });
       },
       create: async ({
         data,
@@ -74,7 +111,7 @@ function fakePrisma(allowance: number | null = null) {
     },
   };
   const prisma = { ...db, $transaction: async (fn: (tx: typeof db) => unknown) => fn(db) };
-  return { prisma: prisma as never, entries, locked };
+  return { prisma: prisma as never, entries, locked, calls, accounts };
 }
 
 const NOW = new Date("2026-11-21T12:00:00.000Z");
@@ -209,6 +246,58 @@ describe("platform credits", () => {
     await spendPlatformCredits(prisma, input, NOW);
     // The balance is now zero; asking again with the same source is not a new charge to refuse.
     expect(await spendPlatformCredits(prisma, input, NOW)).toMatchObject({ ok: true });
+  });
+
+  it("reads many organizations' balances with two queries, not three per organization", async () => {
+    const { prisma, calls } = fakePrisma();
+    await spendPlatformCredits(prisma, { organizationId: "a", credits: 10, action: "x" }, NOW);
+    await grantPlatformCredits(prisma, { organizationId: "b", credits: 7, source: "g1" }, NOW);
+    calls.groupBy = 0;
+
+    const all = await listPlatformCredits(prisma, ["a", "b", "c"], NOW);
+
+    expect(calls.groupBy).toBe(2);
+    expect(all.get("a")?.balance).toEqual({ monthlyRemaining: 90, topup: 0, total: 90 });
+    expect(all.get("b")?.balance).toEqual({ monthlyRemaining: 100, topup: 7, total: 107 });
+    expect(all.get("c")?.balance.total).toBe(100);
+  });
+
+  it("uses an organization's own allowance in the list, and the default otherwise", async () => {
+    const { prisma, accounts } = fakePrisma();
+    accounts.set("a", 30);
+    const all = await listPlatformCredits(prisma, ["a", "b"], NOW);
+    expect(all.get("a")?.monthlyAllowance).toBe(30);
+    expect(all.get("b")?.monthlyAllowance).toBe(100);
+  });
+
+  it("records who topped up", async () => {
+    const { prisma, entries } = fakePrisma();
+    await grantPlatformCredits(
+      prisma,
+      { organizationId: ORG, credits: 5, source: "admin:1", userId: "admin-1" },
+      NOW,
+    );
+    expect(entries[0]).toMatchObject({ kind: "grant", userId: "admin-1" });
+  });
+
+  it("journals every change of an organization's allowance, with who made it", async () => {
+    const { prisma, entries } = fakePrisma();
+    await setPlatformMonthlyAllowance(
+      prisma,
+      { organizationId: ORG, monthlyAllowance: 300, userId: "admin-1" },
+      NOW,
+    );
+    await setPlatformMonthlyAllowance(
+      prisma,
+      { organizationId: ORG, monthlyAllowance: null, userId: "admin-2" },
+      NOW,
+    );
+    expect(entries).toMatchObject([
+      { kind: "allowance", credits: 300, action: "allowance.set", userId: "admin-1" },
+      { kind: "allowance", credits: 0, action: "allowance.default", userId: "admin-2" },
+    ]);
+    // The journal line is a record, not money: the balance is the allowance alone.
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(100);
   });
 
   it("applies a grant only once for the same source", async () => {

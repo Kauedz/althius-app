@@ -1,10 +1,23 @@
 import { ORPCError } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
-import { grantCreditsAsAdmin, listCreditsAsAdmin, setAllowanceAsAdmin } from "./credits-admin.js";
+import {
+  grantCreditsAsAdmin,
+  listCreditsAsAdmin,
+  MAX_ORGANIZATIONS,
+  setAllowanceAsAdmin,
+} from "./credits-admin.js";
 
-function deps(options: { admin?: boolean } = {}) {
+const NOW = new Date("2026-11-21T00:00:00Z");
+
+function deps(options: { admin?: boolean; organizations?: number; known?: boolean } = {}) {
   const create = vi.fn().mockResolvedValue({});
   const upsert = vi.fn().mockResolvedValue({});
+  const groupBy = vi.fn().mockResolvedValue([]);
+  const total = options.organizations ?? 2;
+  const organizations = Array.from({ length: total }, (_, index) => ({
+    id: `o${index + 1}`,
+    name: `Org ${index + 1}`,
+  }));
   const prisma = {
     user: {
       findUnique: vi
@@ -12,58 +25,74 @@ function deps(options: { admin?: boolean } = {}) {
         .mockResolvedValue({ email: "ops@example.test", emailVerified: options.admin !== false }),
     },
     organization: {
-      findMany: vi.fn().mockResolvedValue([
-        { id: "o1", name: "Acme" },
-        { id: "o2", name: "Beta" },
-      ]),
-      findUnique: vi.fn().mockResolvedValue({ id: "o1" }),
+      findMany: vi.fn(async ({ take }: { take: number }) => organizations.slice(0, take)),
+      findUnique: vi.fn().mockResolvedValue(options.known === false ? null : { id: "o1" }),
     },
     platformCreditAccount: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       upsert,
     },
-    platformCreditEntry: {
-      groupBy: vi.fn().mockResolvedValue([]),
-      create,
-    },
+    platformCreditEntry: { groupBy, create },
   };
   return {
-    deps: { prisma, env: { adminEmails: ["ops@example.test"] } } as never,
+    deps: {
+      prisma: { ...prisma, $transaction: async (fn: (tx: typeof prisma) => unknown) => fn(prisma) },
+      env: { adminEmails: ["ops@example.test"] },
+    } as never,
     create,
     upsert,
+    groupBy,
     prisma,
   };
 }
 
 describe("credits administration", () => {
-  it("lists every organization with what it has left, for an admin", async () => {
+  it("lists organizations with what each has left, for an admin", async () => {
     const { deps: d } = deps();
-    const rows = await listCreditsAsAdmin(d, "u1", new Date("2026-11-21T00:00:00Z"));
-    expect(rows).toEqual([
-      {
-        organizationId: "o1",
-        name: "Acme",
-        monthlyAllowance: 100,
-        monthlyRemaining: 100,
-        topup: 0,
-        total: 100,
-      },
-      {
-        organizationId: "o2",
-        name: "Beta",
-        monthlyAllowance: 100,
-        monthlyRemaining: 100,
-        topup: 0,
-        total: 100,
-      },
-    ]);
+    expect(await listCreditsAsAdmin(d, "u1", NOW)).toEqual({
+      truncated: false,
+      organizations: [
+        {
+          organizationId: "o1",
+          name: "Org 1",
+          monthlyAllowance: 100,
+          monthlyRemaining: 100,
+          topup: 0,
+          total: 100,
+        },
+        {
+          organizationId: "o2",
+          name: "Org 2",
+          monthlyAllowance: 100,
+          monthlyRemaining: 100,
+          topup: 0,
+          total: 100,
+        },
+      ],
+    });
+  });
+
+  it("reads every balance in a fixed number of queries, however many organizations there are", async () => {
+    const small = deps({ organizations: 2 });
+    await listCreditsAsAdmin(small.deps, "u1", NOW);
+    const large = deps({ organizations: MAX_ORGANIZATIONS });
+    await listCreditsAsAdmin(large.deps, "u1", NOW);
+    expect(large.groupBy).toHaveBeenCalledTimes(small.groupBy.mock.calls.length);
+    expect(large.prisma.platformCreditAccount.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when there are more organizations than it shows", async () => {
+    const { deps: d } = deps({ organizations: MAX_ORGANIZATIONS + 5 });
+    const result = await listCreditsAsAdmin(d, "u1", NOW);
+    expect(result.truncated).toBe(true);
+    expect(result.organizations).toHaveLength(MAX_ORGANIZATIONS);
   });
 
   it("refuses everything to someone who is not an admin, touching nothing", async () => {
     const { deps: d, create, upsert, prisma } = deps({ admin: false });
-    await expect(listCreditsAsAdmin(d, "u1", new Date())).rejects.toBeInstanceOf(ORPCError);
+    await expect(listCreditsAsAdmin(d, "u1", NOW)).rejects.toBeInstanceOf(ORPCError);
     await expect(
-      grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, new Date()),
+      grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, NOW),
     ).rejects.toBeInstanceOf(ORPCError);
     await expect(
       setAllowanceAsAdmin(d, "u1", { organizationId: "o1", monthlyAllowance: 10 }),
@@ -73,42 +102,51 @@ describe("credits administration", () => {
     expect(prisma.organization.findMany).not.toHaveBeenCalled();
   });
 
-  it("adds a top-up that is its own entry each time it is given", async () => {
+  it("adds a top-up that is its own entry each time, with the admin who gave it", async () => {
     const { deps: d, create } = deps();
-    await grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, new Date());
-    await grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, new Date());
+    await grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, NOW);
+    await grantCreditsAsAdmin(d, "u1", { organizationId: "o1", credits: 50 }, NOW);
     expect(create).toHaveBeenCalledTimes(2);
     const sources = create.mock.calls.map(
       (call) => (call[0] as { data: { source: string } }).data.source,
     );
     expect(new Set(sources).size).toBe(2);
     expect(create.mock.calls[0]![0]).toMatchObject({
-      data: { organizationId: "o1", kind: "grant", credits: 50 },
+      data: { organizationId: "o1", kind: "grant", credits: 50, userId: "u1" },
     });
   });
 
-  it("refuses a grant to an organization that does not exist", async () => {
-    const { deps: d, prisma, create } = deps();
-    prisma.organization.findUnique.mockResolvedValue(null as never);
+  it("refuses a grant or an allowance for an organization that does not exist", async () => {
+    const { deps: d, create, upsert } = deps({ known: false });
     await expect(
-      grantCreditsAsAdmin(d, "u1", { organizationId: "nope", credits: 5 }, new Date()),
-    ).rejects.toBeInstanceOf(ORPCError);
+      grantCreditsAsAdmin(d, "u1", { organizationId: "nope", credits: 5 }, NOW),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      setAllowanceAsAdmin(d, "u1", { organizationId: "nope", monthlyAllowance: 5 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(create).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 
-  it("sets or clears an organization's own monthly allowance", async () => {
-    const { deps: d, upsert } = deps();
-    await setAllowanceAsAdmin(d, "u1", { organizationId: "o1", monthlyAllowance: 300 });
+  it("sets or clears an organization's own allowance, and journals who did it", async () => {
+    const { deps: d, upsert, create } = deps();
+    await setAllowanceAsAdmin(d, "u1", { organizationId: "o1", monthlyAllowance: 300 }, NOW);
     expect(upsert).toHaveBeenLastCalledWith({
       where: { organizationId: "o1" },
       create: { organizationId: "o1", monthlyAllowance: 300 },
       update: { monthlyAllowance: 300 },
     });
-    await setAllowanceAsAdmin(d, "u1", { organizationId: "o1", monthlyAllowance: null });
+    expect(create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ kind: "allowance", credits: 300, userId: "u1" }),
+    });
+    await setAllowanceAsAdmin(d, "u1", { organizationId: "o1", monthlyAllowance: null }, NOW);
     expect(upsert).toHaveBeenLastCalledWith({
       where: { organizationId: "o1" },
       create: { organizationId: "o1", monthlyAllowance: null },
       update: { monthlyAllowance: null },
+    });
+    expect(create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ action: "allowance.default", credits: 0 }),
     });
   });
 });

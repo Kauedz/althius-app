@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { getPlatformCredits, grantPlatformCredits } from "@althius/db";
+import {
+  grantPlatformCredits,
+  listPlatformCredits,
+  setPlatformMonthlyAllowance,
+} from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { isAdmin } from "./admins.js";
 import type { RouterDeps } from "./router.js";
@@ -7,39 +11,54 @@ import type { RouterDeps } from "./router.js";
 type Deps = Pick<RouterDeps, "prisma" | "env">;
 
 /** The most organizations the operator's credit list shows at once. */
-const MAX_ORGANIZATIONS = 200;
+export const MAX_ORGANIZATIONS = 200;
 
 async function requireAdmin(deps: Deps, userId: string): Promise<void> {
   if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });
 }
 
+async function requireOrganization(deps: Deps, organizationId: string): Promise<void> {
+  const organization = await deps.prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { id: true },
+  });
+  if (!organization) throw new ORPCError("BAD_REQUEST", { message: "Organization not found." });
+}
+
 /**
- * Every organization with its credit balance, for the operator who bills them. Only names and numbers: nothing
- * of an organization's chats, files or accounts is read.
+ * Organizations with their credit balances, for the operator who bills them. Only names and numbers: nothing of an
+ * organization's chats, files or accounts is read. Past the limit the list says it is cut short.
  */
 export async function listCreditsAsAdmin(deps: Deps, userId: string, now: Date) {
   await requireAdmin(deps, userId);
-  const organizations = await deps.prisma.organization.findMany({
+  const found = await deps.prisma.organization.findMany({
     select: { id: true, name: true },
     orderBy: { name: "asc" },
-    take: MAX_ORGANIZATIONS,
+    take: MAX_ORGANIZATIONS + 1,
   });
-  return Promise.all(
-    organizations.map(async (organization) => {
-      const credits = await getPlatformCredits(deps.prisma, organization.id, now);
+  const organizations = found.slice(0, MAX_ORGANIZATIONS);
+  const credits = await listPlatformCredits(
+    deps.prisma,
+    organizations.map((organization) => organization.id),
+    now,
+  );
+  return {
+    truncated: found.length > MAX_ORGANIZATIONS,
+    organizations: organizations.map((organization) => {
+      const row = credits.get(organization.id)!;
       return {
         organizationId: organization.id,
         name: organization.name,
-        monthlyAllowance: credits.monthlyAllowance,
-        monthlyRemaining: credits.balance.monthlyRemaining,
-        topup: credits.balance.topup,
-        total: credits.balance.total,
+        monthlyAllowance: row.monthlyAllowance,
+        monthlyRemaining: row.balance.monthlyRemaining,
+        topup: row.balance.topup,
+        total: row.balance.total,
       };
     }),
-  );
+  };
 }
 
-/** Adds top-up credits, which do not expire. Each call is its own entry, so two grants of the same size both count. */
+/** Adds top-up credits, which do not expire. Each call is its own entry, with the admin who made it. */
 export async function grantCreditsAsAdmin(
   deps: Deps,
   userId: string,
@@ -47,12 +66,12 @@ export async function grantCreditsAsAdmin(
   now: Date,
 ): Promise<void> {
   await requireAdmin(deps, userId);
-  const organization = await deps.prisma.organization.findUnique({
-    where: { id: input.organizationId },
-    select: { id: true },
-  });
-  if (!organization) throw new ORPCError("BAD_REQUEST", { message: "Organization not found." });
-  await grantPlatformCredits(deps.prisma, { ...input, source: `admin:${randomUUID()}` }, now);
+  await requireOrganization(deps, input.organizationId);
+  await grantPlatformCredits(
+    deps.prisma,
+    { ...input, source: `admin:${randomUUID()}`, userId },
+    now,
+  );
 }
 
 /** Sets an organization's own monthly allowance, or clears it so the product's default applies again. */
@@ -60,11 +79,9 @@ export async function setAllowanceAsAdmin(
   deps: Deps,
   userId: string,
   input: { organizationId: string; monthlyAllowance: number | null },
+  now = new Date(),
 ): Promise<void> {
   await requireAdmin(deps, userId);
-  await deps.prisma.platformCreditAccount.upsert({
-    where: { organizationId: input.organizationId },
-    create: { organizationId: input.organizationId, monthlyAllowance: input.monthlyAllowance },
-    update: { monthlyAllowance: input.monthlyAllowance },
-  });
+  await requireOrganization(deps, input.organizationId);
+  await setPlatformMonthlyAllowance(deps.prisma, { ...input, userId }, now);
 }

@@ -16,6 +16,25 @@ function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === "P2002";
 }
 
+type SumRows = Array<{
+  kind: string;
+  _sum: { credits: number | null; topupCredits: number | null };
+}>;
+
+function sumsFrom(ever: SumRows, month: SumRows): PlatformCreditSums {
+  const of = (rows: SumRows, kind: string) => rows.find((row) => row.kind === kind)?._sum;
+  return {
+    grants: of(ever, "grant")?.credits ?? 0,
+    topupSpent: of(ever, "spend")?.topupCredits ?? 0,
+    topupRefunded: of(ever, "refund")?.topupCredits ?? 0,
+    // A spend is journaled as negative credits.
+    monthSpent: -(of(month, "spend")?.credits ?? 0),
+    monthSpentFromTopup: of(month, "spend")?.topupCredits ?? 0,
+    monthRefunded: of(month, "refund")?.credits ?? 0,
+    monthRefundedToTopup: of(month, "refund")?.topupCredits ?? 0,
+  };
+}
+
 async function loadSums(db: Db, organizationId: string, now: Date): Promise<PlatformCreditSums> {
   const [ever, month] = await Promise.all([
     db.platformCreditEntry.groupBy({
@@ -29,17 +48,7 @@ async function loadSums(db: Db, organizationId: string, now: Date): Promise<Plat
       _sum: { credits: true, topupCredits: true },
     }),
   ]);
-  const of = (rows: typeof ever, kind: string) => rows.find((row) => row.kind === kind)?._sum;
-  return {
-    grants: of(ever, "grant")?.credits ?? 0,
-    topupSpent: of(ever, "spend")?.topupCredits ?? 0,
-    topupRefunded: of(ever, "refund")?.topupCredits ?? 0,
-    // A spend is journaled as negative credits.
-    monthSpent: -(of(month, "spend")?.credits ?? 0),
-    monthSpentFromTopup: of(month, "spend")?.topupCredits ?? 0,
-    monthRefunded: of(month, "refund")?.credits ?? 0,
-    monthRefundedToTopup: of(month, "refund")?.topupCredits ?? 0,
-  };
+  return sumsFrom(ever, month);
 }
 
 async function allowanceOf(db: Db, organizationId: string): Promise<number> {
@@ -70,6 +79,52 @@ export async function getPlatformCredits(
     monthlyAllowance,
     resetsAt: nextMonthStart(now),
   };
+}
+
+/**
+ * The balances of many organizations at once, in three queries however many there are: the journal summed by
+ * organization for all time and for this month, and the organizations' own allowances.
+ */
+export async function listPlatformCredits(
+  db: Db,
+  organizationIds: string[],
+  now: Date,
+): Promise<Map<string, PlatformCredits>> {
+  if (organizationIds.length === 0) return new Map();
+  const where = { organizationId: { in: organizationIds } };
+  const [ever, month, accounts] = await Promise.all([
+    db.platformCreditEntry.groupBy({
+      by: ["organizationId", "kind"],
+      where,
+      _sum: { credits: true, topupCredits: true },
+    }),
+    db.platformCreditEntry.groupBy({
+      by: ["organizationId", "kind"],
+      where: { ...where, createdAt: { gte: monthStart(now) } },
+      _sum: { credits: true, topupCredits: true },
+    }),
+    db.platformCreditAccount.findMany({
+      where,
+      select: { organizationId: true, monthlyAllowance: true },
+    }),
+  ]);
+  const own = new Map(
+    accounts.map((account) => [account.organizationId, account.monthlyAllowance]),
+  );
+  const resetsAt = nextMonthStart(now);
+  return new Map(
+    organizationIds.map((id) => {
+      const monthlyAllowance = own.get(id) ?? PLATFORM_MONTHLY_ALLOWANCE;
+      const sums = sumsFrom(
+        ever.filter((row) => row.organizationId === id),
+        month.filter((row) => row.organizationId === id),
+      );
+      return [
+        id,
+        { balance: platformCreditBalance(sums, monthlyAllowance), monthlyAllowance, resetsAt },
+      ];
+    }),
+  );
 }
 
 export type PlatformSpendInput = {
@@ -171,7 +226,7 @@ export async function refundPlatformCredits(
 /** Adds top-up credits that do not expire. The same source is applied only once. */
 export async function grantPlatformCredits(
   db: Db,
-  input: { organizationId: string; credits: number; source: string },
+  input: { organizationId: string; credits: number; source: string; userId?: string | undefined },
   now: Date,
 ): Promise<void> {
   if (!Number.isInteger(input.credits) || input.credits <= 0) {
@@ -183,6 +238,7 @@ export async function grantPlatformCredits(
         organizationId: input.organizationId,
         kind: "grant",
         credits: input.credits,
+        userId: input.userId ?? null,
         source: input.source,
         createdAt: now,
       },
@@ -190,4 +246,34 @@ export async function grantPlatformCredits(
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
   }
+}
+
+/**
+ * Sets an organization's own monthly allowance, or clears it with null so the product's default applies again, and
+ * journals the change with who made it: an allowance changes what a workspace can spend, so it leaves a trace.
+ */
+export async function setPlatformMonthlyAllowance(
+  prisma: Pick<PrismaClient, "$transaction">,
+  input: { organizationId: string; monthlyAllowance: number | null; userId: string },
+  now: Date,
+): Promise<void> {
+  await prisma.$transaction(async (raw) => {
+    const tx = raw as unknown as Db;
+    await tx.platformCreditAccount.upsert({
+      where: { organizationId: input.organizationId },
+      create: { organizationId: input.organizationId, monthlyAllowance: input.monthlyAllowance },
+      update: { monthlyAllowance: input.monthlyAllowance },
+    });
+    await tx.platformCreditEntry.create({
+      data: {
+        organizationId: input.organizationId,
+        kind: "allowance",
+        // Not money: the allowance that was set, or zero for "back to the default".
+        credits: input.monthlyAllowance ?? 0,
+        action: input.monthlyAllowance === null ? "allowance.default" : "allowance.set",
+        userId: input.userId,
+        createdAt: now,
+      },
+    });
+  });
 }

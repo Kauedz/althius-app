@@ -939,16 +939,20 @@ export const appContract = {
   /** The operator's view of every organization's platform credits: names and numbers only. */
   creditsAdmin: {
     list: oc.output(
-      z.array(
-        z.object({
-          organizationId: Id,
-          name: z.string(),
-          monthlyAllowance: z.number().int(),
-          monthlyRemaining: z.number().int(),
-          topup: z.number().int(),
-          total: z.number().int(),
-        }),
-      ),
+      z.object({
+        /** True when there are more organizations than the list shows. */
+        truncated: z.boolean(),
+        organizations: z.array(
+          z.object({
+            organizationId: Id,
+            name: z.string(),
+            monthlyAllowance: z.number().int(),
+            monthlyRemaining: z.number().int(),
+            topup: z.number().int(),
+            total: z.number().int(),
+          }),
+        ),
+      }),
     ),
     grant: oc
       .input(z.object({ organizationId: Id, credits: z.number().int().min(1).max(1_000_000) }))
