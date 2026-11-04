@@ -358,15 +358,15 @@ describe("a Gmail connected through Composio", () => {
     ]);
   });
 
-  it("does not hide an e-mail account the person connected here", async () => {
+  it("does not hide an e-mail account the person connected through Unipile", async () => {
     const { client } = setup({
       mailbox: { createdAt: new Date("2026-11-02T00:00:00.000Z") },
       senderAccount: {
         findMany: vi.fn(async () => [
           {
             channel: "email",
-            status: "pending",
-            connectedAt: null,
+            status: "connected",
+            connectedAt: new Date("2026-11-01T00:00:00.000Z"),
             updatedAt: new Date(),
             id: "sa-1",
           },
@@ -374,8 +374,27 @@ describe("a Gmail connected through Composio", () => {
       },
     });
     expect(await client.senderAccounts.list()).toEqual([
-      { channel: "email", status: "pending", connectedAt: null },
+      { channel: "email", status: "connected", connectedAt: "2026-11-01T00:00:00.000Z" },
     ]);
+  });
+
+  it("does not let an old Unipile attempt hide the Gmail, or show as waiting for Unipile", async () => {
+    const stale = {
+      channel: "email",
+      status: "pending",
+      connectedAt: null,
+      updatedAt: new Date(),
+      id: "sa-1",
+    };
+    const withGmail = setup({
+      mailbox: { createdAt: new Date("2026-11-02T00:00:00.000Z") },
+      senderAccount: { findMany: vi.fn(async () => [stale]) },
+    });
+    expect(await withGmail.client.senderAccounts.list()).toEqual([
+      { channel: "email", status: "connected", connectedAt: "2026-11-02T00:00:00.000Z" },
+    ]);
+    const without = setup({ senderAccount: { findMany: vi.fn(async () => [stale]) } });
+    expect(await without.client.senderAccounts.list()).toEqual([]);
   });
 });
 

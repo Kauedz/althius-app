@@ -39,7 +39,10 @@ export function senderAccountsRoutes(ctx: RouterContext) {
 
   /** The person's accounts: the ones they connected here, and their Gmail when it came through Composio. */
   const accountsOf = async (spaceId: string, userId: string) => {
-    const accounts = await listSenderAccounts(deps.prisma, spaceId, userId);
+    // E-mail is the Gmail of Composio now: an old attempt through Unipile that never finished says nothing.
+    const accounts = (await listSenderAccounts(deps.prisma, spaceId, userId)).filter(
+      (account) => account.channel !== "email" || account.status === "connected",
+    );
     if (accounts.some((account) => account.channel === "email")) return accounts;
     const mailbox = await connectedMailbox(deps.prisma, spaceId, userId);
     return mailbox ? [...accounts, mailbox] : accounts;
