@@ -37,6 +37,7 @@ export function SettingsOverlay({
   image,
   usage,
   credits,
+  creditsError,
   onUsageOpen,
   section: requestedSection,
   onSectionChange,
@@ -66,6 +67,7 @@ export function SettingsOverlay({
   image?: string | null;
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
+  creditsError?: boolean;
   onUsageOpen: () => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
@@ -397,7 +399,12 @@ export function SettingsOverlay({
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />
                   ) : null}
                   {section === "usage" ? (
-                    <UsageSettingsPanel usage={usage} credits={credits} panelRef={usageRef} />
+                    <UsageSettingsPanel
+                      usage={usage}
+                      credits={credits}
+                      creditsError={creditsError}
+                      panelRef={usageRef}
+                    />
                   ) : null}
                   {section === "computer" && showComputer ? (
                     <ComputerSettingsPanel

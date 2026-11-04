@@ -10,7 +10,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
-    t: (strings: TemplateStringsArray) => strings.join(""),
+    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+      strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
     i18n: { locale: "en" },
   }),
   Trans: ({ children }: { children: ReactNode }) => children,
@@ -572,8 +573,8 @@ it("shows the platform credits left and when they renew, apart from AI usage", a
   const card = host.querySelector('[data-testid="platform-credits"]')!;
   expect(card.textContent).toContain("Credits");
   expect(card.textContent).toContain("85");
-  expect(card.textContent).toContain("Renews");
-  expect(card.textContent).toContain("Dec 1");
+  expect(card.textContent).toContain("Monthly 60 · Top-ups 25");
+  expect(card.textContent).toContain("Renews Dec 1");
   await act(async () => root.unmount());
 });
 
@@ -596,5 +597,46 @@ it("names the renewal day as it is in Brasília, not in UTC", async () => {
     ),
   );
   expect(host.querySelector('[data-testid="platform-credits"]')!.textContent).toContain("Nov 30");
+  await act(async () => root.unmount());
+});
+
+it("says there are no credits, and when they come back, instead of a zero", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <UsageSettingsPanel
+        usage={null}
+        credits={{
+          monthlyAllowance: 100,
+          monthlyRemaining: 0,
+          topup: 0,
+          total: 0,
+          resetsAt: "2026-12-01T03:00:00.000Z",
+        }}
+      />,
+    ),
+  );
+  const card = host.querySelector('[data-testid="platform-credits"]')!;
+  expect(card.textContent).toContain("No credits. Renews Dec 1");
+  expect(card.textContent).not.toContain("Monthly");
+  await act(async () => root.unmount());
+});
+
+it("says so when the credits could not be loaded", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => root.render(<UsageSettingsPanel usage={null} creditsError />));
+  expect(host.querySelector('[data-testid="platform-credits"] [role="alert"]')?.textContent).toBe(
+    "Could not load credits",
+  );
+  await act(async () => root.unmount());
+});
+
+it("shows nothing about credits before they load and when nothing failed", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => root.render(<UsageSettingsPanel usage={null} />));
+  expect(host.querySelector('[data-testid="platform-credits"]')).toBeNull();
   await act(async () => root.unmount());
 });

@@ -2246,6 +2246,10 @@ msgstr "无法加载 Bot。请重新加载后再试。"
 msgid "Could not load credentials."
 msgstr "无法加载凭据。"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not load credits"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load integrations"
 msgstr "无法加载集成"
@@ -4491,6 +4495,10 @@ msgstr "月"
 msgid "Monthly"
 msgstr "每月"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Monthly {monthly} · Top-ups {topup}"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits"
 msgstr "每月额度"
@@ -4768,6 +4776,10 @@ msgstr ""
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "No credits. Renews {date}"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -5701,7 +5713,7 @@ msgid "Rename section"
 msgstr "重命名分组"
 
 #: src/pages/AccountSettingsOverlay.tsx
-msgid "Renews"
+msgid "Renews {date}"
 msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx

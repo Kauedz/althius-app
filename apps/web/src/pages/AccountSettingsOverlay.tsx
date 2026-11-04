@@ -40,6 +40,7 @@ import { ComputersUnavailableHint } from "../components/ComputersUnavailableHint
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
 import { PasskeySettings } from "../components/PasskeySettings";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
+import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
 import { TrustedLinkSitesSettings } from "../components/TrustedLinkSitesSettings";
 import { authClient } from "../lib/auth";
 import type { BotsSidebarDensity } from "../lib/bots-sidebar-density-pref";
@@ -484,13 +485,43 @@ export function GeneralSettingsPanels({
   );
 }
 
+/** What is left of the platform credits: the total, where it comes from, and when the month's part comes back. */
+function PlatformCreditsCard({ credits }: { credits: PlatformCreditsSummary }) {
+  const { t, i18n } = useLingui();
+  const count = new Intl.NumberFormat(i18n.locale);
+  const date = new Intl.DateTimeFormat(i18n.locale, {
+    day: "numeric",
+    month: "short",
+    timeZone: PLATFORM_CREDIT_TIME_ZONE,
+  }).format(new Date(credits.resetsAt));
+  if (credits.total <= 0) {
+    return <p className="text-[14px] text-foreground">{t`No credits. Renews ${date}`}</p>;
+  }
+  const monthly = count.format(credits.monthlyRemaining);
+  const topup = count.format(credits.topup);
+  return (
+    <>
+      <p className="text-[18px] font-medium tabular-nums text-foreground">
+        {count.format(credits.total)}
+      </p>
+      <p className="mt-1 text-[12.5px] text-muted-foreground">
+        {t`Monthly ${monthly} · Top-ups ${topup}`}
+      </p>
+      <p className="text-[12.5px] text-muted-foreground">{t`Renews ${date}`}</p>
+    </>
+  );
+}
+
 export function UsageSettingsPanel({
   usage,
   credits,
+  creditsError = false,
   panelRef,
 }: {
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
+  /** The credits could not be loaded, which is said instead of showing nothing. */
+  creditsError?: boolean;
   panelRef?: RefObject<HTMLDivElement | null>;
 }) {
   const { t, i18n } = useLingui();
@@ -502,27 +533,21 @@ export function UsageSettingsPanel({
   const models = usage?.models ?? [];
   return (
     <div ref={panelRef} tabIndex={-1} data-testid="usage-settings" className="outline-none">
-      {credits ? (
-        <dl data-testid="platform-credits" className="mb-3 grid grid-cols-2 gap-3">
-          {[
-            { label: t`Credits`, value: count.format(credits.total) },
-            {
-              label: t`Renews`,
-              value: new Intl.DateTimeFormat(i18n.locale, {
-                day: "numeric",
-                month: "short",
-                timeZone: PLATFORM_CREDIT_TIME_ZONE,
-              }).format(new Date(credits.resetsAt)),
-            },
-          ].map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-border px-4 py-3">
-              <dt className="text-[12.5px] text-muted-foreground">{stat.label}</dt>
-              <dd className="mt-1 text-[18px] font-medium tabular-nums text-foreground">
-                {stat.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {credits || creditsError ? (
+        <section data-testid="platform-credits" className="mb-6">
+          <SettingsSectionHeading>
+            <Trans>Credits</Trans>
+          </SettingsSectionHeading>
+          <div className="rounded-xl border border-border px-4 py-3">
+            {credits ? (
+              <PlatformCreditsCard credits={credits} />
+            ) : (
+              <p role="alert" className="text-[13px] text-destructive">
+                <Trans>Could not load credits</Trans>
+              </p>
+            )}
+          </div>
+        </section>
       ) : null}
       {usage ? (
         <dl className="grid grid-cols-3 gap-3">

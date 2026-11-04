@@ -165,6 +165,7 @@ export function SettingsOverlays({
           email={user?.email}
           usage={usage}
           credits={credits}
+          creditsError={creditsQuery.isError}
           onUsageOpen={refreshUsage}
           section={overlay.section}
           onSectionChange={(section) => setOverlay({ ...overlay, section })}
