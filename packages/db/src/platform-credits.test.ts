@@ -3,6 +3,7 @@ import {
   getPlatformCredits,
   grantPlatformCredits,
   listPlatformCredits,
+  recordPlatformCost,
   refundPlatformCredits,
   setPlatformMonthlyAllowance,
   spendPlatformCredits,
@@ -16,6 +17,7 @@ type Entry = {
   topupCredits: number;
   action: string | null;
   userId: string | null;
+  costMicros?: bigint | null;
   source: string | null;
   createdAt: Date;
 };
@@ -99,6 +101,17 @@ function fakePrisma(allowance: number | null = null) {
         const entry = { id: `e${entries.length + 1}`, createdAt: new Date(), ...data } as Entry;
         entries.push(entry);
         return entry;
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: { costMicros: bigint };
+      }) => {
+        const entry = entries.find((item) => item.id === where.id);
+        if (entry) entry.costMicros = data.costMicros;
+        return { count: entry ? 1 : 0 };
       },
       findUnique: async ({ where }: { where: { id?: string; source?: string } }) =>
         entries.find((entry) =>
@@ -298,6 +311,14 @@ describe("platform credits", () => {
     ]);
     // The journal line is a record, not money: the balance is the allowance alone.
     expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(100);
+  });
+
+  it("records what a spend really cost on its own entry", async () => {
+    const { prisma, entries } = fakePrisma();
+    const result = await spend(prisma, 3);
+    if (!result.ok || !result.entryId) throw new Error("spend failed");
+    await recordPlatformCost(prisma, result.entryId, 4950n);
+    expect(entries[0]!.costMicros).toBe(4950n);
   });
 
   it("applies a grant only once for the same source", async () => {

@@ -32,10 +32,13 @@ export type EmailLookup = { linkedinUrl?: string; fullName?: string; domain?: st
 
 /** The product's own lookups of people and companies. Each answers null on a miss; failures throw. */
 export interface EnrichmentProvider {
-  person(lookup: PersonLookup): Promise<EnrichedPerson | null>;
-  company(lookup: CompanyLookup): Promise<EnrichedCompany | null>;
-  workEmail(lookup: EmailLookup): Promise<EnrichedEmail | null>;
+  /** `onCost` hears what the lookup cost, in millionths of a dollar, when the service says: a miss can cost too. */
+  person(lookup: PersonLookup, onCost?: CostReport): Promise<EnrichedPerson | null>;
+  company(lookup: CompanyLookup, onCost?: CostReport): Promise<EnrichedCompany | null>;
+  workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null>;
 }
+
+export type CostReport = (costMicros: number) => void;
 
 /** One lookup may spend at most this much, in US dollars, however many sources it tries. */
 const MAX_COST_PER_LOOKUP_USD = "0.25";
@@ -65,7 +68,11 @@ export class RoutedEnrichment implements EnrichmentProvider {
     this.fetcher = options.fetcher ?? fetch;
   }
 
-  private async call(endpoint: string, body: Record<string, string | undefined>) {
+  private async call(
+    endpoint: string,
+    body: Record<string, string | undefined>,
+    onCost: CostReport | undefined,
+  ) {
     const credentials = await this.credentials();
     if (!credentials) throw new Error("Enrichment is not set up");
     const response = await this.fetcher(
@@ -87,17 +94,28 @@ export class RoutedEnrichment implements EnrichmentProvider {
         status: response.status,
       });
     }
-    const answer = (await response.json()) as { output?: Record<string, unknown> | null };
+    const answer = (await response.json()) as {
+      output?: Record<string, unknown> | null;
+      _treg?: { cost_micro?: unknown } | null;
+    };
+    const cost = Number(answer._treg?.cost_micro);
+    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+      onCost?.(Math.round(cost));
+    }
     return answer.output ?? {};
   }
 
-  async person(lookup: PersonLookup): Promise<EnrichedPerson | null> {
-    const output = await this.call("treg.people.enrich", {
-      email: lookup.email,
-      linkedin_url: lookup.linkedinUrl,
-      full_name: lookup.fullName,
-      domain: lookup.domain,
-    });
+  async person(lookup: PersonLookup, onCost?: CostReport): Promise<EnrichedPerson | null> {
+    const output = await this.call(
+      "treg.people.enrich",
+      {
+        email: lookup.email,
+        linkedin_url: lookup.linkedinUrl,
+        full_name: lookup.fullName,
+        domain: lookup.domain,
+      },
+      onCost,
+    );
     const fullName = text(output.full_name);
     if (!fullName) return null;
     return defined({
@@ -110,12 +128,16 @@ export class RoutedEnrichment implements EnrichmentProvider {
     });
   }
 
-  async company(lookup: CompanyLookup): Promise<EnrichedCompany | null> {
-    const output = await this.call("treg.companies.enrich", {
-      domain: lookup.domain,
-      name: lookup.name,
-      linkedin_url: lookup.linkedinUrl,
-    });
+  async company(lookup: CompanyLookup, onCost?: CostReport): Promise<EnrichedCompany | null> {
+    const output = await this.call(
+      "treg.companies.enrich",
+      {
+        domain: lookup.domain,
+        name: lookup.name,
+        linkedin_url: lookup.linkedinUrl,
+      },
+      onCost,
+    );
     const name = text(output.name);
     if (!name) return null;
     return defined({
@@ -129,12 +151,16 @@ export class RoutedEnrichment implements EnrichmentProvider {
     });
   }
 
-  async workEmail(lookup: EmailLookup): Promise<EnrichedEmail | null> {
-    const output = await this.call("treg.people.email.find", {
-      linkedin_url: lookup.linkedinUrl,
-      full_name: lookup.fullName,
-      domain: lookup.domain,
-    });
+  async workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
+    const output = await this.call(
+      "treg.people.email.find",
+      {
+        linkedin_url: lookup.linkedinUrl,
+        full_name: lookup.fullName,
+        domain: lookup.domain,
+      },
+      onCost,
+    );
     const email = text(output.email);
     if (!email) return null;
     return defined({
@@ -152,7 +178,10 @@ export type EnrichmentToolResult =
 
 /** What a tool call asks for: its price class and how to ask, or what is missing from the request. */
 export type EnrichmentPlan =
-  | { action: PlatformAction; run: (provider: EnrichmentProvider) => Promise<object | null> }
+  | {
+      action: PlatformAction;
+      run: (provider: EnrichmentProvider, onCost?: CostReport) => Promise<object | null>;
+    }
   | { error: string };
 
 export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
@@ -169,7 +198,8 @@ export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
       }
       return {
         action: "enrich.person",
-        run: (provider) => provider.person({ email, linkedinUrl, fullName, domain }),
+        run: (provider, onCost) =>
+          provider.person({ email, linkedinUrl, fullName, domain }, onCost),
       };
     case "company":
       if (!domain && !name && !linkedinUrl) {
@@ -177,7 +207,7 @@ export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
       }
       return {
         action: "enrich.company",
-        run: (provider) => provider.company({ domain, name, linkedinUrl }),
+        run: (provider, onCost) => provider.company({ domain, name, linkedinUrl }, onCost),
       };
     case "email":
       if (!linkedinUrl && !named) {
@@ -185,7 +215,7 @@ export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
       }
       return {
         action: "enrich.email",
-        run: (provider) => provider.workEmail({ linkedinUrl, fullName, domain }),
+        run: (provider, onCost) => provider.workEmail({ linkedinUrl, fullName, domain }, onCost),
       };
     default:
       return { error: "kind must be person, company or email." };
@@ -196,9 +226,10 @@ export function planEnrichment(args: Record<string, unknown>): EnrichmentPlan {
 export async function runEnrichment(
   provider: EnrichmentProvider,
   plan: Exclude<EnrichmentPlan, { error: string }>,
+  onCost?: CostReport,
 ): Promise<EnrichmentToolResult> {
   try {
-    const data = await plan.run(provider);
+    const data = await plan.run(provider, onCost);
     return data ? { found: true, data } : { found: false };
   } catch {
     // The service's own words can carry the key or its name; neither goes to the bot.

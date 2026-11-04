@@ -116,6 +116,45 @@ describe("RoutedEnrichment", () => {
     expect(JSON.stringify(found)).not.toMatch(/secretVendorField|acme|served/i);
   });
 
+  it("tells what a lookup cost, in millionths of a dollar, when the service says", async () => {
+    const withCost = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ output: { full_name: "Ada" }, _treg: { cost_micro: 4950 } }),
+          { status: 200 },
+        ),
+    );
+    const costs: number[] = [];
+    await provider(withCost as never).person({ email: "a@b.test" }, (micros) => costs.push(micros));
+    expect(costs).toEqual([4950]);
+  });
+
+  it("tells the cost of a miss too, because a miss can be billed", async () => {
+    const miss = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ output: { full_name: null }, _treg: { cost_micro: "120" } }),
+          {
+            status: 200,
+          },
+        ),
+    );
+    const costs: number[] = [];
+    expect(
+      await provider(miss as never).person({ email: "a@b.test" }, (micros) => costs.push(micros)),
+    ).toBeNull();
+    expect(costs).toEqual([120]);
+  });
+
+  it("says nothing about cost when the service does not report one", async () => {
+    const costs: number[] = [];
+    await provider(vi.fn(async () => answer({ full_name: "Ada" })) as never).person(
+      { email: "a@b.test" },
+      (micros) => costs.push(micros),
+    );
+    expect(costs).toEqual([]);
+  });
+
   it("looks nothing up before an admin has saved a key", async () => {
     const fetcher = vi.fn();
     const none = new RoutedEnrichment({

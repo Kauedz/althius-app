@@ -10,7 +10,7 @@ const base = {
 
 function setup(options: { balance?: boolean; found?: boolean; fails?: boolean } = {}) {
   const provider = {
-    person: vi.fn(async () => {
+    person: vi.fn(async (_lookup?: unknown, _onCost?: (micros: number) => void) => {
       if (options.fails) throw new Error("down");
       return options.found === false ? null : { fullName: "Ada" };
     }),
@@ -25,6 +25,7 @@ function setup(options: { balance?: boolean; found?: boolean; fails?: boolean } 
         : { ok: true as const, entryId: "entry-1" },
     ),
     refund: vi.fn(async () => undefined),
+    recordCost: vi.fn(async () => undefined),
   };
   return { provider, credits };
 }
@@ -81,9 +82,43 @@ describe("enrichWithCredits", () => {
     const { provider, credits } = setup({ balance: false });
     const result = await enrichWithCredits({ ...base, provider, credits, args: person });
     expect(result).toEqual({
-      error: "Not enough credits left. They renew at the start of next month.",
+      error:
+        "Not enough credits left. The monthly credits renew on the 1st, or an admin can add a top-up.",
     });
     expect(provider.person).not.toHaveBeenCalled();
+  });
+
+  it("records what the lookup really cost on the charge, found or not", async () => {
+    const { provider, credits } = setup();
+    provider.person.mockImplementation(
+      async (_lookup: unknown, onCost?: (micros: number) => void) => {
+        onCost?.(4950);
+        return { fullName: "Ada" };
+      },
+    );
+    await enrichWithCredits({ ...base, provider, credits, args: person });
+    expect(credits.recordCost).toHaveBeenCalledWith("entry-1", 4950n);
+
+    const miss = setup({ found: false });
+    miss.provider.person.mockImplementation(
+      async (_lookup: unknown, onCost?: (micros: number) => void) => {
+        onCost?.(120);
+        return null;
+      },
+    );
+    await enrichWithCredits({
+      ...base,
+      provider: miss.provider,
+      credits: miss.credits,
+      args: person,
+    });
+    expect(miss.credits.recordCost).toHaveBeenCalledWith("entry-1", 120n);
+  });
+
+  it("records no cost when the service reported none", async () => {
+    const { provider, credits } = setup();
+    await enrichWithCredits({ ...base, provider, credits, args: person });
+    expect(credits.recordCost).not.toHaveBeenCalled();
   });
 
   it("charges nothing when the request is incomplete", async () => {

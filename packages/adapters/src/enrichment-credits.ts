@@ -1,5 +1,10 @@
 import { PLATFORM_ACTION_CREDITS, type PlatformCreditBalance } from "@althius/contracts";
-import { type PrismaClient, refundPlatformCredits, spendPlatformCredits } from "@althius/db";
+import {
+  type PrismaClient,
+  recordPlatformCost,
+  refundPlatformCredits,
+  spendPlatformCredits,
+} from "@althius/db";
 import {
   type EnrichmentProvider,
   type EnrichmentToolResult,
@@ -21,6 +26,8 @@ export type EnrichmentCredits = {
     source: string;
   }): Promise<{ ok: true; entryId: string | null } | { ok: false; balance: PlatformCreditBalance }>;
   refund(entryId: string): Promise<void>;
+  /** Writes what a lookup really cost on the charge it was made under. */
+  recordCost(entryId: string, costMicros: bigint): Promise<void>;
 };
 
 /**
@@ -50,9 +57,19 @@ export async function enrichWithCredits(input: {
     source: `spend:${input.effectKey}`,
   });
   if (!spent.ok) {
-    return { error: "Not enough credits left. They renew at the start of next month." };
+    return {
+      error:
+        "Not enough credits left. The monthly credits renew on the 1st, or an admin can add a top-up.",
+    };
   }
-  const result = await runEnrichment(input.provider, plan);
+  let costMicros: number | undefined;
+  const result = await runEnrichment(input.provider, plan, (micros) => {
+    costMicros = (costMicros ?? 0) + micros;
+  });
+  // A miss can be billed too, so the cost is written whether or not anything was found.
+  if (spent.entryId && costMicros !== undefined) {
+    await input.credits.recordCost(spent.entryId, BigInt(costMicros));
+  }
   if (!("found" in result && result.found) && spent.entryId) {
     await input.credits.refund(spent.entryId);
   }
@@ -71,5 +88,6 @@ export function platformCreditsOf(prisma: PrismaClient): EnrichmentCredits {
       ).organizationId,
     spend: (input) => spendPlatformCredits(prisma, input, new Date()),
     refund: (entryId) => refundPlatformCredits(prisma, entryId),
+    recordCost: (entryId, costMicros) => recordPlatformCost(prisma, entryId, costMicros),
   };
 }

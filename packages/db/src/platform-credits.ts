@@ -277,3 +277,12 @@ export async function setPlatformMonthlyAllowance(
     });
   });
 }
+
+/** Writes what a lookup really cost, in millionths of a dollar, on the spend it was made under. */
+export async function recordPlatformCost(
+  db: Pick<PrismaClient, "platformCreditEntry">,
+  entryId: string,
+  costMicros: bigint,
+): Promise<void> {
+  await db.platformCreditEntry.updateMany({ where: { id: entryId }, data: { costMicros } });
+}
