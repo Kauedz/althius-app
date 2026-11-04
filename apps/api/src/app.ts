@@ -48,6 +48,7 @@ import {
   createMessagingTeamChatHistory,
   createMessagingTeamChatSender,
   createModelCreditReconciler,
+  createOutboundSender,
   createPaymentWalletProvider,
   createProductAnalytics,
   createRunExecutor,
@@ -89,6 +90,7 @@ import {
   removePiUserSessions,
   resolveDeploymentModel,
   ScriptedAgentRuntime,
+  type SenderRoutes,
   SpaceMemoryProviderResolver,
   StripeBillingProvider,
   sandboxProviderOptionsFromEnv,
@@ -123,15 +125,18 @@ import {
   describeRowSecurity,
   IsolationError,
   installSecurityEventStore,
+  matrixLoginFor,
   ProviderTransactionBusyError,
   parsePositiveInteger,
   provisionMessagingIdentity,
   pushSessionExpiresAt,
   recordMatrixReply,
+  rememberMatrixChat,
   requireMembership,
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
+  senderAccountFor,
   verifyContentKeys,
 } from "@rakazo/db";
 import type { Logger } from "@rakazo/logging";
@@ -505,9 +510,44 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   integrationSettings.warmDirectories();
   const unipile = new UnipileSettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
-  const matrix = matrixConfig
-    ? { client: createMatrixClient(matrixConfig), channels: matrixChannels(matrixConfig) }
-    : undefined;
+  const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
+  const matrix =
+    matrixConfig && matrixClient
+      ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
+      : undefined;
+  // Where a message a bot sends on request goes out from: the person's own connected accounts, as sequences do.
+  const senderRoutes: SenderRoutes = {
+    unipile,
+    accounts: {
+      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
+    },
+    matrix: matrixClient
+      ? {
+          client: matrixClient,
+          logins: {
+            loginFor: (spaceId, userId, channel) =>
+              matrixLoginFor(prisma, spaceId, userId, channel),
+          },
+          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
+        }
+      : undefined,
+    mail: {
+      resolve: () => integrationSettings.resolve("composio"),
+      connections: {
+        forUser: (spaceId, userId) =>
+          prisma.connection.findFirst({
+            where: {
+              spaceId,
+              userId,
+              connectorId: "composio",
+              provider: "gmail",
+              status: "connected",
+            },
+            select: { id: true, provider: true, displayName: true, providerRef: true },
+          }),
+      },
+    },
+  };
   const runtime =
     runtimeOverride ??
     (env.agentRuntime === "scripted"
@@ -664,6 +704,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     events,
     onTicketChange: ticketChanges,
     onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+    outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
