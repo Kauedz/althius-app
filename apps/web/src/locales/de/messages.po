@@ -2393,6 +2393,7 @@ msgstr ""
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemoryUpkeepSwitch.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/use-space-roster.ts
@@ -7446,6 +7447,10 @@ msgstr "Wochentage"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Wochenenden"
+
+#: src/pages/MemoryUpkeepSwitch.tsx
+msgid "Weekly upkeep"
+msgstr ""
 
 #: src/components/SignupSurvey.tsx
 msgid "Welcome to Althius"

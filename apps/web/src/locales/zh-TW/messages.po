@@ -2394,6 +2394,7 @@ msgstr "無法執行例行任務"
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemoryUpkeepSwitch.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/use-space-roster.ts
@@ -7447,6 +7448,10 @@ msgstr "工作日"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "週末"
+
+#: src/pages/MemoryUpkeepSwitch.tsx
+msgid "Weekly upkeep"
+msgstr ""
 
 #: src/components/SignupSurvey.tsx
 msgid "Welcome to Althius"
