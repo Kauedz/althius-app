@@ -1,15 +1,15 @@
 import { ORGANIC_AVATAR_LOOKS, organicAvatarFamily, organicAvatarLook } from "./avatar-shape.js";
 
-/** The bodies a bot avatar can be, in the order Avatar Studio lists them. */
+/** The scribbled planets a bot avatar can be, in the order Avatar Studio lists them. */
 export const CELESTIAL_BODY_KEYS = [
-  "sun",
-  "moon",
-  "ocean",
+  "earth",
   "ringed",
-  "striped",
-  "ice",
-  "comet",
-  "star",
+  "crater",
+  "loops",
+  "pebble",
+  "marbled",
+  "pocked",
+  "swirl",
 ] as const;
 
 export type CelestialBodyKey = (typeof CELESTIAL_BODY_KEYS)[number];

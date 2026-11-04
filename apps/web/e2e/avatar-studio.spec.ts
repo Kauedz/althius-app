@@ -25,27 +25,27 @@ test("bot settings open Avatar Studio on the Bot tab", async ({ page }, testInfo
     "true",
   );
   const defaultLook = studio.getByTestId("avatar-studio-default");
-  const ringed = studio.getByRole("button", { name: "Shape 4", exact: true });
+  const loops = studio.getByRole("button", { name: "Shape 4", exact: true });
   await expect(defaultLook).toHaveAttribute("aria-pressed", "true");
-  await expect(ringed).toHaveAttribute("aria-pressed", "false");
+  await expect(loops).toHaveAttribute("aria-pressed", "false");
 
-  await ringed.click();
-  await expect(ringed).toHaveAttribute("aria-pressed", "true");
+  await loops.click();
+  await expect(loops).toHaveAttribute("aria-pressed", "true");
   await expect(defaultLook).toHaveAttribute("aria-pressed", "false");
 
   await defaultLook.click();
   await expect(defaultLook).toHaveAttribute("aria-pressed", "true");
-  await expect(ringed).toHaveAttribute("aria-pressed", "false");
-  await expect(studio.locator(".celestial-eye").first()).toBeVisible();
+  await expect(loops).toHaveAttribute("aria-pressed", "false");
+  await expect(studio.locator(".althius-dot").first()).toBeVisible();
 
   await studio.getByRole("button", { name: "Color #EAB308" }).click();
   await expect(defaultLook).toHaveAttribute("aria-pressed", "true");
-  await expect(ringed).toHaveAttribute("aria-pressed", "false");
+  await expect(loops).toHaveAttribute("aria-pressed", "false");
 
-  await ringed.click();
+  await loops.click();
   await studio.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(defaultLook).toHaveAttribute("aria-pressed", "true");
-  await expect(ringed).toHaveAttribute("aria-pressed", "false");
+  await expect(loops).toHaveAttribute("aria-pressed", "false");
 
   await captureScreenshot(page, testInfo, "avatar-studio-bot-tab");
   await studio.getByRole("tab", { name: "Orbe", exact: true }).click();

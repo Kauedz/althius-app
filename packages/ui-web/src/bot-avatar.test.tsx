@@ -3,7 +3,6 @@ import {
   CELESTIAL_BODY_KEYS,
   celestialBodyForIdentity,
   celestialBodyForShape,
-  logoAvatarPaint,
   ORGANIC_AVATAR_LOOKS,
   organicAvatarSampleIdentity,
 } from "@rakazo/core";
@@ -197,9 +196,9 @@ describe("BotAvatar", () => {
     expect(bodyOf(html)).toBe(celestialBodyForIdentity("maya"));
   });
 
-  it("draws every plain-color bot as a celestial body with two eyes", () => {
+  it("draws every plain-color bot as a scribbled planet with one dot", () => {
     const html = renderToString(<BotAvatar color={DEFAULT_BOT_AVATAR_COLOR} identity="maya" />);
-    expect([...html.matchAll(/class="celestial-eye"/g)]).toHaveLength(2);
+    expect([...html.matchAll(/class="althius-dot"/g)]).toHaveLength(1);
     expect(html).not.toContain("althius-organic-avatar");
   });
 
@@ -209,10 +208,14 @@ describe("BotAvatar", () => {
     expect(html).not.toContain("data-body");
   });
 
-  it("fills the body with the resolved palette color when the custom color is invalid", () => {
-    const fallback = resolvePersonaColorDef("maya", "#zzzzzz");
-    const html = renderToString(<BotAvatar color="#zzzzzz" identity="maya" />);
-    expect(html.toLowerCase()).toContain(logoAvatarPaint(fallback.hex).base);
+  it("colors the dot with the resolved palette color when the custom color is invalid", () => {
+    // An id whose palette color is not the default one, which keeps the brand red dot.
+    const identity = ["maya", "ada", "bot-1", "bot-2", "bot-3"].find(
+      (id) => resolvePersonaColorDef(id).hex !== DEFAULT_BOT_AVATAR_COLOR,
+    )!;
+    const fallback = resolvePersonaColorDef(identity, "#zzzzzz");
+    const html = renderToString(<BotAvatar color="#zzzzzz" identity={identity} />);
+    expect(html).toMatch(new RegExp(`class="althius-dot"[^>]*fill="${fallback.hex}"`));
     expect(html).not.toContain("#zzzzzz");
   });
 });
