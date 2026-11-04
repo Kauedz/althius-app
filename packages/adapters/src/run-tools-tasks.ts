@@ -13,6 +13,7 @@ import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
+import { messageSend } from "./message-tools.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 import {
   cancelScheduleFromTool,
@@ -302,6 +303,19 @@ export const taskTools: ToolHandlers = {
         name: String(args.name ?? ""),
         steps: args.steps,
       }),
+    );
+  },
+  async message_send(ctx, call) {
+    const { deps, run, bot } = ctx;
+    return call.finish(
+      await messageSend(
+        {
+          prisma: deps.prisma,
+          outbound: deps.outbound,
+          onAccountChange: deps.onAccountChange,
+        },
+        { spaceId: run.spaceId, userId: run.userId, botId: bot.id, args: call.args },
+      ),
     );
   },
   async interaction_list(ctx, call) {

@@ -1780,6 +1780,7 @@ msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste n
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -4276,6 +4277,10 @@ msgstr "Mensagens"
 msgid "Microphone failed"
 msgstr "Falha no microfone"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "min between sends"
+msgstr "min entre envios"
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Minimal"
@@ -5137,6 +5142,10 @@ msgstr "Pausado"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
 msgstr "Pendente"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "per day"
+msgstr "por dia"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Permissions"

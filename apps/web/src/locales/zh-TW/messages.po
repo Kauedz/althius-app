@@ -1781,6 +1781,7 @@ msgstr "請確認此瀏覽器工作階段可以存取該 URL，然後重新測�
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -4277,6 +4278,10 @@ msgstr "訊息"
 msgid "Microphone failed"
 msgstr "麥克風失敗"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "min between sends"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Minimal"
@@ -5138,6 +5143,10 @@ msgstr "已暫停"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
 msgstr "待處理"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "per day"
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Permissions"

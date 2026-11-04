@@ -1,0 +1,106 @@
+// Sends one message right now, outside any sequence, when a person asks a bot to. The person approves every send on
+// a card before this runs, so nothing here decides whether to send, only how: from the account they connected for the
+// channel, to the address they approved. A refusal means nothing went out; any other failure means it may have.
+import { SEQUENCE_STEP_BODY_MAX_LENGTH, SequenceChannelSchema } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { createInteraction } from "@rakazo/db";
+import { z } from "zod";
+import type { SequenceMessage, SequenceSender } from "./sequence-dispatch.js";
+import { SequenceSendRefused } from "./sequence-dispatch.js";
+
+export interface MessageToolDeps {
+  prisma: PrismaClient;
+  /** Sends through the person's connected accounts, the way sequences do. Absent when nothing can send. */
+  outbound?: SequenceSender | undefined;
+  onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
+}
+
+/** The note kept on the account's history: the start of what was sent. */
+const HISTORY_NOTE_LENGTH = 300;
+
+const MessageSendInput = z
+  .object({
+    channel: SequenceChannelSchema,
+    /** The address: an e-mail, a phone number with its country code, or a LinkedIn profile address. */
+    to: z.string().trim().min(3).max(300),
+    subject: z.string().trim().max(200).optional(),
+    body: z.string().trim().min(1).max(SEQUENCE_STEP_BODY_MAX_LENGTH),
+    /** A contact of the space the message is for, so it is written on their account and a reply is found. */
+    contactId: z.string().min(1).max(200).optional(),
+  })
+  .refine((input) => input.channel !== "email" || Boolean(input.subject), {
+    message: "An e-mail needs a subject",
+    path: ["subject"],
+  });
+
+export async function messageSend(
+  deps: MessageToolDeps,
+  input: { spaceId: string; userId: string; botId?: string | undefined; args: unknown },
+) {
+  if (!deps.outbound) return { error: "Sending messages is not set up." };
+  const parsed = MessageSendInput.safeParse(input.args);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues
+        .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
+        .join("; "),
+    };
+  }
+  const { channel, to, subject, body, contactId } = parsed.data;
+
+  const contact = contactId
+    ? await deps.prisma.targetContact.findFirst({
+        where: { id: contactId, spaceId: input.spaceId },
+        select: { id: true, name: true, accountId: true },
+      })
+    : null;
+  if (contactId && !contact) return { error: "Contact not found." };
+
+  const message: SequenceMessage = {
+    channel,
+    spaceId: input.spaceId,
+    senderUserId: input.userId,
+    to: {
+      name: contact?.name ?? to,
+      email: channel === "email" ? to : null,
+      phone: channel === "whatsapp" ? to : null,
+      linkedinUrl: channel === "linkedin" ? to : null,
+    },
+    subject: channel === "email" ? (subject ?? null) : null,
+    body,
+    ...(contact ? { accountId: contact.accountId, contactId: contact.id } : {}),
+  };
+
+  try {
+    await deps.outbound.send(message);
+  } catch (error) {
+    if (error instanceof SequenceSendRefused) {
+      return {
+        error: `Not sent: ${error.reason}. Connect the account for this channel on the Sequences page.`,
+      };
+    }
+    return {
+      uncertain: true,
+      error:
+        "The send could not be confirmed and the message may have gone out. Do not send it again; tell the user to check.",
+    };
+  }
+
+  if (contact) {
+    // The message went out; a failure to write it down must not make the bot send it again.
+    await createInteraction(
+      deps.prisma,
+      input.spaceId,
+      {
+        accountId: contact.accountId,
+        contactId: contact.id,
+        kind: "message_sent",
+        note: body.slice(0, HISTORY_NOTE_LENGTH),
+      },
+      { createdByBotId: input.botId ?? null, createdByUserId: input.userId },
+    )
+      .then(() => deps.onAccountChange?.(input.spaceId))
+      .catch(() => undefined);
+  }
+  return { ok: true, channel, to };
+}

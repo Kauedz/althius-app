@@ -75,6 +75,9 @@ describe("SequenceScheduleCard", () => {
     expect(field<HTMLInputElement>("From")?.value).toBe("09:00");
     expect(field<HTMLInputElement>("Until")?.value).toBe("17:00");
     expect(field<HTMLInputElement>("Daily limit")?.value).toBe("3");
+    // The two numbers say what they are in words, not only to a screen reader.
+    expect(container.textContent).toContain("per day");
+    expect(container.textContent).toContain("min between sends");
     expect(field<HTMLInputElement>("Minutes between sends")?.value).toBe("30");
     expect(field<HTMLSelectElement>("Time zone")?.value).toBe("America/Sao_Paulo");
   });

@@ -1338,6 +1338,27 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "message_send",
+    description:
+      "Send one message right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp, LinkedIn message or e-mail. Use it only when the user asks you to message someone. Every send waits for the user's approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the message is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief. Never promise a reply or invent details.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        channel: { type: "string", enum: SEQUENCE_CHANNELS },
+        to: {
+          type: "string",
+          description:
+            "The address: an e-mail, a phone number with its country code, or a LinkedIn profile address.",
+        },
+        subject: { type: "string", description: "Required for e-mail." },
+        body: { type: "string", maxLength: SEQUENCE_STEP_BODY_MAX_LENGTH },
+        contactId: { type: "string", description: "A contact of the space, when it is for one." },
+      },
+      required: ["channel", "to", "body"],
+    },
+    readOnly: false,
+  },
+  {
     name: "interaction_list",
     description:
       "List an account's interactions (calls, meetings, messages), newest first. The newest one is the account's last contact.",

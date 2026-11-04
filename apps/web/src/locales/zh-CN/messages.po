@@ -1780,6 +1780,7 @@ msgstr "请确认此浏览器会话可以访问该 URL，然后重新测试。"
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -4276,6 +4277,10 @@ msgstr "消息"
 msgid "Microphone failed"
 msgstr "麦克风失败"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "min between sends"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Minimal"
@@ -5137,6 +5142,10 @@ msgstr "已暂停"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
 msgstr "待处理"
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "per day"
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Permissions"

@@ -213,3 +213,20 @@ describe("agent connection response cards", () => {
     });
   });
 });
+
+describe("the card of a one-off message", () => {
+  it("says who it goes to, by which channel, and shows the whole text, with no Always allow", () => {
+    const block = buildApprovalAskBlock(
+      "effect-2",
+      "message_send",
+      { channel: "whatsapp", to: "+5511900000001", body: "Oi!\n\nTudo bem?" },
+      [],
+    );
+    expect(block).toMatchObject({
+      kind: "ask",
+      text: "Review before sending a whatsapp message to +5511900000001",
+      detail: "channel: whatsapp\nto: +5511900000001\nbody: Oi!\n\nTudo bem?",
+    });
+    expect(JSON.stringify(block)).not.toContain("always");
+  });
+});

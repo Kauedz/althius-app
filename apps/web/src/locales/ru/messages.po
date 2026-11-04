@@ -1780,6 +1780,7 @@ msgstr "Убедитесь, что URL доступен из этого сеан
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -4276,6 +4277,10 @@ msgstr "Обмен сообщениями"
 msgid "Microphone failed"
 msgstr "Ошибка микрофона"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "min between sends"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Minimal"
@@ -5136,6 +5141,10 @@ msgstr "Приостановлено"
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
+msgstr ""
+
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "per day"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx

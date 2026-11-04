@@ -914,3 +914,10 @@ describe("repeatsDeniedAction", () => {
     expect(repeatsDeniedAction({ toolName: WRAPPER, args: {}, denied: [sent] })).toBe(false);
   });
 });
+
+describe("message_send", () => {
+  it("always waits for a person, whatever the approval mode", () => {
+    expect(toolRequiresExplicitApproval("message_send")).toBe(true);
+    expect(toolRequiresApproval("message_send", false)).toBe(true);
+  });
+});

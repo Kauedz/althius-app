@@ -4,9 +4,11 @@ import type { JobPublisher, JobWorkerHost } from "@rakazo/adapter-kit";
 import {
   ComposioConnector,
   createMatrixClient,
+  createOutboundSender,
   createSequenceDispatcher,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
+  type SenderRoutes,
   UnipileSettings,
 } from "@rakazo/adapters";
 import { phoneCallSettings } from "@rakazo/core";
@@ -265,6 +267,41 @@ async function main() {
     jobs,
     accessToken: process.env.EXPO_ACCESS_TOKEN,
   });
+  // Where messages go out from: through the Matrix bridge when the person connected that way, through their Gmail
+  // (Composio) for e-mail, and through Unipile otherwise.
+  const matrixConfig = matrixConfigFromEnv(process.env);
+  const senderRoutes: SenderRoutes = {
+    unipile: new UnipileSettings(prisma, secrets),
+    matrix: matrixConfig
+      ? {
+          client: createMatrixClient(matrixConfig),
+          logins: {
+            loginFor: (spaceId, userId, channel) =>
+              matrixLoginFor(prisma, spaceId, userId, channel),
+          },
+          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
+        }
+      : undefined,
+    mail: {
+      resolve: () => integrationSettings.resolve("composio"),
+      connections: {
+        forUser: (spaceId, userId) =>
+          prisma.connection.findFirst({
+            where: {
+              spaceId,
+              userId,
+              connectorId: "composio",
+              provider: "gmail",
+              status: "connected",
+            },
+            select: { id: true, provider: true, displayName: true, providerRef: true },
+          }),
+      },
+    },
+    accounts: {
+      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
+    },
+  };
   const executor = createRunExecutor({
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),
     prisma,
@@ -305,6 +342,7 @@ async function main() {
     events,
     onTicketChange: ticketChanges,
     onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+    outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
@@ -351,42 +389,8 @@ async function main() {
     paymentWallet,
     notifications,
   });
-  // The steps of approved sequences that fell due go out from the approver's connected account: through the Matrix
-  // bridge when they connected that way, through Unipile otherwise.
-  const matrixConfig = matrixConfigFromEnv(process.env);
-  const dispatchSequences = createSequenceDispatcher({
-    prisma,
-    unipile: new UnipileSettings(prisma, secrets),
-    matrix: matrixConfig
-      ? {
-          client: createMatrixClient(matrixConfig),
-          logins: {
-            loginFor: (spaceId, userId, channel) =>
-              matrixLoginFor(prisma, spaceId, userId, channel),
-          },
-          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
-        }
-      : undefined,
-    mail: {
-      resolve: () => integrationSettings.resolve("composio"),
-      connections: {
-        forUser: (spaceId, userId) =>
-          prisma.connection.findFirst({
-            where: {
-              spaceId,
-              userId,
-              connectorId: "composio",
-              provider: "gmail",
-              status: "connected",
-            },
-            select: { id: true, provider: true, displayName: true, providerRef: true },
-          }),
-      },
-    },
-    accounts: {
-      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
-    },
-  });
+  // The steps of approved sequences that fell due go out from the approver's connected account.
+  const dispatchSequences = createSequenceDispatcher({ prisma, ...senderRoutes });
   const reconciler = createJobReconciler({
     prisma,
     jobs,

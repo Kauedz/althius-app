@@ -79,6 +79,7 @@ export const BUILTIN_TOOL_NAMES = [
   "interaction_add",
   "account_mark_in_crm",
   "sequence_propose",
+  "message_send",
   "sequence_list",
   "interaction_list",
   "schedule_create",

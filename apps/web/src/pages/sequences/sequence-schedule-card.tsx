@@ -149,6 +149,9 @@ export function SequenceScheduleCard({
           onChange={(event) => change({ dailyLimit: number(event.target.value) })}
           className="w-24"
         />
+        <span>
+          <Trans>per day</Trans>
+        </span>
         <Input
           aria-label={t`Minutes between sends`}
           type="number"
@@ -158,6 +161,9 @@ export function SequenceScheduleCard({
           onChange={(event) => change({ intervalMinutes: number(event.target.value) })}
           className="w-24"
         />
+        <span>
+          <Trans>min between sends</Trans>
+        </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={!changed || !valid || saving} onClick={() => void save()}>

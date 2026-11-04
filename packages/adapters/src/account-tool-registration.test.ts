@@ -13,6 +13,7 @@ const WRITE = [
   "interaction_add",
   "account_mark_in_crm",
   "sequence_propose",
+  "message_send",
 ];
 
 describe("account tools", () => {

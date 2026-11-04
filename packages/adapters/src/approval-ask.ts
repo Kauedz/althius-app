@@ -181,6 +181,9 @@ function describeApprovalAction(
     const name = args.confirm_name ?? args.confirmName;
     return name ? `${toolName.replace("_", " ")} (${String(name)})` : toolName.replace("_", " ");
   }
+  if (toolName === "message_send") {
+    return `sending a ${String(args.channel ?? "")} message to ${String(args.to ?? "")}`;
+  }
   if (toolName === "create_space") {
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
@@ -207,7 +210,18 @@ function formatApprovalDetail(
   // A fetch carries data in its path and query, so the card shows the whole URL.
   const keys = SITE_SENDING_TOOLS.has(toolName)
     ? ["url", "method", "body"]
-    : ["collection", "title", "to", "recipient_email", "cc", "bcc", "subject", "amount", "body"];
+    : [
+        "channel",
+        "collection",
+        "title",
+        "to",
+        "recipient_email",
+        "cc",
+        "bcc",
+        "subject",
+        "amount",
+        "body",
+      ];
   const pushArgs = (values: Record<string, unknown>) => {
     for (const key of keys) {
       const value = values[key];
