@@ -63,8 +63,10 @@ function fakePrisma(allowance: number | null = null) {
         entries.push(entry);
         return entry;
       },
-      findUnique: async ({ where }: { where: { id: string } }) =>
-        entries.find((entry) => entry.id === where.id) ?? null,
+      findUnique: async ({ where }: { where: { id?: string; source?: string } }) =>
+        entries.find((entry) =>
+          where.id !== undefined ? entry.id === where.id : entry.source === where.source,
+        ) ?? null,
     },
     $queryRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => {
       locked.push(String(values[0]));
@@ -183,6 +185,30 @@ describe("platform credits", () => {
     });
     const october = new Date("2026-11-01T02:59:59.500Z");
     expect((await getPlatformCredits(prisma, ORG, october)).balance.total).toBe(100);
+  });
+
+  it("charges a spend with the same source once, and hands back the first entry the second time", async () => {
+    const { prisma, entries } = fakePrisma();
+    const input = {
+      organizationId: ORG,
+      credits: 3,
+      action: "enrich.person",
+      source: "spend:run-1:abc",
+    };
+    const first = await spendPlatformCredits(prisma, input, NOW);
+    const second = await spendPlatformCredits(prisma, input, NOW);
+    if (!first.ok || !second.ok) throw new Error("spend failed");
+    expect(second.entryId).toBe(first.entryId);
+    expect(entries.filter((entry) => entry.kind === "spend")).toHaveLength(1);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(97);
+  });
+
+  it("does not need the balance again to answer a repeated spend", async () => {
+    const { prisma } = fakePrisma(3);
+    const input = { organizationId: ORG, credits: 3, action: "enrich.person", source: "spend:k" };
+    await spendPlatformCredits(prisma, input, NOW);
+    // The balance is now zero; asking again with the same source is not a new charge to refuse.
+    expect(await spendPlatformCredits(prisma, input, NOW)).toMatchObject({ ok: true });
   });
 
   it("applies a grant only once for the same source", async () => {

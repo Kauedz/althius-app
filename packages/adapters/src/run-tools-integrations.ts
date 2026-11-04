@@ -88,6 +88,7 @@ export const integrationTools: ToolHandlers = {
         context: ctx.context,
         botId: ctx.bot.id,
         runId: ctx.runId,
+        effectKey: call.effectKey,
         args: call.args,
       }),
     );

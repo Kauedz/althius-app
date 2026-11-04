@@ -18,6 +18,7 @@ export type EnrichmentCredits = {
     userId: string;
     botId: string;
     runId: string;
+    source: string;
   }): Promise<{ ok: true; entryId: string | null } | { ok: false; balance: PlatformCreditBalance }>;
   refund(entryId: string): Promise<void>;
 };
@@ -32,6 +33,8 @@ export async function enrichWithCredits(input: {
   context: { spaceId: string; userId: string };
   botId: string;
   runId: string;
+  /** The tool call's own key: the same call, replayed, is the same charge. */
+  effectKey: string;
   args: Record<string, unknown>;
 }): Promise<EnrichmentToolResult> {
   const plan = planEnrichment(input.args);
@@ -44,6 +47,7 @@ export async function enrichWithCredits(input: {
     userId: input.context.userId,
     botId: input.botId,
     runId: input.runId,
+    source: `spend:${input.effectKey}`,
   });
   if (!spent.ok) {
     return { error: "Not enough credits left. They renew at the start of next month." };

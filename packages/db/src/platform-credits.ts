@@ -81,6 +81,8 @@ export type PlatformSpendInput = {
   botId?: string | undefined;
   runId?: string | undefined;
   costMicros?: bigint | undefined;
+  /** Names this spend, so asking for it again is the same spend and not a second charge. */
+  source?: string | undefined;
 };
 
 export type PlatformSpendResult =
@@ -109,6 +111,11 @@ export async function spendPlatformCredits(
       update: {},
     });
     await tx.$queryRaw`SELECT "organizationId" FROM platform_credit_accounts WHERE "organizationId" = ${input.organizationId} FOR UPDATE`;
+    // Under the lock, so two copies of the same call cannot both get past this check.
+    if (input.source) {
+      const existing = await tx.platformCreditEntry.findUnique({ where: { source: input.source } });
+      if (existing) return { ok: true as const, entryId: existing.id };
+    }
     const { balance } = await getPlatformCredits(tx, input.organizationId, now);
     const plan = planPlatformSpend(balance, input.credits);
     if (!plan) return { ok: false as const, balance };
@@ -124,6 +131,7 @@ export async function spendPlatformCredits(
         userId: input.userId ?? null,
         botId: input.botId ?? null,
         runId: input.runId ?? null,
+        source: input.source ?? null,
         createdAt: now,
       },
     });

@@ -5,6 +5,7 @@ const base = {
   context: { spaceId: "ws", userId: "u1" },
   botId: "bot-1",
   runId: "run-1",
+  effectKey: "effect-1",
 };
 
 function setup(options: { balance?: boolean; found?: boolean; fails?: boolean } = {}) {
@@ -44,6 +45,7 @@ describe("enrichWithCredits", () => {
         userId: "u1",
         botId: "bot-1",
         runId: "run-1",
+        source: "spend:effect-1",
       }),
     );
     expect(credits.refund).not.toHaveBeenCalled();
