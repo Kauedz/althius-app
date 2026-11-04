@@ -15,6 +15,7 @@ import {
   UNIPILE_PROVIDERS,
 } from "@rakazo/db";
 import { isAdmin } from "../admins.js";
+import { grantCreditsAsAdmin, listCreditsAsAdmin, setAllowanceAsAdmin } from "../credits-admin.js";
 import type { RouterContext } from "./context.js";
 
 /** How long the hosted link stays valid. */
@@ -252,6 +253,19 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           // The message is ours ("Could not verify this key"); the service's never reaches the person.
           throw refuse(error instanceof Error ? error.message : "Could not save this key");
         }
+        return { ok: true as const };
+      }),
+    },
+    creditsAdmin: {
+      list: authed.creditsAdmin.list.handler(({ context }) =>
+        listCreditsAsAdmin(deps, context.actor.userId, new Date()),
+      ),
+      grant: authed.creditsAdmin.grant.handler(async ({ context, input }) => {
+        await grantCreditsAsAdmin(deps, context.actor.userId, input, new Date());
+        return { ok: true as const };
+      }),
+      setAllowance: authed.creditsAdmin.setAllowance.handler(async ({ context, input }) => {
+        await setAllowanceAsAdmin(deps, context.actor.userId, input);
         return { ok: true as const };
       }),
     },

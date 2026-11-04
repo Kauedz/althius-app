@@ -603,6 +603,7 @@ msgstr "動態"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -666,6 +667,11 @@ msgstr "新增憑證"
 #: src/components/ModelCredits.tsx
 msgid "Add credits"
 msgstr "加值"
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Add credits to {0}"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add custom"
@@ -2384,6 +2390,7 @@ msgstr "無法撤銷連線授權"
 msgid "Could not run routine"
 msgstr "無法執行例行任務"
 
+#: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2668,6 +2675,7 @@ msgid "Credit amount"
 msgstr "額度金額"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr ""
 
@@ -4464,6 +4472,7 @@ msgid "month"
 msgstr "月"
 
 #: src/lib/cron.ts
+#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "每月"
 
@@ -4474,6 +4483,11 @@ msgstr "每月額度"
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "每月額度在續訂時到期。單次加值額度不會過期。"
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Monthly credits for {0}"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/message-hover-actions.tsx

@@ -7,6 +7,7 @@ import { Link, Navigate } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
+import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
 
 /** Where an admin sets the key behind the product's own data lookups. It is saved, never shown again. */
@@ -78,6 +79,7 @@ export function AdminIntelligencePage() {
             <Trans>Save</Trans>
           </Button>
         </form>
+        <AdminCredits />
       </main>
     </div>
   );

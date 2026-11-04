@@ -21,6 +21,7 @@ vi.mock("@rakazo/ui-web", () => ({
 }));
 vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</div> }));
 vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
+vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));
 vi.mock("../lib/rpc", () => ({ rpc: { enrichmentSetup: { save } } }));
 vi.mock("../lib/query", () => ({
   useSpaceQueries: () => ({

@@ -602,6 +602,7 @@ msgstr "Etkinlik"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -664,6 +665,11 @@ msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Add credits"
+msgstr ""
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Add credits to {0}"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -2383,6 +2389,7 @@ msgstr "Bağlantı iptal edilemedi"
 msgid "Could not run routine"
 msgstr ""
 
+#: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2667,6 +2674,7 @@ msgid "Credit amount"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr ""
 
@@ -4463,6 +4471,7 @@ msgid "month"
 msgstr ""
 
 #: src/lib/cron.ts
+#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "Aylık"
 
@@ -4472,6 +4481,11 @@ msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
+msgstr ""
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Monthly credits for {0}"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx

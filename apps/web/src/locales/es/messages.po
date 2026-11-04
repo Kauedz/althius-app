@@ -602,6 +602,7 @@ msgstr "Actividad"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -665,6 +666,11 @@ msgstr "Agregar credencial"
 #: src/components/ModelCredits.tsx
 msgid "Add credits"
 msgstr "Agregar créditos"
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Add credits to {0}"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add custom"
@@ -2383,6 +2389,7 @@ msgstr "No se pudo revocar la conexión"
 msgid "Could not run routine"
 msgstr "No se pudo ejecutar la rutina"
 
+#: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2667,6 +2674,7 @@ msgid "Credit amount"
 msgstr "Cantidad de créditos"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr ""
 
@@ -4463,6 +4471,7 @@ msgid "month"
 msgstr "mes"
 
 #: src/lib/cron.ts
+#: src/pages/AdminCredits.tsx
 msgid "Monthly"
 msgstr "Mensual"
 
@@ -4473,6 +4482,11 @@ msgstr "Créditos mensuales"
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "Los créditos mensuales vencen al renovar. Las recargas no vencen."
+
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Monthly credits for {0}"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/message-hover-actions.tsx

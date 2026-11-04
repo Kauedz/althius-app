@@ -926,6 +926,33 @@ export const appContract = {
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
   },
+  /** The operator's view of every organization's platform credits: names and numbers only. */
+  creditsAdmin: {
+    list: oc.output(
+      z.array(
+        z.object({
+          organizationId: Id,
+          name: z.string(),
+          monthlyAllowance: z.number().int(),
+          monthlyRemaining: z.number().int(),
+          topup: z.number().int(),
+          total: z.number().int(),
+        }),
+      ),
+    ),
+    grant: oc
+      .input(z.object({ organizationId: Id, credits: z.number().int().min(1).max(1_000_000) }))
+      .output(z.object({ ok: z.literal(true) })),
+    setAllowance: oc
+      .input(
+        z.object({
+          organizationId: Id,
+          /** Null goes back to the product's default. */
+          monthlyAllowance: z.number().int().min(0).max(1_000_000).nullable(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
+  },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),
     create: oc.input(CreateSequenceInput).output(SequenceSchema),
