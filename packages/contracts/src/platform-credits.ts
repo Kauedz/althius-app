@@ -14,13 +14,67 @@ export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 /** What every workspace gets each month unless its own allowance says otherwise. */
 export const PLATFORM_MONTHLY_ALLOWANCE = 100;
 
-/** The credit month is the calendar month in UTC, so every instance agrees on when it resets. */
+/**
+ * The credit month is the calendar month in this zone, so it turns at midnight in Brasília for everyone and every
+ * instance agrees on when it resets. Change the zone here and nowhere else.
+ */
+export const PLATFORM_CREDIT_TIME_ZONE = "America/Sao_Paulo";
+
+const zoneParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: PLATFORM_CREDIT_TIME_ZONE,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+});
+
+function localParts(instant: Date): { year: number; month: number; day: number } & {
+  clockMs: number;
+} {
+  const parts = Object.fromEntries(
+    zoneParts.formatToParts(instant).map((part) => [part.type, Number(part.value)]),
+  ) as Record<string, number>;
+  return {
+    year: parts.year!,
+    month: parts.month! - 1,
+    day: parts.day!,
+    // The wall clock as if it were UTC, to compare with the instant and find the zone's offset.
+    clockMs: Date.UTC(
+      parts.year!,
+      parts.month! - 1,
+      parts.day!,
+      parts.hour!,
+      parts.minute!,
+      parts.second!,
+    ),
+  };
+}
+
+/** How far the zone's wall clock is ahead of UTC at that instant, in milliseconds. */
+function offsetAt(instant: Date): number {
+  return localParts(instant).clockMs - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/** The instant the first of that month begins in the zone, with the zone's own rules for that date. */
+function midnightOfFirst(year: number, monthIndex: number): Date {
+  const wall = Date.UTC(year, monthIndex, 1);
+  // The offset depends on the instant, which depends on the offset: two rounds settle it, even across a change.
+  let instant = new Date(wall - offsetAt(new Date(wall)));
+  instant = new Date(wall - offsetAt(instant));
+  return instant;
+}
+
 export function monthStart(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const { year, month } = localParts(now);
+  return midnightOfFirst(year, month);
 }
 
 export function nextMonthStart(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const { year, month } = localParts(now);
+  return midnightOfFirst(month === 11 ? year + 1 : year, (month + 1) % 12);
 }
 
 /** The sums the balance is made of, taken from the credit journal. */

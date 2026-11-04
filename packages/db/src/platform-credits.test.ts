@@ -86,7 +86,7 @@ describe("platform credits", () => {
     const state = await getPlatformCredits(prisma, ORG, NOW);
     expect(state.balance).toEqual({ monthlyRemaining: 100, topup: 0, total: 100 });
     expect(state.monthlyAllowance).toBe(100);
-    expect(state.resetsAt.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(state.resetsAt.toISOString()).toBe("2026-12-01T03:00:00.000Z");
   });
 
   it("uses an organization's own allowance when it has one", async () => {

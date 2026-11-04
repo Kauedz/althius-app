@@ -18,12 +18,39 @@ const none = {
 };
 
 describe("the credit month", () => {
-  it("starts on the first of the month and the next one starts the month after, in UTC", () => {
+  it("starts at midnight of the first of the month in Brasília, and the next one a month later", () => {
     const now = new Date("2026-11-21T15:30:00.000Z");
-    expect(monthStart(now).toISOString()).toBe("2026-11-01T00:00:00.000Z");
-    expect(nextMonthStart(now).toISOString()).toBe("2026-12-01T00:00:00.000Z");
-    expect(nextMonthStart(new Date("2026-12-31T23:59:59.000Z")).toISOString()).toBe(
-      "2027-01-01T00:00:00.000Z",
+    expect(monthStart(now).toISOString()).toBe("2026-11-01T03:00:00.000Z");
+    expect(nextMonthStart(now).toISOString()).toBe("2026-12-01T03:00:00.000Z");
+  });
+
+  it("counts a purchase at 22:00 on October 31 in Brasília as October", () => {
+    const lateOctober = new Date("2026-11-01T01:00:00.000Z");
+    expect(monthStart(lateOctober).toISOString()).toBe("2026-10-01T03:00:00.000Z");
+    expect(nextMonthStart(lateOctober).toISOString()).toBe("2026-11-01T03:00:00.000Z");
+  });
+
+  it("counts a purchase at 00:30 on November 1 in Brasília as November", () => {
+    const earlyNovember = new Date("2026-11-01T03:30:00.000Z");
+    expect(monthStart(earlyNovember).toISOString()).toBe("2026-11-01T03:00:00.000Z");
+  });
+
+  it("turns the year at midnight in Brasília", () => {
+    expect(nextMonthStart(new Date("2026-12-31T23:00:00.000Z")).toISOString()).toBe(
+      "2027-01-01T03:00:00.000Z",
+    );
+    expect(monthStart(new Date("2027-01-01T02:00:00.000Z")).toISOString()).toBe(
+      "2026-12-01T03:00:00.000Z",
+    );
+  });
+
+  it("follows the zone's own rules instead of a fixed offset, so daylight saving would not break it", () => {
+    // Brazil used summer time until 2019: in January the offset was -02:00.
+    expect(monthStart(new Date("2019-01-15T12:00:00.000Z")).toISOString()).toBe(
+      "2019-01-01T02:00:00.000Z",
+    );
+    expect(nextMonthStart(new Date("2019-01-15T12:00:00.000Z")).toISOString()).toBe(
+      "2019-02-01T02:00:00.000Z",
     );
   });
 });

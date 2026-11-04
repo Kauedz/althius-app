@@ -1,4 +1,5 @@
 import type { AccountSecurity, PlatformCreditsSummary, UsageSummary } from "@althius/contracts";
+import { PLATFORM_CREDIT_TIME_ZONE } from "@althius/contracts";
 import {
   accountDisplay,
   displayName,
@@ -510,7 +511,7 @@ export function UsageSettingsPanel({
               value: new Intl.DateTimeFormat(i18n.locale, {
                 day: "numeric",
                 month: "short",
-                timeZone: "UTC",
+                timeZone: PLATFORM_CREDIT_TIME_ZONE,
               }).format(new Date(credits.resetsAt)),
             },
           ].map((stat) => (
