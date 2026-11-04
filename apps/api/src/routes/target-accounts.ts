@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { BrasilApiRegistry } from "@rakazo/adapters";
+import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "@rakazo/adapters";
 import type { AccountEvent } from "@rakazo/contracts";
 import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@rakazo/contracts";
 import {
@@ -59,7 +59,10 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!row) throw refuse("Account not found.");
         const cnpj = normalizeCnpj(input.cnpj ?? row.legalIdentifier ?? "");
         if (!cnpj) throw refuse("Enter a valid CNPJ.");
-        const registry = await (deps.companyRegistry ?? new BrasilApiRegistry())
+        const registry = await (
+          deps.companyRegistry ??
+          new FallbackRegistry(new BrasilApiRegistry(), new ReceitaWsRegistry())
+        )
           .lookup(cnpj)
           .catch(() => {
             throw new ORPCError("SERVICE_UNAVAILABLE", {

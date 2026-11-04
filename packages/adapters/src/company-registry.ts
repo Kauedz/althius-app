@@ -47,3 +47,58 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
     };
   }
 }
+
+const RECEITA_WS = "https://receitaws.com.br/v1/cnpj/";
+
+/** ReceitaWS writes dates as dd/mm/yyyy; the rest of the product keeps ISO dates. */
+function isoDate(value: unknown): string | undefined {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text(value) ?? "");
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : undefined;
+}
+
+/** ReceitaWS, a second public mirror of the Receita Federal registry, read without a key. */
+export class ReceitaWsRegistry implements CompanyRegistryProvider {
+  constructor(private readonly fetcher: typeof fetch = fetch) {}
+
+  async lookup(cnpj: string): Promise<CompanyRegistry | null> {
+    const response = await this.fetcher(`${RECEITA_WS}${cnpj}`, {
+      headers: { accept: "application/json", "user-agent": "Althius/1.0" },
+    });
+    // 429 is the free plan's rate limit, so it is worth asking again later.
+    if (!response.ok) {
+      throw Object.assign(new Error(`The registry answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const body = (await response.json()) as Record<string, unknown>;
+    const legalName = text(body.nome);
+    if (body.status === "ERROR" || !legalName) return null;
+    const activity = Array.isArray(body.atividade_principal) ? body.atividade_principal[0] : null;
+    const optional = {
+      tradeName: text(body.fantasia),
+      openedAt: isoDate(body.abertura),
+      mainActivity: text((activity as { text?: unknown } | null)?.text),
+      city: text(body.municipio),
+      state: text(body.uf),
+      email: text(body.email)?.toLowerCase(),
+      phone: text(body.telefone)?.split("/")[0]?.trim() || undefined,
+    };
+    return {
+      legalName,
+      status: text(body.situacao) ?? "unknown",
+      ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
+    };
+  }
+}
+
+/** Asks the second registry only when the first one is down, never when it simply knows no such company. */
+export class FallbackRegistry implements CompanyRegistryProvider {
+  constructor(
+    private readonly first: CompanyRegistryProvider,
+    private readonly second: CompanyRegistryProvider,
+  ) {}
+
+  lookup(cnpj: string): Promise<CompanyRegistry | null> {
+    return this.first.lookup(cnpj).catch(() => this.second.lookup(cnpj));
+  }
+}

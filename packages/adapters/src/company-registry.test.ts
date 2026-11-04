@@ -1,6 +1,11 @@
 import { isRetryableError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
-import { BrasilApiRegistry, type CompanyRegistryProvider } from "./company-registry.js";
+import {
+  BrasilApiRegistry,
+  type CompanyRegistryProvider,
+  FallbackRegistry,
+  ReceitaWsRegistry,
+} from "./company-registry.js";
 
 const CNPJ = "11222333000181";
 
@@ -83,5 +88,90 @@ describe("BrasilApiRegistry", () => {
     await expect(offline.lookup(CNPJ)).rejects.toSatisfy(isRetryableError);
     const broken = new BrasilApiRegistry(respond({}, 503));
     await expect(broken.lookup(CNPJ)).rejects.toSatisfy(isRetryableError);
+  });
+});
+
+/** An invented answer in the shape ReceitaWS returns, recorded by hand. */
+const RECEITA_WS_ANSWER = {
+  status: "OK",
+  nome: "ACME CARGAS LTDA",
+  fantasia: "ACME CARGAS",
+  situacao: "ATIVA",
+  abertura: "15/03/2012",
+  atividade_principal: [{ code: "49.30-2-02", text: "Transporte rodoviário de carga" }],
+  municipio: "SAO PAULO",
+  uf: "SP",
+  email: "Contato@Acme.example",
+  telefone: "(11) 3333-4444 / (11) 99999-8888",
+};
+
+describe("ReceitaWsRegistry", () => {
+  it("maps a full ReceitaWS answer, with the date as ISO and the first phone", async () => {
+    const fetchMock = respond(RECEITA_WS_ANSWER);
+    const registry: CompanyRegistryProvider = new ReceitaWsRegistry(fetchMock);
+    expect(await registry.lookup(CNPJ)).toEqual({
+      legalName: "ACME CARGAS LTDA",
+      tradeName: "ACME CARGAS",
+      status: "ATIVA",
+      openedAt: "2012-03-15",
+      mainActivity: "Transporte rodoviário de carga",
+      city: "SAO PAULO",
+      state: "SP",
+      email: "contato@acme.example",
+      phone: "(11) 3333-4444",
+    });
+    expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toBe(
+      `https://receitaws.com.br/v1/cnpj/${CNPJ}`,
+    );
+  });
+
+  it("returns null when the registry reports an error status for the CNPJ", async () => {
+    const registry = new ReceitaWsRegistry(respond({ status: "ERROR", message: "CNPJ inválido" }));
+    expect(await registry.lookup(CNPJ)).toBeNull();
+  });
+
+  it("throws a retryable error when rate limited, offline or broken", async () => {
+    await expect(new ReceitaWsRegistry(respond({}, 429)).lookup(CNPJ)).rejects.toSatisfy(
+      isRetryableError,
+    );
+    await expect(new ReceitaWsRegistry(respond({}, 503)).lookup(CNPJ)).rejects.toSatisfy(
+      isRetryableError,
+    );
+    const offline = new ReceitaWsRegistry(
+      vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    );
+    await expect(offline.lookup(CNPJ)).rejects.toSatisfy(isRetryableError);
+  });
+});
+
+describe("FallbackRegistry", () => {
+  const found = { legalName: "ACME CARGAS LTDA", status: "ATIVA" };
+
+  it("answers from the first registry and never asks the second", async () => {
+    const second = { lookup: vi.fn(async () => null) };
+    const registry = new FallbackRegistry({ lookup: async () => found }, second);
+    expect(await registry.lookup(CNPJ)).toEqual(found);
+    expect(second.lookup).not.toHaveBeenCalled();
+  });
+
+  it("does not ask the second when the first knows no such company", async () => {
+    const second = { lookup: vi.fn(async () => found) };
+    const registry = new FallbackRegistry({ lookup: async () => null }, second);
+    expect(await registry.lookup(CNPJ)).toBeNull();
+    expect(second.lookup).not.toHaveBeenCalled();
+  });
+
+  it("asks the second when the first fails", async () => {
+    const registry = new FallbackRegistry(
+      {
+        lookup: async () => {
+          throw new Error("down");
+        },
+      },
+      { lookup: async () => found },
+    );
+    expect(await registry.lookup(CNPJ)).toEqual(found);
   });
 });
