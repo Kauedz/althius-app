@@ -150,6 +150,22 @@ const remoteMcp = JSON.stringify({
 });
 
 describe("marketplace service", () => {
+  it("reads only the registries it is told to, and none by default listing when told none", async () => {
+    const files: Parameters<typeof registryReader>[0] = {
+      cursor: [{ name: "Notes", source: "notes" }],
+      xai: [{ name: "Tasks", source: { type: "local", path: "./tasks" } }],
+      tree: ["notes/skills/plan/SKILL.md"],
+      components: { Tasks: { components: { skills: [{}] } } },
+    };
+    const none = registryReader(files);
+    const empty = await createPluginMarketplace(none, { registries: [] }).catalog("");
+    expect(empty).toEqual({ entries: [], unavailableRegistries: [], skippedEntries: 0 });
+    expect(indexReads(none)).toBe(0);
+
+    const onlyXai = registryReader(files);
+    const { entries } = await createPluginMarketplace(onlyXai, { registries: ["xAI"] }).catalog("");
+    expect(entries.map((entry) => entry.name)).toEqual(["Tasks"]);
+  });
   it("filters metadata, caches success, and does not cache provider failures", async () => {
     const files: Parameters<typeof registryReader>[0] = {
       cursor: [{ name: "Notes", description: "Daily planning", source: "notes" }],

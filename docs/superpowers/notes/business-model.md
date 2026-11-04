@@ -41,3 +41,9 @@ Os dois descontam do **mesmo saldo do workspace**, em unidades diferentes na tel
 - Margem desejada sobre o custo.
 - Se o saldo vale por organização (como hoje) ou por workspace.
 - Confirmar a sugestão de 1 crédito = R$ 0,10.
+
+## Estado depois da implementação
+
+- **Medidor de créditos da plataforma:** feito. Saldo mensal por organização (padrão 100) mais top-ups que não vencem; a busca de dados (`enrich`) cobra 3 créditos por pessoa, 3 por empresa e 6 por e-mail, estornando quando nada é achado. Preços e saldo padrão ficam em `packages/contracts/src/platform-credits.ts`; a margem em reais ainda não foi calculada. O operador dá créditos e muda o saldo mensal de cada organização em `/admin/intelligence`.
+- **Entrada fechada:** já existe no produto, sem código novo. `SIGNUPS_ENABLED=true` com `SIGNUP_ALLOWLIST` preenchida (e-mails ou `@dominio`) deixa só essas pessoas criarem conta; o resto recebe "registro fechado". Para um contrato novo, o operador acrescenta o domínio do cliente à lista e o administrador do cliente convida o time. Limites: a lista é lida na partida da API (mudar exige reiniciar) e vem do `.env`; `SIGNUPS_ENABLED=false` bloqueia também quem foi convidado, por isso não serve. Uma lista gerida pelo app, sem reiniciar, exigiria mexer nas três portas do cadastro (senha, código por e-mail e login externo) e fica como próximo passo.
+- **Isolamento do operador:** auditei as rotas que usam `isAdmin`. O admin pode: ver e aprovar envios de plugins, adicionar servidores MCP por comando local, salvar as chaves da Unipile e do enriquecimento, e agora ver nomes e saldos de créditos de todas as organizações. Nenhuma dessas rotas lê conversas, arquivos, memória, contas ou contatos de um workspace. O que um admin enxerga de outras organizações é só nome e saldo.

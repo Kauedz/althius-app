@@ -179,7 +179,16 @@ const publicRead: PluginTextReader = async (url, maxBytes, signal) =>
 
 /** Cache is per API router instance; failures are never cached. Concurrent
  * requests share one bounded fetch, without sharing an actor's abort signal. */
-export function createPluginMarketplace(read: PluginTextReader = publicRead) {
+export function createPluginMarketplace(
+  read: PluginTextReader = publicRead,
+  options: { registries?: readonly string[] } = {},
+) {
+  /** The public registries this deployment lists, by name; every one unless told otherwise. */
+  const enabled = REGISTRIES.filter(
+    (registry) =>
+      !options.registries ||
+      options.registries.some((name) => name.toLowerCase() === registry.name.toLowerCase()),
+  );
   const cache = new Map<
     string,
     { expires: number; data: ReturnType<typeof parsePluginMarketplace> }
@@ -339,7 +348,7 @@ export function createPluginMarketplace(read: PluginTextReader = publicRead) {
   }
   return {
     async catalog(query: string): Promise<PluginMarketplaceCatalog> {
-      const results = await Promise.allSettled(REGISTRIES.map(registryData));
+      const results = await Promise.allSettled(enabled.map(registryData));
       const entries: PluginMarketplaceEntry[] = [];
       const unavailableRegistries: string[] = [];
       let skippedEntries = 0;
@@ -347,7 +356,7 @@ export function createPluginMarketplace(read: PluginTextReader = publicRead) {
         if (result.status === "fulfilled") {
           entries.push(...result.value.entries);
           skippedEntries += result.value.skipped;
-        } else unavailableRegistries.push(REGISTRIES[i]!.name);
+        } else unavailableRegistries.push(enabled[i]!.name);
       }
       const now = Date.now();
       return {

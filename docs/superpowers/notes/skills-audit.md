@@ -18,3 +18,7 @@ O catálogo externo precisa de curadoria. Opções:
 3. **Desligar o marketplace** e ficar só com as skills embutidas até o registro próprio existir.
 
 A opção 1 também resolve a ideia de um catálogo no estilo Grokbot e de skills por workspace. Dizendo qual, eu implemento.
+
+## Decisão aplicada
+
+Os registros públicos (Cursor e xAI) agora só aparecem se `PLUGIN_MARKETPLACES` os listar (`cursor`, `xai`). Por padrão a lista fica vazia: valem as skills embutidas e os plugins que um admin aprovou. Um registro próprio da Althius continua sendo o caminho recomendado para ter uma vitrine de vendas; quando existir, entra como mais uma entrada nessa mesma lista.

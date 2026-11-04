@@ -80,7 +80,9 @@ export function mcpRoutes(ctx: RouterContext) {
     announceMcpServer,
     authed,
   } = ctx;
-  const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead);
+  const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead, {
+    registries: deps.env.pluginMarketplaces,
+  });
   const requireAdmin = async (actor: Actor) => {
     if (!(await isAdmin(deps, actor.userId)))
       throw new ORPCError("FORBIDDEN", { message: "Admins only" });
