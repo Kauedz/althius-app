@@ -99,7 +99,8 @@ export function platformCreditBalance(
 ): PlatformCreditBalance {
   const monthlyUsed =
     sums.monthSpent - sums.monthSpentFromTopup - (sums.monthRefunded - sums.monthRefundedToTopup);
-  const monthlyRemaining = Math.max(0, monthlyAllowance - monthlyUsed);
+  // Never above the allowance: a refund can only give back what a spend of this month took.
+  const monthlyRemaining = Math.min(monthlyAllowance, Math.max(0, monthlyAllowance - monthlyUsed));
   const topup = Math.max(0, sums.grants - sums.topupSpent + sums.topupRefunded);
   return { monthlyRemaining, topup, total: monthlyRemaining + topup };
 }

@@ -92,6 +92,12 @@ describe("platformCreditBalance", () => {
     expect(balance.total).toBe(60);
   });
 
+  it("never offers more than the allowance, even if refunds outnumber the month's spends", () => {
+    const balance = platformCreditBalance({ ...none, monthSpent: 3, monthRefunded: 8 }, 100);
+    expect(balance.monthlyRemaining).toBe(100);
+    expect(balance.total).toBe(100);
+  });
+
   it("keeps top-ups across months: only the monthly part resets", () => {
     const balance = platformCreditBalance({ ...none, grants: 50, topupSpent: 20 }, 100);
     expect(balance).toEqual({ monthlyRemaining: 100, topup: 30, total: 130 });

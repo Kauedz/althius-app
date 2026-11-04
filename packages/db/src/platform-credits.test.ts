@@ -164,6 +164,27 @@ describe("platform credits", () => {
     });
   });
 
+  it("refunds a spend into the month it was made, even when the refund comes after midnight", async () => {
+    const { prisma, entries } = fakePrisma();
+    // 23:59:59 on October 31 in Brasília is 02:59:59 UTC on November 1.
+    const lastSecondOfOctober = new Date("2026-11-01T02:59:59.000Z");
+    const result = await spend(prisma, 3, lastSecondOfOctober);
+    if (!result.ok || !result.entryId) throw new Error("spend failed");
+    await refundPlatformCredits(prisma, result.entryId);
+
+    expect(entries.find((entry) => entry.kind === "refund")?.createdAt).toEqual(
+      lastSecondOfOctober,
+    );
+    const november = new Date("2026-11-01T03:10:00.000Z");
+    expect((await getPlatformCredits(prisma, ORG, november)).balance).toEqual({
+      monthlyRemaining: 100,
+      topup: 0,
+      total: 100,
+    });
+    const october = new Date("2026-11-01T02:59:59.500Z");
+    expect((await getPlatformCredits(prisma, ORG, october)).balance.total).toBe(100);
+  });
+
   it("applies a grant only once for the same source", async () => {
     const { prisma, entries } = fakePrisma();
     const grant = { organizationId: ORG, credits: 10, source: "contract:1" };

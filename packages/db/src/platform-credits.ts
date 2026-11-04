@@ -150,6 +150,8 @@ export async function refundPlatformCredits(
         userId: spent.userId,
         botId: spent.botId,
         runId: spent.runId,
+        // Dated like the spend, so the refund lands in the month the spend counted in, even after midnight.
+        createdAt: spent.createdAt,
         source: `refund:${spent.id}`,
       },
     });
