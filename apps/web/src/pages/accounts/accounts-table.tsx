@@ -77,7 +77,7 @@ export function AccountsTable({
               </span>
             </TableCell>
             <TableCell>
-              <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
+              <HeatBadge fit={account.fit} hotSignals={account.hotSignals} showEmpty />
             </TableCell>
             <TableCell>
               <FitLabel fit={account.fit} />

@@ -18,6 +18,7 @@ import {
   CompanyMark,
   FitLabel,
   HeatBadge,
+  HeatReasons,
   SignalBadge,
   useStageLabel,
 } from "./account-parts";
@@ -172,6 +173,20 @@ describe("useStageLabel", () => {
   });
 });
 
+describe("HeatReasons", () => {
+  it("says the reasons in the open, as text, without the score", async () => {
+    await show(<HeatReasons fit="fit" hotSignals={2} />);
+    expect(container.querySelector('[data-testid="heat-reasons"]')?.textContent).toBe(
+      "Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+    );
+  });
+
+  it("says nothing while there is nothing to judge", async () => {
+    await show(<HeatReasons fit={null} hotSignals={0} />);
+    expect(container.querySelector('[data-testid="heat-reasons"]')).toBeNull();
+  });
+});
+
 describe("HeatBadge", () => {
   it("shows a score from 1 to 3 and says why, in words that never call it hot or cold", async () => {
     await show(<HeatBadge fit="fit" hotSignals={3} />);
@@ -202,6 +217,34 @@ describe("HeatBadge", () => {
     expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain(
       "Fit not confirmed",
     );
+  });
+
+  it("can be reached with the keyboard, so its reasons are not for the mouse alone", async () => {
+    await show(<HeatBadge fit="fit" hotSignals={1} />);
+    expect(container.querySelector('[role="img"]')?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("is in the accent color for a strong heat and muted for a weak one", async () => {
+    const tokens = () => (container.querySelector('[role="img"]')?.className ?? "").split(/\s+/);
+
+    await show(<HeatBadge fit="fit" hotSignals={3} />);
+    expect(tokens()).toContain("text-primary");
+    expect(tokens()).not.toContain("text-muted-foreground");
+
+    await show(<HeatBadge fit="not_fit" hotSignals={5} />);
+    expect(tokens()).toContain("text-muted-foreground");
+    expect(tokens()).not.toContain("text-primary");
+
+    await show(<HeatBadge fit={null} hotSignals={1} />);
+    expect(tokens()).toContain("text-muted-foreground");
+    expect(tokens()).not.toContain("text-primary");
+  });
+
+  it("shows a dash that says there is no score yet, when asked to, instead of nothing", async () => {
+    await show(<HeatBadge fit={null} hotSignals={0} showEmpty />);
+    const dash = container.querySelector('[role="img"]');
+    expect(dash?.getAttribute("aria-label")).toBe("No score yet");
+    expect(dash?.textContent).toBe("—");
   });
 
   it("shows nothing while there is nothing to judge", async () => {

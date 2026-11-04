@@ -16,7 +16,7 @@ import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
-import { CompanyMark, FitLabel, HeatBadge } from "./account-parts";
+import { CompanyMark, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSignals } from "./account-signals";
@@ -49,6 +49,7 @@ function Header({ account }: { account: AccountDetail }) {
           <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
           <FitLabel fit={account.fit} />
         </div>
+        <HeatReasons fit={account.fit} hotSignals={account.hotSignals} />
         {account.createdByName ? (
           <p className="text-xs text-muted-foreground">{t`Created by ${account.createdByName}`}</p>
         ) : null}

@@ -131,6 +131,14 @@ describe("AccountPage", () => {
     ).not.toBeNull();
   });
 
+  it("says the reasons for the heat in the open, since touch cannot hover", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    await mount();
+    expect(container.querySelector('[data-testid="heat-reasons"]')?.textContent).toBe(
+      "Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+    );
+  });
+
   it("shows the signals and the contacts of this account only", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.signals.list.mockResolvedValue([

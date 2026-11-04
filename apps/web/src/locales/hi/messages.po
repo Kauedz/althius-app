@@ -4865,6 +4865,10 @@ msgstr ""
 msgid "No runs yet"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "No score yet"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr ""

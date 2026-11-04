@@ -4865,6 +4865,10 @@ msgstr "No runs match these filters."
 msgid "No runs yet"
 msgstr "No runs yet"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "No score yet"
+msgstr "No score yet"
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr "No sequence"

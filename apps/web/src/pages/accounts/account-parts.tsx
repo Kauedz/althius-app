@@ -85,7 +85,8 @@ export function AccountLink({
  * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover: what it has and what it
  * lacks. It never says hot or cold in words, and shows nothing while there is nothing to judge.
  */
-export function HeatBadge({ fit, hotSignals }: { fit: Fit | null; hotSignals: number }) {
+/** The score and the words that explain it, shared by the badge on a list and the reasons on the account's page. */
+function useHeatText(fit: Fit | null, hotSignals: number) {
   const { t } = useLingui();
   const heat = accountHeat({ fit, hotSignals });
   if (!heat) return null;
@@ -116,26 +117,68 @@ export function HeatBadge({ fit, hotSignals }: { fit: Fit | null; hotSignals: nu
     .map(lacks)
     .join("; ");
   const title = t`Heat ${heat.score} of 3`;
-  const explanation = [
-    `${title}.`,
+  const reasons = [
     heat.capped ? t`Out of profile: heat capped at 1.` : "",
     gained ? t`Has: ${gained}.` : "",
     lost ? t`Missing: ${lost}.` : "",
   ]
     .filter(Boolean)
     .join(" ");
+  return { score: heat.score, title, reasons, explanation: `${title}. ${reasons}`.trim() };
+}
+
+/**
+ * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover or focus: what it has and
+ * what it lacks. Strong heat (2 or 3) is in the accent color and weak heat (1, or outside the profile) is muted, so
+ * the color agrees with the number. It never says hot or cold in words. While there is nothing to judge it shows
+ * nothing, or a dash that says so when `showEmpty` is set, as a table column needs.
+ */
+export function HeatBadge({
+  fit,
+  hotSignals,
+  showEmpty = false,
+}: {
+  fit: Fit | null;
+  hotSignals: number;
+  showEmpty?: boolean;
+}) {
+  const { t } = useLingui();
+  const text = useHeatText(fit, hotSignals);
+  if (!text) {
+    return showEmpty ? (
+      <span role="img" aria-label={t`No score yet`} className="text-muted-foreground">
+        —
+      </span>
+    ) : null;
+  }
   return (
-    <IconTooltip label={explanation}>
+    <IconTooltip label={text.explanation}>
       <Badge
         variant="outline"
         role="img"
-        aria-label={explanation}
-        className="gap-1 text-primary tabular-nums"
+        // Focusable, so the reasons open from the keyboard and not only under a mouse.
+        tabIndex={0}
+        aria-label={text.explanation}
+        className={cn(
+          "gap-1 tabular-nums",
+          text.score >= 2 ? "text-primary" : "text-muted-foreground",
+        )}
       >
         <Flame strokeWidth={1.8} aria-hidden="true" />
-        {heat.score}/3
+        {text.score}/3
       </Badge>
     </IconTooltip>
+  );
+}
+
+/** Why the account has the heat it has, as plain text: touch has no hover, so the page says it in the open. */
+export function HeatReasons({ fit, hotSignals }: { fit: Fit | null; hotSignals: number }) {
+  const text = useHeatText(fit, hotSignals);
+  if (!text) return null;
+  return (
+    <p data-testid="heat-reasons" className="text-xs text-muted-foreground">
+      {text.reasons}
+    </p>
   );
 }
 

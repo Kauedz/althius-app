@@ -4865,6 +4865,10 @@ msgstr "Nenhuma execução corresponde a estes filtros."
 msgid "No runs yet"
 msgstr "Ainda não há execuções"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "No score yet"
+msgstr "Sem nota ainda"
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr "Nenhuma sequência"

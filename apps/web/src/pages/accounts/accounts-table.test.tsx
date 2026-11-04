@@ -256,3 +256,11 @@ describe("ContactsTable", () => {
     expect(onEdit).toHaveBeenCalledWith(ana);
   });
 });
+
+it("shows a dash that says there is no score yet for an account with nothing to judge", async () => {
+  await show(<AccountsTable accounts={[account({ fit: null, hotSignals: 0 })]} />);
+  const cell = container.querySelectorAll("tbody tr td")[1]!;
+  const dash = cell.querySelector('[role="img"]');
+  expect(dash?.getAttribute("aria-label")).toBe("No score yet");
+  expect(dash?.textContent).toBe("—");
+});
