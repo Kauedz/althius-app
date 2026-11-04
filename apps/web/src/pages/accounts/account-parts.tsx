@@ -1,9 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useLinkFavicon } from "@rakazo/chat-ui/web";
-import type { AccountStage, Fit } from "@rakazo/contracts";
+import type { AccountStage, Fit, HeatItem } from "@rakazo/contracts";
+import { accountHeat } from "@rakazo/contracts";
 import { Badge, cn } from "@rakazo/ui-web";
 import { Flame } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { IconTooltip } from "../../components/IconTooltip";
 
 const COMMITTEE_VISIBLE = 3;
 
@@ -76,6 +78,53 @@ export function AccountLink({
     >
       {name}
     </Link>
+  );
+}
+
+/**
+ * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover: what it has and what it
+ * lacks. It never says hot or cold in words, and shows nothing while there is nothing to judge.
+ */
+export function HeatBadge({ fit, hotSignals }: { fit: Fit | null; hotSignals: number }) {
+  const { t } = useLingui();
+  const heat = accountHeat({ fit, hotSignals });
+  if (!heat) return null;
+  const has = (item: HeatItem) => {
+    if (item.reason === "recent_signals") {
+      const count = item.count ?? 0;
+      return count === 1
+        ? t`1 signal in the last 30 days`
+        : t`${count} signals in the last 30 days`;
+    }
+    return item.reason === "many_signals" ? t`3 or more signals` : t`fits the profile`;
+  };
+  const lacks = (item: HeatItem) => {
+    if (item.reason === "recent_signals") return t`no signals in the last 30 days`;
+    if (item.reason === "many_signals") return t`fewer than 3 signals`;
+    return fit === "not_fit" ? t`outside the profile` : t`fit not confirmed`;
+  };
+  const gained = heat.met.map(has).join("; ");
+  const lost = heat.missing.map(lacks).join("; ");
+  const title = t`Heat ${heat.score} of 3`;
+  const explanation = [
+    `${title}.`,
+    gained ? t`Has: ${gained}.` : "",
+    lost ? t`Missing: ${lost}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <IconTooltip label={explanation}>
+      <Badge
+        variant="outline"
+        role="img"
+        aria-label={explanation}
+        className="gap-1 text-primary tabular-nums"
+      >
+        <Flame strokeWidth={1.8} aria-hidden="true" />
+        {heat.score}/3
+      </Badge>
+    </IconTooltip>
   );
 }
 

@@ -232,6 +232,10 @@ msgstr ""
 msgid "{count} months"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days"
+msgstr ""
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr ""
@@ -489,8 +493,16 @@ msgstr ""
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "1 signal in the last 30 days"
+msgstr ""
+
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "3 or more signals"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -3307,6 +3319,10 @@ msgstr "실패했을 때 처리"
 msgid "Federal Revenue"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "fewer than 3 signals"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
 msgstr "변경을 나타내는 필드"
@@ -3388,7 +3404,15 @@ msgid "Fit"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+msgid "fit not confirmed"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "fits the profile"
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
@@ -3497,6 +3521,10 @@ msgstr "먼저 전화를 끊은 다음 화면에 표시된 코드를 입력하�
 msgid "Hang up, then enter the code on screen."
 msgstr "전화를 끊은 다음 화면에 표시된 코드를 입력하세요."
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Has: {gained}."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "header"
 msgstr "header"
@@ -3524,6 +3552,11 @@ msgstr "헤더"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hear a sample"
 msgstr "샘플 듣기"
+
+#. placeholder {0}: heat.score
+#: src/pages/accounts/account-parts.tsx
+msgid "Heat {0} of 3"
+msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
@@ -4324,6 +4357,10 @@ msgstr ""
 msgid "Missing name"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Missing: {lost}."
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "모드"
@@ -4768,6 +4805,10 @@ msgstr ""
 msgid "No signals"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "no signals in the last 30 days"
+msgstr ""
+
 #: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr ""
@@ -5046,6 +5087,10 @@ msgstr "다른 모델 직접 입력…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "출력"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "outside the profile"
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

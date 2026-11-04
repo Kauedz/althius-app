@@ -16,7 +16,7 @@ import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
-import { CompanyMark, FitLabel, SignalBadge } from "./account-parts";
+import { CompanyMark, FitLabel, HeatBadge } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSignals } from "./account-signals";
@@ -46,7 +46,7 @@ function Header({ account }: { account: AccountDetail }) {
             </a>
           ) : null}
           {account.segment ? <span>{account.segment}</span> : null}
-          <SignalBadge count={account.hotSignals} />
+          <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
           <FitLabel fit={account.fit} />
         </div>
         {account.createdByName ? (

@@ -233,6 +233,10 @@ msgstr "{count} 天"
 msgid "{count} months"
 msgstr "{count} 個月"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days"
+msgstr ""
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr ""
@@ -490,8 +494,16 @@ msgstr ""
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "1 signal in the last 30 days"
+msgstr ""
+
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "3 or more signals"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -3308,6 +3320,10 @@ msgstr "失敗處理"
 msgid "Federal Revenue"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "fewer than 3 signals"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
 msgstr "標記變化的欄位"
@@ -3389,7 +3405,15 @@ msgid "Fit"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+msgid "fit not confirmed"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "fits the profile"
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
@@ -3498,6 +3522,10 @@ msgstr "請先結束通話，再輸入螢幕上的驗證碼。"
 msgid "Hang up, then enter the code on screen."
 msgstr "請結束通話，再輸入螢幕上的驗證碼。"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Has: {gained}."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "header"
 msgstr "標頭"
@@ -3525,6 +3553,11 @@ msgstr "標頭"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hear a sample"
 msgstr "試聽"
+
+#. placeholder {0}: heat.score
+#: src/pages/accounts/account-parts.tsx
+msgid "Heat {0} of 3"
+msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
@@ -4325,6 +4358,10 @@ msgstr "未接來電"
 msgid "Missing name"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Missing: {lost}."
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "模式"
@@ -4769,6 +4806,10 @@ msgstr ""
 msgid "No signals"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "no signals in the last 30 days"
+msgstr ""
+
 #: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr ""
@@ -5047,6 +5088,10 @@ msgstr "其他模型…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "輸出"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "outside the profile"
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

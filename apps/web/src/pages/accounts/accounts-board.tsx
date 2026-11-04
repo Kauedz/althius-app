@@ -8,7 +8,7 @@ import {
   CommitteeStack,
   CompanyMark,
   FitLabel,
-  SignalBadge,
+  HeatBadge,
   useStageLabel,
 } from "./account-parts";
 
@@ -42,7 +42,7 @@ function AccountCard({
         <AccountLink id={account.id} name={account.name} title={account.domain ?? undefined} />
       </span>
       <span className="flex flex-wrap items-center gap-2">
-        <SignalBadge count={account.hotSignals} />
+        <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
         <FitLabel fit={account.fit} />
         <span className="ml-auto">
           <CommitteeStack names={account.committee} total={account.contactCount} />

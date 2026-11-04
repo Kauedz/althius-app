@@ -123,7 +123,12 @@ describe("AccountPage", () => {
     expect(site?.getAttribute("rel")).toContain("noopener");
     expect(container.textContent).toContain("Logística");
     expect(container.textContent).toContain("Created by Prospectora");
-    expect(container.querySelector('[aria-label="Hot, 2 signals"]')).not.toBeNull();
+    // A score from 1 to 3, with the reasons, and never "hot" or "cold" in words.
+    expect(
+      container.querySelector(
+        '[aria-label="Heat 2 of 3. Has: 2 signals in the last 30 days; fits the profile. Missing: fewer than 3 signals."]',
+      ),
+    ).not.toBeNull();
   });
 
   it("shows the signals and the contacts of this account only", async () => {

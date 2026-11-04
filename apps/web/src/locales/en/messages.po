@@ -232,6 +232,10 @@ msgstr "{count} days"
 msgid "{count} months"
 msgstr "{count} months"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days"
+msgstr "{count} signals in the last 30 days"
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr "{count} step"
@@ -489,9 +493,17 @@ msgstr "{total} accounts"
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "1 signal in the last 30 days"
+msgstr "1 signal in the last 30 days"
+
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
 msgstr "1 space"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "3 or more signals"
+msgstr "3 or more signals"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
@@ -3307,6 +3319,10 @@ msgstr "Failure handling"
 msgid "Federal Revenue"
 msgstr "Federal Revenue"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "fewer than 3 signals"
+msgstr "fewer than 3 signals"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
 msgstr "Fields that mark a change"
@@ -3388,8 +3404,16 @@ msgid "Fit"
 msgstr "Fit"
 
 #: src/pages/accounts/account-parts.tsx
+msgid "fit not confirmed"
+msgstr "fit not confirmed"
+
+#: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
 msgstr "Fit not evaluated"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "fits the profile"
+msgstr "fits the profile"
 
 #: src/pages/signals/signals-page.tsx
 msgid "For your niche"
@@ -3497,6 +3521,10 @@ msgstr "Hang up first, then enter the code on screen."
 msgid "Hang up, then enter the code on screen."
 msgstr "Hang up, then enter the code on screen."
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Has: {gained}."
+msgstr "Has: {gained}."
+
 #: src/pages/RoutineEditor.tsx
 msgid "header"
 msgstr "header"
@@ -3524,6 +3552,11 @@ msgstr "Headers"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hear a sample"
 msgstr "Hear a sample"
+
+#. placeholder {0}: heat.score
+#: src/pages/accounts/account-parts.tsx
+msgid "Heat {0} of 3"
+msgstr "Heat {0} of 3"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
@@ -4324,6 +4357,10 @@ msgstr "Missed call"
 msgid "Missing name"
 msgstr "Missing name"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Missing: {lost}."
+msgstr "Missing: {lost}."
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
 msgstr "Mode"
@@ -4768,6 +4805,10 @@ msgstr "No sequences yet"
 msgid "No signals"
 msgstr "No signals"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "no signals in the last 30 days"
+msgstr "no signals in the last 30 days"
+
 #: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr "No signals monitored yet"
@@ -5046,6 +5087,10 @@ msgstr "Other model…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Output"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "outside the profile"
+msgstr "outside the profile"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

@@ -13,7 +13,14 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
-import { CommitteeStack, CompanyMark, FitLabel, SignalBadge, useStageLabel } from "./account-parts";
+import {
+  CommitteeStack,
+  CompanyMark,
+  FitLabel,
+  HeatBadge,
+  SignalBadge,
+  useStageLabel,
+} from "./account-parts";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -162,5 +169,28 @@ describe("useStageLabel", () => {
       "In CRM",
       "Discarded",
     ]);
+  });
+});
+
+describe("HeatBadge", () => {
+  it("shows a score from 1 to 3 and says why, in words that never call it hot or cold", async () => {
+    await show(<HeatBadge fit="fit" hotSignals={3} />);
+    const badge = container.querySelector('[role="img"]');
+    expect(badge?.textContent).toBe("3/3");
+    expect(badge?.getAttribute("aria-label")).toBe(
+      "Heat 3 of 3. Has: 3 signals in the last 30 days; 3 or more signals; fits the profile.",
+    );
+  });
+
+  it("names what is missing", async () => {
+    await show(<HeatBadge fit="not_fit" hotSignals={1} />);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      "Heat 1 of 3. Has: 1 signal in the last 30 days. Missing: fewer than 3 signals; outside the profile.",
+    );
+  });
+
+  it("shows nothing while there is nothing to judge", async () => {
+    await show(<HeatBadge fit={null} hotSignals={0} />);
+    expect(container.querySelector('[role="img"]')).toBeNull();
   });
 });
