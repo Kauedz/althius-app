@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: matrix
       POSTGRES_PASSWORD: ${MATRIX_POSTGRES_PASSWORD:?run setup.mjs first}
     volumes:
-      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/postgres:/var/lib/postgresql/data
+      - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/postgres:/var/lib/postgresql/data
       - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U matrix"]
@@ -24,28 +24,28 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/synapse:/data
+      - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/synapse:/data
     ports:
       - "127.0.0.1:8008:8008"
 
   whatsapp:
-    # Construída do código da ponte (AGPL-3.0), sem modificação: ./build-bridge.sh
+    # Construída do código da ponte (AGPL-3.0), sem modificação: pnpm matrix:setup
     image: althius-mautrix-whatsapp:local
     restart: unless-stopped
     depends_on:
       - synapse
     volumes:
-      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/whatsapp:/data
+      - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/whatsapp:/data
     ports:
       - "127.0.0.1:29318:29318"
 
   linkedin:
-    # Construída do código da ponte (AGPL-3.0), sem modificação: ./build-bridge.sh linkedin <pasta>
+    # Construída do código da ponte (AGPL-3.0), sem modificação: pnpm matrix:setup
     image: althius-mautrix-linkedin:local
     restart: unless-stopped
     depends_on:
       - synapse
     volumes:
-      - ${ALTHIUS_MATRIX_DATA:-C:/althius-matrix-data}/linkedin:/data
+      - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/linkedin:/data
     ports:
       - "127.0.0.1:29341:29341"

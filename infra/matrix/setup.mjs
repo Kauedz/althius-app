@@ -1,21 +1,53 @@
 #!/usr/bin/env node
-// Prepara o Matrix local do Althius: segredos, configuração do Synapse e das pontes.
-// Idempotente: pode rodar de novo sem trocar segredos já criados. Pré-requisito: a imagem de cada ponte
-// (./build-bridge.sh) e as configurações geradas uma vez (veja README.md, passos 1 e 2).
-import { execFileSync } from "node:child_process";
+// Instala o Matrix local do Althius num computador: o servidor, as pontes dos mensageiros, os segredos e as variáveis do
+// .env. Idempotente: pode rodar de novo a qualquer momento sem trocar segredos, conexões nem dados já existentes.
+// Uso: pnpm matrix:setup   (precisa do Docker aberto)
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BRIDGES, dataDir, imageOf, matrixEnv, publishedImageOf, setEnvLines } from "./lib.mjs";
 
-const DATA = process.env.ALTHIUS_MATRIX_DATA ?? "C:/althius-matrix-data";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = join(HERE, "..", "..");
 const SERVER_NAME = "althius.local";
-/** Uma ponte por mensageiro: o nome do serviço no compose, a porta dela e o banco no Postgres. */
-const BRIDGES = [
-  { name: "whatsapp", database: "mautrix_whatsapp" },
-  { name: "linkedin", database: "mautrix_linkedin" },
+const DATA = dataDir(process.env, existsSync);
+const COMPOSE = [
+  "compose",
+  "--env-file",
+  join(DATA, ".env"),
+  "-f",
+  join(HERE, "docker-compose.yml"),
 ];
-const secretsPath = join(DATA, "secrets.json");
+const say = (text) => console.log(`[matrix] ${text}`);
 
+/** Roda o docker; sem `capture` a saída aparece na tela. Devolve o código de saída. */
+function docker(args, { capture = false } = {}) {
+  const run = spawnSync("docker", args, {
+    stdio: capture ? "pipe" : "inherit",
+    encoding: "utf8",
+    env: { ...process.env, MSYS_NO_PATHCONV: "1" },
+  });
+  return { code: run.status ?? 1, out: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+}
+
+function fail(message) {
+  console.error(`[matrix] ${message}`);
+  process.exit(1);
+}
+
+// 1. O Docker precisa estar aberto.
+if (docker(["info"], { capture: true }).code !== 0) {
+  fail("O Docker não respondeu. Instale o Docker Desktop, abra-o e rode de novo.");
+}
+say(`Dados e segredos em ${DATA} (fora do repositório).`);
+for (const dir of ["synapse", ...BRIDGES.map((bridge) => bridge.name), "src"]) {
+  mkdirSync(join(DATA, dir), { recursive: true });
+}
+
+// 2. Segredos: criados uma vez e reaproveitados.
+const secretsPath = join(DATA, "secrets.json");
 const secrets = existsSync(secretsPath) ? JSON.parse(readFileSync(secretsPath, "utf8")) : {};
 secrets.postgresPassword ??= randomBytes(18).toString("hex");
 secrets.provisioningSecret ??= randomBytes(24).toString("hex");
@@ -23,39 +55,87 @@ secrets.provisioningSecret ??= randomBytes(24).toString("hex");
 secrets.asToken ??= randomBytes(32).toString("hex");
 secrets.hsToken ??= randomBytes(32).toString("hex");
 writeFileSync(secretsPath, JSON.stringify(secrets, null, 2));
-// O compose lê estas variáveis: docker compose --env-file <DATA>/.env up -d
+// O compose lê estas variáveis.
 writeFileSync(
   join(DATA, ".env"),
   `MATRIX_POSTGRES_PASSWORD=${secrets.postgresPassword}\nALTHIUS_MATRIX_DATA=${DATA}\n`,
 );
 
-/** Troca a primeira ocorrência de um trecho exato (texto ou expressão); já aplicado (ou ausente) não é erro. */
+// 3. As imagens das pontes: a que já existe, a publicada pela mautrix, ou construída do código dela.
+for (const bridge of BRIDGES) {
+  const image = imageOf(bridge.name);
+  if (docker(["image", "inspect", image], { capture: true }).code === 0) {
+    say(`Ponte ${bridge.name}: imagem já existe.`);
+    continue;
+  }
+  say(`Ponte ${bridge.name}: procurando a imagem pronta...`);
+  const published = publishedImageOf(bridge.name);
+  if (docker(["pull", published], { capture: true }).code === 0) {
+    docker(["tag", published, image]);
+    say(`Ponte ${bridge.name}: imagem baixada.`);
+    continue;
+  }
+  say(
+    `Ponte ${bridge.name}: imagem pronta indisponível; construindo do código (leva alguns minutos).`,
+  );
+  const source = join(DATA, "src", bridge.name);
+  rmSync(source, { recursive: true, force: true });
+  // Sem conversão de finais de linha: um CRLF nos scripts da ponte quebra a imagem.
+  const clone = spawnSync(
+    "git",
+    ["-c", "core.autocrlf=false", "clone", "--depth", "1", bridge.repository, source],
+    { stdio: "inherit" },
+  );
+  if (clone.status !== 0) fail(`Não consegui baixar ${bridge.repository}. Verifique a internet.`);
+  if (docker(["build", "-t", image, source]).code !== 0) {
+    fail(
+      `A construção da ponte ${bridge.name} falhou. Se faltou memória, feche programas e rode de novo.`,
+    );
+  }
+}
+
+// 4. Configuração do Synapse.
+const homeserver = join(DATA, "synapse", "homeserver.yaml");
+if (!existsSync(homeserver)) {
+  say("Gerando a configuração do Synapse.");
+  const generated = docker([
+    "run",
+    "--rm",
+    "-v",
+    `${join(DATA, "synapse")}:/data`,
+    "-e",
+    `SYNAPSE_SERVER_NAME=${SERVER_NAME}`,
+    "-e",
+    "SYNAPSE_REPORT_STATS=no",
+    "matrixdotorg/synapse:latest",
+    "generate",
+  ]);
+  if (generated.code !== 0 || !existsSync(homeserver))
+    fail("Não consegui gerar a configuração do Synapse.");
+}
+
+/** Troca a primeira ocorrência de um trecho exato (texto ou expressão); já aplicado ou ausente não é erro. */
+let changed = false;
 function patch(path, edits) {
   let text = readFileSync(path, "utf8");
+  const before = text;
   for (const [from, to] of edits) {
     if (text.includes(to)) continue;
     const found = typeof from === "string" ? text.includes(from) : from.test(text);
     if (found) text = text.replace(from, () => to);
   }
-  writeFileSync(path, text);
+  if (text !== before) {
+    writeFileSync(path, text);
+    changed = true;
+  }
 }
 
 const pgUri = (database) =>
   `postgres://matrix:${secrets.postgresPassword}@postgres/${database}?sslmode=disable`;
 
-const homeserver = join(DATA, "synapse", "homeserver.yaml");
-patch(homeserver, [
-  [
-    "database:\n  name: sqlite3\n  args:\n    database: /data/homeserver.db",
-    `database:\n  name: psycopg2\n  args:\n    user: matrix\n    password: "${secrets.postgresPassword}"\n    database: synapse\n    host: postgres\n    cp_min: 2\n    cp_max: 5`,
-  ],
-]);
-
-// URL por onde o Synapse, dentro do Docker, alcança a API do Althius rodando no PC.
+// URL por onde o Synapse, dentro do Docker, alcança a API do Althius rodando no computador.
 const apiUrl = process.env.ALTHIUS_API_URL_FOR_MATRIX ?? "http://host.docker.internal:3100";
-writeFileSync(
-  join(DATA, "synapse", "althius-registration.yaml"),
-  `id: althius
+const althiusRegistration = `id: althius
 url: ${apiUrl}
 as_token: ${secrets.asToken}
 hs_token: ${secrets.hsToken}
@@ -65,30 +145,57 @@ namespaces:
   users:
     - regex: ^@althius_.*:${SERVER_NAME.replaceAll(".", "\\.")}$
       exclusive: true
-`,
-);
+`;
+const althiusPath = join(DATA, "synapse", "althius-registration.yaml");
+if (!existsSync(althiusPath) || readFileSync(althiusPath, "utf8") !== althiusRegistration) {
+  writeFileSync(althiusPath, althiusRegistration);
+  changed = true;
+}
 
+patch(homeserver, [
+  [
+    "database:\n  name: sqlite3\n  args:\n    database: /data/homeserver.db",
+    `database:\n  name: psycopg2\n  args:\n    user: matrix\n    password: "${secrets.postgresPassword}"\n    database: synapse\n    host: postgres\n    cp_min: 2\n    cp_max: 5`,
+  ],
+]);
+
+// 5. Configuração de cada ponte e o registro dela no Synapse.
+const bridges = [];
 const registrations = ["althius"];
 for (const { name, database } of BRIDGES) {
   const config = join(DATA, name, "config.yaml");
-  if (!existsSync(config)) continue;
+  const registration = join(DATA, name, "registration.yaml");
+  if (!existsSync(config)) {
+    say(`Ponte ${name}: gerando a configuração.`);
+    docker(["run", "--rm", "-v", `${join(DATA, name)}:/data`, imageOf(name)], { capture: true });
+    if (!existsSync(config)) fail(`Não consegui gerar a configuração da ponte ${name}.`);
+  }
   // A porta que a própria ponte trouxe no config padrão é a dela.
-  const port = /address: http:\/\/localhost:(\d+)/.exec(readFileSync(config, "utf8"))?.[1];
-  patch(config, [
+  // Antes e depois de a configuração ser ajustada: `localhost` no padrão, o nome do serviço depois.
+  const port = new RegExp(`address: http://(?:localhost|${name}):(\\d+)`).exec(
+    readFileSync(config, "utf8"),
+  )?.[1];
+  if (!port) fail(`Não achei a porta da ponte ${name} na configuração.`);
+  bridges.push({ name, port });
+  const edits = [
     ["uri: postgres://user:password@host/database?sslmode=disable", `uri: ${pgUri(database)}`],
     ["address: http://example.localhost:8008", "address: http://synapse:8008"],
     ["domain: example.com", `domain: ${SERVER_NAME}`],
-    ...(port ? [[`address: http://localhost:${port}`, `address: http://${name}:${port}`]] : []),
+    [`address: http://localhost:${port}`, `address: http://${name}:${port}`],
     ["hostname: 127.0.0.1", "hostname: 0.0.0.0"],
-    // How the account shows in the phone's linked devices (WhatsApp only; other bridges lack these keys).
-    ["os_name: Mautrix-WhatsApp bridge", "os_name: Althius"],
-    ["browser_name: unknown", "browser_name: chrome"],
     ["shared_secret: generate", `shared_secret: ${secrets.provisioningSecret}`],
     ['"example.com": user', `"${SERVER_NAME}": user`],
     ['"@admin:example.com": admin', `"@admin:${SERVER_NAME}": admin`],
-  ]);
-  const registration = join(DATA, name, "registration.yaml");
-  if (!existsSync(registration)) continue;
+    // Como a conta aparece nos aparelhos conectados do celular (só o WhatsApp tem estas chaves).
+    ["os_name: Mautrix-WhatsApp bridge", "os_name: Althius"],
+    ["browser_name: unknown", "browser_name: chrome"],
+  ];
+  patch(config, edits);
+  if (!existsSync(registration)) {
+    say(`Ponte ${name}: gerando o registro.`);
+    docker(["run", "--rm", "-v", `${join(DATA, name)}:/data`, imageOf(name)], { capture: true });
+    if (!existsSync(registration)) fail(`Não consegui gerar o registro da ponte ${name}.`);
+  }
   copyFileSync(registration, join(DATA, "synapse", `${name}-registration.yaml`));
   registrations.push(name);
   // A ponte lê do próprio config os tokens que o registro acabou de gerar.
@@ -106,21 +213,19 @@ for (const { name, database } of BRIDGES) {
   ]);
 }
 
-// O Synapse lista os registros que aceita; cada um é o de uma ponte ou o do próprio Althius.
+// O Synapse lista os registros que aceita.
 const listed = registrations.map((name) => `  - /data/${name}-registration.yaml`).join("\n");
 const current = readFileSync(homeserver, "utf8");
-writeFileSync(
-  homeserver,
-  /^app_service_config_files:\n(?: {2}- .*\n?)*/m.test(current)
-    ? current.replace(
-        /^app_service_config_files:\n(?: {2}- .*\n?)*/m,
-        () => `app_service_config_files:\n${listed}\n`,
-      )
-    : `${current}\napp_service_config_files:\n${listed}\n`,
-);
+const listPattern = /^app_service_config_files:\n(?: {2}- .*\n?)*/m;
+const withList = listPattern.test(current)
+  ? current.replace(listPattern, () => `app_service_config_files:\n${listed}\n`)
+  : `${current}\napp_service_config_files:\n${listed}\n`;
+if (withList !== current) {
+  writeFileSync(homeserver, withList);
+  changed = true;
+}
 // O Synapse roda com outro usuário e precisa conseguir ler os registros.
-execFileSync(
-  "docker",
+docker(
   [
     "run",
     "--rm",
@@ -131,8 +236,45 @@ execFileSync(
     "644",
     ...registrations.map((name) => `/d/${name}-registration.yaml`),
   ],
-  { env: { ...process.env, MSYS_NO_PATHCONV: "1" } },
+  { capture: true },
 );
-console.log(
-  `Registros: ${registrations.join(", ")}. Suba com: docker compose --env-file ${DATA}/.env up -d`,
+
+// 6. As variáveis que o Althius lê, no .env do repositório.
+const vars = matrixEnv({ secrets, serverName: SERVER_NAME, bridges });
+const envPath = join(REPO, ".env");
+if (existsSync(envPath)) {
+  const before = readFileSync(envPath, "utf8");
+  const after = setEnvLines(before, vars);
+  if (after !== before) writeFileSync(envPath, after);
+  say("Variáveis MATRIX_* gravadas no .env.");
+} else {
+  say("Não achei o .env do repositório. Copie o .env.example para .env e junte estas linhas:");
+  console.log(
+    Object.entries(vars)
+      .map(([key, value]) => `${key}=${value}`)
+      .join("\n"),
+  );
+}
+
+// 7. Subir tudo e esperar o Synapse.
+say("Subindo Postgres, Synapse e as pontes.");
+if (docker([...COMPOSE, "up", "-d"]).code !== 0)
+  fail("O docker compose não subiu. Veja a mensagem acima.");
+if (changed) docker([...COMPOSE, "restart", "synapse"], { capture: true });
+let ready = false;
+for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
+  ready = await fetch("http://127.0.0.1:8008/_matrix/client/versions", {
+    signal: AbortSignal.timeout(3000),
+  })
+    .then((response) => response.ok)
+    .catch(() => false);
+  if (!ready) await new Promise((done) => setTimeout(done, 5000));
+}
+if (!ready) {
+  fail(
+    "O Synapse não respondeu a tempo. Veja: docker compose logs synapse (com o --env-file acima).",
+  );
+}
+say(
+  "Pronto. Reinicie o `pnpm dev` para o Althius enxergar o Matrix. WhatsApp e LinkedIn se conectam na tela de Sequências.",
 );
