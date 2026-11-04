@@ -288,7 +288,7 @@ async function prepareAuthenticatedProfile(benchmark: BenchmarkContext, profile:
 
 async function seedBenchmarkThread(prisma: PrismaClient) {
   const bot = await prisma.bot.findFirst({
-    where: { name: "Chief" },
+    where: { name: "Orb" },
     select: { thread: { select: { id: true } } },
   });
   const threadId = bot?.thread?.id;

@@ -24,7 +24,7 @@ import type {
   SettingsScope,
   VaultPutInput,
 } from "@rakazo/contracts";
-import { BotSecretAuth, resolveBotAvatarSet } from "@rakazo/contracts";
+import { BotSecretAuth, isPrimaryBot, resolveBotAvatarSet } from "@rakazo/contracts";
 import { ACTIVE_RUN_STATUSES, displayName } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
@@ -237,6 +237,13 @@ export async function enqueueBotIntroRun(deps: RouterDeps, actor: Actor, bot: Bo
     });
   });
   if (run) await deps.jobs.enqueue(runContinueJob(run.id));
+}
+
+/** The main bot of a workspace stays: it can neither be archived nor deleted. */
+export function refuseMainBot(bot: { spawnKey?: string | null }): void {
+  if (isPrimaryBot(bot)) {
+    throw new ORPCError("BAD_REQUEST", { message: "The main bot cannot be archived or deleted." });
+  }
 }
 
 export function botsRoutes(ctx: RouterContext) {
@@ -494,6 +501,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       archive: authed.bots.archive.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId, { includeArchived: true });
+        refuseMainBot(bot);
         await archiveBot(
           {
             prisma: deps.prisma,
@@ -527,6 +535,7 @@ export function botsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       remove: authed.bots.remove.handler(async ({ context, input }) => {
+        refuseMainBot(await repos.getBot(context.actor, input.botId, { includeArchived: true }));
         await removeBot(context.actor, input.botId, { deleteMemories: input.deleteMemories });
         return { ok: true as const };
       }),

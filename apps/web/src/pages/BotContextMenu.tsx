@@ -38,6 +38,7 @@ export function BotContextMenu({
   onClear,
   onArchive,
   onDelete,
+  main = false,
 }: {
   bot: ChatMenuTarget;
   onClose: () => void;
@@ -52,6 +53,8 @@ export function BotContextMenu({
   onClear: () => void;
   onArchive: () => void;
   onDelete: () => void;
+  /** The workspace's main bot: it has no Archive and no Delete. */
+  main?: boolean;
 }) {
   const { t } = useLingui();
 
@@ -113,14 +116,18 @@ export function BotContextMenu({
         <Eraser />
         {t`Clear conversation`}
       </ContextMenuItem>
-      <ContextMenuItem onClick={onArchive}>
-        <Archive />
-        {t`Archive`}
-      </ContextMenuItem>
-      <ContextMenuItem variant="destructive" onClick={onDelete}>
-        <Trash2 />
-        {t`Delete`}
-      </ContextMenuItem>
+      {main ? null : (
+        <>
+          <ContextMenuItem onClick={onArchive}>
+            <Archive />
+            {t`Archive`}
+          </ContextMenuItem>
+          <ContextMenuItem variant="destructive" onClick={onDelete}>
+            <Trash2 />
+            {t`Delete`}
+          </ContextMenuItem>
+        </>
+      )}
     </ContextMenuContent>
   );
 }

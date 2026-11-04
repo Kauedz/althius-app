@@ -1,4 +1,5 @@
 import type { Bot, BotSection, Group } from "@rakazo/contracts";
+import { isPrimaryBot } from "@rakazo/contracts";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import type { createSpaceRpc } from "../../lib/rpc";
 import type { ShellDialogsState } from "./shell-dialogs";
@@ -44,6 +45,7 @@ export function ChatContextMenu({
   return (
     <BotContextMenu
       bot={chat}
+      main={bot ? isPrimaryBot(bot) : false}
       onClose={onClose}
       sections={sections}
       onTogglePinned={() => {

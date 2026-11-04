@@ -15,6 +15,8 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   openAiCompatibleConnectReady,
   openAiCompatibleProbeSuccessMessage,
+  PRIMARY_BOT_NAME,
+  PRIMARY_BOT_SPAWN_KEY,
   parseModelContextWindow,
   parseModelMaxImagesPerPrompt,
   parseModelMaxTokens,
@@ -82,8 +84,8 @@ const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAu
 function providerOptionValue(provider: string, auth?: ProviderAuth): string {
   return auth ? `${provider}:${auth}` : provider;
 }
-const FIRST_BOT_NAME = "Chief";
-const FIRST_BOT_SPAWN_KEY = "onboarding:first";
+const FIRST_BOT_NAME = PRIMARY_BOT_NAME;
+const FIRST_BOT_SPAWN_KEY = PRIMARY_BOT_SPAWN_KEY;
 const FIRST_BOT_LOCK = "althius:onboarding-first-bot";
 
 /** Survives StrictMode remounts; concurrent first-bot creates share one in-flight attempt. */
