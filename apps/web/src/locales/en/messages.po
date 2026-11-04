@@ -3582,6 +3582,11 @@ msgstr "Hear a sample"
 msgid "Heat {0} of 3"
 msgstr "Heat {0} of 3"
 
+#: src/components/DocsDialog.tsx
+#: src/components/SidebarFooter.tsx
+msgid "Help"
+msgstr "Help"
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "Hi, this is how I'll sound when I read replies out loud."

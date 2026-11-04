@@ -3582,6 +3582,11 @@ msgstr "サンプルを再生"
 msgid "Heat {0} of 3"
 msgstr ""
 
+#: src/components/DocsDialog.tsx
+#: src/components/SidebarFooter.tsx
+msgid "Help"
+msgstr ""
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "こんにちは。返信を読み上げるときは、このような声になります。"

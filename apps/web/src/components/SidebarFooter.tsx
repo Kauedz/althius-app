@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { NavLink } from "@rakazo/contracts";
 import { AppMarkStack, Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import {
+  BookOpen,
   Download,
   FolderOpen,
   Gauge,
@@ -19,6 +20,7 @@ import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
 import { AppearancePicker } from "./AppearancePicker";
 import { useSidebarUpdate } from "./DesktopUpdates";
+import { DocsDialog } from "./DocsDialog";
 import { IconTooltip } from "./IconTooltip";
 
 type Props = {
@@ -92,6 +94,7 @@ export function SidebarFooter({
   const { t } = useLingui();
   const update = useSidebarUpdate();
   const [failedImage, setFailedImage] = useState<string | null>(null);
+  const [docsOpen, setDocsOpen] = useState(false);
   const pillRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [markCount, setMarkCount] = useState(3);
@@ -221,6 +224,17 @@ export function SidebarFooter({
               <Gauge className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Usage</Trans>
             </Button>
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2.5 font-normal"
+              onClick={() => {
+                onOpenChange(false);
+                setDocsOpen(true);
+              }}
+            >
+              <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Help</Trans>
+            </Button>
             <div className="my-1 border-t border-border" />
             {onInvite ? (
               <Button
@@ -250,6 +264,7 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
+      <DocsDialog open={docsOpen} onOpenChange={setDocsOpen} />
       {!mini ? (
         <Button
           variant="outline"

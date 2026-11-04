@@ -152,6 +152,7 @@ it("opens integrations and keeps the existing account actions and links", async 
     "Artifacts",
     "Board",
     "Usage",
+    "Help",
     "Log out",
   ]);
   expect(host.querySelector('[data-testid="user-menu-trigger"]')?.getAttribute("aria-label")).toBe(
@@ -299,4 +300,14 @@ it("keeps at most three marks with the same tile and a missing-logo fallback", a
   expect(tiles).toHaveLength(3);
   expect(new Set(tiles.map((tile) => tile.className)).size).toBe(1);
   expect(tiles[1]!.textContent).toBe("N");
+});
+
+it("opens the guide from Help", async () => {
+  await render();
+  const help = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent === "Help",
+  )!;
+  await act(async () => help.click());
+  expect(document.body.textContent).toContain("How it works");
+  expect(document.body.textContent).toContain("Orb");
 });
