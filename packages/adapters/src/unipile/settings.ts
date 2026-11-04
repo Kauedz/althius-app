@@ -1,5 +1,5 @@
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
+import type { PrismaClient } from "@althius/db";
 import { z } from "zod";
 import type { UnipileBridge } from "./bridge.js";
 import { createUnipileBridge } from "./bridge.js";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { SIGNAL_TYPES, signalTypesByNiche } from "@rakazo/core/signal-catalog";
+import { SIGNAL_TYPES, signalTypesByNiche } from "@althius/core/signal-catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";

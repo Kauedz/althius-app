@@ -1,15 +1,15 @@
-import { ORPCError, onError, os } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
 import {
   SandboxDamagedError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   VoiceAccountError,
-} from "@rakazo/adapter-kit";
-import { MODEL_IMAGE_INPUT_ERROR } from "@rakazo/core";
-import { IsolationError } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { MODEL_IMAGE_INPUT_ERROR } from "@althius/core";
+import { IsolationError } from "@althius/db";
+import { createLogger, createTestSink, installLogger } from "@althius/logging";
+import { ORPCError, onError, os } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, describe, expect, it } from "vitest";
 import { handleRpcError, logUnexpectedRpcError } from "./app.js";
 

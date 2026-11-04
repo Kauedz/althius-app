@@ -1,7 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { MessagingChannelMembership, MessagingInstallationsStatus } from "@rakazo/contracts";
-import { isRetryableError, messagingConnectOptions } from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import type { MessagingChannelMembership, MessagingInstallationsStatus } from "@althius/contracts";
+import { isRetryableError, messagingConnectOptions } from "@althius/core";
+import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Button,
   DropdownMenu,
@@ -10,7 +9,8 @@ import {
   DropdownMenuTrigger,
   NativeSelect,
   NativeSelectOption,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";

@@ -1,5 +1,5 @@
-import type { Account, Fit } from "@rakazo/contracts";
-import { FitSchema } from "@rakazo/contracts";
+import type { Account, Fit } from "@althius/contracts";
+import { FitSchema } from "@althius/contracts";
 
 export type Presence = "with" | "without";
 

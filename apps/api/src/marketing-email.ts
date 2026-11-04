@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { welcomeEmail } from "@rakazo/auth";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { TransactionalEmailProvider } from "@althius/adapter-kit";
+import { welcomeEmail } from "@althius/auth";
+import type { PrismaClient } from "@althius/db";
+import { runAsSystem } from "@althius/db";
 import { Hono } from "hono";
 
 export const UNSUBSCRIBE_PATH = "/api/v1/email/unsubscribe";

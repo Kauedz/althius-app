@@ -6,7 +6,7 @@
 
 **Arquitetura:** filtros e ordenação são funções puras no cliente sobre a lista que a API já devolve (até 500 contas). Arquivar e importar precisam do servidor: uma coluna nova (`archivedAt`), rotas de arquivar, restaurar e importar, e os mesmos serviços de `packages/db` que a API e os bots já usam. A tela troca só o que o protótipo mostra de diferente.
 
-**Stack:** React 19, TanStack Query, `@rakazo/ui-web` (Popover, Checkbox, RadioGroup, Select, Table, Badge), Prisma, oRPC, Lingui, Vitest.
+**Stack:** React 19, TanStack Query, `@althius/ui-web` (Popover, Checkbox, RadioGroup, Select, Table, Badge), Prisma, oRPC, Lingui, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-30-althius-frontend-design.md`, seção 6, item 1; plano anterior `2026-10-31-althius-fase4-contas-e-kanban.md`.
 
@@ -37,7 +37,7 @@
 ## Restrições globais
 
 - Textos mínimos e todos por Lingui, com pt-BR traduzido; só rótulos de controle e de dado.
-- Cores só por tokens; componentes de `@rakazo/ui-web`; ícones lucide; `import type` no topo.
+- Cores só por tokens; componentes de `@althius/ui-web`; ícones lucide; `import type` no topo.
 - Migração só adiciona uma coluna anulável (`archivedAt`), segura para a versão anterior.
 - Todo acesso passa pelo workspace do ator; o servidor limita o CSV importado em tamanho e linhas.
 - Testes determinísticos e offline; testes de Postgres só dos arquivos novos e **nunca a suíte inteira contra o banco do `.env`**.
@@ -67,7 +67,7 @@
 - [ ] **Passo 1: testes que falham**: `it("filters by fit with OR inside the group")`; `it("combines groups with AND")`; `it("treats an account with no fit evaluation as its own case")` (só aparece sem filtro de Fit); `it("filters by with or without signals and contacts")`; `it("sorts by priority: hot first, then fit, not fit, not evaluated")`; `it("breaks ties by name")`; `it("sorts by last signal, newest first, accounts without signal last")`; `it("falls back to the defaults for unknown address values")`; `it("round-trips the filters through the address")`; no menu: `it("counts the active filters on the button")`, `it("removes one filter from its chip")`, `it("clears everything")`; na página: `it("shows N of M accounts when filtered")`.
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src/lib/accounts/filters.test.ts apps/web/src/pages/accounts`. Esperado: FALHA.
 - [ ] **Passo 3: implementar** `filters.ts`, o menu e a ligação na página (a busca continua local e soma com os filtros).
-- [ ] **Passo 4:** rodar os testes e `pnpm --filter @rakazo/web check`. Esperado: PASSA.
+- [ ] **Passo 4:** rodar os testes e `pnpm --filter @althius/web check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Add filters and sorting to the accounts list"`.
 
 ### Task 2: Colunas e visual do protótipo
@@ -127,15 +127,15 @@
 - Produz: `Account` ganha `archivedAt: string | null`; `ListAccountsInput` ganha `archived?: boolean` (padrão `false`); `rpc.accounts.archive` e `rpc.accounts.restore` (`{ id }`, devolvem a conta); `listAccountRows` exclui arquivadas, salvo `archived: true`; `account_list` (bots) nunca devolve arquivadas; a tela ganha o botão "Archived" que alterna para a lista de arquivadas, com "Restore" por linha, e "Archive" no menu da linha.
 
 - [ ] **Passo 1: testes que falham**: db (Postgres, só estes arquivos): `it("hides archived accounts from the default list")`, `it("lists only archived ones when asked")`, `it("restores to the same stage")`, `it("does not archive an account of another space")`; API: `it("archives and restores through the router")`; ferramenta: `it("account_list skips archived accounts")`; tela: `it("archives from the row menu and the account leaves the list")`, `it("restores from the archived view")`.
-- [ ] **Passo 2:** `pnpm --filter @rakazo/db generate` e rodar. Esperado: FALHA.
-- [ ] **Passo 3: implementar** a migração (aplicar com `pnpm --filter @rakazo/db migrate` no banco de desenvolvimento **depois** de conferir o alvo), o serviço, as rotas, o filtro das ferramentas e a tela.
+- [ ] **Passo 2:** `pnpm --filter @althius/db generate` e rodar. Esperado: FALHA.
+- [ ] **Passo 3: implementar** a migração (aplicar com `pnpm --filter @althius/db migrate` no banco de desenvolvimento **depois** de conferir o alvo), o serviço, as rotas, o filtro das ferramentas e a tela.
 - [ ] **Passo 4:** rodar os testes e os `check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add packages apps && git commit -m "Archive and restore accounts"`.
 
 ### Task 6: Contatos, catálogos e verificação
 
 - [ ] **Passo 1:** na aba Contatos, só a busca (nome, cargo, empresa) e a ordenação por nome, empresa e cargo; o resto do protótipo (persona, último contato) depende da fase 5. Testes: `it("searches contacts by name, role and company")`; `it("sorts contacts by company")`.
-- [ ] **Passo 2:** `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; traduzir no pt-BR todo texto novo (Filtros, Limpar tudo, Prioridade, Com sinal, Sem sinal, Com contatos, Sem contatos, Exportar CSV, Importar CSV, Arquivadas, Restaurar, Arquivar e as mensagens do relatório de importação).
+- [ ] **Passo 2:** `pnpm --filter @althius/web intl:extract` e `intl:compile`; traduzir no pt-BR todo texto novo (Filtros, Limpar tudo, Prioridade, Com sinal, Sem sinal, Com contatos, Sem contatos, Exportar CSV, Importar CSV, Arquivadas, Restaurar, Arquivar e as mensagens do relatório de importação).
 - [ ] **Passo 3:** `pnpm exec vitest run apps/web/src` (falhas antigas do Windows e as de `EBUSY` sob carga vão para o registro), `pnpm exec biome check` nos arquivos tocados e o `check` de cada pacote tocado.
 - [ ] **Passo 4:** conferir **no navegador**, com a API local e a conta de teste, lado a lado com o protótipo: tabela, filtros, ordenação, exportar, importar um arquivo pequeno, arquivar e restaurar, tema escuro e claro e largura de celular.
 - [ ] **Passo 5:** escrever `docs/superpowers/specs/2026-10-31-althius-contas-paridade-registro.md` e atualizar a memória do projeto. Sem push.

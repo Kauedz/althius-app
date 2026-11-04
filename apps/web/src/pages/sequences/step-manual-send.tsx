@@ -1,7 +1,7 @@
+import type { LinkedinKind, SequenceChannel, VariableData } from "@althius/contracts";
+import { manualSend, missingVariables, renderSequenceText } from "@althius/contracts";
+import { Button, buttonVariants } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { LinkedinKind, SequenceChannel, VariableData } from "@rakazo/contracts";
-import { manualSend, missingVariables, renderSequenceText } from "@rakazo/contracts";
-import { Button, buttonVariants } from "@rakazo/ui-web";
 import { useState } from "react";
 
 const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => undefined);

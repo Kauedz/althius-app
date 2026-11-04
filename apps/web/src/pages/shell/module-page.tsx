@@ -1,5 +1,5 @@
+import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
 import { Menu } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import type { ShellPageModuleId } from "../../lib/shell-modules";

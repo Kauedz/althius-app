@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { JobPublisher, JobWorkerHost } from "@rakazo/adapter-kit";
+import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import {
   ComposioConnector,
   createMatrixClient,
@@ -12,10 +12,10 @@ import {
   RoutedEnrichment,
   type SenderRoutes,
   UnipileSettings,
-} from "@rakazo/adapters";
-import { phoneCallSettings } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
+} from "@althius/adapters";
+import { phoneCallSettings } from "@althius/core";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
+import { stopOnShutdownSignals } from "@althius/core/node/shutdown-signals";
 import { startWorkerHealth, watchEventLoopStalls } from "./health.js";
 import { createWorkerSecretStore } from "./secret-store.js";
 
@@ -84,8 +84,8 @@ import {
   userDeviceForwardSecret,
   withRunWorker,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@rakazo/core";
+} from "@althius/adapters";
+import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@althius/core";
 import {
   createAccountEvents,
   createBoardEvents,
@@ -105,10 +105,10 @@ import {
   securityEventRetentionDays,
   senderAccountFor,
   verifyContentKeys,
-} from "@rakazo/db";
-import { getLogger, SERVICE_NAMES } from "@rakazo/logging";
-import { createRootLogger } from "@rakazo/logging/axiom";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@althius/db";
+import { getLogger, SERVICE_NAMES } from "@althius/logging";
+import { createRootLogger } from "@althius/logging/axiom";
+import { MarkdownMemoryStore } from "@althius/memory";
 
 const logger = createRootLogger(SERVICE_NAMES.worker);
 

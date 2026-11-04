@@ -1,6 +1,6 @@
+import type { VariableData } from "@althius/contracts";
+import { segmentSequenceText } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { VariableData } from "@rakazo/contracts";
-import { segmentSequenceText } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import type { StepDraft } from "./sequence-draft";
 

@@ -1,6 +1,6 @@
+import type { Bot, Group, ThreadSnapshot } from "@althius/contracts";
+import { BotAvatar, Button, GroupAvatar } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
-import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
 import { Menu, Phone } from "lucide-react";
 import { IconTooltip } from "../../components/IconTooltip";
 

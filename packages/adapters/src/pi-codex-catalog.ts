@@ -1,8 +1,8 @@
+import type { SecretStore } from "@althius/adapter-kit";
+import type { ThinkingLevel } from "@althius/contracts";
+import { ThinkingLevelSchema } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ThinkingLevel } from "@rakazo/contracts";
-import { ThinkingLevelSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { LiveCatalogCache, liveModelCatalogEnabled } from "./pi-live-cache.js";
 import type { CatalogSpaceAuth } from "./pi-live-catalog.js";
 import { liveCatalogEntry, overlayLiveCatalog } from "./pi-live-catalog.js";

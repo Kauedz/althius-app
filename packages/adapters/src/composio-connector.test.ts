@@ -1,6 +1,6 @@
+import type { AdapterContext, ConnectorEvent, ConnectorTool } from "@althius/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import type { ToolkitConnectionState } from "@composio/core";
-import type { AdapterContext, ConnectorEvent, ConnectorTool } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { composioToolkitDirectory } from "./composio-catalog-cache.js";
 import {

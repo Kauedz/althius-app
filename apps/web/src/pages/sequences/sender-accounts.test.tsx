@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { SenderAccount, UnipileSetupState } from "@rakazo/contracts";
+import type { SenderAccount, UnipileSetupState } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

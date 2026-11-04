@@ -1,5 +1,5 @@
-import type { ComposerMentionBinding } from "@rakazo/core";
-import { validateComposerMentionBindings } from "@rakazo/core";
+import type { ComposerMentionBinding } from "@althius/core";
+import { validateComposerMentionBindings } from "@althius/core";
 
 export const COMPOSER_DRAFT_STORAGE_PREFIX = "althius.composerDraft.";
 const COMPOSER_BINDINGS_STORAGE_PREFIX = "althius.composerBindings.";

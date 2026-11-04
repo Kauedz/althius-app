@@ -1,5 +1,5 @@
-import type { MatrixReplyDb } from "@rakazo/adapters";
-import { handleMatrixTransaction } from "@rakazo/adapters";
+import type { MatrixReplyDb } from "@althius/adapters";
+import { handleMatrixTransaction } from "@althius/adapters";
 import type { Hono } from "hono";
 import { readBoundedBody } from "./http-body.js";
 

@@ -1,5 +1,5 @@
-import type { ImportAccountsOutput, ImportRow } from "@rakazo/contracts";
-import { ACCOUNT_NAME_MAX_LENGTH, normalizeDomain } from "@rakazo/contracts";
+import type { ImportAccountsOutput, ImportRow } from "@althius/contracts";
+import { ACCOUNT_NAME_MAX_LENGTH, normalizeDomain } from "@althius/contracts";
 import { createAccountWithDomain } from "./accounts.js";
 import type { PrismaClient } from "./client.js";
 

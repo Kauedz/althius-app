@@ -1,4 +1,4 @@
-import type { CelestialBodyKey } from "@rakazo/core";
+import type { CelestialBodyKey } from "@althius/core";
 
 /** A pen stroke: its points (the first absolute, then deltas, `z` closes it), width and opacity. */
 export type Stroke = readonly [points: string, width: number, opacity?: number];

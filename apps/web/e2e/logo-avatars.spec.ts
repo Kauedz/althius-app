@@ -1,5 +1,5 @@
+import { BOT_AVATAR_COLORS, DEFAULT_BOT_AVATAR_COLOR, LOGO_AVATAR_DRAWING } from "@althius/core";
 import { expect, test } from "@playwright/test";
-import { BOT_AVATAR_COLORS, DEFAULT_BOT_AVATAR_COLOR, LOGO_AVATAR_DRAWING } from "@rakazo/core";
 import { captureScreenshot } from "./helpers";
 
 test.use({ viewport: { width: 1260, height: 1000 } });

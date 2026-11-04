@@ -1,4 +1,4 @@
-import type { Sequence } from "@rakazo/contracts";
+import type { Sequence } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import type { StepDraft } from "./sequence-draft";
 import {

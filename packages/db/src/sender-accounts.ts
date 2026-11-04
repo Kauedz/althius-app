@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SenderAccount, SequenceChannel } from "@rakazo/contracts";
+import type { SenderAccount, SequenceChannel } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 
 type SenderDb = Pick<PrismaClient, "senderAccount" | "targetSequence">;

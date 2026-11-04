@@ -1,6 +1,6 @@
+import { attachmentMaxBytes, attachmentMaxCount } from "@althius/contracts";
+import { attachmentsForThread } from "@althius/core";
 import type { MenuAction } from "@expo/ui/community/menu";
-import { attachmentMaxBytes, attachmentMaxCount } from "@rakazo/contracts";
-import { attachmentsForThread } from "@rakazo/core";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ThreadComposerHandle } from "../components/thread-composer";

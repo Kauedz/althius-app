@@ -12,9 +12,9 @@ import type {
   SandboxProvider,
   ScreenRequest,
   TerminalRequest,
-} from "@rakazo/adapter-kit";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
+} from "@althius/adapter-kit";
+import { boundedSandboxCommandTimeoutMs } from "@althius/core";
+import { COMPUTER_CACHE_ENV } from "@althius/core/node/desktop-runtime";
 import type { ConnectOptions, SandboxStatus } from "railway";
 import {
   RailwayGraphQLError,

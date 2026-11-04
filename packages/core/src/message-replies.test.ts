@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { ReplyPreviewSchema } from "@rakazo/contracts";
+import type { MessageBlock } from "@althius/contracts";
+import { ReplyPreviewSchema } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import {
   channelMessageSender,

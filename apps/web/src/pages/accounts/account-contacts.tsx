@@ -1,6 +1,6 @@
+import type { Account, Contact, UpdateContactInput } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import type { Account, Contact, UpdateContactInput } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { SectionEmpty } from "./account-section";
 import { ContactsTable } from "./contacts-table";

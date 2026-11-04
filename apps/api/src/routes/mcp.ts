@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { ORPCError } from "@orpc/server";
-import { runContinueJob } from "@rakazo/adapter-kit";
+import { runContinueJob } from "@althius/adapter-kit";
 import {
   createPluginMarketplace,
   isTransientFetchError,
@@ -13,19 +12,20 @@ import {
   recordMcpServerHealth,
   sanitizeComposioError,
   verifyMcpInstall,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { signupSurveyAsksTeamSize } from "@rakazo/contracts";
-import { comparePlugins, containsSecret, matchesPluginQuery } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import { signupSurveyAsksTeamSize } from "@althius/contracts";
+import { comparePlugins, containsSecret, matchesPluginQuery } from "@althius/core";
+import type { Prisma } from "@althius/db";
 import {
   AVAILABILITY_SELECT,
   availableInSpace,
   IsolationError,
   itemSecretIn,
   spaceAvailability,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
+import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../admins.js";
 import {
   assertNameFreeWhereAvailable,
@@ -81,7 +81,7 @@ export function mcpRoutes(ctx: RouterContext) {
     authed,
   } = ctx;
   const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead, {
-    registries: deps.env.pluginMarketplaces,
+    registries: deps.env?.pluginMarketplaces,
   });
   const requireAdmin = async (actor: Actor) => {
     if (!(await isAdmin(deps, actor.userId)))

@@ -1,20 +1,20 @@
-import { t } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { LoginFieldInput, ThreadMessage } from "@rakazo/contracts";
+import { ChatMarkdown } from "@althius/chat-ui/web";
+import type { LoginFieldInput, ThreadMessage } from "@althius/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   commandVariableName,
   LoginSecretValue,
   loginCardFields,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import {
   isApprovalAskBlock,
   isSecretAskBlock,
   resolveAskChoice,
   selectedAskActionLabel,
-} from "@rakazo/core";
-import { Button, Input, Label, Switch, Textarea } from "@rakazo/ui-web";
+} from "@althius/core";
+import { Button, Input, Label, Switch, Textarea } from "@althius/ui-web";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Check } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { rpc } from "../lib/rpc";

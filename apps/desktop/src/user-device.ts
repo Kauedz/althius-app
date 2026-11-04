@@ -7,8 +7,8 @@ import type {
   RakazoDesktopDevice,
   UserDevicePairRequest,
   UserDevicePairResponse,
-} from "@rakazo/contracts";
-import { USER_DEVICE_PAIR_PATH, USER_DEVICE_PATH } from "@rakazo/contracts";
+} from "@althius/contracts";
+import { USER_DEVICE_PAIR_PATH, USER_DEVICE_PATH } from "@althius/contracts";
 import { readPrivateFile, writePrivateFile } from "./setup-store.js";
 
 export interface DeviceTokenCipher {

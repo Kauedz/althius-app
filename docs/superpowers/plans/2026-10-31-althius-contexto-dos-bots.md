@@ -6,7 +6,7 @@
 
 **Arquitetura:** o runtime dos bots já calcula, a cada chamada ao modelo, uma "decisão de contexto" (`RuntimeContextDecision`: estratégia, cache previsto, tokens estimados, mensagens descartadas) e tem um gancho `onContextDecision`, que nem a API nem o worker ligam. Primeiro ligamos esse gancho a um log sem conteúdo. Depois reproduzimos o problema offline com uma conversa roteirizada e medimos o que sobrevive no contexto. A correção só entra depois da medição.
 
-**Stack:** TypeScript, Vitest, `@rakazo/adapters` (runtime-context, history-compaction, pi-runtime), `@rakazo/logging`.
+**Stack:** TypeScript, Vitest, `@althius/adapters` (runtime-context, history-compaction, pi-runtime), `@althius/logging`.
 
 **Spec:** `docs/superpowers/specs/2026-10-30-althius-inteligencia-contexto.md` (diagnóstico e hipóteses).
 
@@ -21,7 +21,7 @@
 ## Restrições globais
 
 - Testes determinísticos e offline; sem chamar modelo real.
-- O log passa por `@rakazo/logging` (`getLogger`), sem `console`.
+- O log passa por `@althius/logging` (`getLogger`), sem `console`.
 - Sem variável de ambiente nova.
 - Sem push. Um commit por tarefa. Nenhum teste `*.postgres.test.ts` amplo contra o banco do `.env` (ver a memória do projeto).
 

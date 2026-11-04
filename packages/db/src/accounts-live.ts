@@ -1,5 +1,5 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { AccountEvent } from "@rakazo/contracts";
+import type { RealtimeFanout } from "@althius/adapter-kit";
+import type { AccountEvent } from "@althius/contracts";
 
 /** A transient "this workspace's accounts changed" signal. Clients refetch the list on any frame. */
 export interface AccountEvents {

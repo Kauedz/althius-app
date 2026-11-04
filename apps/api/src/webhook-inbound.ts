@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import type { JobPublisher, SecretStore } from "@rakazo/adapter-kit";
-import { runContinueJob, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import { inboundRoutineModelPin } from "@rakazo/adapters";
-import type { MessageBlock } from "@rakazo/contracts";
-import { escapePromptData, inboundRoutineBlock, messageBlockForArtifact } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { JobPublisher, SecretStore } from "@althius/adapter-kit";
+import { runContinueJob, SecretStoreUnavailableError } from "@althius/adapter-kit";
+import { inboundRoutineModelPin } from "@althius/adapters";
+import type { MessageBlock } from "@althius/contracts";
+import { escapePromptData, inboundRoutineBlock, messageBlockForArtifact } from "@althius/core";
+import type { PrismaClient } from "@althius/db";
+import { getLogger } from "@althius/logging";
 
 export const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
 export const WEBHOOK_SECRET_KIND = "webhook";

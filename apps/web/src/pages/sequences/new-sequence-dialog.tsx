@@ -1,6 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { CreateSequenceInput, SequenceChannel } from "@rakazo/contracts";
-import { SEQUENCE_CHANNELS, SEQUENCE_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import type { CreateSequenceInput, SequenceChannel } from "@althius/contracts";
+import { SEQUENCE_CHANNELS, SEQUENCE_NAME_MAX_LENGTH } from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -12,7 +11,8 @@ import {
   NativeSelect,
   NativeSelectOption,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { useChannelLabels } from "./sequence-labels";
 

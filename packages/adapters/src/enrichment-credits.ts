@@ -1,5 +1,5 @@
-import { PLATFORM_ACTION_CREDITS, type PlatformCreditBalance } from "@rakazo/contracts";
-import { type PrismaClient, refundPlatformCredits, spendPlatformCredits } from "@rakazo/db";
+import { PLATFORM_ACTION_CREDITS, type PlatformCreditBalance } from "@althius/contracts";
+import { type PrismaClient, refundPlatformCredits, spendPlatformCredits } from "@althius/db";
 import {
   type EnrichmentProvider,
   type EnrichmentToolResult,

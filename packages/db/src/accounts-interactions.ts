@@ -1,4 +1,4 @@
-import type { CreateInteractionInput, Interaction, InteractionKind } from "@rakazo/contracts";
+import type { CreateInteractionInput, Interaction, InteractionKind } from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
 import type { TargetInteraction as InteractionRow, PrismaClient } from "./client.js";
 

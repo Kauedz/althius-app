@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { isBackgroundRunTrigger } from "@rakazo/core";
+import type { MessageBlock } from "@althius/contracts";
+import { isBackgroundRunTrigger } from "@althius/core";
 import { NO_RESPONSE } from "./silent-reply.js";
 import { messageUserMaxLength } from "./user-progress.js";
 

@@ -6,7 +6,7 @@
 
 **Architecture:** Uma tabela de dados única em `packages/core` (conectores do Composio e plugins que ficam, cada um com categoria e descrição em português) alimenta três pontos: o catálogo do Composio no adaptador (filtra e decora), a regra de visibilidade dos plugins e uma função pura que agrupa plugins e apps por categoria para a tela. A tradução completa o catálogo `pt-BR` do Lingui.
 
-**Tech Stack:** TypeScript, Zod (`@rakazo/contracts`), Vitest, React com Lingui (`apps/web`), pnpm.
+**Tech Stack:** TypeScript, Zod (`@althius/contracts`), Vitest, React com Lingui (`apps/web`), pnpm.
 
 **Spec:** `docs/superpowers/specs/2026-10-30-althius-conectores-proposta.md` (partes A, A2, C e D) e `docs/superpowers/specs/2026-10-30-althius-visao-geral-design.md`.
 
@@ -107,7 +107,7 @@
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
-- Consumes: `PLUGIN_CATEGORIES`, `OTHER_PLUGINS`, `PluginCategory` de `plugin-catalog.ts`; `isPluginVisible` da Task 1; `ConnectionCatalogItem` e `PluginMarketplaceEntry` de `@rakazo/contracts`.
+- Consumes: `PLUGIN_CATEGORIES`, `OTHER_PLUGINS`, `PluginCategory` de `plugin-catalog.ts`; `isPluginVisible` da Task 1; `ConnectionCatalogItem` e `PluginMarketplaceEntry` de `@althius/contracts`.
 - Produces:
   - `type IntegrationTile = { kind: "plugin"; entry: PluginMarketplaceEntry } | { kind: "app"; item: ConnectionCatalogItem }`
   - `type IntegrationSection = { category: PluginCategory | typeof OTHER_PLUGINS; tiles: IntegrationTile[] }`
@@ -141,7 +141,7 @@
 - [ ] **Step 2: Build sections.** Em `renderPluginSections`, trocar a lista de seções por `groupIntegrationsByCategory({ plugins, apps: catalog, fallbackCategory: (item) => pluginForApp.get(catalogItemKey(item))?.category ?? null })`; cada tile `app` usa `renderCatalogTile(item, item.name, item.logo)` e cada `plugin` usa `renderPluginRow(entry)`. A seção "Mais" usa o rótulo atual `t\`More\``.
 - [ ] **Step 3: Remove the flat grid.** Tirar o título "More apps" e a grade de `rendered` quando `showFeatured`; manter o botão "Show more" apenas se ainda houver apps sem categoria paginados. A busca (`!showFeatured`) continua como hoje.
 - [ ] **Step 4: Category chips.** Calcular `categories` a partir das seções não vazias, não só dos plugins.
-- [ ] **Step 5: Verify** `pnpm --filter @rakazo/web exec tsc --noEmit` (ou o script `check` do pacote) e `pnpm exec vitest run apps/web`. Expected: sem erros de tipo e sem testes quebrados.
+- [ ] **Step 5: Verify** `pnpm --filter @althius/web exec tsc --noEmit` (ou o script `check` do pacote) e `pnpm exec vitest run apps/web`. Expected: sem erros de tipo e sem testes quebrados.
 - [ ] **Step 6: Manual check** (o Kauê, na própria conta): recarregar a tela de Integrações; ver Gmail em Comunicação, HubSpot em Vendas e CRM, nenhum "More apps", nenhum plugin duplicado, Profound em Marketing e Unipile ausente.
 
 ---
@@ -154,13 +154,13 @@
 - Scratch (fora do repo, em `$TEMP`): `dump-untranslated.cjs`, `apply-translations.cjs`
 
 **Interfaces:**
-- Consumes: `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; teste `apps/web/src/lib/i18n-catalog.test.ts`.
+- Consumes: `pnpm --filter @althius/web intl:extract` e `intl:compile`; teste `apps/web/src/lib/i18n-catalog.test.ts`.
 
-- [ ] **Step 1: Sync.** Rodar `pnpm --filter @rakazo/web intl:extract` e anotar quantos `msgstr` vazios existem em `pt-BR` (esperado em torno de 488; se mudou, usar o número real).
+- [ ] **Step 1: Sync.** Rodar `pnpm --filter @althius/web intl:extract` e anotar quantos `msgstr` vazios existem em `pt-BR` (esperado em torno de 488; se mudou, usar o número real).
 - [ ] **Step 2: Dump.** Gerar um JSON `{ msgid: "" }` só com as entradas vazias, ignorando o cabeçalho (`msgid ""`).
 - [ ] **Step 3: Translate in batches** de cerca de 120 entradas, escrevendo o JSON `{ msgid: "tradução" }`: português do Brasil, tom curto e direto, mesmos marcadores (`{0}`, `<0>`, formas plurais ICU com `one` e `other`), sem traduzir nomes de produto (Rakazo, MCP, OpenAPI, GraphQL, Composio) nem comandos.
 - [ ] **Step 4: Apply.** Script que preenche só os `msgstr` vazios, preservando comentários e referências.
-- [ ] **Step 5: Verify** `pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts apps/web/src/lib/ui-locale.test.ts` e `pnpm --filter @rakazo/web intl:compile`. Expected: PASS e `msgstr` vazios em `pt-BR` igual a 0.
+- [ ] **Step 5: Verify** `pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts apps/web/src/lib/ui-locale.test.ts` e `pnpm --filter @althius/web intl:compile`. Expected: PASS e `msgstr` vazios em `pt-BR` igual a 0.
 - [ ] **Step 6: Default locale.** Confirmar em `apps/web/src/lib/ui-locale.ts` como `VITE_DEFAULT_UI_LOCALE` é lido (variável do Vite) e definir `pt-BR` no `.env` local; reiniciar o stack e conferir `lang` da interface.
 
 ---

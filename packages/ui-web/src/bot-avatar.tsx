@@ -1,5 +1,5 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
-import type { BotColorDef, LogoAvatarActivity } from "@rakazo/core";
+import type { BotAvatarSet } from "@althius/contracts";
+import type { BotColorDef, LogoAvatarActivity } from "@althius/core";
 import {
   ACTIVE_RUN_STATUSES,
   BOT_AVATAR_COLORS,
@@ -9,7 +9,7 @@ import {
   celestialBodyForShape,
   DEFAULT_BOT_AVATAR_COLOR,
   resolvePersonaColorDef,
-} from "@rakazo/core";
+} from "@althius/core";
 import type { ComponentProps } from "react";
 import { memo, useMemo } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";

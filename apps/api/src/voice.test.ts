@@ -1,9 +1,9 @@
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import * as db from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { VoiceAccountError } from "@althius/adapter-kit";
+import * as adapters from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import * as db from "@althius/db";
+import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "./voice.js";

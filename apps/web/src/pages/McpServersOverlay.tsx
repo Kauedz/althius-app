@@ -1,9 +1,7 @@
-import { t } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { BotMcpServer, McpServer, McpTransport } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import { deriveMcpSlug, isRetryableError } from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import type { BotMcpServer, McpServer, McpTransport } from "@althius/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@althius/contracts";
+import { deriveMcpSlug, isRetryableError } from "@althius/core";
+import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Badge,
   Button,
@@ -28,8 +26,10 @@ import {
   Textarea,
   Toggle,
   toast,
-} from "@rakazo/ui-web";
-import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
+} from "@althius/ui-web";
+import { Disclosure } from "@althius/ui-web/components/ui/disclosure";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";

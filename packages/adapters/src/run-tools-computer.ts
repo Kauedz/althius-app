@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import type { ComputerCommand } from "@rakazo/contracts";
-import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@rakazo/contracts";
-import { redactSecrets, sandboxCommandTimeoutMs } from "@rakazo/core";
-import { RunHistoryWriteError } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { SandboxProvider } from "@althius/adapter-kit";
+import type { ComputerCommand } from "@althius/contracts";
+import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@althius/contracts";
+import { redactSecrets, sandboxCommandTimeoutMs } from "@althius/core";
+import { RunHistoryWriteError } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { redactShellStreams } from "./agent-environment.js";
 import { resolveLoginFill, shellCommandEnvironment } from "./bot-secrets.js";
 import {

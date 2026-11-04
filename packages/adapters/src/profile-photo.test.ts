@@ -1,4 +1,4 @@
-import { isRetryableError } from "@rakazo/core";
+import { isRetryableError } from "@althius/core";
 import { describe, expect, it, vi } from "vitest";
 import { EnrichmentProfilePhoto, type ProfilePhotoProvider } from "./profile-photo.js";
 
@@ -10,7 +10,10 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 function image(type = "image/jpeg", bytes: Uint8Array = BYTES) {
-  return new Response(bytes, { status: 200, headers: { "content-type": type } });
+  return new Response(bytes as unknown as BodyInit, {
+    status: 200,
+    headers: { "content-type": type },
+  });
 }
 function provider(fetcher: typeof fetch): ProfilePhotoProvider {
   return new EnrichmentProfilePhoto({

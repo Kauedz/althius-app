@@ -1,14 +1,14 @@
-import { ChatMarkdown, withBlockMentions } from "@rakazo/chat-ui/native";
-import type { LoginFieldInput, MessageBlock } from "@rakazo/contracts";
-import { isAttachmentAudioMimeType } from "@rakazo/contracts";
-import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
+import { ChatMarkdown, withBlockMentions } from "@althius/chat-ui/native";
+import type { LoginFieldInput, MessageBlock } from "@althius/contracts";
+import { isAttachmentAudioMimeType } from "@althius/contracts";
+import type { ChildBotBlock, PeerExchange } from "@althius/core";
 import {
   formatFileSize,
   isApprovalAskBlock,
   memberName,
   selectedAskActionLabel,
-} from "@rakazo/core";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+} from "@althius/core";
+import { fontWeight, typeScale } from "@althius/ui-tokens";
 import type { ComponentProps } from "react";
 import { memo, useState } from "react";
 import type { TextProps } from "react-native";

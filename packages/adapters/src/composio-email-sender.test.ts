@@ -1,4 +1,4 @@
-import type { ConnectorCall, ConnectorEvent } from "@rakazo/adapter-kit";
+import type { ConnectorCall, ConnectorEvent } from "@althius/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { createComposioEmailSender } from "./composio-email-sender.js";
 import type { SequenceMessage } from "./sequence-dispatch.js";

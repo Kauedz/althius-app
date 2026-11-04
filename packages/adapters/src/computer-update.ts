@@ -1,10 +1,10 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { computerControlExpireJobKey } from "@rakazo/adapter-kit";
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { ComputerUpdateSchema } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext } from "@althius/adapter-kit";
+import { computerControlExpireJobKey } from "@althius/adapter-kit";
+import type { ComputerUpdate } from "@althius/contracts";
+import { ComputerUpdateSchema } from "@althius/contracts";
+import { ACTIVE_RUN_STATUSES } from "@althius/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import {
   enqueueTakeoverContinuation,
   isIdleOwnComputerTakeover,

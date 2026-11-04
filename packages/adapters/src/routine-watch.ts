@@ -8,20 +8,20 @@ import type {
   JobPublisher,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
-import type { RoutineWatch, RoutineWatchState } from "@rakazo/contracts";
-import { RoutineWatchSchema, RoutineWatchStateSchema } from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { connectorKindFromToolName, redactSecrets, watchToolRefusal } from "@rakazo/core";
-import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { routineJobKey, routineWakeupJob } from "@althius/adapter-kit";
+import type { RoutineWatch, RoutineWatchState } from "@althius/contracts";
+import { RoutineWatchSchema, RoutineWatchStateSchema } from "@althius/contracts";
+import type { ActionApprovalRule } from "@althius/core";
+import { connectorKindFromToolName, redactSecrets, watchToolRefusal } from "@althius/core";
+import type { ComputerMode, PrismaClient, ThreadEvents } from "@althius/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   listApprovalRules,
   parseComputerMode,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { shellCommandEnvironment } from "./bot-secrets.js";
 import { scheduleComputerSleep } from "./computer-idle.js";
 import { ComputerBusyError, provisionComputer } from "./computer-lifecycle.js";

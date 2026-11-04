@@ -1,5 +1,5 @@
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
 import type { SignalMonitor } from "../../lib/signals/use-signal-monitors";
 
 function Tile({ label, value }: { label: string; value: number }) {

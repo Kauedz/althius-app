@@ -1,10 +1,9 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import {
   credentialIssue,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   signupRequiresEmailVerification,
-} from "@rakazo/core";
+} from "@althius/core";
 import {
   AlthiusLogo,
   Button,
@@ -13,7 +12,8 @@ import {
   InputOTPGroup,
   InputOTPSlot,
   Label,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PasskeySignIn } from "../components/PasskeySignIn";

@@ -1,6 +1,6 @@
+import type { Sequence, SequenceStatus } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { Sequence, SequenceStatus } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";

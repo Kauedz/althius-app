@@ -1,15 +1,15 @@
 import { randomInt } from "node:crypto";
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import type { BillingStatus } from "@rakazo/contracts";
-import { BYOK_MONTHLY_PRICE_CENTS } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { BillingProvider } from "@althius/adapter-kit";
+import type { BillingStatus } from "@althius/contracts";
+import { BYOK_MONTHLY_PRICE_CENTS } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import {
   billingAccountForOrganization,
   hasBillingAccess,
   Prisma,
   reconcileCreditPurchase,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
 
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_LENGTH = 8;

@@ -1,4 +1,4 @@
-import type { AccountStage } from "@rakazo/contracts";
+import type { AccountStage } from "@althius/contracts";
 import {
   AddSignalInput,
   AssignableAccountStageSchema,
@@ -8,8 +8,8 @@ import {
   CreateInteractionInput,
   MarkInCrmInput,
   UpdateAccountInput,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import {
   createAccount,
   createContact,
@@ -24,7 +24,7 @@ import {
   toContactDto,
   toInteractionDto,
   updateAccount,
-} from "@rakazo/db";
+} from "@althius/db";
 
 export type AccountToolDeps = {
   prisma: PrismaClient;

@@ -1,9 +1,9 @@
+import type { CodexLiveCatalog, parseModelSecret } from "@althius/adapters";
+import { findConnectedModelCredential, validateConnectedModelChoice } from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import { OPENAI_COMPATIBLE_PROVIDER_ID, usableModelId } from "@althius/contracts";
+import { modelRoleTarget, runAsSystem } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
-import { findConnectedModelCredential, validateConnectedModelChoice } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { OPENAI_COMPATIBLE_PROVIDER_ID, usableModelId } from "@rakazo/contracts";
-import { modelRoleTarget, runAsSystem } from "@rakazo/db";
 import type { RouterDeps } from "./router.js";
 
 /**

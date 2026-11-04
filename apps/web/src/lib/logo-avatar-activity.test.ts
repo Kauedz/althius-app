@@ -1,4 +1,4 @@
-import type { ProductEvent } from "@rakazo/contracts";
+import type { ProductEvent } from "@althius/contracts";
 import { afterEach, expect, it } from "vitest";
 import {
   newLogoAvatarActivitySource,

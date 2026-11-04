@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { BOT_COLOR_LIST, CELESTIAL_BODY_KEYS, DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/core";
+import { BOT_COLOR_LIST, CELESTIAL_BODY_KEYS, DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CelestialBody, celestialDotNeedsRing, strokePath } from "./celestial-body.js";

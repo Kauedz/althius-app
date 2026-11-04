@@ -15,14 +15,14 @@ import type {
   Signal,
   UpdateAccountInput,
   UpdateContactInput,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import {
   COMMITTEE_ROLES,
   CompanyRegistrySchema,
   CRM_STAGE,
   isSignalValid,
   normalizeDomain,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,

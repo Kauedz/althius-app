@@ -8,9 +8,9 @@ import type {
   VoiceSynthesizeRequest,
   VoiceTranscribeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { VoiceAccountError } from "@althius/adapter-kit";
+import { getLogger } from "@althius/logging";
 import {
   readVoiceAudio,
   readVoiceJson,

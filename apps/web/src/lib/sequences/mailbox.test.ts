@@ -1,4 +1,4 @@
-import type { Connection } from "@rakazo/contracts";
+import type { Connection } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { connectMailbox, disconnectMailbox, type MailboxApi } from "./mailbox";
 

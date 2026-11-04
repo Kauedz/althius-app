@@ -1,10 +1,10 @@
+import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@althius/contracts";
+import { isDeletableMemoryDocument, isEmptyBotMemory, isVaultPath } from "@althius/contracts";
+import { fetchFresh, writeSaved } from "@althius/core/query";
+import { Badge, Button, Skeleton, Textarea } from "@althius/ui-web";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
-import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument, isEmptyBotMemory, isVaultPath } from "@rakazo/contracts";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { Badge, Button, Skeleton, Textarea } from "@rakazo/ui-web";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Plus, Vault } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

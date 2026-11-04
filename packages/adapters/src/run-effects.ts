@@ -2,9 +2,9 @@ import {
   isToolEffectIdempotencyKey,
   legacyScopedToolEffectIdempotencyKey,
   stableJsonValue,
-} from "@rakazo/core/node/approval-effect-key";
-import type { Prisma } from "@rakazo/db";
-import { assertRunCanWriteHistory, RUN_TURN_CHECKPOINT_KIND } from "@rakazo/db";
+} from "@althius/core/node/approval-effect-key";
+import type { Prisma } from "@althius/db";
+import { assertRunCanWriteHistory, RUN_TURN_CHECKPOINT_KIND } from "@althius/db";
 import {
   boundDirectApprovalDetails,
   catalogApprovalConnectorId,

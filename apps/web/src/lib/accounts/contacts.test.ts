@@ -1,4 +1,4 @@
-import type { Contact } from "@rakazo/contracts";
+import type { Contact } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { searchContacts, sortContacts } from "./contacts";
 

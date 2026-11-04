@@ -1,12 +1,12 @@
-import { MenuView } from "@expo/ui/community/menu";
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingStatus } from "@althius/contracts";
 import {
   AI_PRIVACY_URL,
   DEFAULT_MONTHLY_CREDIT_AMOUNT,
   MODEL_CREDIT_AMOUNTS,
   ModelCreditAmountSchema,
-} from "@rakazo/contracts";
-import { botColors, botEyeColor, typeScale } from "@rakazo/ui-tokens";
+} from "@althius/contracts";
+import { botColors, botEyeColor, typeScale } from "@althius/ui-tokens";
+import { MenuView } from "@expo/ui/community/menu";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";

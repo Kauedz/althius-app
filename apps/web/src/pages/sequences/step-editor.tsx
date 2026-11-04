@@ -1,12 +1,17 @@
-import { useLingui } from "@lingui/react/macro";
-import type { LinkedinKind, SequenceChannel, VariableData, VariableGroup } from "@rakazo/contracts";
+import type {
+  LinkedinKind,
+  SequenceChannel,
+  VariableData,
+  VariableGroup,
+} from "@althius/contracts";
 import {
   LINKEDIN_KINDS,
   LINKEDIN_NOTE_MAX_LENGTH,
   SEQUENCE_CHANNELS,
   SEQUENCE_VARIABLES,
-} from "@rakazo/contracts";
-import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@rakazo/ui-web";
+} from "@althius/contracts";
+import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@althius/ui-web";
+import { useLingui } from "@lingui/react/macro";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { StepDraft } from "./sequence-draft";

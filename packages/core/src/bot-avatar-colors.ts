@@ -1,4 +1,4 @@
-import { parseBotAvatarValue } from "@rakazo/contracts";
+import { parseBotAvatarValue } from "@althius/contracts";
 
 export interface BotColorDef {
   id: string;

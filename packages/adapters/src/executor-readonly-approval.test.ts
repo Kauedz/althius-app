@@ -3,14 +3,17 @@ import type {
   AutoReviewProvider,
   ConnectorCall,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
-import type { ModelRoleSettings } from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { inboundRoutineBlock } from "@rakazo/core";
-import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { PrismaClient } from "@rakazo/db";
-import { createPendingSteeringRun, sendUserMessage } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
+import type { ModelRoleSettings } from "@althius/contracts";
+import type { ActionApprovalRule } from "@althius/core";
+import { inboundRoutineBlock } from "@althius/core";
+import {
+  approvalEffectKey,
+  toolEffectIdempotencyKey,
+} from "@althius/core/node/approval-effect-key";
+import type { PrismaClient } from "@althius/db";
+import { createPendingSteeringRun, sendUserMessage } from "@althius/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DENIED_ACTION_ERROR, isApprovalPausedResult } from "./approval-effect.js";
 import { MAX_SHARED_MEMORY_CHARS } from "./builtin-tools.js";

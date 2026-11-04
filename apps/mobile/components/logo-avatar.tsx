@@ -1,4 +1,4 @@
-import type { AvatarMotionMode, AvatarPoke, LogoAvatarActivity } from "@rakazo/core";
+import type { AvatarMotionMode, AvatarPoke, LogoAvatarActivity } from "@althius/core";
 import {
   avatarPokeFrame,
   contrastRatio,
@@ -10,8 +10,8 @@ import {
   logoAvatarMode,
   logoAvatarTier,
   logoAvatarTraits,
-} from "@rakazo/core";
-import { webLightOverrides } from "@rakazo/ui-tokens";
+} from "@althius/core";
+import { webLightOverrides } from "@althius/ui-tokens";
 import type { ReactNode } from "react";
 import { useEffect, useMemo } from "react";
 import { Pressable } from "react-native";

@@ -3,7 +3,7 @@ import {
   DEFAULT_BOT_AVATAR_COLOR,
   LOGO_AVATAR_DRAWING,
   logoAvatarDot,
-} from "@rakazo/core";
+} from "@althius/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";

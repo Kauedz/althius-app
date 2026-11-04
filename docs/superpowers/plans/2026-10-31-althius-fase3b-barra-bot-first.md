@@ -60,7 +60,7 @@
 - [ ] **Passo 1: testes que falham** em `module-menu.test.tsx`: `it("renders the four work modules in order")`; `it("marks no row when the chat is open")`; `it("keeps names for screen readers when collapsed")`; `it("opens Settings at Confirmações for Approvals")`. Se montar o `ShellSidebar` num teste exigir muitas props, a ordem "lista de bots antes dos módulos" fica na conferência do navegador (registrar como `Ruling:`).
 - [ ] **Passo 2:** rodar. Esperado: FALHA.
 - [ ] **Passo 3: implementar**: tirar Agentes, Conexões e Configurações do `ModuleMenu` e dos ícones; no `ShellSidebar` remover o `ModuleMenu` de baixo do cabeçalho e renderizá-lo depois da área rolável da lista, com um filete acima; mostrar a lista, a busca e os arquivados sempre (apagar `showRoster` e o ramo que a escondia); em `Shell.tsx` ajustar `selectModule` e `activeModule` aos tipos novos. A área "chat escondido enquanto uma página está aberta" não muda.
-- [ ] **Passo 4:** `pnpm exec vitest run apps/web/src/pages apps/web/src/lib` e `pnpm --filter @rakazo/web check`. Esperado: PASSA e sem erro de tipo.
+- [ ] **Passo 4:** `pnpm exec vitest run apps/web/src/pages apps/web/src/lib` e `pnpm --filter @althius/web check`. Esperado: PASSA e sem erro de tipo.
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Show the bot roster on every screen and pin the work modules below it"`.
 
 ### Task 3: Configurações volta ao menu do nome
@@ -80,7 +80,7 @@
 
 ### Task 4: Catálogos, verificação e registro
 
-- [ ] **Passo 1:** `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; pt-BR sem textos faltando (os de "Agents" e "Connections" ficam obsoletos).
+- [ ] **Passo 1:** `pnpm --filter @althius/web intl:extract` e `intl:compile`; pt-BR sem textos faltando (os de "Agents" e "Connections" ficam obsoletos).
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src` (falhas antigas do Windows e as de tempo esgotado sob carga vão para o registro), `pnpm exec biome check` nos arquivos tocados e o `check` de `web`.
 - [ ] **Passo 3:** conferir **no navegador** com a conta local de teste: bots no topo em `/app` e em `/app/contas`, clicar num bot a partir de Contas, módulos fixos embaixo com muitos bots, barra recolhida, largura de celular, tema escuro e claro, Configurações pelo menu do nome.
 - [ ] **Passo 4:** acrescentar uma seção "Fase 3b" a `docs/superpowers/specs/2026-10-30-althius-fase3-registro.md` e atualizar a memória do projeto; commitar. Sem push.

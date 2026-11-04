@@ -1,6 +1,6 @@
+import type { NavLink } from "@althius/contracts";
+import { AppMarkStack, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { NavLink } from "@rakazo/contracts";
-import { AppMarkStack, Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import {
   BookOpen,
   Download,

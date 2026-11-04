@@ -1,4 +1,4 @@
-import type { SequenceChannel } from "@rakazo/contracts";
+import type { SequenceChannel } from "@althius/contracts";
 import type { MatrixConfig, MatrixNetwork } from "./client.js";
 import { MATRIX_NETWORKS } from "./client.js";
 

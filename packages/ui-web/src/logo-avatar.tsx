@@ -1,5 +1,5 @@
-import { parseBotAvatarValue } from "@rakazo/contracts";
-import type { LogoAvatarActivity } from "@rakazo/core";
+import { parseBotAvatarValue } from "@althius/contracts";
+import type { LogoAvatarActivity } from "@althius/core";
 import {
   LOGO_AVATAR_DRAWING,
   logoAvatarDelay,
@@ -7,7 +7,7 @@ import {
   logoAvatarMode,
   logoAvatarTier,
   logoAvatarTraits,
-} from "@rakazo/core";
+} from "@althius/core";
 import type { CSSProperties } from "react";
 import { memo, useMemo } from "react";
 import { celestialDotNeedsRing } from "./celestial-body.js";

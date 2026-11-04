@@ -1,5 +1,5 @@
+import type { LinkedinKind, Sequence, SequenceChannel, SequenceStatus } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { LinkedinKind, Sequence, SequenceChannel, SequenceStatus } from "@rakazo/contracts";
 
 export function useChannelLabels(): Record<SequenceChannel, string> {
   const { t } = useLingui();

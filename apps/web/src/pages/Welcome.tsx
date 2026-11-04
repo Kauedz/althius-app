@@ -1,5 +1,5 @@
+import { AlthiusLogo } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { AlthiusLogo } from "@rakazo/ui-web";
 import { Link, useNavigate } from "react-router-dom";
 import { WindowChrome } from "./WindowChrome";
 

@@ -4,11 +4,11 @@ import type {
   BrowserActStep,
   BrowserProvider,
   ComputerRef,
-} from "@rakazo/adapter-kit";
-import { MAX_BROWSER_UPLOAD_FILES } from "@rakazo/adapter-kit";
-import type { PurchaseCardField } from "@rakazo/contracts";
-import { PURCHASE_CARD_FIELDS } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { MAX_BROWSER_UPLOAD_FILES } from "@althius/adapter-kit";
+import type { PurchaseCardField } from "@althius/contracts";
+import { PURCHASE_CARD_FIELDS } from "@althius/contracts";
+import { getLogger } from "@althius/logging";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { TOOL_RESULT_TEXT_LIMIT } from "./pi-runtime-limits.js";
 

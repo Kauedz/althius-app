@@ -1,4 +1,4 @@
-import { ROUTINE_MENTION_BATCH_MAX } from "@rakazo/contracts";
+import { ROUTINE_MENTION_BATCH_MAX } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";

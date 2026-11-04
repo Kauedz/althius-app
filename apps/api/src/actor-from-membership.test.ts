@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { requireMembership } from "@rakazo/db";
+import type { PrismaClient } from "@althius/db";
+import { requireMembership } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import { actorFromMembership } from "./app.js";
 

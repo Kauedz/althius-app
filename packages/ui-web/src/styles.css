@@ -6,7 +6,7 @@
 @import "@fontsource/oswald/600.css";
 @import "@fontsource/indie-flower/400.css";
 @import "./shadcn.css";
-@import "@rakazo/ui-tokens/css";
+@import "@althius/ui-tokens/css";
 
 @source "./**/*.{ts,tsx}";
 

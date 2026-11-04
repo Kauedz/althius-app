@@ -8,10 +8,10 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError, SandboxUnresponsiveError } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearThread } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { SandboxDamagedError, SandboxUnresponsiveError } from "@althius/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@althius/db";
+import { clearThread } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   acquireComputerExecutionLease,

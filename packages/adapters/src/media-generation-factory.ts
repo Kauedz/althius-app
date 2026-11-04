@@ -1,4 +1,4 @@
-import type { MediaGenerationProvider } from "@rakazo/adapter-kit";
+import type { MediaGenerationProvider } from "@althius/adapter-kit";
 import {
   FakeMediaGenerationProvider,
   FalMediaGenerationProvider,

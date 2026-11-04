@@ -2,17 +2,17 @@ import type {
   JobPublisher,
   MessagingInboundAttachment,
   MessagingInboundMessage,
-} from "@rakazo/adapter-kit";
-import { messagingDeliverJob, runContinueJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+} from "@althius/adapter-kit";
+import { messagingDeliverJob, runContinueJob } from "@althius/adapter-kit";
+import type { MessageBlock } from "@althius/contracts";
+import { ATTACHMENT_MAX_COUNT } from "@althius/contracts";
 import {
   displayName,
   messageBlockForArtifact,
   parseMessagingCommand,
   promptTextForAttachments,
   sanitizeMessagingLabel,
-} from "@rakazo/core";
+} from "@althius/core";
 import type {
   MessagingIdentityRequest,
   Prisma,
@@ -20,14 +20,14 @@ import type {
   ProvisionedMessagingIdentity,
   SignupPolicyEnv,
   ThreadEvents,
-} from "@rakazo/db";
+} from "@althius/db";
 import {
   createThreadMessage,
   crossSpaceCommunicationAllowed,
   normalizeMessagingLinkCode,
   redeemMessagingLinkCode,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
 import type { MessagingReceipts } from "./messaging-receipts.js";
 import {
   MESSAGE_ROUTING_REARMED_REASON,

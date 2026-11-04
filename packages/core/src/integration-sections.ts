@@ -1,4 +1,4 @@
-import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@rakazo/contracts";
+import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@althius/contracts";
 import type { PluginCategory } from "./plugin-catalog.js";
 import { OTHER_PLUGINS, PLUGIN_CATEGORIES } from "./plugin-catalog.js";
 

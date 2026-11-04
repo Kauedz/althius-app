@@ -15,8 +15,8 @@ import type {
   SandboxProvider,
   SecretStore,
   WebProvider,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import type { PrismaClient, RunLease, ThreadEvents } from "@althius/db";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import type { EnrichmentProvider } from "./enrichment.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";

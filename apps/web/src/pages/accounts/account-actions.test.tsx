@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { AccountDetail, Contact, Signal } from "@rakazo/contracts";
+import type { AccountDetail, Contact, Signal } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

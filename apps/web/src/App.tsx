@@ -1,8 +1,8 @@
+import type { LinkFavicons } from "@althius/chat-ui/web";
+import { LinkFaviconsContext, RemoteImagesContext } from "@althius/chat-ui/web";
+import { analyticsScreen } from "@althius/core";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { LinkFavicons } from "@rakazo/chat-ui/web";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
-import { analyticsScreen } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
 import {
   Suspense,
   useEffect,

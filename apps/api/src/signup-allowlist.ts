@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@althius/db";
 
 /** How often another instance's change is picked up, so a change reaches every instance within this long. */
 const REFRESH_MS = 30_000;

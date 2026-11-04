@@ -201,7 +201,7 @@ Electron 和 Expo 应用都是 Rakazo API 的客户端，与网页版使用同�
 开发服务启动后，使用以下命令启动 Electron：
 
 ```bash
-pnpm --filter @rakazo/desktop dev
+pnpm --filter @althius/desktop dev
 ```
 
 首次运行时，桌面应用会询问是在本机运行 Rakazo，还是连接已有服务器。

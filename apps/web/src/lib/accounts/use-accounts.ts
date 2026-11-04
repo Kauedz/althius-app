@@ -13,9 +13,9 @@ import type {
   MarkInCrmInput,
   Signal,
   UpdateContactInput,
-} from "@rakazo/contracts";
-import { isRetryableError, retryDelayMs } from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
+} from "@althius/contracts";
+import { isRetryableError, retryDelayMs } from "@althius/core";
+import { fetchFresh } from "@althius/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSpaceQueries } from "../query";

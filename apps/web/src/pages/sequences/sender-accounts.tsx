@@ -1,12 +1,12 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   SenderAccount,
   SequenceChannel,
   UnipileCredentialsInput,
   UnipileSetupState,
-} from "@rakazo/contracts";
-import { SEQUENCE_CHANNELS } from "@rakazo/contracts";
-import { Button, Input } from "@rakazo/ui-web";
+} from "@althius/contracts";
+import { SEQUENCE_CHANNELS } from "@althius/contracts";
+import { Button, Input } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import type { BridgeApi } from "./bridge-connect-dialog";
 import { BridgeConnectDialog } from "./bridge-connect-dialog";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { CompanyRegistry } from "@rakazo/contracts";
+import type { CompanyRegistry } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

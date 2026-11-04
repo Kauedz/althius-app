@@ -3,7 +3,7 @@
 // a message to a connection or an invitation with the note otherwise. Whose account sends is not decided here: the
 // resolver says. Every failure is one of two things for the dispatcher: a refusal for good (nothing went out) or an
 // error it leaves alone (the outcome is unknown).
-import type { SequenceChannel } from "@rakazo/contracts";
+import type { SequenceChannel } from "@althius/contracts";
 import type { SequenceMessage, SequenceSender } from "../sequence-dispatch.js";
 import { SequenceSendRefused } from "../sequence-dispatch.js";
 import type { UnipileBridge } from "./bridge.js";

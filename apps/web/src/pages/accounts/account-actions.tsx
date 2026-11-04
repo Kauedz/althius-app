@@ -1,6 +1,6 @@
+import type { AccountDetail, Contact, MarkInCrmInput, Signal } from "@althius/contracts";
+import { Button, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AccountDetail, Contact, MarkInCrmInput, Signal } from "@rakazo/contracts";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
 import { ListOrdered, RefreshCw, Send } from "lucide-react";
 import { type FormEvent, useState } from "react";
 

@@ -1,5 +1,5 @@
-import { MemoryProviderPrivateEndpointRequiredError } from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
+import { MemoryProviderPrivateEndpointRequiredError } from "@althius/adapters";
+import type { PrismaClient } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   disconnectMemoryProvider,

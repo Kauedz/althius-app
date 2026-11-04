@@ -1,6 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { Contact } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import type { Contact } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -8,7 +7,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@rakazo/ui-web/components/ui/table";
+} from "@althius/ui-web/components/ui/table";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
 import { Link2, Mail, Pencil, Phone } from "lucide-react";
 import { ContactAvatar } from "./contact-avatar";

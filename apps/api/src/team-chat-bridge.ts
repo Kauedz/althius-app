@@ -4,14 +4,18 @@ import type {
   TeamChatInboundMessage,
   TeamChatSendRequest,
   TeamChatSendResult,
-} from "@rakazo/adapter-kit";
-import { runContinueJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
-import { botMessageMaxHops, messageBlockForArtifact, promptTextForAttachments } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearEndedRunState } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { runContinueJob } from "@althius/adapter-kit";
+import type { MessageBlock } from "@althius/contracts";
+import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@althius/contracts";
+import {
+  botMessageMaxHops,
+  messageBlockForArtifact,
+  promptTextForAttachments,
+} from "@althius/core";
+import type { PrismaClient, ThreadEvents } from "@althius/db";
+import { clearEndedRunState } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import type { MessagingReceipts } from "./messaging-receipts.js";
 import type { TeamChatEngagementJudge } from "./team-chat-judge.js";
 import {

@@ -1,5 +1,5 @@
+import type { SequenceChannel } from "@althius/contracts";
 import { LinkedinLogo, WhatsappLogo } from "@phosphor-icons/react";
-import type { SequenceChannel } from "@rakazo/contracts";
 
 /**
  * Third-party brand colors, kept here and nowhere else: they are other companies' marks, not the product's

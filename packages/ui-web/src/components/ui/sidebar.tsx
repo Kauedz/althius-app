@@ -1,21 +1,21 @@
 "use client";
 
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import { Button } from "@rakazo/ui-web/components/ui/button";
-import { Input } from "@rakazo/ui-web/components/ui/input";
-import { Separator } from "@rakazo/ui-web/components/ui/separator";
+import { Button } from "@althius/ui-web/components/ui/button";
+import { Input } from "@althius/ui-web/components/ui/input";
+import { Separator } from "@althius/ui-web/components/ui/separator";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@rakazo/ui-web/components/ui/sheet";
-import { Skeleton } from "@rakazo/ui-web/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
-import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { cn } from "@rakazo/ui-web/lib/utils";
+} from "@althius/ui-web/components/ui/sheet";
+import { Skeleton } from "@althius/ui-web/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
+import { useIsMobile } from "@althius/ui-web/hooks/use-mobile";
+import { cn } from "@althius/ui-web/lib/utils";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";

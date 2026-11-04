@@ -1,8 +1,8 @@
+import * as adapters from "@althius/adapters";
+import { listPiCatalog, serializeModelSecret } from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import { RPCHandler } from "@orpc/server/fetch";
-import * as adapters from "@rakazo/adapters";
-import { listPiCatalog, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";

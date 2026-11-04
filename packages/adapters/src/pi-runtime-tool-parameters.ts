@@ -1,7 +1,7 @@
+import type { ConnectorTool } from "@althius/adapter-kit";
+import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@althius/contracts";
+import { getLogger } from "@althius/logging";
 import { Type } from "@earendil-works/pi-ai";
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
 import {
   normalizeOpenAiToolParameters,
   openAiToolParametersNeedNormalization,

@@ -9,7 +9,7 @@ import type {
   DesktopSetup,
   DesktopSetupState,
   RakazoSetup,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 
 type DesktopSetupResult = Awaited<ReturnType<RakazoSetup["save"]>>;

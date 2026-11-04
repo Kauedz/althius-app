@@ -1,7 +1,7 @@
+import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@althius/core";
+import { composerMentionSegments, mentionChipKey } from "@althius/core";
+import { BotAvatar, resolvePersonaColorDef } from "@althius/ui-web";
 import { t } from "@lingui/core/macro";
-import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@rakazo/core";
-import { composerMentionSegments, mentionChipKey } from "@rakazo/core";
-import { BotAvatar, resolvePersonaColorDef } from "@rakazo/ui-web";
 import { Clock, Puzzle, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment } from "react";

@@ -1,5 +1,3 @@
-import type { ConnectedAccountStatus, ToolRouterCreateSessionConfig } from "@composio/core";
-import { Composio } from "@composio/core";
 import type {
   AdapterContext,
   ConnectedConnector,
@@ -9,10 +7,12 @@ import type {
   ConnectorProvider,
   ConnectorTool,
   ManagedConnectorProvider,
-} from "@rakazo/adapter-kit";
-import { ConnectorAuthUnavailableError } from "@rakazo/adapter-kit";
-import { curatedConnector } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { ConnectorAuthUnavailableError } from "@althius/adapter-kit";
+import { curatedConnector } from "@althius/core";
+import { getLogger } from "@althius/logging";
+import type { ConnectedAccountStatus, ToolRouterCreateSessionConfig } from "@composio/core";
+import { Composio } from "@composio/core";
 import { COMPOSIO_MULTI_EXECUTE_TOOL, composioToolBatch } from "./composio-batch.js";
 import type { ToolkitDirectoryEntry } from "./composio-catalog-cache.js";
 import {

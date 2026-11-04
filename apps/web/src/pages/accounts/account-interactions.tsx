@@ -1,12 +1,12 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   Contact,
   CreateInteractionInput,
   Interaction,
   InteractionKind,
-} from "@rakazo/contracts";
-import { INTERACTION_KINDS } from "@rakazo/contracts";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
+} from "@althius/contracts";
+import { INTERACTION_KINDS } from "@althius/contracts";
+import { Button, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { SectionEmpty } from "./account-section";
 

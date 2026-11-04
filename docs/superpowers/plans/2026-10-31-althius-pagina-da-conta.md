@@ -6,7 +6,7 @@
 
 **Arquitetura:** copiar e adaptar `AppAlthius/projeto-althius-frontend/src/paginas/detalhe-conta.tsx` (778 linhas) e `comite-e-enriquecimento.tsx` (610). O que muda na cópia: cores `al-*` viram os tokens compartilhados, a camada de dados `fonte` vira `rpc` (como o resto de Contas), os textos passam por Lingui e a rota passa a ser `/app/contas/:accountId` dentro do módulo. Os dados que já existem (conta, contatos, sinais) entram primeiro; interações, papel no comitê e Receita Federal pedem tabelas e campos novos, sempre aditivos, no mesmo desenho de `packages/db/src/accounts.ts`.
 
-**Stack:** React 19, React Router, TanStack Query, `@rakazo/ui-web`, Prisma, oRPC, Lingui, Vitest.
+**Stack:** React 19, React Router, TanStack Query, `@althius/ui-web`, Prisma, oRPC, Lingui, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-30-althius-frontend-design.md`, seção 6, item 2. Protótipo: `paginas/detalhe-conta.tsx`, `paginas/comite-e-enriquecimento.tsx`, `paginas/sinais/conta-com-sinais.tsx`.
 
@@ -114,7 +114,7 @@
 
 ### Task 6: Catálogos e verificação
 
-- [ ] **Passo 1:** `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; traduzir todo texto novo no pt-BR.
+- [ ] **Passo 1:** `pnpm --filter @althius/web intl:extract` e `intl:compile`; traduzir todo texto novo no pt-BR.
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src apps/api/src/target-accounts.test.ts packages/contracts` e os testes novos de `packages/db` e `packages/adapters`; `pnpm exec biome check` nos arquivos tocados e o `check` de cada pacote tocado.
 - [ ] **Passo 3:** conferir **no navegador**, lado a lado com o protótipo: abrir uma conta pela tabela e pelo Kanban, cada seção, aceitar e descartar um contato, registrar uma interação, atualizar a Receita, celular e os dois temas.
 - [ ] **Passo 4:** `docs/superpowers/specs/2026-10-31-althius-pagina-da-conta-registro.md` e memória do projeto. Sem push.

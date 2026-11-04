@@ -1,7 +1,7 @@
+import type { SignalType } from "@althius/core/signal-catalog";
+import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPES } from "@althius/core/signal-catalog";
+import { buttonVariants, cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { SignalType } from "@rakazo/core/signal-catalog";
-import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPES } from "@rakazo/core/signal-catalog";
-import { buttonVariants, cn, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";

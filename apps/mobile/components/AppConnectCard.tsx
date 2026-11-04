@@ -1,6 +1,6 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { appConnectedInput, waitForConnection } from "@rakazo/core";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+import type { MessageBlock } from "@althius/contracts";
+import { appConnectedInput, waitForConnection } from "@althius/core";
+import { fontWeight, typeScale } from "@althius/ui-tokens";
 import { useEffect, useRef, useState } from "react";
 import type { ViewProps } from "react-native";
 import { Linking, Text, View } from "react-native";

@@ -1,8 +1,8 @@
+import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
+import { isScratchpadStatus, listScratchpadItems, mapScratchpadItem } from "@althius/adapters";
+import { isDeletableMemoryDocument, withVaultPath } from "@althius/contracts";
+import { findSpaceMemoryConfig, IsolationError } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
-import { isScratchpadStatus, listScratchpadItems, mapScratchpadItem } from "@rakazo/adapters";
-import { isDeletableMemoryDocument, withVaultPath } from "@rakazo/contracts";
-import { findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,

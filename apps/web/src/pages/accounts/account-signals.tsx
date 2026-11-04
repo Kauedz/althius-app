@@ -1,5 +1,5 @@
+import type { Signal } from "@althius/contracts";
 import { Trans } from "@lingui/react/macro";
-import type { Signal } from "@rakazo/contracts";
 import { SectionEmpty } from "./account-section";
 
 function Details({ signal }: { signal: Signal }) {

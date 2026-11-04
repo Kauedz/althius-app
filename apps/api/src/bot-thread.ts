@@ -1,6 +1,6 @@
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { appendEventInTransaction, IsolationError } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@althius/contracts";
+import type { Prisma, PrismaClient, ThreadEvents } from "@althius/db";
+import { appendEventInTransaction, IsolationError } from "@althius/db";
 
 export type BotThreadDeps = {
   prisma: PrismaClient;

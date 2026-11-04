@@ -1,4 +1,4 @@
-import type { Contact } from "@rakazo/contracts";
+import type { Contact } from "@althius/contracts";
 
 export type ContactOrder = "name" | "company" | "role";
 

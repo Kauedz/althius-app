@@ -1,5 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { ImportAccountsOutput, ImportRow } from "@rakazo/contracts";
+import type { ImportAccountsOutput, ImportRow } from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -7,7 +6,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { type ImportProblem, parseAccountsCsv } from "../../lib/accounts/csv-import";
 

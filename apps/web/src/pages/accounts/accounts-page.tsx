@@ -1,5 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { Contact } from "@rakazo/contracts";
+import type { Contact } from "@althius/contracts";
 import {
   Button,
   Input,
@@ -10,7 +9,8 @@ import {
   TabsTrigger,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";

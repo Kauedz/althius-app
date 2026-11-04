@@ -1,4 +1,4 @@
-import type { TelegramBotCredentials } from "@rakazo/adapters";
+import type { TelegramBotCredentials } from "@althius/adapters";
 import {
   boatApiKeyFromEnv,
   boatApiUrlFromEnv,
@@ -8,11 +8,11 @@ import {
   resolveSandboxProvider,
   secretStoreOptionsFromEnv,
   telegramBotsFromEnv,
-} from "@rakazo/adapters";
-import type { OidcConfig } from "@rakazo/auth";
-import type { MinimumClientBuilds, NavLink } from "@rakazo/contracts";
-import { parseMinimumClientBuilds, parseNavLinks } from "@rakazo/contracts";
-import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
+} from "@althius/adapters";
+import type { OidcConfig } from "@althius/auth";
+import type { MinimumClientBuilds, NavLink } from "@althius/contracts";
+import { parseMinimumClientBuilds, parseNavLinks } from "@althius/contracts";
+import { parseCrispWebsiteId } from "@althius/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
   phoneCallSettings,
@@ -22,10 +22,10 @@ import {
   resolveScreenProxySecret,
   resolveSupervisorToken,
   uploadSizeFromEnv,
-} from "@rakazo/core";
-import { monitoringPseudonymSecret } from "@rakazo/logging";
+} from "@althius/core";
+import { monitoringPseudonymSecret } from "@althius/logging";
 
-export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapters";
+export { resolveCloudAgentProvider, resolveSandboxProvider } from "@althius/adapters";
 
 export interface AppEnv {
   passwordAuth?: boolean;

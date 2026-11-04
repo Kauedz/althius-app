@@ -1,5 +1,5 @@
-import type { BotMessageIntent, MessageBlock } from "@rakazo/contracts";
-import { BOT_DESCRIPTION_MAX_LENGTH } from "@rakazo/contracts";
+import type { BotMessageIntent, MessageBlock } from "@althius/contracts";
+import { BOT_DESCRIPTION_MAX_LENGTH } from "@althius/contracts";
 import { truncatePlainText } from "./markdown-plain.js";
 import { escapePromptData } from "./prompt-data.js";
 

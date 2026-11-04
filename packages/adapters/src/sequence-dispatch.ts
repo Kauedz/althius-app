@@ -1,12 +1,12 @@
-import type { SequenceChannel } from "@rakazo/contracts";
+import type { SequenceChannel } from "@althius/contracts";
 import {
   isSendTime,
   missingVariables,
   nextStepOf,
   renderSequenceText,
   sentOnLocalDay,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;

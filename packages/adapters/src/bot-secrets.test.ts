@@ -1,8 +1,8 @@
-import type { BotSecretDestination } from "@rakazo/contracts";
-import { BOT_SECRET_ORIGIN_MISSING_MESSAGE, encodeLoginSecret } from "@rakazo/contracts";
-import { redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
+import type { BotSecretDestination } from "@althius/contracts";
+import { BOT_SECRET_ORIGIN_MISSING_MESSAGE, encodeLoginSecret } from "@althius/contracts";
+import { redactSecrets } from "@althius/core";
+import type { PrismaClient } from "@althius/db";
+import * as Logging from "@althius/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   credentialArgument,

@@ -12,7 +12,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
+import { LinkFaviconsContext } from "@althius/chat-ui/web";
 import {
   CommitteeStack,
   CompanyMark,

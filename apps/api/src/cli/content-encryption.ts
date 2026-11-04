@@ -8,10 +8,10 @@ import {
   LocalArtifactStore,
   upgradeLegacySecrets,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import { resolveContentEncryption, resolveEncryptionKey } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import type { ContentMigrationMode } from "@rakazo/db";
+} from "@althius/adapters";
+import { resolveContentEncryption, resolveEncryptionKey } from "@althius/core";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
+import type { ContentMigrationMode } from "@althius/db";
 import {
   contentEncryptionStatus,
   createDb,
@@ -20,7 +20,7 @@ import {
   rewrapSpaceKeys,
   rotateSpaceDataKeys,
   runAsSystem,
-} from "@rakazo/db";
+} from "@althius/db";
 import { moveMcpArgsIntoSecrets } from "../mcp-args-migration.js";
 import { createSecretMigrationRepository } from "../secret-migration.js";
 

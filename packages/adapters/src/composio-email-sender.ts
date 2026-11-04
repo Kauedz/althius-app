@@ -3,7 +3,7 @@
 // two things for the dispatcher: a refusal for good (nothing went out) or an error it leaves alone (the outcome is
 // unknown, because a failed call may still have delivered).
 import { randomUUID } from "node:crypto";
-import type { AdapterContext, ConnectorProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { SequenceSender } from "./sequence-dispatch.js";
 import { SequenceSendRefused } from "./sequence-dispatch.js";
 

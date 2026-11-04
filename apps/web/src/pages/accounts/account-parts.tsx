@@ -1,8 +1,8 @@
+import { useLinkFavicon } from "@althius/chat-ui/web";
+import type { AccountStage, Fit, HeatItem } from "@althius/contracts";
+import { accountHeat } from "@althius/contracts";
+import { Badge, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { useLinkFavicon } from "@rakazo/chat-ui/web";
-import type { AccountStage, Fit, HeatItem } from "@rakazo/contracts";
-import { accountHeat } from "@rakazo/contracts";
-import { Badge, cn } from "@rakazo/ui-web";
 import { Flame } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";

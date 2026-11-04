@@ -1,7 +1,7 @@
 /*
  * Orbe, the hand-drawn astronaut. Idle floats and sways; working bobs and pulses the dot;
  * waiting pulses it slowly; error dims the ink. Keyframes mirror the shared native sampler
- * in @rakazo/core (logo-avatar-motion), so web and mobile move alike.
+ * in @althius/core (logo-avatar-motion), so web and mobile move alike.
  */
 .althius-logo-avatar {
   display: inline-block;

@@ -1,7 +1,7 @@
-import type { ComputerMode, ComputerStatus as ContractComputerStatus } from "@rakazo/contracts";
-import { isLocalhostOrLoopbackIp, isPrivateNetworkHost } from "@rakazo/contracts";
-import type { ScreenPageState } from "@rakazo/core";
-import { isRetryableError, SCREEN_PAGE_STATES } from "@rakazo/core";
+import type { ComputerMode, ComputerStatus as ContractComputerStatus } from "@althius/contracts";
+import { isLocalhostOrLoopbackIp, isPrivateNetworkHost } from "@althius/contracts";
+import type { ScreenPageState } from "@althius/core";
+import { isRetryableError, SCREEN_PAGE_STATES } from "@althius/core";
 import { t } from "./i18n";
 
 export const COMPUTER_HEARTBEAT_MS = 60_000;

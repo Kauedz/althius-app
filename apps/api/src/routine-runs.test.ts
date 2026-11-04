@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import { RoutineHistorySchema } from "@rakazo/contracts";
-import { runFailureError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@althius/contracts";
+import { RoutineHistorySchema } from "@althius/contracts";
+import { runFailureError } from "@althius/core";
+import type { PrismaClient } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import { listRoutineRuns } from "./routine-runs.js";
 

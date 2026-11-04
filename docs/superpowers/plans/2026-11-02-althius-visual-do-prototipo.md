@@ -12,7 +12,7 @@
 
 ## Restrições globais
 
-- Estrutura do app intacta. Cores só por tokens semânticos (`@rakazo/ui-tokens`); nada de hex no código nem `[var(--…)]` em classe. Componentes novos usam shadcn/ui já vendorado em `packages/ui-web`; ícones só lucide.
+- Estrutura do app intacta. Cores só por tokens semânticos (`@althius/ui-tokens`); nada de hex no código nem `[var(--…)]` em classe. Componentes novos usam shadcn/ui já vendorado em `packages/ui-web`; ícones só lucide.
 - Texto mínimo (AGENTS.md): títulos e rótulos do protótipo entram; parágrafos que explicam a interface não entram. Todo texto novo passa pelo Lingui, com pt-BR preenchido (0 faltando).
 - Sem dependência nova. Indie Flower já está em `packages/ui-web` (`--font-hand`, `font-hand`) e só vale para anotações.
 - Nada de variável de ambiente nova, migração nova ou chamada a serviço de terceiros no navegador.
@@ -55,7 +55,7 @@
 
 - [ ] **Step 1: testes (RED).** `webDarkTokens.brandWarm` e `webLightTokens.brandWarm` valem `#FD6D1F`, e `renderTokensCss()` contém `--brand-warm: #fd6d1f;`. `ModulePage` com `module="approvals"` mostra um `h1` "Approvals" com um ícone `aria-hidden` antes do texto e a classe `text-brand-gradient`. Estado vazio de Aprovações ("Nothing waiting for you") tem a classe `font-hand`.
 - [ ] **Step 2: rodar e ver falhar** pelo motivo certo.
-- [ ] **Step 3: implementar.** `brandWarm` só em `WebColorTokens`; rodar `pnpm --filter @rakazo/ui-tokens generate`. `module-icons.ts` recebe o mapa que hoje vive em `module-menu.tsx`. O `h1` do `ModulePage` vira ícone (lucide, `size-6`, `text-primary`) mais título em fonte `font-light` com `text-brand-gradient`, mantendo o `text-heading2`. Estados vazios de Aprovações, Sequências e "Meus sinais" ganham `font-hand` e `text-muted-foreground`.
+- [ ] **Step 3: implementar.** `brandWarm` só em `WebColorTokens`; rodar `pnpm --filter @althius/ui-tokens generate`. `module-icons.ts` recebe o mapa que hoje vive em `module-menu.tsx`. O `h1` do `ModulePage` vira ícone (lucide, `size-6`, `text-primary`) mais título em fonte `font-light` com `text-brand-gradient`, mantendo o `text-heading2`. Estados vazios de Aprovações, Sequências e "Meus sinais" ganham `font-hand` e `text-muted-foreground`.
 - [ ] **Step 4: rodar** os testes do passo 1 e os de `pages/shell`, `ui-tokens` e `ui-web`: todos verdes.
 - [ ] **Step 5: commit** só com esses caminhos.
 
@@ -69,7 +69,7 @@
 
 **Interfaces:**
 - Produces: `CompanyMark({ name, domain, className })` com `domain?: string | null`; `Sequence.accountDomain: string | null`.
-- Consumes: `useLinkFavicon(href)` de `@rakazo/chat-ui/web` (padrão de `PluginLogo`); classe `bg-favicon-plate`.
+- Consumes: `useLinkFavicon(href)` de `@althius/chat-ui/web` (padrão de `PluginLogo`); classe `bg-favicon-plate`.
 
 - [ ] **Step 1: testes (RED).** Com `LinkFaviconsContext` devolvendo `data:image/png;base64,…`, `CompanyMark name="Acme" domain="acme.com"` renderiza `img` com esse `src`; sem `domain`, sem ícone (`null`) ou depois do `onError`, mostra as iniciais; o `load` recebe `https://acme.com`. `toSequenceDto` devolve `accountDomain`. A tabela passa o `domain` da conta.
 - [ ] **Step 2: rodar e ver falhar.**
@@ -87,7 +87,7 @@
 
 **Interfaces:**
 - Produces: `coverOf(id: string): { image: string; position: string }`; `signalOfTheWeek(types: SignalType[], monitoredNames: Set<string>, date: Date): SignalType | undefined`; `mostActive(types, monitors): SignalType[]`; `SignalShelf({ id, title, children })`.
-- Consumes: `SIGNAL_TYPES`, `SIGNAL_FAMILIES`, `SIGNAL_NICHES` (`@rakazo/core/signal-catalog`), `useSignalMonitors`, `useAccounts`, `useSequences({ status: "active" })`, `CompanyMark`.
+- Consumes: `SIGNAL_TYPES`, `SIGNAL_FAMILIES`, `SIGNAL_NICHES` (`@althius/core/signal-catalog`), `useSignalMonitors`, `useAccounts`, `useSequences({ status: "active" })`, `CompanyMark`.
 
 - [ ] **Step 1: testes (RED).** `signalOfTheWeek` é determinístico para a mesma semana ISO, troca na semana seguinte e ignora tipos já monitorados; `undefined` com lista vazia. `SignalShelf` com 0 e 1 card não quebra e não mostra setas ativas; setas, teclas ← → e clique num card lateral movem o centro (`aria-current`). A página mostra "Sinal da semana", "Últimas empresas detectadas" (as contas com `lastSignal` mais recentes, no máximo 4, com a marca da empresa), "Para o seu nicho", "Mais ativados" e "Meus sinais" com contagens de monitores ativos, contas quentes e sequências ativas; clicar no card abre o diálogo e `Add` chama `add` com o prompt de hoje (comportamento do `signals-page.test.tsx` atual preservado).
 - [ ] **Step 2: rodar e ver falhar.**

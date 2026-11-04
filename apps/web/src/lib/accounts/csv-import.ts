@@ -1,5 +1,5 @@
-import type { ImportRow } from "@rakazo/contracts";
-import { ACCOUNT_IMPORT_MAX_ROWS } from "@rakazo/contracts";
+import type { ImportRow } from "@althius/contracts";
+import { ACCOUNT_IMPORT_MAX_ROWS } from "@althius/contracts";
 
 export type ImportProblem = "empty-file" | "missing-name-column" | "too-many-rows";
 

@@ -1,5 +1,5 @@
-import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
-import { isVaultPath } from "@rakazo/contracts";
+import type { AdapterContext, MemorySnapshot, MemoryStore } from "@althius/adapter-kit";
+import { isVaultPath } from "@althius/contracts";
 import { byteLength, truncateUtf8 } from "./utf8.js";
 
 const MAX_AGENT_MEMORY_BYTES = 32 * 1024;

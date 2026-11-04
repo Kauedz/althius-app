@@ -1,6 +1,6 @@
+import type { SignalType } from "@althius/core/signal-catalog";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SignalType } from "@rakazo/core/signal-catalog";
-import { Button } from "@rakazo/ui-web";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CompanyMark } from "../accounts/account-parts";

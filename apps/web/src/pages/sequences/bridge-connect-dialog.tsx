@@ -1,5 +1,4 @@
-import { Trans } from "@lingui/react/macro";
-import type { MatrixLoginState, SequenceChannel } from "@rakazo/contracts";
+import type { MatrixLoginState, SequenceChannel } from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -8,7 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans } from "@lingui/react/macro";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useChannelLabels } from "./sequence-labels";

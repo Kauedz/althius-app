@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { CELESTIAL_BODY_KEYS } from "@rakazo/core";
-import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
+import type { BotAvatarSet } from "@althius/contracts";
+import { CELESTIAL_BODY_KEYS } from "@althius/core";
+import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/ui-web";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";

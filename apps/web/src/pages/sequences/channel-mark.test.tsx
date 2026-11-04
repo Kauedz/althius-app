@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { SEQUENCE_CHANNELS } from "@rakazo/contracts";
+import { SEQUENCE_CHANNELS } from "@althius/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ChannelMark } from "./channel-mark";

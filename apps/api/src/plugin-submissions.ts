@@ -1,20 +1,20 @@
-import { ORPCError } from "@orpc/server";
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { parsePluginSource, previewPluginInstall } from "@rakazo/adapters";
+import type { TransactionalEmail } from "@althius/adapter-kit";
+import { parsePluginSource, previewPluginInstall } from "@althius/adapters";
 import {
   pluginSubmissionAdminEmail,
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
-} from "@rakazo/auth";
+} from "@althius/auth";
 import type {
   PluginMarketplaceEntry,
   PluginSubmission,
   PluginSubmissionReview,
   PluginSubmissionStatus,
-} from "@rakazo/contracts";
-import { PLUGIN_SUBMISSIONS_PATH, PluginSubmissionInputSchema } from "@rakazo/contracts";
-import { pluginCategory } from "@rakazo/core";
-import type { PluginSubmission as PluginSubmissionRow, PrismaClient } from "@rakazo/db";
+} from "@althius/contracts";
+import { PLUGIN_SUBMISSIONS_PATH, PluginSubmissionInputSchema } from "@althius/contracts";
+import { pluginCategory } from "@althius/core";
+import type { PluginSubmission as PluginSubmissionRow, PrismaClient } from "@althius/db";
+import { ORPCError } from "@orpc/server";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { readBoundedBody } from "./http-body.js";

@@ -6,7 +6,7 @@
 
 **Arquitetura:** segue o molde do quadro de tickets do Rakazo, peça por peça: tabelas por workspace com segurança por linha (`Board`/`Ticket` em `packages/db`), contratos Zod e rotas oRPC (`packages/contracts/src/board.ts`, `apps/api/src/routes/boards.ts`), ferramentas dos bots (`packages/adapters/src/ticket-tools.ts`), aviso ao vivo (`board-live.ts`) e a tela (`pages/Board.tsx`). Bot e pessoa gravam nos mesmos registros pela mesma lógica; o Kanban atualiza sozinho.
 
-**Stack:** Prisma 7 e Postgres 16, oRPC, Zod, React 19 com TanStack Query, shadcn sobre Base UI (`Tabs`, `Table`, `Dialog`, `Field`, `Input`, `NativeSelect` já em `@rakazo/ui-web`), lucide, Lingui, Vitest.
+**Stack:** Prisma 7 e Postgres 16, oRPC, Zod, React 19 com TanStack Query, shadcn sobre Base UI (`Tabs`, `Table`, `Dialog`, `Field`, `Input`, `NativeSelect` já em `@althius/ui-web`), lucide, Lingui, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-30-althius-frontend-design.md`, seção 6, item 1; `…-visao-geral-design.md`, seção 4 (fluxo do produto). Protótipo em `AppAlthius/projeto-althius-frontend` (`paginas/contas.tsx`, `kanban-de-contas.tsx`).
 
@@ -32,7 +32,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - **Migração só adiciona** (tabelas e índices): o `AGENTS.md` exige que continue valendo para a versão anterior durante o deploy. Segurança por linha na geração de políticas atual, como as migrações recentes (`20261030130000_trusted_link_sites` é o exemplo).
 - Segurança sensível: toda leitura e escrita passa pelo `spaceId` do ator (API) ou da execução (ferramenta); nada recebe `spaceId` do cliente.
 - Contratos em `packages/contracts`, lógica de banco em `packages/db`, ferramentas em `packages/adapters`; a tela só expressa intenção e mostra estado.
-- Cores só por tokens (`primary` para o quente, `muted-foreground` para o secundário); componentes de `@rakazo/ui-web`; ícones lucide; `import type` no topo; nada de hex.
+- Cores só por tokens (`primary` para o quente, `muted-foreground` para o secundário); componentes de `@althius/ui-web`; ícones lucide; `import type` no topo; nada de hex.
 - Todo texto visível por Lingui (fonte em inglês, pt-BR traduzido, 0 faltando); nomes acessíveis curtos.
 - Testes determinísticos e sem rede; testes de Postgres só onde o molde já os tem (`*.postgres.test.ts`). Sem push. Um commit por tarefa.
 
@@ -63,7 +63,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - [ ] **Passo 1: testes que falham**: `it("normalizes domains")` (`https://www.Acme.com/pt` → `acme.com`; `acme.com:8080` → `acme.com`; `acme` → `null`; espaços); `it("counts a signal as valid until its 30th day")` (29 d 23 h → true; 30 d exatos → false; futuro → false); `it("refuses In CRM as an assignable stage")`; `it("keeps the optional fields optional")`; `it("trims and bounds the name")`.
 - [ ] **Passo 2:** `pnpm exec vitest run packages/contracts/src/accounts.test.ts`. Esperado: FALHA.
 - [ ] **Passo 3: implementar** `accounts.ts` e ligar no `rpc.ts` e no `index.ts`.
-- [ ] **Passo 4:** rodar o teste e `pnpm --filter @rakazo/contracts check`. Esperado: PASSA.
+- [ ] **Passo 4:** rodar o teste e `pnpm --filter @althius/contracts check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add packages/contracts && git commit -m "Add the accounts contracts"`.
 
 ### Task 2: Banco
@@ -78,8 +78,8 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - Produz (código): `toAccountDto(row: AccountRow & { contacts: Pick<ContactRow,"name">[]; signals: SignalRow[] }, now: Date): Account`; `toContactDto(row: ContactRow & { account: { name: string } }): Contact`; `listAccountRows(prisma, spaceId, filter: { q?: string; stage?: AccountStageValue }, take: number)` (mais recentes primeiro, com contatos e sinais); `upsertAccountByDomain(tx, spaceId, data)` que devolve a conta existente quando o domínio já existe e trata a corrida pela restrição única; `createAccountEvents(realtime?: RealtimeFanout): AccountEvents` com `notify(spaceId)` e `follow(spaceId, signal?)`, no tópico `accounts:<spaceId>`, no mesmo desenho de `board-live.ts`.
 
 - [ ] **Passo 1: testes que falham**: em `accounts.postgres.test.ts` (no molde de `board.postgres.test.ts`): `it("hides a space's accounts from another space")` (contas, contatos e sinais, lendo como tenant B); `it("refuses to write without a tenant context")`; `it("keeps one account per domain in a space and allows the same domain in another space")`; `it("returns the existing account on a concurrent create of the same domain")` (duas criações em paralelo, uma linha); `it("lets accounts without a domain coexist")`; `it("cascades contacts and signals when the account goes")`; `it("derives hot signals and the last signal from the dates")`. Em `accounts-live.test.ts`: `it("delivers a notify to a follower of the same space only")`.
-- [ ] **Passo 2:** `pnpm --filter @rakazo/db generate` e `pnpm exec vitest run packages/db/src/accounts`. Esperado: FALHA (modelos inexistentes).
-- [ ] **Passo 3: implementar** o schema, a migração (`CREATE TABLE`, índices, chaves estrangeiras, `ENABLE ROW LEVEL SECURITY` com as três políticas `_system`, `_previous_release` e `_tenant` para as três tabelas, copiando a forma de `20261030130000_trusted_link_sites`), o registro em `ROW_SECURITY_MODELS`, `accounts.ts` e `accounts-live.ts`. Aplicar com `pnpm --filter @rakazo/db migrate` no Postgres local.
+- [ ] **Passo 2:** `pnpm --filter @althius/db generate` e `pnpm exec vitest run packages/db/src/accounts`. Esperado: FALHA (modelos inexistentes).
+- [ ] **Passo 3: implementar** o schema, a migração (`CREATE TABLE`, índices, chaves estrangeiras, `ENABLE ROW LEVEL SECURITY` com as três políticas `_system`, `_previous_release` e `_tenant` para as três tabelas, copiando a forma de `20261030130000_trusted_link_sites`), o registro em `ROW_SECURITY_MODELS`, `accounts.ts` e `accounts-live.ts`. Aplicar com `pnpm --filter @althius/db migrate` no Postgres local.
 - [ ] **Passo 4:** rodar os testes de `packages/db` (inclusive `row-security.postgres.test.ts`) e o `check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add packages/db && git commit -m "Add accounts, contacts and signals with row security"`.
 
@@ -127,7 +127,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - [ ] **Passo 1: testes que falham**: `use-accounts`: `it("loads accounts and contacts")`; `it("refetches when the stream signals a change")`; `it("moves an account and shows the new stage after the refetch")`; `it("surfaces a failed write as an error the caller can show")`; `search`: `it("ignores accents and case")`, `it("matches the domain")`, `it("returns everything for a blank query")`; peças: `it("shows nothing for zero hot signals")`, `it("names the signal count for screen readers")`, `it("shows a dash for an account never evaluated")`, `it("shows three avatars and the rest as +N")`, `it("shows a dash when the committee is empty")`.
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src/lib/accounts apps/web/src/pages/accounts`. Esperado: FALHA.
 - [ ] **Passo 3: implementar**, com `rpc` simulado nos testes (nenhuma rede).
-- [ ] **Passo 4:** rodar os testes e `pnpm --filter @rakazo/web check`. Esperado: PASSA.
+- [ ] **Passo 4:** rodar os testes e `pnpm --filter @althius/web check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Read accounts from the API in the web app"`.
 
 ### Task 6: Tabelas de contas e de contatos
@@ -136,7 +136,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - Criar: `apps/web/src/pages/accounts/accounts-table.tsx`, `contacts-table.tsx` e os testes
 
 **Interfaces:**
-- Consome: `Account`, `Contact`, as peças da Tarefa 5, `Table*` de `@rakazo/ui-web/components/ui/table`.
+- Consome: `Account`, `Contact`, as peças da Tarefa 5, `Table*` de `@althius/ui-web/components/ui/table`.
 - Produz: `AccountsTable({ accounts }: { accounts: Account[] })` (Company, Stage, Signals, Fit, Committee, Last signal); `ContactsTable({ contacts }: { contacts: Contact[] })` (Name, Role, Company, Channels, com um ícone lucide por canal presente e nome acessível).
 
 - [ ] **Passo 1: testes que falham**: `it("lists the columns in order")`; `it("renders one row per account with its stage in words")`; `it("does not link the company name yet")`; `it("shows the last signal phrase or a dash")`; `it("lists contacts with their company")`; `it("shows only the channels a contact has")`.
@@ -166,7 +166,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 - Criar: `apps/web/src/pages/accounts/new-account-dialog.tsx`, `new-contact-dialog.tsx` e os testes
 
 **Interfaces:**
-- Consome: `useAccounts().createAccount` e `createContact`; `Dialog`, `Field`, `Input`, `NativeSelect`, `Button` do `@rakazo/ui-web`.
+- Consome: `useAccounts().createAccount` e `createContact`; `Dialog`, `Field`, `Input`, `NativeSelect`, `Button` do `@althius/ui-web`.
 - Produz: `NewAccountDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange(open: boolean): void; onCreate(input: CreateAccountInput): Promise<void> })` (Name obrigatório, Website, Segment); `NewContactDialog({ open, onOpenChange, accounts, onCreate })` (Account, Name, Role, Email, Phone, LinkedIn); ambos mostram "Couldn't save. Try again." quando `onCreate` falha e não fecham.
 
 - [ ] **Passo 1: testes que falham**: `it("requires a name")`; `it("submits the typed values and closes")`; `it("keeps the dialog open and shows the error when saving fails")`; `it("lets the person choose the account for a new contact")`; `it("accepts a website with scheme and path")` (o domínio é normalizado no servidor; a tela só envia o texto).
@@ -194,7 +194,7 @@ Abas: Accounts, Contacts. Vista: Table, Kanban. Colunas: Company, Stage, Signals
 
 ### Task 10: Catálogos e verificação final
 
-- [ ] **Passo 1:** `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; traduzir todo texto novo no pt-BR (lista da seção "Textos novos"); nos demais idiomas só o que for seguro.
+- [ ] **Passo 1:** `pnpm --filter @althius/web intl:extract` e `intl:compile`; traduzir todo texto novo no pt-BR (lista da seção "Textos novos"); nos demais idiomas só o que for seguro.
 - [ ] **Passo 2:** `pnpm exec vitest run packages apps/api apps/web/src` (falhas antigas do Windows e as de tempo esgotado sob carga vão para o registro, com o nome do arquivo), `pnpm exec biome check` nos arquivos tocados e o `check` de cada pacote tocado.
 - [ ] **Passo 3:** nenhum E2E cita a tela de Contas; **não** escrevo um novo sem poder rodá-lo. Registrar como pendência: antes de subir como PR entra o spec que abre `/app/contas` e captura tabela e Kanban.
 - [ ] **Passo 4:** escrever `docs/superpowers/specs/2026-10-31-althius-fase4-registro.md` (o que ficou, rulings, pendências, **o que não foi verificado**: um bot de verdade usando as ferramentas com o modelo do Kauê), atualizar a memória do projeto e apagar o workspace do ledger.

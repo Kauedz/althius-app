@@ -1,18 +1,17 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { ORPCError } from "@orpc/server";
 import type {
   BillingPrice,
   BillingProvider,
   BillingSubscriptionSnapshot,
-} from "@rakazo/adapter-kit";
+} from "@althius/adapter-kit";
 import {
   BillingCheckoutCompletedError,
   BillingCustomerNotFoundError,
   BillingNoMonthlyCreditsError,
-} from "@rakazo/adapter-kit";
-import type { Actor, BillingStatus } from "@rakazo/contracts";
-import { BYOK_MONTHLY_PRICE_CENTS } from "@rakazo/contracts";
-import type { BillingAccount, PrismaClient } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import type { Actor, BillingStatus } from "@althius/contracts";
+import { BYOK_MONTHLY_PRICE_CENTS } from "@althius/contracts";
+import type { BillingAccount, PrismaClient } from "@althius/db";
 import {
   billingAccountForOrganization,
   byokFreeUntil,
@@ -31,8 +30,9 @@ import {
   releaseCheckoutLease,
   replaceBillingCustomer,
   syncBillingSnapshot,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
+import { ORPCError } from "@orpc/server";
 import { createReferrals } from "./referrals.js";
 
 export const TRIAL_DAYS = 7;

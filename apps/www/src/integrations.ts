@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import type { PluginCategory } from "@rakazo/core";
-import { PLUGIN_CATEGORIES } from "@rakazo/core";
+import type { PluginCategory } from "@althius/core";
+import { PLUGIN_CATEGORIES } from "@althius/core";
 import { z } from "zod";
 import { CATALOG_URL, SITE_URL } from "./site";
 

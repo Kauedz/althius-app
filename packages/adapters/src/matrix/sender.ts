@@ -3,8 +3,8 @@
 // Every failure is one of two things for the dispatcher: a refusal for good (nothing went out) or an error it leaves
 // alone (the outcome is unknown, which includes a failure after some blocks went out).
 import { randomUUID } from "node:crypto";
-import type { SequenceChannel } from "@rakazo/contracts";
-import { whatsappBlocks } from "@rakazo/contracts";
+import type { SequenceChannel } from "@althius/contracts";
+import { whatsappBlocks } from "@althius/contracts";
 import type { SequenceSender } from "../sequence-dispatch.js";
 import { SequenceSendRefused } from "../sequence-dispatch.js";
 import type { MatrixClient, MatrixNetwork } from "./client.js";

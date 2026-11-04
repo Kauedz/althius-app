@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { DEFAULT_SCHEDULE } from "@rakazo/contracts";
+import { DEFAULT_SCHEDULE } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

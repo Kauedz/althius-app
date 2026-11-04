@@ -1,6 +1,6 @@
+import { isPrimaryBot } from "@althius/contracts";
+import { Switch } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { isPrimaryBot } from "@rakazo/contracts";
-import { Switch } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSpaceQueries } from "../lib/query";

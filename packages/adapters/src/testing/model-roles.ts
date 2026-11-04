@@ -1,4 +1,4 @@
-import { usableModelId } from "@rakazo/contracts";
+import { usableModelId } from "@althius/contracts";
 import { vi } from "vitest";
 
 type RoleRow = {

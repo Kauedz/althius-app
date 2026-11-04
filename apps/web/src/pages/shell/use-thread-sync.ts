@@ -6,14 +6,14 @@ import type {
   ProductEvent,
   RoutineHistory,
   ThreadSnapshot,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import {
   anySignal,
   createRefreshCoalescer,
   isRunTerminalEvent,
   runThreadSubscription,
-} from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
+} from "@althius/core";
+import { fetchFresh } from "@althius/core/query";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {

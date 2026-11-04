@@ -1,4 +1,4 @@
-import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
+import { BUILTIN_TOOL_NAMES } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { builtinAgentTools } from "./builtin-tools.js";
 import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";

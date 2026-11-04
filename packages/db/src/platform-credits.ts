@@ -6,7 +6,7 @@ import {
   type PlatformCreditSums,
   planPlatformSpend,
   platformCreditBalance,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 
 type Db = Pick<PrismaClient, "platformCreditAccount" | "platformCreditEntry">;

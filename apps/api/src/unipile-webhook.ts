@@ -1,5 +1,5 @@
-import type { UnipileWebhookDb } from "@rakazo/adapters";
-import { handleUnipileWebhook } from "@rakazo/adapters";
+import type { UnipileWebhookDb } from "@althius/adapters";
+import { handleUnipileWebhook } from "@althius/adapters";
 import type { Hono } from "hono";
 import { readBoundedBody } from "./http-body.js";
 import { UNIPILE_WEBHOOK_PATH } from "./routes/sender-accounts.js";

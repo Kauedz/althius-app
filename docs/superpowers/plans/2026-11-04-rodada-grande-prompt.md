@@ -10,7 +10,7 @@ Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê o
 
 - Fork privado `Kauedz/althius-app`; `main` já no GitHub. Matrix local (Synapse + pontes mautrix de WhatsApp e LinkedIn) instalado por `pnpm matrix:setup`; e-mail pelo Gmail do Composio; envio avulso e sequências com cartão de aprovação; bots com a identidade de especialista em receita e a skill "Go-to-market".
 - Skills embutidas hoje: "Interrogate" e "Go-to-market"; o catálogo de plugins/skills instaláveis vem de fora (marketplace), com itens que não têm relação com receita.
-- "Rakazo" aparece em **2.358 arquivos e 11.162 lugares**: nomes de pacote (`@rakazo/*`), variáveis de ambiente, nomes de banco (`rakazo_*`), imagens Docker, textos de tela, testes e e2e. Renomear tudo de uma vez é o item de maior risco.
+- "Rakazo" aparece em **2.358 arquivos e 11.162 lugares**: nomes de pacote (`@althius/*`), variáveis de ambiente, nomes de banco (`rakazo_*`), imagens Docker, textos de tela, testes e e2e. Renomear tudo de uma vez é o item de maior risco.
 - Cobrança já existe em `apps/api/src/billing*.ts` (checkout, webhook, planos, BYOK), mais consentimento de IA em `ai-consent.ts`.
 - Provedores de memória: Honcho, Supermemory, Serenity (`apps/web/src/pages/memory-providers`). "Cofre" aparece como "Save to Vault" ao salvar logins.
 

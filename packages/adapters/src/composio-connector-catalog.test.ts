@@ -1,4 +1,4 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@althius/adapter-kit";
 import { describe, expect, it } from "vitest";
 import {
   type ComposioClient,

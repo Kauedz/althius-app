@@ -5,7 +5,7 @@ import type {
   ListSequencesInput,
   Sequence,
   UpdateSequenceInput,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";

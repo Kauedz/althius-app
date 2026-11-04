@@ -1,7 +1,7 @@
+import type { ScratchpadItem } from "@althius/contracts";
+import { fetchFresh, writeSaved } from "@althius/core/query";
+import { Button, Checkbox, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ScratchpadItem } from "@rakazo/contracts";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { Button, Checkbox, Input } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";

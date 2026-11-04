@@ -1,7 +1,7 @@
+import type { SearchHit } from "@althius/contracts";
+import { searchHitListKey } from "@althius/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { SearchHit } from "@rakazo/contracts";
-import { searchHitListKey } from "@rakazo/core";
 
 export function SpaceSearchResults({
   hits,

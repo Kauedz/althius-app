@@ -1,6 +1,6 @@
-import type { RealtimeFanout, SecretStore } from "@rakazo/adapter-kit";
-import { createSecretStore } from "@rakazo/adapters";
-import { resolveEncryptionKey } from "@rakazo/core";
+import type { RealtimeFanout, SecretStore } from "@althius/adapter-kit";
+import { createSecretStore } from "@althius/adapters";
+import { resolveEncryptionKey } from "@althius/core";
 
 /** Worker composition without starting job hosts or database connections. */
 export async function createWorkerSecretStore(

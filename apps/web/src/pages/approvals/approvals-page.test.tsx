@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Sequence } from "@rakazo/contracts";
-import { DEFAULT_SCHEDULE } from "@rakazo/contracts";
+import type { Sequence } from "@althius/contracts";
+import { DEFAULT_SCHEDULE } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";

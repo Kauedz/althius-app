@@ -4,7 +4,7 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@althius/adapter-kit";
 import {
   computerSleepJob,
   runJobKey,
@@ -12,16 +12,16 @@ import {
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { QUEUE_HOLDING_RUN_STATUSES } from "@althius/core";
+import type { PrismaClient, ThreadEvents } from "@althius/db";
 import {
   appendEventInTransaction,
   createGroupRepos,
   createThreadMessageInTransaction,
   recordComputerRunEnd,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { expireComputerControl, hasActiveComputerControl } from "./computer-control.js";
 import { screenLeaseIdForRun, toComputerRef } from "./computer-lifecycle.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";

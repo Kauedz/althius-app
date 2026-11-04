@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { SignalType } from "@rakazo/core/signal-catalog";
-import { SIGNAL_NICHES } from "@rakazo/core/signal-catalog";
+import type { SignalType } from "@althius/core/signal-catalog";
+import { SIGNAL_NICHES } from "@althius/core/signal-catalog";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

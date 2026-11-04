@@ -1,10 +1,10 @@
-import { EmailEmulator } from "@rakazo/adapters";
-import { PLUGIN_SUBMISSIONS_PATH } from "@rakazo/contracts";
+import { EmailEmulator } from "@althius/adapters";
+import { PLUGIN_SUBMISSIONS_PATH } from "@althius/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const preview = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/adapters", async (original) => ({
-  ...(await original<typeof import("@rakazo/adapters")>()),
+vi.mock("@althius/adapters", async (original) => ({
+  ...(await original<typeof import("@althius/adapters")>()),
   previewPluginInstall: preview,
 }));
 

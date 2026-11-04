@@ -6,9 +6,9 @@ import type {
   ConnectorProvider,
   ConnectorTool,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { availableInSpace, itemSecretIn } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import type { PrismaClient } from "@althius/db";
+import { availableInSpace, itemSecretIn } from "@althius/db";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import {

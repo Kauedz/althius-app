@@ -1,8 +1,12 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
-import { ModelAccountError, SandboxRateLimitError, TransientModelError } from "@rakazo/adapter-kit";
-import type * as DbModule from "@rakazo/db";
-import { countUnreadInboxChats } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { NotificationMessage } from "@althius/adapter-kit";
+import {
+  ModelAccountError,
+  SandboxRateLimitError,
+  TransientModelError,
+} from "@althius/adapter-kit";
+import type * as DbModule from "@althius/db";
+import { countUnreadInboxChats } from "@althius/db";
+import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { createRunExecutor } from "./executor.js";
@@ -14,7 +18,7 @@ vi.mock("./computer-lifecycle.js", async (importOriginal) => ({
   provisionComputer: async () => ({ id: "computer-1", kind: "desktop" }),
 }));
 
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@althius/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   countUnreadInboxChats: vi.fn(),
 }));

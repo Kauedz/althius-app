@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { getPlatformCredits, grantPlatformCredits } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import { getPlatformCredits, grantPlatformCredits } from "@rakazo/db";
 import { isAdmin } from "./admins.js";
 import type { RouterDeps } from "./router.js";
 

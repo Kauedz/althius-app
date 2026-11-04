@@ -1,6 +1,6 @@
+import { MatrixRequestError, UnipileRequestError } from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
 import { createRouterClient } from "@orpc/server";
-import { MatrixRequestError, UnipileRequestError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";

@@ -1,4 +1,4 @@
-import type { PluginMarketplaceEntry } from "@rakazo/contracts";
+import type { PluginMarketplaceEntry } from "@althius/contracts";
 import type { PluginCategory } from "./plugin-catalog.js";
 
 export type CuratedConnector = {

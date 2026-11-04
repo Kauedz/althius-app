@@ -1,4 +1,4 @@
-import type { Account } from "@rakazo/contracts";
+import type { Account } from "@althius/contracts";
 
 function fold(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();

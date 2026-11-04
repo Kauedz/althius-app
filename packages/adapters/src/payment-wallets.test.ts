@@ -3,9 +3,9 @@ import type {
   PaymentWalletCredential,
   PaymentWalletProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { PaymentWalletDisconnected } from "@rakazo/adapter-kit";
-import type { PaymentWallet, PrismaClient } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { PaymentWalletDisconnected } from "@althius/adapter-kit";
+import type { PaymentWallet, PrismaClient } from "@althius/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaymentWalletDeps } from "./payment-wallets.js";
 import {

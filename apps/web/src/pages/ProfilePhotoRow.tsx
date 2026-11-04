@@ -1,5 +1,5 @@
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
 import { useState } from "react";
 import { SettingsRow } from "../components/SettingsRows";
 import { authClient } from "../lib/auth";

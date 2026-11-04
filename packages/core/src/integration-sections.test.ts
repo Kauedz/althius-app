@@ -1,4 +1,4 @@
-import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@rakazo/contracts";
+import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { groupIntegrationsByCategory } from "./integration-sections.js";
 

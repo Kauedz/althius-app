@@ -1,7 +1,7 @@
+import type { SignalType } from "@althius/core/signal-catalog";
+import { SIGNAL_NICHES } from "@althius/core/signal-catalog";
+import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { SignalType } from "@rakazo/core/signal-catalog";
-import { SIGNAL_NICHES } from "@rakazo/core/signal-catalog";
-import { cn } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,

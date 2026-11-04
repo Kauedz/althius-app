@@ -1,4 +1,4 @@
-import { ALTHIUS_MARK } from "@rakazo/ui-tokens";
+import { ALTHIUS_MARK } from "@althius/ui-tokens";
 import { cn } from "./lib/utils.js";
 
 // The word starts 4x after the dot and its capitals stand 3.2x tall (manual v2.0 grid).

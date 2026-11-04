@@ -1,7 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { ThinkingLevel } from "@rakazo/contracts";
-import { isOllamaCloudBaseUrl } from "@rakazo/contracts";
-import { toggleEnabledModelId } from "@rakazo/core";
+import type { ThinkingLevel } from "@althius/contracts";
+import { isOllamaCloudBaseUrl } from "@althius/contracts";
+import { toggleEnabledModelId } from "@althius/core";
 import {
   Button,
   Checkbox,
@@ -11,7 +10,8 @@ import {
   ModelThinkingOptions,
   NativeSelect,
   NativeSelectOption,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ModelPreflightFeedback } from "../../components/ModelConnectionPreflightNotice";
 import { ModelHeadersEditor } from "../../components/ModelHeadersEditor";
 

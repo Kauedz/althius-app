@@ -1,6 +1,6 @@
+import type { CompanyRegistry } from "@althius/contracts";
+import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CompanyRegistry } from "@rakazo/contracts";
-import { Button, Input } from "@rakazo/ui-web";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 /** 11222333000181 as 11.222.333/0001-81. */

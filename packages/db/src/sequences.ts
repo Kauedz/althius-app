@@ -1,10 +1,10 @@
-import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@rakazo/contracts";
+import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@althius/contracts";
 import {
   CreateSequenceInput,
   LIVE_SEQUENCE_STATUSES,
   nextStepOf,
   UpdateSequenceInput as UpdateSequenceSchema,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
 import type {
   PrismaClient,

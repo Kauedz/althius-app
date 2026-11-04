@@ -1,6 +1,6 @@
+import type { Bot, Me, ModelCatalogEntry } from "@althius/contracts";
+import { defaultCronPreset } from "@althius/core";
 import { I18nProvider } from "@lingui/react";
-import type { Bot, Me, ModelCatalogEntry } from "@rakazo/contracts";
-import { defaultCronPreset } from "@rakazo/core";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";

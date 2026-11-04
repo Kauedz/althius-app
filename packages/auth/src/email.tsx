@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { displayName } from "@rakazo/core";
-import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
+import type { TransactionalEmail } from "@althius/adapter-kit";
+import { displayName } from "@althius/core";
+import { webLightTokens as lightTokens, webDarkTokens } from "@althius/ui-tokens";
 import type { ReactNode } from "react";
 import {
   Body,

@@ -1,5 +1,5 @@
+import { approvalEffectKey } from "@althius/core/node/approval-effect-key";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { describe, expect, it, vi } from "vitest";
 import {
   approvedCatalogReplay,

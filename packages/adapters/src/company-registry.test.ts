@@ -1,4 +1,4 @@
-import { isRetryableError } from "@rakazo/core";
+import { isRetryableError } from "@althius/core";
 import { describe, expect, it, vi } from "vitest";
 import {
   BrasilApiRegistry,

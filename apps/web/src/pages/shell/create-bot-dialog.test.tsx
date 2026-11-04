@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { CELESTIAL_BODY_KEYS, ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
+import { CELESTIAL_BODY_KEYS, ORGANIC_AVATAR_LOOKS } from "@althius/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

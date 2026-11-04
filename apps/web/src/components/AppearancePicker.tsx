@@ -1,5 +1,5 @@
+import { ToggleGroup, ToggleGroupItem } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ToggleGroup, ToggleGroupItem } from "@rakazo/ui-web";
 import type { AppearancePreference } from "../lib/ui-appearance";
 
 /** System, light or dark; the choice Settings and the sidebar footer share. */

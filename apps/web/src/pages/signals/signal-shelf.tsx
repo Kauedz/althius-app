@@ -1,5 +1,5 @@
+import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { cn } from "@rakazo/ui-web";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";

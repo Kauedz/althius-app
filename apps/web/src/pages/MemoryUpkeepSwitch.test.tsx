@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@althius/ui-web", () => ({
   Switch: ({
     checked,
     onCheckedChange,

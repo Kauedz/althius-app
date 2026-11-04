@@ -1,6 +1,6 @@
+import type { AccountDetail } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AccountDetail } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {

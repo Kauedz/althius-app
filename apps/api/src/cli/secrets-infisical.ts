@@ -6,10 +6,10 @@ import {
   migrateSecrets,
   PostgresRealtimeFanout,
   secretStoreOptionsFromEnv,
-} from "@rakazo/adapters";
-import { resolveEncryptionKey } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { createDb, runAsSystem } from "@rakazo/db";
+} from "@althius/adapters";
+import { resolveEncryptionKey } from "@althius/core";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
+import { createDb, runAsSystem } from "@althius/db";
 import { createSecretMigrationRepository } from "../secret-migration.js";
 
 loadRootEnv();

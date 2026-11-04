@@ -1,6 +1,6 @@
+import type { Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";

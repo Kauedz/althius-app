@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { isRetiredImportSetup, isToolActivityBlock } from "@rakazo/core";
+import type { MessageBlock } from "@althius/contracts";
+import { isRetiredImportSetup, isToolActivityBlock } from "@althius/core";
 
 /**
  * Only a `steps` block becomes a card, and only when the preference is on.

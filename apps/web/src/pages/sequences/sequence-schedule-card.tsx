@@ -1,7 +1,7 @@
+import type { SequenceSchedule } from "@althius/contracts";
+import { SEND_DAYS } from "@althius/contracts";
+import { Button, cn, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SequenceSchedule } from "@rakazo/contracts";
-import { SEND_DAYS } from "@rakazo/contracts";
-import { Button, cn, Input, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
 import { useState } from "react";
 
 /** The zones offered; the one a sequence already has is always among them. */

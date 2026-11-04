@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { LinkFaviconsContext } from "@rakazo/chat-ui/web";
-import type { Account, Contact } from "@rakazo/contracts";
+import { LinkFaviconsContext } from "@althius/chat-ui/web";
+import type { Account, Contact } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

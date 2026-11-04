@@ -12,7 +12,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-import type { VariableData } from "@rakazo/contracts";
+import type { VariableData } from "@althius/contracts";
 import type { StepDraft } from "./sequence-draft";
 import { StepPreview } from "./step-preview";
 

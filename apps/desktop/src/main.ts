@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { startUserDeviceClient } from "@rakazo/adapters/user-device-client";
-import type { DesktopReachability, DesktopSetup, RakazoDesktopDevice } from "@rakazo/contracts";
-import { parseServerHeaders } from "@rakazo/contracts";
+import { startUserDeviceClient } from "@althius/adapters/user-device-client";
+import type { DesktopReachability, DesktopSetup, RakazoDesktopDevice } from "@althius/contracts";
+import { parseServerHeaders } from "@althius/contracts";
 import type { Session } from "electron";
 import {
   app,

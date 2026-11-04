@@ -1,5 +1,5 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@rakazo/ui-web";
 import { getActiveUiLocale } from "../lib/i18n";
 import { docsFor } from "./docs-content";
 

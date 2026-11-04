@@ -6,10 +6,10 @@ import {
   migrateLocalArtifacts,
   migrateLocalPushTokens,
   PrismaPushTokenStore,
-} from "@rakazo/adapters";
-import { resolveEncryptionKey } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { createDb } from "@rakazo/db";
+} from "@althius/adapters";
+import { resolveEncryptionKey } from "@althius/core";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
+import { createDb } from "@althius/db";
 
 loadRootEnv();
 const { values, positionals } = parseArgs({

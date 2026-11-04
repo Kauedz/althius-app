@@ -3,9 +3,9 @@ import {
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   ObjectAgentHomeStore,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { createDb } from "@rakazo/db";
+} from "@althius/adapters";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
+import { createDb } from "@althius/db";
 
 loadRootEnv();
 

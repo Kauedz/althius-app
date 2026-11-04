@@ -1,8 +1,6 @@
-import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { resolveBotAvatarSet } from "@rakazo/contracts";
-import { CELESTIAL_BODY_KEYS, celestialBodyForIdentity } from "@rakazo/core";
+import type { BotAvatarSet } from "@althius/contracts";
+import { resolveBotAvatarSet } from "@althius/contracts";
+import { CELESTIAL_BODY_KEYS, celestialBodyForIdentity } from "@althius/core";
 import {
   BOT_AVATAR_COLORS,
   BotAvatar,
@@ -20,8 +18,10 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@rakazo/ui-web";
-import { Button } from "@rakazo/ui-web/components/ui/button";
+} from "@althius/ui-web";
+import { Button } from "@althius/ui-web/components/ui/button";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Check, Pencil, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";

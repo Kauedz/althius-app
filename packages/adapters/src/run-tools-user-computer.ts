@@ -1,6 +1,6 @@
 import path from "node:path";
-import type { ProcessEvent } from "@rakazo/adapter-kit";
-import { redactSecrets, sandboxCommandTimeoutMs } from "@rakazo/core";
+import type { ProcessEvent } from "@althius/adapter-kit";
+import { redactSecrets, sandboxCommandTimeoutMs } from "@althius/core";
 import type { HostComputerEnvironment } from "./host-computer-protocol.js";
 import { nativeShellCommandArgv } from "./native-shell.js";
 import type { RunContext } from "./run-context.js";

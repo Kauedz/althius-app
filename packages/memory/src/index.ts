@@ -10,10 +10,10 @@ import type {
   MemorySnapshot,
   MemoryStore,
   PortableFile,
-} from "@rakazo/adapter-kit";
-import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { Prisma, withTransactionRetry } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
+import type { PrismaClient } from "@althius/db";
+import { Prisma, withTransactionRetry } from "@althius/db";
 
 const MAX_SEARCH_RESULTS = 8;
 

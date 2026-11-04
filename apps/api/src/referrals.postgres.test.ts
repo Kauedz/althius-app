@@ -1,8 +1,8 @@
-import { BillingEmulator } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { BYOK_MONTHLY_PRICE_CENTS } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, billingAccountForOrganization, createDb } from "@rakazo/db";
+import { BillingEmulator } from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import { BYOK_MONTHLY_PRICE_CENTS } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { asSystem, billingAccountForOrganization, createDb } from "@althius/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBillingService } from "./billing.js";
 

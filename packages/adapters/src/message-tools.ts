@@ -1,9 +1,9 @@
 // Sends one message right now, outside any sequence, when a person asks a bot to. The person approves every send on
 // a card before this runs, so nothing here decides whether to send, only how: from the account they connected for the
 // channel, to the address they approved. A refusal means nothing went out; any other failure means it may have.
-import { SEQUENCE_STEP_BODY_MAX_LENGTH, SequenceChannelSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { createInteraction } from "@rakazo/db";
+import { SEQUENCE_STEP_BODY_MAX_LENGTH, SequenceChannelSchema } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { createInteraction } from "@althius/db";
 import { z } from "zod";
 import type { SequenceMessage, SequenceSender } from "./sequence-dispatch.js";
 import { SequenceSendRefused } from "./sequence-dispatch.js";

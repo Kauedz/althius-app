@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
-import type { SecretStore } from "@rakazo/adapter-kit";
+import type { SecretStore } from "@althius/adapter-kit";
 import type {
   BotSecretDestination,
   LoginField,
   LoginSecretValue,
   SettingsScope,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import {
   BotSecretAuth,
   BotSecretName,
@@ -23,10 +23,10 @@ import {
   loginCommandName,
   SecretHttpRequest,
   sameLoginFieldLabel,
-} from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { lockSpaceSettings, runLoginKind, settingsTarget, withTransactionRetry } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/contracts";
+import type { Prisma, PrismaClient } from "@althius/db";
+import { lockSpaceSettings, runLoginKind, settingsTarget, withTransactionRetry } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { z } from "zod";
 import { combineSignals, redactConnectorPayload } from "./connector-safety.js";
 import type { RemoteTransportDependencies } from "./remote-mcp.js";

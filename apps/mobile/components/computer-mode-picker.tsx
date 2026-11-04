@@ -1,5 +1,5 @@
-import type { ComputerMode } from "@rakazo/contracts";
-import { BOT_COMPUTER_MODES } from "@rakazo/contracts";
+import type { ComputerMode } from "@althius/contracts";
+import { BOT_COMPUTER_MODES } from "@althius/contracts";
 import { Text, View } from "react-native";
 import { useI18n } from "../lib/i18n";
 import { native, useMobileTokens } from "../lib/native";

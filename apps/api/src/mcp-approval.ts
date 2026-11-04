@@ -1,12 +1,12 @@
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@althius/contracts";
+import { QUEUE_HOLDING_RUN_STATUSES } from "@althius/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@althius/db";
 import {
   appendEventInTransaction,
   availableInSpace,
   IsolationError,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@althius/db";
 import { requireBotThread } from "./bot-thread.js";
 
 export type McpApprovalDeps = {

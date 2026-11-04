@@ -1,6 +1,6 @@
-import type { CelestialBodyKey } from "@rakazo/core";
-import { contrastRatio, DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/core";
-import { webDarkTokens, webLightTokens } from "@rakazo/ui-tokens";
+import type { CelestialBodyKey } from "@althius/core";
+import { contrastRatio, DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
+import { webDarkTokens, webLightTokens } from "@althius/ui-tokens";
 import { useId } from "react";
 import type { DrawingTier, Stroke } from "./celestial-body-drawings.js";
 import { CELESTIAL_DRAWINGS } from "./celestial-body-drawings.js";

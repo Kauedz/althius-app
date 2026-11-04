@@ -3,11 +3,11 @@ import type {
   PaymentWalletCredential,
   PaymentWalletProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { PaymentWalletDisconnected, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { PaymentWalletStatus } from "@rakazo/contracts";
-import type { PaymentWallet, Prisma, PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { PaymentWalletDisconnected, SecretStoreUnavailableError } from "@althius/adapter-kit";
+import type { PaymentWalletStatus } from "@althius/contracts";
+import type { PaymentWallet, Prisma, PrismaClient } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { deleteSecretBestEffort, holdSecretNotifications } from "./secret-store-factory.js";
 
 export interface PaymentWalletDeps {

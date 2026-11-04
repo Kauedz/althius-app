@@ -1,5 +1,5 @@
+import type { ThreadMessage } from "@althius/contracts";
 import { Trans } from "@lingui/react/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
 
 /**
  * What the person sees while a bot uses tools: only that it is working. Which tool, which provider and how many

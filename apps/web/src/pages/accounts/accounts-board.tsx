@@ -1,7 +1,7 @@
+import type { Account, AccountStage, AssignableAccountStage } from "@althius/contracts";
+import { ACCOUNT_STAGES, AssignableAccountStageSchema, CRM_STAGE } from "@althius/contracts";
+import { cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { Account, AccountStage, AssignableAccountStage } from "@rakazo/contracts";
-import { ACCOUNT_STAGES, AssignableAccountStageSchema, CRM_STAGE } from "@rakazo/contracts";
-import { cn, NativeSelect, NativeSelectOption } from "@rakazo/ui-web";
 import { type DragEvent, useState } from "react";
 import {
   AccountLink,

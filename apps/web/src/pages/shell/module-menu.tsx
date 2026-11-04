@@ -1,5 +1,5 @@
+import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { cn } from "@rakazo/ui-web";
 import type { ShellModuleId } from "../../lib/shell-modules";
 import { SHELL_MODULES } from "../../lib/shell-modules";
 import { MODULE_ICONS } from "./module-icons";

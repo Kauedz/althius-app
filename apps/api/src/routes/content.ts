@@ -1,10 +1,10 @@
+import type { UsageOperationKind } from "@althius/adapter-kit";
+import { resolveBotWorkspacePath } from "@althius/adapters";
+import type { ExportManifest } from "@althius/contracts";
+import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
+import { AttachmentValidationError } from "@althius/core";
+import { getPlatformCredits, IsolationError, parseComputerMode } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import type { UsageOperationKind } from "@rakazo/adapter-kit";
-import { resolveBotWorkspacePath } from "@rakazo/adapters";
-import type { ExportManifest } from "@rakazo/contracts";
-import { attachmentMaxBytes, resolveBotAvatarSet } from "@rakazo/contracts";
-import { AttachmentValidationError } from "@rakazo/core";
-import { getPlatformCredits, IsolationError, parseComputerMode } from "@rakazo/db";
 import {
   ArtifactListCursorError,
   createOwnedArtifact,

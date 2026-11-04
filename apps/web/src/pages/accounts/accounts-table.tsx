@@ -1,6 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { Account } from "@rakazo/contracts";
-import { Button, cn } from "@rakazo/ui-web";
+import type { Account } from "@althius/contracts";
+import { Button, cn } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -8,7 +7,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@rakazo/ui-web/components/ui/table";
+} from "@althius/ui-web/components/ui/table";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, ArchiveRestore } from "lucide-react";
 import { AccountLink, CommitteeStack, CompanyMark, FitLabel, HeatBadge } from "./account-parts";
 

@@ -1,5 +1,10 @@
-import type { LinkedinKind, Sequence, SequenceChannel, SequenceStepInput } from "@rakazo/contracts";
-import { LINKEDIN_NOTE_MAX_LENGTH } from "@rakazo/contracts";
+import type {
+  LinkedinKind,
+  Sequence,
+  SequenceChannel,
+  SequenceStepInput,
+} from "@althius/contracts";
+import { LINKEDIN_NOTE_MAX_LENGTH } from "@althius/contracts";
 
 /** A step as the editor holds it: every field is text or a number, so it can be typed into before it is complete. */
 export interface StepDraft {

@@ -1,5 +1,5 @@
+import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Button, cn } from "@rakazo/ui-web";
 import { Check, Clock, Plus } from "lucide-react";
 import { Fragment } from "react";
 import type { StepDraft } from "./sequence-draft";

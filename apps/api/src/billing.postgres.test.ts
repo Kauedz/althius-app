@@ -1,7 +1,7 @@
-import { BillingEmulator } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { billingAccountForOrganization, createBillingAccount, createDb } from "@rakazo/db";
+import { BillingEmulator } from "@althius/adapters";
+import type { Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { billingAccountForOrganization, createBillingAccount, createDb } from "@althius/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BILLING_RETURN_PATH, createBillingService, TRIAL_DAYS } from "./billing.js";
 

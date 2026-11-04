@@ -7,11 +7,11 @@ import type {
   ArtifactStore,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { LocalAgentHomeStore } from "@rakazo/adapters";
-import type { AccountExportRecord, Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb } from "@rakazo/db";
+} from "@althius/adapter-kit";
+import { LocalAgentHomeStore } from "@althius/adapters";
+import type { AccountExportRecord, Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { asSystem, createDb } from "@althius/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccountImportError, importAccount } from "./account-import.js";
 import { buildArchive, chunked, exportFiles, manifestFor } from "./account-import.test-support.js";

@@ -1,4 +1,4 @@
-import type { PlatformAction } from "@rakazo/contracts";
+import type { PlatformAction } from "@althius/contracts";
 
 export type EnrichedPerson = {
   fullName: string;

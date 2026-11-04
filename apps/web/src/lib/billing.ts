@@ -1,5 +1,5 @@
+import type { BillingStatus } from "@althius/contracts";
 import { t } from "@lingui/core/macro";
-import type { BillingStatus } from "@rakazo/contracts";
 
 type Price = NonNullable<BillingStatus["price"]>;
 

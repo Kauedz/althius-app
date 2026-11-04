@@ -1,6 +1,6 @@
+import type { VariableData } from "@althius/contracts";
+import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { VariableData } from "@rakazo/contracts";
-import { Button, Input } from "@rakazo/ui-web";
 import { ArrowLeft, Pause } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";

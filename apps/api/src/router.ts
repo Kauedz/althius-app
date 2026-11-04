@@ -8,7 +8,7 @@ import type {
   SandboxProvider,
   SecretStore,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
+} from "@althius/adapter-kit";
 import type {
   CloudAgentConnection,
   CodexLiveCatalog,
@@ -33,10 +33,10 @@ import type {
   TicketChangeNotifier,
   UnipileSettings,
   verifyModelServesAgents,
-} from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { NavLink, SequenceChannel } from "@rakazo/contracts";
-import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@althius/adapters";
+import type { Auth } from "@althius/auth";
+import type { NavLink, SequenceChannel } from "@althius/contracts";
+import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@althius/db";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
@@ -138,6 +138,8 @@ export interface RouterDeps {
     ticketBoardEnabled?: boolean;
     navLinks?: NavLink[];
     adminEmails?: string[];
+    /** The public plugin registries to list, by name; every one when unset. */
+    pluginMarketplaces?: string[];
     phoneCallsEnabled?: boolean;
     phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;

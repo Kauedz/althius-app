@@ -1,9 +1,7 @@
-import { t } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { Artifact, Bot } from "@rakazo/contracts";
-import { isAttachmentImageMimeType } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
+import { ChatMarkdown } from "@althius/chat-ui/web";
+import type { Artifact, Bot } from "@althius/contracts";
+import { isAttachmentImageMimeType } from "@althius/contracts";
+import { writeSaved } from "@althius/core/query";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +20,9 @@ import {
   Spinner,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,

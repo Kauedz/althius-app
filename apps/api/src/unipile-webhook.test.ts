@@ -1,4 +1,4 @@
-import { signUnipileBody } from "@rakazo/adapters";
+import { signUnipileBody } from "@althius/adapters";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { mountUnipileWebhook, UNIPILE_WEBHOOK_PATH } from "./unipile-webhook.js";

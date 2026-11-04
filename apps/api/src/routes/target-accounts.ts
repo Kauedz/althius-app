@@ -1,7 +1,6 @@
-import { ORPCError } from "@orpc/server";
-import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "@rakazo/adapters";
-import type { AccountEvent } from "@rakazo/contracts";
-import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@rakazo/contracts";
+import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "@althius/adapters";
+import type { AccountEvent } from "@althius/contracts";
+import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@althius/contracts";
 import {
   clearAccountRegistry,
   createAccount,
@@ -24,7 +23,8 @@ import {
   toSignalDto,
   updateAccount,
   updateContact,
-} from "@rakazo/db";
+} from "@althius/db";
+import { ORPCError } from "@orpc/server";
 import { ensureContactPhotos } from "../contact-photos.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./shared.js";

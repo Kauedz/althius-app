@@ -1,5 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { SignalType } from "@rakazo/core/signal-catalog";
+import type { SignalType } from "@althius/core/signal-catalog";
 import {
   Button,
   Dialog,
@@ -10,7 +9,8 @@ import {
   DialogTitle,
   NativeSelect,
   NativeSelectOption,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";

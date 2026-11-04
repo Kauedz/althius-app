@@ -9,11 +9,11 @@ import type {
   PaymentWalletProvider,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { messagingDeliverJob } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { messagingDeliverJob } from "@althius/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@althius/db";
+import { runAsSystem, runAsTenant } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { settleCallRequest } from "./call-request.js";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import { pollCloudAgent } from "./cloud-agent-poll.js";

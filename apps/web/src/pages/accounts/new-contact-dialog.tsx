@@ -1,5 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { Account } from "@rakazo/contracts";
+import type { Account } from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -10,7 +9,8 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 
 export interface NewContactValues {

@@ -4,25 +4,29 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { migrateJobQueue } from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
+import { migrateJobQueue } from "@althius/adapters";
+import { loadRootEnv } from "@althius/core/node/load-root-env";
 import {
   databaseUrls,
   deployMigrations,
   provisionRuntimeRole,
   RUNTIME_ROLE,
   SINGLE_DATABASE_URL_WARNING,
-} from "@rakazo/db";
+} from "@althius/db";
 
 loadRootEnv();
 const urls = databaseUrls(process.env);
 const dbPackageDir = (() => {
   const local = fileURLToPath(new URL("../../../../packages/db", import.meta.url));
   if (existsSync(local)) return local;
-  return execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", process.platform === "win32" ? "cd" : "pwd"], {
-    encoding: "utf8",
-    shell: process.platform === "win32",
-  }).trim();
+  return execFileSync(
+    "pnpm",
+    ["--filter", "@althius/db", "exec", process.platform === "win32" ? "cd" : "pwd"],
+    {
+      encoding: "utf8",
+      shell: process.platform === "win32",
+    },
+  ).trim();
 })();
 await deployMigrations({
   migrationUrl: urls.migrationUrl,

@@ -1,6 +1,6 @@
+import type { Bot } from "@althius/contracts";
+import { AlthiusMark, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
-import { AlthiusMark, Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";

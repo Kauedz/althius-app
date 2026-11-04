@@ -5,7 +5,7 @@ import {
   celestialBodyForShape,
   ORGANIC_AVATAR_LOOKS,
   organicAvatarSampleIdentity,
-} from "@rakazo/core";
+} from "@althius/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {

@@ -1,7 +1,7 @@
+import type { CommitteeRole, Contact } from "@althius/contracts";
+import { COMMITTEE_ROLES } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CommitteeRole, Contact } from "@rakazo/contracts";
-import { COMMITTEE_ROLES } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
 import { SectionEmpty } from "./account-section";
 import { ContactAvatar } from "./contact-avatar";
 

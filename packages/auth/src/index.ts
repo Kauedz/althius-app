@@ -1,6 +1,4 @@
-import { expo } from "@better-auth/expo";
-import { passkey } from "@better-auth/passkey";
-import type { ProductAnalytics, TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import type { ProductAnalytics, TransactionalEmailProvider } from "@althius/adapter-kit";
 import {
   displayName,
   emailAllowed,
@@ -8,9 +6,11 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   signupPolicyFromEnv,
-} from "@rakazo/core";
-import type { PrismaClient, SecurityEventType } from "@rakazo/db";
-import { bootstrapUserSpace, personalOrganizationIds, recordSecurityEvent } from "@rakazo/db";
+} from "@althius/core";
+import type { PrismaClient, SecurityEventType } from "@althius/db";
+import { bootstrapUserSpace, personalOrganizationIds, recordSecurityEvent } from "@althius/db";
+import { expo } from "@better-auth/expo";
+import { passkey } from "@better-auth/passkey";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";

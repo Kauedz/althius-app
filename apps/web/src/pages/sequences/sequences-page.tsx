@@ -1,6 +1,6 @@
+import type { SequenceStatus } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import type { SequenceStatus } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";

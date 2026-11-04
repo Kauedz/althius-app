@@ -1,6 +1,6 @@
+import type { RakazoDesktopDevice, UserDeviceSummary } from "@althius/contracts";
+import { Button, Label, Switch } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { RakazoDesktopDevice, UserDeviceSummary } from "@rakazo/contracts";
-import { Button, Label, Switch } from "@rakazo/ui-web";
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { desktopBridge } from "../lib/desktop";

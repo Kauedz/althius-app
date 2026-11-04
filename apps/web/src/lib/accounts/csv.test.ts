@@ -1,4 +1,4 @@
-import type { Account } from "@rakazo/contracts";
+import type { Account } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { accountsToCsv } from "./csv";
 

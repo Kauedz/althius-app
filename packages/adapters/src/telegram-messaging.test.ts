@@ -1,5 +1,5 @@
+import type { AdapterContext, MessagingInboundEvent } from "@althius/adapter-kit";
 import { createTelegramAdapter } from "@chat-adapter/telegram";
-import type { AdapterContext, MessagingInboundEvent } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "./chat-sdk-surface.js";
 import { splitOutboundBody } from "./messaging-platforms.js";

@@ -5,8 +5,8 @@ import {
   isInternalHostname,
   isNonPublicAddress,
   normalizeHost,
-} from "@rakazo/contracts";
-import { readBoundedResponseBytes } from "@rakazo/core";
+} from "@althius/contracts";
+import { readBoundedResponseBytes } from "@althius/core";
 import { Agent } from "undici";
 import type { ResolvedAddress, ResolveHostname } from "./network-address.js";
 import { createAddressCheckedLookup, egressRefused } from "./network-address.js";

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { UI_APPEARANCE_STORAGE_KEY } from "@rakazo/ui-tokens";
+import { UI_APPEARANCE_STORAGE_KEY } from "@althius/ui-tokens";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));

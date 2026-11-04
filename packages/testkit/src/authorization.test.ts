@@ -6,9 +6,9 @@ import {
   ExpoPushProvider,
   FakeComposioClient,
   PrismaPushTokenStore,
-} from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import type { appContract, Space, SpaceNavigation } from "@rakazo/contracts";
+} from "@althius/adapters";
+import type { createApp } from "@althius/api/app";
+import type { appContract, Space, SpaceNavigation } from "@althius/contracts";
 import {
   claimSpaceDeletionForMember,
   deleteClaimedSpaceForMember,
@@ -19,7 +19,7 @@ import {
   runAsSystem,
   runAsTenant,
   setSpaceSettingOverride,
-} from "@rakazo/db";
+} from "@althius/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "./discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "./discard-bot-intro.js";
@@ -56,7 +56,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
   const dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-authz-"));
 
   beforeAll(async () => {
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@althius/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       encryptionKey,
@@ -237,6 +237,55 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
+      ["threads/sendWithRoutines"],
+      ["accounts/list"],
+      ["accounts/get"],
+      ["accounts/refreshRegistry"],
+      ["accounts/clearRegistry"],
+      ["accounts/markInCrm"],
+      ["accounts/create"],
+      ["accounts/update"],
+      ["accounts/move"],
+      ["accounts/import"],
+      ["accounts/archive"],
+      ["accounts/restore"],
+      ["accounts/subscribe"],
+      ["signals/list"],
+      ["senderAccounts/list"],
+      ["senderAccounts/connect"],
+      ["senderAccounts/refresh"],
+      ["senderAccounts/disconnect"],
+      ["senderAccounts/bridged"],
+      ["senderAccounts/matrixStart"],
+      ["senderAccounts/matrixWait"],
+      ["senderAccounts/matrixSubmit"],
+      ["senderAccounts/matrixCancel"],
+      ["unipileSetup/get"],
+      ["unipileSetup/save"],
+      ["sequences/list"],
+      ["sequences/create"],
+      ["sequences/update"],
+      ["sequences/approve"],
+      ["sequences/reject"],
+      ["sequences/pause"],
+      ["sequences/resume"],
+      ["sequences/end"],
+      ["sequences/markStepSent"],
+      ["sequences/delete"],
+      ["interactions/list"],
+      ["interactions/create"],
+      ["contacts/list"],
+      ["contacts/create"],
+      ["contacts/update"],
+      ["contacts/decide"],
+      ["enrichmentSetup/get"],
+      ["enrichmentSetup/save"],
+      ["creditsAdmin/list"],
+      ["creditsAdmin/grant"],
+      ["creditsAdmin/setAllowance"],
+      ["signupAccess/list"],
+      ["signupAccess/add"],
+      ["signupAccess/remove"],
       ["deployment/get"],
       ["deployment/update", { signupsEnabled: true }],
       ["updater/status"],
@@ -354,6 +403,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memory/list", {}],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
       ["memory/exportMarkdown", {}],
+      ["memory/setVault"],
       ["memory/remove"],
       ["memory/providerConfig"],
       ["memory/connectProvider"],
@@ -422,6 +472,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["artifacts/remove"],
       ["usage/list"],
       ["usage/summary"],
+      ["usage/platformCredits"],
       ["export/bot", { botId: "missing-bot" }],
       ["export/accountToken"],
       ["notifications/registerPush", { token: "ExponentPushToken[not-real]" }],

@@ -1,5 +1,5 @@
-import type { ProfilePhotoProvider } from "@rakazo/adapters";
-import { claimContactPhotoLookup, type PrismaClient, setContactPhoto } from "@rakazo/db";
+import type { ProfilePhotoProvider } from "@althius/adapters";
+import { claimContactPhotoLookup, type PrismaClient, setContactPhoto } from "@althius/db";
 
 type PhotoDeps = {
   prisma: Pick<PrismaClient, "targetContact">;

@@ -1,4 +1,4 @@
-import type { Connection } from "@rakazo/contracts";
+import type { Connection } from "@althius/contracts";
 
 /** A person's e-mail for sequences is their Gmail, connected through Composio like any other app. */
 export const MAILBOX = {

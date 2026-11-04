@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@althius/db";
 import type { MailConnections } from "./composio-email-sender.js";
 import { createComposioEmailSender } from "./composio-email-sender.js";
 import type { MatrixClient } from "./matrix/client.js";

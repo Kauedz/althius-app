@@ -1,7 +1,7 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { truncateReplyQuote } from "@rakazo/contracts";
-import { blocksToAgentHistoryText, messageReaction } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { MessageBlock } from "@althius/contracts";
+import { truncateReplyQuote } from "@althius/contracts";
+import { blocksToAgentHistoryText, messageReaction } from "@althius/core";
+import type { PrismaClient } from "@althius/db";
 
 type QuotedMessage = {
   id: string;

@@ -1,5 +1,5 @@
+import { Button, buttonVariants, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, buttonVariants, Input } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { type FormEvent, useState } from "react";

@@ -1,5 +1,5 @@
+import type { Sequence } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { Sequence } from "@rakazo/contracts";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";

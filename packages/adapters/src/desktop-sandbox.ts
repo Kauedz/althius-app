@@ -28,8 +28,8 @@ import type {
   ScreenRequest,
   ScreenSession,
   WorkspaceDirectoryRequest,
-} from "@rakazo/adapter-kit";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core";
+} from "@althius/adapter-kit";
+import { boundedSandboxCommandTimeoutMs } from "@althius/core";
 import {
   applyPlaceholderAction,
   boundedComputerActions,

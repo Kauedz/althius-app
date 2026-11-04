@@ -5,9 +5,9 @@ import {
   LOGO_AVATAR_DRAWING,
   organicAvatarPath,
   shippedBotAvatarShapePath,
-} from "@rakazo/core";
-import type { ColorTokens } from "@rakazo/ui-tokens";
-import { botEyeColor, tokensForAppearance, webLightOverrides } from "@rakazo/ui-tokens";
+} from "@althius/core";
+import type { ColorTokens } from "@althius/ui-tokens";
+import { botEyeColor, tokensForAppearance, webLightOverrides } from "@althius/ui-tokens";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";

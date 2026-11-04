@@ -1,4 +1,4 @@
-import type { CompanyRegistry } from "@rakazo/contracts";
+import type { CompanyRegistry } from "@althius/contracts";
 
 /** Looks a Brazilian company up by CNPJ in a public registry. */
 export interface CompanyRegistryProvider {

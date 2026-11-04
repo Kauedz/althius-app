@@ -1,6 +1,6 @@
+import { isOllamaCloudBaseUrl } from "@althius/contracts";
+import { Button, Disclosure, Input } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { isOllamaCloudBaseUrl } from "@rakazo/contracts";
-import { Button, Disclosure, Input } from "@rakazo/ui-web";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import {

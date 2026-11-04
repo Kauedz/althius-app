@@ -1,4 +1,4 @@
-import { SIGNAL_NICHES, SIGNAL_TYPES } from "@rakazo/core/signal-catalog";
+import { SIGNAL_NICHES, SIGNAL_TYPES } from "@althius/core/signal-catalog";
 import { describe, expect, it } from "vitest";
 import {
   forYourNiche,

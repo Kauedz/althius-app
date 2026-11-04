@@ -1,5 +1,5 @@
-import type { RunErrorKind } from "@rakazo/contracts";
-import { COMPUTER_RATE_LIMIT_ERROR, providerQuotaResetAt } from "@rakazo/contracts";
+import type { RunErrorKind } from "@althius/contracts";
+import { COMPUTER_RATE_LIMIT_ERROR, providerQuotaResetAt } from "@althius/contracts";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =

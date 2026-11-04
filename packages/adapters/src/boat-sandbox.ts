@@ -2,15 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type {
-  Sandbox as BoatMachine,
-  Command200Response,
-  CommandResponse,
-  FileUrlResponse,
-  SandboxStateEnum,
-  SavedSnapshot,
-} from "@boatdev/sdk";
-import { BoatApi, Configuration, FetchError, followCommand } from "@boatdev/sdk";
-import type {
   AdapterContext,
   CommandRequest,
   ComputerActionRequest,
@@ -27,16 +18,25 @@ import type {
   StreamedPortableFile,
   TerminalRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@althius/adapter-kit";
 import {
   SandboxDamagedError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@althius/adapter-kit";
+import { boundedSandboxCommandTimeoutMs } from "@althius/core";
+import { getLogger } from "@althius/logging";
+import type {
+  Sandbox as BoatMachine,
+  Command200Response,
+  CommandResponse,
+  FileUrlResponse,
+  SandboxStateEnum,
+  SavedSnapshot,
+} from "@boatdev/sdk";
+import { BoatApi, Configuration, FetchError, followCommand } from "@boatdev/sdk";
 import {
   BoatApiError,
   BoatRequestGate,

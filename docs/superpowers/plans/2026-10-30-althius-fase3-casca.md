@@ -25,7 +25,7 @@
 
 - Texto mínimo: cada nome de módulo é uma palavra ou duas, sem explicações. Todo texto novo passa por `<Trans>` e catálogos, com pt-BR traduzido (AGENTS.md).
 - Ícones: só os do lucide que o app já usa; nada desenhado à mão.
-- Cores só por tokens; componentes de `@rakazo/ui-web`; sem hex novo.
+- Cores só por tokens; componentes de `@althius/ui-web`; sem hex novo.
 - Acessibilidade: o módulo ativo leva `aria-current="page"`; todo item tem nome curto.
 - Testes determinísticos e sem rede. Sem push. Um commit por tarefa.
 
@@ -51,7 +51,7 @@
 - [ ] **Passo 1: testes que falham** em `shell-modules.test.ts`: `it("lists the seven modules in menu order")`; `it("treats the chat routes as Agentes")` (`/app`, `/app/abc123`, `/app/g/xyz`); `it("maps each new page route to its module")` (`/app/contas`, `/app/contas/qualquer`, `/app/sinais`, `/app/sequencias`); `it("marks the module an open overlay belongs to")` (integrations vira `connections`; settings com a seção `confirmations` vira `approvals`; qualquer outra seção vira `settings`; skills e mcp continuam em `agents`); `it("lets an overlay win over the route")`.
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src/lib/shell-modules.test.ts`. Esperado: FALHA (módulo inexistente).
 - [ ] **Passo 3: implementar** `shell-modules.ts`. Rotas `/app/contas`, `/app/sinais` e `/app/sequencias` têm prefixo reservado; tudo mais sob `/app` é Agentes.
-- [ ] **Passo 4:** rodar o teste e `pnpm --filter @rakazo/web check`. Esperado: PASSA e sem erro de tipo.
+- [ ] **Passo 4:** rodar o teste e `pnpm --filter @althius/web check`. Esperado: PASSA e sem erro de tipo.
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Add the shell module registry"`.
 
 ### Task 2: Rotas e página dentro do ShellPage
@@ -67,7 +67,7 @@
 - [ ] **Passo 1: testes que falham**: `it("shows only the module title")` (um `h1`, sem texto explicativo); `it.each` dos três módulos com o nome certo; um teste de roteamento que renderiza `/app/contas` e confirma que o título aparece e que **nenhuma** navegação para `/app/<bot>` acontece, e que `/app/<id-de-bot>` ainda abre o chat.
 - [ ] **Passo 2:** rodar. Esperado: FALHA.
 - [ ] **Passo 3: implementar** `ModulePage`; registrar as rotas; em `Shell.tsx`, trocar o conteúdo do `<main>` por `ModulePage` nesses módulos e pular o redirecionamento "sem bot ativo vai ao primeiro bot". Manter o resto do `ShellPage` montado, para o chat voltar no estado em que estava.
-- [ ] **Passo 4:** `pnpm exec vitest run apps/web/src/pages` e `pnpm --filter @rakazo/web check`. Esperado: PASSA.
+- [ ] **Passo 4:** `pnpm exec vitest run apps/web/src/pages` e `pnpm --filter @althius/web check`. Esperado: PASSA.
 - [ ] **Passo 5: commit** `git add apps/web && git commit -m "Open the new modules inside the shell"`.
 
 ### Task 3: Menu de módulos na barra lateral
@@ -93,7 +93,7 @@
 - Modificar: `apps/web/src/components/SidebarFooter.tsx` e `SidebarFooter.test.tsx`, `apps/web/src/pages/shell/shell-sidebar.tsx`
 
 **Interfaces:**
-- Consome: a mesma preferência de aparência das Configurações, Geral (`UI_APPEARANCE_STORAGE_KEY` e as funções de `@rakazo/ui-tokens`).
+- Consome: a mesma preferência de aparência das Configurações, Geral (`UI_APPEARANCE_STORAGE_KEY` e as funções de `@althius/ui-tokens`).
 
 - [ ] **Passo 1: testes que falham**: `it("offers light, dark and system")`; `it("saves the choice under the stored appearance key")`; `it("no longer offers Get the mobile app")`; `it("no longer repeats Connect apps and Settings")`.
 - [ ] **Passo 2:** rodar. Esperado: FALHA.
@@ -103,7 +103,7 @@
 
 ### Task 5: Catálogos e verificação final
 
-- [ ] **Passo 1:** `pnpm --filter @rakazo/web intl:extract` e `intl:compile`; traduzir no pt-BR os nomes novos ("Contas e Contatos", "Sequências", "Agentes", "Sinais", "Aprovações", "Conexões", "Configurações" e os do tema) e nos demais idiomas só o que for seguro.
+- [ ] **Passo 1:** `pnpm --filter @althius/web intl:extract` e `intl:compile`; traduzir no pt-BR os nomes novos ("Contas e Contatos", "Sequências", "Agentes", "Sinais", "Aprovações", "Conexões", "Configurações" e os do tema) e nos demais idiomas só o que for seguro.
 - [ ] **Passo 2:** `pnpm exec vitest run apps/web/src` (falhas antigas do Windows e as de tempo esgotado sob carga vão para o registro, com o nome do arquivo), `pnpm exec biome check` e o `check` de `web`.
 - [ ] **Passo 3:** atualizar os E2E que citam o rodapé e a barra (`settings-shell`, `sidebar-*`); só atualizar, não rodar.
 - [ ] **Passo 4:** listar ao Kauê o que conferir: o menu inteiro, cada item, o menu recolhido, o celular, os dois temas, e abrir um link antigo de bot. Sem push.

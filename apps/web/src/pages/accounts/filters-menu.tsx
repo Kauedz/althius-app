@@ -1,6 +1,6 @@
+import type { Account, Fit } from "@althius/contracts";
+import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Account, Fit } from "@rakazo/contracts";
-import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { ListFilter, X } from "lucide-react";
 import { useId } from "react";
 import { type AccountFilters, NO_FILTERS, segmentsOf } from "../../lib/accounts/filters";

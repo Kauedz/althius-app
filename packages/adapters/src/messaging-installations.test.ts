@@ -1,7 +1,7 @@
-import type { MessagingInstallProvider, SecretStore } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import type { MessagingInstallProvider, SecretStore } from "@althius/adapter-kit";
+import type { Actor } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { IsolationError } from "@althius/db";
 import { expect, it, vi } from "vitest";
 import { MessagingInstallations } from "./messaging-installations.js";
 

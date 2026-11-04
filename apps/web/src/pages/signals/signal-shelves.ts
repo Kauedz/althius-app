@@ -1,6 +1,6 @@
-import type { Account } from "@rakazo/contracts";
-import type { SignalType } from "@rakazo/core/signal-catalog";
-import { SIGNAL_NICHES } from "@rakazo/core/signal-catalog";
+import type { Account } from "@althius/contracts";
+import type { SignalType } from "@althius/core/signal-catalog";
+import { SIGNAL_NICHES } from "@althius/core/signal-catalog";
 
 /** The ISO 8601 week, counted from Monday, with the year it belongs to. */
 export function isoWeek(date: Date): { year: number; week: number } {

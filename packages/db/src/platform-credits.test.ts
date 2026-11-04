@@ -153,7 +153,7 @@ describe("platform credits", () => {
       NOW,
     );
     const result = await spend(prisma, 5);
-    if (!result.ok) throw new Error("spend failed");
+    if (!result.ok || !result.entryId) throw new Error("spend failed");
     await refundPlatformCredits(prisma, result.entryId);
     await refundPlatformCredits(prisma, result.entryId);
     expect(entries.filter((entry) => entry.kind === "refund")).toHaveLength(1);

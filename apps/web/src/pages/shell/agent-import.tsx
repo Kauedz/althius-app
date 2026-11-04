@@ -1,4 +1,3 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   AgentImportFile,
   AgentImportMemoryDestination,
@@ -8,13 +7,13 @@ import type {
   AgentImportWarning,
   Bot,
   ComputerMode,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
-} from "@rakazo/contracts";
-import type { AgentImportReader } from "@rakazo/core";
+} from "@althius/contracts";
+import type { AgentImportReader } from "@althius/core";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AGENT_IMPORT_NOT_FOUND,
@@ -27,7 +26,7 @@ import {
   hasAgentImportSecrets,
   looksLikeCredential,
   openAgentImportArchive,
-} from "@rakazo/core";
+} from "@althius/core";
 import {
   Button,
   Checkbox,
@@ -36,12 +35,13 @@ import {
   NativeSelect,
   NativeSelectOption,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@althius/ui-web";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@rakazo/ui-web/components/ui/collapsible";
+} from "@althius/ui-web/components/ui/collapsible";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";

@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import {
   approveSequence,
   createSequence,
@@ -11,7 +10,8 @@ import {
   resumeSequence,
   toSequenceDto,
   updateSequence,
-} from "@rakazo/db";
+} from "@althius/db";
+import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
 
 /** The sequences planned for accounts. Approving is a person's act: no bot tool reaches it. */

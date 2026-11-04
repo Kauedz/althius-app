@@ -1,4 +1,4 @@
-import type { Account } from "@rakazo/contracts";
+import type { Account } from "@althius/contracts";
 
 const HEADER = ["Company", "Website", "Segment", "Fit", "Contacts", "Hot signals", "Last signal"];
 const FORMULA_START = /^[=+\-@\t\r]/;

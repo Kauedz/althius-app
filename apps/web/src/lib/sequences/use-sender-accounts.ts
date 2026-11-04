@@ -4,7 +4,7 @@ import type {
   SequenceChannel,
   UnipileCredentialsInput,
   UnipileSetupState,
-} from "@rakazo/contracts";
+} from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSpaceQueries } from "../query";

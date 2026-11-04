@@ -1,6 +1,6 @@
-import { CreateSequenceInput } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { createSequence, listSequenceRows, toSequenceDto } from "@rakazo/db";
+import { CreateSequenceInput } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { createSequence, listSequenceRows, toSequenceDto } from "@althius/db";
 import type { AccountToolDeps } from "./account-tools.js";
 
 type SequenceToolDeps = AccountToolDeps & { prisma: PrismaClient };

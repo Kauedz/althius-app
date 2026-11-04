@@ -1,4 +1,4 @@
-import { cn } from "@rakazo/ui-web";
+import { cn } from "@althius/ui-web";
 import type { ReactNode } from "react";
 import cover1 from "../../assets/signals/cover-1.webp";
 import cover2 from "../../assets/signals/cover-2.webp";

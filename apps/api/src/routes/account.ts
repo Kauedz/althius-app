@@ -1,17 +1,16 @@
-import { ORPCError } from "@orpc/server";
 import {
   effectiveModelRole,
   hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
   PushSessionEndedError,
-} from "@rakazo/adapters";
-import type { ActionApprovalRule, Actor, Me, SettingsScope } from "@rakazo/contracts";
+} from "@althius/adapters";
+import type { ActionApprovalRule, Actor, Me, SettingsScope } from "@althius/contracts";
 import {
   approvalModeFromPreference,
   approvalPreferenceFromMode,
   previewActionApprovalRule,
-} from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+} from "@althius/core";
+import { urlSite } from "@althius/core/egress";
 import {
   findAutoReviewPreference,
   findDefaultVoiceCredential,
@@ -27,7 +26,8 @@ import {
   saveAutoReviewPreference,
   selectVoicePreference,
   voicePreferenceTarget,
-} from "@rakazo/db";
+} from "@althius/db";
+import { ORPCError } from "@orpc/server";
 import { aiConsentStatus, allowAiConsent } from "../ai-consent.js";
 import type { BillingService } from "../billing.js";
 import { firstModelConnectAnalytics } from "../model-connect-analytics.js";
