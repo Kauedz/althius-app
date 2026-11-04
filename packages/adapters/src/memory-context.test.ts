@@ -94,6 +94,65 @@ describe("agent memory context", () => {
       loadAgentMemoryContext(storeWith(read), "bot-1", context),
     ).resolves.toBeUndefined();
   });
+
+  describe("vault", () => {
+    const old = "2020-01-01T00:00:00.000Z";
+    const recent = "2026-08-15T12:00:00.000Z";
+
+    it("always includes vault documents, however old, and puts them before the rest", async () => {
+      const read = vi.fn(async ({ scope }: { scope: "bot" | "user" }) =>
+        snapshot(
+          scope === "user"
+            ? [
+                document("n", "notes.md", "a fresh note", 1, recent),
+                document("v", "vault/offer.md", "the offer", 1, old),
+              ]
+            : [],
+        ),
+      );
+
+      const result = await loadAgentMemoryContext(storeWith(read), "bot-1", context);
+
+      expect(result).toContain("## user: vault/offer.md");
+      expect(result!.indexOf("the offer")).toBeLessThan(result!.indexOf("a fresh note"));
+    });
+
+    it("keeps vault documents when ordinary memory fills the whole budget", async () => {
+      const read = vi.fn(async ({ scope }: { scope: "bot" | "user" }) =>
+        snapshot(
+          scope === "user"
+            ? [
+                document("n", "notes.md", "x".repeat(5000), 1, recent),
+                document("v", "vault/icp.md", "the ideal customer", 1, old),
+              ]
+            : [],
+        ),
+      );
+
+      const result = await loadAgentMemoryContext(storeWith(read), "bot-1", context, 1000);
+
+      expect(Buffer.byteLength(result ?? "", "utf8")).toBeLessThanOrEqual(1000);
+      expect(result).toContain("the ideal customer");
+    });
+
+    it("caps the vault so it cannot crowd out everything else", async () => {
+      const read = vi.fn(async ({ scope }: { scope: "bot" | "user" }) =>
+        snapshot(
+          scope === "user"
+            ? [
+                document("v", "vault/huge.md", "v".repeat(40_000), 1, old),
+                document("n", "notes.md", "a fresh note", 1, recent),
+              ]
+            : [],
+        ),
+      );
+
+      const result = await loadAgentMemoryContext(storeWith(read), "bot-1", context);
+
+      expect(result).toContain("a fresh note");
+      expect(Buffer.byteLength(result ?? "", "utf8")).toBeLessThanOrEqual(32 * 1024);
+    });
+  });
 });
 
 function document(id: string, path: string, content: string, revision: number, updatedAt: string) {

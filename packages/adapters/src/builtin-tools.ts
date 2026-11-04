@@ -675,11 +675,14 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "save_shared_memory",
     description:
-      "Save a Space shared memory document every bot reads. Replaces the full content, so include everything it should keep.",
+      "Save a Space shared memory document every bot reads. Replaces the full content, so include everything it should keep. A path under vault/ is the vault: it is always in every bot's memory, never dropped as notes age, so use it only for what must always hold (ICP, offer, tone, rules).",
     inputSchema: {
       type: "object",
       properties: {
-        path: { type: "string", description: "Document name, for example MEMORY.md." },
+        path: {
+          type: "string",
+          description: "Document name, for example MEMORY.md, or vault/offer.md for the vault.",
+        },
         content: { type: "string", description: "The document's complete new content." },
       },
       required: ["path", "content"],

@@ -23,6 +23,10 @@ Os dados não se perdem, mas **o que o bot enxerga encolhe com o tempo**. Passad
 
 Honcho, Supermemory e Serenity resolvem a busca e o resumo por conta própria, mas mandam o conteúdo do cliente para um terceiro. Pela regra do projeto ficam opcionais. Para a Althius, como serviço operado por você, a recomendação é **começar com a memória embutida mais cofre e busca**, e só adotar um provedor se a qualidade da busca se mostrar insuficiente.
 
+## Feito: cofre (item 1)
+
+Sem coluna nova: todo documento de memória com caminho sob `vault/` é o cofre. `loadAgentMemoryContext` lê o cofre primeiro, com teto próprio de 8 KiB (e no máximo metade do orçamento), e só depois as notas por data. O bot grava no cofre pela ferramenta que já existe, `save_shared_memory`, com um caminho como `vault/oferta.md`; a descrição da ferramenta explica quando usar. Falta o botão "Salvar no cofre" na interface e a busca (item 2).
+
 ## Decisão pendente (sua)
 
-Aprovar os itens 1 e 2 como próximo passo. O item 1 exige uma coluna nova em `memory_documents` (aditiva, compatível com o deploy lado a lado).
+Aprovar o item 2 (busca) e o botão do cofre na interface.
