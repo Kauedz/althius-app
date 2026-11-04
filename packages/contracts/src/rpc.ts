@@ -926,6 +926,16 @@ export const appContract = {
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
   },
+  /** Who may create an account, kept by an admin in the app on top of the environment's list. */
+  signupAccess: {
+    list: oc.output(z.object({ entries: z.array(z.string()) })),
+    add: oc
+      .input(z.object({ entry: z.string().trim().min(1).max(254) }))
+      .output(z.object({ ok: z.literal(true) })),
+    remove: oc
+      .input(z.object({ entry: z.string().trim().min(1).max(254) }))
+      .output(z.object({ ok: z.literal(true) })),
+  },
   /** The operator's view of every organization's platform credits: names and numbers only. */
   creditsAdmin: {
     list: oc.output(

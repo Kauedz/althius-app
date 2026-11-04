@@ -57,6 +57,7 @@ import { spacesRoutes } from "./routes/spaces.js";
 import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { targetSequencesRoutes } from "./routes/target-sequences.js";
 import { threadsRoutes } from "./routes/threads.js";
+import type { SignupAllowlist } from "./signup-allowlist.js";
 import type { VoiceDeps } from "./voice.js";
 
 export { nextConnectionLabel } from "./model-credentials.js";
@@ -78,6 +79,8 @@ export interface RouterDeps {
   companyRegistry?: CompanyRegistryProvider;
   /** Finds a contact's picture from their LinkedIn profile, when the operator has an enrichment service. */
   profilePhotos?: ProfilePhotoProvider;
+  /** Who may create an account, as an admin keeps it in the app. */
+  signupAllowlist?: Pick<SignupAllowlist, "entries" | "add" | "remove">;
   /** The operator's enrichment key, saved by an admin from the app. */
   enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */

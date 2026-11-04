@@ -527,6 +527,10 @@ msgstr "關於 {label}"
 msgid "Accept"
 msgstr ""
 
+#: src/pages/AdminAccess.tsx
+msgid "Access"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "存取權杖（選填）"
@@ -603,6 +607,7 @@ msgstr "動態"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -2390,6 +2395,7 @@ msgstr "無法撤銷連線授權"
 msgid "Could not run routine"
 msgstr "無法執行例行任務"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3116,6 +3122,10 @@ msgstr "該電子信箱不允許註冊"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Email or @domain"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -5591,6 +5601,7 @@ msgstr "重新載入"
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5610,6 +5621,10 @@ msgstr "移除 {0}"
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
 msgstr "將 {0} 移出群組"
+
+#: src/pages/AdminAccess.tsx
+msgid "Remove {item}"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."

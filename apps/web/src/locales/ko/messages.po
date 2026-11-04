@@ -526,6 +526,10 @@ msgstr "{label} 정보"
 msgid "Accept"
 msgstr ""
 
+#: src/pages/AdminAccess.tsx
+msgid "Access"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "액세스 토큰(선택 사항)"
@@ -602,6 +606,7 @@ msgstr "활동"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -2389,6 +2394,7 @@ msgstr "연결을 해제하지 못했습니다."
 msgid "Could not run routine"
 msgstr "루틴을 실행할 수 없습니다"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3115,6 +3121,10 @@ msgstr "이 이메일은 가입이 허용되지 않습니다"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Email or @domain"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -5590,6 +5600,7 @@ msgstr "새로고침"
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5608,6 +5619,10 @@ msgstr "{0} 삭제"
 #. placeholder {0}: bot.name
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Remove {item}"
 msgstr ""
 
 #: src/components/VaultSettings.tsx

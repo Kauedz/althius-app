@@ -526,6 +526,10 @@ msgstr "Over {label}"
 msgid "Accept"
 msgstr ""
 
+#: src/pages/AdminAccess.tsx
+msgid "Access"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "Toegangstoken (optioneel)"
@@ -602,6 +606,7 @@ msgstr "Activiteit"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -2389,6 +2394,7 @@ msgstr "Verbinding intrekken mislukt"
 msgid "Could not run routine"
 msgstr "Routine uitvoeren mislukt"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3115,6 +3121,10 @@ msgstr "Dit e-mailadres mag niet worden geregistreerd"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Email or @domain"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -5590,6 +5600,7 @@ msgstr "Herladen"
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5609,6 +5620,10 @@ msgstr "{0} verwijderen"
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
 msgstr "{0} uit de groep verwijderen"
+
+#: src/pages/AdminAccess.tsx
+msgid "Remove {item}"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."

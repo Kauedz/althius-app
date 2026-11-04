@@ -21,6 +21,10 @@ import type { RouterContext } from "./context.js";
 /** How long the hosted link stays valid. */
 const LINK_LIFETIME_MS = 60 * 60 * 1000;
 
+async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: string) {
+  if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+}
+
 /** Where the person lands after Unipile's page: back where sequences are. */
 const RETURN_PATH = "/app/sequencias";
 
@@ -253,6 +257,26 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           // The message is ours ("Could not verify this key"); the service's never reaches the person.
           throw refuse(error instanceof Error ? error.message : "Could not save this key");
         }
+        return { ok: true as const };
+      }),
+    },
+    signupAccess: {
+      list: authed.signupAccess.list.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        return { entries: (await deps.signupAllowlist?.entries()) ?? [] };
+      }),
+      add: authed.signupAccess.add.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        try {
+          await deps.signupAllowlist?.add(input.entry, context.actor.userId);
+        } catch (error) {
+          throw refuse(error instanceof Error ? error.message : "Could not save this entry");
+        }
+        return { ok: true as const };
+      }),
+      remove: authed.signupAccess.remove.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        await deps.signupAllowlist?.remove(input.entry);
         return { ok: true as const };
       }),
     },

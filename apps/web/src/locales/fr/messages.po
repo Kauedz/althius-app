@@ -526,6 +526,10 @@ msgstr "À propos de {label}"
 msgid "Accept"
 msgstr ""
 
+#: src/pages/AdminAccess.tsx
+msgid "Access"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "Jeton d'accès (optionnel)"
@@ -602,6 +606,7 @@ msgstr "Activité"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -2389,6 +2394,7 @@ msgstr "Impossible de révoquer la connexion"
 msgid "Could not run routine"
 msgstr "Impossible d'exécuter la routine"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3115,6 +3121,10 @@ msgstr "Cette adresse e-mail ne peut pas s’inscrire"
 
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Email or @domain"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -5590,6 +5600,7 @@ msgstr "Recharger"
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5608,6 +5619,10 @@ msgstr "Retirer {0}"
 #. placeholder {0}: bot.name
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
+msgstr ""
+
+#: src/pages/AdminAccess.tsx
+msgid "Remove {item}"
 msgstr ""
 
 #: src/components/VaultSettings.tsx

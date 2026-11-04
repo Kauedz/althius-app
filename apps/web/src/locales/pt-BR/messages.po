@@ -526,6 +526,10 @@ msgstr "Sobre {label}"
 msgid "Accept"
 msgstr "Aceitar"
 
+#: src/pages/AdminAccess.tsx
+msgid "Access"
+msgstr "Acesso"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
 msgstr "Token de acesso (opcional)"
@@ -602,6 +606,7 @@ msgstr "Atividade"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -2389,6 +2394,7 @@ msgstr "Não foi possível revogar a conexão"
 msgid "Could not run routine"
 msgstr "Não foi possível executar a rotina"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3116,6 +3122,10 @@ msgstr "Este e-mail não tem permissão para se cadastrar"
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Email me a code"
 msgstr "Enviar um código por e-mail"
+
+#: src/pages/AdminAccess.tsx
+msgid "Email or @domain"
+msgstr "E-mail ou @domínio"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Email received"
@@ -5590,6 +5600,7 @@ msgstr "Recarregar"
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5609,6 +5620,10 @@ msgstr "Remover {0}"
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
 msgstr "Remover {0} do grupo"
+
+#: src/pages/AdminAccess.tsx
+msgid "Remove {item}"
+msgstr "Remover {item}"
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."

@@ -2423,6 +2423,16 @@ model SenderAccount {
   @@map("sender_accounts")
 }
 
+/// Who may create an account, kept by an admin in the app: an email or an @domain. Added to the environment's list.
+model SignupAllowlistEntry {
+  id              String   @id @default(cuid())
+  entry           String   @unique
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@map("signup_allowlist_entries")
+}
+
 /// The workspace group's platform credits: what the product's own services cost, apart from AI usage. One row per
 /// organization, locked while a spend is decided so two spends never use the same credits twice.
 model PlatformCreditAccount {

@@ -1,0 +1,85 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button, Input } from "@rakazo/ui-web";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useState } from "react";
+import { useSpaceQueries } from "../lib/query";
+import { rpc } from "../lib/rpc";
+
+/** Who may create an account: emails and @domains an admin keeps here, on top of the server's own list. */
+export function AdminAccess() {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const list = useQuery(queries.signupAccess.list.queryOptions());
+  const [entry, setEntry] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function run(action: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await action();
+      await queryClient.invalidateQueries({ queryKey: queries.signupAccess.list.key() });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function add(event: FormEvent) {
+    event.preventDefault();
+    const value = entry.trim();
+    if (!value) return;
+    void run(async () => {
+      await rpc.signupAccess.add({ entry: value });
+      setEntry("");
+    });
+  }
+
+  return (
+    <section className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-8">
+      <h2 className="font-medium">
+        <Trans>Access</Trans>
+      </h2>
+      <form onSubmit={add} className="flex items-center gap-2">
+        <Input
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          aria-label={t`Email or @domain`}
+          placeholder="name@company.com, @company.com"
+          value={entry}
+          onChange={(event) => setEntry(event.target.value)}
+        />
+        <Button type="submit" size="sm" variant="secondary" disabled={busy || !entry.trim()}>
+          <Trans>Add</Trans>
+        </Button>
+      </form>
+      {failed ? (
+        <p role="alert" className="text-sm text-destructive">
+          <Trans>Could not save</Trans>
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-1">
+        {(list.data?.entries ?? []).map((item) => (
+          <li key={item} className="flex items-center justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate">{item}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              aria-label={t`Remove ${item}`}
+              onClick={() => void run(() => rpc.signupAccess.remove({ entry: item }))}
+            >
+              <Trans>Remove</Trans>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

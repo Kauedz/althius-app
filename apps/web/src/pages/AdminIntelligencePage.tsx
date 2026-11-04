@@ -7,6 +7,7 @@ import { Link, Navigate } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
+import { AdminAccess } from "./AdminAccess";
 import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
 
@@ -79,6 +80,7 @@ export function AdminIntelligencePage() {
             <Trans>Save</Trans>
           </Button>
         </form>
+        <AdminAccess />
         <AdminCredits />
       </main>
     </div>

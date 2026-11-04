@@ -193,6 +193,7 @@ import { mountApiRequestBodyLimits } from "./request-body-limit.js";
 import { createRouter } from "./router.js";
 import { mountScreenTarget } from "./screen-proxy.js";
 import { createAuthResponseAudit } from "./security-audit.js";
+import { SignupAllowlist } from "./signup-allowlist.js";
 import { createSpeechSummarizer } from "./speech-summary.js";
 import { isDeferredReservationLost, TeamChatBridge } from "./team-chat-bridge.js";
 import { ModelTeamChatEngagementJudge } from "./team-chat-judge.js";
@@ -568,6 +569,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       jobs,
       accessToken: env.expoAccessToken,
     });
+  // Who may sign up is the environment's list plus the one an admin keeps in the app, read on every decision.
+  const signupAllowlist = new SignupAllowlist(prisma, env.signupAllowlist);
+  await signupAllowlist.refresh();
+  signupAllowlist.start();
   const auth = createAuth(prisma, {
     analytics,
     passwordAuth: env.passwordAuth,
@@ -577,7 +582,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     baseURL: env.authUrl,
     webOrigin: env.webOrigin,
     signupsEnabled: env.signupsEnabled,
-    signupAllowlist: env.signupAllowlist,
+    get signupAllowlist() {
+      return signupAllowlist.value;
+    },
     email,
     logger: {
       level: "error",
@@ -807,6 +814,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     boardEvents,
     accountEvents,
     enrichment,
+    signupAllowlist,
     profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),
     auth,
     jobs,
