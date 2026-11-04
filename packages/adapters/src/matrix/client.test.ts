@@ -90,6 +90,23 @@ describe("createMatrixClient", () => {
     expect(step).toBeNull();
   });
 
+  it("names the account that logged in, not the login in progress", async () => {
+    const fetcher = reply({
+      login_id: "process-1",
+      type: "complete",
+      complete: { user_login_id: "5511900000001" },
+    });
+    expect(
+      await createMatrixClient(config, { fetcher }).waitLogin(
+        "u1",
+        "whatsapp",
+        "process-1",
+        "s",
+        1000,
+      ),
+    ).toEqual({ kind: "complete", loginId: "5511900000001" });
+  });
+
   it("reads the fields of an input step, marking the secret ones", async () => {
     const fetcher = reply({
       login_id: "L2",

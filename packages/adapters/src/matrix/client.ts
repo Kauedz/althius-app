@@ -97,7 +97,14 @@ function localpart(userId: string): string {
 
 function toStep(raw: Record<string, unknown>): LoginStep {
   const loginId = String(raw.login_id ?? "");
-  if (raw.type === "complete") return { kind: "complete", loginId };
+  if (raw.type === "complete") {
+    // The account that logged in has its own id; the id of the login in progress is not it.
+    const account = (raw.complete as { user_login_id?: unknown } | undefined)?.user_login_id;
+    return {
+      kind: "complete",
+      loginId: typeof account === "string" && account ? account : loginId,
+    };
+  }
   const display = raw.display_and_wait as { type?: string; data?: string } | undefined;
   if (
     raw.type === "display_and_wait" &&

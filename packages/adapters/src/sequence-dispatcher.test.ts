@@ -123,6 +123,7 @@ describe("through a Matrix bridge", () => {
     } as never;
     const client = {
       ensureUser: vi.fn(async () => {}),
+      logins: vi.fn(async () => ["login-1"]),
       startChat: vi.fn(async () => ({ roomId: "!r:x" })),
       joinRoom: vi.fn(async () => {}),
       sendText: vi.fn(async () => {}),

@@ -81,7 +81,12 @@ export function createMatrixSequenceSender(deps: {
       let sent = 0;
       try {
         await client.ensureUser(userId);
-        const { roomId } = await client.startChat(userId, network, loginId, identifier);
+        // The saved id may not be the one the bridge uses; a person has one login per network, so the bridge's own
+        // list decides, and an empty one means the account is no longer connected there.
+        const known = await client.logins(userId, network);
+        const login = known.includes(loginId) ? loginId : known[0];
+        if (!login) throw new SequenceSendRefused("no_sender_account");
+        const { roomId } = await client.startChat(userId, network, login, identifier);
         await client.joinRoom(userId, roomId);
         if (deps.chats && message.accountId) {
           // Before anything goes out: without the chat a reply could not be found, so the step waits and retries.

@@ -9,6 +9,7 @@ function fakeClient(overrides: Partial<MatrixClient> = {}) {
   const base = {
     userMxid: (id: string) => `@althius_${id}:althius.local`,
     ensureUser: vi.fn(async (_userId: string) => {}),
+    logins: vi.fn(async (..._args: string[]) => ["login-1"]),
     startChat: vi.fn(async (..._args: string[]) => ({ roomId: "!room:althius.local" })),
     joinRoom: vi.fn(async (_userId: string, _roomId: string) => {}),
     sendText: vi.fn(async (_userId: string, _roomId: string, _text: string, _txn: string) => {}),
@@ -119,6 +120,34 @@ describe("createMatrixSequenceSender", () => {
     const { sender } = setup(client);
     const failure = await sender.send(message()).catch((error: unknown) => error);
     expect(failure).not.toBeInstanceOf(SequenceSendRefused);
+  });
+});
+
+describe("which login sends", () => {
+  it("sends from the login the bridge knows when the saved one is not among them", async () => {
+    const client = fakeClient({ logins: vi.fn(async () => ["5511900000001"]) });
+    const sender = createMatrixSequenceSender({
+      client,
+      logins: { loginFor: vi.fn(async () => "a-login-in-progress-id") },
+      pause: vi.fn(async () => {}),
+    });
+    await sender.send(message({ body: "Hi" }));
+    expect(client.startChat).toHaveBeenCalledWith(
+      "u1",
+      "whatsapp",
+      "5511900000001",
+      "+5511999998888",
+    );
+  });
+
+  it("refuses for good when the bridge has no login for the person any more", async () => {
+    const client = fakeClient({ logins: vi.fn(async () => []) });
+    const sender = createMatrixSequenceSender({
+      client,
+      logins: { loginFor: vi.fn(async () => "login-1") },
+    });
+    await expect(sender.send(message())).rejects.toMatchObject({ reason: "no_sender_account" });
+    expect(client.startChat).not.toHaveBeenCalled();
   });
 });
 

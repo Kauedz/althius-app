@@ -80,6 +80,9 @@ for (const { name, database } of BRIDGES) {
     ["domain: example.com", `domain: ${SERVER_NAME}`],
     ...(port ? [[`address: http://localhost:${port}`, `address: http://${name}:${port}`]] : []),
     ["hostname: 127.0.0.1", "hostname: 0.0.0.0"],
+    // How the account shows in the phone's linked devices (WhatsApp only; other bridges lack these keys).
+    ["os_name: Mautrix-WhatsApp bridge", "os_name: Althius"],
+    ["browser_name: unknown", "browser_name: chrome"],
     ["shared_secret: generate", `shared_secret: ${secrets.provisioningSecret}`],
     ['"example.com": user', `"${SERVER_NAME}": user`],
     ['"@admin:example.com": admin', `"@admin:${SERVER_NAME}": admin`],
@@ -108,8 +111,11 @@ const listed = registrations.map((name) => `  - /data/${name}-registration.yaml`
 const current = readFileSync(homeserver, "utf8");
 writeFileSync(
   homeserver,
-  /^app_service_config_files:\n(?:  - .*\n?)*/m.test(current)
-    ? current.replace(/^app_service_config_files:\n(?:  - .*\n?)*/m, () => `app_service_config_files:\n${listed}\n`)
+  /^app_service_config_files:\n(?: {2}- .*\n?)*/m.test(current)
+    ? current.replace(
+        /^app_service_config_files:\n(?: {2}- .*\n?)*/m,
+        () => `app_service_config_files:\n${listed}\n`,
+      )
     : `${current}\napp_service_config_files:\n${listed}\n`,
 );
 // O Synapse roda com outro usuário e precisa conseguir ler os registros.
