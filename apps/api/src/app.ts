@@ -59,6 +59,8 @@ import {
   createWebProvider,
   deploymentModelUsageLookup,
   EmailEmulator,
+  EnrichmentProfilePhoto,
+  EnrichmentSettings,
   ExpoPushProvider,
   GraphileJobPublisher,
   InMemoryJobQueue,
@@ -166,7 +168,6 @@ import {
   requestClientIp,
   withClientIp,
 } from "./client-ip.js";
-import { enrichmentPhotos } from "./contact-photos.js";
 import { cspReportRoutes } from "./csp-report.js";
 import { mountDiagramScript } from "./diagram-script.js";
 import { configuredEmailProvider } from "./email.js";
@@ -510,6 +511,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   ]);
   integrationSettings.warmDirectories();
   const unipile = new UnipileSettings(prisma, secrets);
+  const enrichment = new EnrichmentSettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
   const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
   const matrix =
@@ -802,7 +804,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ticketChanges,
     boardEvents,
     accountEvents,
-    profilePhotos: enrichmentPhotos(env),
+    enrichment,
+    profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),
     auth,
     jobs,
     sandbox,

@@ -585,6 +585,7 @@ msgstr "{0} के लिए कार्रवाइयां"
 msgid "Actions for space"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -1124,6 +1125,7 @@ msgstr "अवतार स्टूडियो"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/Board.tsx
@@ -2524,6 +2526,10 @@ msgstr "डिफ़ॉल्ट मेमोरी स्कोप अपडे
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not verify this key"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -3803,6 +3809,10 @@ msgstr ""
 msgid "Integrations"
 msgstr "इंटीग्रेशन"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Intelligence"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions"
 msgstr ""
@@ -3876,6 +3886,10 @@ msgstr "मेमोरी रखें"
 
 #: src/pages/RoutineEditor.tsx
 msgid "key"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key"
 msgstr ""
 
 #: src/components/LoginFields.tsx
@@ -5899,6 +5913,7 @@ msgstr "शनिवार"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx

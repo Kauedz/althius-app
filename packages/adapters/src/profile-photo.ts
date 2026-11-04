@@ -14,19 +14,23 @@ const KEPT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
  */
 export class EnrichmentProfilePhoto implements ProfilePhotoProvider {
   private readonly fetcher: typeof fetch;
-  private readonly baseUrl: string;
-  private readonly token: string;
+  private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
 
-  constructor(options: { baseUrl: string; token: string; fetcher?: typeof fetch }) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.token = options.token;
+  /** `credentials` is asked on every lookup, so a key saved or changed in the app is used at once. */
+  constructor(options: {
+    credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+    fetcher?: typeof fetch;
+  }) {
+    this.credentials = options.credentials;
     this.fetcher = options.fetcher ?? fetch;
   }
 
   async lookup(linkedinUrl: string): Promise<string | null> {
+    const credentials = await this.credentials();
+    if (!credentials) return null;
     const response = await this.fetcher(
-      `${this.baseUrl}/call/${PICTURE_ENDPOINT}?person_profile_url=${encodeURIComponent(linkedinUrl)}`,
-      { headers: { accept: "application/json", "X-Treg-Token": this.token } },
+      `${credentials.baseUrl.replace(/\/+$/, "")}/call/${PICTURE_ENDPOINT}?person_profile_url=${encodeURIComponent(linkedinUrl)}`,
+      { headers: { accept: "application/json", "X-Treg-Token": credentials.token } },
     );
     if (response.status === 404) return null;
     // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.

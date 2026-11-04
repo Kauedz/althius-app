@@ -585,6 +585,7 @@ msgstr "{0}の操作"
 msgid "Actions for space"
 msgstr "スペースの操作"
 
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -1124,6 +1125,7 @@ msgstr "Avatar Studio"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/Board.tsx
@@ -2524,6 +2526,10 @@ msgstr "デフォルトのメモリ範囲を更新できませんでした"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "コンピューターのセットアップを確認できませんでした（{failureMessage}）。接続を修正してから、もう一度確認してください。"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not verify this key"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -3803,6 +3809,10 @@ msgstr "連携ドメイン"
 msgid "Integrations"
 msgstr "連携"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Intelligence"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions"
 msgstr ""
@@ -3877,6 +3887,10 @@ msgstr "メモリを保持"
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "キー"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -5899,6 +5913,7 @@ msgstr "土曜日"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx

@@ -15,6 +15,7 @@ import type {
   CompanyRegistryProvider,
   ComposioProvider,
   ConnectorRegistry,
+  EnrichmentSettings,
   FaviconResolver,
   IntegrationProviderSettings,
   MatrixClient,
@@ -77,6 +78,8 @@ export interface RouterDeps {
   companyRegistry?: CompanyRegistryProvider;
   /** Finds a contact's picture from their LinkedIn profile, when the operator has an enrichment service. */
   profilePhotos?: ProfilePhotoProvider;
+  /** The operator's enrichment key, saved by an admin from the app. */
+  enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   /** The deployment's Unipile credentials, for the people's sender accounts. */

@@ -585,6 +585,7 @@ msgstr "{0} 的操作"
 msgid "Actions for space"
 msgstr "工作区操作"
 
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -1124,6 +1125,7 @@ msgstr "头像工作室"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/Board.tsx
@@ -2524,6 +2526,10 @@ msgstr "无法更新默认记忆范围"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "无法确认电脑是否就绪（{failureMessage}）。请修复连接后再检查一次。"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not verify this key"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -3803,6 +3809,10 @@ msgstr "集成域名"
 msgid "Integrations"
 msgstr "集成"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Intelligence"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions"
 msgstr ""
@@ -3877,6 +3887,10 @@ msgstr "保留记忆"
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "密钥"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -5899,6 +5913,7 @@ msgstr "周六"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx

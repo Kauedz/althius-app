@@ -1,4 +1,4 @@
-import { EnrichmentProfilePhoto, type ProfilePhotoProvider } from "@rakazo/adapters";
+import type { ProfilePhotoProvider } from "@rakazo/adapters";
 import { claimContactPhotoLookup, type PrismaClient, setContactPhoto } from "@rakazo/db";
 
 type PhotoDeps = {
@@ -38,19 +38,4 @@ export async function ensureContactPhotos(
       }
     }),
   );
-}
-
-const ENRICHMENT_DEFAULT_BASE_URL = "https://treg.to";
-
-/** The photo lookup this deployment is set up for, or none: without the operator's token contacts keep their initials. */
-export function enrichmentPhotos(env: {
-  enrichmentBaseUrl?: string | undefined;
-  enrichmentToken?: string | undefined;
-}): ProfilePhotoProvider | undefined {
-  return env.enrichmentToken
-    ? new EnrichmentProfilePhoto({
-        baseUrl: env.enrichmentBaseUrl ?? ENRICHMENT_DEFAULT_BASE_URL,
-        token: env.enrichmentToken,
-      })
-    : undefined;
 }

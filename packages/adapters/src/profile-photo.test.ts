@@ -13,10 +13,23 @@ function image(type = "image/jpeg", bytes: Uint8Array = BYTES) {
   return new Response(bytes, { status: 200, headers: { "content-type": type } });
 }
 function provider(fetcher: typeof fetch): ProfilePhotoProvider {
-  return new EnrichmentProfilePhoto({ baseUrl: "https://enrich.example", token: "tok", fetcher });
+  return new EnrichmentProfilePhoto({
+    credentials: async () => ({ baseUrl: "https://enrich.example", token: "tok" }),
+    fetcher,
+  });
 }
 
 describe("EnrichmentProfilePhoto", () => {
+  it("looks nothing up before an admin has saved a key", async () => {
+    const fetcher = vi.fn();
+    const none = new EnrichmentProfilePhoto({
+      credentials: async () => undefined,
+      fetcher: fetcher as never,
+    });
+    expect(await none.lookup(PROFILE)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("asks for the profile's picture with the operator's token, then returns it as a data URL", async () => {
     const fetcher = vi
       .fn()

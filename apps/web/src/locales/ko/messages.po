@@ -585,6 +585,7 @@ msgstr "{0} 작업 메뉴"
 msgid "Actions for space"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -1124,6 +1125,7 @@ msgstr "아바타 스튜디오"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/Board.tsx
@@ -2524,6 +2526,10 @@ msgstr "기본 기억 범위를 변경하지 못했습니다."
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not verify this key"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -3803,6 +3809,10 @@ msgstr ""
 msgid "Integrations"
 msgstr "앱·도구 연동"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Intelligence"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions"
 msgstr ""
@@ -3877,6 +3887,10 @@ msgstr "기억은 유지"
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "key"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key"
+msgstr ""
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -5899,6 +5913,7 @@ msgstr "토요일"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx

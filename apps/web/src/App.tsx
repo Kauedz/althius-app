@@ -64,6 +64,9 @@ const BoardPage = lazyComponent(() => import("./pages/Board").then((module) => m
 const AdminPluginsPage = lazyComponent(() =>
   import("./pages/AdminPluginsPage").then((module) => module.AdminPluginsPage),
 );
+const AdminIntelligencePage = lazyComponent(() =>
+  import("./pages/AdminIntelligencePage").then((module) => module.AdminIntelligencePage),
+);
 const NavLinkPage = lazyComponent(() =>
   import("./pages/NavLinkPage").then((module) => module.NavLinkPage),
 );
@@ -113,6 +116,7 @@ function SessionApp() {
   const signInDestination =
     next === "/integrations/setup" ||
     next === "/admin/plugins" ||
+    next === "/admin/intelligence" ||
     next.startsWith(`${MCP_OAUTH_CALLBACK_PATH}?`) ||
     next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`)
       ? next
@@ -239,6 +243,16 @@ function SessionApp() {
                     <IntegrationSetupPage />
                   ) : (
                     <Navigate to="/sign-in?next=/integrations/setup" replace />
+                  )
+                }
+              />
+              <Route
+                path="/admin/intelligence"
+                element={
+                  user ? (
+                    <AdminIntelligencePage />
+                  ) : (
+                    <Navigate to="/sign-in?next=/admin/intelligence" replace />
                   )
                 }
               />

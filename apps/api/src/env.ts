@@ -96,9 +96,6 @@ export interface AppEnv {
   boatApiKey: string | undefined;
   boatApiUrl: string | undefined;
   composioApiKey: string | undefined;
-  /** The operator's enrichment service: where contact data and pictures are looked up. */
-  enrichmentBaseUrl: string | undefined;
-  enrichmentToken: string | undefined;
   /** Optional integrations.sh-compatible catalog base URL. */
   integrationsCatalogUrl: string | undefined;
   pipedreamClientId: string | undefined;
@@ -273,8 +270,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     boatApiKey: boatApiKeyFromEnv(source),
     boatApiUrl: boatApiUrlFromEnv(source),
     composioApiKey: source.COMPOSIO_API_KEY,
-    enrichmentBaseUrl: optional(source.ENRICHMENT_BASE_URL),
-    enrichmentToken: optional(source.ENRICHMENT_TOKEN),
     integrationsCatalogUrl: optional(source.INTEGRATIONS_CATALOG_URL),
     pipedreamClientId: optional(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optional(source.PIPEDREAM_CLIENT_SECRET),

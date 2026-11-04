@@ -918,6 +918,13 @@ export const appContract = {
     get: oc.output(UnipileSetupStateSchema),
     save: oc.input(UnipileCredentialsInput).output(z.object({ ok: z.literal(true) })),
   },
+  /** The operator's enrichment key: saved by an admin, never read back. */
+  enrichmentSetup: {
+    get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+    save: oc
+      .input(z.object({ token: z.string().trim().min(1).max(500) }))
+      .output(z.object({ ok: z.literal(true) })),
+  },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),
     create: oc.input(CreateSequenceInput).output(SequenceSchema),
