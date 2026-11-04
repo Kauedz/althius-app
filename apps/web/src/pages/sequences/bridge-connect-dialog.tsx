@@ -27,7 +27,7 @@ export interface BridgeApi {
 }
 
 type Qr = Extract<MatrixLoginState, { status: "qr" }>;
-type Input = Extract<MatrixLoginState, { status: "input" }>;
+type InputStep = Extract<MatrixLoginState, { status: "input" }>;
 
 /**
  * Connects the person's own account through the bridge. Nothing starts until they accept that the connection is
@@ -49,7 +49,7 @@ export function BridgeConnectDialog({
   onConnected: () => void;
 }) {
   const labels = useChannelLabels();
-  const [step, setStep] = useState<Qr | Input | null>(null);
+  const [step, setStep] = useState<Qr | InputStep | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);

@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
+import { connectMailbox, disconnectMailbox } from "./mailbox";
 
 /** While an account waits for Unipile, how often to look: the person is usually back from its page within seconds. */
 const WAITING_REFRESH_MS = 5_000;
@@ -83,10 +84,33 @@ export function useSenderAccounts(): {
       await queryClient.invalidateQueries({ queryKey: accountsKey });
     },
     async connect(channel, reconnect) {
+      if (channel === "email") {
+        // E-mail is the person's Gmail through Composio, the same connection as in Connect apps.
+        await connectMailbox(
+          {
+            begin: (input) => rpc.connections.begin(input),
+            complete: (input) => rpc.connections.complete(input),
+            list: () => rpc.connections.list(),
+            revoke: (input) => rpc.connections.revoke(input),
+            openUrl: (url) =>
+              window.open(url, "althius-mailbox-connect", "popup,width=560,height=720"),
+          },
+          new AbortController().signal,
+        );
+        await queryClient.invalidateQueries({ queryKey: accountsKey });
+        return;
+      }
       const { url } = await rpc.senderAccounts.connect({ channel, reconnect });
       window.location.assign(url);
     },
     async disconnect(channel) {
+      if (channel === "email") {
+        await disconnectMailbox({
+          list: () => rpc.connections.list(),
+          revoke: (input) => rpc.connections.revoke(input),
+        });
+      }
+      // Also clears an e-mail account connected the old way, when there is one.
       await rpc.senderAccounts.disconnect({ channel });
       await queryClient.invalidateQueries({ queryKey: accountsKey });
     },

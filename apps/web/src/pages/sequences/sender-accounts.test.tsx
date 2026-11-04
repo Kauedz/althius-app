@@ -171,3 +171,14 @@ describe("a channel connected through a bridge", () => {
     expect(props.onConnect).toHaveBeenCalledWith("linkedin", false);
   });
 });
+
+describe("the e-mail account", () => {
+  it("can be connected without Unipile, since it is the person's Gmail", () => {
+    const props = render([], setup({ configured: false }));
+    const connect = [...row("Email").querySelectorAll("button")].find(
+      (b) => b.textContent === "Connect",
+    );
+    expect(connect?.disabled).toBe(false);
+    expect(props.onConnect).not.toHaveBeenCalled();
+  });
+});

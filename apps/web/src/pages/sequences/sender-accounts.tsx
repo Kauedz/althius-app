@@ -209,7 +209,7 @@ export function SenderAccounts({
             key={channel}
             channel={channel}
             account={accounts.find((item) => item.channel === channel)}
-            ready={setup.configured}
+            ready={channel === "email" || setup.configured}
             bridge={
               bridge && bridged.includes(channel)
                 ? { api: bridge, onConnected: onBridgeConnected ?? (() => undefined) }
