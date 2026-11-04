@@ -166,6 +166,7 @@ import {
   requestClientIp,
   withClientIp,
 } from "./client-ip.js";
+import { enrichmentPhotos } from "./contact-photos.js";
 import { cspReportRoutes } from "./csp-report.js";
 import { mountDiagramScript } from "./diagram-script.js";
 import { configuredEmailProvider } from "./email.js";
@@ -801,6 +802,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ticketChanges,
     boardEvents,
     accountEvents,
+    profilePhotos: enrichmentPhotos(env),
     auth,
     jobs,
     sandbox,

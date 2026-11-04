@@ -25,6 +25,7 @@ import type {
   PiOAuthLogins,
   PluginRepoFetcher,
   PluginTextReader,
+  ProfilePhotoProvider,
   ProviderCatalogCache,
   PushTokenStore,
   RemoteConnectorDependencies,
@@ -74,6 +75,8 @@ export interface RouterDeps {
   accountEvents: AccountEvents;
   /** Looks companies up by CNPJ; defaults to BrasilAPI. */
   companyRegistry?: CompanyRegistryProvider;
+  /** Finds a contact's picture from their LinkedIn profile, when the operator has an enrichment service. */
+  profilePhotos?: ProfilePhotoProvider;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   /** The deployment's Unipile credentials, for the people's sender accounts. */

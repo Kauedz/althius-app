@@ -11,6 +11,7 @@ import {
 } from "@rakazo/ui-web/components/ui/table";
 import type { LucideIcon } from "lucide-react";
 import { Link2, Mail, Pencil, Phone } from "lucide-react";
+import { ContactAvatar } from "./contact-avatar";
 
 /** A LinkedIn address that is a web address, with https added when it was typed without; anything else is not a link. */
 function webAddress(value: string): string | null {
@@ -121,7 +122,12 @@ export function ContactsTable({
       <TableBody>
         {contacts.map((contact) => (
           <TableRow key={contact.id}>
-            <TableCell className="font-medium">{contact.name}</TableCell>
+            <TableCell className="font-medium">
+              <span className="flex items-center gap-2">
+                <ContactAvatar name={contact.name} photo={contact.photo} />
+                {contact.name}
+              </span>
+            </TableCell>
             <TableCell className="text-muted-foreground">{contact.role ?? "—"}</TableCell>
             {showCompany ? <TableCell>{contact.accountName}</TableCell> : null}
             <TableCell>

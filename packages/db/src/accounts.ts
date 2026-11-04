@@ -209,6 +209,7 @@ export function toContactDto(row: ContactRow & { account: { name: string } }): C
     email: row.email,
     phone: row.phone,
     linkedinUrl: row.linkedinUrl,
+    photo: row.photo,
     committeeRole: coerceCommitteeRole(row.committeeRole),
     committeeStatus: coerceCommitteeStatus(row.committeeStatus),
     createdAt: row.createdAt.toISOString(),
@@ -517,12 +518,18 @@ export async function updateContact(
     email?: string | null;
     phone?: string | null;
     linkedinUrl?: string | null;
+    photo?: string | null;
+    photoCheckedAt?: Date | null;
   } = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.role !== undefined) data.role = input.role || null;
   if (input.email !== undefined) data.email = input.email.toLowerCase() || null;
   if (input.phone !== undefined) data.phone = input.phone || null;
-  if (input.linkedinUrl !== undefined) data.linkedinUrl = input.linkedinUrl || null;
+  if (input.linkedinUrl !== undefined) {
+    data.linkedinUrl = input.linkedinUrl || null;
+    data.photo = null;
+    data.photoCheckedAt = null;
+  }
   try {
     const { count } = await prisma.targetContact.updateMany({
       where: { id: input.id, spaceId },
@@ -583,4 +590,46 @@ export async function createSignal(
     },
   });
   return { ok: true, value: row };
+}
+
+const PHOTO_RETRY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Takes the right to look a contact's photo up, in one statement so that only one instance does it, and
+ * returns the profile to look up. A miss is not asked again for a day. Null when it is not this caller's turn.
+ */
+export async function claimContactPhotoLookup(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  contactId: string,
+  now: Date,
+): Promise<string | null> {
+  const { count } = await prisma.targetContact.updateMany({
+    where: {
+      id: contactId,
+      spaceId,
+      photo: null,
+      linkedinUrl: { not: null },
+      OR: [
+        { photoCheckedAt: null },
+        { photoCheckedAt: { lt: new Date(now.getTime() - PHOTO_RETRY_MS) } },
+      ],
+    },
+    data: { photoCheckedAt: now },
+  });
+  if (count === 0) return null;
+  const row = await prisma.targetContact.findFirst({
+    where: { id: contactId, spaceId },
+    select: { linkedinUrl: true },
+  });
+  return row?.linkedinUrl ?? null;
+}
+
+export async function setContactPhoto(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  contactId: string,
+  photo: string,
+): Promise<void> {
+  await prisma.targetContact.updateMany({ where: { id: contactId, spaceId }, data: { photo } });
 }

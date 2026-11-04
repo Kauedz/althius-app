@@ -3,6 +3,7 @@ import type { CommitteeRole, Contact } from "@rakazo/contracts";
 import { COMMITTEE_ROLES } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { SectionEmpty } from "./account-section";
+import { ContactAvatar } from "./contact-avatar";
 
 function useRoleLabel() {
   const { t } = useLingui();
@@ -48,14 +49,17 @@ export function AccountCommittee({
               key={contact.id}
               className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm"
             >
-              <span className="min-w-0 truncate">
-                {contact.name}
-                {contact.committeeRole ? (
-                  <span className="text-muted-foreground">
-                    {" · "}
-                    {roleLabel(contact.committeeRole)}
-                  </span>
-                ) : null}
+              <span className="flex min-w-0 items-center gap-2">
+                <ContactAvatar name={contact.name} photo={contact.photo} />
+                <span className="min-w-0 truncate">
+                  {contact.name}
+                  {contact.committeeRole ? (
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {roleLabel(contact.committeeRole)}
+                    </span>
+                  ) : null}
+                </span>
               </span>
               <span className="flex shrink-0 gap-2">
                 <Button size="sm" onClick={() => void onDecide(contact.id, "accepted")}>
@@ -80,7 +84,10 @@ export function AccountCommittee({
           </h4>
           <ul className="flex flex-col gap-0.5 text-sm">
             {people.map((contact) => (
-              <li key={contact.id}>{contact.name}</li>
+              <li key={contact.id} className="flex items-center gap-2">
+                <ContactAvatar name={contact.name} photo={contact.photo} />
+                {contact.name}
+              </li>
             ))}
           </ul>
         </section>

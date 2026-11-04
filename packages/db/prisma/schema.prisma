@@ -2241,6 +2241,10 @@ model TargetContact {
   email           String?
   phone           String?
   linkedinUrl     String?
+  /// The person's picture as a data URL, fetched from their LinkedIn profile.
+  photo           String?
+  /// When a photo lookup was last claimed, so a miss is not asked again at once.
+  photoCheckedAt  DateTime?
   /// decision_maker | influencer | champion, suggested by a bot or chosen by a person.
   committeeRole   String?
   /// suggested | accepted | discarded; null for a person added by hand.
@@ -2341,26 +2345,26 @@ model TargetSequence {
 }
 
 model TargetSequenceStep {
-  id         String         @id @default(cuid())
-  spaceId    String
-  space      Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  sequenceId String
-  sequence   TargetSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
-  contactId  String?
-  contact    TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  order      Int
+  id           String         @id @default(cuid())
+  spaceId      String
+  space        Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  sequenceId   String
+  sequence     TargetSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  contactId    String?
+  contact      TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  order        Int
   /// email | linkedin | whatsapp
-  channel    String
+  channel      String
   /// message | connection | connection_note; only read for linkedin.
-  linkedinKind String       @default("message")
+  linkedinKind String         @default("message")
   /// Business days after the step before it.
-  delayDays  Int            @default(0)
-  title      String
-  subject    String?
-  body       String
+  delayDays    Int            @default(0)
+  title        String
+  subject      String?
+  body         String
   /// pending | sent | skipped
-  status     String         @default("pending")
-  sentAt     DateTime?
+  status       String         @default("pending")
+  sentAt       DateTime?
 
   @@unique([sequenceId, order])
   @@index([spaceId])

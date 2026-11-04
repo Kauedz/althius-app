@@ -148,6 +148,8 @@ export const ContactSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   linkedinUrl: z.string().nullable(),
+  /** The person's picture as a data URL, when one was found from their profile. */
+  photo: z.string().nullable().optional(),
   /** The place suggested or chosen in the buying committee. */
   committeeRole: CommitteeRoleSchema.nullable(),
   /** null for a person added by hand, who counts in the committee right away. */

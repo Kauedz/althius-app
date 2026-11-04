@@ -25,6 +25,7 @@ import {
   updateAccount,
   updateContact,
 } from "@rakazo/db";
+import { ensureContactPhotos } from "../contact-photos.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./shared.js";
 
@@ -201,6 +202,8 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           input.accountId,
           CONTACT_LIST_LIMIT,
         );
+        // Contacts a bot added have no picture yet; asking now fills them in for the next look.
+        void ensureContactPhotos(deps, context.actor.spaceId, rows);
         return rows.map(toContactDto);
       }),
       create: authed.contacts.create.handler(async ({ context, input }) => {
@@ -209,12 +212,14 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         });
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
+        void ensureContactPhotos(deps, context.actor.spaceId, [result.value]);
         return toContactDto(result.value);
       }),
       update: authed.contacts.update.handler(async ({ context, input }) => {
         const result = await updateContact(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
+        void ensureContactPhotos(deps, context.actor.spaceId, [result.value]);
         return toContactDto(result.value);
       }),
       decide: authed.contacts.decide.handler(async ({ context, input }) => {
