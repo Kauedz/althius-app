@@ -126,7 +126,7 @@ describe("AccountPage", () => {
     // A score from 1 to 3, with the reasons, and never "hot" or "cold" in words.
     expect(
       container.querySelector(
-        '[aria-label="Heat 2 of 3. Has: 2 signals in the last 30 days; fits the profile. Missing: fewer than 3 signals."]',
+        '[aria-label="Heat 2 of 3. Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals."]',
       ),
     ).not.toBeNull();
   });

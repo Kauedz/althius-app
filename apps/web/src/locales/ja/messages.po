@@ -236,6 +236,10 @@ msgstr "{count}か月"
 msgid "{count} signals in the last 30 days"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days (3+ is worth 2 points)"
+msgstr ""
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr ""
@@ -494,10 +498,6 @@ msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "3 or more signals"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -3448,15 +3448,15 @@ msgid "Fit"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
-msgid "fit not confirmed"
+msgid "Fit confirmed"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not confirmed"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "fits the profile"
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
@@ -3597,6 +3597,10 @@ msgstr "ヘッダー"
 msgid "Hear a sample"
 msgstr "サンプルを再生"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Heat"
+msgstr ""
+
 #. placeholder {0}: heat.score
 #: src/pages/accounts/account-parts.tsx
 msgid "Heat {0} of 3"
@@ -3647,7 +3651,6 @@ msgid "Hold to talk, release to send"
 msgstr "長押しで話し、離すと送信"
 
 #: src/pages/accounts/account-parts.tsx
-#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr ""
 
@@ -5157,13 +5160,13 @@ msgstr ""
 msgid "Other model…"
 msgstr "その他のモデル…"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Out of profile: heat capped at 1."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "出力"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "outside the profile"
-msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

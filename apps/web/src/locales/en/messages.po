@@ -236,6 +236,10 @@ msgstr "{count} months"
 msgid "{count} signals in the last 30 days"
 msgstr "{count} signals in the last 30 days"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days (3+ is worth 2 points)"
+msgstr "{count} signals in the last 30 days (3+ is worth 2 points)"
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr "{count} step"
@@ -495,10 +499,6 @@ msgstr "1 signal in the last 30 days"
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
 msgstr "1 space"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "3 or more signals"
-msgstr "3 or more signals"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
@@ -3448,16 +3448,16 @@ msgid "Fit"
 msgstr "Fit"
 
 #: src/pages/accounts/account-parts.tsx
-msgid "fit not confirmed"
-msgstr "fit not confirmed"
+msgid "Fit confirmed"
+msgstr "Fit confirmed"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not confirmed"
+msgstr "Fit not confirmed"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
 msgstr "Fit not evaluated"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "fits the profile"
-msgstr "fits the profile"
 
 #: src/pages/signals/signals-page.tsx
 msgid "For your niche"
@@ -3597,6 +3597,10 @@ msgstr "Headers"
 msgid "Hear a sample"
 msgstr "Hear a sample"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Heat"
+msgstr "Heat"
+
 #. placeholder {0}: heat.score
 #: src/pages/accounts/account-parts.tsx
 msgid "Heat {0} of 3"
@@ -3647,7 +3651,6 @@ msgid "Hold to talk, release to send"
 msgstr "Hold to talk, release to send"
 
 #: src/pages/accounts/account-parts.tsx
-#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr "Hot"
 
@@ -5157,13 +5160,13 @@ msgstr "Other"
 msgid "Other model…"
 msgstr "Other model…"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Out of profile: heat capped at 1."
+msgstr "Out of profile: heat capped at 1."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Output"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "outside the profile"
-msgstr "outside the profile"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

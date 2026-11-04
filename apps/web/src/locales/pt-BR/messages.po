@@ -236,6 +236,10 @@ msgstr "{count} meses"
 msgid "{count} signals in the last 30 days"
 msgstr "{count} sinais nos últimos 30 dias"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "{count} signals in the last 30 days (3+ is worth 2 points)"
+msgstr "{count} sinais em 30 dias (3+ vale 2 pontos)"
+
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr "{count} passo"
@@ -495,10 +499,6 @@ msgstr "1 sinal nos últimos 30 dias"
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
 msgstr "1 espaço"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "3 or more signals"
-msgstr "3 ou mais sinais"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
@@ -3448,16 +3448,16 @@ msgid "Fit"
 msgstr "Fit"
 
 #: src/pages/accounts/account-parts.tsx
-msgid "fit not confirmed"
-msgstr "ajuste ainda não confirmado"
+msgid "Fit confirmed"
+msgstr "Fit confirmado"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Fit not confirmed"
+msgstr "Fit não confirmado"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
 msgstr "Fit ainda não avaliado"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "fits the profile"
-msgstr "encaixa no perfil"
 
 #: src/pages/signals/signals-page.tsx
 msgid "For your niche"
@@ -3597,10 +3597,14 @@ msgstr "Cabeçalhos"
 msgid "Hear a sample"
 msgstr "Ouvir uma amostra"
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Heat"
+msgstr "Calor"
+
 #. placeholder {0}: heat.score
 #: src/pages/accounts/account-parts.tsx
 msgid "Heat {0} of 3"
-msgstr "Nota {0} de 3"
+msgstr "Calor {0} de 3"
 
 #: src/components/DocsDialog.tsx
 #: src/components/SidebarFooter.tsx
@@ -3647,7 +3651,6 @@ msgid "Hold to talk, release to send"
 msgstr "Segure para falar, solte para enviar"
 
 #: src/pages/accounts/account-parts.tsx
-#: src/pages/accounts/accounts-table.tsx
 msgid "Hot"
 msgstr "Quente"
 
@@ -5157,13 +5160,13 @@ msgstr "Outros"
 msgid "Other model…"
 msgstr "Outro modelo..."
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Out of profile: heat capped at 1."
+msgstr "Fora do perfil: calor limitado a 1."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Saída"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "outside the profile"
-msgstr "fora do perfil"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx

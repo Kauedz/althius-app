@@ -89,25 +89,36 @@ export function HeatBadge({ fit, hotSignals }: { fit: Fit | null; hotSignals: nu
   const { t } = useLingui();
   const heat = accountHeat({ fit, hotSignals });
   if (!heat) return null;
+  // The count and what three or more is worth are one line, not the same number said twice.
+  const many = heat.met.some((item) => item.reason === "many_signals");
   const has = (item: HeatItem) => {
     if (item.reason === "recent_signals") {
       const count = item.count ?? 0;
+      if (many) return t`${count} signals in the last 30 days (3+ is worth 2 points)`;
       return count === 1
         ? t`1 signal in the last 30 days`
         : t`${count} signals in the last 30 days`;
     }
-    return item.reason === "many_signals" ? t`3 or more signals` : t`fits the profile`;
+    return t`Fit confirmed`;
   };
   const lacks = (item: HeatItem) => {
     if (item.reason === "recent_signals") return t`no signals in the last 30 days`;
     if (item.reason === "many_signals") return t`fewer than 3 signals`;
-    return fit === "not_fit" ? t`outside the profile` : t`fit not confirmed`;
+    return t`Fit not confirmed`;
   };
-  const gained = heat.met.map(has).join("; ");
-  const lost = heat.missing.map(lacks).join("; ");
+  const gained = heat.met
+    .filter((item) => item.reason !== "many_signals")
+    .map(has)
+    .join("; ");
+  // Outside the profile is said once, up front: it is why the score is 1, not one more thing that is missing.
+  const lost = heat.missing
+    .filter((item) => !(heat.capped && item.reason === "fit"))
+    .map(lacks)
+    .join("; ");
   const title = t`Heat ${heat.score} of 3`;
   const explanation = [
     `${title}.`,
+    heat.capped ? t`Out of profile: heat capped at 1.` : "",
     gained ? t`Has: ${gained}.` : "",
     lost ? t`Missing: ${lost}.` : "",
   ]

@@ -37,7 +37,7 @@ export function AccountsTable({
             <Trans>Company</Trans>
           </TableHead>
           <TableHead className={HEAD}>
-            <Trans>Hot</Trans>
+            <Trans>Heat</Trans>
           </TableHead>
           <TableHead className={HEAD}>
             <Trans>Fit</Trans>

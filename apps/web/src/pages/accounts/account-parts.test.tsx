@@ -177,15 +177,30 @@ describe("HeatBadge", () => {
     await show(<HeatBadge fit="fit" hotSignals={3} />);
     const badge = container.querySelector('[role="img"]');
     expect(badge?.textContent).toBe("3/3");
+    // One line for the signals: the count and what three or more is worth, not the count twice.
     expect(badge?.getAttribute("aria-label")).toBe(
-      "Heat 3 of 3. Has: 3 signals in the last 30 days; 3 or more signals; fits the profile.",
+      "Heat 3 of 3. Has: 3 signals in the last 30 days (3+ is worth 2 points); Fit confirmed.",
     );
   });
 
   it("names what is missing", async () => {
+    await show(<HeatBadge fit="fit" hotSignals={1} />);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      "Heat 2 of 3. Has: 1 signal in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+    );
+  });
+
+  it("opens with why the score is capped for an account outside the profile", async () => {
     await show(<HeatBadge fit="not_fit" hotSignals={1} />);
     expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
-      "Heat 1 of 3. Has: 1 signal in the last 30 days. Missing: fewer than 3 signals; outside the profile.",
+      "Heat 1 of 3. Out of profile: heat capped at 1. Has: 1 signal in the last 30 days. Missing: fewer than 3 signals.",
+    );
+  });
+
+  it("says the fit is not confirmed, with the same word, when it is unknown", async () => {
+    await show(<HeatBadge fit={null} hotSignals={1} />);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain(
+      "Fit not confirmed",
     );
   });
 

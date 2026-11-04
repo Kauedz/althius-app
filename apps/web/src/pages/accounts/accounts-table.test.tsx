@@ -106,7 +106,7 @@ describe("AccountsTable", () => {
     const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
     expect(heads).toEqual([
       "Company",
-      "Hot",
+      "Heat",
       "Fit",
       "Contacts",
       "Last signal",

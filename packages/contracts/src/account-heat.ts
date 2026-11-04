@@ -12,6 +12,8 @@ export interface HeatItem {
 export interface AccountHeat {
   /** 1 to 3; never "cold" or "hot" in words. */
   score: 1 | 2 | 3;
+  /** The account is outside the profile, which limits the score to 1 whatever else it has. */
+  capped: boolean;
   met: HeatItem[];
   missing: HeatItem[];
 }
@@ -41,6 +43,7 @@ export function accountHeat(account: { fit: Fit | null; hotSignals: number }): A
   const score = account.fit === "not_fit" ? 1 : met.length >= 3 ? 3 : met.length === 2 ? 2 : 1;
   return {
     score,
+    capped: account.fit === "not_fit",
     met: account.fit === "not_fit" ? met.filter((item) => item.reason !== "fit") : met,
     missing: cleanMissing,
   };
