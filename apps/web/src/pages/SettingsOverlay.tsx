@@ -34,6 +34,7 @@ export function SettingsOverlay({
   onDeleteSpace,
   email,
   name,
+  image,
   usage,
   onUsageOpen,
   section: requestedSection,
@@ -61,6 +62,7 @@ export function SettingsOverlay({
   onDeleteSpace?: (spaceId: string) => Promise<void>;
   email?: string | null;
   name: string;
+  image?: string | null;
   usage?: UsageSummary | null;
   onUsageOpen: () => void;
   section: SettingsSection;
@@ -345,6 +347,7 @@ export function SettingsOverlay({
                       <GeneralSettingsPanels
                         email={email}
                         name={name}
+                        image={image}
                         onNameSaved={onNameSaved}
                         timezone={timezone}
                         onTimezoneChange={onTimezoneChange}

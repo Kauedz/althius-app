@@ -72,10 +72,12 @@ import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance
 import type { UiLocale } from "../lib/ui-locale";
 import { UI_LOCALE_LABELS, UI_LOCALES } from "../lib/ui-locale";
 import { authErrorText } from "../lib/user-error";
+import { ProfilePhotoRow } from "./ProfilePhotoRow";
 
 export type SettingsGeneralProps = {
   email?: string | null;
   name: string;
+  image?: string | null;
   onNameSaved?: () => Promise<void>;
   /** The user's saved IANA timezone, or null before one is set. */
   timezone?: string | null;
@@ -87,6 +89,7 @@ export type SettingsGeneralProps = {
 export function GeneralSettingsPanels({
   email,
   name,
+  image,
   onNameSaved,
   timezone = null,
   onTimezoneChange,
@@ -273,6 +276,7 @@ export function GeneralSettingsPanels({
             }
           />
         )}
+        <ProfilePhotoRow image={image} onSaved={onNameSaved} />
       </SettingsGroup>
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>

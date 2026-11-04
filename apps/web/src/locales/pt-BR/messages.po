@@ -1374,6 +1374,10 @@ msgstr "Visualização em cartões"
 msgid "Champion"
 msgstr "Campeão"
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Change"
+msgstr "Alterar"
+
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
 msgstr "Alterar {name}"
@@ -2496,6 +2500,10 @@ msgstr "Não foi possível atualizar o computador"
 msgid "Could not update name"
 msgstr "Não foi possível atualizar o nome"
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Could not update photo"
+msgstr "Não foi possível atualizar a foto"
+
 #: src/pages/shell/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Não foi possível atualizar a reação"
@@ -2973,10 +2981,6 @@ msgstr "O Docker está configurado, mas os computadores não respondem. Confirme
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "O Docker limita o acesso ao seu computador para maior segurança. Usar {hostLabel} permite que os bots trabalhem com seus arquivos e ferramentas locais."
-
-#: src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "Documentação"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
@@ -5209,6 +5213,7 @@ msgstr "Telefone"
 msgid "Phone call"
 msgstr "Ligação telefônica"
 
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/chat-shared.ts
 msgid "Photo"
@@ -5542,6 +5547,7 @@ msgstr "Recarregar"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/ScratchpadSection.tsx
 msgid "Remove"
 msgstr "Remover"

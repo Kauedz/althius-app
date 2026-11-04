@@ -1374,6 +1374,10 @@ msgstr "カード表示"
 msgid "Champion"
 msgstr ""
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Change"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
 msgstr "{name} を変更"
@@ -2496,6 +2500,10 @@ msgstr "コンピューターを更新できませんでした"
 msgid "Could not update name"
 msgstr "名前を更新できませんでした"
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Could not update photo"
+msgstr ""
+
 #: src/pages/shell/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "リアクションを更新できませんでした"
@@ -2973,10 +2981,6 @@ msgstr "Dockerは設定されていますが、コンピューターが応答し
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Dockerはセキュリティ強化のため、コンピューターへのアクセスを制限します。{hostLabel}を使用すると、ボットがローカルのファイルやツールを扱えるようになります。"
-
-#: src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "ドキュメント"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
@@ -5209,6 +5213,7 @@ msgstr ""
 msgid "Phone call"
 msgstr "電話"
 
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/chat-shared.ts
 msgid "Photo"
@@ -5542,6 +5547,7 @@ msgstr "再読み込み"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/ScratchpadSection.tsx
 msgid "Remove"
 msgstr "削除"

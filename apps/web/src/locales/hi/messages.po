@@ -1374,6 +1374,10 @@ msgstr ""
 msgid "Champion"
 msgstr ""
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Change"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {name}"
 msgstr "{name} बदलें"
@@ -2496,6 +2500,10 @@ msgstr "कंप्यूटर अपडेट नहीं हो सका"
 msgid "Could not update name"
 msgstr "नाम अपडेट नहीं किया जा सका"
 
+#: src/pages/ProfilePhotoRow.tsx
+msgid "Could not update photo"
+msgstr ""
+
 #: src/pages/shell/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr ""
@@ -2973,10 +2981,6 @@ msgstr ""
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker अतिरिक्त सुरक्षा के लिए आपके कंप्यूटर तक पहुँच सीमित करता है। {hostLabel} चुनने पर बॉट्स आपकी स्थानीय फ़ाइलों और टूल्स के साथ काम कर सकते हैं।"
-
-#: src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "दस्तावेज़"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
@@ -5209,6 +5213,7 @@ msgstr ""
 msgid "Phone call"
 msgstr "फ़ोन कॉल"
 
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/chat-shared.ts
 msgid "Photo"
@@ -5542,6 +5547,7 @@ msgstr "फिर से लोड करें"
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/ProfilePhotoRow.tsx
 #: src/pages/ScratchpadSection.tsx
 msgid "Remove"
 msgstr "हटाएं"

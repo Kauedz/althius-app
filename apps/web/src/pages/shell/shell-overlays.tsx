@@ -118,7 +118,7 @@ export function SettingsOverlays({
   refreshSpaces: () => Promise<void>;
   openAgentImport: () => void;
   alive: RefObject<boolean>;
-  user: { name?: string | null; email?: string } | undefined;
+  user: { name?: string | null; email?: string; image?: string | null } | undefined;
   refetchSession: () => Promise<unknown>;
   bootstrapMe: Me | null | undefined;
   setBootstrapMe: (update: (prev: Me | null | undefined) => Me | null | undefined) => void;
@@ -148,6 +148,7 @@ export function SettingsOverlays({
           }}
           onOpenSpace={(spaceId) => setOverlay({ ...overlay, section: "space", spaceId })}
           name={user?.name ?? ""}
+          image={user?.image}
           onNameSaved={async () => {
             await refetchSession();
           }}
