@@ -30,33 +30,38 @@ const poses = [
   {
     activity: "idle",
     name: "Idle",
-    detail: "Mostly still + a quiet blink",
+    detail: "Floats and sways, slowly",
     signal: "No active run",
   },
   {
     activity: "reading",
     name: "Reading",
-    detail: "Read three lines, turn the page",
+    detail: "Bobs while the dot pulses",
     signal: "read_file / web_fetch",
   },
   {
     activity: "writing",
     name: "Writing",
-    detail: "Eyes down, keys in rhythm",
+    detail: "Bobs while the dot pulses",
     signal: "Streamed reply / write_file",
   },
   {
     activity: "thinking",
     name: "Thinking",
-    detail: "Glance, consider, look again",
+    detail: "Bobs while the dot pulses",
     signal: "Reported reasoning stream",
   },
   {
     activity: "computer",
     name: "Computer use",
-    detail: "Point, click, select",
+    detail: "Bobs while the dot pulses",
     signal: "Active computer / browser tool",
   },
+] as const;
+/** The quiet states, for the single-state comparison only. */
+const quietPoses = [
+  { activity: "waiting", name: "Waiting", detail: "Slow pulse", signal: "run.waiting_input" },
+  { activity: "error", name: "Error", detail: "Dimmed, still", signal: "run.failed" },
 ] as const;
 const portrait = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#a9d6e8"/><circle cx="24" cy="22" r="11" fill="#d7a17d"/><path d="M4 48c2-10 9-15 20-15s18 5 20 15" fill="#31465d"/></svg>')}`;
 
@@ -122,7 +127,7 @@ function Study() {
         <div className="flex items-center gap-4">
           <img src={officialMark} alt="Official Rakazo logo" className="size-14 rounded-xl" />
           <div>
-            <p className="mb-1 text-label text-muted-foreground">RAKAZO · LOGO AVATAR STUDY</p>
+            <p className="mb-1 text-label text-muted-foreground">ORBE · AVATAR STUDY</p>
             <h1 className="text-heading2 font-semibold">Different colours. Their own rhythm.</h1>
           </div>
         </div>
@@ -328,7 +333,7 @@ function Study() {
           />
           <div>
             <p className="text-body2">Waiting on you</p>
-            <p className="text-caption text-muted-foreground">Still, attentive</p>
+            <p className="text-caption text-muted-foreground">Slow pulse</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -341,7 +346,7 @@ function Study() {
           />
           <div>
             <p className="text-body2">Error</p>
-            <p className="text-caption text-muted-foreground">Still; no flashing</p>
+            <p className="text-caption text-muted-foreground">Dimmed; no flashing</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -354,7 +359,7 @@ function Study() {
           />
           <div>
             <p className="text-body2">Reduced motion</p>
-            <p className="text-caption text-muted-foreground">Static state pose</p>
+            <p className="text-caption text-muted-foreground">Still, dot shows state</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -369,8 +374,7 @@ function Study() {
       </section>
       <footer className="mt-5 flex justify-between gap-4 text-caption text-muted-foreground">
         <span>
-          Original logo artwork. Seeded CSS motion; pauses offscreen. Controls replay fixture
-          states.
+          Hand-drawn astronaut. Seeded CSS motion; pauses offscreen. Controls replay fixture states.
         </span>
         <span>Unknown work stays “working”. Thinking follows reported reasoning events.</span>
       </footer>
@@ -381,7 +385,7 @@ function Study() {
             const traits = logoAvatarTraits(bot.id, bot.value);
             return (
               <span key={bot.id}>
-                {bot.name}: blink {traits.blinkMs} ms, offset {traits.blinkDelayMs} ms
+                {bot.name}: phase {traits.phase.toFixed(3)}, sway {traits.side}
               </span>
             );
           })}
@@ -400,7 +404,7 @@ function Study() {
 }
 
 function SizeComparison() {
-  const fixedPose = poses.find((pose) => pose.activity === params.get("same"));
+  const fixedPose = [...poses, ...quietPoses].find((pose) => pose.activity === params.get("same"));
   const samples = fixedPose
     ? team.map(() => fixedPose)
     : [...poses, { ...poses[3], name: "Thinking · Muse" }];

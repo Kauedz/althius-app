@@ -1,52 +1,78 @@
 import {
-  BOT_COLOR_LIST,
   celestialBodyForShape,
-  contrastRatio,
-  LOGO_EYE,
-  logoAvatarPaint,
-  seededLogoAvatarColor,
+  DEFAULT_BOT_AVATAR_COLOR,
+  LOGO_AVATAR_DRAWING,
+  logoAvatarDot,
 } from "@rakazo/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";
 import { LogoAvatar } from "./logo-avatar.js";
 
-describe("logo-derived avatar prototype", () => {
-  it("uses the shared identity colour during SSR when no saved choice is supplied", () => {
-    for (const identity of ["seed-bot-1", "seed-bot-2"]) {
-      const expected = seededLogoAvatarColor(identity);
-      expect(renderToString(<LogoAvatar identity={identity} />)).toContain(
-        `data-color="${expected}"`,
-      );
-      expect(
-        renderToString(<BotAvatar color="" identity={identity} avatarSet="rakazo" />),
-      ).toContain(`data-color="${expected}"`);
-    }
-  });
-  it("renders the eye-free brand body with vector eyes and an accessible name", () => {
+const dot = (html: string) => html.match(/<circle class="logo-avatar-dot"[^>]*>/)?.[0] ?? "";
+
+describe("Orbe, the hand-drawn astronaut", () => {
+  it("draws the traced astronaut in the foreground ink, with no plate, eyes or task cues", () => {
     const html = renderToString(<LogoAvatar activity="reading" label="Inbox is reading" />);
     expect(html).toContain('data-vector-body="true"');
-    expect(html).not.toContain("<image");
-    expect(html).not.toContain("<filter");
-    // The two light windows contain vector gradients only, never an image or baked eyes.
-    expect([...html.matchAll(/<mask\b/g)]).toHaveLength(2);
-    expect(html).toContain("mask-type:luminance");
-    expect(html).not.toContain("orange-bot.png");
-    expect(html).toContain("logo-avatar-gaze");
+    expect(html).toContain("text-foreground");
+    expect(html).toContain(`d="${LOGO_AVATAR_DRAWING.md}"`);
+    expect(html).toContain('fill="currentColor"');
+    expect(html).toContain('fill-rule="evenodd"');
+    for (const gone of ["<image", "<rect", "<ellipse", "Gradient", "<mask", "logo-avatar-task"])
+      expect(html).not.toContain(gone);
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Inbox is reading"');
   });
 
-  it("gives repeated avatars unique local mask and gradient references", () => {
-    const html = renderToString(
-      <>
-        <LogoAvatar />
-        <LogoAvatar />
-      </>,
-    );
-    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBeGreaterThan(4);
+  it.each([
+    [96, "lg"],
+    [38, "md"],
+    [20, "sm"],
+  ] as const)("uses the tracing made for %spx", (size, tier) => {
+    const html = renderToString(<LogoAvatar size={size} />);
+    expect(html).toContain(`d="${LOGO_AVATAR_DRAWING[tier]}"`);
+    expect(html).toContain(`data-tier="${tier}"`);
+    expect(dot(html)).toContain(`r="${logoAvatarDot(size).r}"`);
+  });
+
+  it("gives the chief's dot the brand red with no saved colour or the default violet", () => {
+    for (const html of [
+      renderToString(<LogoAvatar identity="chief" />),
+      renderToString(<LogoAvatar identity="chief" avatarValue={DEFAULT_BOT_AVATAR_COLOR} />),
+      renderToString(<BotAvatar color="" identity="chief" avatarSet="rakazo" />),
+    ]) {
+      expect(dot(html)).toContain('fill="var(--primary)"');
+      expect(html).not.toContain("data-color=");
+    }
+  });
+
+  it("paints the dot in a saved colour, ringing only the pale ones", () => {
+    const green = renderToString(<LogoAvatar identity="scout" avatarValue="#10B981" />);
+    expect(dot(green)).toContain('fill="#10B981"');
+    expect(dot(green)).toContain('stroke="none"');
+    expect(green).toContain('data-color="#10B981"');
+    for (const pale of ["#FFFFFF", "#EAB308"]) {
+      const html = renderToString(<LogoAvatar identity="pale" avatarValue={pale} />);
+      expect(dot(html)).toContain(`fill="${pale}"`);
+      expect(dot(html)).toContain('stroke="currentColor"');
+    }
+  });
+
+  it("shows a halo only while working or waiting", () => {
+    for (const activity of ["idle", "error"] as const)
+      expect(renderToString(<LogoAvatar activity={activity} />)).not.toContain("logo-avatar-halo");
+    for (const activity of ["working", "writing", "waiting"] as const)
+      expect(renderToString(<LogoAvatar activity={activity} />)).toContain("logo-avatar-halo");
+  });
+
+  it("maps activities onto the four motions", () => {
+    const mode = (activity: "idle" | "computer" | "waiting" | "error") =>
+      renderToString(<LogoAvatar activity={activity} />).match(/data-mode="([a-z]+)"/)?.[1];
+    expect(mode("idle")).toBe("idle");
+    expect(mode("computer")).toBe("working");
+    expect(mode("waiting")).toBe("waiting");
+    expect(mode("error")).toBe("error");
   });
 
   it.each([16, 20])("keeps %spx avatars still", (size) => {
@@ -58,32 +84,13 @@ describe("logo-derived avatar prototype", () => {
   it("leaves an uploaded avatar intact", () => {
     const html = renderToString(<BotAvatar color="data:image/png;base64,abc" avatarSet="rakazo" />);
     expect(html).toContain('src="data:image/png;base64,abc"');
-    expect(html).not.toContain("bot-avatar-body.png");
+    expect(html).not.toContain("althius-logo-avatar");
   });
 
   it("leaves a manually selected shape intact", () => {
     const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="rakazo" />);
     expect(html).toContain(`data-body="${celestialBodyForShape(3)}"`);
-    expect(html).not.toContain("bot-avatar-body.png");
-  });
-
-  it("draws two antennas with bulbs tinted from the body color", () => {
-    const color = "#3B82F6";
-    const html = renderToString(<LogoAvatar identity="alien" avatarValue={color} />);
-    expect([...html.matchAll(/class="logo-avatar-antenna"/g)]).toHaveLength(2);
-    expect([...html.matchAll(/class="logo-avatar-bulb"/g)]).toHaveLength(2);
-    expect(html.toLowerCase()).toContain(`stroke="${logoAvatarPaint(color).shadow}"`);
-  });
-
-  it("keeps the eyes where the blink rotates around them", () => {
-    const html = renderToString(<LogoAvatar identity="alien" avatarValue="#3B82F6" />);
-    for (const x of LOGO_EYE.xs) {
-      expect(html).toContain(
-        `cx="${x}" cy="${LOGO_EYE.cy}" rx="${LOGO_EYE.rx}" ry="${LOGO_EYE.ry}"`,
-      );
-      const origin = `transform-origin:${x}px ${LOGO_EYE.cy}px`;
-      expect(html.split(origin).length - 1).toBe(2);
-    }
+    expect(html).not.toContain("althius-logo-avatar");
   });
 
   it("does not load arbitrary avatar URLs", () => {
@@ -91,26 +98,5 @@ describe("logo-derived avatar prototype", () => {
     expect(html).not.toContain("example.test");
     expect(html).toContain('data-vector-body="true"');
     expect(html).not.toContain("<image");
-  });
-
-  it("retains a supplied body colour and uses light eyes on a dark body", () => {
-    const html = renderToString(<LogoAvatar identity="dark-bot" avatarValue="#101014" />);
-    expect(html).toContain('data-color="#101014"');
-    const eyeInk = html.match(
-      /<linearGradient[^>]*id="logo-eye[^>]*>[\s\S]*?stop-color="([^"]+)"/,
-    )?.[1];
-    expect(eyeInk).toBeDefined();
-    expect(contrastRatio("#101014", eyeInk!)).toBeGreaterThanOrEqual(3);
-    expect(html).toContain("radialGradient");
-    expect(html).not.toContain("feColorMatrix");
-  });
-
-  it.each(BOT_COLOR_LIST)("keeps $name eyes legible", ({ hex }) => {
-    const html = renderToString(<LogoAvatar identity="contrast-sample" avatarValue={hex} />);
-    const eyeInk = html.match(
-      /<linearGradient[^>]*id="logo-eye[^>]*>[\s\S]*?stop-color="([^"]+)"/,
-    )?.[1];
-    expect(eyeInk).toBeDefined();
-    expect(contrastRatio(hex, eyeInk!)).toBeGreaterThanOrEqual(3);
   });
 });

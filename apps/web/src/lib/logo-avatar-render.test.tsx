@@ -147,8 +147,8 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
     ),
   );
   await act(async () => webLogoAvatarActivity.hydrate("chat", snapshot));
-  const body = container.querySelector(".logo-avatar-art");
-  const definition = body!.querySelector("defs");
+  const ink = container.querySelector(".logo-avatar-ink");
+  expect(ink).not.toBeNull();
   for (let seq = 1; seq <= 40; seq++) {
     await act(async () =>
       webLogoAvatarActivity.apply(
@@ -159,9 +159,8 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
     expect(container.querySelector(".althius-logo-avatar")!.getAttribute("data-activity")).toBe(
       seq % 2 === 0 ? "thinking" : "working",
     );
-    expect(container.querySelector(".logo-avatar-art")).toBe(body);
-    expect(body!.querySelector("defs")).toBe(definition);
-    expect(container.querySelectorAll("[data-logo-layer]")).toHaveLength(1);
+    expect(container.querySelector(".logo-avatar-ink")).toBe(ink);
+    expect(container.querySelectorAll(".althius-logo-avatar")).toHaveLength(1);
   }
 });
 

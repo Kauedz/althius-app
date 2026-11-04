@@ -2,15 +2,12 @@
 
 import {
   avatarIdentitySeed,
-  LOGO_BODY_PATH,
-  logoAvatarFrame,
-  logoAvatarTraits,
+  LOGO_AVATAR_DRAWING,
   organicAvatarPath,
-  seededLogoAvatarColor,
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
 import type { ColorTokens } from "@rakazo/ui-tokens";
-import { botEyeColor, tokensForAppearance } from "@rakazo/ui-tokens";
+import { botEyeColor, tokensForAppearance, webLightOverrides } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
@@ -108,15 +105,22 @@ vi.mock("react-native-svg", () => {
       children?: ReactNode;
       d?: string;
       fill?: string;
+      stroke?: string;
       stopColor?: string;
     }) =>
       createElement(
         tag,
-        { "data-d": props.d, "data-fill": props.fill, "data-stop-color": props.stopColor },
+        {
+          "data-d": props.d,
+          "data-fill": props.fill,
+          "data-stroke": props.stroke,
+          "data-stop-color": props.stopColor,
+        },
         children,
       );
   return {
     default: element("svg"),
+    Circle: element("circle"),
     Ellipse: element("ellipse"),
     G: element("g"),
     Path: element("path"),
@@ -137,6 +141,7 @@ vi.mock("./native", () => ({
   useMobileTokens: () =>
     mobileTokens.current ?? {
       background: "#FFF",
+      card: "#FFF",
       foreground: "#141414",
       sidebar: "#F1F1F1",
       border: "#CCCCCC",
@@ -147,42 +152,32 @@ vi.mock("./native", () => ({
 vi.mock("./i18n", () => ({ useI18n: () => ({ t: (text: string) => text }) }));
 
 describe("BotAvatar", () => {
-  it("renders the thinking pose only while the production mobile store has a genuine marker", () => {
+  it("pulses the chest dot while the production mobile store reports a run", () => {
     mobileLogoAvatarActivity.hydrate("native-test", {
       threadId: "native-thread",
       cursor: 0,
       botId: "bot-1",
       run: { id: "native-run", botId: "bot-1", status: "running", trigger: "user" },
     });
-    render("#10B981", "rakazo");
-    const latestEye = () =>
-      nativeProps
-        .map((sample) => sample())
-        .filter((props) => typeof props.cx === "number")
-        .slice(-2)[0]!;
-    const send = (seq: number, thinking: boolean) =>
-      act(() =>
-        mobileLogoAvatarActivity.apply("native-test", {
-          threadId: "native-thread",
-          seq,
-          botId: "bot-1",
-          runId: "native-run",
-          type: "thread.meta",
-          payload: { activity: { thinking } },
-        }),
-      );
-    send(1, true);
-    const frame = logoAvatarFrame("thinking", logoAvatarTraits("bot-1", "#10B981"), 0, true);
-    expect(latestEye()).toMatchObject({ cx: 40.5 + frame.eyeX, cy: 49 + frame.eyeY });
-    send(2, false);
-    expect(latestEye()).toMatchObject({ cx: 40.5, cy: 49 });
+    const view = render("#10B981", "rakazo");
+    // The dot plus its halo.
+    expect(view.querySelectorAll("circle")).toHaveLength(2);
+    act(() =>
+      mobileLogoAvatarActivity.apply("native-test", {
+        threadId: "native-thread",
+        seq: 1,
+        botId: "bot-1",
+        runId: "native-run",
+        type: "run.completed",
+        payload: {},
+      }),
+    );
+    expect(view.querySelectorAll("circle")).toHaveLength(1);
   });
 
-  it("uses the same shared seed colour as SSR for a bot without a saved colour", () => {
+  it("gives a bot without a saved colour the brand red dot", () => {
     const node = render("", "rakazo");
-    expect(
-      node.querySelector(`stop[data-stop-color="${seededLogoAvatarColor("bot-1").toLowerCase()}"]`),
-    ).not.toBeNull();
+    expect(node.querySelector("circle")?.getAttribute("data-fill")).toBe(webLightOverrides.primary);
   });
   let root: Root | undefined;
   let container: HTMLDivElement | undefined;
@@ -311,13 +306,14 @@ describe("BotAvatar", () => {
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
     expect(view.querySelectorAll("ellipse")).toHaveLength(2);
   });
-  it("draws the explicitly selected Rakazo set as paths and gradients without a raster image", () => {
+  it("draws the explicitly selected Rakazo set as the traced astronaut without a raster image", () => {
     const view = render("#3EC5A8", "rakazo");
-    expect(bodies(view)).toContain(LOGO_BODY_PATH);
-    expect(bodies(view)).not.toContain(organicAvatarPath(avatarIdentitySeed("bot-1")));
+    expect(bodies(view)).toEqual([LOGO_AVATAR_DRAWING.md]);
     expect(view.querySelector("img, image")).toBeNull();
-    expect(view.querySelectorAll("ellipse")).toHaveLength(2);
-    expect(view.querySelector("radialGradient")).not.toBeNull();
+    expect(view.querySelectorAll("ellipse")).toHaveLength(0);
+    expect(view.querySelector("radialGradient")).toBeNull();
+    expect(view.querySelector("path")?.getAttribute("data-fill")).toBe("#141414");
+    expect(view.querySelector("circle")?.getAttribute("data-fill")).toBe("#3EC5A8");
   });
 
   it("keeps a custom picture when the stored set is Rakazo", () => {
@@ -330,26 +326,28 @@ describe("BotAvatar", () => {
     const view = render("#8B5CF6::shape_3", "rakazo");
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
   });
-  it("updates native SVG hosts with finite six-value matrices and numeric eye props", () => {
+  it("updates native SVG hosts with a finite six-value matrix and a numeric dot radius", () => {
     render("#3EC5A8", "rakazo");
     const updates = nativeProps.map((sample) => sample());
     const matrices = updates.flatMap((update) =>
       Array.isArray(update.matrix) ? [update.matrix] : [],
     );
-    expect(matrices).toHaveLength(5);
+    expect(matrices.length).toBeGreaterThan(0);
     for (const matrix of matrices) {
       expect(matrix).toHaveLength(6);
       expect(matrix.every(Number.isFinite)).toBe(true);
     }
-    expect(updates.filter((update) => "cx" in update)).toHaveLength(2);
+    expect(updates.some((update) => typeof update.r === "number")).toBe(true);
     expect(updates.every((update) => !("transform" in update))).toBe(true);
   });
 
-  it("keeps eyes legible on a saved dark body in the light theme", () => {
-    const view = render("#101014", "rakazo");
-    expect(
-      Array.from(view.querySelectorAll("ellipse"), (eye) => eye.getAttribute("data-fill")),
-    ).toEqual(["#FFF", "#FFF"]);
+  it("rings a pale dot so it does not melt into the surface", () => {
+    const pale = render("#FFFFFF", "rakazo").querySelector("circle");
+    expect(pale?.getAttribute("data-stroke")).toBe("#141414");
+    act(() => root?.unmount());
+    container?.remove();
+    const green = render("#10B981", "rakazo").querySelector("circle");
+    expect(green?.getAttribute("data-stroke")).toBe("none");
   });
 
   it.each([

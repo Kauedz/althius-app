@@ -14,7 +14,6 @@ const nightlySpecs = [
   "app-connect-card",
   "app-marks",
   "artifacts-tab",
-  "avatar-indicator-bounds",
   "avatar-motion",
   "avatar-studio",
   "board",
