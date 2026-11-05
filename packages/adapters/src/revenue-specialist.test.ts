@@ -17,6 +17,8 @@ describe("the revenue specialist", () => {
   it("says what it is for, and what to do outside it", () => {
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("revenue");
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("say briefly what you are for");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("autonomously select the best source");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("instead of asking the user");
   });
 
   it("has a go-to-market skill with the selling methods and the format of each channel", () => {

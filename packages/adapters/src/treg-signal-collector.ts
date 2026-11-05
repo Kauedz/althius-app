@@ -26,6 +26,8 @@ export type SignalEvidence = {
   publishedAt: string | null;
   /** Same item, same key: found again on a later check, it is not new. */
   dedupeKey: string;
+  /** Estimated confidence that the evidence indicates the target signal (0 to 1). */
+  confidence?: number | undefined;
 };
 
 export type SourceResult = {

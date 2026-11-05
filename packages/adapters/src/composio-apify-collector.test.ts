@@ -3,8 +3,13 @@ import {
   APIFY_ACTOR_UNSET,
   APIFY_NOT_CONNECTED,
   APIFY_RUN_ACTOR_TOOL,
+  DEFAULT_APIFY_ACTOR_GUPY,
+  DEFAULT_APIFY_ACTOR_RECLAME_AQUI,
+  RESERVE_APIFY_ACTOR_GUPY,
+  RESERVE_APIFY_ACTOR_RECLAME_AQUI,
   apifyActorsFromEnv,
   createComposioApifyCollector,
+  normalizeApifyEvidence,
   routeSignalCollectors,
 } from "./composio-apify-collector.js";
 import type { SignalCollectorProvider } from "./treg-signal-collector.js";
@@ -44,6 +49,25 @@ function collector(
 }
 
 describe("the Apify collector through Composio", () => {
+  it("defaults to blackfalcondata for Reclame Aqui and zen-studio for Gupy when env is empty", () => {
+    const actors = apifyActorsFromEnv({});
+    expect(actors["reclame-aqui"]?.actorId).toBe(DEFAULT_APIFY_ACTOR_RECLAME_AQUI);
+    expect(actors["gupy-jobs"]?.actorId).toBe(DEFAULT_APIFY_ACTOR_GUPY);
+    expect(DEFAULT_APIFY_ACTOR_RECLAME_AQUI).toBe("blackfalcondata~reclameaqui-scraper");
+    expect(DEFAULT_APIFY_ACTOR_GUPY).toBe("zen-studio~gupy-jobs-scraper");
+    expect(RESERVE_APIFY_ACTOR_RECLAME_AQUI).toBe("memo23~reclameaqui-scraper");
+    expect(RESERVE_APIFY_ACTOR_GUPY).toBe("latinamericadata~gupy-vagas-brasil");
+  });
+
+  it("allows overriding actor IDs via environment variables", () => {
+    const actors = apifyActorsFromEnv({
+      SIGNALS_APIFY_ACTOR_RECLAME_AQUI: "custom/my-ra-scraper",
+      SIGNALS_APIFY_ACTOR_GUPY: "custom/my-gupy-scraper",
+    });
+    expect(actors["reclame-aqui"]?.actorId).toBe("custom~my-ra-scraper");
+    expect(actors["gupy-jobs"]?.actorId).toBe("custom~my-gupy-scraper");
+  });
+
   it("runs the source's actor on the workspace's Apify connection and keeps only the evidence", async () => {
     const provider = composio([
       {
@@ -66,7 +90,12 @@ describe("the Apify collector through Composio", () => {
         tool: APIFY_RUN_ACTOR_TOOL,
         args: {
           actorId: "someone~reclame-aqui",
-          input: { query: "Acme", searchTerms: ["Acme"], maxItems: 10 },
+          input: expect.objectContaining({
+            companies: ["acme", "Acme"],
+            includeCompanyProfile: true,
+            scrapeComplaints: true,
+            maxItems: 10,
+          }),
           limit: 10,
           maxItems: 10,
           timeout: 120,
@@ -90,15 +119,100 @@ describe("the Apify collector through Composio", () => {
         {
           url: "https://www.reclameaqui.com.br/acme/cobranca-indevida",
           title: "Cobrança indevida",
+          confidence: 0.85,
         },
       ],
     });
     expect(result.error).toBeUndefined();
   });
 
+  it("maps Reclame Aqui company reputation and complaints to signal evidence with confidence and dedupeKey", () => {
+    const companyRow = {
+      recordType: "company",
+      companyId: "12345",
+      name: "Acme Brasil",
+      fantasyName: "Acme",
+      companyUrl: "https://www.reclameaqui.com.br/empresa/acme/",
+      finalScore: 8.9,
+      reputationLabel: "Ótimo",
+      responseRate: 98.5,
+      resolutionRate: 91.2,
+      recommendationRate: 82.0,
+      complaints30Days: 14,
+      scrapedAt: "2026-11-01T12:00:00.000Z",
+    };
+    const complaintRow = {
+      recordType: "complaint",
+      id: "comp-999",
+      url: "https://www.reclameaqui.com.br/acme/atraso-na-entrega_comp-999/",
+      title: "Atraso na entrega",
+      description: "Produto não chegou no prazo.",
+      status: "ANSWERED",
+      createdAt: "2026-11-03T10:00:00.000Z",
+      solved: false,
+      interactions: [
+        {
+          author: "company",
+          messageText: "Pedimos desculpas pelo atraso e enviamos o rastreio.",
+        },
+      ],
+    };
+
+    const evidence = normalizeApifyEvidence("reclame-aqui", [companyRow, complaintRow], target);
+    expect(evidence).toHaveLength(2);
+
+    expect(evidence[0]).toMatchObject({
+      sourceId: "reclame-aqui",
+      url: "https://www.reclameaqui.com.br/empresa/acme/",
+      title: "Acme no Reclame Aqui: nota 8.9 (Ótimo)",
+      snippet: expect.stringContaining("Nota 8.9/10 (Ótimo). Taxa de resposta: 98.5%."),
+      publishedAt: "2026-11-01T12:00:00.000Z",
+      confidence: 0.95,
+      dedupeKey: "reclame-aqui:company:12345",
+    });
+
+    expect(evidence[1]).toMatchObject({
+      sourceId: "reclame-aqui",
+      url: "https://www.reclameaqui.com.br/acme/atraso-na-entrega_comp-999/",
+      title: "Atraso na entrega",
+      snippet: expect.stringContaining("[ANSWERED] Produto não chegou no prazo. | Resposta da empresa:"),
+      publishedAt: "2026-11-03T10:00:00.000Z",
+      confidence: 0.85,
+      dedupeKey: "reclame-aqui:complaint:comp-999",
+    });
+  });
+
+  it("maps Gupy job listings to signal evidence with workplace, snippet, confidence and dedupeKey", () => {
+    const jobRow = {
+      id: 98765,
+      name: "Engenheiro de Dados Pleno",
+      companyName: "Acme Corp",
+      jobUrl: "https://acme.gupy.io/job/98765",
+      workplaceType: "Remoto",
+      city: "São Paulo",
+      state: "SP",
+      descriptionPlainText: "Buscamos profissional experiente em Python, SQL e Databricks.",
+      publishedDate: "2026-11-02T15:30:00.000Z",
+    };
+
+    const evidence = normalizeApifyEvidence("gupy-jobs", [jobRow], target);
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]).toMatchObject({
+      sourceId: "gupy-jobs",
+      url: "https://acme.gupy.io/job/98765",
+      title: "Engenheiro de Dados Pleno - Acme Corp",
+      snippet: expect.stringContaining("[Remoto] São Paulo/SP: Buscamos profissional"),
+      publishedAt: "2026-11-02T15:30:00.000Z",
+      confidence: 0.9,
+      dedupeKey: "gupy-jobs:98765",
+    });
+  });
+
   it("skips a source with no actor set, calling nothing", async () => {
     const provider = composio([]);
-    const result = await collector(provider, { actors: {} }).collect(target, "gupy-jobs", tag);
+    const result = await collector(provider, {
+      actors: { SIGNALS_APIFY_ACTOR_GUPY: "" },
+    }).collect(target, "gupy-jobs", tag);
     expect(result).toMatchObject({ items: [], costMicros: 0, error: APIFY_ACTOR_UNSET });
     expect(provider.execute).not.toHaveBeenCalled();
   });

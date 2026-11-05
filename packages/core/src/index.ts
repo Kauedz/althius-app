@@ -33,6 +33,7 @@ export * from "./computer-updates.js";
 export * from "./connection-catalog.js";
 export * from "./connector-curation.js";
 export * from "./cron.js";
+export * from "./data-source-catalog.js";
 export * from "./display-name.js";
 export * from "./echo.js";
 export * from "./events.js";
