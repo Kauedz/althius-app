@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { SenderAccount, UnipileSetupState } from "@althius/contracts";
+import type { SenderAccount } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -14,13 +14,6 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { SenderAccounts } from "./sender-accounts";
-
-const setup = (overrides: Partial<UnipileSetupState> = {}): UnipileSetupState => ({
-  canConfigure: true,
-  configured: true,
-  webhookUrl: "https://app.example/api/v1/unipile/webhook",
-  ...overrides,
-});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -37,13 +30,41 @@ afterEach(() => {
   container.remove();
 });
 
-function render(accounts: SenderAccount[] = [], state: UnipileSetupState = setup()) {
+function render(
+  accounts: SenderAccount[] = [],
+  extras: {
+    bridged?: SenderAccount["channel"][];
+    bridge?: {
+      start: (channel: SenderAccount["channel"]) => Promise<{ status: "waiting" }>;
+      submit: (
+        channel: SenderAccount["channel"],
+        loginId: string,
+        stepId: string,
+        values: Record<string, string>,
+      ) => Promise<{ status: "waiting" }>;
+      wait: (
+        channel: SenderAccount["channel"],
+        loginId: string,
+        stepId: string,
+      ) => Promise<{ status: "waiting" }>;
+      cancel: (channel: SenderAccount["channel"], loginId: string) => Promise<void>;
+    };
+  } = {},
+) {
   const props = {
     onConnect: vi.fn(async () => {}),
     onDisconnect: vi.fn(async () => {}),
-    onSaveCredentials: vi.fn(async () => {}),
   };
-  act(() => root.render(<SenderAccounts accounts={accounts} setup={state} {...props} />));
+  act(() =>
+    root.render(
+      <SenderAccounts
+        accounts={accounts}
+        bridged={extras.bridged}
+        bridge={extras.bridge}
+        {...props}
+      />,
+    ),
+  );
   return props;
 }
 
@@ -61,69 +82,48 @@ const row = (name: string) =>
 const button = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
 
-function setValue(input: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-  setter?.call(input, value);
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
 describe("SenderAccounts", () => {
   it("shows the three channels, each with the state of the account the person has", () => {
-    render([
-      account("email", "connected"),
-      account("linkedin", "attention"),
-      account("whatsapp", "pending"),
-    ]);
+    render(
+      [
+        account("email", "connected"),
+        account("linkedin", "attention"),
+        account("whatsapp", "pending"),
+      ],
+      {
+        bridged: ["whatsapp", "linkedin"],
+        bridge: {
+          start: vi.fn(),
+          submit: vi.fn(),
+          wait: vi.fn(),
+          cancel: vi.fn(),
+        },
+      },
+    );
     expect(row("Email").textContent).toContain("Connected");
     expect(row("LinkedIn").textContent).toContain("Needs attention");
-    expect(row("WhatsApp").textContent).toContain("Waiting for Unipile");
+    expect(row("WhatsApp").textContent).toContain("Connecting");
   });
 
-  it("connects a channel, reconnects one that needs attention and disconnects a connected one", async () => {
-    const props = render([account("email", "connected"), account("linkedin", "attention")]);
-    await act(async () => button(row("WhatsApp"), "Connect")?.click());
-    expect(props.onConnect).toHaveBeenCalledWith("whatsapp", false);
-    await act(async () => button(row("LinkedIn"), "Reconnect")?.click());
-    expect(props.onConnect).toHaveBeenCalledWith("linkedin", true);
+  it("connects e-mail through the hook and disconnects a connected one", async () => {
+    const props = render([account("email", "connected")], {
+      bridged: ["whatsapp", "linkedin"],
+      bridge: { start: vi.fn(), submit: vi.fn(), wait: vi.fn(), cancel: vi.fn() },
+    });
     await act(async () => button(row("Email"), "Disconnect")?.click());
     expect(props.onDisconnect).toHaveBeenCalledWith("email");
   });
 
-  it("lets an admin save the credentials, and shows where Unipile should call", async () => {
-    const props = render([], setup({ configured: false }));
-    expect(container.textContent).toContain("https://app.example/api/v1/unipile/webhook");
-    expect(button(row("WhatsApp"), "Connect")?.hasAttribute("disabled")).toBe(true);
-    const key = container.querySelector<HTMLInputElement>('input[aria-label="API key"]');
-    const secret = container.querySelector<HTMLInputElement>('input[aria-label="Webhook secret"]');
-    if (!key || !secret) throw new Error("credential fields missing");
-    expect(key.type).toBe("password");
-    expect(secret.type).toBe("password");
-    await act(async () => {
-      setValue(key, "the-key");
-      setValue(secret, "the-secret");
-    });
-    await act(async () => button(container, "Save")?.click());
-    expect(props.onSaveCredentials).toHaveBeenCalledWith({
-      apiKey: "the-key",
-      webhookSecret: "the-secret",
-    });
-  });
-
-  it("asks someone else to set Unipile up when the person cannot", () => {
-    render([], setup({ configured: false, canConfigure: false }));
-    expect(container.querySelector("input")).toBeNull();
-    expect(container.textContent).toContain("An admin needs to set up Unipile first");
-  });
-
-  it("shows no credential form once Unipile is set up", () => {
+  it("disables WhatsApp and LinkedIn until a bridge is available", () => {
     render();
-    expect(container.querySelector("input")).toBeNull();
-    expect(button(row("WhatsApp"), "Connect")?.hasAttribute("disabled")).toBe(false);
+    expect(button(row("WhatsApp"), "Connect")?.hasAttribute("disabled")).toBe(true);
+    expect(button(row("LinkedIn"), "Connect")?.hasAttribute("disabled")).toBe(true);
+    expect(button(row("Email"), "Connect")?.hasAttribute("disabled")).toBe(false);
   });
 });
 
 describe("a channel connected through a bridge", () => {
-  function renderBridged(state: UnipileSetupState = setup({ configured: false })) {
+  function renderBridged() {
     const bridge = {
       start: vi.fn(async () => ({ status: "waiting" as const })),
       submit: vi.fn(async () => ({ status: "waiting" as const })),
@@ -133,17 +133,10 @@ describe("a channel connected through a bridge", () => {
     const props = {
       onConnect: vi.fn(async () => {}),
       onDisconnect: vi.fn(async () => {}),
-      onSaveCredentials: vi.fn(async () => {}),
     };
     act(() =>
       root.render(
-        <SenderAccounts
-          accounts={[]}
-          setup={state}
-          bridged={["whatsapp"]}
-          bridge={bridge}
-          {...props}
-        />,
+        <SenderAccounts accounts={[]} bridged={["whatsapp"]} bridge={bridge} {...props} />,
       ),
     );
     return { bridge, props };
@@ -151,7 +144,7 @@ describe("a channel connected through a bridge", () => {
   const connect = (name: string) =>
     [...row(name).querySelectorAll("button")].find((b) => b.textContent === "Connect");
 
-  it("opens the notice of the risk instead of leaving for Unipile", async () => {
+  it("opens the notice of the risk instead of calling onConnect", async () => {
     const { props, bridge } = renderBridged();
     await act(async () => connect("WhatsApp")?.click());
     expect(document.body.textContent).toContain("at your own risk");
@@ -159,26 +152,21 @@ describe("a channel connected through a bridge", () => {
     expect(bridge.start).not.toHaveBeenCalled();
   });
 
-  it("connects without Unipile being set up", () => {
+  it("enables only the bridged channel", () => {
     renderBridged();
     expect(connect("WhatsApp")?.disabled).toBe(false);
     expect(connect("LinkedIn")?.disabled).toBe(true);
   });
-
-  it("leaves a channel that is not bridged to Unipile", async () => {
-    const { props } = renderBridged(setup());
-    await act(async () => connect("LinkedIn")?.click());
-    expect(props.onConnect).toHaveBeenCalledWith("linkedin", false);
-  });
 });
 
 describe("the e-mail account", () => {
-  it("can be connected without Unipile, since it is the person's Gmail", () => {
-    const props = render([], setup({ configured: false }));
+  it("can be connected without a bridge, since it is the person's Gmail", async () => {
+    const props = render();
     const connect = [...row("Email").querySelectorAll("button")].find(
       (b) => b.textContent === "Connect",
     );
     expect(connect?.disabled).toBe(false);
-    expect(props.onConnect).not.toHaveBeenCalled();
+    await act(async () => connect?.click());
+    expect(props.onConnect).toHaveBeenCalledWith("email");
   });
 });

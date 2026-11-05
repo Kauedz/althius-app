@@ -1,26 +1,16 @@
-import type {
-  MatrixLoginState,
-  SenderAccount,
-  SequenceChannel,
-  UnipileCredentialsInput,
-  UnipileSetupState,
-} from "@althius/contracts";
+import type { MatrixLoginState, SenderAccount, SequenceChannel } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 import { connectMailbox, disconnectMailbox } from "./mailbox";
 
-/** While an account waits for Unipile, how often to look: the person is usually back from its page within seconds. */
-const WAITING_REFRESH_MS = 5_000;
-
 /**
- * The person's sender accounts and the deployment's Unipile setup. Connecting leaves for Unipile's own page and
- * comes back to this one; while an account is still waiting, each look also asks the server to reconcile it.
+ * The person's sender accounts. E-mail connects through Gmail (Composio); WhatsApp and LinkedIn through the Matrix
+ * bridges after accepting the risk.
  */
 export function useSenderAccounts(): {
   accounts: SenderAccount[];
-  setup: UnipileSetupState | undefined;
   /** The channels connected through a bridge: scanning a code, after accepting the risk. */
   bridged: SequenceChannel[];
   bridge: {
@@ -36,25 +26,17 @@ export function useSenderAccounts(): {
   };
   /** Reads the accounts again, after a login through a bridge finished. */
   reload(): Promise<void>;
-  connect(channel: SequenceChannel, reconnect: boolean): Promise<void>;
+  connect(channel: SequenceChannel): Promise<void>;
   disconnect(channel: SequenceChannel): Promise<void>;
-  saveCredentials(input: UnipileCredentialsInput): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const accountsKey = queries.senderAccounts.list.key();
   const { queryKey } = queries.senderAccounts.list.queryOptions();
-  const isWaiting = (list: SenderAccount[] | undefined) =>
-    list?.some((account) => account.status === "pending") ?? false;
   const accounts = useQuery<SenderAccount[]>({
     queryKey,
-    queryFn: () =>
-      isWaiting(queryClient.getQueryData<SenderAccount[]>(queryKey))
-        ? rpc.senderAccounts.refresh()
-        : rpc.senderAccounts.list(),
-    refetchInterval: (query) => (isWaiting(query.state.data) ? WAITING_REFRESH_MS : false),
+    queryFn: () => rpc.senderAccounts.list(),
   });
-  const setup = useQuery(queries.unipileSetup.get.queryOptions());
   const bridged = useQuery(queries.senderAccounts.bridged.queryOptions());
   // One object for the life of the screen, so a login in progress is not restarted by a new render.
   const bridge = useMemo(
@@ -77,31 +59,28 @@ export function useSenderAccounts(): {
   );
   return {
     accounts: accounts.data ?? [],
-    setup: setup.data,
     bridged: bridged.data ?? [],
     bridge,
     async reload() {
       await queryClient.invalidateQueries({ queryKey: accountsKey });
     },
-    async connect(channel, reconnect) {
-      if (channel === "email") {
-        // E-mail is the person's Gmail through Composio, the same connection as in Connect apps.
-        await connectMailbox(
-          {
-            begin: (input) => rpc.connections.begin(input),
-            complete: (input) => rpc.connections.complete(input),
-            list: () => rpc.connections.list(),
-            revoke: (input) => rpc.connections.revoke(input),
-            openUrl: (url) =>
-              window.open(url, "althius-mailbox-connect", "popup,width=560,height=720"),
-          },
-          new AbortController().signal,
-        );
-        await queryClient.invalidateQueries({ queryKey: accountsKey });
-        return;
+    async connect(channel) {
+      if (channel !== "email") {
+        throw new Error("This channel connects through a bridge.");
       }
-      const { url } = await rpc.senderAccounts.connect({ channel, reconnect });
-      window.location.assign(url);
+      // E-mail is the person's Gmail through Composio, the same connection as in Connect apps.
+      await connectMailbox(
+        {
+          begin: (input) => rpc.connections.begin(input),
+          complete: (input) => rpc.connections.complete(input),
+          list: () => rpc.connections.list(),
+          revoke: (input) => rpc.connections.revoke(input),
+          openUrl: (url) =>
+            window.open(url, "althius-mailbox-connect", "popup,width=560,height=720"),
+        },
+        new AbortController().signal,
+      );
+      await queryClient.invalidateQueries({ queryKey: accountsKey });
     },
     async disconnect(channel) {
       if (channel === "email") {
@@ -110,13 +89,9 @@ export function useSenderAccounts(): {
           revoke: (input) => rpc.connections.revoke(input),
         });
       }
-      // Also clears an e-mail account connected the old way, when there is one.
+      // Also clears a legacy row for the channel, when there is one.
       await rpc.senderAccounts.disconnect({ channel });
       await queryClient.invalidateQueries({ queryKey: accountsKey });
-    },
-    async saveCredentials(input) {
-      await rpc.unipileSetup.save(input);
-      await queryClient.invalidateQueries({ queryKey: queries.unipileSetup.get.key() });
     },
   };
 }

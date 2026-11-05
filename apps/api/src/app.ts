@@ -97,7 +97,6 @@ import {
   sandboxProviderOptionsFromEnv,
   stripeBillingConfigFromEnv,
   toTeamChatInbound,
-  UnipileSettings,
   UserDeviceHub,
   UserDevices,
   userDeviceForwardSecret,
@@ -115,8 +114,6 @@ import {
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@althius/core";
 import type { Pool, PrismaClient } from "@althius/db";
 import {
-  applySenderStatus,
-  completeSenderAttempt,
   createAccountEvents,
   createBoardEvents,
   createDb,
@@ -137,7 +134,6 @@ import {
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
-  senderAccountFor,
   verifyContentKeys,
 } from "@althius/db";
 import type { Logger } from "@althius/logging";
@@ -204,7 +200,6 @@ import {
   TEAM_CHAT_STARTUP_SHUTDOWN_MS,
   TeamChatStartupRetries,
 } from "./team-chat-startup.js";
-import { mountUnipileWebhook } from "./unipile-webhook.js";
 import { mountUserDeviceRoutes } from "./user-devices.js";
 import { mountVoiceHttpRoutes, voiceAccountErrorStatus } from "./voice.js";
 import { mountWebhookHttpRoutes } from "./webhook.js";
@@ -512,7 +507,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ...connectorOverrides,
   ]);
   integrationSettings.warmDirectories();
-  const unipile = new UnipileSettings(prisma, secrets);
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
   const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
@@ -522,10 +516,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : undefined;
   // Where a message a bot sends on request goes out from: the person's own connected accounts, as sequences do.
   const senderRoutes: SenderRoutes = {
-    unipile,
-    accounts: {
-      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
-    },
     matrix: matrixClient
       ? {
           client: matrixClient,
@@ -825,7 +815,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     secrets,
     oauthLogins,
     integrationSettings,
-    unipile,
     matrix,
     mcpOAuth,
     mcp,
@@ -962,7 +951,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ["/api/v1/bots/*", "bot webhook"],
     ["/api/v1/messaging/*", "messaging webhook"],
     ["/api/v1/phone/*", "messaging webhook"],
-    ["/api/v1/unipile/*", "unipile webhook"],
     ["/_matrix/app/v1/*", "matrix appservice"],
     ["/transactions/*", "matrix appservice"],
   ] as const) {
@@ -1065,14 +1053,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
-  mountUnipileWebhook(app, {
-    settings: unipile,
-    db: {
-      completeAttempt: (input) => completeSenderAttempt(prisma, input),
-      applyStatus: (unipileAccountId, status) =>
-        applySenderStatus(prisma, unipileAccountId, status),
-    },
-  });
   if (matrixConfig?.hsToken) {
     mountMatrixAppservice(app, {
       hsToken: matrixConfig.hsToken,

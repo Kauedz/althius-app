@@ -22,18 +22,14 @@ export function SequencesPage() {
   const sorted = [...sequences].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6">
-      {senders.setup ? (
-        <SenderAccounts
-          accounts={senders.accounts}
-          setup={senders.setup}
-          onConnect={senders.connect}
-          onDisconnect={senders.disconnect}
-          onSaveCredentials={senders.saveCredentials}
-          bridged={senders.bridged}
-          bridge={senders.bridge}
-          onBridgeConnected={() => void senders.reload()}
-        />
-      ) : null}
+      <SenderAccounts
+        accounts={senders.accounts}
+        onConnect={senders.connect}
+        onDisconnect={senders.disconnect}
+        bridged={senders.bridged}
+        bridge={senders.bridge}
+        onBridgeConnected={() => void senders.reload()}
+      />
       <div className="flex justify-end">
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />

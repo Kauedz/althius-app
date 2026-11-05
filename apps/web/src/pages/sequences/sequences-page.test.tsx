@@ -23,11 +23,13 @@ const api = vi.hoisted(() => ({
   senderAccounts: {
     list: vi.fn(),
     refresh: vi.fn(),
-    connect: vi.fn(),
     disconnect: vi.fn(),
     bridged: vi.fn(),
+    matrixStart: vi.fn(),
+    matrixWait: vi.fn(),
+    matrixSubmit: vi.fn(),
+    matrixCancel: vi.fn(),
   },
-  unipileSetup: { get: vi.fn(), save: vi.fn() },
   accounts: { list: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
@@ -90,7 +92,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.sequences, api.senderAccounts, api.unipileSetup, api.accounts]) {
+  for (const group of [api.sequences, api.senderAccounts, api.accounts]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.accounts.list.mockResolvedValue([
@@ -98,12 +100,7 @@ beforeEach(() => {
   ]);
   api.senderAccounts.list.mockResolvedValue([]);
   api.senderAccounts.refresh.mockResolvedValue([]);
-  api.senderAccounts.bridged.mockResolvedValue([]);
-  api.unipileSetup.get.mockResolvedValue({
-    canConfigure: false,
-    configured: true,
-    webhookUrl: "https://app.example/api/v1/unipile/webhook",
-  });
+  api.senderAccounts.bridged.mockResolvedValue(["whatsapp", "linkedin"]);
 });
 
 afterEach(async () => {
@@ -137,49 +134,21 @@ describe("SequencesPage", () => {
     expect(api.sequences.list.mock.calls.length).toBeGreaterThan(1);
   });
 
-  it("shows the person's sender accounts and sends them to Unipile's page to connect one", async () => {
+  it("shows the person's sender accounts with Connect available for bridged channels", async () => {
     api.sequences.list.mockResolvedValue([]);
     api.senderAccounts.list.mockResolvedValue([
       { channel: "email", status: "connected", connectedAt: "2026-11-01T00:00:00.000Z" },
     ]);
-    api.senderAccounts.connect.mockResolvedValue({ url: "https://unipile.example/link" });
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
     await mount();
+    expect(container.textContent).toContain("Sender accounts");
+    expect(container.textContent).toContain("Connected");
     const whatsapp = [...container.querySelectorAll("li")].find((li) =>
       li.textContent?.includes("WhatsApp"),
     );
     const connect = [...(whatsapp?.querySelectorAll("button") ?? [])].find(
       (b) => b.textContent === "Connect",
     );
-    await act(async () => connect?.click());
-    expect(api.senderAccounts.connect).toHaveBeenCalledWith({
-      channel: "whatsapp",
-      reconnect: false,
-    });
-    expect(assign).toHaveBeenCalledWith("https://unipile.example/link");
-    vi.unstubAllGlobals();
-  });
-
-  it("looks at Unipile again while an account is still waiting for it", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      api.sequences.list.mockResolvedValue([]);
-      api.senderAccounts.list.mockResolvedValue([
-        { channel: "linkedin", status: "pending", connectedAt: null },
-      ]);
-      api.senderAccounts.refresh.mockResolvedValue([
-        { channel: "linkedin", status: "connected", connectedAt: "2026-11-01T00:00:00.000Z" },
-      ]);
-      await mount();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(6_000);
-      });
-      expect(api.senderAccounts.refresh).toHaveBeenCalled();
-      expect(container.textContent).toContain("Connected");
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(connect?.disabled).toBe(false);
   });
 
   it("links each sequence to its own page", async () => {

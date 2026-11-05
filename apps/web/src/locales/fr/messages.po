@@ -876,10 +876,6 @@ msgstr "Toujours autorisé"
 msgid "Always open {site}"
 msgstr "Toujours ouvrir {site}"
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "An admin needs to set up Unipile first"
-msgstr ""
-
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "Une clé API est enregistrée pour ce fournisseur, et non une connexion par abonnement."
@@ -943,7 +939,6 @@ msgstr ""
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
-#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "Clé API"
@@ -1886,6 +1881,10 @@ msgstr "Connecté"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected {0}."
 msgstr "Connecté à {0}."
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Connecting"
+msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5992,7 +5991,6 @@ msgstr "samedi"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -7187,10 +7185,6 @@ msgstr "Annuler"
 msgid "Uninstall"
 msgstr "Désinstaller"
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Unipile calls this address: {webhookUrl}"
-msgstr ""
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "Déconnecter"
@@ -7442,10 +7436,6 @@ msgstr ""
 msgid "Wait a moment and test again."
 msgstr "Patientez un instant et testez à nouveau."
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Waiting for Unipile"
-msgstr ""
-
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "En attente dans la file…"
@@ -7469,10 +7459,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
-
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Webhook secret"
-msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

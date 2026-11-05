@@ -187,7 +187,6 @@ import {
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
-  ConnectSenderAccountInput,
   MatrixLoginCancelInput,
   MatrixLoginStartInput,
   MatrixLoginStateSchema,
@@ -195,8 +194,6 @@ import {
   MatrixLoginWaitInput,
   SenderAccountSchema,
   SenderChannelInput,
-  UnipileCredentialsInput,
-  UnipileSetupStateSchema,
 } from "./sender-accounts.js";
 import {
   CreateSequenceInput,
@@ -905,7 +902,6 @@ export const appContract = {
   },
   senderAccounts: {
     list: oc.output(z.array(SenderAccountSchema)),
-    connect: oc.input(ConnectSenderAccountInput).output(z.object({ url: z.string().url() })),
     refresh: oc.output(z.array(SenderAccountSchema)),
     disconnect: oc.input(SenderChannelInput).output(z.object({ ok: z.literal(true) })),
     /** The channels this deployment connects through a bridge, with the person's acceptance of the risk. */
@@ -914,10 +910,6 @@ export const appContract = {
     matrixWait: oc.input(MatrixLoginWaitInput).output(MatrixLoginStateSchema),
     matrixSubmit: oc.input(MatrixLoginSubmitInput).output(MatrixLoginStateSchema),
     matrixCancel: oc.input(MatrixLoginCancelInput).output(z.object({ ok: z.literal(true) })),
-  },
-  unipileSetup: {
-    get: oc.output(UnipileSetupStateSchema),
-    save: oc.input(UnipileCredentialsInput).output(z.object({ ok: z.literal(true) })),
   },
   /** The operator's enrichment key: saved by an admin, never read back. */
   enrichmentSetup: {

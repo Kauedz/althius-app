@@ -11,7 +11,6 @@ import {
   matrixConfigFromEnv,
   RoutedEnrichment,
   type SenderRoutes,
-  UnipileSettings,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
@@ -103,7 +102,6 @@ import {
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
-  senderAccountFor,
   verifyContentKeys,
 } from "@althius/db";
 import { getLogger, SERVICE_NAMES } from "@althius/logging";
@@ -270,10 +268,9 @@ async function main() {
     accessToken: process.env.EXPO_ACCESS_TOKEN,
   });
   // Where messages go out from: through the Matrix bridge when the person connected that way, through their Gmail
-  // (Composio) for e-mail, and through Unipile otherwise.
+  // (Composio) for e-mail.
   const matrixConfig = matrixConfigFromEnv(process.env);
   const senderRoutes: SenderRoutes = {
-    unipile: new UnipileSettings(prisma, secrets),
     matrix: matrixConfig
       ? {
           client: createMatrixClient(matrixConfig),
@@ -299,9 +296,6 @@ async function main() {
             select: { id: true, provider: true, displayName: true, providerRef: true },
           }),
       },
-    },
-    accounts: {
-      accountFor: (spaceId, userId, channel) => senderAccountFor(prisma, spaceId, userId, channel),
     },
   };
   const executor = createRunExecutor({

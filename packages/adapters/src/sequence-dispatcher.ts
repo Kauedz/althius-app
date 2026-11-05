@@ -6,14 +6,9 @@ import type { MatrixChats, MatrixLogins } from "./matrix/sender.js";
 import { createMatrixSequenceSender } from "./matrix/sender.js";
 import type { SequenceDispatchResult, SequenceSender } from "./sequence-dispatch.js";
 import { dispatchDueSteps, SequenceSendRefused } from "./sequence-dispatch.js";
-import type { SenderAccounts } from "./unipile/sender.js";
-import { createUnipileSequenceSender } from "./unipile/sender.js";
-import type { UnipileSettings } from "./unipile/settings.js";
 
 /** Where messages can go out from: each provider is optional, and a person's own connection decides which is used. */
 export interface SenderRoutes {
-  unipile: Pick<UnipileSettings, "resolve">;
-  accounts: SenderAccounts;
   matrix?: { client: MatrixClient; logins: MatrixLogins; chats?: MatrixChats } | undefined;
   /** E-mail from the person's own Gmail, connected through Composio. */
   mail?:
@@ -24,17 +19,12 @@ export interface SenderRoutes {
     | undefined;
 }
 
-type ResolvedUnipile = Awaited<ReturnType<SenderRoutes["unipile"]["resolve"]>>;
-
 /**
  * The sender that picks, for each message, the account the person connected: e-mail through their Gmail when they
- * connected it through Composio, WhatsApp and LinkedIn through the Matrix bridge when they connected that way, and
- * everything else through Unipile. A channel none of them serves is refused for good.
+ * connected it through Composio, WhatsApp and LinkedIn through the Matrix bridge when they connected that way. A
+ * channel none of them serves is refused for good.
  */
-function routedSender(routes: SenderRoutes, unipile: ResolvedUnipile): SequenceSender {
-  const viaUnipile = unipile
-    ? createUnipileSequenceSender({ bridge: unipile.bridge, accounts: routes.accounts })
-    : undefined;
+function routedSender(routes: SenderRoutes): SequenceSender {
   const viaMatrix = routes.matrix ? createMatrixSequenceSender(routes.matrix) : undefined;
   const viaMail = routes.mail ? createComposioEmailSender(routes.mail) : undefined;
   return {
@@ -52,7 +42,7 @@ function routedSender(routes: SenderRoutes, unipile: ResolvedUnipile): SequenceS
           message.senderUserId,
           message.channel,
         ));
-      const chosen = mailbox ? viaMail : bridged ? viaMatrix : viaUnipile;
+      const chosen = mailbox ? viaMail : bridged ? viaMatrix : undefined;
       if (!chosen) throw new SequenceSendRefused("no_sender_account");
       await chosen.send(message);
     },
@@ -66,7 +56,7 @@ function routedSender(routes: SenderRoutes, unipile: ResolvedUnipile): SequenceS
 export function createOutboundSender(routes: SenderRoutes): SequenceSender {
   return {
     async send(message) {
-      await routedSender(routes, await routes.unipile.resolve()).send(message);
+      await routedSender(routes).send(message);
     },
   };
 }
@@ -83,11 +73,10 @@ export function createSequenceDispatcher(
   },
 ): () => Promise<SequenceDispatchResult> {
   return async () => {
-    const unipile = await deps.unipile.resolve();
-    if (!unipile && !deps.matrix && !deps.mail) return { sent: 0, uncertain: 0 };
+    if (!deps.matrix && !deps.mail) return { sent: 0, uncertain: 0 };
     return dispatchDueSteps({
       prisma: deps.prisma,
-      sender: routedSender(deps, unipile),
+      sender: routedSender(deps),
       now: (deps.now ?? (() => new Date()))(),
     });
   };

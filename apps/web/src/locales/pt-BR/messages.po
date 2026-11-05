@@ -876,10 +876,6 @@ msgstr "Sempre permitido"
 msgid "Always open {site}"
 msgstr "Sempre abrir {site}"
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "An admin needs to set up Unipile first"
-msgstr "Um administrador precisa configurar o Unipile primeiro"
-
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "Há uma chave de API armazenada para este provedor, não um login de assinatura."
@@ -943,7 +939,6 @@ msgstr "Qualquer resposta desta conta pausa a sequência inteira para análise h
 #: src/pages/model-settings/compatible-key-field.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
-#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "Chave de API"
@@ -1886,6 +1881,10 @@ msgstr "Conectado"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected {0}."
 msgstr "Conectado {0}."
+
+#: src/pages/sequences/sender-accounts.tsx
+msgid "Connecting"
+msgstr "Conectando"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -5992,7 +5991,6 @@ msgstr "sábado"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
@@ -7187,10 +7185,6 @@ msgstr "Desfazer"
 msgid "Uninstall"
 msgstr "Desinstalar"
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Unipile calls this address: {webhookUrl}"
-msgstr "O Unipile chama este endereço: {webhookUrl}"
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Unlink"
 msgstr "Desvincular"
@@ -7442,10 +7436,6 @@ msgstr "Aguardar {0} dias úteis"
 msgid "Wait a moment and test again."
 msgstr "Aguarde um momento e teste novamente."
 
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Waiting for Unipile"
-msgstr "Aguardando o Unipile"
-
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Aguardando na fila…"
@@ -7469,10 +7459,6 @@ msgstr "Apps web, desktop e para celular"
 #: src/pages/RoutineEditor.tsx
 msgid "Webhook"
 msgstr "Webhook"
-
-#: src/pages/sequences/sender-accounts.tsx
-msgid "Webhook secret"
-msgstr "Segredo do webhook"
 
 #: src/pages/accounts/new-account-dialog.tsx
 msgid "Website"

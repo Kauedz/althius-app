@@ -29,7 +29,7 @@ export interface SequenceMessage {
 /** What one pass of sending did: the steps that went out, and the ones whose outcome is unknown. */
 export type SequenceDispatchResult = { sent: number; uncertain: number };
 
-/** Where a step actually goes out. The platform's sender (Unipile) implements this; nothing here knows it. */
+/** Where a step actually goes out. A routed sender (Gmail or Matrix) implements this; nothing here knows it. */
 export interface SequenceSender {
   send(message: SequenceMessage): Promise<void>;
 }

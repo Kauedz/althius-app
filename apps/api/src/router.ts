@@ -31,7 +31,6 @@ import type {
   PushTokenStore,
   RemoteConnectorDependencies,
   TicketChangeNotifier,
-  UnipileSettings,
   verifyModelServesAgents,
 } from "@althius/adapters";
 import type { Auth } from "@althius/auth";
@@ -85,8 +84,6 @@ export interface RouterDeps {
   enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
-  /** The deployment's Unipile credentials, for the people's sender accounts. */
-  unipile?: Pick<UnipileSettings, "configured" | "resolve" | "save">;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;
