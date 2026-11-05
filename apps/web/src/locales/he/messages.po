@@ -939,6 +939,10 @@ msgstr "לא ניתן היה להשתמש במפתח API שיובא. יש לבט
 msgid "An integration tool"
 msgstr ""
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Analyzing job posts…"
+msgstr ""
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "סוכן אחר"
@@ -1353,6 +1357,10 @@ msgstr ""
 msgid "Browse MCP servers"
 msgstr "עיון בשרתי MCP"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Building the chart…"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -1572,6 +1580,10 @@ msgstr "יש לבדוק את תיבת האימייל"
 msgid "Checked {checked}"
 msgstr "נבדק {checked}"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Checking ads…"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
 msgstr "בודק את הגדרות המחשב…"
@@ -1755,6 +1767,10 @@ msgstr "קוד"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
 msgstr "כיווץ {0}"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Collecting signals…"
+msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3302,6 +3318,10 @@ msgstr "מסתיים ב-{day}"
 msgid "Engage when... Ignore..."
 msgstr "להגיב כאשר... להתעלם מ..."
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Enriching contacts…"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr ""
@@ -4320,6 +4340,10 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
+msgstr ""
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Looking up company data…"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -5401,6 +5425,10 @@ msgstr ""
 msgid "Organization API key"
 msgstr "מפתח API של הארגון"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Organizing the data…"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "ההודעה המקורית אינה זמינה"
@@ -5616,6 +5644,10 @@ msgstr "POST אל"
 msgid "Preferences"
 msgstr "העדפות"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Preparing the message…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5720,6 +5752,10 @@ msgstr "אמוג׳י"
 msgid "Read replies aloud"
 msgstr "הקראת תשובות בקול"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Reading reviews…"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "מוכן"
@@ -5740,6 +5776,10 @@ msgstr "שליפה וכתיבה"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "שליפה בלבד"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Recalling the conversation…"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"

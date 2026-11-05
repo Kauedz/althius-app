@@ -939,6 +939,10 @@ msgstr "インポートしたAPIキーを使用できませんでした。チェ
 msgid "An integration tool"
 msgstr "連携ツール"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Analyzing job posts…"
+msgstr ""
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "別のエージェント"
@@ -1353,6 +1357,10 @@ msgstr ""
 msgid "Browse MCP servers"
 msgstr "MCPサーバーを探す"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Building the chart…"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -1572,6 +1580,10 @@ msgstr "メールを確認してください"
 msgid "Checked {checked}"
 msgstr "{checked}に確認済み"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Checking ads…"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
 msgstr "コンピューターの設定を確認中…"
@@ -1755,6 +1767,10 @@ msgstr "コード"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
 msgstr "{0}を折りたたむ"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Collecting signals…"
+msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3302,6 +3318,10 @@ msgstr "{day}に終了"
 msgid "Engage when... Ignore..."
 msgstr "対応する場合… 無視する場合…"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Enriching contacts…"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr ""
@@ -4320,6 +4340,10 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
+msgstr ""
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Looking up company data…"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -5401,6 +5425,10 @@ msgstr ""
 msgid "Organization API key"
 msgstr "組織のAPIキー"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Organizing the data…"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "元のメッセージを表示できません"
@@ -5616,6 +5644,10 @@ msgstr "POST先"
 msgid "Preferences"
 msgstr "環境設定"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Preparing the message…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5720,6 +5752,10 @@ msgstr "リアクション"
 msgid "Read replies aloud"
 msgstr "返信を読み上げる"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Reading reviews…"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "準備完了"
@@ -5740,6 +5776,10 @@ msgstr "参照と書き込み"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "参照のみ"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Recalling the conversation…"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"

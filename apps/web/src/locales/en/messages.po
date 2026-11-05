@@ -939,6 +939,10 @@ msgstr "An imported API key could not be used. Untick it and try again."
 msgid "An integration tool"
 msgstr "An integration tool"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Analyzing job posts…"
+msgstr "Analyzing job posts…"
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "Another agent"
@@ -1353,6 +1357,10 @@ msgstr "Browse"
 msgid "Browse MCP servers"
 msgstr "Browse MCP servers"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Building the chart…"
+msgstr "Building the chart…"
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -1572,6 +1580,10 @@ msgstr "Check your email"
 msgid "Checked {checked}"
 msgstr "Checked {checked}"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Checking ads…"
+msgstr "Checking ads…"
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
 msgstr "Checking computer setup…"
@@ -1755,6 +1767,10 @@ msgstr "Code"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
 msgstr "Collapse {0}"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Collecting signals…"
+msgstr "Collecting signals…"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3302,6 +3318,10 @@ msgstr "Ends {day}"
 msgid "Engage when... Ignore..."
 msgstr "Engage when... Ignore..."
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Enriching contacts…"
+msgstr "Enriching contacts…"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr "Enter a number with area code, such as 11 91234-5678."
@@ -4321,6 +4341,10 @@ msgstr "Look for new buying signals about this account with the signal monitors 
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr "Look up"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Looking up company data…"
+msgstr "Looking up company data…"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
@@ -5401,6 +5425,10 @@ msgstr "Orbe"
 msgid "Organization API key"
 msgstr "Organization API key"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Organizing the data…"
+msgstr "Organizing the data…"
+
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "Original message unavailable"
@@ -5616,6 +5644,10 @@ msgstr "POST to"
 msgid "Preferences"
 msgstr "Preferences"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Preparing the message…"
+msgstr "Preparing the message…"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5720,6 +5752,10 @@ msgstr "Reactions"
 msgid "Read replies aloud"
 msgstr "Read replies aloud"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Reading reviews…"
+msgstr "Reading reviews…"
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "Ready"
@@ -5740,6 +5776,10 @@ msgstr "Recall and write"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Recall only"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Recalling the conversation…"
+msgstr "Recalling the conversation…"
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"

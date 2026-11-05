@@ -5,6 +5,7 @@ export * from "./ai-consent.js";
 export * from "./answerable-ask.js";
 export * from "./app-connect.js";
 export * from "./artifact-sandbox.js";
+export * from "./assistant-voice.js";
 export * from "./async.js";
 export * from "./attachments.js";
 export * from "./avatar-clips.js";

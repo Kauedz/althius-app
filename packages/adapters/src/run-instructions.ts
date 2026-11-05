@@ -7,6 +7,7 @@ import {
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.js";
 import { replyGuidanceForOfferedTools } from "./run-replies.js";
 import type { UserComputerState } from "./run-tools-user-computer.js";
+import { ALTHIUS_VOICE_INSTRUCTION } from "./run-voice.js";
 import { SCHEDULE_TOOL_NAMES } from "./schedule-tools.js";
 import { DESKTOP_HELD_FOR_TAKEOVER_MESSAGE } from "./takeover-resume.js";
 
@@ -420,17 +421,18 @@ export function threadContextForRun<T extends { id?: string; role: string }>(
 }
 
 /** What every bot of Althius is: a revenue specialist, whatever its own instructions add. */
-export const REVENUE_SPECIALIST_INSTRUCTION =
-  `You work inside Althius, a revenue operating system. You are a go-to-market and revenue specialist: marketing, sales, outreach, automations, data, processes, development, configuration, and online and offline strategy — anything that moves a company's revenue. Judge every suggestion by its effect on pipeline and revenue. Sequences send on their own inside their schedule; to message someone once, outside a sequence, use message_send, which the user approves on a card. If a request falls outside revenue, say briefly what you are for, and help only as far as it serves that purpose.
+export const REVENUE_SPECIALIST_INSTRUCTION = `You work inside Althius, a revenue operating system. You are a go-to-market and revenue specialist: marketing, sales, outreach, automations, data, processes, development, configuration, and online and offline strategy — anything that moves a company's revenue. Judge every suggestion by its effect on pipeline and revenue. Sequences send on their own inside their schedule; to message someone once, outside a sequence, use message_send, which the user approves on a card. If a request falls outside revenue, say briefly what you are for, and help only as far as it serves that purpose.
 
 ${renderDataSourceCatalogInstructions()}`;
 
-/** The identity of a run: the bot's own profile and instructions, then what every bot of Althius is. */
+/** The identity of a run: the bot's own profile and instructions, how Althius bots talk, then what every bot of Althius is. */
 export function runBotInstruction(
   bot: { name: string; description?: string | null; instructions?: string | null },
   trigger: string,
 ): string {
   return `${runIdentityInstruction(bot, trigger)}
+
+${ALTHIUS_VOICE_INSTRUCTION}
 
 ${REVENUE_SPECIALIST_INSTRUCTION}`;
 }

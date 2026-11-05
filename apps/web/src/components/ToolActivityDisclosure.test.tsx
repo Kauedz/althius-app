@@ -39,6 +39,33 @@ describe("ToolActivityDisclosure", () => {
   });
 });
 
+describe("the working line names the work, never the tool", () => {
+  it.each([
+    ["Web search", "Looking up company data…", "company"],
+    ["Linkedin jobs", "Analyzing job posts…", "jobs"],
+    ["Meta ad library", "Checking ads…", "ads"],
+    ["Enrich", "Enriching contacts…", "contacts"],
+    ["Signal collect", "Collecting signals…", "signals"],
+    ["Reclame aqui reviews", "Reading reviews…", "reviews"],
+    ["Probe send", "Preparing the message…", "message"],
+    ["Update bot", "Working…", "working"],
+  ])("%s reads %s", (label, line, kind) => {
+    const html = renderToStaticMarkup(
+      <ToolActivityDisclosure live steps={[{ label: "Read file" }, { label }]} />,
+    );
+    expect(visibleText(html)).toBe(line);
+    expect(html).toContain(`data-step="${kind}"`);
+    expect(html).not.toContain(`>${label}<`);
+  });
+
+  it("announces itself politely to screen readers and keeps moving", () => {
+    const html = renderToStaticMarkup(<ToolActivityDisclosure live />);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("animate-bounce");
+  });
+});
+
 describe("StandaloneToolActivity", () => {
   it("is a plain line while live, not a chat bubble, and nothing once done", () => {
     const live = renderToStaticMarkup(<StandaloneToolActivity live />);
@@ -57,7 +84,7 @@ describe("ToolOnlyNarration", () => {
 
   it("renders one slim line for a live tools-only message, without the tool names", () => {
     const html = renderToStaticMarkup(<ToolOnlyNarration blocks={blocks} live />);
-    expect(visibleText(html)).toBe("Working…");
+    expect(visibleText(html)).toBe("Looking up company data…");
     expect(html).not.toContain("COMPOSIO");
   });
 

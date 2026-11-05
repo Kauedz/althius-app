@@ -939,6 +939,10 @@ msgstr "无法使用导入的 API 密钥。取消勾选后重试。"
 msgid "An integration tool"
 msgstr "集成工具"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Analyzing job posts…"
+msgstr ""
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "其他 Agent"
@@ -1353,6 +1357,10 @@ msgstr "浏览"
 msgid "Browse MCP servers"
 msgstr "浏览 MCP 服务器"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Building the chart…"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -1572,6 +1580,10 @@ msgstr "请查看邮箱"
 msgid "Checked {checked}"
 msgstr "检查于 {checked}"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Checking ads…"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
 msgstr "正在检查电脑设置…"
@@ -1755,6 +1767,10 @@ msgstr "验证码"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
 msgstr "折叠 {0}"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Collecting signals…"
+msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3302,6 +3318,10 @@ msgstr "将于 {day} 结束"
 msgid "Engage when... Ignore..."
 msgstr "在…时参与，忽略…"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Enriching contacts…"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr ""
@@ -4320,6 +4340,10 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
+msgstr ""
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Looking up company data…"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -5401,6 +5425,10 @@ msgstr ""
 msgid "Organization API key"
 msgstr "组织 API 密钥"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Organizing the data…"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "原消息不可用"
@@ -5616,6 +5644,10 @@ msgstr "POST 到"
 msgid "Preferences"
 msgstr "偏好设置"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Preparing the message…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5720,6 +5752,10 @@ msgstr "表情回应"
 msgid "Read replies aloud"
 msgstr "朗读回复"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Reading reviews…"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "就绪"
@@ -5740,6 +5776,10 @@ msgstr "读取并写入"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "只读取"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Recalling the conversation…"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"

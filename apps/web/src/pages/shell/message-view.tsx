@@ -6,7 +6,12 @@ import type {
   ThreadMessage,
 } from "@althius/contracts";
 import type { ChildBotBlock, PeerExchange } from "@althius/core";
-import { isPeerReceiptBlocks, isSecretAskBlock, isToolActivityBlock } from "@althius/core";
+import {
+  isPeerReceiptBlocks,
+  isSecretAskBlock,
+  isToolActivityBlock,
+  sanitizeAssistantBlocks,
+} from "@althius/core";
 import { BotAvatar, Button, cn, resolvePersonaColorDef } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -122,16 +127,16 @@ export const MessageView = memo(function MessageView({
   const quoteMessageId = message.id.includes(":") ? undefined : message.id;
 
   // Only what is drawn names the mentioned bots; copy, quote, and speech keep the original text.
-  const blocks = useMemo(
-    () =>
-      mentions?.length
-        ? withBlockMentions(
-            message.blocks,
-            mentions.map((bot) => ({ id: bot.botId, name: bot.name })),
-          )
-        : message.blocks,
-    [message.blocks, mentions],
-  );
+  const blocks = useMemo(() => {
+    // A bot's words never show a provider, tool name or raw error, even mid-stream.
+    const drawn = message.role === "bot" ? sanitizeAssistantBlocks(message.blocks) : message.blocks;
+    return mentions?.length
+      ? withBlockMentions(
+          drawn,
+          mentions.map((bot) => ({ id: bot.botId, name: bot.name })),
+        )
+      : drawn;
+  }, [message.blocks, message.role, mentions]);
   const visibleNarrationBlocks = renderableMessageBlocks(blocks, showToolActivity);
   const renderMention = (id: string) => {
     const block = mentions?.find((bot) => bot.botId === id);
@@ -225,7 +230,7 @@ export const MessageView = memo(function MessageView({
             >
               {visibleNarrationBlocks.map((block, i) => {
                 if (block.kind === "steps") {
-                  return <ToolActivityDisclosure key={i} live={isLive} />;
+                  return <ToolActivityDisclosure key={i} live={isLive} steps={block.steps} />;
                 }
                 if (block.kind === "text" || block.kind === "progress") {
                   return (
@@ -273,7 +278,7 @@ export const MessageView = memo(function MessageView({
       >
         {blocks.map((block, i) => {
           if (block.kind === "steps" && shouldRenderToolCard(block, showToolActivity)) {
-            return <StandaloneToolActivity key={i} live={isLive} />;
+            return <StandaloneToolActivity key={i} live={isLive} steps={block.steps} />;
           }
           if (isToolActivityBlock(block)) return null;
           if (block.kind === "handoff") {

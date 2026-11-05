@@ -939,6 +939,10 @@ msgstr "Een geïmporteerde API-sleutel kon niet worden gebruikt. Vink hem uit en
 msgid "An integration tool"
 msgstr "Een integratietool"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Analyzing job posts…"
+msgstr ""
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "Een andere agent"
@@ -1353,6 +1357,10 @@ msgstr ""
 msgid "Browse MCP servers"
 msgstr "MCP-servers doorzoeken"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Building the chart…"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -1572,6 +1580,10 @@ msgstr "Controleer je e-mail"
 msgid "Checked {checked}"
 msgstr "Gecontroleerd {checked}"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Checking ads…"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
 msgstr "Computerinstallatie controleren…"
@@ -1755,6 +1767,10 @@ msgstr "Code"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
 msgstr "{0} inklappen"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Collecting signals…"
+msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3302,6 +3318,10 @@ msgstr "Eindigt op {day}"
 msgid "Engage when... Ignore..."
 msgstr "Reageren wanneer... Negeren..."
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Enriching contacts…"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr ""
@@ -4320,6 +4340,10 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
+msgstr ""
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Looking up company data…"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -5401,6 +5425,10 @@ msgstr ""
 msgid "Organization API key"
 msgstr "Organisatie-API-sleutel"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Organizing the data…"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "Oorspronkelijk bericht niet beschikbaar"
@@ -5616,6 +5644,10 @@ msgstr "POST naar"
 msgid "Preferences"
 msgstr "Voorkeuren"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Preparing the message…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -5720,6 +5752,10 @@ msgstr "Reacties"
 msgid "Read replies aloud"
 msgstr "Antwoorden hardop voorlezen"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Reading reviews…"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "Klaar"
@@ -5740,6 +5776,10 @@ msgstr "Ophalen en schrijven"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Alleen ophalen"
+
+#: src/components/ToolActivityDisclosure.tsx
+msgid "Recalling the conversation…"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Recent"
