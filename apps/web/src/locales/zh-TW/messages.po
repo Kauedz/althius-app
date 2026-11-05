@@ -776,6 +776,7 @@ msgid "Add to routine"
 msgstr "加入例行任務"
 
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Add to vault"
 msgstr ""
 
@@ -797,6 +798,10 @@ msgstr "已新增"
 #: src/pages/PluginsOverlay.tsx
 msgid "Adding…"
 msgstr "正在新增…"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Additional shared notes and documents kept by bots across the space."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -1056,6 +1061,7 @@ msgstr "核准"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Approve"
 msgstr "核准"
 
@@ -1451,6 +1457,7 @@ msgstr "無法讀取影像"
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "取消"
@@ -1913,6 +1920,7 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Confirm delete"
 msgstr "確認刪除"
 
@@ -2177,6 +2185,10 @@ msgstr "複製提示詞"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "複製列"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
@@ -2787,6 +2799,7 @@ msgstr ""
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/sidebar-header.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "建立"
 
@@ -2798,6 +2811,10 @@ msgstr "建立分組並把 {0} 移入。"
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "建立帳號"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Create document"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Create group"
@@ -2976,6 +2993,7 @@ msgstr "預設範圍"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete"
 msgstr "刪除"
@@ -3163,6 +3181,7 @@ msgstr ""
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "忽略"
 
@@ -3253,6 +3272,7 @@ msgstr "每個名稱只能使用一次。"
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
 msgstr "編輯"
 
@@ -3406,10 +3426,6 @@ msgstr "每 {intervalAmountSelect} {intervalUnitSelect}"
 #: src/lib/cron.ts
 msgid "Every {n} hours at :{minute}"
 msgstr "每 {n} 小時 {minute} 分"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Every bot in this space reads these notes and keeps them up to date."
-msgstr "此空間中的每個機器人都會讀取並更新這些筆記。"
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
@@ -3834,6 +3850,7 @@ msgid "Hidden customer"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "隱藏"
 
@@ -3994,6 +4011,14 @@ msgstr "審查中"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault (always in bot memory)"
 msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
@@ -5218,6 +5243,10 @@ msgstr ""
 msgid "Not checked yet"
 msgstr "尚未檢查"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Not configured"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -5475,6 +5504,10 @@ msgstr ""
 msgid "Other model…"
 msgstr "其他模型…"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Other shared notes"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Out of profile: heat capped at 1."
 msgstr ""
@@ -5578,6 +5611,10 @@ msgstr "已暫停"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
 msgstr "待處理"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Pending suggestions"
+msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "per day"
@@ -5685,6 +5722,7 @@ msgstr ""
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr ""
 
@@ -6139,6 +6177,10 @@ msgstr "重設電腦？"
 msgid "Reset password"
 msgstr "重設密碼"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Reset to template"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Reset your password"
 msgstr "重設你的密碼"
@@ -6225,6 +6267,11 @@ msgstr "返回與 {0} 的通話"
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "請檢查供應商設定並重新測試。"
+
+#. placeholder {0}: doc!.revision
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Revision {0}"
+msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
@@ -6332,6 +6379,7 @@ msgstr "週六"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "儲存"
 
@@ -6358,6 +6406,7 @@ msgstr "儲存到保管庫"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "已儲存"
 
@@ -6502,6 +6551,10 @@ msgstr ""
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "See the signal"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Seed template"
 msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
@@ -6673,10 +6726,6 @@ msgstr "形狀 {0}"
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
 msgstr "共享"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Shared memory"
-msgstr "共用記憶"
 
 #: src/components/VaultSettings.tsx
 msgid "Show"
@@ -6906,6 +6955,10 @@ msgstr "空間"
 #: src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "空間預設"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Space knowledge base"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Spaces"
@@ -7163,6 +7216,10 @@ msgstr ""
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "機器人可以使用這個檔案，但看不到圖片內容。"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
+msgstr ""
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."

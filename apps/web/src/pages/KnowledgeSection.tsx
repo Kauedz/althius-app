@@ -1,5 +1,10 @@
 import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@althius/contracts";
-import { isDeletableMemoryDocument, isEmptyBotMemory, isVaultPath } from "@althius/contracts";
+import {
+  isDeletableMemoryDocument,
+  isEmptyBotMemory,
+  isSpaceKnowledgePath,
+  isVaultPath,
+} from "@althius/contracts";
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import { Badge, Button, Skeleton, Textarea } from "@althius/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
@@ -43,6 +48,8 @@ export function KnowledgeSection({ botId }: { botId: string }) {
   );
 }
 
+export { SpaceKnowledgeSection } from "./SpaceKnowledgeSection";
+
 /** The space's shared memory documents, mounted in the Memory settings overlay. */
 export function SpaceMemorySection() {
   return (
@@ -51,13 +58,17 @@ export function SpaceMemorySection() {
       data-testid="space-memory-documents"
     >
       <SettingsSectionHeading className="mb-0">
-        <Trans>Shared memory</Trans>
+        <Trans>Other shared notes</Trans>
       </SettingsSectionHeading>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        <Trans>Every bot in this space reads these notes and keeps them up to date.</Trans>
+        <Trans>Additional shared notes and documents kept by bots across the space.</Trans>
       </p>
       <div className="mt-3">
-        <MemoryDocumentList input={{ scope: "user" }} testId="space-memory-list" />
+        <MemoryDocumentList
+          input={{ scope: "user" }}
+          testId="space-memory-list"
+          excludeSpaceKnowledge
+        />
       </div>
     </section>
   );
@@ -67,10 +78,12 @@ function MemoryDocumentList({
   input,
   testId,
   compact = false,
+  excludeSpaceKnowledge = false,
 }: {
   input: { botId?: string; scope: "bot" | "user" };
   testId: string;
   compact?: boolean;
+  excludeSpaceKnowledge?: boolean;
 }) {
   const rpc = useSpaceRpc();
   const { t } = useLingui();
@@ -79,7 +92,10 @@ function MemoryDocumentList({
   const list = queries.memory.list.queryOptions({ input });
   // Bots write memory as they run, so every open refreshes behind the cached list.
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
-  const docs = listQuery.data ?? NO_DOCS;
+  const rawDocs = listQuery.data ?? NO_DOCS;
+  const docs = excludeSpaceKnowledge
+    ? rawDocs.filter((doc) => !isSpaceKnowledgePath(doc.path))
+    : rawDocs;
   const loading = listQuery.isPending;
   const [showAll, setShowAll] = useState(false);
   // Once shown, memory stays visible while the panel is open, even if emptied.

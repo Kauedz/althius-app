@@ -9002,11 +9002,25 @@ describe("memory documents", () => {
   const actor = { userId: "user-1", spaceId: "space-1", email: "user@rakazo.test" };
 
   function memoryClient(
-    doc: { id: string; path: string; scope: string; botId: string | null } | null,
+    doc: {
+      id: string;
+      path: string;
+      scope: string;
+      botId: string | null;
+      revision?: number;
+    } | null,
     session: typeof actor | null = actor,
   ) {
     const memoryDocument = { findFirst: vi.fn(async () => doc) };
-    const memory = { remove: vi.fn(async () => ({ removed: true })) };
+    const memory = {
+      remove: vi.fn(async () => ({ removed: true })),
+      commit: vi.fn(async (req: { path: string; content: string; expectedRevision?: number }) => ({
+        id: doc?.id ?? "doc-1",
+        path: req.path,
+        revision: (req.expectedRevision ?? doc?.revision ?? 0) + 1,
+        content: req.content,
+      })),
+    };
     const deps = {
       prisma: { memoryDocument },
       memory,
@@ -9065,6 +9079,32 @@ describe("memory documents", () => {
     const foreign = memoryClient(null);
     await expect(foreign.client.memory.remove({ documentId: "doc-2" })).rejects.toBeTruthy();
     expect(foreign.memory.remove).not.toHaveBeenCalled();
+  });
+
+  it("saves a memory document through the memory store", async () => {
+    const { client, memory } = memoryClient(null);
+    const result = await client.memory.save({
+      scope: "user",
+      path: "vault/icp.md",
+      content: "# ICP\n\nTarget market",
+    });
+    expect(result).toMatchObject({
+      id: "doc-1",
+      path: "vault/icp.md",
+      content: "# ICP\n\nTarget market",
+      scope: "user",
+      revision: 1,
+    });
+    expect(memory.commit).toHaveBeenCalledWith(
+      {
+        scope: "user",
+        botId: undefined,
+        path: "vault/icp.md",
+        content: "# ICP\n\nTarget market",
+        expectedRevision: undefined,
+      },
+      expect.objectContaining({ spaceId: "space-1", userId: "user-1" }),
+    );
   });
 });
 

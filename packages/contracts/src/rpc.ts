@@ -749,6 +749,18 @@ export const appContract = {
     list: oc
       .input(z.object({ botId: Id.optional(), scope: z.enum(["bot", "user"]).optional() }))
       .output(z.array(MemoryDocumentSchema)),
+    save: oc
+      .input(
+        z.object({
+          documentId: Id.optional(),
+          scope: z.enum(["bot", "user"]).default("user"),
+          botId: Id.optional(),
+          path: z.string().min(1),
+          content: z.string(),
+          expectedRevision: z.number().int().positive().optional(),
+        }),
+      )
+      .output(MemoryDocumentSchema),
     update: oc
       .input(
         z.object({

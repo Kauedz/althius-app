@@ -1,5 +1,11 @@
 import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
-import { HistoryReadInputSchema, HistorySearchInputSchema } from "@althius/contracts";
+import {
+  encodeKnowledgeProposal,
+  HistoryReadInputSchema,
+  HistorySearchInputSchema,
+  knowledgeProposalPath,
+  SPACE_KNOWLEDGE_DOCUMENTS,
+} from "@althius/contracts";
 import { readHistory, searchHistory } from "@althius/db";
 import { sharedMemorySaveError } from "./builtin-tools.js";
 import { redactConnectorPayload } from "./connector-safety.js";
@@ -120,6 +126,55 @@ export const memoryTools: ToolHandlers = {
       throw error;
     }
   },
+
+  async propose_knowledge_update(ctx, call) {
+    const { deps, runId, thread, context } = ctx;
+    const documentId = String(call.args.document ?? "")
+      .trim()
+      .toLowerCase();
+    const content = String(call.args.content ?? "");
+    const reason = String(call.args.reason ?? "").trim();
+    const def = SPACE_KNOWLEDGE_DOCUMENTS.find((doc) => doc.id === documentId);
+    if (!def) {
+      return call.finish({
+        error: "document must be one of: icp, personas, offer, cases, objections, tone",
+      });
+    }
+    if (!content.trim()) return call.finish({ error: "content is required" });
+    if (!reason) return call.finish({ error: "reason is required" });
+    if (content.length > 12_000) {
+      return call.finish({ error: "content exceeds 12000 characters" });
+    }
+    const path = knowledgeProposalPath(def);
+    const encoded = encodeKnowledgeProposal({ reason, content });
+    const snapshot = await deps.memory.read({ scope: "user", path }, context);
+    const expectedRevision = snapshot.documents[0]?.revision ?? 0;
+    try {
+      const saved = await deps.memory.commit(
+        {
+          scope: "user",
+          path,
+          content: encoded,
+          expectedRevision,
+          sourceRunId: runId,
+          sourceThreadId: thread.id,
+        },
+        context,
+      );
+      return call.finish({
+        ok: true,
+        path: saved.path,
+        revision: saved.revision,
+        document: def.id,
+        message: "Proposal saved. The user can approve it in Settings → Memory.",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not save proposal.";
+      if (message === MEMORY_REVISION_CONFLICT_ERROR) return call.finish({ error: message });
+      throw error;
+    }
+  },
+
   async search_memory(ctx, call) {
     const { deps, bot, context } = ctx;
     const query = String(call.args.query ?? "").trim();

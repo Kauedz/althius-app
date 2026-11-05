@@ -775,6 +775,7 @@ msgid "Add to routine"
 msgstr "Agregar a la rutina"
 
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Add to vault"
 msgstr ""
 
@@ -796,6 +797,10 @@ msgstr "Agregado"
 #: src/pages/PluginsOverlay.tsx
 msgid "Adding…"
 msgstr "Agregando…"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Additional shared notes and documents kept by bots across the space."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -1055,6 +1060,7 @@ msgstr "Aprobaciones"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Approve"
 msgstr "Aprobar"
 
@@ -1450,6 +1456,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1912,6 +1919,7 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Confirm delete"
 msgstr "Confirmar eliminación"
 
@@ -2176,6 +2184,10 @@ msgstr "Copiar prompt"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "Copiar filas"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
@@ -2786,6 +2798,7 @@ msgstr "No se pudo actualizar tu billetera"
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/sidebar-header.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "Crear"
 
@@ -2797,6 +2810,10 @@ msgstr "Crea una sección y mueve {0} a ella."
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "Crear cuenta"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Create document"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Create group"
@@ -2975,6 +2992,7 @@ msgstr "Alcance predeterminado"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete"
 msgstr "Eliminar"
@@ -3162,6 +3180,7 @@ msgstr ""
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "Descartar"
 
@@ -3252,6 +3271,7 @@ msgstr "Cada nombre solo se puede usar una vez."
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
 msgstr "Editar"
 
@@ -3405,10 +3425,6 @@ msgstr "cada {intervalAmountSelect} {intervalUnitSelect}"
 #: src/lib/cron.ts
 msgid "Every {n} hours at :{minute}"
 msgstr "Cada {n} horas en el minuto :{minute}"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Every bot in this space reads these notes and keeps them up to date."
-msgstr "Todos los bots de este espacio leen estas notas y las mantienen al día."
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
@@ -3833,6 +3849,7 @@ msgid "Hidden customer"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "Ocultar"
 
@@ -3994,6 +4011,14 @@ msgstr "En revisión"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
 msgstr "En este bot"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault (always in bot memory)"
+msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -5217,6 +5242,10 @@ msgstr "No se agregaron: {0}"
 msgid "Not checked yet"
 msgstr "Aún no comprobado"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Not configured"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -5474,6 +5503,10 @@ msgstr ""
 msgid "Other model…"
 msgstr "Otro modelo…"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Other shared notes"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Out of profile: heat capped at 1."
 msgstr ""
@@ -5577,6 +5610,10 @@ msgstr "En pausa"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
 msgstr "Pendiente"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Pending suggestions"
+msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "per day"
@@ -5684,6 +5721,7 @@ msgstr ""
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Vista previa"
 
@@ -6138,6 +6176,10 @@ msgstr "¿Restablecer computadora?"
 msgid "Reset password"
 msgstr "Restablecer contraseña"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Reset to template"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Reset your password"
 msgstr "Restablece tu contraseña"
@@ -6224,6 +6266,11 @@ msgstr "Volver a la llamada con {0}"
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "Revisa la configuración del proveedor y vuelve a probar."
+
+#. placeholder {0}: doc!.revision
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Revision {0}"
+msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
@@ -6331,6 +6378,7 @@ msgstr "sábado"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "Guardar"
 
@@ -6357,6 +6405,7 @@ msgstr "Guardar en la bóveda"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "Guardado"
 
@@ -6501,6 +6550,10 @@ msgstr "Seguridad y operaciones"
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "See the signal"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Seed template"
 msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
@@ -6672,10 +6725,6 @@ msgstr "Forma {0}"
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
 msgstr "Compartido"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Shared memory"
-msgstr "Memoria compartida"
 
 #: src/components/VaultSettings.tsx
 msgid "Show"
@@ -6905,6 +6954,10 @@ msgstr "Espacio"
 #: src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "Predeterminado del Space"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Space knowledge base"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Spaces"
@@ -7162,6 +7215,10 @@ msgstr ""
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "El bot puede usar el archivo, pero no verá la imagen."
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
+msgstr ""
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."

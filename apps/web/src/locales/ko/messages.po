@@ -775,6 +775,7 @@ msgid "Add to routine"
 msgstr "자동 실행에 추가"
 
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Add to vault"
 msgstr ""
 
@@ -796,6 +797,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Adding…"
 msgstr "추가 중…"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Additional shared notes and documents kept by bots across the space."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -1055,6 +1060,7 @@ msgstr "승인"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Approve"
 msgstr "승인"
 
@@ -1450,6 +1456,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "취소"
@@ -1912,6 +1919,7 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Confirm delete"
 msgstr "삭제 확인"
 
@@ -2176,6 +2184,10 @@ msgstr "프롬프트 복사"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "행 복사"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
@@ -2786,6 +2798,7 @@ msgstr ""
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/sidebar-header.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "만들기"
 
@@ -2797,6 +2810,10 @@ msgstr "새 섹션을 만들고 {0}을 옮깁니다."
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "계정 만들기"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Create document"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Create group"
@@ -2975,6 +2992,7 @@ msgstr "기본 기억 범위"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete"
 msgstr "삭제"
@@ -3162,6 +3180,7 @@ msgstr ""
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "닫기"
 
@@ -3252,6 +3271,7 @@ msgstr "각 이름은 한 번만 사용할 수 있습니다."
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
 msgstr "편집"
 
@@ -3405,10 +3425,6 @@ msgstr "{intervalAmountSelect} {intervalUnitSelect}마다"
 #: src/lib/cron.ts
 msgid "Every {n} hours at :{minute}"
 msgstr "{n}시간마다 {minute}분"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Every bot in this space reads these notes and keeps them up to date."
-msgstr "이 공간의 모든 봇이 이 메모를 읽고 최신 상태로 유지합니다."
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
@@ -3833,6 +3849,7 @@ msgid "Hidden customer"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "숨기기"
 
@@ -3993,6 +4010,14 @@ msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "In vault (always in bot memory)"
 msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
@@ -5217,6 +5242,10 @@ msgstr ""
 msgid "Not checked yet"
 msgstr "아직 확인되지 않음"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Not configured"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -5474,6 +5503,10 @@ msgstr ""
 msgid "Other model…"
 msgstr "다른 모델 직접 입력…"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Other shared notes"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "Out of profile: heat capped at 1."
 msgstr ""
@@ -5576,6 +5609,10 @@ msgstr "일시 중지됨"
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Pending"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Pending suggestions"
 msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -5684,6 +5721,7 @@ msgstr ""
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr ""
 
@@ -6138,6 +6176,10 @@ msgstr "컴퓨터를 재설정할까요?"
 msgid "Reset password"
 msgstr "비밀번호 재설정"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Reset to template"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Reset your password"
 msgstr "비밀번호를 재설정하세요"
@@ -6224,6 +6266,11 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "서비스 설정을 확인한 뒤 다시 테스트하세요."
+
+#. placeholder {0}: doc!.revision
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Revision {0}"
+msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
@@ -6331,6 +6378,7 @@ msgstr "토요일"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "저장"
 
@@ -6357,6 +6405,7 @@ msgstr "보관함에 저장"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "저장됨"
 
@@ -6501,6 +6550,10 @@ msgstr ""
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "See the signal"
+msgstr ""
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Seed template"
 msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
@@ -6672,10 +6725,6 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
 msgstr "함께 사용"
-
-#: src/pages/KnowledgeSection.tsx
-msgid "Shared memory"
-msgstr "공유 기억"
 
 #: src/components/VaultSettings.tsx
 msgid "Show"
@@ -6905,6 +6954,10 @@ msgstr "스페이스"
 #: src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "스페이스 기본값"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Space knowledge base"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Spaces"
@@ -7162,6 +7215,10 @@ msgstr ""
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "Bot은 파일을 사용할 수 있지만 이미지는 볼 수 없습니다."
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
+msgstr ""
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."

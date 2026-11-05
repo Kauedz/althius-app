@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.js";
-import { builtinAgentTools } from "./builtin-tools.js";
+import { builtinAgentTools, sharedMemorySaveError } from "./builtin-tools.js";
 import { REVENUE_SPECIALIST_INSTRUCTION, runBotInstruction } from "./run-instructions.js";
 
 const bot = { name: "Ada", description: "Reads mail.", instructions: "Never send mail." };
@@ -19,6 +19,23 @@ describe("the revenue specialist", () => {
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("say briefly what you are for");
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("autonomously select the best source");
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("instead of asking the user");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("vault/icp.md");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("vault/personas.md");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain(
+      "Never edit, overwrite, or delete documents under vault/* on your own",
+    );
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("propose_knowledge_update");
+  });
+
+  it("protects vault documents from direct bot modification via save_shared_memory", () => {
+    const tool = builtinAgentTools.find((item) => item.name === "save_shared_memory");
+    expect(tool?.description).toContain("vault/*");
+    expect(tool?.description).toContain("propose updates to the user");
+
+    expect(sharedMemorySaveError({ path: "vault/icp.md", content: "New ICP" })).toContain(
+      "Documents in vault/ cannot be modified directly by bots",
+    );
+    expect(sharedMemorySaveError({ path: "notes.md", content: "Valid notes" })).toBeUndefined();
   });
 
   it("has a go-to-market skill with the selling methods and the format of each channel", () => {

@@ -54,6 +54,60 @@ export function memoryRoutes(ctx: RouterContext) {
           updatedAt: doc.updatedAt.toISOString(),
         }));
       }),
+      save: authed.memory.save.handler(async ({ context, input }) => {
+        const doc = input.documentId
+          ? await deps.prisma.memoryDocument.findFirst({
+              where: {
+                id: input.documentId,
+                spaceId: context.actor.spaceId,
+                userId: context.actor.userId,
+              },
+            })
+          : await deps.prisma.memoryDocument.findFirst({
+              where: {
+                spaceId: context.actor.spaceId,
+                userId: context.actor.userId,
+                scope: input.scope,
+                botId: input.botId ?? null,
+                path: input.path,
+              },
+            });
+        const scope = doc?.scope ?? input.scope;
+        const botId = doc ? (doc.botId ?? undefined) : input.botId;
+        const path = doc?.path ?? input.path;
+        const updated = await deps.memory
+          .commit(
+            {
+              scope: scope as "bot" | "user",
+              botId,
+              path,
+              content: input.content,
+              expectedRevision: input.expectedRevision ?? doc?.revision,
+            },
+            {
+              operationId: "mem",
+              traceId: "mem",
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              signal: new AbortController().signal,
+            },
+          )
+          .catch((error: unknown) => {
+            if (error instanceof Error && error.message === MEMORY_REVISION_CONFLICT_ERROR) {
+              throw new ORPCError("CONFLICT", { message: error.message });
+            }
+            throw error;
+          });
+        return {
+          id: updated.id,
+          scope: scope as "bot" | "user",
+          botId: botId ?? null,
+          path: updated.path,
+          content: updated.content,
+          revision: updated.revision,
+          updatedAt: new Date().toISOString(),
+        };
+      }),
       update: authed.memory.update.handler(async ({ context, input }) => {
         const doc = await deps.prisma.memoryDocument.findFirst({
           where: {

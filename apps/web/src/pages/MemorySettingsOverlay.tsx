@@ -18,7 +18,7 @@ import { useEffect, useId, useState } from "react";
 import { SETTINGS_CONTENT_WIDTH } from "../components/SettingsRows";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
-import { SpaceMemorySection } from "./KnowledgeSection";
+import { SpaceKnowledgeSection, SpaceMemorySection } from "./KnowledgeSection";
 import { MemoryUpkeepSwitch } from "./MemoryUpkeepSwitch";
 import type { MemoryProviderConnectionDraft } from "./memory-providers/registry";
 import {
@@ -181,6 +181,7 @@ export function MemorySettingsOverlay({
         <div className={`space-y-5 ${SETTINGS_CONTENT_WIDTH}`}>
           {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
 
+          <SpaceKnowledgeSection />
           <SpaceMemorySection />
           <MemoryUpkeepSwitch />
 

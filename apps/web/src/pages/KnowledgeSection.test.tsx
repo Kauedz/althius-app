@@ -13,6 +13,7 @@ const memoryApi = vi.hoisted(() => ({
   list: vi.fn(async () => []),
   remove: vi.fn(),
   update: vi.fn(),
+  save: vi.fn(),
   setVault: vi.fn(),
 }));
 // One space, so no "Available in" choice appears.
@@ -35,7 +36,10 @@ vi.mock("../lib/rpc", () => {
 vi.mock("../lib/artifact-open", () => ({ downloadArtifactBytes: vi.fn() }));
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray) => parts.join("");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
 });
 vi.mock("@althius/ui-web", () => {
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -55,7 +59,12 @@ vi.mock("@althius/ui-web", () => {
 
 import { downloadArtifactBytes } from "../lib/artifact-open";
 import { spaceQueries } from "../lib/query";
-import { AgentSkills, KnowledgeSection } from "./KnowledgeSection";
+import {
+  AgentSkills,
+  KnowledgeSection,
+  SpaceKnowledgeSection,
+  SpaceMemorySection,
+} from "./KnowledgeSection";
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 let queryClient = newClient();
@@ -467,6 +476,145 @@ it("moves a document into the vault and back, and offers no move for the MEMORY.
     await act(async () => toggle().click());
     expect(memoryApi.setVault).toHaveBeenLastCalledWith({ documentId: "offer", vault: false });
     expect(toggle().getAttribute("aria-label")).toBe("Add to vault");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("renders space knowledge base cards with seed templates when missing, and saves to vault", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  memoryApi.list.mockReset().mockResolvedValue([]);
+  memoryApi.save.mockReset().mockImplementation(async (req) => ({
+    id: "saved-icp",
+    path: req.path,
+    content: req.content,
+    revision: 1,
+    scope: "user",
+    botId: null,
+    updatedAt: new Date().toISOString(),
+  }));
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await show(root, <SpaceKnowledgeSection />);
+
+    // Renders the 6 knowledge cards
+    expect(container.querySelector('[data-testid="knowledge-card-icp"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="knowledge-card-personas"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="knowledge-card-offer"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="knowledge-card-cases"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="knowledge-card-objections"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="knowledge-card-tone"]')).toBeTruthy();
+
+    const icpCard = container.querySelector('[data-testid="knowledge-card-icp"]')!;
+    expect(icpCard.textContent).toContain("Not configured");
+
+    // Click to expand ICP card
+    const expandBtn = icpCard.querySelector("button")!;
+    await act(async () => expandBtn.click());
+
+    // Monospace textarea is prefilled with seed template
+    const textarea = icpCard.querySelector("textarea")!;
+    expect(textarea.value).toContain("# Ideal Customer Profile (ICP)");
+    expect(textarea.value).toContain("Industry & Market");
+
+    // Click "Create document"
+    const saveBtn = [...icpCard.querySelectorAll("button")].find(
+      (b) => b.textContent === "Create document",
+    )!;
+    await act(async () => saveBtn.click());
+
+    expect(memoryApi.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "user",
+        path: "vault/icp.md",
+        content: expect.stringContaining("# Ideal Customer Profile (ICP)"),
+      }),
+    );
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("renders existing vault documents with saved content and in-vault badge", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const existingDoc = {
+    id: "doc-personas",
+    path: "vault/personas.md",
+    content: "# Personas\n\n- CEO: signs the contract",
+    revision: 2,
+    scope: "user" as const,
+    botId: null,
+    updatedAt: new Date().toISOString(),
+  };
+  memoryApi.list.mockReset().mockResolvedValue([existingDoc] as never);
+  memoryApi.update.mockReset();
+  memoryApi.save.mockReset().mockImplementation(async (req) => ({
+    ...existingDoc,
+    content: req.content,
+    revision: 3,
+  }));
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await show(root, <SpaceKnowledgeSection />);
+
+    const card = container.querySelector('[data-testid="knowledge-card-personas"]')!;
+    expect(card.textContent).toContain("In vault");
+
+    const expandBtn = card.querySelector("button")!;
+    await act(async () => expandBtn.click());
+
+    const textarea = card.querySelector("textarea")!;
+    expect(textarea.value).toBe("# Personas\n\n- CEO: signs the contract");
+    expect(card.textContent).toContain("Revision 2");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("SpaceMemorySection excludes space knowledge documents from general notes list", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const docs = [
+    {
+      id: "doc-icp",
+      path: "vault/icp.md",
+      content: "# ICP",
+      revision: 1,
+      scope: "user" as const,
+      botId: null,
+      updatedAt: "",
+    },
+    {
+      id: "doc-custom",
+      path: "notes/project-alpha.md",
+      content: "# Alpha notes",
+      revision: 1,
+      scope: "user" as const,
+      botId: null,
+      updatedAt: "",
+    },
+  ];
+  memoryApi.list.mockReset().mockResolvedValue(docs as never);
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await show(root, <SpaceMemorySection />);
+
+    expect(container.textContent).toContain("notes/project-alpha.md");
+    expect(container.textContent).not.toContain("vault/icp.md");
   } finally {
     await act(async () => root.unmount());
     container.remove();
