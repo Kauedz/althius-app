@@ -52,6 +52,7 @@ import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { senderAccountsRoutes } from "./routes/sender-accounts.js";
+import { type SignalConnectorDeps, signalsSetupRoutes } from "./routes/signals-setup.js";
 import { spacesRoutes } from "./routes/spaces.js";
 import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { targetSequencesRoutes } from "./routes/target-sequences.js";
@@ -82,6 +83,8 @@ export interface RouterDeps {
   signupAllowlist?: Pick<SignupAllowlist, "entries" | "add" | "remove">;
   /** The operator's enrichment key, saved by an admin from the app. */
   enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
+  /** The keys a workspace adds so more signals can run, such as Apify. */
+  signalConnectors?: SignalConnectorDeps;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   ticketChanges: TicketChangeNotifier;
@@ -178,6 +181,7 @@ export function createRouter(deps: RouterDeps) {
     ...targetAccountsRoutes(ctx),
     ...targetSequencesRoutes(ctx),
     ...senderAccountsRoutes(ctx),
+    ...signalsSetupRoutes(ctx),
     ...mcpRoutes(ctx),
     ...availabilityRoutes(ctx),
     ...connectionsRoutes(ctx),

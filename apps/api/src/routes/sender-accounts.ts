@@ -1,6 +1,11 @@
 import type { LoginStep } from "@althius/adapters";
-import { CHANNEL_NETWORK, LOGIN_FLOW, MatrixRequestError } from "@althius/adapters";
-import type { SequenceChannel } from "@althius/contracts";
+import {
+  CHANNEL_NETWORK,
+  LOGIN_FLOW,
+  MatrixRequestError,
+  probeMatrixUser,
+} from "@althius/adapters";
+import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
 import {
   connectedMailbox,
   listSenderAccounts,
@@ -45,11 +50,22 @@ export function senderAccountsRoutes(ctx: RouterContext) {
     return { client: deps.matrix.client, network };
   };
 
+  /**
+   * The Matrix user a login runs as. The hidden-customer WhatsApp has a user of its own, so its login and chats never
+   * mix with the sequences'; it is WhatsApp only.
+   */
+  const matrixUserFor = (userId: string, channel: SequenceChannel, purpose?: SenderPurpose) => {
+    if (purpose !== "signal_probe") return userId;
+    if (channel !== "whatsapp") throw refuse("The hidden-customer test connects WhatsApp only.");
+    return probeMatrixUser(userId);
+  };
+
   /** Where a login stands after a step; a login that finished becomes the person's account for the channel. */
   const loginState = async (
     step: LoginStep,
     channel: SequenceChannel,
     actor: { spaceId: string; userId: string },
+    purpose: SenderPurpose = "sequence",
   ) => {
     if (step.kind === "qr") {
       return { status: "qr" as const, loginId: step.loginId, stepId: step.stepId, qr: step.data };
@@ -63,7 +79,15 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       };
     }
     if (step.kind === "complete") {
-      await saveMatrixAccount(deps.prisma, actor.spaceId, actor.userId, channel, step.loginId);
+      await saveMatrixAccount(
+        deps.prisma,
+        actor.spaceId,
+        actor.userId,
+        channel,
+        step.loginId,
+        new Date(),
+        purpose,
+      );
       return { status: "connected" as const };
     }
     throw refuse("This connection needs a step that is not supported.");
@@ -85,11 +109,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       bridged: authed.senderAccounts.bridged.handler(() => [...(deps.matrix?.channels ?? [])]),
       matrixStart: authed.senderAccounts.matrixStart.handler(async ({ context, input }) => {
         const { client, network } = bridged(input.channel);
-        const { userId } = context.actor;
+        const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
           await client.ensureUser(userId);
           const step = await client.startLogin(userId, network, LOGIN_FLOW[network]);
-          return await loginState(step, input.channel, context.actor);
+          return await loginState(step, input.channel, context.actor, input.purpose);
         } catch (error) {
           if (error instanceof ORPCError) throw error;
           throw bridgeFailure(error);
@@ -97,11 +121,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       }),
       matrixWait: authed.senderAccounts.matrixWait.handler(async ({ context, input }) => {
         const { client, network } = bridged(input.channel);
-        const { userId } = context.actor;
+        const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
           const step = await client.waitLogin(userId, network, input.loginId, input.stepId, 20_000);
           return step
-            ? await loginState(step, input.channel, context.actor)
+            ? await loginState(step, input.channel, context.actor, input.purpose)
             : { status: "waiting" as const };
         } catch (error) {
           if (error instanceof ORPCError) throw error;
@@ -111,7 +135,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       // What the person typed goes to the bridge and nowhere else: it is not stored, logged or put in an error.
       matrixSubmit: authed.senderAccounts.matrixSubmit.handler(async ({ context, input }) => {
         const { client, network } = bridged(input.channel);
-        const { userId } = context.actor;
+        const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
           const step = await client.submitLogin(
             userId,
@@ -120,7 +144,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             input.stepId,
             input.values,
           );
-          return await loginState(step, input.channel, context.actor);
+          return await loginState(step, input.channel, context.actor, input.purpose);
         } catch (error) {
           if (error instanceof ORPCError) throw error;
           throw bridgeFailure(error);
@@ -130,7 +154,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         const { client, network } = bridged(input.channel);
         // Cancelling something already over is not a failure.
         await client
-          .cancelLogin(context.actor.userId, network, input.loginId)
+          .cancelLogin(
+            matrixUserFor(context.actor.userId, input.channel, input.purpose),
+            network,
+            input.loginId,
+          )
           .catch(() => undefined);
         return { ok: true as const };
       }),

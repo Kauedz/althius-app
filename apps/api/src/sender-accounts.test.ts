@@ -80,7 +80,7 @@ describe("the person's sender accounts", () => {
       { channel: "email", status: "connected", connectedAt: "2026-11-01T00:00:00.000Z" },
     ]);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown }];
-    expect(args[0].where).toEqual({ spaceId: "space-1", userId: "user-1" });
+    expect(args[0].where).toEqual({ spaceId: "space-1", userId: "user-1", purpose: "sequence" });
   });
 
   it("forgets the account on disconnect", async () => {
