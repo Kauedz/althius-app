@@ -1,11 +1,17 @@
 import { createInteraction } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
+import { recordProbeReply } from "./signal-probes.js";
 
 type ChatDb = Pick<PrismaClient, "matrixChat">;
 type ReplyDb = ChatDb &
   Pick<
     PrismaClient,
-    "matrixEventSeen" | "targetAccount" | "targetContact" | "targetInteraction" | "targetSequence"
+    | "matrixEventSeen"
+    | "targetAccount"
+    | "targetContact"
+    | "targetInteraction"
+    | "targetSequence"
+    | "signalProbe"
   >;
 
 /** The longest part of a reply kept on the account's history. */
@@ -20,24 +26,29 @@ export async function rememberMatrixChat(
     accountId: string;
     contactId: string | null;
     roomId: string;
+    /** Set for a hidden-customer test: its replies go to the test. */
+    probeId?: string | null;
   },
 ): Promise<void> {
+  const probeId = chat.probeId ?? null;
   await prisma.matrixChat.upsert({
     where: { roomId: chat.roomId },
-    create: chat,
-    update: { userId: chat.userId, accountId: chat.accountId, contactId: chat.contactId },
+    create: { ...chat, probeId },
+    update: { userId: chat.userId, accountId: chat.accountId, contactId: chat.contactId, probeId },
   });
 }
 
 /**
  * A message that came in from someone in a room Althius opened. It goes on the account's history as a reply, which
- * pauses the account's running sequence. A room Althius did not open is not ours to read, and an event already
- * handled (the server may deliver it twice) is skipped. Needs a client that sees every space.
+ * pauses the account's running sequence. A reply in a hidden-customer test's room is the test's: it is kept on the
+ * test, is no prospect's reply and pauses nothing. A room Althius did not open is not ours to read, and an event
+ * already handled (the server may deliver it twice) is skipped. Needs a client that sees every space.
  */
 export async function recordMatrixReply(
   prisma: ReplyDb,
   reply: { roomId: string; eventId: string; text: string },
-): Promise<"recorded" | "unknown_room" | "duplicate" | "ignored"> {
+  now: Date = new Date(),
+): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });
   if (!chat) return "unknown_room";
   try {
@@ -45,6 +56,11 @@ export async function recordMatrixReply(
   } catch (error) {
     if ((error as { code?: string } | null)?.code === "P2002") return "duplicate";
     throw error;
+  }
+  if (chat.probeId) {
+    return (await recordProbeReply(prisma, chat.probeId, reply.text, now)) === "recorded"
+      ? "probe"
+      : "ignored";
   }
   const result = await createInteraction(
     prisma,

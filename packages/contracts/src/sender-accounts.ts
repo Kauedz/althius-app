@@ -13,15 +13,24 @@ export const SenderAccountSchema = z.object({
 });
 export type SenderAccount = z.infer<typeof SenderAccountSchema>;
 
+/**
+ * What a bridge login is for: the person's sequence sender, or the hidden-customer WhatsApp of the signals, a
+ * separate number that only sends approved tests. Absent is a sequence sender, as before.
+ */
+export const SenderPurposeSchema = z.enum(["sequence", "signal_probe"]);
+export type SenderPurpose = z.infer<typeof SenderPurposeSchema>;
+
 /** Connecting through a bridge needs the person to have accepted the risk first. */
 export const MatrixLoginStartInput = z.object({
   channel: SequenceChannelSchema,
   acceptedRisk: z.literal(true),
+  purpose: SenderPurposeSchema.optional(),
 });
 export type MatrixLoginStartInput = z.infer<typeof MatrixLoginStartInput>;
 
 export const MatrixLoginWaitInput = z.object({
   channel: SequenceChannelSchema,
+  purpose: SenderPurposeSchema.optional(),
   loginId: z.string().min(1).max(200),
   stepId: z.string().min(1).max(200),
 });
@@ -33,6 +42,7 @@ export type MatrixLoginWaitInput = z.infer<typeof MatrixLoginWaitInput>;
  */
 export const MatrixLoginSubmitInput = z.object({
   channel: SequenceChannelSchema,
+  purpose: SenderPurposeSchema.optional(),
   loginId: z.string().min(1).max(200),
   stepId: z.string().min(1).max(200),
   values: z.record(z.string().min(1).max(100), z.string().max(1000)),
@@ -41,6 +51,7 @@ export type MatrixLoginSubmitInput = z.infer<typeof MatrixLoginSubmitInput>;
 
 export const MatrixLoginCancelInput = z.object({
   channel: SequenceChannelSchema,
+  purpose: SenderPurposeSchema.optional(),
   loginId: z.string().min(1).max(200),
 });
 

@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { SenderAccount, SequenceChannel } from "@althius/contracts";
+import type { SenderAccount, SenderPurpose, SequenceChannel } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 
 type SenderDb = Pick<PrismaClient, "senderAccount" | "targetSequence">;
+
+/**
+ * A `signal_probe` account (the hidden-customer WhatsApp) only sends the tests a person approved; nothing here that
+ * sends, lists or removes sequence senders ever sees it.
+ */
+const SEQUENCE: SenderPurpose = "sequence";
 
 /** What a person's active sequences cannot do without this channel's account: they wait. */
 export function pauseSequencesNeeding(
@@ -37,7 +43,7 @@ export async function startSenderAttempt(
   const attemptId = randomUUID();
   if (reconnect) {
     const existing = await prisma.senderAccount.findFirst({
-      where: { spaceId, userId, channel, unipileAccountId: { not: null } },
+      where: { spaceId, userId, channel, purpose: SEQUENCE, unipileAccountId: { not: null } },
       select: { id: true, unipileAccountId: true },
     });
     if (existing) {
@@ -46,7 +52,7 @@ export async function startSenderAttempt(
     }
   }
   await prisma.senderAccount.deleteMany({
-    where: { spaceId, userId, channel, unipileAccountId: null },
+    where: { spaceId, userId, channel, purpose: SEQUENCE, unipileAccountId: null },
   });
   await prisma.senderAccount.create({
     data: { spaceId, userId, channel, status: "pending", attemptId },
@@ -66,7 +72,13 @@ export async function completeSenderAttempt(
   const row = await prisma.senderAccount.findFirst({ where: { attemptId: input.attemptId } });
   if (!row) return "ignored";
   await prisma.senderAccount.deleteMany({
-    where: { spaceId: row.spaceId, userId: row.userId, channel: row.channel, id: { not: row.id } },
+    where: {
+      spaceId: row.spaceId,
+      userId: row.userId,
+      channel: row.channel,
+      purpose: SEQUENCE,
+      id: { not: row.id },
+    },
   });
   await prisma.senderAccount.update({
     where: { id: row.id },
@@ -102,7 +114,14 @@ export async function senderAccountFor(
   channel: SequenceChannel,
 ): Promise<string | null> {
   const row = await prisma.senderAccount.findFirst({
-    where: { spaceId, userId, channel, status: "connected", unipileAccountId: { not: null } },
+    where: {
+      spaceId,
+      userId,
+      channel,
+      purpose: SEQUENCE,
+      status: "connected",
+      unipileAccountId: { not: null },
+    },
     select: { unipileAccountId: true },
   });
   return row?.unipileAccountId ?? null;
@@ -119,13 +138,15 @@ export async function saveMatrixAccount(
   channel: SequenceChannel,
   matrixLoginId: string,
   now: Date = new Date(),
+  purpose: SenderPurpose = SEQUENCE,
 ): Promise<void> {
-  await prisma.senderAccount.deleteMany({ where: { spaceId, userId, channel } });
+  await prisma.senderAccount.deleteMany({ where: { spaceId, userId, channel, purpose } });
   await prisma.senderAccount.create({
     data: {
       spaceId,
       userId,
       channel,
+      purpose,
       status: "connected",
       attemptId: randomUUID(),
       matrixLoginId,
@@ -141,9 +162,10 @@ export async function matrixLoginFor(
   spaceId: string,
   userId: string,
   channel: SequenceChannel,
+  purpose: SenderPurpose = SEQUENCE,
 ): Promise<string | null> {
   const row = await prisma.senderAccount.findFirst({
-    where: { spaceId, userId, channel, status: "connected", matrixLoginId: { not: null } },
+    where: { spaceId, userId, channel, purpose, status: "connected", matrixLoginId: { not: null } },
     select: { matrixLoginId: true },
   });
   return row?.matrixLoginId ?? null;
@@ -155,9 +177,10 @@ export async function senderMatrixLogins(
   spaceId: string,
   userId: string,
   channel: SequenceChannel,
+  purpose: SenderPurpose = SEQUENCE,
 ): Promise<string[]> {
   const rows = await prisma.senderAccount.findMany({
-    where: { spaceId, userId, channel },
+    where: { spaceId, userId, channel, purpose },
     select: { matrixLoginId: true },
   });
   return rows.flatMap((row) => (row.matrixLoginId ? [row.matrixLoginId] : []));
@@ -188,7 +211,7 @@ export async function listSenderAccounts(
   userId: string,
 ): Promise<SenderAccount[]> {
   const rows = await prisma.senderAccount.findMany({
-    where: { spaceId, userId },
+    where: { spaceId, userId, purpose: SEQUENCE },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
   });
   const seen = new Set<string>();
@@ -213,10 +236,10 @@ export async function removeSenderAccount(
   channel: SequenceChannel,
 ): Promise<string[]> {
   const rows = await prisma.senderAccount.findMany({
-    where: { spaceId, userId, channel },
+    where: { spaceId, userId, channel, purpose: SEQUENCE },
     select: { unipileAccountId: true },
   });
-  await prisma.senderAccount.deleteMany({ where: { spaceId, userId, channel } });
+  await prisma.senderAccount.deleteMany({ where: { spaceId, userId, channel, purpose: SEQUENCE } });
   await pauseSequencesNeeding(prisma, spaceId, userId, channel);
   return rows.flatMap((row) => (row.unipileAccountId ? [row.unipileAccountId] : []));
 }
@@ -254,7 +277,9 @@ export async function reconcileSenderAccounts(
   accounts: ListedUnipileAccount[],
   now: Date = new Date(),
 ): Promise<number> {
-  const pending = await prisma.senderAccount.findMany({ where: { unipileAccountId: null } });
+  const pending = await prisma.senderAccount.findMany({
+    where: { unipileAccountId: null, purpose: SEQUENCE },
+  });
   const mine = pending.filter((row) => row.spaceId === spaceId && row.userId === userId);
   if (mine.length === 0) return 0;
   const used = new Set(
@@ -301,8 +326,52 @@ export async function senderUnipileIds(
   channel: SequenceChannel,
 ): Promise<string[]> {
   const rows = await prisma.senderAccount.findMany({
-    where: { spaceId, userId, channel },
+    where: { spaceId, userId, channel, purpose: SEQUENCE },
     select: { unipileAccountId: true },
   });
   return rows.flatMap((row) => (row.unipileAccountId ? [row.unipileAccountId] : []));
+}
+
+/** The person's hidden-customer WhatsApp, for the signals screen: connected or not, and since when. */
+export async function probeAccountOf(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+): Promise<{ connectedAt: string } | null> {
+  const row = await prisma.senderAccount.findFirst({
+    where: {
+      spaceId,
+      userId,
+      channel: "whatsapp",
+      purpose: "signal_probe",
+      status: "connected",
+      matrixLoginId: { not: null },
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { connectedAt: true, createdAt: true },
+  });
+  return row ? { connectedAt: (row.connectedAt ?? row.createdAt).toISOString() } : null;
+}
+
+/** Whether anyone in the workspace has connected a hidden-customer WhatsApp. */
+export async function spaceHasProbeAccount(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+): Promise<boolean> {
+  const row = await prisma.senderAccount.findFirst({
+    where: { spaceId, channel: "whatsapp", purpose: "signal_probe", status: "connected" },
+    select: { id: true },
+  });
+  return Boolean(row);
+}
+
+/** Drops the person's hidden-customer WhatsApp rows; sequences never depended on them, so nothing pauses. */
+export async function removeProbeAccount(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+): Promise<void> {
+  await prisma.senderAccount.deleteMany({
+    where: { spaceId, userId, channel: "whatsapp", purpose: "signal_probe" },
+  });
 }

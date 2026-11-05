@@ -50,8 +50,8 @@ describe("rememberMatrixChat", () => {
     await rememberMatrixChat(prisma, data);
     expect(matrixChat.upsert).toHaveBeenCalledWith({
       where: { roomId: "!r:althius.local" },
-      create: data,
-      update: { userId: "u1", accountId: "acc-1", contactId: "c-1" },
+      create: { ...data, probeId: null },
+      update: { userId: "u1", accountId: "acc-1", contactId: "c-1", probeId: null },
     });
   });
 });
@@ -103,5 +103,40 @@ describe("recordMatrixReply", () => {
     const { prisma, targetInteraction } = setup({ archived: true });
     expect(await recordMatrixReply(prisma, reply)).toBe("ignored");
     expect(targetInteraction.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("a reply in a hidden-customer test's room", () => {
+  it("goes on the test, never on the account's history, and pauses nothing", async () => {
+    const base = setup();
+    const signalProbe = {
+      findUnique: vi.fn(async () => ({
+        id: "pr-1",
+        status: "sent",
+        replies: [],
+        firstReplyAt: null,
+      })),
+      update: vi.fn(async () => ({})),
+    };
+    const matrixChat = { findUnique: vi.fn(async () => ({ ...chat, probeId: "pr-1" })) };
+    const prisma = {
+      ...(base.prisma as object),
+      matrixChat,
+      signalProbe,
+    } as never;
+    const at = new Date("2026-11-05T12:30:00.000Z");
+    expect(
+      await recordMatrixReply(prisma, { roomId: chat.roomId, eventId: "$p1", text: " Olá! " }, at),
+    ).toBe("probe");
+    expect(signalProbe.update).toHaveBeenCalledWith({
+      where: { id: "pr-1" },
+      data: {
+        replies: [{ at: at.toISOString(), text: "Olá!" }],
+        status: "replied",
+        firstReplyAt: at,
+      },
+    });
+    expect(base.targetInteraction.create).not.toHaveBeenCalled();
+    expect(base.targetSequence.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -225,6 +225,12 @@ export function toSignalDto(row: SignalRow, now: Date): Signal {
     source: row.source,
     firedAt,
     valid: isSignalValid(firedAt, now),
+    typeId: row.typeId ?? null,
+    evidenceUrl: row.evidenceUrl ?? null,
+    snippet: row.snippet ?? null,
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    confidence: row.confidence ?? null,
+    detector: row.detector ?? null,
   };
 }
 
@@ -567,29 +573,72 @@ export async function decideContact(
   return row ? { ok: true, value: row } : { ok: false, error: "Suggested contact not found." };
 }
 
+/**
+ * Records a signal with its evidence. A signal whose dedupe key the account already has is that signal, handed back
+ * as `duplicate` instead of recorded twice, so a collector that finds the same article again changes nothing.
+ */
 export async function createSignal(
   prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">,
   spaceId: string,
   input: AddSignalInput,
   creator: Creator,
-): Promise<AccountOpResult<SignalRow>> {
+  extra: { detector?: string | null; costCredits?: number | null; payload?: unknown } = {},
+): Promise<AccountOpResult<SignalRow> & { duplicate?: boolean }> {
   const account = await prisma.targetAccount.findFirst({
     where: { id: input.accountId, spaceId },
     select: { id: true },
   });
   if (!account) return { ok: false, error: NOT_FOUND };
-  const row = await prisma.targetAccountSignal.create({
-    data: {
-      spaceId,
-      accountId: input.accountId,
-      phrase: input.phrase,
-      source: input.source || null,
-      firedAt: input.firedAt ? new Date(input.firedAt) : new Date(),
-      createdByBotId: creator.createdByBotId ?? null,
-      createdByUserId: creator.createdByUserId ?? null,
-    },
+  if (input.dedupeKey) {
+    const existing = await prisma.targetAccountSignal.findFirst({
+      where: { accountId: input.accountId, dedupeKey: input.dedupeKey },
+    });
+    if (existing) return { ok: true, value: existing, duplicate: true };
+  }
+  const data = {
+    spaceId,
+    accountId: input.accountId,
+    phrase: input.phrase,
+    source: input.source || null,
+    firedAt: input.firedAt ? new Date(input.firedAt) : new Date(),
+    createdByBotId: creator.createdByBotId ?? null,
+    createdByUserId: creator.createdByUserId ?? null,
+    typeId: input.typeId ?? null,
+    evidenceUrl: input.evidenceUrl ?? null,
+    snippet: input.snippet ?? null,
+    publishedAt: input.publishedAt ? new Date(input.publishedAt) : null,
+    confidence: input.confidence ?? null,
+    dedupeKey: input.dedupeKey ?? null,
+    detector: extra.detector ?? null,
+    costCredits: extra.costCredits ?? null,
+    ...(extra.payload !== undefined ? { payload: extra.payload as object } : {}),
+  };
+  try {
+    return { ok: true, value: await prisma.targetAccountSignal.create({ data }) };
+  } catch (error) {
+    // Two runs found the same item at once: the other one recorded it.
+    if ((error as { code?: string } | null)?.code === "P2002" && input.dedupeKey) {
+      const existing = await prisma.targetAccountSignal.findFirst({
+        where: { accountId: input.accountId, dedupeKey: input.dedupeKey },
+      });
+      if (existing) return { ok: true, value: existing, duplicate: true };
+    }
+    throw error;
+  }
+}
+
+/** The dedupe keys of these the account already has, so a collector hands the bot only what is new. */
+export async function knownSignalKeys(
+  prisma: Pick<PrismaClient, "targetAccountSignal">,
+  accountId: string,
+  keys: string[],
+): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const rows = await prisma.targetAccountSignal.findMany({
+    where: { accountId, dedupeKey: { in: keys } },
+    select: { dedupeKey: true },
   });
-  return { ok: true, value: row };
+  return new Set(rows.flatMap((row) => (row.dedupeKey ? [row.dedupeKey] : [])));
 }
 
 const PHOTO_RETRY_MS = 24 * 60 * 60 * 1000;

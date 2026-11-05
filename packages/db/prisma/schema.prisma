@@ -422,6 +422,8 @@ model Space {
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
   matrixChats                 MatrixChat[]
+  signalConnectors            SignalConnector[]
+  signalProbes                SignalProbe[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -2224,6 +2226,7 @@ model TargetAccount {
   signals         TargetAccountSignal[]
   interactions    TargetInteraction[]
   sequences       TargetSequence[]
+  probes          SignalProbe[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2280,7 +2283,26 @@ model TargetAccountSignal {
   createdByUserId String?
   createdByUser   User?         @relation("TargetSignalCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime      @default(now())
+  /// The catalog signal this is, when a collector or monitor recorded it.
+  typeId          String?
+  /// The page that shows it happened.
+  evidenceUrl     String?
+  /// The words of the source that show it, kept short.
+  snippet         String?
+  /// When the source says it happened (or was published).
+  publishedAt     DateTime?
+  /// How sure the classifier is, from 0 to 1.
+  confidence      Float?
+  /// Names the evidence, so the same item found again is not a second signal for the account.
+  dedupeKey       String?
+  /// treg | connector | active-probe | internal | public-free
+  detector        String?
+  /// What checking for it cost the workspace, in platform credits.
+  costCredits     Int?
+  /// The collector's own facts (a probe's metrics), for the account page.
+  payload         Json?
 
+  @@unique([accountId, dedupeKey])
   @@index([accountId, firedAt])
   @@index([spaceId])
   @@map("target_account_signals")
@@ -2383,6 +2405,8 @@ model MatrixChat {
   contactId String?
   roomId    String   @unique
   createdAt DateTime @default(now())
+  /// Set when the room is a hidden-customer test: a reply in it is the test's, never a prospect's.
+  probeId   String?
 
   @@index([spaceId])
   @@map("matrix_chats")
@@ -2418,9 +2442,65 @@ model SenderAccount {
   createdAt        DateTime  @default(now())
   connectedAt      DateTime?
   updatedAt        DateTime  @updatedAt
+  /// sequence | signal_probe. A probe account sends only hidden-customer tests and is never a sequence sender.
+  purpose          String    @default("sequence")
 
   @@index([spaceId, userId, channel])
   @@map("sender_accounts")
+}
+
+/// A key the workspace added so signals can use a service (Apify), encrypted like every other secret.
+model SignalConnector {
+  id              String   @id @default(cuid())
+  spaceId         String
+  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  /// apify
+  connectorId     String
+  ciphertext      String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([spaceId, connectorId])
+  @@map("signal_connectors")
+}
+
+/// One hidden-customer test: a message written as a customer would, approved by a person, sent from the workspace's
+/// probe WhatsApp to a company, and the company's answer measured.
+model SignalProbe {
+  id               String        @id @default(cuid())
+  spaceId          String
+  space            Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId        String
+  account          TargetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// The person whose probe account sends it.
+  userId           String
+  /// The company's WhatsApp number it goes to.
+  toPhone          String
+  message          String
+  /// proposed | sent | replied | scored | rejected | failed
+  status           String        @default("proposed")
+  createdByBotId   String?
+  createdByUserId  String?
+  approvedByUserId String?
+  approvedAt       DateTime?
+  sentAt           DateTime?
+  firstReplyAt     DateTime?
+  /// The company's messages: [{ at, text }].
+  replies          Json          @default("[]")
+  /// The judgement: { quality, followedUp, ... }.
+  score            Json?
+  summary          String?
+  /// The signal the result was recorded as.
+  signalId         String?
+  /// The credit charge, refunded when the message could not go out.
+  creditEntryId    String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([spaceId, createdAt])
+  @@index([accountId, createdAt])
+  @@map("signal_probes")
 }
 
 /// Who may create an account, kept by an admin in the app: an email or an @domain. Added to the environment's list.

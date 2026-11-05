@@ -242,11 +242,24 @@ export type DecideContactInput = z.infer<typeof DecideContactInput>;
 export const ListContactsInput = z.object({ accountId: Id.optional() });
 export type ListContactsInput = z.infer<typeof ListContactsInput>;
 
+/** The longest excerpt of a source kept on a signal as its evidence. */
+export const SIGNAL_SNIPPET_MAX_LENGTH = 500;
+
 export const AddSignalInput = z.object({
   accountId: Id,
   phrase: z.string().trim().min(1).max(SIGNAL_PHRASE_MAX_LENGTH),
   source: z.string().trim().max(120).optional(),
   firedAt: z.string().datetime().optional(),
+  /** The catalog signal it is. */
+  typeId: z.string().trim().min(1).max(80).optional(),
+  /** The page that shows it happened. */
+  evidenceUrl: z.string().trim().url().max(2000).optional(),
+  snippet: z.string().trim().max(SIGNAL_SNIPPET_MAX_LENGTH).optional(),
+  /** When the source says it happened. */
+  publishedAt: z.string().datetime().optional(),
+  confidence: z.number().min(0).max(1).optional(),
+  /** Names the evidence; the same key on the same account is the same signal. */
+  dedupeKey: z.string().trim().min(1).max(200).optional(),
 });
 export type AddSignalInput = z.infer<typeof AddSignalInput>;
 
@@ -258,6 +271,12 @@ export const SignalSchema = z.object({
   firedAt: z.string(),
   /** Still inside its 30 days of validity when listed. */
   valid: z.boolean(),
+  typeId: z.string().nullable().optional(),
+  evidenceUrl: z.string().nullable().optional(),
+  snippet: z.string().nullable().optional(),
+  publishedAt: z.string().nullable().optional(),
+  confidence: z.number().nullable().optional(),
+  detector: z.string().nullable().optional(),
 });
 export type Signal = z.infer<typeof SignalSchema>;
 

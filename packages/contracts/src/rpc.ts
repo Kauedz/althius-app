@@ -205,6 +205,17 @@ import {
   UpdateSequenceInput,
 } from "./sequences.js";
 import { SettingsScopeSchema, SpaceSettingSchema, settingsScopeInput } from "./settings-scope.js";
+import {
+  RemoveSignalConnectorInput,
+  SaveSignalConnectorInput,
+  SignalConnectionsSchema,
+} from "./signal-connectors.js";
+import {
+  ApproveProbeInput,
+  PROBE_SEND_ERRORS,
+  ProbeSetupSchema,
+  RejectProbeInput,
+} from "./signal-probes.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -910,6 +921,21 @@ export const appContract = {
     matrixWait: oc.input(MatrixLoginWaitInput).output(MatrixLoginStateSchema),
     matrixSubmit: oc.input(MatrixLoginSubmitInput).output(MatrixLoginStateSchema),
     matrixCancel: oc.input(MatrixLoginCancelInput).output(z.object({ ok: z.literal(true) })),
+  },
+  /** The keys a workspace adds so more signals can run (Apify), and what the signals screen gates on. */
+  signalConnectors: {
+    get: oc.output(SignalConnectionsSchema),
+    save: oc.input(SaveSignalConnectorInput).output(z.object({ ok: z.literal(true) })),
+    remove: oc.input(RemoveSignalConnectorInput).output(z.object({ ok: z.literal(true) })),
+  },
+  /** The hidden-customer tests: their WhatsApp, the drafts waiting for approval and the results. */
+  signalProbes: {
+    setup: oc.output(ProbeSetupSchema),
+    approve: oc
+      .input(ApproveProbeInput)
+      .output(z.object({ ok: z.boolean(), error: z.enum(PROBE_SEND_ERRORS).optional() })),
+    reject: oc.input(RejectProbeInput).output(z.object({ ok: z.literal(true) })),
+    disconnect: oc.output(z.object({ ok: z.literal(true) })),
   },
   /** The operator's enrichment key: saved by an admin, never read back. */
   enrichmentSetup: {

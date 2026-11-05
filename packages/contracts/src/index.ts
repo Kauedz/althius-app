@@ -49,6 +49,8 @@ export * from "./sequence-variables.js";
 export * from "./sequences.js";
 export * from "./server-headers.js";
 export * from "./settings-scope.js";
+export * from "./signal-connectors.js";
+export * from "./signal-probes.js";
 export * from "./terminal.js";
 export * from "./user-devices.js";
 export * from "./voice-errors.js";

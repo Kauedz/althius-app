@@ -44,7 +44,13 @@ describe("starting an attempt", () => {
     expect(started.attemptId).toMatch(UUID);
     expect(started.reconnectAccountId).toBeNull();
     expect(sender.deleteMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", unipileAccountId: null },
+      where: {
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        purpose: "sequence",
+        unipileAccountId: null,
+      },
     });
     expect(sender.create).toHaveBeenCalledWith({
       data: {
@@ -93,7 +99,13 @@ describe("finishing an attempt", () => {
       await completeSenderAttempt(prisma, { attemptId: "att-1", unipileAccountId: "uni-9" }, NOW),
     ).toBe("completed");
     expect(sender.deleteMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", id: { not: "sa-2" } },
+      where: {
+        spaceId: "ws",
+        userId: "user-1",
+        channel: "whatsapp",
+        purpose: "sequence",
+        id: { not: "sa-2" },
+      },
     });
     expect(sender.update).toHaveBeenCalledWith({
       where: { id: "sa-2" },
@@ -199,6 +211,7 @@ describe("finding an account", () => {
         spaceId: "ws",
         userId: "user-1",
         channel: "email",
+        purpose: "sequence",
         status: "connected",
         unipileAccountId: { not: null },
       },
@@ -230,7 +243,7 @@ describe("removing an account", () => {
     });
     expect(await removeSenderAccount(prisma, "ws", "user-1", "whatsapp")).toEqual(["uni-1"]);
     expect(sender.deleteMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", purpose: "sequence" },
     });
     expect(sequences.updateMany).toHaveBeenCalledTimes(1);
   });
@@ -330,7 +343,7 @@ describe("what to delete at Unipile", () => {
     });
     expect(await senderUnipileIds(prisma, "ws", "user-1", "whatsapp")).toEqual(["uni-1"]);
     expect(sender.findMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", purpose: "sequence" },
       select: { unipileAccountId: true },
     });
   });
@@ -341,7 +354,7 @@ describe("a Matrix bridge account", () => {
     const { prisma, sender } = setup();
     await saveMatrixAccount(prisma, "ws", "user-1", "whatsapp", "login-9", NOW);
     expect(sender.deleteMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp" },
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", purpose: "sequence" },
     });
     expect(sender.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -365,10 +378,26 @@ describe("a Matrix bridge account", () => {
       spaceId: "ws",
       userId: "user-1",
       channel: "whatsapp",
+      purpose: "sequence",
       status: "connected",
       matrixLoginId: { not: null },
     });
     expect(await matrixLoginFor(setup().prisma, "ws", "user-1", "whatsapp")).toBeNull();
+  });
+
+  it("keeps the hidden-customer WhatsApp apart from the sequence sender", async () => {
+    const { prisma, sender } = setup();
+    await saveMatrixAccount(prisma, "ws", "user-1", "whatsapp", "login-p", NOW, "signal_probe");
+    expect(sender.deleteMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", userId: "user-1", channel: "whatsapp", purpose: "signal_probe" },
+    });
+    expect(sender.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ purpose: "signal_probe", matrixLoginId: "login-p" }),
+    });
+    await listSenderAccounts(prisma, "ws", "user-1");
+    expect(sender.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { spaceId: "ws", userId: "user-1", purpose: "sequence" } }),
+    );
   });
 
   it("lists the bridge logins of the person, leaving the rows without one out", async () => {

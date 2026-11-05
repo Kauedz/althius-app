@@ -1,6 +1,20 @@
 import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPES } from "./data.js";
 import type { SignalFamily, SignalNiche, SignalType } from "./types.js";
 
+export type {
+  SignalAvailability,
+  SignalCollector,
+  SignalCollectorKind,
+  SignalConnectorId,
+  SignalSourceId,
+} from "./collectors.js";
+export {
+  PROBE_TEST_CREDITS,
+  SIGNAL_COLLECTORS,
+  SIGNAL_SOURCES,
+  signalActivationBlock,
+  signalCollector,
+} from "./collectors.js";
 export type { SignalFamily, SignalNiche, SignalType };
 export { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPES };
 

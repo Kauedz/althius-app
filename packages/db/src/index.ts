@@ -49,6 +49,8 @@ export * from "./security-events.js";
 export * from "./sender-accounts.js";
 export * from "./sequences.js";
 export * from "./sessions.js";
+export * from "./signal-connectors.js";
+export * from "./signal-probes.js";
 export * from "./space-settings.js";
 export * from "./spaces.js";
 export { primaryActiveRun } from "./thread-listing.js";

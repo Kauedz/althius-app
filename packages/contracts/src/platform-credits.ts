@@ -8,6 +8,10 @@ export const PLATFORM_ACTION_CREDITS = {
   "enrich.person": 3,
   "enrich.company": 3,
   "enrich.email": 6,
+  /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
+  "signal.source": 1,
+  /** One hidden-customer test: the message, the wait for the answer and its scoring. */
+  "signal.probe": 5,
 } as const;
 export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 
