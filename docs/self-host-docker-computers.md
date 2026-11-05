@@ -20,9 +20,22 @@ Docker computer topology:
 | `RAKAZO_COMPUTER_MEMORY` | `2g` | `2g`, `1536m`, a byte count. Minimum `6m`, Docker's own floor. Also caps swap, so the ceiling holds. |
 | `RAKAZO_COMPUTER_CPUS` | `2` | Whole or fractional cores, e.g. `1.5` |
 | `RAKAZO_COMPUTER_PIDS_LIMIT` | `2048` | A positive integer |
+| `RAKAZO_COMPUTER_DISK` | none | `10g`, `20g`. Minimum `1g`. Caps the computer's own filesystem (installed packages, `/tmp`), not the home folder. |
 
 Set any of them to `0`, `none` or `unlimited` to remove that ceiling. A malformed value fails the
 supervisor at startup naming the variable, rather than surfacing later as a failed bot.
+
+Memory, CPU and process ceilings follow the current settings: a computer created under older values
+is updated in place the next time it starts, with its writable layer kept. If a running computer
+refuses a lower memory ceiling because it already uses more, it keeps the old one until its next
+start, and the supervisor logs a warning.
+
+`RAKAZO_COMPUTER_DISK` is enforced by Docker only when `/var/lib/docker` uses overlay2 on XFS
+mounted with `pquota` (or btrfs/zfs); on other hosts Docker refuses to create the computer, so it
+stays unset by default. The quota is fixed when a computer is created, so changing it replaces each
+computer on its next start; the home folder is a separate mount and survives. To cap home folders
+too, put `DATA_DIR` on XFS and give each home a project quota (see
+[Computers on a VPS](./computers-on-vps.md#disk)).
 
 Two caps bound how many computers exist. `SANDBOX_MAX_COMPUTERS_PER_USER` caps the computers one
 user's bots may have, and `SANDBOX_MAX_COMPUTERS_PER_SPACE` caps concurrent computer containers per

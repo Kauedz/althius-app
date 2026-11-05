@@ -9,6 +9,7 @@ import {
   computerBridgeNameFor,
   computerNetworkNameFor,
   computerNetworkOwnerFor,
+  computerResourceLimits,
   containerNameFor,
   hostComputerUser,
   screenPorts,
@@ -873,6 +874,67 @@ describe("space computer limit enforcement", () => {
       resumed: true,
     });
     expect(mocks.docker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it("applies current resource ceilings in place when resuming a computer", async () => {
+    setupContainerFixture();
+    vi.stubEnv("SANDBOX_MAX_COMPUTERS_PER_SPACE", "1");
+
+    const existing = {
+      id: "existing-container",
+      inspect: vi.fn().mockResolvedValue({
+        Image: "image",
+        Config: {
+          User: hostComputerUser(process.getuid?.(), process.getgid?.()),
+          Labels: {
+            "rakazo.managed": "true",
+            "rakazo.botId": "bot-existing",
+            "rakazo.spaceId": "space-1",
+          },
+        },
+        State: { Running: true },
+        HostConfig: {
+          NetworkMode: computerNetworkNameFor("bot-existing"),
+          PortBindings: {},
+          Mounts: [],
+        },
+        NetworkSettings: { Networks: { [computerNetworkNameFor("bot-existing")]: {} } },
+      }),
+      start: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue(undefined),
+    };
+
+    mocks.docker.getContainer.mockReturnValue(existing);
+    mocks.docker.listContainers.mockImplementation(
+      async (opts?: { filters?: { label?: string[] } }) => {
+        const labels = opts?.filters?.label ?? [];
+        if (labels.some((l: string) => l === "rakazo.botId=bot-existing")) {
+          return [
+            {
+              Id: existing.id,
+              Labels: {
+                "rakazo.managed": "true",
+                "rakazo.botId": "bot-existing",
+                "rakazo.spaceId": "space-1",
+              },
+            },
+          ];
+        }
+        return [
+          { Id: existing.id, Labels: { "rakazo.managed": "true", "rakazo.spaceId": "space-1" } },
+        ];
+      },
+    );
+
+    const response = await provisionBot("bot-existing", "space-1");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: "existing-container",
+      resumed: true,
+    });
+    expect(mocks.docker.createContainer).not.toHaveBeenCalled();
+    // The fixture predates ceilings (no Memory/NanoCpus), so the configured ones are applied live.
+    expect(existing.update).toHaveBeenCalledWith(computerResourceLimits());
   });
 
   it("replaces a running container that lost its network attachment", async () => {

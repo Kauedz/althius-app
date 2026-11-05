@@ -188,6 +188,77 @@ export function computerResourceLimits() {
   };
 }
 
+/**
+ * Live resource changes for a computer that is resumed rather than recreated. Memory, CPU and
+ * process ceilings are applied with `docker update`, so lowering RAKAZO_COMPUTER_MEMORY on a VPS
+ * reaches every existing computer on its next start instead of only new ones. Returns null when
+ * the container already matches.
+ */
+export function computerResourceLimitsDrift(
+  current: {
+    Memory?: number | null;
+    MemorySwap?: number | null;
+    NanoCpus?: number | null;
+    PidsLimit?: number | null;
+  },
+  desired = computerResourceLimits(),
+): ReturnType<typeof computerResourceLimits> | null {
+  // Docker reports "no limit" as 0, and older daemons report an unlimited PidsLimit as -1 or null.
+  const same = (have: number | null | undefined, want: number) =>
+    (have && have > 0 ? have : 0) === want;
+  return same(current.Memory, desired.Memory) &&
+    same(current.MemorySwap, desired.MemorySwap) &&
+    same(current.NanoCpus, desired.NanoCpus) &&
+    same(current.PidsLimit, desired.PidsLimit)
+    ? null
+    : desired;
+}
+
+/** Docker's writable-layer quota is unreliable below this; a smaller value is almost always a typo. */
+const MIN_COMPUTER_DISK_BYTES = 1024 ** 3;
+
+/**
+ * Disk ceiling for a computer's own filesystem (installed packages, /tmp, caches outside the
+ * home), from RAKAZO_COMPUTER_DISK. Unset, blank, "0", "none" or "unlimited" means no ceiling,
+ * which stays the default because Docker enforces it only on overlay2 over XFS mounted with
+ * `pquota` (or btrfs/zfs); elsewhere the daemon refuses to create the container. The home
+ * folder is a separate mount and is not counted here: cap it with a project quota on DATA_DIR.
+ */
+export function computerDiskLimitBytes(value = process.env.RAKAZO_COMPUTER_DISK): number {
+  if (value === undefined || value.trim() === "" || isUnlimited(value)) return 0;
+  const bytes = parseMemoryBytes("RAKAZO_COMPUTER_DISK", value);
+  if (bytes < MIN_COMPUTER_DISK_BYTES) {
+    throw new Error(`RAKAZO_COMPUTER_DISK must be at least 1g, received "${value}"`);
+  }
+  return bytes;
+}
+
+/** HostConfig.StorageOpt for the configured disk ceiling, or nothing when there is none. */
+export function computerStorageOpt(
+  bytes = computerDiskLimitBytes(),
+): { StorageOpt: Record<string, string> } | Record<string, never> {
+  return bytes > 0 ? { StorageOpt: { size: String(bytes) } } : {};
+}
+
+/**
+ * Whether a container was created with the configured disk ceiling. The quota is fixed at
+ * creation, so a changed setting replaces the computer; the home is a separate mount and survives.
+ */
+export function computerStorageOptMatches(
+  current: Record<string, string> | null | undefined,
+  bytes = computerDiskLimitBytes(),
+): boolean {
+  const have = current?.size;
+  if (bytes === 0) return !have;
+  if (!have) return false;
+  // Docker echoes the value it was given; accept a unit form an operator created by hand.
+  try {
+    return parseMemoryBytes("StorageOpt.size", have) === bytes;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveScreenNetworkMode(value: string | undefined): ScreenNetworkMode {
   if (!value || value === "published") return "published";
   if (value === "internal" || value === "isolated") return value;
@@ -616,6 +687,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
       CapDrop: ["ALL"],
       SecurityOpt: ["no-new-privileges:true"],
       ...computerResourceLimits(),
+      ...computerStorageOpt(),
       ReadonlyPaths: ["/usr/share/novnc"],
       AutoRemove: false,
       NetworkMode: input.networkMode ?? "bridge",

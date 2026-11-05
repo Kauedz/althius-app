@@ -31,6 +31,7 @@ import {
   COMPUTER_UID,
   COMPUTER_USER,
   computerBridgeNameFor,
+  computerDiskLimitBytes,
   computerDnsMatches,
   computerHomeStorage,
   computerMountsMatch,
@@ -39,6 +40,8 @@ import {
   computerNetworkNamesForCleanup,
   computerNetworkOwnerFor,
   computerResourceLimits,
+  computerResourceLimitsDrift,
+  computerStorageOptMatches,
   containerCreateOptions,
   containerNameFor,
   controlPortPublicationMatches,
@@ -298,12 +301,28 @@ app.post("/computers", async (c) => {
           computerDnsMatches(info.HostConfig.Dns, computerDns) &&
           // So are host mounts: an added, changed or removed one replaces the computer.
           computerMountsMatch(info, computerMounts) &&
+          // The disk quota is fixed at creation too; the home is a separate mount and survives.
+          computerStorageOptMatches(info.HostConfig.StorageOpt) &&
           controlPublishOk &&
           (!storage.homeVolume || homeVolumeMatches(info.HostConfig.Mounts, storage.homeVolume)) &&
           // A computer that cannot rejoin its network is replaced below instead.
           (!reconnect ||
             (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
         ) {
+          // Memory, CPU and process ceilings can change in place, so a resumed computer follows
+          // the current RAKAZO_COMPUTER_* settings without losing its writable layer.
+          const limitsDrift = computerResourceLimitsDrift(info.HostConfig);
+          if (limitsDrift) {
+            // A running computer may refuse a memory ceiling below what it uses now. Keep it
+            // running on the old ceiling; the next start applies the new one.
+            try {
+              await existing.update(limitsDrift);
+            } catch (error) {
+              getLogger().warn("computer resource limits not updated", {
+                "error.message": error instanceof Error ? error.message : String(error),
+              });
+            }
+          }
           const started = !info.State.Running;
           if (started) await existing.start();
           return c.json({
@@ -1166,6 +1185,7 @@ function startSupervisor() {
   // and pass its healthcheck, then fail the first POST /computers with a 500 that reads like a
   // Docker problem. Failing here names the variable while the deployment is still coming up.
   computerResourceLimits();
+  computerDiskLimitBytes();
   if (computerEgressSetting === "auto" && screenNetworkMode !== "internal") {
     // Settle the mode before the first provision rather than on it.
     void ensureComputerImage()
