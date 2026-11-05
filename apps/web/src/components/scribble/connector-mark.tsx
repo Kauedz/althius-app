@@ -1,7 +1,12 @@
 import { cn } from "@althius/ui-web";
-import type { ReactNode } from "react";
-import { useId } from "react";
-import { CONNECTOR_LOGOS, type ConnectorLogo, type LogoPiece } from "./connector-logos.generated";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import {
+  CONNECTOR_LOGO_SLUGS,
+  type ConnectorLogo,
+  type LogoPiece,
+  loadConnectorLogoCatalog,
+  peekConnectorLogoCatalog,
+} from "./connector-logos";
 import {
   curve,
   densify,
@@ -69,27 +74,48 @@ const ALIASES: Record<string, string> = {
   linkedin_ads: "linkedin_ads",
   metaads: "metaads",
   "meta-ads": "metaads",
+  meta: "metaads",
   wordpress_com: "wordpress_com",
   wordpress: "wordpress_com",
+  similarweb: "similarweb",
+  similarweb_digitalrank_api: "similarweb_digitalrank_api",
+  "tiktok-for-business": "tiktok-for-business",
+  tiktok: "tiktok-for-business",
+  "ringcentral-phone": "ringcentral-phone",
+  ringcentral: "ringcentral-phone",
+  github: "github",
+  intercom: "intercom",
+  lusha: "lusha",
+  amplemarket: "amplemarket",
+  twitter: "twitter",
+  x: "twitter",
 };
 
 function normalize(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-/** Resolve a catalog slug or name to a logo key in CONNECTOR_LOGOS. */
 export function matchConnectorLogoKey(...values: Array<string | null | undefined>): string | null {
+  const known = new Set(CONNECTOR_LOGO_SLUGS as readonly string[]);
+  const catalog = peekConnectorLogoCatalog();
   for (const value of values) {
     if (!value) continue;
-    if (CONNECTOR_LOGOS[value]) return value;
+    if (catalog?.[value] || known.has(value)) return value;
     const aliased = ALIASES[value] || ALIASES[normalize(value)];
-    if (aliased && CONNECTOR_LOGOS[aliased]) return aliased;
+    if (aliased && (catalog?.[aliased] || known.has(aliased))) return aliased;
     const key = normalize(value);
-    for (const logoKey of Object.keys(CONNECTOR_LOGOS)) {
+    for (const logoKey of CONNECTOR_LOGO_SLUGS) {
       if (normalize(logoKey) === key) return logoKey;
     }
   }
   return null;
+}
+
+function resolveColor(color: string, themeInk: boolean | undefined): string {
+  if (color === "ink" || (themeInk && (color === "#000000" || color === "#000"))) {
+    return "currentColor";
+  }
+  return color;
 }
 
 function wobbleOutline(points: readonly Point[], seed: number, tier: Tier): string {
@@ -102,26 +128,29 @@ function PieceScribble({
   piece,
   tier,
   seed,
+  themeInk,
 }: {
   id: string;
   piece: LogoPiece;
   tier: Tier;
   seed: number;
+  themeInk?: boolean;
 }) {
   const pen = PEN[tier];
   const outlinePts = piece.outline as Point[];
   const clipD = piece.d;
+  const color = resolveColor(piece.color, themeInk);
   return (
     <g>
       <clipPath id={id}>
         <path d={clipD} />
       </clipPath>
-      <path d={clipD} fill={piece.color} opacity={pen.tint} />
+      <path d={clipD} fill={color} opacity={pen.tint} />
       <path
         d={scribble(piece.box as [number, number, number, number], (seed % 50) - 25, pen.gap, seed)}
         clipPath={`url(#${id})`}
         fill="none"
-        stroke={piece.color}
+        stroke={color}
         strokeWidth={pen.hatch}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -136,7 +165,7 @@ function PieceScribble({
           )}
           clipPath={`url(#${id})`}
           fill="none"
-          stroke={piece.color}
+          stroke={color}
           strokeWidth={pen.hatch * 0.8}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -149,7 +178,7 @@ function PieceScribble({
               key={pass}
               d={wobbleOutline(outlinePts, seed * 7 + pass, tier)}
               fill="none"
-              stroke={piece.color}
+              stroke={color}
               strokeWidth={pass ? pen.outline * 0.55 : pen.outline}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -161,7 +190,7 @@ function PieceScribble({
               key={pass}
               d={clipD}
               fill="none"
-              stroke={piece.color}
+              stroke={color}
               strokeWidth={pass ? pen.outline * 0.55 : pen.outline}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -245,7 +274,6 @@ function OfficialLogo({ id, logo, tier }: { id: string; logo: ConnectorLogo; tie
     );
   }
   const [vx, vy, vw, vh] = logo.viewBox;
-  // Draw pieces in their native viewBox via a nested svg, so official geometry stays exact.
   return (
     <svg
       x={0}
@@ -262,6 +290,7 @@ function OfficialLogo({ id, logo, tier }: { id: string; logo: ConnectorLogo; tie
           piece={piece}
           tier={tier}
           seed={11 + index * 17}
+          themeInk={logo.themeInk}
         />
       ))}
     </svg>
@@ -288,7 +317,16 @@ function CatalogImageLogo({
 }
 
 /**
+ * Prefetch the logo catalog (separate Vite chunk) when the connectors UI opens.
+ * Safe to call many times; loads once.
+ */
+export function prefetchConnectorLogos(): Promise<unknown> {
+  return loadConnectorLogoCatalog();
+}
+
+/**
  * A connector's official logo, drawn as a colored-in scribble over the real brand paths.
+ * Monochrome-black brands use currentColor (theme foreground) so they stay visible on dark UI.
  * Unknown connectors with a catalog image get that image inside a scribble frame — never an initial.
  */
 export function ConnectorMark({
@@ -307,8 +345,24 @@ export function ConnectorMark({
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = `connector-${reactId}`;
   const key = matchConnectorLogoKey(slug, name);
-  const logo = key ? CONNECTOR_LOGOS[key] : undefined;
+  const [logo, setLogo] = useState<ConnectorLogo | undefined>(() => {
+    const catalog = peekConnectorLogoCatalog();
+    return key && catalog ? catalog[key] : undefined;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadConnectorLogoCatalog().then((catalog) => {
+      if (cancelled || !key) return;
+      setLogo(catalog[key]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
   const tier = tierForSize(size);
+  const themeAware = Boolean(logo?.themeInk);
 
   return (
     <svg
@@ -318,7 +372,12 @@ export function ConnectorMark({
       aria-hidden="true"
       data-connector={key ?? (logoUrl ? "catalog-image" : "missing")}
       data-connector-name={name}
-      className={cn("shrink-0 overflow-visible select-none", className)}
+      data-theme-ink={themeAware ? "true" : undefined}
+      className={cn(
+        "shrink-0 overflow-visible select-none",
+        themeAware && "text-foreground",
+        className,
+      )}
       style={{ width: size, height: size }}
     >
       {logo && (logo.pieces.length > 0 || logo.imageHref) ? (
@@ -326,7 +385,6 @@ export function ConnectorMark({
       ) : logoUrl ? (
         <CatalogImageLogo id={id} src={logoUrl} name={name} tier={tier} />
       ) : (
-        // Last resort still avoids a letter: empty scribbled tile tinted by the name.
         <ScribbleFrameAround id={id} size={size} color={`hsl(${hashSeed(name) % 360} 45% 42%)`}>
           <rect x={20} y={20} width={60} height={60} fill={PAPER} opacity={0.15} />
         </ScribbleFrameAround>
@@ -335,10 +393,4 @@ export function ConnectorMark({
   );
 }
 
-export const HAND_DRAWN_CONNECTOR_KEYS = Object.keys(CONNECTOR_LOGOS);
-export const SCRIBBLE_PATH_CONNECTOR_COUNT = Object.values(CONNECTOR_LOGOS).filter(
-  (l) => l.pieces.length > 0,
-).length;
-export const SCRIBBLE_IMAGE_CONNECTOR_COUNT = Object.values(CONNECTOR_LOGOS).filter(
-  (l) => l.pieces.length === 0 && l.imageHref,
-).length;
+export const HAND_DRAWN_CONNECTOR_KEYS = CONNECTOR_LOGO_SLUGS as readonly string[];

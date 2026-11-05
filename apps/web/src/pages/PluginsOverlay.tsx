@@ -78,7 +78,10 @@ import {
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../components/integrations/space-availability";
-import { ConnectorMark } from "../components/scribble/connector-mark";
+import { ConnectorMark, prefetchConnectorLogos } from "../components/scribble/connector-mark";
+
+void prefetchConnectorLogos();
+
 import { connectedAppMarks } from "../lib/connected-apps";
 import { optionalCatalogFeedProbe } from "../lib/optional-catalog-feed";
 import { useSpaceQueries } from "../lib/query";

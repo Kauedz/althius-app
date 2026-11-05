@@ -22,7 +22,7 @@
       "!**/data",
       "!**/*.astro",
       "!**/apps/www",
-      "!**/apps/web/src/components/scribble/connector-logos.generated.ts"
+      "!**/apps/web/src/components/scribble/connector-logos.data.json"
     ]
   },
   "formatter": {

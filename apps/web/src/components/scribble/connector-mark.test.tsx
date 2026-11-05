@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
+import { ensureConnectorLogoCatalog, peekConnectorLogoCatalog } from "./connector-logos";
 import {
   ConnectorMark,
   HAND_DRAWN_CONNECTOR_KEYS,
   matchConnectorLogoKey,
-  SCRIBBLE_IMAGE_CONNECTOR_COUNT,
-  SCRIBBLE_PATH_CONNECTOR_COUNT,
+  prefetchConnectorLogos,
 } from "./connector-mark";
+
+beforeAll(async () => {
+  await ensureConnectorLogoCatalog();
+  await prefetchConnectorLogos();
+});
 
 const mark = (name: string, slug?: string, logoUrl?: string, size?: number) =>
   renderToStaticMarkup(<ConnectorMark name={name} slug={slug} logoUrl={logoUrl} size={size} />);
@@ -16,16 +21,17 @@ const mark = (name: string, slug?: string, logoUrl?: string, size?: number) =>
 it("resolves curated catalog slugs to official logo keys", () => {
   expect(matchConnectorLogoKey("hubspot")).toBe("hubspot");
   expect(matchConnectorLogoKey("pipedrive")).toBe("pipedrive");
-  expect(matchConnectorLogoKey("rd_station_marketing")).toBe("rd_station_marketing");
-  expect(matchConnectorLogoKey("googlecalendar")).toBe("googlecalendar");
-  expect(matchConnectorLogoKey("Google Calendar")).toBe("googlecalendar");
+  expect(matchConnectorLogoKey("metaads")).toBe("metaads");
+  expect(matchConnectorLogoKey("tiktok-for-business")).toBe("tiktok-for-business");
 });
 
 it("covers every curated connector with a scribble treatment", () => {
-  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBeGreaterThanOrEqual(100);
-  expect(SCRIBBLE_PATH_CONNECTOR_COUNT + SCRIBBLE_IMAGE_CONNECTOR_COUNT).toBe(
-    HAND_DRAWN_CONNECTOR_KEYS.length,
-  );
+  const catalog = peekConnectorLogoCatalog()!;
+  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(111);
+  const path = Object.values(catalog).filter((l) => l.pieces.length > 0).length;
+  const image = Object.values(catalog).filter((l) => l.pieces.length === 0 && l.imageHref).length;
+  expect(path + image).toBe(111);
+  expect(image).toBeGreaterThanOrEqual(1);
 });
 
 it("draws real brand geometry for the logos Kauê called out", () => {
@@ -37,15 +43,16 @@ it("draws real brand geometry for the logos Kauê called out", () => {
     "notion",
     "rd_station_marketing",
     "pipedrive",
+    "metaads",
   ]) {
     const html = mark(slug, slug);
     expect(html).toContain(`data-connector="${slug}"`);
     expect(html).toContain("<path");
     expect(html).not.toContain("</text>");
   }
-  expect(mark("Notion", "notion")).toContain("#000000");
-  expect(mark("Pipedrive", "pipedrive")).toContain("#017737");
-  expect(mark("HubSpot", "hubspot")).toContain("#ff4800");
+  expect(mark("Meta Ads", "metaads")).toContain("#0081FB");
+  expect(mark("Notion", "notion")).toContain('data-theme-ink="true"');
+  expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
 });
 
 it("never falls back to an initial letter", () => {
@@ -55,7 +62,31 @@ it("never falls back to an initial letter", () => {
   expect(html).not.toContain("</text>");
 });
 
-it("draws the same scribble on every render", () => {
+it("draws the same scribble on every render once the catalog is warm", () => {
   expect(mark("hubspot", "hubspot")).toBe(mark("hubspot", "hubspot"));
   expect(mark("notion", "notion", undefined, 64)).toBe(mark("notion", "notion", undefined, 64));
+});
+
+it("fills previously blank connectors", () => {
+  for (const slug of [
+    "amplemarket",
+    "circleback",
+    "juicebox",
+    "meltwater",
+    "metaads",
+    "pitchbook",
+    "profound",
+    "ringcentral-phone",
+    "similarweb",
+    "tiktok-for-business",
+    "googledrive",
+    "intercom",
+  ]) {
+    const catalog = peekConnectorLogoCatalog()!;
+    const logo = catalog[slug];
+    expect(logo, slug).toBeTruthy();
+    expect(logo!.pieces.length > 0 || Boolean(logo!.imageHref), slug).toBe(true);
+    const html = mark(slug, slug);
+    expect(html.includes("<path") || html.includes("<image"), slug).toBe(true);
+  }
 });
