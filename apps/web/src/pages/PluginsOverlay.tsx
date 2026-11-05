@@ -78,26 +78,26 @@ import {
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../components/integrations/space-availability";
+import { ConnectorMark } from "../components/scribble/connector-mark";
 import { connectedAppMarks } from "../lib/connected-apps";
 import { optionalCatalogFeedProbe } from "../lib/optional-catalog-feed";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 import { errorText } from "../lib/user-error";
 
-function ConnectorIcon({ name, logo }: { name: string; logo?: string | null }) {
-  return logo ? (
-    <img
-      src={logo}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      className="h-9 w-9 shrink-0 rounded-xl bg-accent object-contain"
-    />
-  ) : (
-    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-foreground">
-      {name[0]}
-    </div>
-  );
+function ConnectorIcon({
+  name,
+  slug,
+  logo,
+  size = 36,
+}: {
+  name: string;
+  logo?: string | null;
+  slug?: string | null;
+  size?: number;
+}) {
+  // Official brand path as a scribble when we know it; otherwise the catalog logo inside a scribble frame.
+  return <ConnectorMark name={name} slug={slug} logoUrl={logo} size={size} />;
 }
 
 type SourceKind = "treg" | "executor" | "mcp" | "api" | "graphql";
@@ -729,7 +729,7 @@ export function PluginsOverlay({
     const connected = itemConnected(item);
     const openable = connected || pluginForApp.has(catalogItemKey(item));
     const tileTestId = opts?.tileTestId !== false && connected;
-    const icon = <ConnectorIcon name={label} logo={logo} />;
+    const icon = <ConnectorIcon name={label} logo={logo} slug={item.slug} />;
     const title = (
       <div className="min-w-0 flex-1 text-start">
         <div className="truncate text-[15px] font-medium text-foreground">{label}</div>
@@ -782,19 +782,7 @@ export function PluginsOverlay({
             >
               <ChevronLeft />
             </Button>
-            {item.logo ? (
-              <img
-                src={item.logo}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-9 w-9 shrink-0 rounded-xl bg-accent object-contain"
-              />
-            ) : (
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-foreground">
-                {item.name[0]}
-              </div>
-            )}
+            <ConnectorIcon name={item.name} slug={item.slug} logo={item.logo} />
             <div className="truncate text-[17px] font-medium text-foreground">{item.name}</div>
           </div>
           <Button
@@ -1540,17 +1528,7 @@ export function PluginsOverlay({
                 <span aria-hidden className="flex -space-x-1.5">
                   {connectedMarks.map((mark) => (
                     <span key={mark.key} className="rounded-[9px] ring-2 ring-card">
-                      {mark.logo ? (
-                        <img
-                          src={mark.logo}
-                          alt=""
-                          className="h-6 w-6 rounded-lg bg-favicon-plate object-contain p-0.5"
-                        />
-                      ) : (
-                        <span className="grid h-6 w-6 place-items-center rounded-lg border border-border/60 bg-favicon-plate text-[11px] font-semibold text-foreground">
-                          {mark.name[0]?.toUpperCase()}
-                        </span>
-                      )}
+                      <ConnectorIcon name={mark.name} size={24} />
                     </span>
                   ))}
                 </span>
