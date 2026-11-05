@@ -11,7 +11,15 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MarkdownLinkPrompt } from "./components/markdown-link-prompt";
@@ -70,6 +78,18 @@ const AdminIntelligencePage = lazyComponent(() =>
 const NavLinkPage = lazyComponent(() =>
   import("./pages/NavLinkPage").then((module) => module.NavLinkPage),
 );
+const AcceptInvitePage = lazyComponent(() =>
+  import("./pages/AcceptInvitePage").then((module) => module.AcceptInvitePage),
+);
+
+function AcceptInviteRoute() {
+  const { invitationId = "" } = useParams();
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <AcceptInvitePage invitationId={invitationId} />
+    </Suspense>
+  );
+}
 
 function SsoCallbackPage() {
   useEffect(() => {
@@ -278,6 +298,19 @@ function SessionApp() {
                 }
               >
                 <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+                <Route
+                  path="/invite/:invitationId"
+                  element={
+                    user ? (
+                      <AcceptInviteRoute />
+                    ) : (
+                      <Navigate
+                        to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
+                        replace
+                      />
+                    )
+                  }
+                />
                 <Route path="/app" element={<ShellPage />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 {SHELL_MODULES.flatMap((module) =>

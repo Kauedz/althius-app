@@ -70,6 +70,12 @@ msgstr "{0, plural, one {ממתין להתחברות — הקוד יפוג בע�
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {ממתין להתחברות — הקישור יפוג בעוד כ-# דקה.} other {ממתין להתחברות — הקישור יפוג בעוד כ-# דקות.}}"
 
+#. placeholder {0}: invitation.role
+#. placeholder {1}: invitation.inviterName
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} · invited by {1}"
+msgstr ""
+
 #. placeholder {0}: file.name
 #: src/pages/shell/use-composer-actions.ts
 msgid "{0} (max {ATTACHMENT_MAX_COUNT} attachments)"
@@ -150,6 +156,17 @@ msgstr "{0} KB"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: data.seats.used
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} members"
+msgstr ""
+
+#. placeholder {0}: data.seats.used
+#. placeholder {1}: data.seats.limit
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} of {1} seats used"
+msgstr ""
 
 #. placeholder {0}: setup.usedThisMonth
 #. placeholder {1}: setup.monthlyLimit
@@ -561,6 +578,10 @@ msgstr "על {label}"
 msgid "Accept"
 msgstr ""
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Accepting invitation…"
+msgstr ""
+
 #: src/pages/AdminAccess.tsx
 msgid "Access"
 msgstr ""
@@ -800,6 +821,10 @@ msgstr "מוסיף…"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Additional shared notes and documents kept by bots across the space."
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Admin"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -1118,6 +1143,10 @@ msgstr "לשאול"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Ask a workspace owner or admin to connect Apify."
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Ask an owner or admin if you need to invite someone."
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -1457,6 +1486,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/SpaceMembersSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "ביטול"
@@ -2193,6 +2223,10 @@ msgstr ""
 msgid "Cost"
 msgstr "עלות"
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Could not accept invitation"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Could not add"
 msgstr "לא ניתן להוסיף"
@@ -2217,6 +2251,10 @@ msgstr "לא ניתן לאשר את השרת הזה"
 msgid "Could not authorize this app"
 msgstr "לא ניתן להעניק הרשאה לאפליקציה הזו"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not cancel invitation"
+msgstr ""
+
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
 msgstr ""
@@ -2224,6 +2262,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "לא ניתן לשנות את הסיסמה"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not change role"
+msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -2531,6 +2573,10 @@ msgstr "לא ניתן להסיר"
 msgid "Could not remove connector"
 msgstr "לא ניתן להסיר את החיבור"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not remove member"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove plugin"
 msgstr ""
@@ -2636,6 +2682,10 @@ msgstr "לא ניתן לשמור את הבחירה הזו"
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not search catalog"
 msgstr "לא ניתן לחפש בקטלוג"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not send invitation"
+msgstr ""
 
 #: src/pages/Auth.tsx
 msgid "Could not send reset email"
@@ -3302,6 +3352,7 @@ msgstr "עריכת פרופיל"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "אימייל"
 
@@ -4128,6 +4179,10 @@ msgstr "קוד לא תקין"
 msgid "Invalid website"
 msgstr ""
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Invitation accepted. Opening your space…"
+msgstr ""
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -4136,6 +4191,10 @@ msgstr "הזמנת חברים"
 #: src/components/InviteDialog.tsx
 msgid "Invite link"
 msgstr "קישור הזמנה"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Invite someone"
+msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -4541,8 +4600,13 @@ msgid "Meeting booked"
 msgstr ""
 
 #: src/lib/identity-display.ts
+#: src/pages/SpaceMembersSection.tsx
 msgid "Member"
 msgstr "חבר"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Members"
+msgstr ""
 
 #. placeholder {0}: selected.length
 #: src/pages/GroupPanel.tsx
@@ -5121,6 +5185,10 @@ msgstr "עדיין אין שרתי MCP."
 msgid "No members yet"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "No members yet."
+msgstr ""
+
 #: src/pages/PeerMessagesOverlay.tsx
 msgid "No messages with {peerBotName} yet."
 msgstr "עדיין אין הודעות עם {peerBotName}."
@@ -5517,6 +5585,7 @@ msgstr "פלט"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Owner"
 msgstr "בעלים"
 
@@ -5611,8 +5680,16 @@ msgstr "מושהה"
 msgid "Pending"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Pending invitations"
+msgstr ""
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Pending suggestions"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "People who can work in this space. Owners and admins manage the roster."
 msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -6005,6 +6082,7 @@ msgstr "טעינה מחדש"
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ProfilePhotoRow.tsx
 #: src/pages/ScratchpadSection.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Remove"
 msgstr "הסרה"
 
@@ -6280,7 +6358,13 @@ msgstr "ביטול הרשאה"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Role"
+msgstr ""
+
+#. placeholder {0}: member.name
+#: src/pages/SpaceMembersSection.tsx
+msgid "Role for {0}"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
@@ -6599,6 +6683,10 @@ msgstr "שליחה כקובץ"
 msgid "Send deletion code"
 msgstr "שליחת קוד מחיקה"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Send invite"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Send it"
 msgstr "שליחה"
@@ -6770,6 +6858,7 @@ msgstr "צפיפות סרגל הצד"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/lib/localized-provider-hint.ts
+#: src/pages/AcceptInvitePage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -8124,6 +8213,7 @@ msgstr "אתמול"
 #: src/pages/Shell.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/shell-sidebar.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "אני"
 

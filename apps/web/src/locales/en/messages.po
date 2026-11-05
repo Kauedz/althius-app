@@ -70,6 +70,12 @@ msgstr "{0, plural, one {Waiting for sign-in — the code expires in about # min
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 
+#. placeholder {0}: invitation.role
+#. placeholder {1}: invitation.inviterName
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} · invited by {1}"
+msgstr "{0} · invited by {1}"
+
 #. placeholder {0}: file.name
 #: src/pages/shell/use-composer-actions.ts
 msgid "{0} (max {ATTACHMENT_MAX_COUNT} attachments)"
@@ -150,6 +156,17 @@ msgstr "{0} KB"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: data.seats.used
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} members"
+msgstr "{0} members"
+
+#. placeholder {0}: data.seats.used
+#. placeholder {1}: data.seats.limit
+#: src/pages/SpaceMembersSection.tsx
+msgid "{0} of {1} seats used"
+msgstr "{0} of {1} seats used"
 
 #. placeholder {0}: setup.usedThisMonth
 #. placeholder {1}: setup.monthlyLimit
@@ -561,6 +578,10 @@ msgstr "About {label}"
 msgid "Accept"
 msgstr "Accept"
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Accepting invitation…"
+msgstr "Accepting invitation…"
+
 #: src/pages/AdminAccess.tsx
 msgid "Access"
 msgstr "Access"
@@ -801,6 +822,10 @@ msgstr "Adding…"
 #: src/pages/KnowledgeSection.tsx
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr "Additional shared notes and documents kept by bots across the space."
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Admin"
+msgstr "Admin"
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -1119,6 +1144,10 @@ msgstr "Ask"
 #: src/pages/signals/signal-collector.tsx
 msgid "Ask a workspace owner or admin to connect Apify."
 msgstr "Ask a workspace owner or admin to connect Apify."
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Ask an owner or admin if you need to invite someone."
+msgstr "Ask an owner or admin if you need to invite someone."
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
@@ -1457,6 +1486,7 @@ msgstr "Can't read images"
 #: src/pages/shell/dialogs.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/SpaceMembersSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -2193,6 +2223,10 @@ msgstr "Core business and revenue strategy documents. Items in the vault are alw
 msgid "Cost"
 msgstr "Cost"
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Could not accept invitation"
+msgstr "Could not accept invitation"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Could not add"
 msgstr "Could not add"
@@ -2217,6 +2251,10 @@ msgstr "Could not approve this server"
 msgid "Could not authorize this app"
 msgstr "Could not authorize this app"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not cancel invitation"
+msgstr "Could not cancel invitation"
+
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
 msgstr "Could not change"
@@ -2224,6 +2262,10 @@ msgstr "Could not change"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "Could not change password"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not change role"
+msgstr "Could not change role"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -2531,6 +2573,10 @@ msgstr "Could not remove"
 msgid "Could not remove connector"
 msgstr "Could not remove connector"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not remove member"
+msgstr "Could not remove member"
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove plugin"
 msgstr "Could not remove plugin"
@@ -2636,6 +2682,10 @@ msgstr "Could not save this choice"
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not search catalog"
 msgstr "Could not search catalog"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not send invitation"
+msgstr "Could not send invitation"
 
 #: src/pages/Auth.tsx
 msgid "Could not send reset email"
@@ -3302,6 +3352,7 @@ msgstr "Edit Profile"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "Email"
 
@@ -4128,6 +4179,10 @@ msgstr "Invalid code"
 msgid "Invalid website"
 msgstr "Invalid website"
 
+#: src/pages/AcceptInvitePage.tsx
+msgid "Invitation accepted. Opening your space…"
+msgstr "Invitation accepted. Opening your space…"
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -4136,6 +4191,10 @@ msgstr "Invite friends"
 #: src/components/InviteDialog.tsx
 msgid "Invite link"
 msgstr "Invite link"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Invite someone"
+msgstr "Invite someone"
 
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -4541,8 +4600,13 @@ msgid "Meeting booked"
 msgstr "Meeting booked"
 
 #: src/lib/identity-display.ts
+#: src/pages/SpaceMembersSection.tsx
 msgid "Member"
 msgstr "Member"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Members"
+msgstr "Members"
 
 #. placeholder {0}: selected.length
 #: src/pages/GroupPanel.tsx
@@ -5121,6 +5185,10 @@ msgstr "No MCP servers yet."
 msgid "No members yet"
 msgstr "No members yet"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "No members yet."
+msgstr "No members yet."
+
 #: src/pages/PeerMessagesOverlay.tsx
 msgid "No messages with {peerBotName} yet."
 msgstr "No messages with {peerBotName} yet."
@@ -5517,6 +5585,7 @@ msgstr "Output"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Owner"
 msgstr "Owner"
 
@@ -5611,9 +5680,17 @@ msgstr "Paused"
 msgid "Pending"
 msgstr "Pending"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Pending invitations"
+msgstr "Pending invitations"
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Pending suggestions"
 msgstr "Pending suggestions"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "People who can work in this space. Owners and admins manage the roster."
+msgstr "People who can work in this space. Owners and admins manage the roster."
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "per day"
@@ -6005,6 +6082,7 @@ msgstr "Reload"
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ProfilePhotoRow.tsx
 #: src/pages/ScratchpadSection.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Remove"
 msgstr "Remove"
 
@@ -6280,8 +6358,14 @@ msgstr "Revoke"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Role"
 msgstr "Role"
+
+#. placeholder {0}: member.name
+#: src/pages/SpaceMembersSection.tsx
+msgid "Role for {0}"
+msgstr "Role for {0}"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Room guidance"
@@ -6599,6 +6683,10 @@ msgstr "Send as file"
 msgid "Send deletion code"
 msgstr "Send deletion code"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Send invite"
+msgstr "Send invite"
+
 #: src/components/AskCard.tsx
 msgid "Send it"
 msgstr "Send it"
@@ -6770,6 +6858,7 @@ msgstr "Sidebar density"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/lib/localized-provider-hint.ts
+#: src/pages/AcceptInvitePage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -8124,6 +8213,7 @@ msgstr "Yesterday"
 #: src/pages/Shell.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/shell-sidebar.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "You"
 

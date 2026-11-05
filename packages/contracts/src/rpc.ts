@@ -212,6 +212,12 @@ import {
   ProbeSetupSchema,
   RejectProbeInput,
 } from "./signal-probes.js";
+import {
+  SpaceInvitationSummarySchema,
+  SpaceMemberRoleSchema,
+  SpaceMemberSummarySchema,
+  SpaceMembersViewSchema,
+} from "./space-members.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -363,6 +369,27 @@ export const appContract = {
     remove: oc
       .input(z.object({ spaceId: Id }))
       .output(z.object({ ok: z.literal(true), activeSpaceId: Id })),
+    members: {
+      list: oc.output(SpaceMembersViewSchema),
+      invite: oc
+        .input(
+          z.object({
+            email: z.string().trim().email().max(320),
+            role: z.enum(["admin", "member"]).default("member"),
+          }),
+        )
+        .output(SpaceInvitationSummarySchema),
+      cancelInvitation: oc
+        .input(z.object({ invitationId: Id }))
+        .output(z.object({ ok: z.literal(true) })),
+      setRole: oc
+        .input(z.object({ userId: Id, role: SpaceMemberRoleSchema }))
+        .output(SpaceMemberSummarySchema),
+      remove: oc.input(z.object({ userId: Id })).output(z.object({ ok: z.literal(true) })),
+      acceptInvitation: oc
+        .input(z.object({ invitationId: Id }))
+        .output(z.object({ ok: z.literal(true), spaceId: Id })),
+    },
   },
   bootstrap: oc.input(z.object({ botId: Id.optional() })).output(AppBootstrapSchema),
   deployment: {

@@ -1,21 +1,29 @@
+import { teamInviteEmail } from "@althius/auth";
 import type { Actor, SpaceNavigation } from "@althius/contracts";
 import type { createGroupRepos, createRepos, PrismaClient } from "@althius/db";
 import {
+  acceptSpaceInvitation,
   CannotDeleteDefaultSpaceError,
   CannotDeleteLastSpaceError,
   CannotDeleteSpaceAsNonOwnerError,
   CannotRenameSpaceAsNonOwnerError,
+  cancelSpaceInvitation,
   createExternalConversationRepos,
   createSpaceForMember,
   InvalidSpaceNameError,
   IsolationError,
+  inviteSpaceMember,
+  loadSpaceMembersView,
+  removeSpaceMember,
   renameSpaceForMember,
   runAsSystem,
   runAsTenant,
   SPACE_DELETION_CLAIM_TIMEOUT_MS,
   SpaceDeletionInProgressError,
   SpaceLimitError,
+  SpaceMembersError,
   SpaceNotFoundError,
+  setSpaceMemberRole,
   setSpaceSettingOverride,
   spaceSettingOverrides,
 } from "@althius/db";
@@ -43,6 +51,22 @@ async function asMemberOf<T>(
   });
   if (!member) throw new ORPCError("NOT_FOUND", { message: new SpaceNotFoundError().message });
   return runAsTenant({ spaceId, userId: actor.userId }, fn);
+}
+
+function mapSpaceMembersError(error: unknown): Error {
+  if (!(error instanceof SpaceMembersError)) {
+    if (error instanceof Error) throw error;
+    throw error;
+  }
+  const status =
+    error.code === "forbidden"
+      ? "FORBIDDEN"
+      : error.code === "not_found"
+        ? "NOT_FOUND"
+        : error.code === "conflict"
+          ? "CONFLICT"
+          : "BAD_REQUEST";
+  return new ORPCError(status, { message: error.message });
 }
 
 export function spacesRoutes(ctx: RouterContext) {
@@ -150,6 +174,103 @@ export function spacesRoutes(ctx: RouterContext) {
           }
         }),
       ),
+
+      members: {
+        list: authed.spaces.members.list.handler(async ({ context }) => {
+          try {
+            return await loadSpaceMembersView(deps.prisma, {
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+            });
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
+        invite: authed.spaces.members.invite.handler(async ({ context, input }) => {
+          try {
+            const invited = await inviteSpaceMember(deps.prisma, {
+              spaceId: context.actor.spaceId,
+              inviterUserId: context.actor.userId,
+              email: input.email,
+              role: input.role,
+            });
+            const org = await deps.prisma.organization.findUnique({
+              where: { id: invited.organizationId },
+              select: { name: true },
+            });
+            const acceptUrl = new URL(`/invite/${invited.id}`, deps.env.webOrigin).href;
+            if (deps.email) {
+              const inviter = await deps.prisma.user.findUnique({
+                where: { id: context.actor.userId },
+                select: { name: true },
+              });
+              await deps.email.send(
+                await teamInviteEmail(invited.email, {
+                  inviterName: inviter?.name ?? context.actor.email,
+                  organizationName: org?.name ?? "Althius",
+                  role: invited.role,
+                  acceptUrl,
+                }),
+              );
+            }
+            const { organizationId: _organizationId, ...summary } = invited;
+            return summary;
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
+        cancelInvitation: authed.spaces.members.cancelInvitation.handler(
+          async ({ context, input }) => {
+            try {
+              await cancelSpaceInvitation(deps.prisma, {
+                spaceId: context.actor.spaceId,
+                userId: context.actor.userId,
+                invitationId: input.invitationId,
+              });
+              return { ok: true as const };
+            } catch (error) {
+              throw mapSpaceMembersError(error);
+            }
+          },
+        ),
+        setRole: authed.spaces.members.setRole.handler(async ({ context, input }) => {
+          try {
+            return await setSpaceMemberRole(deps.prisma, {
+              spaceId: context.actor.spaceId,
+              actorUserId: context.actor.userId,
+              userId: input.userId,
+              role: input.role,
+            });
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
+        remove: authed.spaces.members.remove.handler(async ({ context, input }) => {
+          try {
+            await removeSpaceMember(deps.prisma, {
+              spaceId: context.actor.spaceId,
+              actorUserId: context.actor.userId,
+              userId: input.userId,
+            });
+            return { ok: true as const };
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
+        acceptInvitation: authed.spaces.members.acceptInvitation.handler(
+          async ({ context, input }) => {
+            try {
+              return await acceptSpaceInvitation(deps.prisma, {
+                invitationId: input.invitationId,
+                userId: context.actor.userId,
+                email: context.actor.email,
+              });
+            } catch (error) {
+              throw mapSpaceMembersError(error);
+            }
+          },
+        ),
+      },
     },
     bootstrap: authed.bootstrap.handler(async ({ context, input }) => {
       const actor = context.actor;
