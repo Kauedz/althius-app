@@ -1,5 +1,5 @@
 import type { SignalType } from "@althius/core/signal-catalog";
-import { SIGNAL_NICHES } from "@althius/core/signal-catalog";
+import { SIGNAL_NICHES, signalCollector } from "@althius/core/signal-catalog";
 import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
@@ -19,6 +19,7 @@ import {
   Wheat,
   Zap,
 } from "lucide-react";
+import { CollectorBadges } from "./signal-collector";
 import { SignalCover } from "./signal-cover";
 
 const FAMILY_ICONS: Record<string, LucideIcon> = {
@@ -102,6 +103,7 @@ export function SignalCard({
             ))}
             {more > 0 ? <span className={CHIP}>+{more}</span> : null}
           </div>
+          <CollectorBadges collector={signalCollector(type.id)} />
           <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
             <span className="inline-flex items-center gap-2 text-label tracking-wide uppercase">
               {active > 0 ? (

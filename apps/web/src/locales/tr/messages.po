@@ -151,6 +151,13 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: setup.usedThisMonth
+#. placeholder {1}: setup.monthlyLimit
+#. placeholder {2}: setup.creditsPerTest
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{0} of {1} tests this month · {2} credits per test · each company once every 90 days"
+msgstr ""
+
 #. placeholder {0}: shown.length
 #: src/pages/accounts/accounts-page.tsx
 msgid "{0} of {total} accounts"
@@ -254,6 +261,18 @@ msgstr ""
 
 #: src/lib/billing.ts
 msgid "{count} years"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credit per account"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credits per account"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credits per test"
 msgstr ""
 
 #: src/pages/sequences/step-list.tsx
@@ -600,6 +619,10 @@ msgstr ""
 msgid "Active signals"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Active test"
+msgstr ""
+
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Etkinlik"
@@ -856,6 +879,10 @@ msgstr "Zaten hesabın var mı?"
 msgid "Althius credits"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Althius intelligence"
+msgstr ""
+
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
 msgstr ""
@@ -955,6 +982,10 @@ msgstr "API anahtarı üstbilgisi"
 msgid "API keys"
 msgstr "API anahtarları"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify API token"
+msgstr ""
+
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
@@ -967,6 +998,10 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Apply"
 msgstr "Uygula"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Approval"
+msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Approval boundaries"
@@ -989,6 +1024,10 @@ msgstr "Onaylar"
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "Onayla"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Approve and send"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
@@ -1044,6 +1083,10 @@ msgstr "Onay kuralı"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Ask the workspace owner to connect Apify."
 msgstr ""
 
 #. placeholder {0}: preset.time
@@ -1168,6 +1211,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
 msgstr "Bearer token"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Beta"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 msgid "Billing"
@@ -1344,6 +1391,7 @@ msgstr "Görselleri okuyamaz"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signal-collector.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
@@ -1380,6 +1428,10 @@ msgstr "Önerilen kural"
 
 #: src/pages/Artifacts.tsx
 msgid "Card view"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Careers page"
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
@@ -1576,6 +1628,7 @@ msgstr "Temizleniyor…"
 #: src/pages/PeerMessagesOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "Kapat"
@@ -1681,6 +1734,10 @@ msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Coming soon"
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Coming soon: this signal has no source to read from yet."
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -1831,9 +1888,18 @@ msgstr "Model bağla"
 msgid "Connect a model in Settings before running bots."
 msgstr "Botları çalıştırmadan önce Ayarlar'dan bir model bağlayın."
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "API anahtarıyla bağlan"
+
+#: src/pages/signals/signal-collector.tsx
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect Apify"
+msgstr ""
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
@@ -1856,9 +1922,25 @@ msgstr ""
 msgid "Connect OAuth"
 msgstr "OAuth ile bağlan"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect the test WhatsApp above to monitor this signal."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect the test WhatsApp first."
+msgstr ""
+
 #: src/lib/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "Önce bu modelin sağlayıcısını bağla."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect WhatsApp"
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect your CRM in Connectors to monitor this signal."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -1919,6 +2001,7 @@ msgid "Connection to {0} is still pending. You can close this and check again."
 msgstr "{0} bağlantısı hâlâ beklemede. Bunu kapatıp daha sonra tekrar kontrol edebilirsin."
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Connector"
 msgstr ""
 
@@ -2549,6 +2632,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Could not verify this key"
 msgstr ""
 
@@ -2558,6 +2642,7 @@ msgstr ""
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Couldn't do it. Try again."
 msgstr ""
@@ -2944,6 +3029,7 @@ msgstr "Devre dışı"
 
 #: src/pages/accounts/account-committee.tsx
 #: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discard"
 msgstr ""
 
@@ -2952,6 +3038,7 @@ msgid "Discard recording"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discarded"
 msgstr ""
 
@@ -2961,6 +3048,7 @@ msgstr ""
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/sequences/sender-accounts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "Bağlantıyı kes"
@@ -3440,6 +3528,16 @@ msgstr "Tamamlandı."
 msgid "Finishing MCP connection…"
 msgstr "MCP bağlantısı tamamlanıyor…"
 
+#: src/pages/signals/signals-page.tsx
+msgid "First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary."
+msgstr ""
+
+#. placeholder {0}: score.firstReplyMinutes
+#. placeholder {1}: score.quality ?? "-"
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "First reply in {0} min · quality {1}/5"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -3456,6 +3554,10 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "followed up"
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
@@ -3532,8 +3634,25 @@ msgstr "Ana sayfaya git"
 msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
+#. placeholder {0}: type.id
+#: src/pages/signals/signals-page.tsx
+msgid "Go through the accounts with account_list. For each one, call signal_collect with typeId \"{0}\" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Goes to the CRM: the company, its contacts and a note with the signals."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google ads"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google Maps reviews"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google results"
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -3617,6 +3736,10 @@ msgstr "Merhaba, yanıtları sesli okuduğumda böyle duyulacağım."
 #: src/components/LoginFields.tsx
 msgid "Hidden"
 msgstr "Gizli"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Hidden customer"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Hide"
@@ -3752,6 +3875,10 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "Verileri içe aktar"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "In Apify: Settings › API & Integrations."
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
@@ -4009,6 +4136,18 @@ msgstr "SSO bağla"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn ads"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn jobs"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn posts"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
@@ -4352,6 +4491,11 @@ msgstr ""
 msgid "Message sent"
 msgstr ""
 
+#. placeholder {0}: probe.accountName
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Message to {0}"
+msgstr ""
+
 #: src/pages/shell/composer.tsx
 msgid "Message…"
 msgstr "Mesaj…"
@@ -4362,6 +4506,10 @@ msgstr "{peer} botuna mesaj gönderildi"
 
 #: src/pages/settings-nav.ts
 msgid "Messaging"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Meta ads"
 msgstr ""
 
 #: src/lib/call-session.ts
@@ -4718,6 +4866,10 @@ msgstr ""
 msgid "New ticket"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "News"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Sonraki sayfa"
@@ -4845,6 +4997,10 @@ msgstr "OpenClaw, Hermes veya agent belgesi bulunamadı."
 msgid "No remote MCP servers found"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No reply"
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/command-palette.tsx
@@ -4896,6 +5052,10 @@ msgstr "Henüz beceri yok"
 msgid "No submissions"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No test WhatsApp connected"
+msgstr ""
+
 #: src/pages/Board.tsx
 msgid "No tickets yet"
 msgstr ""
@@ -4926,6 +5086,10 @@ msgstr ""
 msgid "Not checked yet"
 msgstr "Henüz kontrol edilmedi"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Not enough credits."
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Not imported"
 msgstr "İçe aktarılmadı"
@@ -4941,6 +5105,10 @@ msgstr ""
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "Şimdi değil"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Not sent"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -5432,6 +5600,10 @@ msgstr "Sağlayıcı"
 msgid "Providers"
 msgstr "Sağlayıcılar"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Public data"
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
 msgstr "Çekme isteği"
@@ -5751,6 +5923,7 @@ msgid "Replace value"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
 msgstr ""
 
@@ -5994,6 +6167,7 @@ msgstr "Cumartesi"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Save"
 msgstr "Kaydet"
 
@@ -6075,6 +6249,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "Kapsamlar (isteğe bağlı)"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Scored"
+msgstr ""
 
 #: src/pages/shell/use-computer.tsx
 msgid "Screen not connected"
@@ -6245,6 +6423,10 @@ msgstr ""
 #. placeholder {0}: account.crmName
 #: src/pages/accounts/account-actions.tsx
 msgid "Sent to {0}"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Sent, waiting for a reply"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -6507,6 +6689,10 @@ msgstr ""
 msgid "Some settings are not imported"
 msgstr "Bazı ayarlar içe aktarılmaz"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Some sources, like Reclame Aqui and Gupy, are read through your own Apify account. Apify bills you directly; Althius charges no credits for them."
+msgstr ""
+
 #: src/App.tsx
 #: src/lib/user-error.ts
 msgid "Something went wrong. Try again."
@@ -6519,6 +6705,10 @@ msgstr "Aynı adda bir şey az önce eklendi. Yeniden dene."
 #: src/lib/agent-import-errors.ts
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "Seçtiğin bir şey burada çalışamaz. İşaretini kaldırıp yeniden dene."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Soon"
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Sort by"
@@ -6539,6 +6729,10 @@ msgstr "{column} sütununa göre sıralandı, artan"
 #: src/components/markdown-copy.tsx
 msgid "Sorted by {column}, descending"
 msgstr "{column} sütununa göre sıralandı, azalan"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Sources:"
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/SettingsOverlay.tsx
@@ -6773,6 +6967,14 @@ msgstr "Kuralı dene"
 msgid "Test run"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Test WhatsApp"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Test WhatsApp connected"
+msgstr ""
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Testing"
 msgstr ""
@@ -6792,6 +6994,10 @@ msgstr "Bot dosyayı kullanabilir ama resmi göremez."
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The connection is unofficial and WhatsApp may limit or block the number. Use it responsibly and in line with the LGPD: one short, real question per company."
 msgstr ""
 
 #: src/lib/model-connection-preflight.ts
@@ -6814,6 +7020,10 @@ msgstr ""
 msgid "The file needs a Company or Name column."
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The message did not go out. Try again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "The model hit its output limit before finishing its reply."
@@ -6828,6 +7038,10 @@ msgstr "Model sağlayıcısı bir hata döndürdü."
 #: src/lib/run-error.ts
 msgid "The model returned an unusable response. Try again."
 msgstr "Model kullanılamaz bir yanıt döndürdü. Tekrar deneyin."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The month's tests are used up."
+msgstr ""
 
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
@@ -6855,6 +7069,10 @@ msgstr ""
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -6922,6 +7140,10 @@ msgstr "Bu işlem geri alınamaz."
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."
 msgstr "Bu işlem geri alınamaz."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This company was tested in the last 90 days."
+msgstr ""
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
@@ -7012,9 +7234,25 @@ msgstr "Bu sunucu tarayıcı yetkilendirmesi istemedi."
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Bu sunucu zaten bağlı. Yeniden yetkilendirmek için önce bağlantısını kes."
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "This signal reads sources only available through Apify. Ask the workspace owner to connect it."
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "This signal reads sources only available through Apify. Connect your Apify key to monitor it; Apify bills your account directly."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "This subscription sign-in is not available in Althius yet. Use a deployment credential or choose another provider."
 msgstr "Bu abonelik girişi Althius'da henüz kullanılamıyor. Bir dağıtım kimlik bilgisi kullan veya başka bir sağlayıcı seç."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This test no longer exists."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This test was already handled."
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "This week"
@@ -7053,6 +7291,10 @@ msgstr ""
 #. placeholder {0}: filters.dateRange.to
 #: src/pages/ActivityList.tsx
 msgid "To {0}"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "To approve"
 msgstr ""
 
 #: src/lib/ticket-status.ts
@@ -7436,6 +7678,10 @@ msgstr ""
 msgid "Wait a moment and test again."
 msgstr "Biraz bekle ve yeniden test et."
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Waiting for approval"
+msgstr ""
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Sırada bekleniyor…"
@@ -7446,6 +7692,10 @@ msgstr "Bekleniyor…"
 
 #: src/pages/settings-nav.ts
 msgid "Wallet"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Web"
 msgstr ""
 
 #: src/components/ModelCredits.tsx
@@ -7539,6 +7789,10 @@ msgstr "İzlenecek öğe"
 msgid "WhatsApp"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "WhatsApp is not available on this server."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr ""
@@ -7611,6 +7865,10 @@ msgstr "ChatGPT veya Claude aboneliğinle çalışır."
 msgid "Workspace"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Write drafts now"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "year"
 msgstr ""
@@ -7650,6 +7908,10 @@ msgstr "Kontrol sende"
 #: src/lib/run-error.ts
 msgid "Your Anthropic"
 msgstr "Anthropic sağlayıcınız"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Your data"
+msgstr ""
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Your defaults"

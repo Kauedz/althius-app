@@ -1,27 +1,55 @@
 import type { SignalType } from "@althius/core/signal-catalog";
-import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPES } from "@althius/core/signal-catalog";
+import {
+  SIGNAL_FAMILIES,
+  SIGNAL_NICHES,
+  SIGNAL_TYPES,
+  signalCollector,
+} from "@althius/core/signal-catalog";
 import { buttonVariants, cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { rpc } from "../../lib/rpc";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
+import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 import { MySignals } from "./my-signals";
 import { SignalCard } from "./signal-card";
+import { ApifyKeyDialog } from "./signal-collector";
 import { SignalDialog } from "./signal-dialog";
 import { SignalOfTheWeek } from "./signal-of-the-week";
 import { SignalShelf } from "./signal-shelf";
 import { forYourNiche, mostActive, signalOfTheWeek } from "./signal-shelves";
 import { WhenNear } from "./when-near";
 
-/** What the bot is asked to do each time the monitor runs. */
+/**
+ * What the bot is asked to do each time the monitor runs. A signal with its own collector is read through
+ * signal_collect, so the bot only judges the evidence; the hidden customer drafts tests a person approves; the rest
+ * is searched for on the web.
+ */
 function useMonitorPrompt() {
   const { t } = useLingui();
-  return (type: SignalType) =>
-    [
-      t`Monitor this buying signal for the accounts in my account list: ${type.name}. ${type.description}`,
+  return (type: SignalType) => {
+    const intro = t`Monitor this buying signal for the accounts in my account list: ${type.name}. ${type.description}`;
+    const collector = signalCollector(type.id);
+    if (collector.kind === "active-probe") {
+      return [
+        intro,
+        t`First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary.`,
+        t`Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting.`,
+      ].join("\n\n");
+    }
+    if (collector.sources.length > 0) {
+      return [
+        intro,
+        t`Go through the accounts with account_list. For each one, call signal_collect with typeId "${type.id}" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded.`,
+      ].join("\n\n");
+    }
+    return [
+      intro,
       t`Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded.`,
     ].join("\n\n");
+  };
 }
 
 /** The signals the bots can watch for, on shelves, and the ones they already do. */
@@ -30,12 +58,16 @@ export function SignalsPage() {
   const { bots, monitors, add, setActive } = useSignalMonitors();
   const { detections, hotAccounts, activeSequences } = useSignalOverview();
   const monitorPrompt = useMonitorPrompt();
+  const connections = useSignalConnections();
+  const [connectingApify, setConnectingApify] = useState(false);
   const [niche, setNiche] = useState("");
   const [opened, setOpened] = useState<SignalType | null>(null);
 
   const monitoredNames = new Set(monitors.map((monitor) => monitor.name));
   const activeOf = (type: SignalType) =>
     monitors.filter((monitor) => monitor.name === type.name && monitor.active).length;
+  const monitorOf = (type: SignalType) => monitors.find((monitor) => monitor.name === type.name);
+  const openedMonitor = opened ? monitorOf(opened) : undefined;
   const week = signalOfTheWeek(SIGNAL_TYPES, monitoredNames, new Date());
   const active = mostActive(SIGNAL_TYPES, monitors);
   const narrowed = SIGNAL_TYPES.filter((type) => !niche || type.nicheIds.includes(niche));
@@ -111,10 +143,26 @@ export function SignalsPage() {
         type={opened}
         bots={bots}
         monitored={opened ? monitoredNames.has(opened.name) : false}
+        connected={connections.connected}
+        canManage={connections.canManage}
         onAdd={(botId, selected, schedule) =>
           add({ botId, name: selected.name, prompt: monitorPrompt(selected), schedule })
         }
+        onConnectApify={() => setConnectingApify(true)}
+        onDraftNow={
+          openedMonitor
+            ? async () => {
+                await rpc.routines.testRun({ routineId: openedMonitor.routineId });
+              }
+            : undefined
+        }
         onClose={() => setOpened(null)}
+      />
+      <ApifyKeyDialog
+        open={connectingApify}
+        canManage={connections.canManage}
+        onOpenChange={setConnectingApify}
+        onSave={connections.saveApify}
       />
     </div>
   );

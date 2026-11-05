@@ -14,6 +14,14 @@ const api = vi.hoisted(() => ({
   routines: { listForMentions: vi.fn(), create: vi.fn(), update: vi.fn() },
   accounts: { list: vi.fn() },
   sequences: { list: vi.fn() },
+  signalConnectors: { get: vi.fn(), save: vi.fn(), remove: vi.fn() },
+  signalProbes: { setup: vi.fn(), approve: vi.fn(), reject: vi.fn(), disconnect: vi.fn() },
+  senderAccounts: {
+    matrixStart: vi.fn(),
+    matrixSubmit: vi.fn(),
+    matrixWait: vi.fn(),
+    matrixCancel: vi.fn(),
+  },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -95,7 +103,14 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.bots, api.routines, api.accounts, api.sequences]) {
+  for (const group of [
+    api.bots,
+    api.routines,
+    api.accounts,
+    api.sequences,
+    api.signalConnectors,
+    api.signalProbes,
+  ]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
@@ -109,7 +124,41 @@ beforeEach(() => {
   api.routines.update.mockResolvedValue(routine("r-1", "x"));
   api.accounts.list.mockResolvedValue([]);
   api.sequences.list.mockResolvedValue([]);
+  api.signalConnectors.get.mockResolvedValue({
+    apify: false,
+    whatsappProbe: false,
+    canManage: true,
+  });
+  api.signalConnectors.save.mockResolvedValue({ ok: true });
+  api.signalProbes.setup.mockResolvedValue(probeSetup());
+  api.signalProbes.approve.mockResolvedValue({ ok: true });
 });
+
+const probe = {
+  id: "p-1",
+  accountId: "a-1",
+  accountName: "Acme",
+  toPhone: "5511999990000",
+  message: "Oi, vocês atendem em Campinas?",
+  status: "proposed" as const,
+  createdAt: "",
+  sentAt: null,
+  firstReplyAt: null,
+  score: null,
+  summary: null,
+};
+
+function probeSetup(overrides: Record<string, unknown> = {}) {
+  return {
+    bridged: true,
+    connectedAt: null,
+    usedThisMonth: 2,
+    monthlyLimit: 10,
+    creditsPerTest: 5,
+    probes: [],
+    ...overrides,
+  };
+}
 
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -118,6 +167,7 @@ afterEach(async () => {
 
 const button = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
 const overview = () =>
   Object.fromEntries(
@@ -267,5 +317,85 @@ describe("SignalsPage", () => {
   it("points to the bot's chat for a signal the catalog lacks", async () => {
     await mount();
     expect(container.querySelector('a[href="/app/b-1"]')).not.toBeNull();
+  });
+
+  it("shows what a signal uses on its card", async () => {
+    await mount();
+    const card = container.querySelector('article[aria-label="Vagas no Indeed"]');
+    expect(card?.querySelector('[data-testid="collector-badges"]')?.textContent).toContain(
+      "Althius intelligence",
+    );
+  });
+
+  it("asks for an Apify key before a signal that needs it can be monitored", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(
+      container.querySelector('article[aria-label="Avaliações no G2 e outras plataformas"]'),
+    );
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    expect(opened.textContent).toContain("Apify");
+    expect(button(opened, "Monitor")).toBeUndefined();
+    await act(async () => button(opened, "Connect Apify")?.click());
+    const keyDialog = [...document.body.querySelectorAll('[role="dialog"]')].at(-1);
+    const input = keyDialog?.querySelector<HTMLInputElement>('input[type="password"]');
+    if (!input) throw new Error("key input missing");
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "apify_api_secret");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(keyDialog!, "Save")?.click());
+    expect(api.signalConnectors.save).toHaveBeenCalledWith({
+      connectorId: "apify",
+      token: "apify_api_secret",
+    });
+  });
+
+  it("keeps a signal with no source yet off", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Visitas ao site"]'));
+    const opened = dialog();
+    expect(opened?.textContent).toContain("Coming soon");
+    expect(button(opened!, "Monitor")).toBeUndefined();
+  });
+
+  it("warns about the test WhatsApp and asks to connect it for the hidden customer", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await settle();
+    const opened = dialog();
+    expect(opened?.querySelector('[data-testid="probe-notice"]')?.textContent).toContain(
+      "personal WhatsApp number",
+    );
+    expect(button(opened!, "Connect WhatsApp")).toBeDefined();
+    expect(button(opened!, "Monitor")).toBeUndefined();
+    expect(opened?.textContent).toContain("2 of 10 tests this month");
+  });
+
+  it("sends a hidden-customer test only once a person approves it", async () => {
+    api.signalConnectors.get.mockResolvedValue({
+      apify: false,
+      whatsappProbe: true,
+      canManage: true,
+    });
+    api.signalProbes.setup.mockResolvedValue(
+      probeSetup({ connectedAt: "2026-11-01T12:00:00.000Z", probes: [probe] }),
+    );
+    await mount();
+    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await settle();
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    expect(api.signalProbes.approve).not.toHaveBeenCalled();
+    expect(button(opened, "Monitor")).toBeDefined();
+    await act(async () => button(opened, "Approve and send")?.click());
+    expect(api.signalProbes.approve).toHaveBeenCalledWith({
+      id: "p-1",
+      message: "Oi, vocês atendem em Campinas?",
+    });
   });
 });

@@ -151,6 +151,13 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: setup.usedThisMonth
+#. placeholder {1}: setup.monthlyLimit
+#. placeholder {2}: setup.creditsPerTest
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{0} of {1} tests this month · {2} credits per test · each company once every 90 days"
+msgstr ""
+
 #. placeholder {0}: shown.length
 #: src/pages/accounts/accounts-page.tsx
 msgid "{0} of {total} accounts"
@@ -255,6 +262,18 @@ msgstr "{count} 周"
 #: src/lib/billing.ts
 msgid "{count} years"
 msgstr "{count} 年"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credit per account"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credits per account"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "{credits} credits per test"
+msgstr ""
 
 #: src/pages/sequences/step-list.tsx
 msgid "{days} business day"
@@ -600,6 +619,10 @@ msgstr "启用"
 msgid "Active signals"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Active test"
+msgstr ""
+
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "动态"
@@ -856,6 +879,10 @@ msgstr "已有账户？"
 msgid "Althius credits"
 msgstr "Althius 额度"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Althius intelligence"
+msgstr ""
+
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
 msgstr "始终处理"
@@ -955,6 +982,10 @@ msgstr "API 密钥请求头"
 msgid "API keys"
 msgstr "API 密钥"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify API token"
+msgstr ""
+
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
@@ -967,6 +998,10 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Apply"
 msgstr "应用"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Approval"
+msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Approval boundaries"
@@ -989,6 +1024,10 @@ msgstr "审批"
 #: src/pages/shell/message-cards.tsx
 msgid "Approve"
 msgstr "批准"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Approve and send"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
@@ -1044,6 +1083,10 @@ msgstr "审批规则"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Ask the workspace owner to connect Apify."
 msgstr ""
 
 #. placeholder {0}: preset.time
@@ -1168,6 +1211,10 @@ msgstr "基本认证（{username}）"
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
 msgstr "Bearer token"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Beta"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 msgid "Billing"
@@ -1344,6 +1391,7 @@ msgstr "无法读取图像"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signal-collector.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
@@ -1381,6 +1429,10 @@ msgstr "候选规则"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "卡片视图"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Careers page"
+msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1576,6 +1628,7 @@ msgstr "正在清空…"
 #: src/pages/PeerMessagesOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
+#: src/pages/signals/signal-dialog.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "关闭"
@@ -1682,6 +1735,10 @@ msgstr "舒适"
 #: src/pages/RoutineEditor.tsx
 msgid "Coming soon"
 msgstr "即将推出"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Coming soon: this signal has no source to read from yet."
+msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
@@ -1831,9 +1888,18 @@ msgstr "连接模型"
 msgid "Connect a model in Settings before running bots."
 msgstr "运行机器人前，请先在设置中连接模型。"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "连接 API 密钥"
+
+#: src/pages/signals/signal-collector.tsx
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect Apify"
+msgstr ""
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
@@ -1856,9 +1922,25 @@ msgstr "连接自己的"
 msgid "Connect OAuth"
 msgstr "连接 OAuth"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect the test WhatsApp above to monitor this signal."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect the test WhatsApp first."
+msgstr ""
+
 #: src/lib/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "请先连接此模型的提供方。"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Connect WhatsApp"
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Connect your CRM in Connectors to monitor this signal."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -1919,6 +2001,7 @@ msgid "Connection to {0} is still pending. You can close this and check again."
 msgstr "与 {0} 的连接仍在等待。可以关闭此窗口稍后再看。"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Connector"
 msgstr "连接器"
 
@@ -2549,6 +2632,7 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "无法确认电脑是否就绪（{failureMessage}）。请修复连接后再检查一次。"
 
 #: src/pages/AdminIntelligencePage.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Could not verify this key"
 msgstr ""
 
@@ -2558,6 +2642,7 @@ msgstr ""
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Couldn't do it. Try again."
 msgstr ""
@@ -2944,6 +3029,7 @@ msgstr "已禁用"
 
 #: src/pages/accounts/account-committee.tsx
 #: src/pages/sequences/sequence-page.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discard"
 msgstr ""
 
@@ -2952,6 +3038,7 @@ msgid "Discard recording"
 msgstr "丢弃录音"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discarded"
 msgstr ""
 
@@ -2961,6 +3048,7 @@ msgstr ""
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/sequences/sender-accounts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "断开"
@@ -3440,6 +3528,16 @@ msgstr "已完成。"
 msgid "Finishing MCP connection…"
 msgstr "正在完成 MCP 连接…"
 
+#: src/pages/signals/signals-page.tsx
+msgid "First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary."
+msgstr ""
+
+#. placeholder {0}: score.firstReplyMinutes
+#. placeholder {1}: score.quality ?? "-"
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "First reply in {0} min · quality {1}/5"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -3456,6 +3554,10 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "followed up"
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
@@ -3532,8 +3634,25 @@ msgstr "返回首页"
 msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
+#. placeholder {0}: type.id
+#: src/pages/signals/signals-page.tsx
+msgid "Go through the accounts with account_list. For each one, call signal_collect with typeId \"{0}\" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Goes to the CRM: the company, its contacts and a note with the signals."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google ads"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google Maps reviews"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Google results"
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -3617,6 +3736,10 @@ msgstr "你好，这是我朗读回复时的声音。"
 #: src/components/LoginFields.tsx
 msgid "Hidden"
 msgstr "隐藏"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Hidden customer"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Hide"
@@ -3752,6 +3875,10 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "导入数据"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "In Apify: Settings › API & Integrations."
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
@@ -4009,6 +4136,18 @@ msgstr "关联 SSO"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "LinkedIn"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn ads"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn jobs"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "LinkedIn posts"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
@@ -4352,6 +4491,11 @@ msgstr ""
 msgid "Message sent"
 msgstr ""
 
+#. placeholder {0}: probe.accountName
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Message to {0}"
+msgstr ""
+
 #: src/pages/shell/composer.tsx
 msgid "Message…"
 msgstr "消息…"
@@ -4363,6 +4507,10 @@ msgstr "已发给 {peer}"
 #: src/pages/settings-nav.ts
 msgid "Messaging"
 msgstr "消息"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Meta ads"
+msgstr ""
 
 #: src/lib/call-session.ts
 #: src/lib/dictation.ts
@@ -4718,6 +4866,10 @@ msgstr ""
 msgid "New ticket"
 msgstr "新建工单"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "News"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "下一页"
@@ -4845,6 +4997,10 @@ msgstr "未找到 OpenClaw、Hermes 或 Agent 文档。"
 msgid "No remote MCP servers found"
 msgstr "没有找到远程 MCP 服务器"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No reply"
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/command-palette.tsx
@@ -4896,6 +5052,10 @@ msgstr "暂无技能"
 msgid "No submissions"
 msgstr "暂无提交"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No test WhatsApp connected"
+msgstr ""
+
 #: src/pages/Board.tsx
 msgid "No tickets yet"
 msgstr "还没有工单"
@@ -4926,6 +5086,10 @@ msgstr "未添加：{0}"
 msgid "Not checked yet"
 msgstr "尚未检查"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Not enough credits."
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Not imported"
 msgstr "未导入"
@@ -4941,6 +5105,10 @@ msgstr "不在插件目录中"
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "暂不"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Not sent"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -5432,6 +5600,10 @@ msgstr "提供方"
 msgid "Providers"
 msgstr "提供方"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Public data"
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
 msgstr "拉取请求"
@@ -5751,6 +5923,7 @@ msgid "Replace value"
 msgstr "替换值"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
 msgstr ""
 
@@ -5994,6 +6167,7 @@ msgstr "周六"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/signal-collector.tsx
 msgid "Save"
 msgstr "保存"
 
@@ -6075,6 +6249,10 @@ msgstr "定时例行任务"
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "范围（可选）"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Scored"
+msgstr ""
 
 #: src/pages/shell/use-computer.tsx
 msgid "Screen not connected"
@@ -6245,6 +6423,10 @@ msgstr "已发送"
 #. placeholder {0}: account.crmName
 #: src/pages/accounts/account-actions.tsx
 msgid "Sent to {0}"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Sent, waiting for a reply"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -6507,6 +6689,10 @@ msgstr "部分插件无法加载。"
 msgid "Some settings are not imported"
 msgstr "部分设置不会导入"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Some sources, like Reclame Aqui and Gupy, are read through your own Apify account. Apify bills you directly; Althius charges no credits for them."
+msgstr ""
+
 #: src/App.tsx
 #: src/lib/user-error.ts
 msgid "Something went wrong. Try again."
@@ -6519,6 +6705,10 @@ msgstr "刚刚添加了同名项目。请重试。"
 #: src/lib/agent-import-errors.ts
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "所选的某项在此无法使用。取消勾选后重试。"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Soon"
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Sort by"
@@ -6539,6 +6729,10 @@ msgstr "按 {column} 排序，升序"
 #: src/components/markdown-copy.tsx
 msgid "Sorted by {column}, descending"
 msgstr "按 {column} 排序，降序"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Sources:"
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/SettingsOverlay.tsx
@@ -6773,6 +6967,14 @@ msgstr "测试规则"
 msgid "Test run"
 msgstr "测试运行"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Test WhatsApp"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Test WhatsApp connected"
+msgstr ""
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Testing"
 msgstr "测试"
@@ -6792,6 +6994,10 @@ msgstr "Bot 可以使用该文件，但看不到图片内容。"
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The connection is unofficial and WhatsApp may limit or block the number. Use it responsibly and in line with the LGPD: one short, real question per company."
 msgstr ""
 
 #: src/lib/model-connection-preflight.ts
@@ -6814,6 +7020,10 @@ msgstr ""
 msgid "The file needs a Company or Name column."
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The message did not go out. Try again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "The model hit its output limit before finishing its reply."
@@ -6828,6 +7038,10 @@ msgstr "模型提供商返回了错误。"
 #: src/lib/run-error.ts
 msgid "The model returned an unusable response. Try again."
 msgstr "模型返回了无法使用的回复。请重试。"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "The month's tests are used up."
+msgstr ""
 
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
@@ -6856,6 +7070,10 @@ msgstr ""
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "已清除各自的模型。你可以在每个 Bot 里重新选择。"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting."
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."
@@ -6922,6 +7140,10 @@ msgstr "此操作无法撤销。"
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."
 msgstr "此操作无法撤销。"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This company was tested in the last 90 days."
+msgstr ""
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
@@ -7012,9 +7234,25 @@ msgstr "此服务器未请求浏览器授权。"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "此服务器已连接。请先断开再重新授权。"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "This signal reads sources only available through Apify. Ask the workspace owner to connect it."
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "This signal reads sources only available through Apify. Connect your Apify key to monitor it; Apify bills your account directly."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "This subscription sign-in is not available in Althius yet. Use a deployment credential or choose another provider."
 msgstr "此订阅登录在 Althius 中尚不可用。请使用部署凭据或选择其他提供方。"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This test no longer exists."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "This test was already handled."
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "This week"
@@ -7054,6 +7292,10 @@ msgstr "到"
 #: src/pages/ActivityList.tsx
 msgid "To {0}"
 msgstr "到 {0}"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "To approve"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "To do"
@@ -7436,6 +7678,10 @@ msgstr ""
 msgid "Wait a moment and test again."
 msgstr "请稍候并重新测试。"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Waiting for approval"
+msgstr ""
+
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "排队等候…"
@@ -7447,6 +7693,10 @@ msgstr "等待中…"
 #: src/pages/settings-nav.ts
 msgid "Wallet"
 msgstr "钱包"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Web"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Web, desktop and mobile"
@@ -7539,6 +7789,10 @@ msgstr "监视内容"
 msgid "WhatsApp"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "WhatsApp is not available on this server."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr "当 Webhook 触发时"
@@ -7611,6 +7865,10 @@ msgstr "可使用你的 ChatGPT 或 Claude 套餐。"
 msgid "Workspace"
 msgstr "工作区"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Write drafts now"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "year"
 msgstr "年"
@@ -7650,6 +7908,10 @@ msgstr "你已接管"
 #: src/lib/run-error.ts
 msgid "Your Anthropic"
 msgstr "你的 Anthropic"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Your data"
+msgstr ""
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Your defaults"

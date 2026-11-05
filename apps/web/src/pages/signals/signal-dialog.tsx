@@ -1,4 +1,5 @@
-import type { SignalType } from "@althius/core/signal-catalog";
+import type { SignalConnectorId, SignalType } from "@althius/core/signal-catalog";
+import { signalActivationBlock, signalCollector } from "@althius/core/signal-catalog";
 import {
   Button,
   Dialog,
@@ -14,6 +15,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
+import { HiddenCustomerPanel } from "./hidden-customer-panel";
+import { CollectorBadges, CollectorSources } from "./signal-collector";
 
 type Bot = { id: string; name: string };
 
@@ -102,20 +105,85 @@ function MonitorForm({
   );
 }
 
-/** A signal of the catalog and the way to start watching it. */
+/** Why the signal cannot be monitored yet, and the way to unblock it when there is one. */
+function ActivationBlock({
+  block,
+  canManage,
+  onConnectApify,
+  onClose,
+}: {
+  block: NonNullable<ReturnType<typeof signalActivationBlock>>;
+  canManage: boolean;
+  onConnectApify: () => void;
+  onClose: () => void;
+}) {
+  const connector: SignalConnectorId | null = block.reason === "connector" ? block.connector : null;
+  return (
+    <>
+      <p className="text-sm" data-testid="activation-block">
+        {block.reason === "soon" ? (
+          <Trans>Coming soon: this signal has no source to read from yet.</Trans>
+        ) : connector === "apify" ? (
+          canManage ? (
+            <Trans>
+              This signal reads sources only available through Apify. Connect your Apify key to
+              monitor it; Apify bills your account directly.
+            </Trans>
+          ) : (
+            <Trans>
+              This signal reads sources only available through Apify. Ask the workspace owner to
+              connect it.
+            </Trans>
+          )
+        ) : connector === "whatsapp-probe" ? (
+          <Trans>Connect the test WhatsApp above to monitor this signal.</Trans>
+        ) : (
+          <Trans>Connect your CRM in Connectors to monitor this signal.</Trans>
+        )}
+      </p>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          <Trans>Close</Trans>
+        </Button>
+        {connector === "apify" && canManage ? (
+          <Button onClick={onConnectApify}>
+            <Trans>Connect Apify</Trans>
+          </Button>
+        ) : null}
+      </DialogFooter>
+    </>
+  );
+}
+
+/**
+ * A signal of the catalog: what it uses and costs, and the way to start watching it. A signal that needs a
+ * connection the workspace lacks, or has no source yet, cannot be turned on from here.
+ */
 export function SignalDialog({
   type,
   bots,
   monitored,
+  connected,
+  canManage,
   onAdd,
+  onConnectApify,
+  onDraftNow,
   onClose,
 }: {
   type: SignalType | null;
   bots: Bot[];
   monitored: boolean;
+  connected: ReadonlySet<SignalConnectorId>;
+  canManage: boolean;
   onAdd: (botId: string, type: SignalType, schedule: SignalScheduleId) => Promise<void>;
+  onConnectApify: () => void;
+  /** Runs the signal's monitor now; absent when it has none. */
+  onDraftNow?: (() => Promise<void>) | undefined;
   onClose: () => void;
 }) {
+  const collector = type ? signalCollector(type.id) : null;
+  const block = type ? signalActivationBlock(type.id, connected) : null;
+  const probe = collector?.kind === "active-probe" && collector.availability !== "soon";
   return (
     <Dialog
       open={type !== null}
@@ -123,16 +191,28 @@ export function SignalDialog({
         if (!open) onClose();
       }}
     >
-      {type ? (
-        <DialogContent>
+      {type && collector ? (
+        <DialogContent className={probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : undefined}>
           <DialogHeader>
             <DialogTitle>{type.name}</DialogTitle>
             <DialogDescription>{type.description}</DialogDescription>
           </DialogHeader>
+          <div className="flex flex-col items-start gap-2 [&>div]:justify-start">
+            <CollectorBadges collector={collector} />
+            <CollectorSources collector={collector} />
+          </div>
+          {probe ? <HiddenCustomerPanel onDraftNow={monitored ? onDraftNow : undefined} /> : null}
           {monitored ? (
             <p className="text-sm text-muted-foreground">
               <Trans>Monitoring</Trans>
             </p>
+          ) : block ? (
+            <ActivationBlock
+              block={block}
+              canManage={canManage}
+              onConnectApify={onConnectApify}
+              onClose={onClose}
+            />
           ) : (
             <MonitorForm key={type.id} type={type} bots={bots} onAdd={onAdd} onClose={onClose} />
           )}

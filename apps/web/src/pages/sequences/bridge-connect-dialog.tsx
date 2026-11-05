@@ -10,7 +10,7 @@ import {
 } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { QRCodeSVG } from "qrcode.react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useChannelLabels } from "./sequence-labels";
 
 /** What the dialog asks of the server: start a login, answer it, wait for its next step, give it up. */
@@ -41,12 +41,18 @@ export function BridgeConnectDialog({
   onOpenChange,
   api,
   onConnected,
+  title,
+  notice,
 }: {
   channel: SequenceChannel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   api: BridgeApi;
   onConnected: () => void;
+  /** Replaces the channel's name in the title. */
+  title?: string;
+  /** Replaces the warning shown before the connection starts. */
+  notice?: ReactNode;
 }) {
   const labels = useChannelLabels();
   const [step, setStep] = useState<Qr | InputStep | null>(null);
@@ -143,7 +149,7 @@ export function BridgeConnectDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{labels[channel]}</DialogTitle>
+          <DialogTitle>{title ?? labels[channel]}</DialogTitle>
         </DialogHeader>
         {step?.status === "qr" ? (
           <div className="flex flex-col items-center gap-3">
@@ -170,7 +176,8 @@ export function BridgeConnectDialog({
             ))}
           </form>
         ) : null}
-        {step === null ? (
+        {step === null && notice ? notice : null}
+        {step === null && !notice ? (
           <p className="text-sm">
             <Trans>
               This connection is unofficial. The network may limit or block accounts that send
