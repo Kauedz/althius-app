@@ -364,7 +364,7 @@ describe("SignalsPage", () => {
       expect.any(String),
     );
     expect(dialog()?.querySelector('[data-testid="apify-connection"]')?.textContent).toBe(
-      "Apify connected via Composio",
+      "Apify connected",
     );
     expect(button(dialog()!, "Monitor")).toBeDefined();
     popup.mockRestore();

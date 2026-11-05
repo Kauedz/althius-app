@@ -141,7 +141,7 @@ describe("signal_collect", () => {
     });
   });
 
-  it("says Apify needs connecting in Composio when it is not", async () => {
+  it("says Apify needs connecting when it is not", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "reclame-aqui" as const,
@@ -158,7 +158,7 @@ describe("signal_collect", () => {
       args: { typeId: "avaliacoes", accountId: "acc-1" },
     });
     expect(result).toMatchObject({
-      sources: [{ sourceId: "reclame-aqui", skipped: "needs Apify connected through Composio" }],
+      sources: [{ sourceId: "reclame-aqui", skipped: "needs Apify connected" }],
     });
   });
 });

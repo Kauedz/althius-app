@@ -1004,7 +1004,11 @@ msgid "API keys"
 msgstr "API 金鑰"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Apify connected via Composio"
+msgid "Apify bills your account directly; Althius charges no credits for these sources."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify connected"
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -7341,10 +7345,6 @@ msgstr ""
 #: src/pages/Artifacts.tsx
 msgid "This week"
 msgstr "本週"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Through Composio, like your other apps. Apify bills your account directly; Althius charges no credits for these sources."
-msgstr ""
 
 #: src/lib/cron.ts
 msgid "Thursday"

@@ -124,7 +124,7 @@ export function ApifyConnection({
     return (
       <p className="flex items-center gap-1.5 text-[13px]" data-testid="apify-connection">
         <CircleCheck aria-hidden="true" className="size-4 text-primary" strokeWidth={1.8} />
-        <Trans>Apify connected via Composio</Trans>
+        <Trans>Apify connected</Trans>
       </p>
     );
   }
@@ -156,8 +156,7 @@ export function ApifyConnection({
               </span>
             ) : (
               <Trans>
-                Through Composio, like your other apps. Apify bills your account directly; Althius
-                charges no credits for these sources.
+                Apify bills your account directly; Althius charges no credits for these sources.
               </Trans>
             )}
           </p>

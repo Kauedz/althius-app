@@ -1003,8 +1003,12 @@ msgid "API keys"
 msgstr "Chaves de API"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Apify connected via Composio"
-msgstr "Apify conectado via Composio"
+msgid "Apify bills your account directly; Althius charges no credits for these sources."
+msgstr "O Apify cobra direto na sua conta; a Althius não cobra créditos por essas fontes."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify connected"
+msgstr "Apify conectado"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Apify is not available on this server."
@@ -7340,10 +7344,6 @@ msgstr "Este teste já foi tratado."
 #: src/pages/Artifacts.tsx
 msgid "This week"
 msgstr "Esta semana"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Through Composio, like your other apps. Apify bills your account directly; Althius charges no credits for these sources."
-msgstr "Pelo Composio, como seus outros apps. O Apify cobra direto na sua conta; a Althius não cobra créditos por essas fontes."
 
 #: src/lib/cron.ts
 msgid "Thursday"
