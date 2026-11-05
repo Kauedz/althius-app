@@ -1,9 +1,11 @@
 import {
+  computerIdleSleepEnabled,
   deploymentModelRole,
   hasHostedModelCredits,
   hostCredentialSource,
   mcpStdioAvailable,
   resolveMemberMainModel,
+  sandboxIdleMs,
 } from "@althius/adapters";
 import type { Actor, Me } from "@althius/contracts";
 import { attachmentMaxBytes, attachmentMaxCount, canonicalPiProviderId } from "@althius/contracts";
@@ -58,6 +60,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     canChooseHostComputer:
       Boolean(deps.env.desktopHostChoiceEnabled) && deps.env.sandboxProvider === "docker",
     sandboxProvider: deps.env.sandboxProvider,
+    computerIdleMinutes: computerIdleMinutesFor(deps.env.sandboxProvider),
     mcpStdioEnabled:
       admin &&
       mcpStdioAvailable({
@@ -73,6 +76,15 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       ? { id: deps.paymentWallet.describe().id, name: deps.paymentWallet.displayName }
       : null,
   };
+}
+
+/** How long an idle cloud computer stays up, for the Computer settings copy. */
+export function computerIdleMinutesFor(sandboxProvider: string): number | null {
+  if (sandboxProvider === "none" || sandboxProvider === "" || sandboxProvider === "desktop") {
+    return null;
+  }
+  if (!computerIdleSleepEnabled()) return null;
+  return Math.max(1, Math.round(sandboxIdleMs() / 60_000));
 }
 
 function computerHostFor(

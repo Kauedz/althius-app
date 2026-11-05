@@ -11,8 +11,9 @@ import type {
   ScreenRequest,
 } from "@althius/adapter-kit";
 
+// Bots relay this to users, so it names no runtime or vendor; operators find setup in the doc.
 export const NO_SANDBOX_MESSAGE =
-  "Computers unavailable. Set SANDBOX_PROVIDER=docker with SANDBOX_SUPERVISOR_TOKEN, or use e2b, novita, daytona, or boat with its API key.";
+  "Computers are off on this server. Ask whoever runs it to turn them on (see docs/computers-on-vps.md).";
 
 /** Boots the API without a computer host. Provision and runtime calls fail closed. */
 export class NoneSandboxProvider implements SandboxProvider {

@@ -48,6 +48,7 @@ export function SettingsOverlay({
   onImportAgent,
   billingEnabled = false,
   sandboxProvider,
+  computerIdleMinutes,
   onSandboxProviderChange,
   messagingEnabled = false,
   paymentWalletProvider = null,
@@ -78,6 +79,8 @@ export function SettingsOverlay({
   onImportAgent?: () => void;
   billingEnabled?: boolean;
   sandboxProvider?: string | null;
+  /** Minutes before an idle cloud computer sleeps; null when it never sleeps. */
+  computerIdleMinutes?: number | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   messagingEnabled?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
@@ -96,7 +99,9 @@ export function SettingsOverlay({
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [keepComputerRecovery, setKeepComputerRecovery] = useState(false);
   const recoveryHoldTimer = useRef<number | undefined>(undefined);
-  const showComputer = keepComputerRecovery || computersAreUnavailable(sandboxProvider);
+  // Computer explains which kind of computer bots use, so it shows whenever the server has said.
+  const showComputer =
+    keepComputerRecovery || computersAreUnavailable(sandboxProvider) || Boolean(sandboxProvider);
   const showUpdates = Boolean(desktopBridge()?.update);
   // A section that isn't available yet (billing before its flag loads) shows General until it is.
   const section =
@@ -409,6 +414,7 @@ export function SettingsOverlay({
                   {section === "computer" && showComputer ? (
                     <ComputerSettingsPanel
                       sandboxProvider={sandboxProvider}
+                      computerIdleMinutes={computerIdleMinutes}
                       onSandboxProviderChange={(next) => {
                         onSandboxProviderChange?.(next);
                         holdComputerRecovery();

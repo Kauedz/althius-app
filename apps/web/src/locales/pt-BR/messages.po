@@ -624,6 +624,7 @@ msgstr "Ações para {0}"
 msgid "Actions for space"
 msgstr "Ações do espaço"
 
+#: src/components/ComputerModeCard.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
@@ -1341,6 +1342,14 @@ msgstr "Bots"
 msgid "Bots and browser automation"
 msgstr "Bots e automação de navegador"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
+msgstr "Os bots continuam conversando, pesquisando e usando seus apps conectados, mas não conseguem abrir um navegador nem trabalhar com arquivos."
+
+#: src/components/ComputerModeCard.tsx
+msgid "Bots run commands and save files in your home folder on this computer."
+msgstr "Os bots executam comandos e salvam arquivos na sua pasta pessoal deste computador."
+
 #: src/pages/Paywall.tsx
 msgid "Bots with their own computer and browser"
 msgstr "Bots com computador e navegador próprios"
@@ -1749,6 +1758,10 @@ msgstr "Fechar configurações de voz"
 msgid "Cloud"
 msgstr "Nuvem"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Cloud computer"
+msgstr "Computador na nuvem"
+
 #: src/pages/accounts/account-registry.tsx
 msgid "CNPJ"
 msgstr "CNPJ"
@@ -1870,7 +1883,6 @@ msgid "Computer is stopped"
 msgstr "O computador está parado"
 
 #: src/components/ComputerDeviceSettings.tsx
-#: src/pages/AccountSettingsOverlay.tsx
 msgid "Computers"
 msgstr "Computadores"
 
@@ -1879,8 +1891,12 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "Os computadores estão disponíveis. Recarregue ou abra um bot para continuar."
 
 #: src/components/ComputersUnavailableHint.tsx
-msgid "Computers are off. Set SANDBOX_PROVIDER=docker with SANDBOX_SUPERVISOR_TOKEN, or set SANDBOX_PROVIDER to e2b, novita, daytona, or boat with its API key. Recreate the stack after changing .env."
-msgstr "Computadores estão desligados. Defina SANDBOX_PROVIDER=docker com SANDBOX_SUPERVISOR_TOKEN, ou SANDBOX_PROVIDER como e2b, novita, daytona ou boat com a chave de API. Recrie o stack após alterar o .env."
+msgid "Computers are off on this server. Whoever runs it can turn them on in the server settings; Copy .env example has the lines to add."
+msgstr "Os computadores estão desligados neste servidor. Quem administra o servidor pode ligá-los nas configurações; o botão Copiar exemplo de .env traz as linhas que precisam ser adicionadas."
+
+#: src/components/ComputersUnavailableHint.tsx
+msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+msgstr "Os computadores estão configurados, mas não respondem. Peça para quem administra o servidor verificar o serviço de computadores e depois verifique de novo."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
@@ -3165,10 +3181,6 @@ msgstr "Dispensado. Reconecte a qualquer momento a partir das configurações do
 msgid "Docker"
 msgstr "Docker"
 
-#: src/components/ComputersUnavailableHint.tsx
-msgid "Docker is configured but computers are not responding. Confirm the sandbox supervisor is running, then recreate the stack after changing .env."
-msgstr "O Docker está configurado, mas os computadores não respondem. Confirme que o supervisor do sandbox está em execução e recrie o stack depois de alterar o .env."
-
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "O Docker limita o acesso ao seu computador para maior segurança. Usar {hostLabel} permite que os bots trabalhem com seus arquivos e ferramentas locais."
@@ -3924,6 +3936,10 @@ msgstr "Eu terminei."
 msgid "Icon set"
 msgstr "Conjunto de ícones"
 
+#: src/components/ComputerModeCard.tsx
+msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
+msgstr "Se algo der errado, abra o computador e use Mais ações do computador para parar, redefinir ou recuperar."
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "Se você ouviu isso, a voz está pronta."
@@ -4323,6 +4339,10 @@ msgstr "O acesso local permite que os bots executem comandos sem perguntar. Evit
 msgid "Local computer access requires the latest desktop app."
 msgstr "O acesso ao computador local exige o app de desktop mais recente."
 
+#: src/components/ComputerModeCard.tsx
+msgid "Local development"
+msgstr "Desenvolvimento local"
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
 msgstr "Localização"
@@ -4471,6 +4491,10 @@ msgstr "Servidor MCP"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "Servidores MCP"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
+msgstr "Feito para desenvolvimento local. Na versão online, cada conta ganha um computador privado na nuvem."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -5013,6 +5037,10 @@ msgstr "Nenhum bot corresponde"
 msgid "No company detected yet"
 msgstr "Nenhuma empresa detectada ainda"
 
+#: src/components/ComputerModeCard.tsx
+msgid "No computer"
+msgstr "Sem computador"
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
 msgstr "Nenhum contato encontrado"
@@ -5275,6 +5303,10 @@ msgstr "Falha na conexão OAuth"
 #: src/pages/PluginsOverlay.tsx
 msgid "OAuth expired"
 msgstr "OAuth expirado"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Off"
+msgstr "Desligado"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Offline"
@@ -5680,6 +5712,10 @@ msgstr "Prioridade"
 #: src/pages/shell/bot-panel.tsx
 msgid "Private"
 msgstr "Privado"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Private to you: other people in this space and other spaces cannot see your files, screen or sign-ins."
+msgstr "Só seu: outras pessoas deste espaço e de outros espaços não veem seus arquivos, sua tela nem seus logins."
 
 #: src/pages/shell/bot-picker.tsx
 msgid "Private workspace with its own bots and groups."
@@ -6803,6 +6839,10 @@ msgstr "Mensagem do Slack"
 msgid "Slack not enabled"
 msgstr "Slack não ativado"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
+msgstr "Dorme depois de {idleMinutes} minutos sem atividade e acorda quando um bot precisa dele. Seus arquivos continuam onde estão."
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Slide up to lock"
 msgstr "Deslize para cima para travar"
@@ -6923,6 +6963,10 @@ msgstr "Iniciando…"
 #: src/pages/Board.tsx
 msgid "Status"
 msgstr "Status"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Stays on while bots work. Your files persist between sessions."
+msgstr "Fica ligado enquanto os bots trabalham. Seus arquivos continuam salvos entre as sessões."
 
 #. placeholder {0}: index + 1
 #: src/pages/sequences/step-editor.tsx
@@ -7202,6 +7246,10 @@ msgstr "O modelo próprio deles foi removido. Você pode escolher um de novo em 
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr "Depois chame probe_candidates e, dentro do que resta no mês, rascunhe um teste por conta com probe_propose: uma mensagem de WhatsApp curta e natural, em português, que um cliente real dessa empresa mandaria sobre o produto ou serviço dela. Nunca mencione a Althius nem vendas. Números sem WhatsApp são pulados de graça. Uma pessoa aprova cada teste antes do envio, então me diga quantos rascunhos estão esperando e quantos números não tinham WhatsApp."
 
+#: src/components/ComputerModeCard.tsx
+msgid "There is no separate desktop or browser screen to watch."
+msgstr "Não há uma área de trabalho nem uma tela de navegador separada para acompanhar."
+
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."
 msgstr "Estes arquivos são grandes demais para importar."
@@ -7274,6 +7322,10 @@ msgstr "Esta empresa foi testada nos últimos 90 dias."
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
+msgstr "Este computador"
+
+#: src/components/ComputerModeCard.tsx
+msgid "This computer"
 msgstr "Este computador"
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -7527,6 +7579,10 @@ msgstr "Tente o teste novamente."
 #: src/lib/cron.ts
 msgid "Tuesday"
 msgstr "terça-feira"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Turn computers on"
+msgstr "Ligar os computadores"
 
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-interactions.tsx
@@ -8035,6 +8091,18 @@ msgstr "Você tem o controle"
 #: src/lib/run-error.ts
 msgid "Your Anthropic"
 msgstr "Seu Anthropic"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots share it, each on its own screen. Sites you sign in to stay signed in, even after a restart."
+msgstr "Seus bots compartilham esse computador, cada um na sua própria tela. Os sites em que você entra continuam logados, mesmo depois de reiniciar."
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots use a private Linux computer in the cloud with a desktop, a browser, a terminal and files."
+msgstr "Seus bots usam um computador Linux privado na nuvem, com área de trabalho, navegador, terminal e arquivos."
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots use the computer this app is running on, without a Linux desktop."
+msgstr "Seus bots usam o computador onde este app está rodando, sem área de trabalho Linux."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"

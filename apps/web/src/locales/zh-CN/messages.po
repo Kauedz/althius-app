@@ -624,6 +624,7 @@ msgstr "{0} 的操作"
 msgid "Actions for space"
 msgstr "工作区操作"
 
+#: src/components/ComputerModeCard.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
@@ -1341,6 +1342,14 @@ msgstr "机器人"
 msgid "Bots and browser automation"
 msgstr "Bot 和浏览器自动化"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
+msgstr ""
+
+#: src/components/ComputerModeCard.tsx
+msgid "Bots run commands and save files in your home folder on this computer."
+msgstr ""
+
 #: src/pages/Paywall.tsx
 msgid "Bots with their own computer and browser"
 msgstr "每个 Bot 都有自己的电脑和浏览器"
@@ -1749,6 +1758,10 @@ msgstr "关闭语音设置"
 msgid "Cloud"
 msgstr "云端"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Cloud computer"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "CNPJ"
 msgstr ""
@@ -1870,7 +1883,6 @@ msgid "Computer is stopped"
 msgstr "电脑已停止"
 
 #: src/components/ComputerDeviceSettings.tsx
-#: src/pages/AccountSettingsOverlay.tsx
 msgid "Computers"
 msgstr "电脑"
 
@@ -1879,8 +1891,12 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "电脑已经可用。重新加载，或打开一个 Bot 继续。"
 
 #: src/components/ComputersUnavailableHint.tsx
-msgid "Computers are off. Set SANDBOX_PROVIDER=docker with SANDBOX_SUPERVISOR_TOKEN, or set SANDBOX_PROVIDER to e2b, novita, daytona, or boat with its API key. Recreate the stack after changing .env."
-msgstr "电脑未开启。请设置 SANDBOX_PROVIDER=docker 并提供 SANDBOX_SUPERVISOR_TOKEN，或将 SANDBOX_PROVIDER 设为 e2b、novita、daytona 或 boat 并提供对应 API 密钥。更改 .env 后请重建环境。"
+msgid "Computers are off on this server. Whoever runs it can turn them on in the server settings; Copy .env example has the lines to add."
+msgstr ""
+
+#: src/components/ComputersUnavailableHint.tsx
+msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
@@ -3165,10 +3181,6 @@ msgstr "已关闭，可随时在 MCP 设置中重新连接。"
 msgid "Docker"
 msgstr "Docker"
 
-#: src/components/ComputersUnavailableHint.tsx
-msgid "Docker is configured but computers are not responding. Confirm the sandbox supervisor is running, then recreate the stack after changing .env."
-msgstr "Docker 已配置，但电脑没有响应。请确认 sandbox supervisor 正在运行；更改 .env 后请重建环境。"
-
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker 限制对你电脑的访问，以提高安全性。使用{hostLabel}时，Bot 可以处理你的本地文件并使用本地工具。"
@@ -3924,6 +3936,10 @@ msgstr "我做完了"
 msgid "Icon set"
 msgstr "图标集"
 
+#: src/components/ComputerModeCard.tsx
+msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
+msgstr ""
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "如果听到了，说明语音已就绪。"
@@ -4323,6 +4339,10 @@ msgstr "本地访问权限允许 Bot 无需询问就执行命令。请勿在共�
 msgid "Local computer access requires the latest desktop app."
 msgstr "访问本机电脑需要最新版桌面应用。"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Local development"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
 msgstr ""
@@ -4471,6 +4491,10 @@ msgstr "MCP 服务器"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "MCP 服务器"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -5013,6 +5037,10 @@ msgstr "没有匹配的 Bot"
 msgid "No company detected yet"
 msgstr ""
 
+#: src/components/ComputerModeCard.tsx
+msgid "No computer"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
 msgstr ""
@@ -5275,6 +5303,10 @@ msgstr "OAuth 连接失败"
 #: src/pages/PluginsOverlay.tsx
 msgid "OAuth expired"
 msgstr "OAuth 已过期"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Off"
+msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Offline"
@@ -5680,6 +5712,10 @@ msgstr "优先级"
 #: src/pages/shell/bot-panel.tsx
 msgid "Private"
 msgstr "私有"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Private to you: other people in this space and other spaces cannot see your files, screen or sign-ins."
+msgstr ""
 
 #: src/pages/shell/bot-picker.tsx
 msgid "Private workspace with its own bots and groups."
@@ -6803,6 +6839,10 @@ msgstr "Slack 消息"
 msgid "Slack not enabled"
 msgstr "未启用 Slack"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
+msgstr ""
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Slide up to lock"
 msgstr "上滑锁定"
@@ -6923,6 +6963,10 @@ msgstr "正在开始…"
 #: src/pages/Board.tsx
 msgid "Status"
 msgstr "状态"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Stays on while bots work. Your files persist between sessions."
+msgstr ""
 
 #. placeholder {0}: index + 1
 #: src/pages/sequences/step-editor.tsx
@@ -7202,6 +7246,10 @@ msgstr "已清除各自的模型。你可以在每个 Bot 里重新选择。"
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr ""
 
+#: src/components/ComputerModeCard.tsx
+msgid "There is no separate desktop or browser screen to watch."
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."
 msgstr "这些文件太大，无法导入。"
@@ -7275,6 +7323,10 @@ msgstr ""
 #: src/pages/HostComputerPrompt.tsx
 msgid "this computer"
 msgstr "这台电脑"
+
+#: src/components/ComputerModeCard.tsx
+msgid "This computer"
+msgstr ""
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
@@ -7527,6 +7579,10 @@ msgstr "请重试测试。"
 #: src/lib/cron.ts
 msgid "Tuesday"
 msgstr "周二"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Turn computers on"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-interactions.tsx
@@ -8035,6 +8091,18 @@ msgstr "你已接管"
 #: src/lib/run-error.ts
 msgid "Your Anthropic"
 msgstr "你的 Anthropic"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots share it, each on its own screen. Sites you sign in to stay signed in, even after a restart."
+msgstr ""
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots use a private Linux computer in the cloud with a desktop, a browser, a terminal and files."
+msgstr ""
+
+#: src/components/ComputerModeCard.tsx
+msgid "Your bots use the computer this app is running on, without a Linux desktop."
+msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"

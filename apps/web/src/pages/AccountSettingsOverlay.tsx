@@ -36,7 +36,11 @@ import { AccountDataSettings } from "../components/AccountDataSettings";
 import { AppearancePicker } from "../components/AppearancePicker";
 import { SuccessPop } from "../components/ai/primitives";
 import { ComputerDeviceSettings } from "../components/ComputerDeviceSettings";
-import { ComputersUnavailableHint } from "../components/ComputersUnavailableHint";
+import { ComputerModeCard } from "../components/ComputerModeCard";
+import {
+  ComputersUnavailableHint,
+  computersAreUnavailable,
+} from "../components/ComputersUnavailableHint";
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
 import { PasskeySettings } from "../components/PasskeySettings";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
@@ -616,27 +620,34 @@ export function UsageSettingsPanel({
 
 export function ComputerSettingsPanel({
   sandboxProvider,
+  computerIdleMinutes,
   onSandboxProviderChange,
   onRecoveryDismissed,
 }: {
   sandboxProvider?: string | null;
+  computerIdleMinutes?: number | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   onRecoveryDismissed?: () => void;
 }) {
   return (
-    <div
-      data-testid="computers-setup-settings"
-      className="rounded-xl border border-border px-4 py-4"
-    >
-      <h3 className="text-heading3 font-medium text-foreground">
-        <Trans>Computers</Trans>
-      </h3>
-      <ComputersUnavailableHint
-        className="mt-3 text-[13px] leading-relaxed text-muted-foreground"
-        sandboxProvider={sandboxProvider}
-        onRecovered={onSandboxProviderChange}
-        onRecoveryDismissed={onRecoveryDismissed}
-      />
+    <div className="space-y-4">
+      <ComputerModeCard sandboxProvider={sandboxProvider} idleMinutes={computerIdleMinutes} />
+      {computersAreUnavailable(sandboxProvider) ? (
+        <div
+          data-testid="computers-setup-settings"
+          className="rounded-xl border border-border px-4 py-4"
+        >
+          <h3 className="text-heading3 font-medium text-foreground">
+            <Trans>Turn computers on</Trans>
+          </h3>
+          <ComputersUnavailableHint
+            className="mt-3 text-[13px] leading-relaxed text-muted-foreground"
+            sandboxProvider={sandboxProvider}
+            onRecovered={onSandboxProviderChange}
+            onRecoveryDismissed={onRecoveryDismissed}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

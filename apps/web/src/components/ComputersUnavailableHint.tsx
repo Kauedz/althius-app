@@ -156,8 +156,8 @@ function UnavailableCopy({
     return (
       <p className="text-[13px] leading-relaxed text-muted-foreground">
         <Trans>
-          Docker is configured but computers are not responding. Confirm the sandbox supervisor is
-          running, then recreate the stack after changing .env.
+          Computers are set up but not responding. Ask whoever runs this server to check the
+          computer service, then check again.
         </Trans>
       </p>
     );
@@ -166,9 +166,8 @@ function UnavailableCopy({
   return (
     <p className="text-[13px] leading-relaxed text-muted-foreground">
       <Trans>
-        Computers are off. Set SANDBOX_PROVIDER=docker with SANDBOX_SUPERVISOR_TOKEN, or set
-        SANDBOX_PROVIDER to e2b, novita, daytona, or boat with its API key. Recreate the stack after
-        changing .env.
+        Computers are off on this server. Whoever runs it can turn them on in the server settings;
+        Copy .env example has the lines to add.
       </Trans>
     </p>
   );

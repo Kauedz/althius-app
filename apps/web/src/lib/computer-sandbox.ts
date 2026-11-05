@@ -43,6 +43,20 @@ export function sandboxEnvGuidanceText(): string {
   return sandboxEnvGuidanceLines().join("\n");
 }
 
+/**
+ * What the user's bots run on, in product terms. "cloud" is an isolated Linux computer per person
+ * in the space (desktop, browser, terminal, files); "this-device" runs commands in the home folder
+ * of the computer the app runs on, with no separate desktop; "off" means computers are not set up.
+ * Never surface the provider id itself: which vendor or runtime hosts the computer is internal.
+ */
+export type ComputerMode = "cloud" | "this-device" | "off";
+
+export function computerModeFor(provider: string | null | undefined): ComputerMode {
+  if (provider == null || computersAreUnavailable(provider)) return "off";
+  if (provider === "desktop") return "this-device";
+  return "cloud";
+}
+
 export type SandboxProviderKind = "none" | "docker" | "hosted" | "other";
 
 export function classifySandboxProvider(provider: string | null | undefined): SandboxProviderKind {

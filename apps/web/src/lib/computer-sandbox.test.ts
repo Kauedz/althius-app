@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifySandboxProvider,
+  computerModeFor,
   computersAreUnavailable,
   sandboxCheckFailureMessage,
   sandboxEnvGuidanceLines,
@@ -52,5 +53,18 @@ describe("sandboxCheckFailureMessage", () => {
   it("returns error message or fallback", () => {
     expect(sandboxCheckFailureMessage(new Error("offline"))).toBe("offline");
     expect(sandboxCheckFailureMessage(null)).toBe("Could not reach the server");
+  });
+});
+
+describe("computerModeFor", () => {
+  it("maps providers to product modes without exposing the provider", () => {
+    expect(computerModeFor("docker")).toBe("cloud");
+    expect(computerModeFor("e2b")).toBe("cloud");
+    expect(computerModeFor("kubernetes")).toBe("cloud");
+    expect(computerModeFor("desktop")).toBe("this-device");
+    expect(computerModeFor("none")).toBe("off");
+    expect(computerModeFor("")).toBe("off");
+    expect(computerModeFor(null)).toBe("off");
+    expect(computerModeFor(undefined)).toBe("off");
   });
 });

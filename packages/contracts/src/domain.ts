@@ -1790,6 +1790,11 @@ export const MeSchema = z.object({
   computerHost: z.enum(["docker", "this-mac"]).nullable(),
   canChooseHostComputer: z.boolean(),
   sandboxProvider: z.string(),
+  /**
+   * Minutes an idle cloud computer stays up before it sleeps, or null when computers never sleep
+   * or run on this device. Absent from older servers.
+   */
+  computerIdleMinutes: z.number().int().positive().nullable().optional(),
   /** Whether this account can add stdio MCP servers here. Absent from older servers. */
   mcpStdioEnabled: z.boolean().default(false),
   avatarStyle: AvatarStyleSchema,
