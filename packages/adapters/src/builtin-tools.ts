@@ -18,6 +18,7 @@ import {
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
+  PROBE_MESSAGE_MAX_LENGTH,
   PURCHASE_CARD_FIELDS,
   SEQUENCE_CHANNELS,
   SEQUENCE_MAX_STEPS,
@@ -26,6 +27,7 @@ import {
   SecretAskPurpose,
   SecretHttpRequest,
   SIGNAL_PHRASE_MAX_LENGTH,
+  SIGNAL_SNIPPET_MAX_LENGTH,
   TICKET_COMMENT_MAX_LENGTH,
   TICKET_DESCRIPTION_MAX_LENGTH,
   TICKET_PRIORITIES,
@@ -1298,8 +1300,100 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
         source: { type: "string", description: "Where it was seen." },
         firedAt: { type: "string", description: "ISO date-time; defaults to now." },
+        typeId: { type: "string", description: "The catalog signal id, such as rodadas." },
+        evidenceUrl: { type: "string", description: "Link to the evidence." },
+        snippet: {
+          type: "string",
+          maxLength: SIGNAL_SNIPPET_MAX_LENGTH,
+          description: "The words of the evidence that show the signal.",
+        },
+        publishedAt: { type: "string", description: "ISO date the evidence was published." },
+        confidence: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          description: "How sure the evidence shows this signal, 0 to 1.",
+        },
+        dedupeKey: {
+          type: "string",
+          description: "The item's dedupeKey from signal_collect, so it is never recorded twice.",
+        },
       },
       required: ["accountId", "phrase"],
+    },
+  },
+  {
+    name: "signal_collect",
+    description:
+      "Check one account for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social). Returns new evidence items only; record the real ones with signal_add. Costs 1 credit per source checked, so check each account once per run.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        typeId: {
+          type: "string",
+          description: "The catalog signal id, such as abertura-de-vagas.",
+        },
+        accountId: { type: "string", description: "Account id." },
+        topic: {
+          type: "string",
+          description:
+            "Words added to the company's name in searches, such as 'rodada de investimento'.",
+        },
+        linkedin: { type: "string", description: "The company's LinkedIn page, when known." },
+        instagram: { type: "string", description: "The company's Instagram username, when known." },
+        facebook: { type: "string", description: "The company's Facebook page URL, when known." },
+      },
+      required: ["typeId", "accountId"],
+    },
+  },
+  {
+    name: "probe_candidates",
+    description:
+      "Hidden-customer tests: the accounts that can be tested now (with a company WhatsApp number, not tested in 90 days) and what is left of the monthly limit.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "probe_propose",
+    description:
+      "Draft a hidden-customer test: a short WhatsApp message written as a real prospective customer of this company would, asking about its product or service, in Portuguese, without mentioning Althius or sales. A person approves it before it is sent.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id from probe_candidates." },
+        message: { type: "string", maxLength: PROBE_MESSAGE_MAX_LENGTH },
+        phone: {
+          type: "string",
+          description: "The company's WhatsApp number, only when the account has none.",
+        },
+      },
+      required: ["accountId", "message"],
+    },
+  },
+  {
+    name: "probe_pending",
+    description:
+      "Hidden-customer tests sent more than a day ago and not scored yet, with the company's replies.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "probe_score",
+    description:
+      "Score a hidden-customer test from its replies: the quality of the answer (1 to 5), whether they followed up, and a one-line summary. Records it as a signal on the account.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        probeId: { type: "string" },
+        quality: {
+          type: "number",
+          minimum: 1,
+          maximum: 5,
+          description:
+            "5: fast, clear, helpful and selling; 1: unhelpful. Omit when nobody answered.",
+        },
+        followedUp: { type: "boolean", description: "They wrote again without being asked." },
+        summary: { type: "string", maxLength: 500 },
+      },
+      required: ["probeId", "summary"],
     },
   },
   {

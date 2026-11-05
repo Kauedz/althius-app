@@ -152,6 +152,11 @@ export function describeToolActivity(toolName: string, args: unknown): string {
   if (toolName === "search_memory") return `Searching memory: ${detail(record.query)}`;
   if (toolName === "save_shared_memory") return `Saving shared memory: ${detail(record.path)}`;
   if (toolName === "enrich") return "Looking up data";
+  if (toolName === "signal_collect") return "Checking signal sources";
+  if (toolName === "probe_candidates" || toolName === "probe_pending")
+    return "Checking hidden-customer tests";
+  if (toolName === "probe_propose") return "Drafting a hidden-customer test";
+  if (toolName === "probe_score") return "Scoring a hidden-customer test";
   if (toolName === "web_search") return `Searching the web: ${detail(record.query)}`;
   if (toolName === "web_fetch") return `Reading page: ${detail(redactActivityUrl(record.url))}`;
   if (toolName === "skill_read")

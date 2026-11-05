@@ -11,6 +11,7 @@ import {
   matrixConfigFromEnv,
   RoutedEnrichment,
   type SenderRoutes,
+  TregSignalCollector,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
@@ -344,6 +345,10 @@ async function main() {
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
     enrichment: new RoutedEnrichment({
+      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    }),
+    // Signals are collected through the same operator key as enrichment.
+    signals: new TregSignalCollector({
       credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
     }),
     cloudAgent,

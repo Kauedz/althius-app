@@ -1,0 +1,162 @@
+import { describe, expect, it, vi } from "vitest";
+import { normalizeEvidence, sourceCall, TregSignalCollector } from "./treg-signal-collector.js";
+
+const credentials = async () => ({ baseUrl: "https://treg.test/", token: "tk" });
+const tag = { organizationId: "org_1", spaceId: "ws_1" };
+
+function answer(body: unknown, cost?: string) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json", ...(cost ? { "X-Treg-Cost-Micro": cost } : {}) },
+  });
+}
+
+describe("TregSignalCollector", () => {
+  it("searches news capped in price, tagged with the customer, and reads the cost", async () => {
+    const fetcher = vi.fn(async () =>
+      answer(
+        {
+          output: {
+            results: [
+              {
+                title: "Acme capta R$ 50 milhões",
+                url: "https://news.example/acme",
+                snippet: "A Acme anunciou uma rodada série B.",
+                date: "2026-10-30T10:00:00Z",
+              },
+            ],
+          },
+          raw: { vendor: "secret" },
+          _treg: { cost_micro: 900 },
+        },
+        "1200",
+      ),
+    );
+    const onCost = vi.fn();
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme", topic: "rodada" }, "news", tag, onCost);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://treg.test/call/treg.web.search.news");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ q: "Acme rodada", limit: 10 });
+    expect(init.headers).toMatchObject({
+      "X-Treg-Token": "tk",
+      "X-Treg-Route-Max-Cost": "0.02",
+      "X-Treg-Meta": "customer=org_1,workspace=ws_1,feature=signals",
+    });
+    expect(result.costMicros).toBe(1200);
+    expect(onCost).toHaveBeenCalledWith(1200);
+    expect(result.items).toEqual([
+      {
+        sourceId: "news",
+        url: "https://news.example/acme",
+        title: "Acme capta R$ 50 milhões",
+        snippet: "A Acme anunciou uma rodada série B.",
+        publishedAt: "2026-10-30T10:00:00.000Z",
+        dedupeKey: expect.stringMatching(/^news:[0-9a-f]{24}$/),
+      },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("secret");
+  });
+
+  it("sends Meta ads lookups for Brazil", () => {
+    expect(sourceCall("meta-ads", { name: "Acme", domain: "acme.com.br" })?.params).toEqual({
+      domain: "acme.com.br",
+      country: "BR",
+    });
+  });
+
+  it("asks GET endpoints with a query string", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({ output: { posts: [] }, _treg: { cost_micro: 300 } }),
+    );
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect(
+      { name: "Acme", linkedin: "https://www.linkedin.com/company/acme-br/" },
+      "linkedin-posts",
+      tag,
+    );
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(
+      "https://treg.test/call/harvestapi.linkedin.company.posts?companyUniversalName=acme-br&page=1",
+    );
+    expect(init.method).toBe("GET");
+    expect(init.body).toBeUndefined();
+    expect(result.costMicros).toBe(300);
+  });
+
+  it("finds the place first, then its reviews, adding both costs", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(answer({ output: { places: [{ place_id: "p1" }] } }, "500"))
+      .mockResolvedValueOnce(
+        answer(
+          { output: { reviews: [{ review_text: "Atendimento demorado", date: "1730000000" }] } },
+          "700",
+        ),
+      );
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme" }, "maps-reviews", tag);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String((fetcher.mock.calls[1] as [string, RequestInit])[1].body))).toEqual({
+      place_id: "p1",
+    });
+    expect(result.costMicros).toBe(1200);
+    expect(result.items[0]).toMatchObject({
+      title: "Atendimento demorado",
+      publishedAt: "2024-10-27T03:33:20.000Z",
+    });
+  });
+
+  it("skips a source the target cannot feed, without a call", async () => {
+    const fetcher = vi.fn();
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme" }, "instagram", tag);
+    expect(result).toEqual({
+      sourceId: "instagram",
+      items: [],
+      costMicros: 0,
+      error: "missing_target",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed call with what it still cost", async () => {
+    const fetcher = vi.fn(
+      async () => new Response("no", { status: 502, headers: { "X-Treg-Cost-Micro": "100" } }),
+    );
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme" }, "youtube", tag);
+    expect(result.error).toContain("502");
+    expect(result.costMicros).toBe(100);
+  });
+
+  it("never calls Treg for an Apify source", async () => {
+    const fetcher = vi.fn();
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme" }, "reclame-aqui", tag);
+    expect(result.error).toBe("connector_source");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe("normalizeEvidence", () => {
+  it("keeps the same key for the same item and drops repeats and rows with nothing to show", () => {
+    const output = {
+      jobs: [
+        { job_title: "SDR", job_url: "https://linkedin.com/jobs/1", posted_at: "2026-11-01" },
+        { job_title: "SDR", job_url: "https://linkedin.com/jobs/1", posted_at: "2026-11-01" },
+        { salary: 10 },
+      ],
+    };
+    const items = normalizeEvidence("linkedin-jobs", output);
+    expect(items).toHaveLength(1);
+    expect(normalizeEvidence("linkedin-jobs", output)[0]?.dedupeKey).toBe(items[0]?.dedupeKey);
+  });
+
+  it("drops links that are not web links", () => {
+    expect(
+      normalizeEvidence("web", [{ title: "x", url: "javascript:alert(1)" }])[0]?.url,
+    ).toBeNull();
+  });
+});

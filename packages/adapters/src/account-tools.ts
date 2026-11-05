@@ -235,6 +235,12 @@ export async function signalAdd(
     phrase: string;
     source?: string | undefined;
     firedAt?: string | undefined;
+    typeId?: string | undefined;
+    evidenceUrl?: string | undefined;
+    snippet?: string | undefined;
+    publishedAt?: string | undefined;
+    confidence?: number | undefined;
+    dedupeKey?: string | undefined;
   } & Creator,
 ) {
   const parsed = AddSignalInput.safeParse({
@@ -242,13 +248,23 @@ export async function signalAdd(
     phrase: input.phrase,
     source: input.source,
     firedAt: input.firedAt,
+    typeId: input.typeId,
+    evidenceUrl: input.evidenceUrl,
+    snippet: input.snippet,
+    publishedAt: input.publishedAt,
+    confidence: input.confidence,
+    dedupeKey: input.dedupeKey,
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
-  const result = await createSignal(deps.prisma, input.spaceId, parsed.data, {
-    createdByBotId: input.createdByBotId ?? null,
-    createdByUserId: input.createdByUserId,
-  });
+  const result = await createSignal(
+    deps.prisma,
+    input.spaceId,
+    parsed.data,
+    { createdByBotId: input.createdByBotId ?? null, createdByUserId: input.createdByUserId },
+    { detector: input.createdByBotId ? "bot" : "user" },
+  );
   if (!result.ok) return { error: result.error };
+  if (result.duplicate) return { duplicate: true, signal: { id: result.value.id } };
   await changed(deps, input.spaceId);
   const { id, phrase, source, firedAt } = result.value;
   return {

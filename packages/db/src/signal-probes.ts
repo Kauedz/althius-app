@@ -1,5 +1,6 @@
 import type { ProbeScore, SignalProbe, SignalProbeStatus } from "@althius/contracts";
 import {
+  CompanyRegistrySchema,
   monthStart,
   PROBE_ACCOUNT_COOLDOWN_DAYS,
   PROBE_MONTHLY_LIMIT,
@@ -294,4 +295,63 @@ export async function scoreProbe(
     },
   });
   return { ok: true, score };
+}
+
+/** A WhatsApp number as the bridge dials it: digits with the country code, Brazil's when it is missing. */
+export function probePhone(value: string | null | undefined): string | null {
+  const digits = (value ?? "").replace(/\D/g, "");
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if (digits.length >= 12 && digits.length <= 13 && digits.startsWith("55")) return digits;
+  return null;
+}
+
+/**
+ * The accounts a test could go to now: with a company phone in the registry, not tested in the last 90 days and with
+ * no draft waiting; and what is left of the month.
+ */
+export async function probeCandidates(
+  prisma: Pick<PrismaClient, "signalProbe" | "targetAccount">,
+  spaceId: string,
+  now: Date,
+  limit = 20,
+) {
+  const used = await probesUsedThisMonth(prisma, spaceId, now);
+  const blocked = await prisma.signalProbe.findMany({
+    where: {
+      spaceId,
+      OR: [
+        { status: "proposed" },
+        {
+          status: { in: COUNTED },
+          sentAt: { gte: new Date(now.getTime() - PROBE_ACCOUNT_COOLDOWN_DAYS * DAY_MS) },
+        },
+      ],
+    },
+    select: { accountId: true },
+  });
+  const skip = new Set(blocked.map((row) => row.accountId));
+  const rows = await prisma.targetAccount.findMany({
+    where: { spaceId, archivedAt: null, legalIdentifier: { not: null } },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+    select: { id: true, name: true, domain: true, segment: true, registryData: true },
+  });
+  const accounts = [];
+  for (const row of rows) {
+    if (skip.has(row.id)) continue;
+    const registry = CompanyRegistrySchema.safeParse(row.registryData).data;
+    const phone = probePhone(registry?.phone);
+    if (!phone) continue;
+    accounts.push({
+      accountId: row.id,
+      name: row.name,
+      domain: row.domain,
+      segment: row.segment,
+      activity: registry?.mainActivity ?? null,
+      city: registry?.city ?? null,
+      phone,
+    });
+    if (accounts.length >= limit) break;
+  }
+  return { monthlyLimit: PROBE_MONTHLY_LIMIT, usedThisMonth: used, accounts };
 }

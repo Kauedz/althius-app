@@ -32,6 +32,7 @@ import { subagentMarksUnread } from "./run-notifications.js";
 import { secretPausedToolResult } from "./run-secret.js";
 import type { createRunTrustLoaders } from "./run-trust.js";
 import type { inferScript } from "./scripted-runtime.js";
+import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 import { restoreTurnCheckpoint, unresolvedTurnCheckpointCalls } from "./turn-checkpoint.js";
 
 export type RunningHelper = Omit<Extract<MessageBlock, { kind: "subagent" }>, "kind">;
@@ -217,6 +218,8 @@ export interface RunProviders {
   web: WebProvider;
   /** The product's own lookups of people and companies; absent when the deployment has none. */
   enrichment: EnrichmentProvider | undefined;
+  /** The default collector of the signals catalog; absent when the deployment has none. */
+  signals?: SignalCollectorProvider | undefined;
   mediaGeneration: MediaGenerationProvider | undefined;
   browser: BrowserProvider;
   cloudAgent: ExecutorDeps["cloudAgent"];

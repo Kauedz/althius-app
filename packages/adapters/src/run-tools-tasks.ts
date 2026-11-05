@@ -13,6 +13,7 @@ import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
+import { platformCreditsOf } from "./enrichment-credits.js";
 import { messageSend } from "./message-tools.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 import {
@@ -32,6 +33,13 @@ import {
   updateScratchpadItemFromTool,
 } from "./scratchpad-tools.js";
 import { sequenceList, sequencePropose } from "./sequence-tools.js";
+import {
+  collectSignal,
+  probeCandidatesTool,
+  probePendingTool,
+  probeProposeTool,
+  probeScoreTool,
+} from "./signal-tools.js";
 import {
   skillCreateFromTool,
   skillDeleteFromTool,
@@ -267,7 +275,54 @@ export const taskTools: ToolHandlers = {
         phrase: String(args.phrase ?? ""),
         source: args.source !== undefined ? String(args.source) : undefined,
         firedAt: args.firedAt !== undefined ? String(args.firedAt) : undefined,
+        typeId: args.typeId !== undefined ? String(args.typeId) : undefined,
+        evidenceUrl: args.evidenceUrl !== undefined ? String(args.evidenceUrl) : undefined,
+        snippet: args.snippet !== undefined ? String(args.snippet) : undefined,
+        publishedAt: args.publishedAt !== undefined ? String(args.publishedAt) : undefined,
+        confidence: typeof args.confidence === "number" ? args.confidence : undefined,
+        dedupeKey: args.dedupeKey !== undefined ? String(args.dedupeKey) : undefined,
       }),
+    );
+  },
+  async signal_collect(ctx, call) {
+    if (!ctx.providers.signals) return call.finish({ error: "Signal collection is not set up." });
+    return call.finish(
+      await collectSignal({
+        prisma: ctx.deps.prisma,
+        collector: ctx.providers.signals,
+        credits: platformCreditsOf(ctx.deps.prisma),
+        context: ctx.context,
+        botId: ctx.bot.id,
+        runId: ctx.runId,
+        effectKey: call.effectKey,
+        args: call.args,
+      }),
+    );
+  },
+  async probe_candidates(ctx, call) {
+    return call.finish(
+      await probeCandidatesTool(ctx.deps.prisma, { spaceId: ctx.run.spaceId }, new Date()),
+    );
+  },
+  async probe_propose(ctx, call) {
+    return call.finish(
+      await probeProposeTool(
+        ctx.deps.prisma,
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId },
+        ctx.bot.id,
+        call.args,
+        new Date(),
+      ),
+    );
+  },
+  async probe_pending(ctx, call) {
+    return call.finish(
+      await probePendingTool(ctx.deps.prisma, { spaceId: ctx.run.spaceId }, new Date()),
+    );
+  },
+  async probe_score(ctx, call) {
+    return call.finish(
+      await probeScoreTool(ctx.deps.prisma, { spaceId: ctx.run.spaceId }, ctx.bot.id, call.args),
     );
   },
   async account_mark_in_crm(ctx, call) {

@@ -24,6 +24,7 @@ import type { CodexLiveCatalog } from "./pi-codex-catalog.js";
 import type { RemoteTransportDependencies } from "./remote-mcp.js";
 import type { SequenceSender } from "./sequence-dispatch.js";
 import type { TicketChangeNotifier } from "./ticket-changes.js";
+import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 import type { UserDeviceGateway } from "./user-device-protocol.js";
 
 export interface ExecutorDeps {
@@ -68,6 +69,8 @@ export interface ExecutorDeps {
   web?: WebProvider;
   /** Builtin enrich: the product's own lookups of people and companies. */
   enrichment?: EnrichmentProvider;
+  /** Builtin signal_collect: the default collector of the signals catalog. */
+  signals?: SignalCollectorProvider;
   mediaGeneration?: MediaGenerationProvider;
   /** Page browser (DOM refs) on the bot computer. Defaults to the sandbox live browser when supported. */
   browser?: BrowserProvider;
