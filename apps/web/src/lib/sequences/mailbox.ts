@@ -11,6 +11,13 @@ export const MAILBOX = {
 const POLL_MS = 2_000;
 const ATTEMPTS = 90;
 
+/** An app connected through Composio, as the connections table names it. */
+export interface ComposioApp {
+  connectorId: "composio";
+  provider: string;
+  displayName: string;
+}
+
 export interface MailboxApi {
   begin(input: {
     connectorId: string;
@@ -23,8 +30,9 @@ export interface MailboxApi {
   openUrl(url: string): void;
 }
 
-const isMailbox = (row: Connection) =>
-  row.connectorId === MAILBOX.connectorId && row.provider === MAILBOX.provider;
+const isApp = (app: ComposioApp) => (row: Connection) =>
+  row.connectorId === app.connectorId && row.provider === app.provider;
+const isMailbox = isApp(MAILBOX);
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((done) => {
@@ -43,12 +51,23 @@ const wait = (ms: number, signal: AbortSignal) =>
  * Opens Composio's authorization and waits for the person to finish it. It looks at the connections themselves as
  * well as at the one it started, so the account shows as soon as any Gmail is connected, with no page refresh.
  */
-export async function connectMailbox(
+export function connectMailbox(
   api: MailboxApi,
   signal: AbortSignal,
   pollMs = POLL_MS,
 ): Promise<"connected" | "pending" | "aborted"> {
-  const started = await api.begin(MAILBOX);
+  return connectComposioApp(api, MAILBOX, signal, pollMs);
+}
+
+/** The same authorization for any app connected through Composio, such as Apify for the signals. */
+export async function connectComposioApp(
+  api: Pick<MailboxApi, "begin" | "complete" | "list" | "openUrl">,
+  app: ComposioApp,
+  signal: AbortSignal,
+  pollMs = POLL_MS,
+): Promise<"connected" | "pending" | "aborted"> {
+  const matches = isApp(app);
+  const started = await api.begin(app);
   if (started.authorizationUrl) api.openUrl(started.authorizationUrl);
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     if (signal.aborted) return "aborted";
@@ -59,7 +78,7 @@ export async function connectMailbox(
     if (finished) return "connected";
     const connected = await api
       .list()
-      .then((rows) => rows.some((row) => isMailbox(row) && row.status === "connected"))
+      .then((rows) => rows.some((row) => matches(row) && row.status === "connected"))
       .catch(() => false);
     if (connected) return "connected";
     await wait(pollMs, signal);

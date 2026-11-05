@@ -85,6 +85,16 @@ export interface MatrixClient {
     loginId: string,
     identifier: string,
   ): Promise<{ roomId: string }>;
+  /**
+   * Whether someone can be reached on the network, asked of the bridge without opening a chat: false when the bridge
+   * says the identifier is not there (for WhatsApp, a number without an account).
+   */
+  resolveIdentifier(
+    userId: string,
+    network: MatrixNetwork,
+    loginId: string,
+    identifier: string,
+  ): Promise<boolean>;
   joinRoom(userId: string, roomId: string): Promise<void>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
 }
@@ -274,6 +284,18 @@ export function createMatrixClient(
         throw new MatrixRequestError(404, "NO_ROOM", "The bridge returned no chat room.");
       }
       return { roomId };
+    },
+
+    async resolveIdentifier(userId, network, loginId, identifier) {
+      try {
+        await provision(userId, network, `/resolve_identifier/${encodeURIComponent(identifier)}`, {
+          query: { login_id: loginId },
+        });
+        return true;
+      } catch (error) {
+        if (error instanceof MatrixRequestError && error.status === 404) return false;
+        throw error;
+      }
     },
 
     async joinRoom(userId, roomId) {

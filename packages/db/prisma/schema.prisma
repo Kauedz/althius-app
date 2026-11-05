@@ -422,7 +422,6 @@ model Space {
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
   matrixChats                 MatrixChat[]
-  signalConnectors            SignalConnector[]
   signalProbes                SignalProbe[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
@@ -2447,22 +2446,6 @@ model SenderAccount {
 
   @@index([spaceId, userId, channel])
   @@map("sender_accounts")
-}
-
-/// A key the workspace added so signals can use a service (Apify), encrypted like every other secret.
-model SignalConnector {
-  id              String   @id @default(cuid())
-  spaceId         String
-  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  /// apify
-  connectorId     String
-  ciphertext      String
-  createdByUserId String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@unique([spaceId, connectorId])
-  @@map("signal_connectors")
 }
 
 /// One hidden-customer test: a message written as a customer would, approved by a person, sent from the workspace's

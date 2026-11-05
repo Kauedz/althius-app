@@ -9,12 +9,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
+import { type ComposioApp, connectComposioApp } from "../sequences/mailbox";
 
-/** What the workspace has connected for its signals, and whether this person may add keys. */
+/** Apify for the signals is the Composio app of that name, connected like Gmail. */
+export const APIFY_APP = {
+  connectorId: "composio",
+  provider: "apify",
+  displayName: "Apify",
+} as const satisfies ComposioApp;
+
+/** What the workspace has connected for its signals, and whether this person may connect Apify. */
 export function useSignalConnections(): {
   connected: ReadonlySet<SignalConnectorId>;
+  /** Composio is set up here, so Apify can be connected. */
+  apifyAvailable: boolean;
   canManage: boolean;
-  saveApify(token: string): Promise<void>;
+  /** Opens Composio's Apify authorization and waits for it, like the Gmail of the sequences. */
+  connectApify(signal: AbortSignal): Promise<"connected" | "pending" | "aborted">;
   reload(): Promise<void>;
 } {
   const queries = useSpaceQueries();
@@ -30,10 +41,21 @@ export function useSignalConnections(): {
     queryClient.invalidateQueries({ queryKey: queries.signalConnectors.get.key() });
   return {
     connected,
+    apifyAvailable: query.data?.apifyAvailable ?? false,
     canManage: query.data?.canManage ?? false,
-    async saveApify(token) {
-      await rpc.signalConnectors.save({ connectorId: "apify", token });
+    async connectApify(signal) {
+      const result = await connectComposioApp(
+        {
+          begin: (input) => rpc.connections.begin(input),
+          complete: (input) => rpc.connections.complete(input),
+          list: () => rpc.connections.list(),
+          openUrl: (url) => window.open(url, "althius-apify-connect", "popup,width=560,height=720"),
+        },
+        APIFY_APP,
+        signal,
+      );
       await reload();
+      return result;
     },
     reload,
   };
@@ -55,7 +77,8 @@ export function useProbeSetup(enabled: boolean): {
     wait(channel: SequenceChannel, loginId: string, stepId: string): Promise<MatrixLoginState>;
     cancel(channel: SequenceChannel, loginId: string): Promise<void>;
   };
-  approve(id: string, message: string): Promise<ProbeSendError | null>;
+  /** Sends a draft, to another number when one is given; a number without WhatsApp is not charged. */
+  approve(id: string, message: string, phone?: string): Promise<ProbeSendError | null>;
   reject(id: string): Promise<void>;
   disconnect(): Promise<void>;
   reload(): Promise<void>;
@@ -89,8 +112,8 @@ export function useProbeSetup(enabled: boolean): {
   return {
     setup: query.data,
     bridge,
-    async approve(id, message) {
-      const result = await rpc.signalProbes.approve({ id, message });
+    async approve(id, message, phone) {
+      const result = await rpc.signalProbes.approve({ id, message, ...(phone ? { phone } : {}) });
       await reload();
       return result.ok ? null : (result.error ?? "send_failed");
     },

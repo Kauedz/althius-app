@@ -1,11 +1,13 @@
 import type { ProbeScore, SignalProbe, SignalProbeStatus } from "@althius/contracts";
 import {
+  autoReplyHints,
   CompanyRegistrySchema,
   monthStart,
   PROBE_ACCOUNT_COOLDOWN_DAYS,
   PROBE_MONTHLY_LIMIT,
   PROBE_REPLY_MAX_LENGTH,
   PROBE_REPLY_WINDOW_HOURS,
+  probeTimings,
 } from "@althius/contracts";
 import { createSignal } from "./accounts.js";
 import type { PrismaClient } from "./client.js";
@@ -17,6 +19,8 @@ type Reply = { at: string; text: string };
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A test counts against the limits from the moment it is approved, so a failed send does not. */
 const COUNTED: SignalProbeStatus[] = ["sent", "replied", "scored"];
+/** A draft a person can still act on: approve it, fix its number or discard it. */
+const OPEN: SignalProbeStatus[] = ["proposed", "no_whatsapp"];
 /** The most replies kept on one test. */
 const MAX_REPLIES = 20;
 
@@ -87,6 +91,8 @@ export async function proposeProbe(
     userId: string;
     createdByBotId?: string | null;
     createdByUserId?: string | null;
+    /** What the bridge said about the number; false keeps the draft aside as having no WhatsApp. */
+    onWhatsApp?: boolean | null;
   },
   now: Date,
 ): Promise<{ ok: true; probe: SignalProbe } | { ok: false; error: string }> {
@@ -101,7 +107,7 @@ export async function proposeProbe(
     return { ok: false, error: "This account was tested in the last 90 days." };
   }
   const open = await prisma.signalProbe.findFirst({
-    where: { spaceId: input.spaceId, accountId: input.accountId, status: "proposed" },
+    where: { spaceId: input.spaceId, accountId: input.accountId, status: { in: OPEN } },
     select: { id: true },
   });
   if (open) return { ok: false, error: "This account already has a test waiting for approval." };
@@ -112,7 +118,7 @@ export async function proposeProbe(
       userId: input.userId,
       toPhone: input.toPhone,
       message: input.message,
-      status: "proposed",
+      status: input.onWhatsApp === false ? "no_whatsapp" : "proposed",
       createdByBotId: input.createdByBotId ?? null,
       createdByUserId: input.createdByUserId ?? null,
     },
@@ -141,14 +147,15 @@ export async function listProbes(
  */
 export async function claimProbeForSend(
   prisma: ProbeDb,
-  input: { spaceId: string; id: string; userId: string; message: string },
+  input: { spaceId: string; id: string; userId: string; message: string; toPhone?: string },
   now: Date,
 ): Promise<boolean> {
   const { count } = await prisma.signalProbe.updateMany({
-    where: { id: input.id, spaceId: input.spaceId, status: "proposed" },
+    where: { id: input.id, spaceId: input.spaceId, status: { in: OPEN } },
     data: {
       status: "sent",
       message: input.message,
+      ...(input.toPhone ? { toPhone: input.toPhone } : {}),
       userId: input.userId,
       approvedByUserId: input.userId,
       approvedAt: now,
@@ -166,9 +173,20 @@ export async function markProbe(
   await prisma.signalProbe.update({ where: { id }, data });
 }
 
+/** The number checked has no WhatsApp: the draft waits for another one, with the text the person left. */
+export async function markProbeNoWhatsApp(
+  prisma: ProbeDb,
+  input: { spaceId: string; id: string; toPhone: string; message: string },
+): Promise<void> {
+  await prisma.signalProbe.updateMany({
+    where: { id: input.id, spaceId: input.spaceId, status: { in: OPEN } },
+    data: { status: "no_whatsapp", toPhone: input.toPhone, message: input.message },
+  });
+}
+
 export async function rejectProbe(prisma: ProbeDb, spaceId: string, id: string): Promise<void> {
   await prisma.signalProbe.updateMany({
-    where: { id, spaceId, status: "proposed" },
+    where: { id, spaceId, status: { in: OPEN } },
     data: { status: "rejected" },
   });
 }
@@ -207,14 +225,18 @@ export async function probesToScore(prisma: ProbeDb, spaceId: string, now: Date)
     take: 10,
     include: { account: { select: { name: true } } },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    accountId: row.accountId,
-    accountName: row.account.name,
-    message: row.message,
-    sentAt: row.sentAt?.toISOString() ?? null,
-    replies: repliesOf(row),
-  }));
+  return rows.map((row) => {
+    const replies = repliesOf(row);
+    const hints = autoReplyHints({ sentAt: row.sentAt, message: row.message, replies });
+    return {
+      id: row.id,
+      accountId: row.accountId,
+      accountName: row.account.name,
+      message: row.message,
+      sentAt: row.sentAt?.toISOString() ?? null,
+      replies: replies.map((reply, index) => ({ ...reply, ...hints[index] })),
+    };
+  });
 }
 
 /** What is measured without judgement: when the first answer came and how many there were. */
@@ -228,9 +250,43 @@ export function probeMetrics(
   return { firstReplyMinutes: minutes, replies: repliesOf(row).length };
 }
 
+/** A wait as people read it: "3 s", "12 min", "2 h 10 min". */
+export function formatProbeWait(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+/**
+ * The phrase of the signal a test makes. A bot answering, a person answering late and a generic answer are what make
+ * the company a prospect, so they lead.
+ */
+export function probePhrase(score: ProbeScore): string {
+  const human =
+    score.firstHumanReplySeconds === null || score.firstHumanReplySeconds === undefined
+      ? `nenhum humano em ${PROBE_REPLY_WINDOW_HOURS} h`
+      : `humano em ${formatProbeWait(score.firstHumanReplySeconds)}`;
+  const generic = score.personalized === false ? " · sem personalização" : "";
+  if (score.replies === 0)
+    return `Teste de atendimento: sem resposta em ${PROBE_REPLY_WINDOW_HOURS} h`;
+  if (score.automated) {
+    const bot =
+      score.firstAutoReplySeconds === null || score.firstAutoReplySeconds === undefined
+        ? "bot respondeu"
+        : `bot respondeu em ${formatProbeWait(score.firstAutoReplySeconds)}`;
+    return `Atendimento automatizado: ${bot} · ${human}${generic}`;
+  }
+  return `Teste de atendimento: ${human}, nota ${score.quality ?? "-"}/5${generic}`;
+}
+
 /**
  * Records the judgement of a test and the signal it makes on the account, with the exchange as its evidence. The
- * timing comes from the timestamps; only the quality, the follow-up and the summary come from the bot.
+ * timing comes from the timestamps; which answers were automatic, the quality, the follow-up and the summary come
+ * from the bot, with the hints from the text when it does not say. An automatic answer counts against the score: the
+ * lead waits for a person and gets nothing about what they asked.
  */
 export async function scoreProbe(
   prisma: Pick<PrismaClient, "signalProbe" | "targetAccount" | "targetAccountSignal">,
@@ -240,6 +296,11 @@ export async function scoreProbe(
     quality: number | null;
     followedUp: boolean;
     summary: string;
+    /** Positions (from 0) of the replies a bot or auto-responder sent; the hints decide when absent. */
+    automaticReplies?: number[] | undefined;
+    /** The answers used what was asked; the hints decide when absent. */
+    personalized?: boolean | undefined;
+    automationEvidence?: string | undefined;
     createdByBotId?: string | null;
     createdByUserId?: string | null;
   },
@@ -251,27 +312,54 @@ export async function scoreProbe(
   if (row.status !== "sent" && row.status !== "replied") {
     return { ok: false, error: "This test is not waiting for a score." };
   }
+  const replies = repliesOf(row);
+  const hints = autoReplyHints({ sentAt: row.sentAt, message: row.message, replies });
+  const automatic = new Set(
+    input.automaticReplies
+      ? input.automaticReplies.filter(
+          (index) => Number.isInteger(index) && index >= 0 && index < replies.length,
+        )
+      : hints.flatMap((hint, index) => (hint.likelyAutomatic ? [index] : [])),
+  );
   const metrics = probeMetrics(row);
   const answered = metrics.replies > 0;
+  const timings = probeTimings(row.sentAt, replies, automatic);
+  const automated = automatic.size > 0;
+  const humanHints = hints.filter((_, index) => !automatic.has(index));
+  const personalized = answered
+    ? (input.personalized ?? humanHints.some((hint) => !hint.reasons.includes("generic")))
+    : false;
+  let quality =
+    answered && input.quality !== null ? Math.min(5, Math.max(1, Math.round(input.quality))) : null;
+  if (quality !== null) {
+    // A bot in front of the lead, no person in the window, or an answer that ignores the question all cost points.
+    if (automated) quality -= 1;
+    if (timings.firstHumanReplySeconds === null) quality = Math.min(quality, 2);
+    if (!personalized) quality = Math.min(quality, 3);
+    quality = Math.max(1, quality);
+  }
+  const reasons = [
+    ...new Set(hints.flatMap((hint, index) => (automatic.has(index) ? hint.reasons : []))),
+  ];
   const score: ProbeScore = {
     ...metrics,
-    quality:
-      answered && input.quality !== null
-        ? Math.min(5, Math.max(1, Math.round(input.quality)))
-        : null,
+    quality,
     followedUp: answered && input.followedUp,
+    ...timings,
+    automated,
+    personalized,
+    automationEvidence: automated
+      ? input.automationEvidence?.trim().slice(0, 200) || reasons.join(", ") || null
+      : null,
   };
   const summary = input.summary.trim().slice(0, 500);
-  const firstReply = repliesOf(row)[0];
-  const phrase = answered
-    ? `Teste de atendimento: 1ª resposta em ${score.firstReplyMinutes} min, nota ${score.quality ?? "-"}/5`
-    : `Teste de atendimento: sem resposta em ${PROBE_REPLY_WINDOW_HOURS} h`;
+  const firstReply = replies[0];
   const signal = await createSignal(
     prisma,
     input.spaceId,
     {
       accountId: row.accountId,
-      phrase: phrase.slice(0, 200),
+      phrase: probePhrase(score).slice(0, 200),
       source: "WhatsApp (cliente oculto)",
       typeId: "lead-oculto",
       snippet: (firstReply?.text ?? summary).slice(0, 500) || undefined,
@@ -325,6 +413,7 @@ export async function probeCandidates(
           status: { in: COUNTED },
           sentAt: { gte: new Date(now.getTime() - PROBE_ACCOUNT_COOLDOWN_DAYS * DAY_MS) },
         },
+        { status: "no_whatsapp" },
       ],
     },
     select: { accountId: true },

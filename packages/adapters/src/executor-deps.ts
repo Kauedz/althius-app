@@ -71,6 +71,11 @@ export interface ExecutorDeps {
   enrichment?: EnrichmentProvider;
   /** Builtin signal_collect: the default collector of the signals catalog. */
   signals?: SignalCollectorProvider;
+  /**
+   * Whether a number has WhatsApp, asked through a hidden-customer WhatsApp of the workspace before a test is drafted.
+   * Null when none is connected to ask through; absent leaves drafts unchecked until a person approves them.
+   */
+  probeWhatsApp?: (spaceId: string, phone: string) => Promise<boolean | null>;
   mediaGeneration?: MediaGenerationProvider;
   /** Page browser (DOM refs) on the bot computer. Defaults to the sandbox live browser when supported. */
   browser?: BrowserProvider;

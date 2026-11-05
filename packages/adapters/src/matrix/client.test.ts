@@ -176,6 +176,38 @@ describe("createMatrixClient", () => {
     expect(urlOf(fetcher)).toContain("login_id=L1");
   });
 
+  it("tells whether a number is on the network, and a number that is not", async () => {
+    const found = reply({ id: "5511999998888@s.whatsapp.net" });
+    expect(
+      await createMatrixClient(config, { fetcher: found }).resolveIdentifier(
+        "u1",
+        "whatsapp",
+        "L1",
+        "+5511999998888",
+      ),
+    ).toBe(true);
+    expect(urlOf(found)).toContain("/resolve_identifier/%2B5511999998888?");
+    expect(urlOf(found)).toContain("login_id=L1");
+    const missing = reply({ errcode: "M_NOT_FOUND", error: "not on WhatsApp" }, 404);
+    expect(
+      await createMatrixClient(config, { fetcher: missing }).resolveIdentifier(
+        "u1",
+        "whatsapp",
+        "L1",
+        "+5511999998888",
+      ),
+    ).toBe(false);
+    const broken = reply({}, 502);
+    await expect(
+      createMatrixClient(config, { fetcher: broken }).resolveIdentifier(
+        "u1",
+        "whatsapp",
+        "L1",
+        "+55",
+      ),
+    ).rejects.toBeInstanceOf(Error);
+  });
+
   it("sends text into a room as that user", async () => {
     const fetcher = reply({ event_id: "$e" });
     await createMatrixClient(config, { fetcher }).sendText("u1", "!r:althius.local", "Hi", "txn-1");

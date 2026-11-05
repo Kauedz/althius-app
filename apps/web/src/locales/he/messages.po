@@ -299,6 +299,14 @@ msgstr "מ-{fromName} עד {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, עמודה {index}"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{hours} h"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{hours} h {rest} min"
+msgstr ""
+
 #: src/lib/relative-time.ts
 msgid "{hours}h ago"
 msgstr "לפני {hours} שע׳"
@@ -306,6 +314,10 @@ msgstr "לפני {hours} שע׳"
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, ריק"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{minutes} min"
+msgstr ""
 
 #: src/lib/relative-time.ts
 msgid "{minutes}m ago"
@@ -448,6 +460,10 @@ msgstr "נותרו {remaining}"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# מושב} other {# מושבים}}"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{seconds} s"
+msgstr ""
 
 #: src/components/ArtifactFileCard.tsx
 msgid "{size} B"
@@ -931,6 +947,10 @@ msgstr "סוכן אחר"
 msgid "Another assistant"
 msgstr "עוזר אחר"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Another WhatsApp number for this company"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Answer"
 msgstr "תשובה"
@@ -983,7 +1003,11 @@ msgid "API keys"
 msgstr "מפתחות API"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Apify API token"
+msgid "Apify connected via Composio"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify is not available on this server."
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -1077,16 +1101,16 @@ msgstr "תוצרים"
 msgid "Ask"
 msgstr "לשאול"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Ask a workspace owner or admin to connect Apify."
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "כלל אישור"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Ask the workspace owner to connect Apify."
 msgstr ""
 
 #. placeholder {0}: preset.time
@@ -1151,6 +1175,10 @@ msgstr "שולחים אוטומטיים"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders will appear after they post here."
 msgstr "שולחים אוטומטיים יופיעו כאן אחרי שיפרסמו הודעה."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Automated service"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
@@ -1272,6 +1300,15 @@ msgstr "הבוט צופה ולא פועל"
 msgid "Bot models"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Bot replied"
+msgstr ""
+
+#. placeholder {0}: wait(score.firstAutoReplySeconds)
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Bot replied in {0}"
+msgstr ""
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "מסך הבוט"
@@ -1391,7 +1428,6 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signal-collector.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
@@ -1772,6 +1808,10 @@ msgstr "צפוף"
 msgid "Company"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Company WhatsApp number"
+msgstr ""
+
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
 msgid "Company: {0}"
@@ -1897,7 +1937,6 @@ msgid "Connect API key"
 msgstr "חיבור מפתח API"
 
 #: src/pages/signals/signal-collector.tsx
-#: src/pages/signals/signal-dialog.tsx
 msgid "Connect Apify"
 msgstr ""
 
@@ -2176,6 +2215,10 @@ msgstr "לא ניתן להתחבר"
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not connect {0}"
 msgstr "לא ניתן לחבר את {0}"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Could not connect Apify. Try again."
+msgstr ""
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Could not connect this provider"
@@ -2632,7 +2675,6 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "לא ניתן לאמת את הגדרת המחשב ({failureMessage}). יש לתקן את החיבור ולבדוק שוב."
 
 #: src/pages/AdminIntelligencePage.tsx
-#: src/pages/signals/signal-collector.tsx
 msgid "Could not verify this key"
 msgstr ""
 
@@ -3256,6 +3298,10 @@ msgstr "מסתיים ב-{day}"
 msgid "Engage when... Ignore..."
 msgstr "להגיב כאשר... להתעלם מ..."
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Enter a number with area code, such as 11 91234-5678."
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Enter a password"
 msgstr "יש להזין סיסמה"
@@ -3507,6 +3553,10 @@ msgstr "חיפוש מודלים"
 msgid "Finding…"
 msgstr "מחפש…"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Finish connecting in the window that opened."
+msgstr ""
+
 #: src/pages/shell/import-setup-card.tsx
 msgid "Finish setting up"
 msgstr "סיום ההגדרה"
@@ -3529,7 +3579,7 @@ msgid "Finishing MCP connection…"
 msgstr "משלים את חיבור ה-MCP…"
 
 #: src/pages/signals/signals-page.tsx
-msgid "First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary."
+msgid "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
 msgstr ""
 
 #. placeholder {0}: score.firstReplyMinutes
@@ -3608,6 +3658,11 @@ msgstr "מסך מלא"
 #: src/pages/Onboarding.tsx
 msgid "Gateway ID"
 msgstr "Gateway ID"
+
+#. placeholder {0}: score.automationEvidence
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Gave it away: {0}"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/SettingsOverlay.tsx
@@ -3825,6 +3880,14 @@ msgstr "איך לבדוק"
 msgid "How will you use Althius?"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "human in {human}"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Human replied in {human}"
+msgstr ""
+
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "I understand, connect"
 msgstr ""
@@ -3875,10 +3938,6 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "ייבוא נתונים"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "In Apify: Settings › API & Integrations."
-msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
@@ -4939,6 +4998,14 @@ msgstr ""
 msgid "No credits. Renews {date}"
 msgstr ""
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "no human in 24 h"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No human in 24 h"
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
 msgstr ""
@@ -4998,7 +5065,7 @@ msgid "No remote MCP servers found"
 msgstr "לא נמצאו שרתי MCP מרוחקים"
 
 #: src/pages/signals/hidden-customer-panel.tsx
-msgid "No reply"
+msgid "No reply in 24 h"
 msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
@@ -5064,6 +5131,14 @@ msgstr "עדיין אין כרטיסים"
 msgid "No trigger"
 msgstr "ללא טריגר"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No WhatsApp on this number"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No WhatsApp on this number. No credit was used; try another number."
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "רגיל"
@@ -5105,6 +5180,10 @@ msgstr "לא נמצא בקטלוג התוספים"
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "לא עכשיו"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "not personalized"
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not sent"
@@ -5607,6 +5686,11 @@ msgstr ""
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
 msgstr "Pull request"
+
+#. placeholder {0}: score.quality
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "quality {0}/5"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Queued"
@@ -6167,7 +6251,6 @@ msgstr "שבת"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signal-collector.tsx
 msgid "Save"
 msgstr "שמירה"
 
@@ -6689,10 +6772,6 @@ msgstr ""
 msgid "Some settings are not imported"
 msgstr "חלק מההגדרות לא מיובאות"
 
-#: src/pages/signals/signal-collector.tsx
-msgid "Some sources, like Reclame Aqui and Gupy, are read through your own Apify account. Apify bills you directly; Althius charges no credits for them."
-msgstr ""
-
 #: src/App.tsx
 #: src/lib/user-error.ts
 msgid "Something went wrong. Try again."
@@ -6988,6 +7067,10 @@ msgstr "בודק…"
 msgid "The account is archived"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "The Apify connection is still pending. Check again in a moment."
+msgstr ""
+
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "הבוט יוכל להשתמש בקובץ, אבל לא יראה את התמונה."
@@ -7072,7 +7155,7 @@ msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
-msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting."
+msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -7235,11 +7318,11 @@ msgid "This server is already connected. Disconnect it first to authorize again.
 msgstr "השרת הזה כבר מחובר. יש לנתק אותו קודם כדי לאשר מחדש."
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Ask the workspace owner to connect it."
+msgid "This signal reads sources only available through Apify."
 msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Connect your Apify key to monitor it; Apify bills your account directly."
+msgid "This signal reads sources only available through Apify. Connect Apify above to monitor it."
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -7257,6 +7340,10 @@ msgstr ""
 #: src/pages/Artifacts.tsx
 msgid "This week"
 msgstr "השבוע"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Through Composio, like your other apps. Apify bills your account directly; Althius charges no credits for these sources."
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Thursday"

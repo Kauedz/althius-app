@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { probeMatrixUser, sendProbeMessage } from "./probe-sender.js";
+import { probeMatrixUser, probeOnWhatsApp, sendProbeMessage } from "./probe-sender.js";
 
 function client(logins: string[] = ["login-1"]) {
   return {
@@ -8,6 +8,7 @@ function client(logins: string[] = ["login-1"]) {
     startChat: vi.fn(async () => ({ roomId: "!probe:althius.local" })),
     joinRoom: vi.fn(async () => {}),
     sendText: vi.fn(async () => {}),
+    resolveIdentifier: vi.fn(async () => true),
   };
 }
 
@@ -56,5 +57,30 @@ describe("sendProbeMessage", () => {
       }),
     ).rejects.toThrow("no_probe_account");
     expect(matrix.sendText).not.toHaveBeenCalled();
+  });
+});
+
+describe("probeOnWhatsApp", () => {
+  it("asks the bridge through the person's probe WhatsApp whether the number has WhatsApp", async () => {
+    const matrix = client();
+    matrix.resolveIdentifier.mockResolvedValue(false);
+    expect(
+      await probeOnWhatsApp({ client: matrix as never, userId: "u1", phone: "(11) 98888-7777" }),
+    ).toBe(false);
+    expect(matrix.resolveIdentifier).toHaveBeenCalledWith(
+      "u1-probe",
+      "whatsapp",
+      "login-1",
+      "+5511988887777",
+    );
+    expect(matrix.startChat).not.toHaveBeenCalled();
+  });
+
+  it("cannot tell without a connected probe WhatsApp", async () => {
+    const matrix = client([]);
+    expect(
+      await probeOnWhatsApp({ client: matrix as never, userId: "u1", phone: "11988887777" }),
+    ).toBeNull();
+    expect(matrix.resolveIdentifier).not.toHaveBeenCalled();
   });
 });

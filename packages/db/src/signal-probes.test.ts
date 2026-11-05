@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { createSignal } from "./accounts.js";
-import { claimProbeForSend, probeLimitFor, probeMetrics, scoreProbe } from "./signal-probes.js";
+import {
+  claimProbeForSend,
+  formatProbeWait,
+  markProbeNoWhatsApp,
+  probeLimitFor,
+  probeMetrics,
+  proposeProbe,
+  scoreProbe,
+} from "./signal-probes.js";
 
 const NOW = new Date("2026-11-05T15:00:00.000Z");
 
@@ -41,9 +49,82 @@ describe("sending an approved test", () => {
       ),
     ).toBe(true);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: "pr-1", spaceId: "ws", status: "proposed" },
+      where: { id: "pr-1", spaceId: "ws", status: { in: ["proposed", "no_whatsapp"] } },
       data: expect.objectContaining({ status: "sent", message: "Oi", approvedByUserId: "u1" }),
     });
+  });
+
+  it("sends a test set aside for having no WhatsApp to the other number the person gave", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = { signalProbe: { updateMany } } as never;
+    await claimProbeForSend(
+      prisma,
+      { spaceId: "ws", id: "pr-1", userId: "u1", message: "Oi", toPhone: "5511912345678" },
+      NOW,
+    );
+    expect(updateMany).toHaveBeenCalledWith({
+      where: expect.anything(),
+      data: expect.objectContaining({ status: "sent", toPhone: "5511912345678" }),
+    });
+  });
+
+  it("keeps the number checked and the edited text when it has no WhatsApp", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    await markProbeNoWhatsApp({ signalProbe: { updateMany } } as never, {
+      spaceId: "ws",
+      id: "pr-1",
+      toPhone: "551133334444",
+      message: "Oi, editado",
+    });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "pr-1", spaceId: "ws", status: { in: ["proposed", "no_whatsapp"] } },
+      data: { status: "no_whatsapp", toPhone: "551133334444", message: "Oi, editado" },
+    });
+  });
+});
+
+describe("drafting a test", () => {
+  const prismaFor = (create: ReturnType<typeof vi.fn>) =>
+    ({
+      targetAccount: { findFirst: vi.fn(async () => ({ name: "Loja X" })) },
+      signalProbe: { count: vi.fn(async () => 0), findFirst: vi.fn(async () => null), create },
+    }) as never;
+  const draft = {
+    spaceId: "ws",
+    accountId: "acc-1",
+    toPhone: "551133334444",
+    message: "Oi",
+    userId: "u1",
+  };
+  const row = (data: Record<string, unknown>) => ({
+    id: "pr-1",
+    createdAt: NOW,
+    sentAt: null,
+    firstReplyAt: null,
+    replies: [],
+    score: null,
+    summary: null,
+    signalId: null,
+    ...data,
+  });
+
+  it("sets aside a number the bridge says has no WhatsApp", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => row(data));
+    const result = await proposeProbe(prismaFor(create), { ...draft, onWhatsApp: false }, NOW);
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ status: "no_whatsapp" }),
+    });
+    expect(result.ok && result.probe.status).toBe("no_whatsapp");
+  });
+
+  it("drafts it for approval when the number has WhatsApp or could not be checked", async () => {
+    for (const onWhatsApp of [true, null]) {
+      const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => row(data));
+      await proposeProbe(prismaFor(create), { ...draft, onWhatsApp }, NOW);
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: "proposed" }),
+      });
+    }
   });
 });
 
@@ -84,11 +165,22 @@ describe("scoring a test", () => {
       quality: 4,
       followedUp: true,
       summary: "Respondeu rápido e ofereceu a tabela.",
+      personalized: true,
       createdByBotId: "bot-1",
     });
     expect(result).toEqual({
       ok: true,
-      score: { firstReplyMinutes: 42, replies: 2, quality: 4, followedUp: true },
+      score: {
+        firstReplyMinutes: 42,
+        replies: 2,
+        quality: 4,
+        followedUp: true,
+        firstAutoReplySeconds: null,
+        firstHumanReplySeconds: 42 * 60,
+        automated: false,
+        personalized: true,
+        automationEvidence: null,
+      },
     });
     expect(signalCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -127,8 +219,126 @@ describe("scoring a test", () => {
     });
     expect(result).toEqual({
       ok: true,
-      score: { firstReplyMinutes: null, replies: 0, quality: null, followedUp: false },
+      score: {
+        firstReplyMinutes: null,
+        replies: 0,
+        quality: null,
+        followedUp: false,
+        firstAutoReplySeconds: null,
+        firstHumanReplySeconds: null,
+        automated: false,
+        personalized: false,
+        automationEvidence: null,
+      },
     });
+  });
+
+  describe("when a bot answers first", () => {
+    const message = "Oi! Vocês têm o modelo X200 em estoque? Qual o prazo de entrega?";
+    const botAt = new Date(sentAt.getTime() + 3_000);
+    const humanAt = new Date(sentAt.getTime() + (2 * 60 + 10) * 60_000);
+    const botRow = {
+      ...row,
+      message,
+      firstReplyAt: botAt,
+      replies: [
+        {
+          at: botAt.toISOString(),
+          text: "Olá! Seja bem-vindo à Loja X 😊\n1 - Vendas\n2 - Suporte\nDigite 1 para falar com vendas.",
+        },
+        { at: humanAt.toISOString(), text: "Oi, tudo bem? Como posso ajudar?" },
+      ],
+    };
+    const prismaWith = (probe: unknown, create = vi.fn(async () => ({ id: "sig-3" }))) => ({
+      prisma: {
+        signalProbe: { findFirst: vi.fn(async () => probe), update: vi.fn(async () => ({})) },
+        targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+        targetAccountSignal: { findFirst: vi.fn(async () => null), create },
+      } as never,
+      create,
+    });
+
+    it("flags the automated service, times the person apart and costs points", async () => {
+      const { prisma, create } = prismaWith(botRow);
+      const result = await scoreProbe(prisma, {
+        spaceId: "ws",
+        id: "pr-1",
+        quality: 4,
+        followedUp: false,
+        summary: "Menu automático e humano genérico depois de 2 h.",
+      });
+      expect(result).toEqual({
+        ok: true,
+        score: expect.objectContaining({
+          automated: true,
+          firstAutoReplySeconds: 3,
+          firstHumanReplySeconds: 7800,
+          personalized: false,
+          automationEvidence: expect.stringContaining("menu"),
+          // 4, minus one for the bot, and no more than 3 when nothing used the question.
+          quality: 3,
+        }),
+      });
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          phrase:
+            "Atendimento automatizado: bot respondeu em 3 s · humano em 2 h 10 min · sem personalização",
+        }),
+      });
+    });
+
+    it("takes the bot's word over the hints and keeps its evidence", async () => {
+      const { prisma } = prismaWith(botRow);
+      const result = await scoreProbe(prisma, {
+        spaceId: "ws",
+        id: "pr-1",
+        quality: 5,
+        followedUp: false,
+        summary: "Resumo.",
+        automaticReplies: [0],
+        personalized: true,
+        automationEvidence: "menu digite 1 em 3 s",
+      });
+      expect(result.ok && result.score).toMatchObject({
+        automated: true,
+        personalized: true,
+        automationEvidence: "menu digite 1 em 3 s",
+        quality: 4,
+      });
+    });
+
+    it("scores at most 2 when no person answered within the window", async () => {
+      const { prisma, create } = prismaWith({ ...botRow, replies: [botRow.replies[0]] });
+      const result = await scoreProbe(prisma, {
+        spaceId: "ws",
+        id: "pr-1",
+        quality: 5,
+        followedUp: false,
+        summary: "Só o bot.",
+      });
+      expect(result.ok && result.score).toMatchObject({
+        automated: true,
+        firstHumanReplySeconds: null,
+        quality: 2,
+      });
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          phrase:
+            "Atendimento automatizado: bot respondeu em 3 s · nenhum humano em 24 h · sem personalização",
+        }),
+      });
+    });
+  });
+
+  it("writes waits as people read them", () => {
+    expect([3, 59, 60, 12 * 60, 3600, 7800].map(formatProbeWait)).toEqual([
+      "3 s",
+      "59 s",
+      "1 min",
+      "12 min",
+      "1 h",
+      "2 h 10 min",
+    ]);
   });
 });
 

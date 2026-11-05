@@ -11,6 +11,7 @@ import {
   scoreProbe,
   spaceHasProbeAccount,
 } from "@althius/db";
+import { APIFY_ACTOR_UNSET, APIFY_NOT_CONNECTED } from "./composio-apify-collector.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type {
   SignalCollectorProvider,
@@ -78,6 +79,33 @@ export async function collectSignal(input: {
   }> = [];
   let creditsSpent = 0;
   for (const sourceId of catalog.sources) {
+    if (SIGNAL_SOURCES[sourceId].via === "apify") {
+      // The workspace's own Apify, through Composio: Apify bills it, so no credits here.
+      const result = await input.collector.collect(target, sourceId, {
+        organizationId,
+        spaceId: input.context.spaceId,
+      });
+      if (result.error) {
+        sources.push({
+          sourceId,
+          items: [],
+          skipped:
+            result.error === APIFY_NOT_CONNECTED
+              ? "needs Apify connected through Composio"
+              : result.error === APIFY_ACTOR_UNSET
+                ? "no Apify actor is set for this source yet"
+                : "Apify did not answer",
+        });
+        continue;
+      }
+      const known = await knownSignalKeys(
+        input.prisma,
+        account.id,
+        result.items.map((item) => item.dedupeKey),
+      );
+      sources.push({ sourceId, items: result.items.filter((item) => !known.has(item.dedupeKey)) });
+      continue;
+    }
     if (SIGNAL_SOURCES[sourceId].via !== "treg") {
       sources.push({ sourceId, items: [], skipped: "needs a connector" });
       continue;
@@ -153,6 +181,7 @@ export async function probeProposeTool(
   botId: string,
   args: Record<string, unknown>,
   now: Date,
+  onWhatsApp?: (spaceId: string, phone: string) => Promise<boolean | null>,
 ) {
   const message = optionalText(args.message, PROBE_MESSAGE_MAX_LENGTH + 1) ?? "";
   if (!message) return { error: "message is required." };
@@ -164,6 +193,8 @@ export async function probeProposeTool(
   const candidate = candidates.accounts.find((account) => account.accountId === accountId);
   const phone = probePhone(optionalText(args.phone, 40)) ?? candidate?.phone ?? null;
   if (!phone) return { error: "This account has no company WhatsApp number; pass phone." };
+  // A number without WhatsApp is kept aside, free, for a person to give another one; a check that fails decides nothing.
+  const registered = onWhatsApp ? await onWhatsApp(context.spaceId, phone).catch(() => null) : null;
   const result = await proposeProbe(
     prisma,
     {
@@ -173,13 +204,17 @@ export async function probeProposeTool(
       message,
       userId: context.userId,
       createdByBotId: botId,
+      onWhatsApp: registered,
     },
     now,
   );
   if (!result.ok) return { error: result.error };
   return {
     probe: { id: result.probe.id, accountId, status: result.probe.status },
-    note: "Waiting for a person to approve it on the signals screen.",
+    note:
+      result.probe.status === "no_whatsapp"
+        ? "Sem WhatsApp neste número: skipped, no credit spent. A person can give another number on the signals screen; do not draft this account again."
+        : "Waiting for a person to approve it on the signals screen.",
   };
 }
 
@@ -198,12 +233,18 @@ export async function probeScoreTool(
   args: Record<string, unknown>,
 ) {
   const quality = Number(args.quality);
+  const automaticReplies = Array.isArray(args.automaticReplies)
+    ? args.automaticReplies.map(Number).filter((index) => Number.isInteger(index))
+    : undefined;
   const result = await scoreProbe(prisma, {
     spaceId: context.spaceId,
     id: optionalText(args.probeId, 80) ?? "",
     quality: Number.isFinite(quality) && quality > 0 ? quality : null,
     followedUp: args.followedUp === true,
     summary: optionalText(args.summary, 500) ?? "",
+    automaticReplies,
+    personalized: typeof args.personalized === "boolean" ? args.personalized : undefined,
+    automationEvidence: optionalText(args.automationEvidence, 200),
     createdByBotId: botId,
   });
   return result.ok ? { score: result.score } : { error: result.error };

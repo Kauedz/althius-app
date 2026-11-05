@@ -10,6 +10,24 @@ export function probeMatrixUser(userId: string): string {
 }
 
 /**
+ * Whether a number has WhatsApp, asked through the person's hidden-customer WhatsApp before a test is drafted or
+ * sent, so a number without it costs nothing. Null when there is no such WhatsApp to ask through.
+ */
+export async function probeOnWhatsApp(deps: {
+  client: MatrixClient;
+  userId: string;
+  phone: string;
+}): Promise<boolean | null> {
+  const identifier = whatsappIdentifier(deps.phone);
+  if (!identifier) return false;
+  const matrixUser = probeMatrixUser(deps.userId);
+  await deps.client.ensureUser(matrixUser);
+  const [login] = await deps.client.logins(matrixUser, "whatsapp");
+  if (!login) return null;
+  return deps.client.resolveIdentifier(matrixUser, "whatsapp", login, identifier);
+}
+
+/**
  * Sends one approved test from the person's hidden-customer WhatsApp. The chat is remembered before anything goes
  * out, so the company's answer is found for the test; a failure before the message left throws and nothing was sent.
  */

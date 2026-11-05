@@ -2,14 +2,18 @@ import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import {
+  apifyActorsFromEnv,
   ComposioConnector,
+  createComposioApifyCollector,
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
+  probeOnWhatsApp,
   RoutedEnrichment,
+  routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
 } from "@althius/adapters";
@@ -98,6 +102,7 @@ import {
   isTooManyDatabaseConnections,
   matrixLoginFor,
   parsePositiveInteger,
+  probeAccountUser,
   pushSessionExpiresAt,
   rememberMatrixChat,
   rowSecurityWarning,
@@ -347,10 +352,41 @@ async function main() {
     enrichment: new RoutedEnrichment({
       credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
     }),
-    // Signals are collected through the same operator key as enrichment.
-    signals: new TregSignalCollector({
-      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    // Signals are collected through the same operator key as enrichment; the sources only Apify reaches go through
+    // the workspace's Apify, connected in Composio.
+    signals: routeSignalCollectors({
+      treg: new TregSignalCollector({
+        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      apify: createComposioApifyCollector({
+        resolve: () => integrationSettings.resolve("composio"),
+        actors: apifyActorsFromEnv(process.env),
+        connections: {
+          async forSpace(spaceId) {
+            const row = await prisma.connection.findFirst({
+              where: { spaceId, connectorId: "composio", provider: "apify", status: "connected" },
+              orderBy: { updatedAt: "desc" },
+              select: {
+                id: true,
+                userId: true,
+                provider: true,
+                displayName: true,
+                providerRef: true,
+              },
+            });
+            return row ? { userId: row.userId, connection: row } : null;
+          },
+        },
+      }),
     }),
+    // Hidden-customer drafts are checked on WhatsApp through the workspace's test WhatsApp before a person sees them.
+    probeWhatsApp: senderRoutes.matrix
+      ? async (spaceId, phone) => {
+          const userId = await probeAccountUser(prisma, spaceId);
+          if (!userId || !senderRoutes.matrix) return null;
+          return probeOnWhatsApp({ client: senderRoutes.matrix.client, userId, phone });
+        }
+      : undefined,
     cloudAgent,
     // Device sockets live in an API process; the worker forwards to whichever one holds it.
     userDevices:

@@ -16,7 +16,7 @@ import { useState } from "react";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
-import { CollectorBadges, CollectorSources } from "./signal-collector";
+import { ApifyConnection, CollectorBadges, CollectorSources } from "./signal-collector";
 
 type Bot = { id: string; name: string };
 
@@ -109,12 +109,10 @@ function MonitorForm({
 function ActivationBlock({
   block,
   canManage,
-  onConnectApify,
   onClose,
 }: {
   block: NonNullable<ReturnType<typeof signalActivationBlock>>;
   canManage: boolean;
-  onConnectApify: () => void;
   onClose: () => void;
 }) {
   const connector: SignalConnectorId | null = block.reason === "connector" ? block.connector : null;
@@ -126,14 +124,11 @@ function ActivationBlock({
         ) : connector === "apify" ? (
           canManage ? (
             <Trans>
-              This signal reads sources only available through Apify. Connect your Apify key to
-              monitor it; Apify bills your account directly.
+              This signal reads sources only available through Apify. Connect Apify above to monitor
+              it.
             </Trans>
           ) : (
-            <Trans>
-              This signal reads sources only available through Apify. Ask the workspace owner to
-              connect it.
-            </Trans>
+            <Trans>This signal reads sources only available through Apify.</Trans>
           )
         ) : connector === "whatsapp-probe" ? (
           <Trans>Connect the test WhatsApp above to monitor this signal.</Trans>
@@ -145,11 +140,6 @@ function ActivationBlock({
         <Button variant="outline" onClick={onClose}>
           <Trans>Close</Trans>
         </Button>
-        {connector === "apify" && canManage ? (
-          <Button onClick={onConnectApify}>
-            <Trans>Connect Apify</Trans>
-          </Button>
-        ) : null}
       </DialogFooter>
     </>
   );
@@ -165,6 +155,7 @@ export function SignalDialog({
   monitored,
   connected,
   canManage,
+  apifyAvailable,
   onAdd,
   onConnectApify,
   onDraftNow,
@@ -175,8 +166,10 @@ export function SignalDialog({
   monitored: boolean;
   connected: ReadonlySet<SignalConnectorId>;
   canManage: boolean;
+  /** Composio is set up here, so Apify can be connected. */
+  apifyAvailable: boolean;
   onAdd: (botId: string, type: SignalType, schedule: SignalScheduleId) => Promise<void>;
-  onConnectApify: () => void;
+  onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
   onDraftNow?: (() => Promise<void>) | undefined;
   onClose: () => void;
@@ -184,6 +177,12 @@ export function SignalDialog({
   const collector = type ? signalCollector(type.id) : null;
   const block = type ? signalActivationBlock(type.id, connected) : null;
   const probe = collector?.kind === "active-probe" && collector.availability !== "soon";
+  const usesApify =
+    collector?.availability !== "soon" &&
+    Boolean(
+      collector?.requiredConnectors.includes("apify") ||
+        collector?.optionalConnectors.includes("apify"),
+    );
   return (
     <Dialog
       open={type !== null}
@@ -200,6 +199,14 @@ export function SignalDialog({
           <div className="flex flex-col items-start gap-2 [&>div]:justify-start">
             <CollectorBadges collector={collector} />
             <CollectorSources collector={collector} />
+            {usesApify ? (
+              <ApifyConnection
+                connected={connected.has("apify")}
+                available={apifyAvailable}
+                canManage={canManage}
+                onConnect={onConnectApify}
+              />
+            ) : null}
           </div>
           {probe ? <HiddenCustomerPanel onDraftNow={monitored ? onDraftNow : undefined} /> : null}
           {monitored ? (
@@ -207,12 +214,7 @@ export function SignalDialog({
               <Trans>Monitoring</Trans>
             </p>
           ) : block ? (
-            <ActivationBlock
-              block={block}
-              canManage={canManage}
-              onConnectApify={onConnectApify}
-              onClose={onClose}
-            />
+            <ActivationBlock block={block} canManage={canManage} onClose={onClose} />
           ) : (
             <MonitorForm key={type.id} type={type} bots={bots} onAdd={onAdd} onClose={onClose} />
           )}

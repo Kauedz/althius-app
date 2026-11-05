@@ -312,6 +312,7 @@ export const taskTools: ToolHandlers = {
         ctx.bot.id,
         call.args,
         new Date(),
+        ctx.deps.probeWhatsApp,
       ),
     );
   },

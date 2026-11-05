@@ -1,5 +1,9 @@
-import type { SignalConnectorSettings } from "@althius/adapters";
-import { MatrixRequestError, probeMatrixUser, sendProbeMessage } from "@althius/adapters";
+import {
+  MatrixRequestError,
+  probeMatrixUser,
+  probeOnWhatsApp,
+  sendProbeMessage,
+} from "@althius/adapters";
 import {
   PLATFORM_ACTION_CREDITS,
   PROBE_MONTHLY_LIMIT,
@@ -9,8 +13,10 @@ import {
   claimProbeForSend,
   listProbes,
   markProbe,
+  markProbeNoWhatsApp,
   probeAccountOf,
   probeLimitFor,
+  probePhone,
   probesUsedThisMonth,
   refundPlatformCredits,
   rejectProbe,
@@ -22,70 +28,48 @@ import {
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
 
-export type SignalConnectorDeps = Pick<SignalConnectorSettings, "connected" | "save" | "remove">;
-
 /**
- * What the signals screen needs to turn signals on: the keys a workspace adds (Apify), and the hidden-customer
+ * What the signals screen needs to turn signals on: whether Apify is connected through Composio, and the hidden-customer
  * tests, from the WhatsApp they go out of to the approval that sends each one.
  */
 export function signalsSetupRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
 
-  /** Owners keep a workspace's keys; everyone sees whether they are there. */
+  /**
+   * Owners and admins connect the workspace's Apify, whether of the space or of its organization (whose role can list
+   * several, comma-separated); everyone sees whether it is there.
+   */
   const canManage = async (spaceId: string, userId: string) => {
     const member = await deps.prisma.spaceMember.findUnique({
       where: { spaceId_userId: { spaceId, userId } },
-      select: { role: true },
+      select: { role: true, member: { select: { role: true } } },
     });
-    return member?.role === "owner";
+    if (!member) return false;
+    const roles = [member.role, ...(member.member?.role ?? "").split(",")].map((role) =>
+      role.trim(),
+    );
+    return roles.includes("owner") || roles.includes("admin");
   };
 
   const failed = (error: ProbeSendError) => ({ ok: false as const, error });
 
   return {
     signalConnectors: {
+      // Apify is the Composio app of that name, connected through the same flow as Gmail; the signals screen offers
+      // it to owners and admins, and the collectors run its actors through whichever connection is active.
       get: authed.signalConnectors.get.handler(async ({ context }) => {
         const { spaceId, userId } = context.actor;
-        const connected = (await deps.signalConnectors?.connected(spaceId)) ?? new Set();
+        const apify = await deps.prisma.connection.findFirst({
+          where: { spaceId, connectorId: "composio", provider: "apify", status: "connected" },
+          select: { id: true },
+        });
+        const composio = await deps.integrationSettings?.resolve("composio").catch(() => undefined);
         return {
-          apify: connected.has("apify"),
+          apify: Boolean(apify),
+          apifyAvailable: Boolean(composio),
           whatsappProbe: Boolean(await probeAccountOf(deps.prisma, spaceId, userId)),
-          canManage: Boolean(deps.signalConnectors) && (await canManage(spaceId, userId)),
+          canManage: await canManage(spaceId, userId),
         };
-      }),
-      save: authed.signalConnectors.save.handler(async ({ context, input }) => {
-        const { spaceId, userId } = context.actor;
-        if (!deps.signalConnectors || !(await canManage(spaceId, userId))) {
-          throw new ORPCError("FORBIDDEN", { message: "Only the workspace owner can add keys." });
-        }
-        try {
-          await deps.signalConnectors.save(
-            { spaceId, userId, connectorId: input.connectorId, token: input.token },
-            {
-              operationId: "signalConnectors.save",
-              traceId: "signalConnectors.save",
-              spaceId,
-              userId,
-              signal: context.signal ?? new AbortController().signal,
-            },
-          );
-        } catch (error) {
-          // The message is ours ("Could not verify this key"); the service's never reaches the person.
-          throw new ORPCError("BAD_REQUEST", {
-            message: error instanceof Error ? error.message : "Could not save this key",
-          });
-        }
-        return { ok: true as const };
-      }),
-      remove: authed.signalConnectors.remove.handler(async ({ context, input }) => {
-        const { spaceId, userId } = context.actor;
-        if (!deps.signalConnectors || !(await canManage(spaceId, userId))) {
-          throw new ORPCError("FORBIDDEN", {
-            message: "Only the workspace owner can remove keys.",
-          });
-        }
-        await deps.signalConnectors.remove(spaceId, input.connectorId);
-        return { ok: true as const };
       }),
     },
     signalProbes: {
@@ -102,7 +86,8 @@ export function signalsSetupRoutes(ctx: RouterContext) {
           probes: await listProbes(deps.prisma, spaceId),
         };
       }),
-      // A person approves a draft, maybe after editing it; it goes out from their hidden-customer WhatsApp once.
+      // A person approves a draft, maybe after editing it or giving another number; it goes out from their
+      // hidden-customer WhatsApp once. The number is checked on WhatsApp first, so one without it costs nothing.
       approve: authed.signalProbes.approve.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
         const now = new Date();
@@ -111,12 +96,32 @@ export function signalsSetupRoutes(ctx: RouterContext) {
           select: { id: true, status: true, accountId: true, toPhone: true },
         });
         if (!probe) return failed("not_found");
-        if (probe.status !== "proposed") return failed("not_proposed");
+        if (probe.status !== "proposed" && probe.status !== "no_whatsapp") {
+          return failed("not_proposed");
+        }
+        const phone = input.phone ? probePhone(input.phone) : probe.toPhone;
+        if (!phone) return failed("invalid_phone");
         if (!deps.matrix?.channels.includes("whatsapp")) return failed("no_probe_account");
         if (!(await probeAccountOf(deps.prisma, spaceId, userId)))
           return failed("no_probe_account");
         const limit = await probeLimitFor(deps.prisma, spaceId, probe.accountId, now);
         if (limit) return failed(limit);
+        let onWhatsApp: boolean | null;
+        try {
+          onWhatsApp = await probeOnWhatsApp({ client: deps.matrix.client, userId, phone });
+        } catch {
+          return failed("send_failed");
+        }
+        if (onWhatsApp === null) return failed("no_probe_account");
+        if (!onWhatsApp) {
+          await markProbeNoWhatsApp(deps.prisma, {
+            spaceId,
+            id: probe.id,
+            toPhone: phone,
+            message: input.message,
+          });
+          return failed("no_whatsapp");
+        }
         const { organizationId } = await deps.prisma.space.findUniqueOrThrow({
           where: { id: spaceId },
           select: { organizationId: true },
@@ -140,7 +145,7 @@ export function signalsSetupRoutes(ctx: RouterContext) {
         if (
           !(await claimProbeForSend(
             deps.prisma,
-            { spaceId, id: probe.id, userId, message: input.message },
+            { spaceId, id: probe.id, userId, message: input.message, toPhone: phone },
             now,
           ))
         ) {
@@ -152,7 +157,7 @@ export function signalsSetupRoutes(ctx: RouterContext) {
           await sendProbeMessage({
             client: deps.matrix.client,
             userId,
-            phone: probe.toPhone,
+            phone,
             text: input.message,
             remember: (roomId) =>
               rememberMatrixChat(deps.prisma, {

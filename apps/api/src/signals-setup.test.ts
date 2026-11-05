@@ -1,7 +1,7 @@
 import type { Actor } from "@althius/contracts";
 import { spendPlatformCredits } from "@althius/db";
 import { createRouterClient } from "@orpc/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -25,8 +25,31 @@ const proposed = {
   toPhone: "5511988887777",
 };
 
-function setup(options: { probeConnected?: boolean; used?: number; claimed?: number } = {}) {
+beforeEach(() => {
+  vi.mocked(spendPlatformCredits).mockClear();
+});
+
+function setup(
+  options: {
+    probeConnected?: boolean;
+    used?: number;
+    claimed?: number;
+    /** The workspace role and the organization's (comma-separated) of the person acting. */
+    role?: string;
+    orgRole?: string;
+    /** What the bridge says about the number, or an error. */
+    onWhatsApp?: boolean | Error;
+    apifyConnected?: boolean;
+    /** Composio is set up on the server. */
+    composio?: boolean;
+    probe?: Record<string, unknown>;
+  } = {},
+) {
   const matrixClient = {
+    resolveIdentifier: vi.fn(async () => {
+      if (options.onWhatsApp instanceof Error) throw options.onWhatsApp;
+      return options.onWhatsApp ?? true;
+    }),
     ensureUser: vi.fn(async () => {}),
     startLogin: vi.fn(async () => ({ kind: "qr", loginId: "L1", stepId: "S1", data: "qr" })),
     submitLogin: vi.fn(async () => ({ kind: "complete", loginId: "L9" })),
@@ -49,7 +72,7 @@ function setup(options: { probeConnected?: boolean; used?: number; claimed?: num
     signalProbe: {
       // The test asked for by id; the 90-day lookup (by account) finds none.
       findFirst: vi.fn(async ({ where }: { where: { id?: string } }) =>
-        where.id ? proposed : null,
+        where.id ? { ...proposed, ...options.probe } : null,
       ),
       findMany: vi.fn(async () => []),
       count: vi.fn(async () => options.used ?? 0),
@@ -57,8 +80,19 @@ function setup(options: { probeConnected?: boolean; used?: number; claimed?: num
       update: vi.fn(async () => ({})),
     },
     matrixChat: { upsert: vi.fn(async () => ({})) },
+    connection: {
+      findFirst: vi.fn(async () => (options.apifyConnected ? { id: "conn-apify" } : null)),
+    },
     space: { findUniqueOrThrow: vi.fn(async () => ({ organizationId: "org-1" })) },
-    spaceMember: { findUnique: vi.fn(async () => ({ role: "owner" })) },
+    spaceMember: {
+      findUnique: vi.fn(async () => ({
+        role: options.role ?? "owner",
+        member: { role: options.orgRole ?? "member" },
+      })),
+    },
+  };
+  const integrationSettings = {
+    resolve: vi.fn(async () => (options.composio === false ? undefined : { execute: vi.fn() })),
   };
   const client = createRouterClient(
     createRouter({
@@ -66,6 +100,7 @@ function setup(options: { probeConnected?: boolean; used?: number; claimed?: num
       env: { webOrigin: "https://app.test", adminEmails: ["owner@example.test"] },
       accountEvents: { notify: vi.fn(async () => {}), follow: vi.fn() },
       matrix: { client: matrixClient, channels: ["whatsapp"] },
+      integrationSettings,
     } as unknown as RouterDeps),
     { context: { actor } },
   );
@@ -104,6 +139,47 @@ describe("the hidden-customer WhatsApp", () => {
       }),
     ).rejects.toBeDefined();
   });
+});
+
+describe("Apify for the signals", () => {
+  it("is the workspace's Apify app connected through Composio", async () => {
+    const { client, prisma } = setup({ apifyConnected: true });
+    expect(await client.signalConnectors.get()).toEqual({
+      apify: true,
+      apifyAvailable: true,
+      whatsappProbe: true,
+      canManage: true,
+    });
+    expect(prisma.connection.findFirst).toHaveBeenCalledWith({
+      where: {
+        spaceId: "space-1",
+        connectorId: "composio",
+        provider: "apify",
+        status: "connected",
+      },
+      select: { id: true },
+    });
+  });
+
+  it("cannot be connected where Composio is not set up", async () => {
+    const { client } = setup({ composio: false });
+    expect(await client.signalConnectors.get()).toMatchObject({
+      apify: false,
+      apifyAvailable: false,
+    });
+  });
+
+  for (const [who, role, orgRole, allowed] of [
+    ["the workspace owner", "owner", "member", true],
+    ["a workspace admin", "admin", "member", true],
+    ["an organization admin", "member", "member,admin", true],
+    ["another member", "member", "member", false],
+  ] as const) {
+    it(`is offered to connect to ${who}: ${allowed}`, async () => {
+      const { client } = setup({ role, orgRole });
+      expect((await client.signalConnectors.get()).canManage).toBe(allowed);
+    });
+  }
 });
 
 describe("approving a hidden-customer test", () => {
@@ -151,6 +227,69 @@ describe("approving a hidden-customer test", () => {
       ok: false,
       error: "no_probe_account",
     });
+    expect(matrixClient.startChat).not.toHaveBeenCalled();
+  });
+
+  it("checks the number on WhatsApp first and charges nothing when it has none", async () => {
+    const { client, matrixClient, prisma } = setup({ onWhatsApp: false });
+    expect(await client.signalProbes.approve({ id: "pr-1", message: "Oi, editado" })).toEqual({
+      ok: false,
+      error: "no_whatsapp",
+    });
+    expect(matrixClient.resolveIdentifier).toHaveBeenCalledWith(
+      "user-1-probe",
+      "whatsapp",
+      "L9",
+      "+5511988887777",
+    );
+    expect(spendPlatformCredits).not.toHaveBeenCalled();
+    expect(matrixClient.startChat).not.toHaveBeenCalled();
+    expect(prisma.signalProbe.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ id: "pr-1" }),
+      data: { status: "no_whatsapp", toPhone: "5511988887777", message: "Oi, editado" },
+    });
+  });
+
+  it("sends to another number the person gave, once it has WhatsApp", async () => {
+    const { client, matrixClient, prisma } = setup({ probe: { status: "no_whatsapp" } });
+    expect(
+      await client.signalProbes.approve({ id: "pr-1", message: "Oi", phone: "(11) 91234-5678" }),
+    ).toEqual({ ok: true });
+    expect(matrixClient.resolveIdentifier).toHaveBeenCalledWith(
+      "user-1-probe",
+      "whatsapp",
+      "L9",
+      "+5511912345678",
+    );
+    expect(prisma.signalProbe.updateMany).toHaveBeenCalledWith({
+      where: expect.anything(),
+      data: expect.objectContaining({ status: "sent", toPhone: "5511912345678" }),
+    });
+    expect(matrixClient.startChat).toHaveBeenCalledWith(
+      "user-1-probe",
+      "whatsapp",
+      "L9",
+      "+5511912345678",
+    );
+    expect(spendPlatformCredits).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a number that is not a phone", async () => {
+    const { client, matrixClient } = setup();
+    expect(
+      await client.signalProbes.approve({ id: "pr-1", message: "Oi", phone: "1234-5678" }),
+    ).toEqual({ ok: false, error: "invalid_phone" });
+    expect(matrixClient.resolveIdentifier).not.toHaveBeenCalled();
+    expect(spendPlatformCredits).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing when the bridge cannot say whether the number has WhatsApp", async () => {
+    const { client, matrixClient } = setup({ onWhatsApp: new Error("bridge down") });
+    expect(await client.signalProbes.approve({ id: "pr-1", message: "Oi" })).toEqual({
+      ok: false,
+      error: "send_failed",
+    });
+    expect(spendPlatformCredits).not.toHaveBeenCalled();
     expect(matrixClient.startChat).not.toHaveBeenCalled();
   });
 });

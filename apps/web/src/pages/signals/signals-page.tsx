@@ -15,7 +15,6 @@ import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 import { MySignals } from "./my-signals";
 import { SignalCard } from "./signal-card";
-import { ApifyKeyDialog } from "./signal-collector";
 import { SignalDialog } from "./signal-dialog";
 import { SignalOfTheWeek } from "./signal-of-the-week";
 import { SignalShelf } from "./signal-shelf";
@@ -35,8 +34,8 @@ function useMonitorPrompt() {
     if (collector.kind === "active-probe") {
       return [
         intro,
-        t`First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary.`,
-        t`Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting.`,
+        t`First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a "digite 1" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary.`,
+        t`Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp.`,
       ].join("\n\n");
     }
     if (collector.sources.length > 0) {
@@ -59,7 +58,6 @@ export function SignalsPage() {
   const { detections, hotAccounts, activeSequences } = useSignalOverview();
   const monitorPrompt = useMonitorPrompt();
   const connections = useSignalConnections();
-  const [connectingApify, setConnectingApify] = useState(false);
   const [niche, setNiche] = useState("");
   const [opened, setOpened] = useState<SignalType | null>(null);
 
@@ -145,10 +143,11 @@ export function SignalsPage() {
         monitored={opened ? monitoredNames.has(opened.name) : false}
         connected={connections.connected}
         canManage={connections.canManage}
+        apifyAvailable={connections.apifyAvailable}
         onAdd={(botId, selected, schedule) =>
           add({ botId, name: selected.name, prompt: monitorPrompt(selected), schedule })
         }
-        onConnectApify={() => setConnectingApify(true)}
+        onConnectApify={connections.connectApify}
         onDraftNow={
           openedMonitor
             ? async () => {
@@ -157,12 +156,6 @@ export function SignalsPage() {
             : undefined
         }
         onClose={() => setOpened(null)}
-      />
-      <ApifyKeyDialog
-        open={connectingApify}
-        canManage={connections.canManage}
-        onOpenChange={setConnectingApify}
-        onSave={connections.saveApify}
       />
     </div>
   );

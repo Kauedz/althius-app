@@ -48,7 +48,7 @@ export const SIGNAL_SOURCES = {
   facebook: { via: "treg", endpoints: ["treg.facebook.user.posts"], credits: SOURCE },
   youtube: { via: "treg", endpoints: ["treg.youtube.search.videos"], credits: SOURCE },
   spotify: { via: "treg", endpoints: ["scrapecreators.x.v1-spotify-search"], credits: SOURCE },
-  // Through the workspace's own Apify key: Apify bills the workspace, so no platform credits.
+  // Through the workspace's Apify, connected in Composio: Apify bills the workspace, so no platform credits.
   "reclame-aqui": { via: "apify", endpoints: [], credits: 0 },
   "gupy-jobs": { via: "apify", endpoints: [], credits: 0 },
 } as const satisfies Record<

@@ -299,6 +299,14 @@ msgstr "{fromName} to {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, column {index}"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{hours} h"
+msgstr "{hours} h"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{hours} h {rest} min"
+msgstr "{hours} h {rest} min"
+
 #: src/lib/relative-time.ts
 msgid "{hours}h ago"
 msgstr "{hours}h ago"
@@ -306,6 +314,10 @@ msgstr "{hours}h ago"
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, empty"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{minutes} min"
+msgstr "{minutes} min"
 
 #: src/lib/relative-time.ts
 msgid "{minutes}m ago"
@@ -448,6 +460,10 @@ msgstr "{remaining} left"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# seat} other {# seats}}"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "{seconds} s"
+msgstr "{seconds} s"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "{size} B"
@@ -931,6 +947,10 @@ msgstr "Another agent"
 msgid "Another assistant"
 msgstr "Another assistant"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Another WhatsApp number for this company"
+msgstr "Another WhatsApp number for this company"
+
 #: src/components/AskCard.tsx
 msgid "Answer"
 msgstr "Answer"
@@ -983,8 +1003,12 @@ msgid "API keys"
 msgstr "API keys"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Apify API token"
-msgstr "Apify API token"
+msgid "Apify connected via Composio"
+msgstr "Apify connected via Composio"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Apify is not available on this server."
+msgstr "Apify is not available on this server."
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -1077,6 +1101,10 @@ msgstr "Artifacts"
 msgid "Ask"
 msgstr "Ask"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Ask a workspace owner or admin to connect Apify."
+msgstr "Ask a workspace owner or admin to connect Apify."
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "Ask rule"
@@ -1084,10 +1112,6 @@ msgstr "Ask rule"
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
 msgstr "Ask the bot"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Ask the workspace owner to connect Apify."
-msgstr "Ask the workspace owner to connect Apify."
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -1151,6 +1175,10 @@ msgstr "Automated senders"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders will appear after they post here."
 msgstr "Automated senders will appear after they post here."
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Automated service"
+msgstr "Automated service"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
@@ -1272,6 +1300,15 @@ msgstr "Bot is watching, not acting"
 msgid "Bot models"
 msgstr "Bot models"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Bot replied"
+msgstr "Bot replied"
+
+#. placeholder {0}: wait(score.firstAutoReplySeconds)
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Bot replied in {0}"
+msgstr "Bot replied in {0}"
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Bot screen"
@@ -1391,7 +1428,6 @@ msgstr "Can't read images"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signal-collector.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Cancel"
@@ -1772,6 +1808,10 @@ msgstr "Compact"
 msgid "Company"
 msgstr "Company"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Company WhatsApp number"
+msgstr "Company WhatsApp number"
+
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
 msgid "Company: {0}"
@@ -1897,7 +1937,6 @@ msgid "Connect API key"
 msgstr "Connect API key"
 
 #: src/pages/signals/signal-collector.tsx
-#: src/pages/signals/signal-dialog.tsx
 msgid "Connect Apify"
 msgstr "Connect Apify"
 
@@ -2176,6 +2215,10 @@ msgstr "Could not connect"
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not connect {0}"
 msgstr "Could not connect {0}"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Could not connect Apify. Try again."
+msgstr "Could not connect Apify. Try again."
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Could not connect this provider"
@@ -2632,7 +2675,6 @@ msgid "Could not verify computer setup ({failureMessage}). Fix the connection, t
 msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 
 #: src/pages/AdminIntelligencePage.tsx
-#: src/pages/signals/signal-collector.tsx
 msgid "Could not verify this key"
 msgstr "Could not verify this key"
 
@@ -3256,6 +3298,10 @@ msgstr "Ends {day}"
 msgid "Engage when... Ignore..."
 msgstr "Engage when... Ignore..."
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Enter a number with area code, such as 11 91234-5678."
+msgstr "Enter a number with area code, such as 11 91234-5678."
+
 #: src/lib/user-error.ts
 msgid "Enter a password"
 msgstr "Enter a password"
@@ -3507,6 +3553,10 @@ msgstr "Find models"
 msgid "Finding…"
 msgstr "Finding…"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Finish connecting in the window that opened."
+msgstr "Finish connecting in the window that opened."
+
 #: src/pages/shell/import-setup-card.tsx
 msgid "Finish setting up"
 msgstr "Finish setting up"
@@ -3529,8 +3579,8 @@ msgid "Finishing MCP connection…"
 msgstr "Finishing MCP connection…"
 
 #: src/pages/signals/signals-page.tsx
-msgid "First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary."
-msgstr "First call probe_pending and score each test with probe_score: how long the company took to reply, the quality of the answer from 1 to 5, and a one-line summary."
+msgid "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
+msgstr "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
 
 #. placeholder {0}: score.firstReplyMinutes
 #. placeholder {1}: score.quality ?? "-"
@@ -3608,6 +3658,11 @@ msgstr "Fullscreen"
 #: src/pages/Onboarding.tsx
 msgid "Gateway ID"
 msgstr "Gateway ID"
+
+#. placeholder {0}: score.automationEvidence
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Gave it away: {0}"
+msgstr "Gave it away: {0}"
 
 #: src/pages/settings-nav.ts
 #: src/pages/SettingsOverlay.tsx
@@ -3825,6 +3880,14 @@ msgstr "How to check"
 msgid "How will you use Althius?"
 msgstr "How will you use Althius?"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "human in {human}"
+msgstr "human in {human}"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Human replied in {human}"
+msgstr "Human replied in {human}"
+
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "I understand, connect"
 msgstr "I understand, connect"
@@ -3875,10 +3938,6 @@ msgstr "Import CSV"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "Import data"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "In Apify: Settings › API & Integrations."
-msgstr "In Apify: Settings › API & Integrations."
 
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
@@ -4939,6 +4998,14 @@ msgstr "No contacts yet"
 msgid "No credits. Renews {date}"
 msgstr "No credits. Renews {date}"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "no human in 24 h"
+msgstr "no human in 24 h"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No human in 24 h"
+msgstr "No human in 24 h"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
 msgstr "No interactions"
@@ -4998,8 +5065,8 @@ msgid "No remote MCP servers found"
 msgstr "No remote MCP servers found"
 
 #: src/pages/signals/hidden-customer-panel.tsx
-msgid "No reply"
-msgstr "No reply"
+msgid "No reply in 24 h"
+msgstr "No reply in 24 h"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -5064,6 +5131,14 @@ msgstr "No tickets yet"
 msgid "No trigger"
 msgstr "No trigger"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No WhatsApp on this number"
+msgstr "No WhatsApp on this number"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "No WhatsApp on this number. No credit was used; try another number."
+msgstr "No WhatsApp on this number. No credit was used; try another number."
+
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normal"
@@ -5105,6 +5180,10 @@ msgstr "Not in the plugin catalog"
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "Not now"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "not personalized"
+msgstr "not personalized"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not sent"
@@ -5607,6 +5686,11 @@ msgstr "Public data"
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
 msgstr "Pull request"
+
+#. placeholder {0}: score.quality
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "quality {0}/5"
+msgstr "quality {0}/5"
 
 #: src/pages/ActivityList.tsx
 msgid "Queued"
@@ -6167,7 +6251,6 @@ msgstr "Saturday"
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/signal-collector.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -6689,10 +6772,6 @@ msgstr "Some plugins could not be loaded."
 msgid "Some settings are not imported"
 msgstr "Some settings are not imported"
 
-#: src/pages/signals/signal-collector.tsx
-msgid "Some sources, like Reclame Aqui and Gupy, are read through your own Apify account. Apify bills you directly; Althius charges no credits for them."
-msgstr "Some sources, like Reclame Aqui and Gupy, are read through your own Apify account. Apify bills you directly; Althius charges no credits for them."
-
 #: src/App.tsx
 #: src/lib/user-error.ts
 msgid "Something went wrong. Try again."
@@ -6988,6 +7067,10 @@ msgstr "Testing…"
 msgid "The account is archived"
 msgstr "The account is archived"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "The Apify connection is still pending. Check again in a moment."
+msgstr "The Apify connection is still pending. Check again in a moment."
+
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "The bot can use the file but won't see the picture."
@@ -7072,8 +7155,8 @@ msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Their own model is cleared. You can pick one again in each bot."
 
 #: src/pages/signals/signals-page.tsx
-msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting."
-msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. A person approves each test before it is sent, so tell me how many drafts are waiting."
+msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
+msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."
@@ -7235,12 +7318,12 @@ msgid "This server is already connected. Disconnect it first to authorize again.
 msgstr "This server is already connected. Disconnect it first to authorize again."
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Ask the workspace owner to connect it."
-msgstr "This signal reads sources only available through Apify. Ask the workspace owner to connect it."
+msgid "This signal reads sources only available through Apify."
+msgstr "This signal reads sources only available through Apify."
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Connect your Apify key to monitor it; Apify bills your account directly."
-msgstr "This signal reads sources only available through Apify. Connect your Apify key to monitor it; Apify bills your account directly."
+msgid "This signal reads sources only available through Apify. Connect Apify above to monitor it."
+msgstr "This signal reads sources only available through Apify. Connect Apify above to monitor it."
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "This subscription sign-in is not available in Althius yet. Use a deployment credential or choose another provider."
@@ -7257,6 +7340,10 @@ msgstr "This test was already handled."
 #: src/pages/Artifacts.tsx
 msgid "This week"
 msgstr "This week"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Through Composio, like your other apps. Apify bills your account directly; Althius charges no credits for these sources."
+msgstr "Through Composio, like your other apps. Apify bills your account directly; Althius charges no credits for these sources."
 
 #: src/lib/cron.ts
 msgid "Thursday"

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { APIFY_NOT_CONNECTED } from "./composio-apify-collector.js";
 import { collectSignal, probeProposeTool } from "./signal-tools.js";
 import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 
@@ -116,6 +117,50 @@ describe("signal_collect", () => {
     });
     expect(result).toEqual({ error: expect.stringContaining("probe_propose") });
   });
+
+  it("reads the sources only Apify reaches through the workspace's Apify, charging no credits", async () => {
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({
+        sourceId: "reclame-aqui" as const,
+        items: [{ ...item("ra:a"), sourceId: "reclame-aqui" as const }],
+        costMicros: 0,
+      })),
+    };
+    const meter = credits();
+    const result = await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector,
+      credits: meter,
+      args: { typeId: "avaliacoes", accountId: "acc-1" },
+    });
+    expect(meter.spend).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      creditsSpent: 0,
+      sources: [{ sourceId: "reclame-aqui", items: [{ dedupeKey: "ra:a" }] }],
+    });
+  });
+
+  it("says Apify needs connecting in Composio when it is not", async () => {
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({
+        sourceId: "reclame-aqui" as const,
+        items: [],
+        costMicros: 0,
+        error: APIFY_NOT_CONNECTED,
+      })),
+    };
+    const result = await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector,
+      credits: credits(),
+      args: { typeId: "avaliacoes", accountId: "acc-1" },
+    });
+    expect(result).toMatchObject({
+      sources: [{ sourceId: "reclame-aqui", skipped: "needs Apify connected through Composio" }],
+    });
+  });
 });
 
 describe("probe_propose", () => {
@@ -136,5 +181,70 @@ describe("probe_propose", () => {
       new Date(),
     );
     expect(result).toEqual({ error: expect.stringContaining("no company WhatsApp") });
+  });
+});
+
+describe("probe_propose and WhatsApp", () => {
+  function db() {
+    return {
+      signalProbe: {
+        count: vi.fn(async () => 0),
+        findMany: vi.fn(async () => []),
+        findFirst: vi.fn(async () => null),
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          ...data,
+          id: "p-1",
+          createdAt: new Date(),
+          sentAt: null,
+          firstReplyAt: null,
+          replies: [],
+          score: null,
+          summary: null,
+        })),
+      },
+      targetAccount: {
+        findMany: vi.fn(async () => []),
+        findFirst: vi.fn(async () => ({ name: "Acme" })),
+      },
+    };
+  }
+
+  for (const [registered, status] of [
+    [false, "no_whatsapp"],
+    [true, "proposed"],
+    [null, "proposed"],
+  ] as const) {
+    it(`keeps a draft ${status} when the number's WhatsApp check says ${registered}`, async () => {
+      const prisma = db();
+      const check = vi.fn(async () => registered);
+      const result = await probeProposeTool(
+        prisma as never,
+        { spaceId: "ws", userId: "u1" },
+        "bot-1",
+        { accountId: "acc-1", message: "Oi, vocês atendem em SP?", phone: "11 98888-7777" },
+        new Date(),
+        check,
+      );
+      expect(check).toHaveBeenCalledWith("ws", expect.stringContaining("11988887777"));
+      expect(result).toMatchObject({ probe: { status } });
+      if (status === "no_whatsapp") {
+        expect((result as { note: string }).note).toContain("Sem WhatsApp neste número");
+      }
+    });
+  }
+
+  it("does not decide anything when the check itself fails", async () => {
+    const prisma = db();
+    const result = await probeProposeTool(
+      prisma as never,
+      { spaceId: "ws", userId: "u1" },
+      "bot-1",
+      { accountId: "acc-1", message: "Oi, vocês atendem em SP?", phone: "11 98888-7777" },
+      new Date(),
+      async () => {
+        throw new Error("bridge down");
+      },
+    );
+    expect(result).toMatchObject({ probe: { status: "proposed" } });
   });
 });

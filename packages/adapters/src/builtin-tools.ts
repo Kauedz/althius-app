@@ -1372,13 +1372,13 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "probe_pending",
     description:
-      "Hidden-customer tests sent more than a day ago and not scored yet, with the company's replies.",
+      "Hidden-customer tests sent more than a day ago and not scored yet, with the company's replies. Each reply carries secondsAfter and hints (likelyAutomatic, reasons: instant, menu, canned, repeated, generic) to help tell a bot or auto-responder from a person.",
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "probe_score",
     description:
-      "Score a hidden-customer test from its replies: the quality of the answer (1 to 5), whether they followed up, and a one-line summary. Records it as a signal on the account.",
+      "Score a hidden-customer test from its replies: which replies a bot or auto-responder sent (instant generic greeting, 'digite 1' menu, canned text, nothing about what was asked, repeated templates), whether the answers used what was asked, the quality of the answer (1 to 5), whether they followed up, and a one-line summary. Automation counts against the score; the time to the first human reply is measured apart. Records it as a signal on the account.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1391,6 +1391,21 @@ export const builtinAgentTools: ConnectorTool[] = [
             "5: fast, clear, helpful and selling; 1: unhelpful. Omit when nobody answered.",
         },
         followedUp: { type: "boolean", description: "They wrote again without being asked." },
+        automaticReplies: {
+          type: "array",
+          items: { type: "integer", minimum: 0 },
+          description:
+            "Positions (from 0) of the replies sent by a bot or auto-responder. Omit to go by the hints.",
+        },
+        personalized: {
+          type: "boolean",
+          description: "A reply used the specifics of the question. Omit to go by the hints.",
+        },
+        automationEvidence: {
+          type: "string",
+          maxLength: 200,
+          description: "What gave the bot away, such as 'menu digite 1 em 2 s'.",
+        },
         summary: { type: "string", maxLength: 500 },
       },
       required: ["probeId", "summary"],

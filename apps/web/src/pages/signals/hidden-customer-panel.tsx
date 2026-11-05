@@ -1,8 +1,8 @@
 import type { ProbeSendError, SignalProbe } from "@althius/contracts";
-import { Button, Textarea } from "@althius/ui-web";
+import { Badge, Button, Input, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useProbeSetup } from "../../lib/signals/use-signal-setup";
 import { BridgeConnectDialog } from "../sequences/bridge-connect-dialog";
 
@@ -16,6 +16,8 @@ function useSendErrorLabels(): Record<ProbeSendError, string> {
     account_cooldown: t`This company was tested in the last 90 days.`,
     no_credits: t`Not enough credits.`,
     send_failed: t`The message did not go out. Try again.`,
+    no_whatsapp: t`No WhatsApp on this number. No credit was used; try another number.`,
+    invalid_phone: t`Enter a number with area code, such as 11 91234-5678.`,
   };
 }
 
@@ -23,11 +25,25 @@ function useStatusLabels(): Record<SignalProbe["status"], string> {
   const { t } = useLingui();
   return {
     proposed: t`Waiting for approval`,
+    no_whatsapp: t`No WhatsApp on this number`,
     sent: t`Sent, waiting for a reply`,
     replied: t`Replied`,
     scored: t`Scored`,
     rejected: t`Discarded`,
     failed: t`Not sent`,
+  };
+}
+
+/** A wait as people read it: "3 s", "12 min", "2 h 10 min". */
+function useWait(): (seconds: number) => string {
+  const { t } = useLingui();
+  return (seconds) => {
+    if (seconds < 60) return t`${seconds} s`;
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return t`${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? t`${hours} h ${rest} min` : t`${hours} h`;
   };
 }
 
@@ -58,21 +74,28 @@ export function ProbeNotice() {
   );
 }
 
-/** A draft waiting for a person: the text can be edited before it goes out. */
+/**
+ * A draft waiting for a person: the text and the number can be changed before it goes out. The number is checked on
+ * WhatsApp first; one without it is set aside, free, until another number is given.
+ */
 function ProposedProbe({
   probe,
   onApprove,
   onReject,
 }: {
   probe: SignalProbe;
-  onApprove: (message: string) => Promise<ProbeSendError | null>;
+  onApprove: (message: string, phone?: string) => Promise<ProbeSendError | null>;
   onReject: () => Promise<void>;
 }) {
   const { t } = useLingui();
   const errors = useSendErrorLabels();
   const [message, setMessage] = useState(probe.message);
+  const [phone, setPhone] = useState(probe.toPhone);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const phoneId = useId();
+  const noWhatsApp = probe.status === "no_whatsapp";
+  const otherNumber = phone.replace(/\D/g, "") !== probe.toPhone;
 
   async function act(action: () => Promise<ProbeSendError | null>) {
     if (busy) return;
@@ -90,9 +113,13 @@ function ProposedProbe({
 
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{probe.accountName}</span>
-        <span className="text-[13px] text-muted-foreground tabular-nums">+{probe.toPhone}</span>
+        {noWhatsApp ? (
+          <Badge variant="destructive">
+            <Trans>No WhatsApp on this number</Trans>
+          </Badge>
+        ) : null}
       </div>
       <Textarea
         aria-label={t`Message to ${probe.accountName}`}
@@ -101,6 +128,25 @@ function ProposedProbe({
         rows={3}
         onChange={(event) => setMessage(event.target.value)}
       />
+      <div className="flex flex-col gap-1">
+        <label htmlFor={phoneId} className="text-[13px] text-muted-foreground">
+          {noWhatsApp ? (
+            <Trans>Another WhatsApp number for this company</Trans>
+          ) : (
+            <Trans>Company WhatsApp number</Trans>
+          )}
+        </label>
+        <Input
+          id={phoneId}
+          inputMode="tel"
+          autoComplete="off"
+          className="tabular-nums"
+          value={phone}
+          maxLength={40}
+          aria-invalid={noWhatsApp && !otherNumber ? true : undefined}
+          onChange={(event) => setPhone(event.target.value)}
+        />
+      </div>
       {error ? (
         <p role="alert" className="text-[13px] text-destructive">
           {error}
@@ -122,8 +168,10 @@ function ProposedProbe({
         </Button>
         <Button
           size="sm"
-          disabled={busy || !message.trim()}
-          onClick={() => void act(() => onApprove(message.trim()))}
+          disabled={busy || !message.trim() || !phone.trim() || (noWhatsApp && !otherNumber)}
+          onClick={() =>
+            void act(() => onApprove(message.trim(), otherNumber ? phone.trim() : undefined))
+          }
         >
           <Trans>Approve and send</Trans>
         </Button>
@@ -132,22 +180,62 @@ function ProposedProbe({
   );
 }
 
-function ProbeResult({ probe }: { probe: SignalProbe }) {
+/** What the test showed: a bot in front of the lead, how long a person took, and whether the answer was generic. */
+function ProbeOutcome({ score }: { score: NonNullable<SignalProbe["score"]> }) {
   const { t } = useLingui();
+  const wait = useWait();
+  if (score.replies === 0 || score.firstReplyMinutes === null) return <>{t`No reply in 24 h`}</>;
+  // Scores from before the bot check only kept the first reply.
+  if (score.automated === undefined) {
+    return (
+      <>
+        {t`First reply in ${score.firstReplyMinutes} min · quality ${score.quality ?? "-"}/5`}
+        {score.followedUp ? ` · ${t`followed up`}` : ""}
+      </>
+    );
+  }
+  const parts: string[] = [];
+  if (score.automated) {
+    parts.push(
+      typeof score.firstAutoReplySeconds === "number"
+        ? t`Bot replied in ${wait(score.firstAutoReplySeconds)}`
+        : t`Bot replied`,
+    );
+  }
+  const human =
+    typeof score.firstHumanReplySeconds === "number" ? wait(score.firstHumanReplySeconds) : null;
+  if (score.automated) parts.push(human ? t`human in ${human}` : t`no human in 24 h`);
+  else parts.push(human ? t`Human replied in ${human}` : t`No human in 24 h`);
+  if (score.personalized === false) parts.push(t`not personalized`);
+  if (score.quality !== null) parts.push(t`quality ${score.quality}/5`);
+  if (score.followedUp) parts.push(t`followed up`);
+  return <>{parts.join(" · ")}</>;
+}
+
+function ProbeResult({ probe }: { probe: SignalProbe }) {
   const status = useStatusLabels();
   const score = probe.score;
   return (
     <li className="flex flex-col gap-1 rounded-lg border border-border p-3 text-sm">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{probe.accountName}</span>
-        <span className="text-[13px] text-muted-foreground">{status[probe.status]}</span>
+        <span className="flex items-center gap-2">
+          {score?.automated ? (
+            <Badge variant="destructive" title={score.automationEvidence ?? undefined}>
+              <Trans>Automated service</Trans>
+            </Badge>
+          ) : null}
+          <span className="text-[13px] text-muted-foreground">{status[probe.status]}</span>
+        </span>
       </div>
       {score ? (
-        <p className="text-muted-foreground">
-          {score.firstReplyMinutes === null
-            ? t`No reply`
-            : t`First reply in ${score.firstReplyMinutes} min · quality ${score.quality ?? "-"}/5`}
-          {score.followedUp ? ` · ${t`followed up`}` : ""}
+        <p className="text-muted-foreground tabular-nums" data-testid="probe-outcome">
+          <ProbeOutcome score={score} />
+        </p>
+      ) : null}
+      {score?.automated && score.automationEvidence ? (
+        <p className="text-[13px] text-muted-foreground">
+          <Trans>Gave it away: {score.automationEvidence}</Trans>
         </p>
       ) : null}
       {probe.summary ? <p>{probe.summary}</p> : null}
@@ -171,8 +259,10 @@ export function HiddenCustomerPanel({
   const [drafting, setDrafting] = useState(false);
   if (!setup) return null;
   const connected = setup.connectedAt !== null;
-  const proposed = setup.probes.filter((probe) => probe.status === "proposed");
-  const results = setup.probes.filter((probe) => probe.status !== "proposed");
+  const open = (probe: SignalProbe) =>
+    probe.status === "proposed" || probe.status === "no_whatsapp";
+  const proposed = setup.probes.filter(open);
+  const results = setup.probes.filter((probe) => !open(probe));
 
   return (
     <section aria-label={t`Hidden customer`} className="flex flex-col gap-3">
@@ -224,7 +314,7 @@ export function HiddenCustomerPanel({
               <ProposedProbe
                 key={probe.id}
                 probe={probe}
-                onApprove={(message) => approve(probe.id, message)}
+                onApprove={(message, phone) => approve(probe.id, message, phone)}
                 onReject={() => reject(probe.id)}
               />
             ))}

@@ -14,7 +14,8 @@ const api = vi.hoisted(() => ({
   routines: { listForMentions: vi.fn(), create: vi.fn(), update: vi.fn() },
   accounts: { list: vi.fn() },
   sequences: { list: vi.fn() },
-  signalConnectors: { get: vi.fn(), save: vi.fn(), remove: vi.fn() },
+  signalConnectors: { get: vi.fn() },
+  connections: { begin: vi.fn(), complete: vi.fn(), list: vi.fn() },
   signalProbes: { setup: vi.fn(), approve: vi.fn(), reject: vi.fn(), disconnect: vi.fn() },
   senderAccounts: {
     matrixStart: vi.fn(),
@@ -109,6 +110,7 @@ beforeEach(() => {
     api.accounts,
     api.sequences,
     api.signalConnectors,
+    api.connections,
     api.signalProbes,
   ]) {
     for (const fn of Object.values(group)) fn.mockReset();
@@ -126,10 +128,10 @@ beforeEach(() => {
   api.sequences.list.mockResolvedValue([]);
   api.signalConnectors.get.mockResolvedValue({
     apify: false,
+    apifyAvailable: true,
     whatsappProbe: false,
     canManage: true,
   });
-  api.signalConnectors.save.mockResolvedValue({ ok: true });
   api.signalProbes.setup.mockResolvedValue(probeSetup());
   api.signalProbes.approve.mockResolvedValue({ ok: true });
 });
@@ -327,30 +329,62 @@ describe("SignalsPage", () => {
     );
   });
 
-  it("asks for an Apify key before a signal that needs it can be monitored", async () => {
+  it("connects Apify through Composio before a signal that needs it can be monitored", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    api.connections.begin.mockResolvedValue({
+      connectionId: "c-1",
+      authorizationUrl: "https://connect.composio.dev/apify",
+    });
+    api.connections.complete.mockResolvedValue({ status: "connected" });
+    const popup = vi.spyOn(window, "open").mockReturnValue(null);
     await mount();
     await open(
       container.querySelector('article[aria-label="Avaliações no G2 e outras plataformas"]'),
     );
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
-    expect(opened.textContent).toContain("Apify");
     expect(button(opened, "Monitor")).toBeUndefined();
+    expect(opened.querySelector("input[type=password]")).toBeNull();
+    api.signalConnectors.get.mockResolvedValue({
+      apify: true,
+      apifyAvailable: true,
+      whatsappProbe: false,
+      canManage: true,
+    });
     await act(async () => button(opened, "Connect Apify")?.click());
-    const keyDialog = [...document.body.querySelectorAll('[role="dialog"]')].at(-1);
-    const input = keyDialog?.querySelector<HTMLInputElement>('input[type="password"]');
-    if (!input) throw new Error("key input missing");
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, "apify_api_secret");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    expect(api.connections.begin).toHaveBeenCalledWith({
+      connectorId: "composio",
+      provider: "apify",
+      displayName: "Apify",
     });
-    await act(async () => button(keyDialog!, "Save")?.click());
-    expect(api.signalConnectors.save).toHaveBeenCalledWith({
-      connectorId: "apify",
-      token: "apify_api_secret",
+    expect(popup).toHaveBeenCalledWith(
+      "https://connect.composio.dev/apify",
+      "althius-apify-connect",
+      expect.any(String),
+    );
+    expect(dialog()?.querySelector('[data-testid="apify-connection"]')?.textContent).toBe(
+      "Apify connected via Composio",
+    );
+    expect(button(dialog()!, "Monitor")).toBeDefined();
+    popup.mockRestore();
+  });
+
+  it("asks a member to have an owner or admin connect Apify", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    api.signalConnectors.get.mockResolvedValue({
+      apify: false,
+      apifyAvailable: true,
+      whatsappProbe: false,
+      canManage: false,
     });
+    await mount();
+    await open(
+      container.querySelector('article[aria-label="Avaliações no G2 e outras plataformas"]'),
+    );
+    const opened = dialog();
+    expect(button(opened!, "Connect Apify")).toBeUndefined();
+    expect(opened?.textContent).toContain("Ask a workspace owner or admin to connect Apify.");
   });
 
   it("keeps a signal with no source yet off", async () => {
@@ -379,6 +413,7 @@ describe("SignalsPage", () => {
   it("sends a hidden-customer test only once a person approves it", async () => {
     api.signalConnectors.get.mockResolvedValue({
       apify: false,
+      apifyAvailable: true,
       whatsappProbe: true,
       canManage: true,
     });
@@ -397,5 +432,80 @@ describe("SignalsPage", () => {
       id: "p-1",
       message: "Oi, vocês atendem em Campinas?",
     });
+  });
+
+  async function openProbe(probes: unknown[]) {
+    api.signalConnectors.get.mockResolvedValue({
+      apify: false,
+      apifyAvailable: true,
+      whatsappProbe: true,
+      canManage: true,
+    });
+    api.signalProbes.setup.mockResolvedValue(
+      probeSetup({ connectedAt: "2026-11-01T12:00:00.000Z", probes }),
+    );
+    await mount();
+    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await settle();
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    return opened;
+  }
+
+  async function type(input: HTMLInputElement, value: string) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  it("sets aside a number without WhatsApp and sends to the other number given", async () => {
+    const opened = await openProbe([{ ...probe, status: "no_whatsapp" }]);
+    expect(opened.textContent).toContain("No WhatsApp on this number");
+    const send = () => button(opened, "Approve and send");
+    expect(send()?.disabled).toBe(true);
+    const phone = opened.querySelector<HTMLInputElement>('input[inputmode="tel"]');
+    if (!phone) throw new Error("phone input missing");
+    await type(phone, "11 91234-5678");
+    expect(send()?.disabled).toBe(false);
+    await act(async () => send()?.click());
+    expect(api.signalProbes.approve).toHaveBeenCalledWith({
+      id: "p-1",
+      message: "Oi, vocês atendem em Campinas?",
+      phone: "11 91234-5678",
+    });
+  });
+
+  it("says no credit was used when the number has no WhatsApp", async () => {
+    api.signalProbes.approve.mockResolvedValue({ ok: false, error: "no_whatsapp" });
+    const opened = await openProbe([probe]);
+    await act(async () => button(opened, "Approve and send")?.click());
+    expect(opened.querySelector('[role="alert"]')?.textContent).toContain("No credit was used");
+  });
+
+  it("shows when a bot answered, when a person did and that nothing was personal", async () => {
+    const opened = await openProbe([
+      {
+        ...probe,
+        status: "scored",
+        score: {
+          firstReplyMinutes: 0,
+          replies: 2,
+          quality: 2,
+          followedUp: false,
+          firstAutoReplySeconds: 3,
+          firstHumanReplySeconds: 7800,
+          automated: true,
+          personalized: false,
+          automationEvidence: "menu digite 1 em 3 s",
+        },
+        summary: "Bot com menu e humano genérico: bom prospect.",
+      },
+    ]);
+    expect(opened.querySelector('[data-testid="probe-outcome"]')?.textContent).toBe(
+      "Bot replied in 3 s · human in 2 h 10 min · not personalized · quality 2/5",
+    );
+    expect(opened.textContent).toContain("Automated service");
+    expect(opened.textContent).toContain("menu digite 1 em 3 s");
   });
 });

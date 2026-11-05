@@ -4,18 +4,10 @@ import type {
   SignalSourceId,
 } from "@althius/core/signal-catalog";
 import { SIGNAL_SOURCES } from "@althius/core/signal-catalog";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-} from "@althius/ui-web";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type FormEvent, useState } from "react";
+import { CircleCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 export function useCollectorKindLabels(): Record<SignalCollectorKind, string> {
   const { t } = useLingui();
@@ -97,90 +89,84 @@ export function CollectorSources({ collector }: { collector: SignalCollector }) 
 }
 
 /**
- * Adds the workspace's own Apify key. Apify bills the workspace directly, so these sources cost no credits. The key
- * is checked, kept encrypted, and never shown again.
+ * Apify for the signals: connected through Composio, like the other apps. Apify bills the workspace directly, so its
+ * sources cost no credits. Owners and admins connect it; everyone sees whether it is there.
  */
-export function ApifyKeyDialog({
-  open,
+export function ApifyConnection({
+  connected,
+  available,
   canManage,
-  onOpenChange,
-  onSave,
+  onConnect,
 }: {
-  open: boolean;
+  connected: boolean;
+  available: boolean;
   canManage: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSave: (token: string) => Promise<void>;
+  onConnect: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
 }) {
-  const { t } = useLingui();
-  const [token, setToken] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<"idle" | "waiting" | "pending" | "failed">("idle");
+  const attempt = useRef<AbortController | null>(null);
+  useEffect(() => () => attempt.current?.abort(), []);
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (busy || !token.trim()) return;
-    setBusy(true);
-    setFailed(false);
+  async function connect() {
+    attempt.current?.abort();
+    const controller = new AbortController();
+    attempt.current = controller;
+    setState("waiting");
     try {
-      await onSave(token.trim());
-      setToken("");
-      onOpenChange(false);
+      const result = await onConnect(controller.signal);
+      if (result !== "aborted") setState(result === "connected" ? "idle" : "pending");
     } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setState("failed");
     }
   }
 
+  if (connected) {
+    return (
+      <p className="flex items-center gap-1.5 text-[13px]" data-testid="apify-connection">
+        <CircleCheck aria-hidden="true" className="size-4 text-primary" strokeWidth={1.8} />
+        <Trans>Apify connected via Composio</Trans>
+      </p>
+    );
+  }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
+    <div className="flex flex-col gap-1.5 text-[13px]" data-testid="apify-connection">
+      {!available ? (
+        <p className="text-muted-foreground">
+          <Trans>Apify is not available on this server.</Trans>
+        </p>
+      ) : canManage ? (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={state === "waiting"}
+            onClick={() => void connect()}
+          >
             <Trans>Connect Apify</Trans>
-          </DialogTitle>
-          <DialogDescription>
-            <Trans>
-              Some sources, like Reclame Aqui and Gupy, are read through your own Apify account.
-              Apify bills you directly; Althius charges no credits for them.
-            </Trans>
-          </DialogDescription>
-        </DialogHeader>
-        {canManage ? (
-          <form id="apify-key" onSubmit={save} className="flex flex-col gap-2">
-            <Input
-              type="password"
-              autoComplete="off"
-              aria-label={t`Apify API token`}
-              placeholder={t`Apify API token`}
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-            />
-            <p className="text-[13px] text-muted-foreground">
-              <Trans>In Apify: Settings › API & Integrations.</Trans>
-            </p>
-            {failed ? (
-              <p role="alert" className="text-[13px] text-destructive">
-                <Trans>Could not verify this key</Trans>
-              </p>
-            ) : null}
-          </form>
-        ) : (
-          <p className="text-sm">
-            <Trans>Ask the workspace owner to connect Apify.</Trans>
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            <Trans>Cancel</Trans>
           </Button>
-          {canManage ? (
-            <Button type="submit" form="apify-key" disabled={busy || !token.trim()}>
-              <Trans>Save</Trans>
-            </Button>
-          ) : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <p className="text-muted-foreground">
+            {state === "waiting" ? (
+              <Trans>Finish connecting in the window that opened.</Trans>
+            ) : state === "pending" ? (
+              <Trans>The Apify connection is still pending. Check again in a moment.</Trans>
+            ) : state === "failed" ? (
+              <span role="alert" className="text-destructive">
+                <Trans>Could not connect Apify. Try again.</Trans>
+              </span>
+            ) : (
+              <Trans>
+                Through Composio, like your other apps. Apify bills your account directly; Althius
+                charges no credits for these sources.
+              </Trans>
+            )}
+          </p>
+        </>
+      ) : (
+        <p className="text-muted-foreground">
+          <Trans>Ask a workspace owner or admin to connect Apify.</Trans>
+        </p>
+      )}
+    </div>
   );
 }

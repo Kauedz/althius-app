@@ -365,6 +365,19 @@ export async function spaceHasProbeAccount(
   return Boolean(row);
 }
 
+/** Whose hidden-customer WhatsApp a bot's draft is checked through: someone in the workspace who connected one. */
+export async function probeAccountUser(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+): Promise<string | null> {
+  const row = await prisma.senderAccount.findFirst({
+    where: { spaceId, channel: "whatsapp", purpose: "signal_probe", status: "connected" },
+    orderBy: { updatedAt: "desc" },
+    select: { userId: true },
+  });
+  return row?.userId ?? null;
+}
+
 /** Drops the person's hidden-customer WhatsApp rows; sequences never depended on them, so nothing pauses. */
 export async function removeProbeAccount(
   prisma: Pick<PrismaClient, "senderAccount">,

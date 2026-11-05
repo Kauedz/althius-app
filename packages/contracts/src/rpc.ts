@@ -205,11 +205,7 @@ import {
   UpdateSequenceInput,
 } from "./sequences.js";
 import { SettingsScopeSchema, SpaceSettingSchema, settingsScopeInput } from "./settings-scope.js";
-import {
-  RemoveSignalConnectorInput,
-  SaveSignalConnectorInput,
-  SignalConnectionsSchema,
-} from "./signal-connectors.js";
+import { SignalConnectionsSchema } from "./signal-connectors.js";
 import {
   ApproveProbeInput,
   PROBE_SEND_ERRORS,
@@ -922,11 +918,9 @@ export const appContract = {
     matrixSubmit: oc.input(MatrixLoginSubmitInput).output(MatrixLoginStateSchema),
     matrixCancel: oc.input(MatrixLoginCancelInput).output(z.object({ ok: z.literal(true) })),
   },
-  /** The keys a workspace adds so more signals can run (Apify), and what the signals screen gates on. */
+  /** What the signals screen gates activation on: Apify through Composio and the hidden-customer WhatsApp. */
   signalConnectors: {
     get: oc.output(SignalConnectionsSchema),
-    save: oc.input(SaveSignalConnectorInput).output(z.object({ ok: z.literal(true) })),
-    remove: oc.input(RemoveSignalConnectorInput).output(z.object({ ok: z.literal(true) })),
   },
   /** The hidden-customer tests: their WhatsApp, the drafts waiting for approval and the results. */
   signalProbes: {
