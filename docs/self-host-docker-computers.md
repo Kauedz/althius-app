@@ -31,7 +31,7 @@ refuses a lower memory ceiling because it already uses more, it keeps the old on
 start, and the supervisor logs a warning.
 
 `RAKAZO_COMPUTER_DISK` is enforced by Docker only when `/var/lib/docker` uses overlay2 on XFS
-mounted with `pquota` (or btrfs/zfs); on other hosts Docker refuses to create the computer, so it
+mounted with `pquota` (or btrfs/zfs). Linux Engine on ext4 refuses to create the computer, and Docker Desktop accepts the option without enforcing it, so it
 stays unset by default. The quota is fixed when a computer is created, so changing it replaces each
 computer on its next start; the home folder is a separate mount and survives. To cap home folders
 too, put `DATA_DIR` on XFS and give each home a project quota (see

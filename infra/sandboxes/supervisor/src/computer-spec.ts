@@ -221,7 +221,8 @@ const MIN_COMPUTER_DISK_BYTES = 1024 ** 3;
  * Disk ceiling for a computer's own filesystem (installed packages, /tmp, caches outside the
  * home), from RAKAZO_COMPUTER_DISK. Unset, blank, "0", "none" or "unlimited" means no ceiling,
  * which stays the default because Docker enforces it only on overlay2 over XFS mounted with
- * `pquota` (or btrfs/zfs); elsewhere the daemon refuses to create the container. The home
+ * `pquota` (or btrfs/zfs); Linux Engine on ext4 refuses to create the container and Docker Desktop
+ * accepts it without enforcing it. The home
  * folder is a separate mount and is not counted here: cap it with a project quota on DATA_DIR.
  */
 export function computerDiskLimitBytes(value = process.env.RAKAZO_COMPUTER_DISK): number {
