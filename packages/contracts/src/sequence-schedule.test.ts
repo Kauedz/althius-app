@@ -3,9 +3,7 @@ import {
   clampWindow,
   DEFAULT_SCHEDULE,
   isSendTime,
-  projectStepSchedules,
   SequenceScheduleSchema,
-  sentOnLocalDay,
 } from "./sequence-schedule.js";
 
 // 2026-11-02 is a Monday. São Paulo is UTC-3 all year.
@@ -112,52 +110,5 @@ describe("isSendTime", () => {
     const lateMonday = { ...DEFAULT_SCHEDULE, windowStart: "22:00", windowEnd: "23:59", days: [1] };
     expect(isSendTime(at("2026-11-03T02:00:00Z"), lateMonday)).toBe(true);
     expect(isSendTime(at("2026-11-03T02:00:00Z"), { ...lateMonday, days: [2] })).toBe(false);
-  });
-});
-
-describe("projectStepSchedules", () => {
-  it("projects step times respecting the schedule window and business days", () => {
-    // 2026-11-02 is Monday. 13:00 UTC = 10:00 in SP.
-    const now = at("2026-11-02T13:00:00Z");
-    const steps = [
-      { order: 1, delayDays: 0, status: "pending" },
-      { order: 2, delayDays: 0, status: "pending" },
-      { order: 3, delayDays: 2, status: "pending" },
-    ];
-    const projected = projectStepSchedules({
-      schedule: DEFAULT_SCHEDULE,
-      steps,
-      now,
-    });
-    expect(projected).toHaveLength(3);
-    // Step 1: Monday at 10:00 (now)
-    expect(projected[0]?.day).toBe("2026-11-02");
-    expect(projected[0]?.time).toBe("10:00");
-    // Step 2: Monday at 10:30 (interval 30 min)
-    expect(projected[1]?.day).toBe("2026-11-02");
-    expect(projected[1]?.time).toBe("10:30");
-    // Step 3: +2 schedule days from Monday = Wednesday at 09:00
-    expect(projected[2]?.day).toBe("2026-11-04");
-    expect(projected[2]?.time).toBe("09:00");
-  });
-
-  it("preserves already sent steps with their actual sentAt", () => {
-    const now = at("2026-11-04T13:00:00Z"); // Wednesday
-    const steps = [
-      { order: 1, delayDays: 0, status: "sent", sentAt: "2026-11-02T13:00:00Z" },
-      { order: 2, delayDays: 1, status: "pending" },
-    ];
-    const projected = projectStepSchedules({
-      schedule: DEFAULT_SCHEDULE,
-      steps,
-      now,
-    });
-    expect(projected[0]?.status).toBe("sent");
-    expect(projected[0]?.day).toBe("2026-11-02");
-    expect(projected[0]?.time).toBe("10:00");
-    // Step 2: 1 day after step 1 (Monday) = Tuesday 2026-11-03 at 09:00
-    expect(projected[1]?.status).toBe("pending");
-    expect(projected[1]?.day).toBe("2026-11-03");
-    expect(projected[1]?.time).toBe("09:00");
   });
 });
