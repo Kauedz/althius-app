@@ -27,6 +27,9 @@ const stepRow = (order: number, overrides: Record<string, unknown> = {}) => ({
   body: "Hi there",
   status: "pending",
   sentAt: null,
+  scheduledAt: null,
+  waitReason: null,
+  waitDetail: null,
   ...overrides,
 });
 
@@ -46,6 +49,7 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
   windowEnd: "17:00",
   dailyLimit: 3,
   intervalMinutes: 30,
+  sendOnHolidays: false,
   createdByBotId: "bot-1",
   createdByUserId: "user-1",
   createdAt: now,
@@ -57,7 +61,17 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function setup(prisma: Record<string, unknown>) {
+function setup(given: Record<string, unknown>) {
+  // A change to a live sequence plans the sender's agenda again, which reads these.
+  const prisma = {
+    ...given,
+    targetSequence: { findMany: vi.fn(async () => []), ...(given.targetSequence as object) },
+    targetSequenceStep: {
+      findMany: vi.fn(async () => []),
+      updateMany: vi.fn(async () => ({ count: 0 })),
+      ...(given.targetSequenceStep as object),
+    },
+  };
   const client = createRouterClient(
     createRouter({
       prisma,
@@ -175,7 +189,11 @@ describe("sequences API", () => {
     const args = update.mock.calls[0] as unknown as [
       { where: unknown; data: { name: string; steps: { deleteMany: unknown; create: unknown[] } } },
     ];
-    expect(args[0].where).toEqual({ id: "seq-1", spaceId: "space-1", status: "proposed" });
+    expect(args[0].where).toEqual({
+      id: "seq-1",
+      spaceId: "space-1",
+      status: { in: ["proposed", "active", "paused"] },
+    });
     expect(args[0].data.name).toBe("Renamed");
     expect(args[0].data.steps.deleteMany).toEqual({});
     expect(args[0].data.steps.create).toEqual([
@@ -303,6 +321,7 @@ describe("sequences API", () => {
         windowEnd: "17:00",
         dailyLimit: 7,
         intervalMinutes: 30,
+        sendOnHolidays: false,
       });
     });
 
@@ -327,6 +346,7 @@ describe("sequences API", () => {
         windowEnd: "12:00",
         dailyLimit: 5,
         intervalMinutes: 15,
+        sendOnHolidays: false,
       });
     });
 
@@ -351,12 +371,12 @@ describe("sequences API", () => {
     });
   });
 
-  it("refuses to edit a sequence that is not proposed, of an archived account or with a foreign contact", async () => {
+  it("refuses to edit a sequence that ended, of an archived account or with a foreign contact", async () => {
     const update = vi.fn();
-    const active = setup({
-      targetSequence: { findFirst: vi.fn(async () => sequenceRow({ status: "active" })), update },
+    const ended = setup({
+      targetSequence: { findFirst: vi.fn(async () => sequenceRow({ status: "ended" })), update },
     });
-    await expect(active.client.sequences.update({ id: "seq-1", name: "x" })).rejects.toMatchObject({
+    await expect(ended.client.sequences.update({ id: "seq-1", name: "x" })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
     const archived = setup({
