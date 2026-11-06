@@ -1509,6 +1509,7 @@ msgstr "Can't read images"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -1570,6 +1571,10 @@ msgstr "Card view"
 #: src/pages/signals/signal-collector.tsx
 msgid "Careers page"
 msgstr "Careers page"
+
+#: src/pages/accounts/account-location.tsx
+msgid "CEP"
+msgstr "CEP"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1725,6 +1730,10 @@ msgstr "Choose folder"
 #: src/components/SubscriptionGate.tsx
 msgid "Choose how to use Althius"
 msgstr "Choose how to use Althius"
+
+#: src/pages/accounts/account-location.tsx
+msgid "City"
+msgstr "City"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -1943,9 +1952,17 @@ msgstr "Company WhatsApp number"
 msgid "Company: {0}"
 msgstr "Company: {0}"
 
+#: src/pages/accounts/account-location.tsx
+msgid "Complement"
+msgstr "Complement"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Complete"
+
+#: src/pages/accounts/account-location.tsx
+msgid "Complete from CNPJ"
+msgstr "Complete from CNPJ"
 
 #: src/components/SubagentCard.tsx
 msgid "Completed"
@@ -2851,6 +2868,10 @@ msgstr "Could not verify this key"
 msgid "Couldn't do it. Try again."
 msgstr "Couldn't do it. Try again."
 
+#: src/pages/accounts/account-location.tsx
+msgid "Couldn't do that. Try again."
+msgstr "Couldn't do that. Try again."
+
 #: src/pages/accounts/import-dialog.tsx
 msgid "Couldn't import. Try again."
 msgstr "Couldn't import. Try again."
@@ -3314,6 +3335,10 @@ msgstr "Dismissed"
 msgid "Dismissed. Reconnect anytime from MCP settings."
 msgstr "Dismissed. Reconnect anytime from MCP settings."
 
+#: src/pages/accounts/account-location.tsx
+msgid "District"
+msgstr "District"
+
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker"
 msgstr "Docker"
@@ -3391,6 +3416,7 @@ msgid "Each organization's credits. You see numbers only, never what a workspace
 msgstr "Each organization's credits. You see numbers only, never what a workspace does."
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -4533,6 +4559,7 @@ msgstr "Local computer access requires the latest desktop app."
 msgid "Local development"
 msgstr "Local development"
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
 msgstr "Location"
@@ -4548,6 +4575,7 @@ msgstr "Log out"
 msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
 msgstr "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
 
+#: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr "Look up"
@@ -4615,6 +4643,10 @@ msgstr "Manual"
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual setup required"
 msgstr "Manual setup required"
+
+#: src/pages/accounts/account-location.tsx
+msgid "Map of Brazil"
+msgstr "Map of Brazil"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
@@ -5258,6 +5290,14 @@ msgstr "No accounts yet"
 msgid "No address for this contact"
 msgstr "No address for this contact"
 
+#: src/pages/accounts/account-location.tsx
+msgid "No address found for this CEP. You can type it."
+msgstr "No address found for this CEP. You can type it."
+
+#: src/pages/accounts/account-location.tsx
+msgid "No address yet."
+msgstr "No address yet."
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
 msgstr "No apps match your search."
@@ -5543,6 +5583,10 @@ msgstr "Notifications"
 #: src/pages/ActivityList.tsx
 msgid "Now"
 msgstr "Now"
+
+#: src/pages/accounts/account-location.tsx
+msgid "Number"
+msgstr "Number"
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "OAuth authorization was cancelled."
@@ -6644,6 +6688,7 @@ msgstr "Saturday"
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminIntelligencePage.tsx
@@ -7310,6 +7355,10 @@ msgstr "Starting"
 msgid "Starting…"
 msgstr "Starting…"
 
+#: src/pages/accounts/account-location.tsx
+msgid "State"
+msgstr "State"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
@@ -7364,6 +7413,10 @@ msgstr "Stored encrypted"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Stream replies"
 msgstr "Stream replies"
+
+#: src/pages/accounts/account-location.tsx
+msgid "Street"
+msgstr "Street"
 
 #: src/lib/identity-display.ts
 msgid "subagent"

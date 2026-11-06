@@ -16,6 +16,7 @@ import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountInteractions } from "./account-interactions";
+import { AccountLocationSection } from "./account-location";
 import { CompanyMark, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
@@ -60,7 +61,15 @@ function Header({ account }: { account: AccountDetail }) {
 
 /** One account of the workspace, on a single scroll. Sections are added below the header. */
 export function AccountPage({ accountId }: { accountId: string }) {
-  const { account, loading, notFound, refreshRegistry, clearRegistry } = useAccount(accountId);
+  const {
+    account,
+    loading,
+    notFound,
+    refreshRegistry,
+    clearRegistry,
+    setLocation,
+    lookupLocation,
+  } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
@@ -156,6 +165,15 @@ export function AccountPage({ accountId }: { accountId: string }) {
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
             <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+          </AccountSection>
+          <AccountSection id="location" title={<Trans>Location</Trans>}>
+            <AccountLocationSection
+              location={account.location}
+              legalIdentifier={account.legalIdentifier}
+              onSave={setLocation}
+              onLookup={lookupLocation}
+              onCompleteFromRegistry={() => refreshRegistry(undefined)}
+            />
           </AccountSection>
           <AccountSection id="registry" title={<Trans>Federal Revenue</Trans>}>
             <AccountRegistry

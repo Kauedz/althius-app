@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
     list: vi.fn(),
     restore: vi.fn(),
     subscribe: vi.fn(),
+    setLocation: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
@@ -211,6 +212,15 @@ describe("AccountPage", () => {
         approvedAt: null,
         createdByName: "Chief",
         createdAt: "",
+        schedule: {
+          timezone: "America/Sao_Paulo",
+          days: [1, 2, 3, 4, 5],
+          windowStart: "09:00",
+          windowEnd: "17:00",
+          dailyLimit: 3,
+          intervalMinutes: 30,
+          sendOnHolidays: false,
+        },
         steps: [],
       },
     ]);
@@ -255,5 +265,34 @@ describe("AccountPage", () => {
     );
     await act(async () => restore?.click());
     expect(api.accounts.restore).toHaveBeenCalledWith({ id: "acc-1" });
+  });
+
+  it("has a Location section that shows the address when there is one", async () => {
+    api.accounts.get.mockResolvedValue(
+      detail({
+        location: {
+          street: "Avenida Paulista",
+          number: "1000",
+          city: "São Paulo",
+          state: "SP",
+          postalCode: "01310100",
+          country: "BR",
+          source: "registry",
+        },
+      }),
+    );
+    await mount();
+    const section = container.querySelector("#location");
+    expect(section?.textContent).toContain("Location");
+    expect(section?.textContent).toContain("Avenida Paulista, 1000");
+    expect(section?.querySelector('a[href*="google.com/maps"]')).not.toBeNull();
+  });
+
+  it("keeps the Location section for an account with no address, offering the CEP", async () => {
+    api.accounts.get.mockResolvedValue(detail({ location: null }));
+    await mount();
+    const section = container.querySelector("#location");
+    expect(section?.textContent).toContain("No address yet.");
+    expect(section?.querySelector('input[aria-label="CEP"]')).not.toBeNull();
   });
 });

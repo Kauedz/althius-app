@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountDetail,
+  AccountLocation,
   AssignableAccountStage,
   Contact,
   CreateAccountInput,
@@ -11,6 +12,7 @@ import type {
   ImportRow,
   Interaction,
   MarkInCrmInput,
+  SetLocationInput,
   Signal,
   UpdateContactInput,
 } from "@althius/contracts";
@@ -44,6 +46,9 @@ export function useAccount(id: string): {
   notFound: boolean;
   refreshRegistry(cnpj: string | undefined): Promise<void>;
   clearRegistry(): Promise<void>;
+  setLocation(input: Omit<SetLocationInput, "id">): Promise<void>;
+  /** What a CEP says, to check before saving; null when it is unknown. */
+  lookupLocation(postalCode: string): Promise<AccountLocation | null>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -55,6 +60,13 @@ export function useAccount(id: string): {
     async clearRegistry() {
       await rpc.accounts.clearRegistry({ id });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
+    async setLocation(input) {
+      await rpc.accounts.setLocation({ id, ...input });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
+    lookupLocation(postalCode) {
+      return rpc.accounts.lookupLocation({ id, postalCode });
     },
     async refreshRegistry(cnpj) {
       await rpc.accounts.refreshRegistry({ id, ...(cnpj ? { cnpj } : {}) });
