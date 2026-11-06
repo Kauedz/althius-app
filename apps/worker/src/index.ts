@@ -2,6 +2,7 @@ import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import {
+  announceLimitHits,
   apifyActorsFromEnv,
   ComposioConnector,
   createComposioApifyCollector,
@@ -458,7 +459,11 @@ async function main() {
     reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
     reconcileSequences: async () => {
       const result = await dispatchSequences();
-      if (result.sent > 0 || result.uncertain > 0) logger.info("sequence steps sent", result);
+      if (result.sent > 0 || result.uncertain > 0) {
+        logger.info("sequence steps sent", { sent: result.sent, uncertain: result.uncertain });
+      }
+      // When an account's limit held sends back, the Orb says so, once a day for each limit.
+      await announceLimitHits({ prisma, events }, result.limitHits);
     },
   });
   let stopHealth: (() => Promise<void>) | undefined;

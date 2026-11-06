@@ -177,6 +177,7 @@ export * from "./secrets.js";
 export * from "./sendblue-emulator.js";
 export * from "./sequence-dispatch.js";
 export * from "./sequence-dispatcher.js";
+export * from "./sequence-limit-notice.js";
 export { SerenityMemoryProvider } from "./serenity-memory-provider.js";
 export * from "./signal-tools.js";
 export * from "./skill-tools.js";
