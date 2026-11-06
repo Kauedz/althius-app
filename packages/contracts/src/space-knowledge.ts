@@ -343,6 +343,31 @@ export function findKnowledgeProposalDef(path: string): SpaceKnowledgeDocDef | u
   return SPACE_KNOWLEDGE_DOCUMENTS.find((doc) => doc.filename === filename);
 }
 
+export const SPACE_KNOWLEDGE_UNVAULT_PATHS: readonly string[] = SPACE_KNOWLEDGE_DOCUMENTS.map(
+  (doc) => doc.unvaultPath,
+);
+
+/**
+ * Whether a user-scoped memory path is shared across all members and bots of the space
+ * (vault documents, foundational knowledge base documents, and pending knowledge proposals).
+ */
+export function isSpaceSharedMemoryPath(path: string): boolean {
+  return path.startsWith("vault/") || isSpaceKnowledgePath(path) || isKnowledgeProposalPath(path);
+}
+
+/**
+ * Whether a space member with the given role can edit or delete a memory document path.
+ * Owners and admins manage all vault and knowledge documents; members can edit case studies
+ * (`cases.md` / `vault/cases.md` / `proposals/cases.md`) and their own personal non-vault notes.
+ */
+export function canEditSpaceMemoryPath(path: string, role: "owner" | "admin" | "member"): boolean {
+  if (role === "owner" || role === "admin") return true;
+  const knowledgeDef = findSpaceKnowledgeDef(path) ?? findKnowledgeProposalDef(path);
+  if (knowledgeDef?.id === "cases") return true;
+  if (isSpaceSharedMemoryPath(path)) return false;
+  return true;
+}
+
 const PROPOSAL_MARKER = "<!-- althius-knowledge-proposal\n";
 
 export function encodeKnowledgeProposal(input: { reason: string; content: string }): string {

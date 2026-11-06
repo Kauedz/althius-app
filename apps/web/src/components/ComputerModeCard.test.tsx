@@ -79,4 +79,29 @@ describe("ComputerModeCard", () => {
       expect(render({ sandboxProvider, idleMinutes: 10 }).textContent).not.toMatch(VENDOR_NAMES);
     }
   });
+
+  it("shows live cloud computer states and renders maintenance actions when provided", () => {
+    const booting = render({
+      sandboxProvider: "docker",
+      idleMinutes: 15,
+      computerState: "booting",
+    });
+    expect(booting.textContent).toContain("Booting");
+
+    const asleep = render({
+      sandboxProvider: "docker",
+      idleMinutes: 15,
+      computerState: "suspended",
+    });
+    expect(asleep.textContent).toContain("Asleep");
+
+    const recovery = render({
+      sandboxProvider: "docker",
+      idleMinutes: 15,
+      computerState: "error",
+      actions: <button type="button">Reset computer</button>,
+    });
+    expect(recovery.textContent).toContain("Needs recovery");
+    expect(recovery.textContent).toContain("Reset computer");
+  });
 });

@@ -1,4 +1,9 @@
-import type { AccountSecurity, PlatformCreditsSummary, UsageSummary } from "@althius/contracts";
+import type {
+  AccountSecurity,
+  ComputerStatus,
+  PlatformCreditsSummary,
+  UsageSummary,
+} from "@althius/contracts";
 import { PLATFORM_CREDIT_TIME_ZONE } from "@althius/contracts";
 import {
   accountDisplay,
@@ -30,12 +35,13 @@ import {
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { RefObject } from "react";
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { AccountAccess } from "../components/AccountAccess";
 import { AccountDataSettings } from "../components/AccountDataSettings";
 import { AppearancePicker } from "../components/AppearancePicker";
 import { SuccessPop } from "../components/ai/primitives";
 import { ComputerDeviceSettings } from "../components/ComputerDeviceSettings";
+import { ComputerMaintenanceActions } from "../components/ComputerMaintenanceActions";
 import { ComputerModeCard } from "../components/ComputerModeCard";
 import {
   ComputersUnavailableHint,
@@ -58,6 +64,7 @@ import {
   setComposerEnterToSend,
   subscribeComposerEnterToSend,
 } from "../lib/composer-enter-to-send-pref";
+import { computerModeFor } from "../lib/computer-sandbox";
 import { getActiveUiLocale, setUiLocale } from "../lib/i18n";
 import { localTimezone, sameTimeZone, timezoneOptions } from "../lib/local-timezone";
 import { usePasskeysSupported } from "../lib/passkeys";
@@ -69,6 +76,7 @@ import {
   getResponseStreamingPreference,
   setResponseStreamingPreference,
 } from "../lib/response-streaming";
+import { rpc } from "../lib/rpc";
 import {
   getToolActivityPreference,
   setToolActivityPreference,
@@ -621,17 +629,52 @@ export function UsageSettingsPanel({
 export function ComputerSettingsPanel({
   sandboxProvider,
   computerIdleMinutes,
+  activeBotId,
   onSandboxProviderChange,
   onRecoveryDismissed,
 }: {
   sandboxProvider?: string | null;
   computerIdleMinutes?: number | null;
+  activeBotId?: string;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   onRecoveryDismissed?: () => void;
 }) {
+  const isCloud = computerModeFor(sandboxProvider) === "cloud";
+  const [computerStatus, setComputerStatus] = useState<ComputerStatus | null>(null);
+
+  const refreshComputerStatus = useCallback(async () => {
+    if (!isCloud || !activeBotId) {
+      setComputerStatus(null);
+      return;
+    }
+    try {
+      const status = await rpc.computer.status({ botId: activeBotId });
+      setComputerStatus(status);
+    } catch {
+      // Keep the mode card rendered even when live status is unavailable.
+    }
+  }, [activeBotId, isCloud]);
+
+  useEffect(() => {
+    void refreshComputerStatus();
+  }, [refreshComputerStatus]);
+
   return (
     <div className="space-y-4">
-      <ComputerModeCard sandboxProvider={sandboxProvider} idleMinutes={computerIdleMinutes} />
+      <ComputerModeCard
+        sandboxProvider={sandboxProvider}
+        idleMinutes={computerIdleMinutes}
+        computerState={computerStatus?.state ?? null}
+        actions={
+          isCloud && activeBotId && computerStatus ? (
+            <ComputerMaintenanceActions
+              botId={activeBotId}
+              computer={computerStatus}
+              onChanged={refreshComputerStatus}
+            />
+          ) : null
+        }
+      />
       {computersAreUnavailable(sandboxProvider) ? (
         <div
           data-testid="computers-setup-settings"

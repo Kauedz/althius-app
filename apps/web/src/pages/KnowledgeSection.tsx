@@ -2,6 +2,7 @@ import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@althiu
 import {
   isDeletableMemoryDocument,
   isEmptyBotMemory,
+  isKnowledgeProposalPath,
   isSpaceKnowledgePath,
   isVaultPath,
 } from "@althius/contracts";
@@ -94,7 +95,7 @@ function MemoryDocumentList({
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const rawDocs = listQuery.data ?? NO_DOCS;
   const docs = excludeSpaceKnowledge
-    ? rawDocs.filter((doc) => !isSpaceKnowledgePath(doc.path))
+    ? rawDocs.filter((doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path))
     : rawDocs;
   const loading = listQuery.isPending;
   const [showAll, setShowAll] = useState(false);

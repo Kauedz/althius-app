@@ -1158,6 +1158,10 @@ msgstr "審批規則"
 msgid "Ask the bot"
 msgstr ""
 
+#: src/components/ComputerModeCard.tsx
+msgid "Asleep"
+msgstr ""
+
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
 msgid "at {0}"
@@ -1310,6 +1314,10 @@ msgstr "受阻"
 #: src/pages/Board.tsx
 msgid "Board"
 msgstr "看板"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Booting"
+msgstr ""
 
 #: src/pages/shell/computer-view.tsx
 #: src/pages/shell/use-computer.tsx
@@ -1728,6 +1736,7 @@ msgstr "正在清空…"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "關閉"
@@ -3540,6 +3549,7 @@ msgid "Expired"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
 msgstr "匯出"
 
@@ -3550,6 +3560,10 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "匯出資料"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Export knowledge base"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -4971,6 +4985,10 @@ msgstr ""
 msgid "Needs input"
 msgstr "需要輸入"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Needs recovery"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
 msgstr "需要接管"
@@ -5441,6 +5459,10 @@ msgstr "一次性"
 msgid "One-time purchase. Credits do not expire."
 msgstr "單次購買，額度不會到期。"
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Only space owners and admins can edit this document"
+msgstr ""
+
 #: src/pages/AdminCredits.tsx
 msgid "Only the first organizations are shown."
 msgstr ""
@@ -5903,6 +5925,10 @@ msgstr "表情回應"
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
 msgstr "朗讀回覆"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Read-only"
+msgstr ""
 
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Reading reviews…"
@@ -7972,6 +7998,7 @@ msgid "Version"
 msgstr "版本"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr ""
 

@@ -80,6 +80,59 @@ describe("memory store contract shape", () => {
       },
     });
   });
+
+  it("shares vault and proposal documents across members of the same space", async () => {
+    const updatedAt = new Date("2026-08-16T10:00:00.000Z");
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([
+        { id: "vault-1", path: "vault/icp.md", content: "# Shared ICP", revision: 2, updatedAt },
+      ]);
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const store = new MarkdownMemoryStore({ memoryDocument: { findMany, deleteMany } } as never);
+
+    await expect(store.read({ scope: "user" }, context)).resolves.toEqual({
+      documents: [
+        {
+          id: "vault-1",
+          path: "vault/icp.md",
+          content: "# Shared ICP",
+          revision: 2,
+          updatedAt: updatedAt.toISOString(),
+        },
+      ],
+    });
+    expect(findMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: "workspace-1",
+        scope: "user",
+        OR: [
+          { userId: "user-1" },
+          { path: { startsWith: "vault/" } },
+          { path: { startsWith: "proposals/" } },
+          {
+            path: {
+              in: ["icp.md", "personas.md", "offer.md", "cases.md", "objections.md", "tone.md"],
+            },
+          },
+        ],
+      },
+      orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
+    });
+
+    await expect(
+      store.remove({ id: "prop-1", scope: "user", path: "proposals/icp.md" }, context),
+    ).resolves.toEqual({ removed: true });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: "prop-1",
+        spaceId: "workspace-1",
+        scope: "user",
+        botId: null,
+        path: "proposals/icp.md",
+      },
+    });
+  });
 });
 
 describe("memory search", () => {

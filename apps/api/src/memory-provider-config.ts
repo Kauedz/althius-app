@@ -33,7 +33,7 @@ async function requireSpaceOwner(prisma: PrismaClient, actor: Actor): Promise<vo
     select: { role: true },
   });
   const roles = member?.role.split(",").map((role) => role.trim());
-  if (!roles?.includes("owner")) throw new ORPCError("FORBIDDEN");
+  if (!roles?.includes("owner") && !roles?.includes("admin")) throw new ORPCError("FORBIDDEN");
 }
 
 export async function persistMemoryProviderConfig(

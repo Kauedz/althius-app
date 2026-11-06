@@ -1,5 +1,6 @@
 import type { MemoryDocument, SpaceKnowledgeDocDef } from "@althius/contracts";
 import {
+  canEditSpaceMemoryPath,
   decodeKnowledgeProposal,
   findKnowledgeProposalDef,
   getSpaceKnowledgeSeed,
@@ -11,17 +12,23 @@ import { writeSaved } from "@althius/core/query";
 import { Badge, Button, Skeleton, Textarea } from "@althius/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronUp, RotateCcw, Vault } from "lucide-react";
+import { ChevronUp, Download, RotateCcw, Vault } from "lucide-react";
 import { useState } from "react";
 import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
+import { downloadArtifactBytes } from "../lib/artifact-open";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 
 const NO_DOCS: MemoryDocument[] = [];
 const fieldClass = "mt-2.5 w-full font-mono text-[13px] leading-relaxed";
 
-export function SpaceKnowledgeSection() {
+export function SpaceKnowledgeSection({
+  viewerRole,
+}: {
+  viewerRole?: "owner" | "admin" | "member";
+} = {}) {
   const { t, i18n } = useLingui();
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
@@ -31,10 +38,36 @@ export function SpaceKnowledgeSection() {
   const docs = listQuery.data ?? NO_DOCS;
   const loading = listQuery.isPending;
 
+  const cachedMembers = queries.spaces?.members?.list?.queryKey
+    ? queryClient.getQueryData<{
+        yourRole?: "owner" | "admin" | "member";
+      }>(queries.spaces.members.list.queryKey())
+    : undefined;
+  const effectiveRole: "owner" | "admin" | "member" =
+    viewerRole ?? cachedMembers?.yourRole ?? "owner";
+  const readOnlyError = t`Only space owners and admins can edit this document`;
+
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   function setDocs(update: (current: MemoryDocument[]) => MemoryDocument[]) {
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
+  }
+
+  const configuredKnowledgeDocs = SPACE_KNOWLEDGE_DOCUMENTS.flatMap((def) => {
+    const found = docs.find((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath);
+    return found ? [found] : [];
+  });
+
+  function exportKnowledgeBase() {
+    if (configuredKnowledgeDocs.length === 0) return;
+    const markdown = configuredKnowledgeDocs
+      .map((doc) => `<!-- ${doc.path} -->\n${doc.content.trim()}`)
+      .join("\n\n---\n\n");
+    downloadArtifactBytes(
+      "space-knowledge.md",
+      "text/markdown",
+      new TextEncoder().encode(`${markdown}\n`),
+    );
   }
 
   return (
@@ -54,6 +87,20 @@ export function SpaceKnowledgeSection() {
             </Trans>
           </p>
         </div>
+        {configuredKnowledgeDocs.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            data-testid="export-space-knowledge"
+            aria-label={t`Export knowledge base`}
+            onClick={exportKnowledgeBase}
+            className="shrink-0 gap-1.5 text-[13px] text-muted-foreground"
+          >
+            <Download className="size-3.5" />
+            <Trans>Export</Trans>
+          </Button>
+        ) : null}
       </div>
 
       {!loading ? (
@@ -63,6 +110,7 @@ export function SpaceKnowledgeSection() {
           rpc={rpc}
           t={t}
           locale={i18n.locale}
+          viewerRole={effectiveRole}
         />
       ) : null}
 
@@ -81,12 +129,15 @@ export function SpaceKnowledgeSection() {
               (doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath,
             );
             const isExpanded = expandedId === def.id;
+            const canEdit = canEditSpaceMemoryPath(def.vaultPath, effectiveRole);
 
             return (
               <KnowledgeCard
                 key={def.id}
                 def={def}
                 doc={existingDoc}
+                canEdit={canEdit}
+                readOnlyError={readOnlyError}
                 isExpanded={isExpanded}
                 locale={i18n.locale}
                 onToggleExpand={() => setExpandedId(isExpanded ? null : def.id)}
@@ -118,6 +169,8 @@ export function SpaceKnowledgeSection() {
 function KnowledgeCard({
   def,
   doc,
+  canEdit,
+  readOnlyError,
   isExpanded,
   locale,
   onToggleExpand,
@@ -128,6 +181,8 @@ function KnowledgeCard({
 }: {
   def: SpaceKnowledgeDocDef;
   doc: MemoryDocument | undefined;
+  canEdit: boolean;
+  readOnlyError: string;
   isExpanded: boolean;
   locale: string;
   onToggleExpand: () => void;
@@ -157,7 +212,7 @@ function KnowledgeCard({
   }
 
   async function handleToggleVault() {
-    if (busy) return;
+    if (busy || !canEdit) return;
     if (doc) {
       setBusy(true);
       setError(null);
@@ -169,8 +224,12 @@ function KnowledgeCard({
         });
         setInVault(nextInVault);
         onSaved(updated);
-      } catch {
-        setError(t`Could not move`);
+      } catch (err) {
+        if (err instanceof ORPCError && err.code === "FORBIDDEN") {
+          setError(readOnlyError);
+        } else {
+          setError(t`Could not move`);
+        }
       } finally {
         setBusy(false);
       }
@@ -180,7 +239,7 @@ function KnowledgeCard({
   }
 
   async function handleSave() {
-    if (busy) return;
+    if (busy || !canEdit) return;
     setBusy(true);
     setError(null);
     try {
@@ -196,15 +255,19 @@ function KnowledgeCard({
       setInVault(isVaultPath(saved.path));
       onSaved(saved);
       onToggleExpand();
-    } catch {
-      setError(t`Could not save`);
+    } catch (err) {
+      if (err instanceof ORPCError && err.code === "FORBIDDEN") {
+        setError(readOnlyError);
+      } else {
+        setError(t`Could not save`);
+      }
     } finally {
       setBusy(false);
     }
   }
 
   async function handleDelete() {
-    if (!doc || busy) return;
+    if (!doc || busy || !canEdit) return;
     if (!confirmingDelete) {
       setConfirmingDelete(true);
       return;
@@ -218,8 +281,12 @@ function KnowledgeCard({
       setInVault(true);
       setConfirmingDelete(false);
       onToggleExpand();
-    } catch {
-      setError(t`Could not remove`);
+    } catch (err) {
+      if (err instanceof ORPCError && err.code === "FORBIDDEN") {
+        setError(readOnlyError);
+      } else {
+        setError(t`Could not remove`);
+      }
     } finally {
       setBusy(false);
     }
@@ -263,32 +330,39 @@ function KnowledgeCard({
                   <Trans>Not configured</Trans>
                 </Badge>
               )}
+              {!canEdit ? (
+                <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+                  <Trans>Read-only</Trans>
+                </Badge>
+              ) : null}
             </div>
             <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">{description}</p>
           </div>
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="ghost" size="icon-sm" />}
-              aria-label={inVault ? t`In vault` : t`Add to vault`}
-              aria-pressed={inVault}
-              disabled={busy}
-              onClick={handleToggleVault}
-            >
-              <Vault
-                className={`size-4 ${inVault ? "text-foreground" : "text-muted-foreground"}`}
-              />
-            </TooltipTrigger>
-            <TooltipContent>
-              {inVault ? (
-                <Trans>In vault (always in bot memory)</Trans>
-              ) : (
-                <Trans>Add to vault</Trans>
-              )}
-            </TooltipContent>
-          </Tooltip>
+          {canEdit ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={<Button variant="ghost" size="icon-sm" />}
+                aria-label={inVault ? t`In vault` : t`Add to vault`}
+                aria-pressed={inVault}
+                disabled={busy}
+                onClick={handleToggleVault}
+              >
+                <Vault
+                  className={`size-4 ${inVault ? "text-foreground" : "text-muted-foreground"}`}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {inVault ? (
+                  <Trans>In vault (always in bot memory)</Trans>
+                ) : (
+                  <Trans>Add to vault</Trans>
+                )}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
 
           <Button
             variant="ghost"
@@ -298,6 +372,8 @@ function KnowledgeCard({
           >
             {isExpanded ? (
               <ChevronUp className="size-4" />
+            ) : !canEdit ? (
+              <Trans>View</Trans>
             ) : isDocPresent ? (
               <Trans>Edit</Trans>
             ) : (
@@ -325,6 +401,7 @@ function KnowledgeCard({
           <Textarea
             aria-label={title}
             disabled={busy}
+            readOnly={!canEdit}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             rows={Math.min(18, Math.max(8, draft.split("\n").length + 1))}
@@ -333,58 +410,72 @@ function KnowledgeCard({
           />
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              disabled={busy || (isDocPresent && draft === doc?.content)}
-              onClick={handleSave}
-            >
-              {isDocPresent ? <Trans>Save</Trans> : <Trans>Create document</Trans>}
-            </Button>
+            {canEdit ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={busy || (isDocPresent && draft === doc?.content)}
+                  onClick={handleSave}
+                >
+                  {isDocPresent ? <Trans>Save</Trans> : <Trans>Create document</Trans>}
+                </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                resetDraft();
-                onToggleExpand();
-              }}
-              className="text-muted-foreground"
-            >
-              <Trans>Cancel</Trans>
-            </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    resetDraft();
+                    onToggleExpand();
+                  }}
+                  className="text-muted-foreground"
+                >
+                  <Trans>Cancel</Trans>
+                </Button>
 
-            {!isDocPresent || draft !== seedTemplate ? (
+                {!isDocPresent || draft !== seedTemplate ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setDraft(seedTemplate)}
+                    className="gap-1.5 text-xs text-muted-foreground"
+                  >
+                    <RotateCcw className="size-3" />
+                    <Trans>Reset to template</Trans>
+                  </Button>
+                ) : null}
+
+                {isDocPresent ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    disabled={busy}
+                    onClick={handleDelete}
+                    className={`ml-auto text-[13px] ${
+                      confirmingDelete ? "bg-destructive/10 text-destructive" : "text-destructive"
+                    }`}
+                  >
+                    {confirmingDelete ? <Trans>Confirm delete</Trans> : <Trans>Delete</Trans>}
+                  </Button>
+                ) : null}
+              </>
+            ) : (
               <Button
                 variant="ghost"
                 size="sm"
                 type="button"
-                disabled={busy}
-                onClick={() => setDraft(seedTemplate)}
-                className="gap-1.5 text-xs text-muted-foreground"
+                onClick={onToggleExpand}
+                className="text-muted-foreground"
               >
-                <RotateCcw className="size-3" />
-                <Trans>Reset to template</Trans>
+                <Trans>Close</Trans>
               </Button>
-            ) : null}
-
-            {isDocPresent ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                disabled={busy}
-                onClick={handleDelete}
-                className={`ml-auto text-[13px] ${
-                  confirmingDelete ? "bg-destructive/10 text-destructive" : "text-destructive"
-                }`}
-              >
-                {confirmingDelete ? <Trans>Confirm delete</Trans> : <Trans>Delete</Trans>}
-              </Button>
-            ) : null}
+            )}
           </div>
         </div>
       ) : null}
@@ -398,14 +489,18 @@ function PendingKnowledgeProposals({
   rpc,
   t,
   locale,
+  viewerRole,
 }: {
   docs: MemoryDocument[];
   onChange: (update: (current: MemoryDocument[]) => MemoryDocument[]) => void;
   rpc: ReturnType<typeof useSpaceRpc>;
   t: (parts: TemplateStringsArray) => string;
   locale: string;
+  viewerRole: "owner" | "admin" | "member";
 }) {
-  const proposals = docs.filter((doc) => isKnowledgeProposalPath(doc.path));
+  const proposals = docs.filter(
+    (doc) => isKnowledgeProposalPath(doc.path) && canEditSpaceMemoryPath(doc.path, viewerRole),
+  );
   if (proposals.length === 0) return null;
 
   return (

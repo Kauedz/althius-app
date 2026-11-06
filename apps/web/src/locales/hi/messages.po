@@ -1157,6 +1157,10 @@ msgstr "स्वीकृति नियम"
 msgid "Ask the bot"
 msgstr ""
 
+#: src/components/ComputerModeCard.tsx
+msgid "Asleep"
+msgstr ""
+
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
 msgid "at {0}"
@@ -1308,6 +1312,10 @@ msgstr ""
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
 msgid "Board"
+msgstr ""
+
+#: src/components/ComputerModeCard.tsx
+msgid "Booting"
 msgstr ""
 
 #: src/pages/shell/computer-view.tsx
@@ -1727,6 +1735,7 @@ msgstr "साफ़ किया जा रहा है…"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "बंद करें"
@@ -3539,6 +3548,7 @@ msgid "Expired"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
 msgstr "एक्सपोर्ट करें"
 
@@ -3549,6 +3559,10 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "डेटा निर्यात करें"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Export knowledge base"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -4970,6 +4984,10 @@ msgstr ""
 msgid "Needs input"
 msgstr "इनपुट चाहिए"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Needs recovery"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
 msgstr "नियंत्रण लेना ज़रूरी"
@@ -5440,6 +5458,10 @@ msgstr "एक बार"
 msgid "One-time purchase. Credits do not expire."
 msgstr ""
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Only space owners and admins can edit this document"
+msgstr ""
+
 #: src/pages/AdminCredits.tsx
 msgid "Only the first organizations are shown."
 msgstr ""
@@ -5902,6 +5924,10 @@ msgstr "प्रतिक्रियाएँ"
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
 msgstr "उत्तर पढ़कर सुनाएं"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Read-only"
+msgstr ""
 
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Reading reviews…"
@@ -7971,6 +7997,7 @@ msgid "Version"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr ""
 

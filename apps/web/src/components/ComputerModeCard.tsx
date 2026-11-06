@@ -1,3 +1,4 @@
+import type { ComputerStatus } from "@althius/contracts";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { type ComputerMode, computerModeFor } from "../lib/computer-sandbox";
@@ -6,13 +7,22 @@ type ComputerModeCardProps = {
   sandboxProvider?: string | null;
   /** Minutes of inactivity before a cloud computer sleeps; null when it never sleeps. */
   idleMinutes?: number | null;
+  /** Live state of the cloud computer when known. */
+  computerState?: ComputerStatus["state"] | null;
+  /** Optional maintenance actions (Stop, Recover, Reset, Update) rendered in the card header. */
+  actions?: ReactNode;
 };
 
 /**
  * Tells the user which kind of computer their bots use and what that means for files, sign-ins
  * and isolation. Product language only: the runtime behind it is never named.
  */
-export function ComputerModeCard({ sandboxProvider, idleMinutes }: ComputerModeCardProps) {
+export function ComputerModeCard({
+  sandboxProvider,
+  idleMinutes,
+  computerState,
+  actions,
+}: ComputerModeCardProps) {
   const mode = computerModeFor(sandboxProvider);
   return (
     <section
@@ -25,7 +35,10 @@ export function ComputerModeCard({ sandboxProvider, idleMinutes }: ComputerModeC
         <h3 id="computer-mode-title" className="text-heading3 font-medium text-foreground">
           <ModeTitle mode={mode} />
         </h3>
-        <ModeStatus mode={mode} />
+        <div className="flex items-center gap-1.5">
+          <ModeStatus mode={mode} state={computerState} />
+          {mode === "cloud" ? actions : null}
+        </div>
       </div>
       <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
         <ModeSummary mode={mode} />
@@ -110,20 +123,40 @@ function ModeSummary({ mode }: { mode: ComputerMode }) {
   );
 }
 
-function ModeStatus({ mode }: { mode: ComputerMode }) {
+function ModeStatus({
+  mode,
+  state,
+}: {
+  mode: ComputerMode;
+  state?: ComputerStatus["state"] | null;
+}) {
+  const isError = mode === "cloud" && state === "error";
+  const isAsleep = mode === "cloud" && (state === "suspended" || state === "stopped");
+  const isBooting = mode === "cloud" && state === "booting";
   // Only the production mode reads as a positive state; local development is neutral, not "on".
-  const active = mode === "cloud";
+  const active = mode === "cloud" && !isError && !isAsleep && !isBooting;
+  const toneClass = isError
+    ? "text-destructive"
+    : active
+      ? "text-success"
+      : "text-muted-foreground";
   return (
     <span
       data-testid="computer-mode-status"
-      className={
-        active
-          ? "inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[12px] font-medium text-success"
-          : "inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[12px] font-medium text-muted-foreground"
-      }
+      className={`inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[12px] font-medium ${toneClass}`}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {mode === "cloud" ? <Trans>Active</Trans> : null}
+      {mode === "cloud" ? (
+        isError ? (
+          <Trans>Needs recovery</Trans>
+        ) : isBooting ? (
+          <Trans>Booting</Trans>
+        ) : isAsleep ? (
+          <Trans>Asleep</Trans>
+        ) : (
+          <Trans>Active</Trans>
+        )
+      ) : null}
       {mode === "this-device" ? <Trans>Local development</Trans> : null}
       {mode === "off" ? <Trans>Off</Trans> : null}
     </span>

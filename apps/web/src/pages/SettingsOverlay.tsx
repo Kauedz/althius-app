@@ -49,6 +49,7 @@ export function SettingsOverlay({
   billingEnabled = false,
   sandboxProvider,
   computerIdleMinutes,
+  activeBotId,
   onSandboxProviderChange,
   messagingEnabled = false,
   paymentWalletProvider = null,
@@ -81,6 +82,7 @@ export function SettingsOverlay({
   sandboxProvider?: string | null;
   /** Minutes before an idle cloud computer sleeps; null when it never sleeps. */
   computerIdleMinutes?: number | null;
+  activeBotId?: string;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   messagingEnabled?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
@@ -415,6 +417,7 @@ export function SettingsOverlay({
                     <ComputerSettingsPanel
                       sandboxProvider={sandboxProvider}
                       computerIdleMinutes={computerIdleMinutes}
+                      activeBotId={activeBotId}
                       onSandboxProviderChange={(next) => {
                         onSandboxProviderChange?.(next);
                         holdComputerRecovery();

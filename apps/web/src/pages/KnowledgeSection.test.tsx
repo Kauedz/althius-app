@@ -621,3 +621,47 @@ it("SpaceMemorySection excludes space knowledge documents from general notes lis
     vi.unstubAllGlobals();
   }
 });
+
+it("exports configured space knowledge documents and enforces member role read-only on non-case cards", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const existingIcp = {
+    id: "doc-icp",
+    path: "vault/icp.md",
+    content: "# ICP\n\n- Mid-market SaaS",
+    revision: 1,
+    scope: "user" as const,
+    botId: null,
+    updatedAt: new Date().toISOString(),
+  };
+  memoryApi.list.mockReset().mockResolvedValue([existingIcp] as never);
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await show(root, <SpaceKnowledgeSection viewerRole="member" />);
+
+    const exportBtn = container.querySelector<HTMLButtonElement>(
+      '[data-testid="export-space-knowledge"]',
+    );
+    expect(exportBtn).not.toBeNull();
+    await act(async () => exportBtn!.click());
+    expect(downloadArtifactBytes).toHaveBeenCalledWith(
+      "space-knowledge.md",
+      "text/markdown",
+      new TextEncoder().encode("<!-- vault/icp.md -->\n# ICP\n\n- Mid-market SaaS\n"),
+    );
+
+    const icpCard = container.querySelector('[data-testid="knowledge-card-icp"]')!;
+    expect(icpCard.textContent).toContain("Read-only");
+    expect(icpCard.textContent).toContain("View");
+
+    const casesCard = container.querySelector('[data-testid="knowledge-card-cases"]')!;
+    expect(casesCard.textContent).not.toContain("Read-only");
+    expect(casesCard.textContent).toContain("Create");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});

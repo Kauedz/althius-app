@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canEditSpaceMemoryPath,
   decodeKnowledgeProposal,
   encodeKnowledgeProposal,
   findKnowledgeProposalDef,
@@ -7,6 +8,7 @@ import {
   getSpaceKnowledgeSeed,
   isKnowledgeProposalPath,
   isSpaceKnowledgePath,
+  isSpaceSharedMemoryPath,
   knowledgeProposalPath,
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "./space-knowledge.js";
@@ -44,5 +46,26 @@ describe("space knowledge catalog", () => {
       reason: "Prospect asked about mid-market SaaS",
       content: "# ICP\n\n- Mid-market SaaS\n",
     });
+  });
+
+  it("identifies space-shared paths and enforces role-based editing rules", () => {
+    expect(isSpaceSharedMemoryPath("vault/icp.md")).toBe(true);
+    expect(isSpaceSharedMemoryPath("icp.md")).toBe(true);
+    expect(isSpaceSharedMemoryPath("proposals/offer.md")).toBe(true);
+    expect(isSpaceSharedMemoryPath("vault/custom-playbook.md")).toBe(true);
+    expect(isSpaceSharedMemoryPath("notes/personal.md")).toBe(false);
+
+    expect(canEditSpaceMemoryPath("vault/icp.md", "owner")).toBe(true);
+    expect(canEditSpaceMemoryPath("vault/icp.md", "admin")).toBe(true);
+    expect(canEditSpaceMemoryPath("vault/icp.md", "member")).toBe(false);
+    expect(canEditSpaceMemoryPath("proposals/icp.md", "member")).toBe(false);
+
+    // Case studies are editable by the whole team (owner, admin, member)
+    expect(canEditSpaceMemoryPath("vault/cases.md", "member")).toBe(true);
+    expect(canEditSpaceMemoryPath("cases.md", "member")).toBe(true);
+    expect(canEditSpaceMemoryPath("proposals/cases.md", "member")).toBe(true);
+
+    // Personal notes outside the vault remain editable by members
+    expect(canEditSpaceMemoryPath("notes/personal.md", "member")).toBe(true);
   });
 });

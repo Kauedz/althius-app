@@ -1157,6 +1157,10 @@ msgstr "Ask rule"
 msgid "Ask the bot"
 msgstr "Ask the bot"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Asleep"
+msgstr "Asleep"
+
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
 msgid "at {0}"
@@ -1309,6 +1313,10 @@ msgstr "Blocked"
 #: src/pages/Board.tsx
 msgid "Board"
 msgstr "Board"
+
+#: src/components/ComputerModeCard.tsx
+msgid "Booting"
+msgstr "Booting"
 
 #: src/pages/shell/computer-view.tsx
 #: src/pages/shell/use-computer.tsx
@@ -1727,6 +1735,7 @@ msgstr "Clearing…"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "Close"
@@ -3539,6 +3548,7 @@ msgid "Expired"
 msgstr "Expired"
 
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
 msgstr "Export"
 
@@ -3549,6 +3559,10 @@ msgstr "Export CSV"
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "Export data"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Export knowledge base"
+msgstr "Export knowledge base"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -4970,6 +4984,10 @@ msgstr "Needs attention"
 msgid "Needs input"
 msgstr "Needs input"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Needs recovery"
+msgstr "Needs recovery"
+
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
 msgstr "Needs takeover"
@@ -5440,6 +5458,10 @@ msgstr "One-time"
 msgid "One-time purchase. Credits do not expire."
 msgstr "One-time purchase. Credits do not expire."
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Only space owners and admins can edit this document"
+msgstr "Only space owners and admins can edit this document"
+
 #: src/pages/AdminCredits.tsx
 msgid "Only the first organizations are shown."
 msgstr "Only the first organizations are shown."
@@ -5902,6 +5924,10 @@ msgstr "Reactions"
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
 msgstr "Read replies aloud"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Read-only"
+msgstr "Read-only"
 
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Reading reviews…"
@@ -7971,6 +7997,7 @@ msgid "Version"
 msgstr "Version"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr "View"
 

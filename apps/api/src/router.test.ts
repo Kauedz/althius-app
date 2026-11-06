@@ -9106,6 +9106,53 @@ describe("memory documents", () => {
       expect.objectContaining({ spaceId: "space-1", userId: "user-1" }),
     );
   });
+
+  it("blocks a member from editing vault/icp.md while allowing vault/cases.md", async () => {
+    const memoryDocument = {
+      findFirst: vi.fn(async () => null),
+    };
+    const spaceMember = {
+      findFirst: vi.fn(async () => ({ role: "member" })),
+    };
+    const memory = {
+      commit: vi.fn(async (req: { path: string; content: string }) => ({
+        id: "doc-cases",
+        path: req.path,
+        revision: 1,
+        content: req.content,
+      })),
+    };
+    const client = createRouterClient(
+      createRouter({
+        prisma: { memoryDocument, spaceMember },
+        memory,
+        env: { webOrigin: "https://example.test" },
+      } as unknown as RouterDeps),
+      { context: { actor } as never },
+    );
+
+    await expect(
+      client.memory.save({
+        scope: "user",
+        path: "vault/icp.md",
+        content: "# ICP",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(memory.commit).not.toHaveBeenCalled();
+
+    await expect(
+      client.memory.save({
+        scope: "user",
+        path: "vault/cases.md",
+        content: "# Case 1",
+      }),
+    ).resolves.toMatchObject({
+      id: "doc-cases",
+      path: "vault/cases.md",
+      content: "# Case 1",
+    });
+    expect(memory.commit).toHaveBeenCalledOnce();
+  });
 });
 
 describe("routine watch creation boundaries", () => {

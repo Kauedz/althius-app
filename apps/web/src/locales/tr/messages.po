@@ -1157,6 +1157,10 @@ msgstr "Onay kuralı"
 msgid "Ask the bot"
 msgstr ""
 
+#: src/components/ComputerModeCard.tsx
+msgid "Asleep"
+msgstr ""
+
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
 msgid "at {0}"
@@ -1308,6 +1312,10 @@ msgstr ""
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
 msgid "Board"
+msgstr ""
+
+#: src/components/ComputerModeCard.tsx
+msgid "Booting"
 msgstr ""
 
 #: src/pages/shell/computer-view.tsx
@@ -1727,6 +1735,7 @@ msgstr "Temizleniyor…"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "Kapat"
@@ -3539,6 +3548,7 @@ msgid "Expired"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
 msgstr "Dışa aktar"
 
@@ -3549,6 +3559,10 @@ msgstr ""
 #: src/components/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "Verileri dışa aktar"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Export knowledge base"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -4970,6 +4984,10 @@ msgstr ""
 msgid "Needs input"
 msgstr "Girdi bekliyor"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Needs recovery"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
 msgstr "Devralma bekliyor"
@@ -5440,6 +5458,10 @@ msgstr "Tek seferlik"
 msgid "One-time purchase. Credits do not expire."
 msgstr ""
 
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Only space owners and admins can edit this document"
+msgstr ""
+
 #: src/pages/AdminCredits.tsx
 msgid "Only the first organizations are shown."
 msgstr ""
@@ -5902,6 +5924,10 @@ msgstr "Tepkiler"
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
 msgstr "Yanıtları sesli oku"
+
+#: src/pages/SpaceKnowledgeSection.tsx
+msgid "Read-only"
+msgstr ""
 
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Reading reviews…"
@@ -7971,6 +7997,7 @@ msgid "Version"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr ""
 

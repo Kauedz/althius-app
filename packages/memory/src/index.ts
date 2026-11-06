@@ -17,6 +17,31 @@ import { Prisma, withTransactionRetry } from "@althius/db";
 
 const MAX_SEARCH_RESULTS = 8;
 
+const SPACE_KNOWLEDGE_FILES = [
+  "icp.md",
+  "personas.md",
+  "offer.md",
+  "cases.md",
+  "objections.md",
+  "tone.md",
+] as const;
+
+function isSpaceSharedPath(path: string): boolean {
+  if (path.startsWith("vault/") || path.startsWith("proposals/")) return true;
+  return (SPACE_KNOWLEDGE_FILES as readonly string[]).includes(path);
+}
+
+function dedupeByPath<T extends { path: string }>(docs: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const doc of docs) {
+    if (seen.has(doc.path)) continue;
+    seen.add(doc.path);
+    out.push(doc);
+  }
+  return out;
+}
+
 /** The distinct lower-case words of a query, so a longer question still finds a document with only some of them. */
 function queryWords(query: string): string[] {
   return [
@@ -42,16 +67,41 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async read(request: MemoryReadRequest, context: AdapterContext): Promise<MemorySnapshot> {
-    const documents = await this.prisma.memoryDocument.findMany({
-      where: {
-        spaceId: context.spaceId,
-        userId: context.userId,
-        scope: request.scope,
-        ...(request.botId ? { botId: request.botId } : {}),
-        ...(request.path ? { path: request.path } : {}),
-      },
-      orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
-    });
+    const sharedPath =
+      request.scope === "user" && request.path ? isSpaceSharedPath(request.path) : false;
+    const where =
+      request.scope === "bot" || (request.path && !sharedPath)
+        ? {
+            spaceId: context.spaceId,
+            userId: context.userId,
+            scope: request.scope,
+            ...(request.botId ? { botId: request.botId } : {}),
+            ...(request.path ? { path: request.path } : {}),
+          }
+        : request.path
+          ? {
+              spaceId: context.spaceId,
+              scope: request.scope,
+              ...(request.botId ? { botId: request.botId } : {}),
+              path: request.path,
+            }
+          : {
+              spaceId: context.spaceId,
+              scope: request.scope,
+              ...(request.botId ? { botId: request.botId } : {}),
+              OR: [
+                { userId: context.userId },
+                { path: { startsWith: "vault/" } },
+                { path: { startsWith: "proposals/" } },
+                { path: { in: [...SPACE_KNOWLEDGE_FILES] } },
+              ],
+            };
+    const documents = dedupeByPath(
+      await this.prisma.memoryDocument.findMany({
+        where,
+        orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
+      }),
+    );
     return {
       documents: documents.map((doc) => ({
         id: doc.id,
@@ -67,14 +117,26 @@ export class MarkdownMemoryStore implements MemoryStore {
     request: MemorySearchRequest,
     context: AdapterContext,
   ): Promise<MemorySearchResult[]> {
-    const documents = await this.prisma.memoryDocument.findMany({
-      where: {
-        spaceId: context.spaceId,
-        userId: context.userId,
-        ...(request.scope === "all" ? {} : { scope: request.scope }),
-        ...(request.botId ? { botId: request.botId } : {}),
-      },
-    });
+    const where =
+      request.scope === "bot"
+        ? {
+            spaceId: context.spaceId,
+            userId: context.userId,
+            scope: "bot",
+            ...(request.botId ? { botId: request.botId } : {}),
+          }
+        : {
+            spaceId: context.spaceId,
+            ...(request.scope === "all" ? {} : { scope: request.scope }),
+            ...(request.botId ? { botId: request.botId } : {}),
+            OR: [
+              { userId: context.userId },
+              { scope: "user", path: { startsWith: "vault/" } },
+              { scope: "user", path: { startsWith: "proposals/" } },
+              { scope: "user", path: { in: [...SPACE_KNOWLEDGE_FILES] } },
+            ],
+          };
+    const documents = dedupeByPath(await this.prisma.memoryDocument.findMany({ where }));
     const words = queryWords(request.query);
     return documents
       .map((doc) => {
@@ -94,6 +156,7 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async commit(request: MemoryCommitRequest, context: AdapterContext): Promise<MemoryRevision> {
+    const shared = request.scope === "user" && isSpaceSharedPath(request.path);
     // A save replaces the current content and appends its history atomically.
     // Conflicts retry the whole transaction so revision numbers use fresh state.
     return withTransactionRetry(() =>
@@ -102,7 +165,7 @@ export class MarkdownMemoryStore implements MemoryStore {
           const existing = await tx.memoryDocument.findFirst({
             where: {
               spaceId: context.spaceId,
-              userId: context.userId,
+              ...(shared ? {} : { userId: context.userId }),
               scope: request.scope,
               botId: request.botId ?? null,
               path: request.path,
@@ -147,12 +210,14 @@ export class MarkdownMemoryStore implements MemoryStore {
     request: MemoryRemoveRequest,
     context: AdapterContext,
   ): Promise<{ removed: boolean }> {
+    const shared =
+      request.scope === "user" && Boolean(request.path && isSpaceSharedPath(request.path));
     // Revisions cascade with the document row.
     const { count } = await this.prisma.memoryDocument.deleteMany({
       where: {
         ...(request.id ? { id: request.id } : {}),
         spaceId: context.spaceId,
-        userId: context.userId,
+        ...(shared ? {} : { userId: context.userId }),
         scope: request.scope,
         botId: request.botId ?? null,
         path: request.path,

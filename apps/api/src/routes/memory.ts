@@ -1,6 +1,12 @@
 import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
 import { isScratchpadStatus, listScratchpadItems, mapScratchpadItem } from "@althius/adapters";
-import { isDeletableMemoryDocument, withVaultPath } from "@althius/contracts";
+import {
+  canEditSpaceMemoryPath,
+  isDeletableMemoryDocument,
+  isSpaceSharedMemoryPath,
+  SPACE_KNOWLEDGE_UNVAULT_PATHS,
+  withVaultPath,
+} from "@althius/contracts";
 import { findSpaceMemoryConfig, IsolationError } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import {
@@ -31,42 +37,111 @@ function toMemoryDocumentDto(doc: {
   };
 }
 
+function dedupeMemoryDocs<T extends { scope: string; botId: string | null; path: string }>(
+  docs: T[],
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const doc of docs) {
+    const key = `${doc.scope}:${doc.botId ?? ""}:${doc.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(doc);
+  }
+  return out;
+}
+
+async function findAccessibleMemoryDoc(
+  prisma: RouterContext["deps"]["prisma"],
+  actor: { spaceId: string; userId: string },
+  documentId: string,
+) {
+  const own = await prisma.memoryDocument.findFirst({
+    where: {
+      id: documentId,
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+    },
+  });
+  if (own) return own;
+  const shared = await prisma.memoryDocument.findFirst({
+    where: {
+      id: documentId,
+      spaceId: actor.spaceId,
+      scope: "user",
+    },
+  });
+  if (shared && isSpaceSharedMemoryPath(shared.path)) {
+    return shared;
+  }
+  return null;
+}
+
+async function assertMemoryEditPermission(
+  prisma: RouterContext["deps"]["prisma"],
+  actor: { spaceId: string; userId: string },
+  scope: string,
+  path: string,
+): Promise<void> {
+  if (scope !== "user" || !isSpaceSharedMemoryPath(path)) return;
+  if (!prisma.spaceMember?.findFirst) return;
+  const member = await prisma.spaceMember.findFirst({
+    where: { spaceId: actor.spaceId, userId: actor.userId },
+    select: { role: true },
+  });
+  const rawRole = member?.role ?? "owner";
+  const roles = rawRole.split(",").map((r) => r.trim());
+  const role: "owner" | "admin" | "member" = roles.includes("owner")
+    ? "owner"
+    : roles.includes("admin")
+      ? "admin"
+      : "member";
+  if (!canEditSpaceMemoryPath(path, role)) {
+    throw new ORPCError("FORBIDDEN", {
+      message: "Only space owners and admins can edit this knowledge document.",
+    });
+  }
+}
+
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
   return {
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {
-        const docs = await deps.prisma.memoryDocument.findMany({
-          where: {
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-            ...(input.botId ? { botId: input.botId } : {}),
-            ...(input.scope ? { scope: input.scope } : {}),
-          },
-        });
-        return docs.map((doc) => ({
-          id: doc.id,
-          scope: doc.scope as "bot" | "user",
-          botId: doc.botId,
-          path: doc.path,
-          content: doc.content,
-          revision: doc.revision,
-          updatedAt: doc.updatedAt.toISOString(),
-        }));
-      }),
-      save: authed.memory.save.handler(async ({ context, input }) => {
-        const doc = input.documentId
-          ? await deps.prisma.memoryDocument.findFirst({
-              where: {
-                id: input.documentId,
+        const where =
+          input.scope === "bot" || input.botId
+            ? {
                 spaceId: context.actor.spaceId,
                 userId: context.actor.userId,
-              },
-            })
+                ...(input.botId ? { botId: input.botId } : {}),
+                ...(input.scope ? { scope: input.scope } : {}),
+              }
+            : {
+                spaceId: context.actor.spaceId,
+                ...(input.scope ? { scope: input.scope } : {}),
+                OR: [
+                  { userId: context.actor.userId },
+                  { scope: "user", path: { startsWith: "vault/" } },
+                  { scope: "user", path: { startsWith: "proposals/" } },
+                  { scope: "user", path: { in: [...SPACE_KNOWLEDGE_UNVAULT_PATHS] } },
+                ],
+              };
+        const docs = dedupeMemoryDocs(
+          await deps.prisma.memoryDocument.findMany({
+            where,
+            orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
+          }),
+        );
+        return docs.map(toMemoryDocumentDto);
+      }),
+      save: authed.memory.save.handler(async ({ context, input }) => {
+        const sharedLookup = input.scope === "user" && isSpaceSharedMemoryPath(input.path);
+        const doc = input.documentId
+          ? await findAccessibleMemoryDoc(deps.prisma, context.actor, input.documentId)
           : await deps.prisma.memoryDocument.findFirst({
               where: {
                 spaceId: context.actor.spaceId,
-                userId: context.actor.userId,
+                ...(sharedLookup ? {} : { userId: context.actor.userId }),
                 scope: input.scope,
                 botId: input.botId ?? null,
                 path: input.path,
@@ -75,6 +150,7 @@ export function memoryRoutes(ctx: RouterContext) {
         const scope = doc?.scope ?? input.scope;
         const botId = doc ? (doc.botId ?? undefined) : input.botId;
         const path = doc?.path ?? input.path;
+        await assertMemoryEditPermission(deps.prisma, context.actor, scope, path);
         const updated = await deps.memory
           .commit(
             {
@@ -109,14 +185,9 @@ export function memoryRoutes(ctx: RouterContext) {
         };
       }),
       update: authed.memory.update.handler(async ({ context, input }) => {
-        const doc = await deps.prisma.memoryDocument.findFirst({
-          where: {
-            id: input.documentId,
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-          },
-        });
+        const doc = await findAccessibleMemoryDoc(deps.prisma, context.actor, input.documentId);
         if (!doc) throw new IsolationError();
+        await assertMemoryEditPermission(deps.prisma, context.actor, doc.scope, doc.path);
         const updated = await deps.memory
           .commit(
             {
@@ -151,18 +222,14 @@ export function memoryRoutes(ctx: RouterContext) {
         };
       }),
       setVault: authed.memory.setVault.handler(async ({ context, input }) => {
-        const doc = await deps.prisma.memoryDocument.findFirst({
-          where: {
-            id: input.documentId,
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-          },
-        });
+        const doc = await findAccessibleMemoryDoc(deps.prisma, context.actor, input.documentId);
         if (!doc) throw new IsolationError();
         if (!isDeletableMemoryDocument(doc.path)) {
           throw new ORPCError("BAD_REQUEST", { message: `${doc.path} cannot be moved.` });
         }
         const path = withVaultPath(doc.path, input.vault);
+        await assertMemoryEditPermission(deps.prisma, context.actor, doc.scope, doc.path);
+        await assertMemoryEditPermission(deps.prisma, context.actor, doc.scope, path);
         if (path === doc.path) return toMemoryDocumentDto(doc);
         const taken = await deps.prisma.memoryDocument.findFirst({
           where: {
@@ -181,19 +248,14 @@ export function memoryRoutes(ctx: RouterContext) {
         );
       }),
       remove: authed.memory.remove.handler(async ({ context, input }) => {
-        const doc = await deps.prisma.memoryDocument.findFirst({
-          where: {
-            id: input.documentId,
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-          },
-        });
+        const doc = await findAccessibleMemoryDoc(deps.prisma, context.actor, input.documentId);
         if (!doc) throw new IsolationError();
         if (!isDeletableMemoryDocument(doc.path)) {
           throw new ORPCError("BAD_REQUEST", {
             message: `${doc.path} cannot be deleted; edit its content instead.`,
           });
         }
+        await assertMemoryEditPermission(deps.prisma, context.actor, doc.scope, doc.path);
         await deps.memory.remove(
           {
             id: doc.id,
@@ -212,13 +274,21 @@ export function memoryRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       exportMarkdown: authed.memory.exportMarkdown.handler(async ({ context, input }) => {
-        const docs = await deps.prisma.memoryDocument.findMany({
-          where: {
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-            ...(input.botId ? { botId: input.botId } : {}),
-          },
-        });
+        const where = input.botId
+          ? {
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              botId: input.botId,
+            }
+          : {
+              spaceId: context.actor.spaceId,
+              OR: [
+                { userId: context.actor.userId },
+                { scope: "user", path: { startsWith: "vault/" } },
+                { scope: "user", path: { in: [...SPACE_KNOWLEDGE_UNVAULT_PATHS] } },
+              ],
+            };
+        const docs = dedupeMemoryDocs(await deps.prisma.memoryDocument.findMany({ where }));
         return docs.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n");
       }),
       providerConfig: authed.memory.providerConfig.handler(async ({ context }) => {
