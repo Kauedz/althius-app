@@ -155,6 +155,94 @@ describe("createMatrixClient", () => {
     });
   });
 
+  it("treats a repeated input step or browser fallback as a refusal and switches app challenges to a code", async () => {
+    const repeated = reply({
+      login_id: "L2",
+      type: "user_input",
+      step_id: "fi.mau.linkedin.login.credentials",
+      user_input: { fields: [{ id: "identifier", name: "Email" }] },
+    });
+    await expect(
+      createMatrixClient(config, { fetcher: repeated }).submitLogin(
+        "u1",
+        "whatsapp",
+        "L2",
+        "fi.mau.linkedin.login.credentials",
+        { identifier: "a", password: "b" },
+      ),
+    ).rejects.toBeInstanceOf(MatrixRequestError);
+
+    let calls = 0;
+    const fallback = (async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify(
+          calls === 1
+            ? {
+                login_id: "L2",
+                type: "user_input",
+                step_id: "fi.mau.linkedin.login.browser_fallback",
+                user_input: {
+                  fields: [{ id: "action", options: ["Try email and password again"] }],
+                },
+              }
+            : { login_id: "L2", type: "user_input", step_id: "fi.mau.linkedin.login.credentials" },
+        ),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    await expect(
+      createMatrixClient(config, { fetcher: fallback }).submitLogin(
+        "u1",
+        "whatsapp",
+        "L2",
+        "fi.mau.linkedin.login.credentials",
+        { identifier: "a", password: "b" },
+      ),
+    ).rejects.toBeInstanceOf(MatrixRequestError);
+    expect(calls).toBe(2);
+
+    let appCalls = 0;
+    const appChallenge = (async () => {
+      appCalls += 1;
+      return new Response(
+        JSON.stringify(
+          appCalls === 1
+            ? {
+                login_id: "L2",
+                type: "user_input",
+                step_id: "fi.mau.linkedin.login.app_method",
+                user_input: {
+                  fields: [
+                    { id: "action", options: ["Approve in LinkedIn app", "Try another way"] },
+                  ],
+                },
+              }
+            : {
+                login_id: "L2",
+                type: "user_input",
+                step_id: "fi.mau.linkedin.login.email_code",
+                user_input: { fields: [{ type: "2fa_code", id: "code", name: "Code" }] },
+              },
+        ),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const step = await createMatrixClient(config, { fetcher: appChallenge }).submitLogin(
+      "u1",
+      "whatsapp",
+      "L2",
+      "fi.mau.linkedin.login.credentials",
+      { identifier: "a", password: "b" },
+    );
+    expect(step).toEqual({
+      kind: "input",
+      loginId: "L2",
+      stepId: "fi.mau.linkedin.login.email_code",
+      fields: [{ id: "code", label: "Code", secret: true }],
+    });
+  });
+
   it("lists the logins of a person", async () => {
     const fetcher = reply({ login_ids: ["a", "b"] });
     expect(await createMatrixClient(config, { fetcher }).logins("u1", "whatsapp")).toEqual([
@@ -216,6 +304,36 @@ describe("createMatrixClient", () => {
     );
     expect(initOf(fetcher).method).toBe("PUT");
     expect(JSON.parse(String(initOf(fetcher).body))).toEqual({ msgtype: "m.text", body: "Hi" });
+  });
+
+  it("sends a LinkedIn connection request with and without a note", async () => {
+    const withLinkedin = {
+      ...config,
+      bridges: {
+        ...config.bridges,
+        linkedin: { url: "http://li.example:29341", secret: "bridge-secret" },
+      },
+    };
+    const plain = reply({ id: "ACoAAB5s4GUBqPuq32fvhK9NSCOsuwk3xJzEPYk" });
+    await createMatrixClient(withLinkedin, { fetcher: plain }).sendConnectionRequest(
+      "u1",
+      "L1",
+      "ghadeer-ismael",
+    );
+    expect(urlOf(plain)).toContain("/resolve_identifier/connect%3Aghadeer-ismael?");
+    expect(urlOf(plain)).toContain("login_id=L1");
+
+    const noted = reply({ id: "ACoAAB5s4GUBqPuq32fvhK9NSCOsuwk3xJzEPYk" });
+    await createMatrixClient(withLinkedin, { fetcher: noted }).sendConnectionRequest(
+      "u1",
+      "L1",
+      "ghadeer-ismael",
+      "Olá Ghadeer!",
+    );
+    const expectedNote = Buffer.from("Olá Ghadeer!", "utf8").toString("base64url");
+    expect(urlOf(noted)).toContain(
+      `/resolve_identifier/connect%3Aghadeer-ismael%3A${expectedNote}?`,
+    );
   });
 
   it("turns a 4xx into a refusal and leaves a server error as an unknown outcome", async () => {

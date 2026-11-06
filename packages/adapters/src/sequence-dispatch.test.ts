@@ -215,18 +215,40 @@ describe("dispatchDueSteps", () => {
     });
   });
 
-  it("leaves a connection request for the person to send by hand", async () => {
-    for (const linkedinKind of ["connection", "connection_note"]) {
-      const { prisma, sender, claimStep, send } = setup([
-        sequence([step(1, { channel: "linkedin", linkedinKind })]),
-      ]);
-      expect(await dispatchDueSteps({ prisma, sender, now: NOW })).toEqual({
-        sent: 0,
-        uncertain: 0,
-      });
-      expect(claimStep).not.toHaveBeenCalled();
-      expect(send).not.toHaveBeenCalled();
-    }
+  it("dispatches LinkedIn connection requests with or without a note", async () => {
+    const plain = setup([
+      sequence([step(1, { channel: "linkedin", linkedinKind: "connection", body: "" })]),
+    ]);
+    expect(
+      await dispatchDueSteps({ prisma: plain.prisma, sender: plain.sender, now: NOW }),
+    ).toEqual({ sent: 1, uncertain: 0 });
+    expect(plain.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "linkedin",
+        linkedinKind: "connection",
+        body: "",
+      }),
+    );
+
+    const noted = setup([
+      sequence([
+        step(1, {
+          channel: "linkedin",
+          linkedinKind: "connection_note",
+          body: "Oi {{primeiro_nome}}!",
+        }),
+      ]),
+    ]);
+    expect(
+      await dispatchDueSteps({ prisma: noted.prisma, sender: noted.sender, now: NOW }),
+    ).toEqual({ sent: 1, uncertain: 0 });
+    expect(noted.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "linkedin",
+        linkedinKind: "connection_note",
+        body: "Oi Rita!",
+      }),
+    );
   });
 
   it("waits for a step that is not due yet", async () => {

@@ -7,7 +7,15 @@ import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BRIDGES, dataDir, imageOf, matrixEnv, publishedImageOf, setEnvLines } from "./lib.mjs";
+import {
+  BRIDGES,
+  dataDir,
+  imageOf,
+  matrixEnv,
+  patchLinkedinBridgeSource,
+  publishedImageOf,
+  setEnvLines,
+} from "./lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
@@ -64,21 +72,34 @@ writeFileSync(
 // 3. As imagens das pontes: a que já existe, a publicada pela mautrix, ou construída do código dela.
 for (const bridge of BRIDGES) {
   const image = imageOf(bridge.name);
+  const source = join(DATA, "src", bridge.name);
   if (docker(["image", "inspect", image], { capture: true }).code === 0) {
-    say(`Ponte ${bridge.name}: imagem já existe.`);
+    if (
+      bridge.name === "linkedin" &&
+      existsSync(source) &&
+      patchLinkedinBridgeSource(source, { readFileSync, writeFileSync })
+    ) {
+      say("Ponte linkedin: atualizando a imagem local.");
+      if (docker(["build", "-t", image, source]).code !== 0) {
+        fail("A construção da ponte linkedin falhou.");
+      }
+    } else {
+      say(`Ponte ${bridge.name}: imagem já existe.`);
+    }
     continue;
   }
-  say(`Ponte ${bridge.name}: procurando a imagem pronta...`);
-  const published = publishedImageOf(bridge.name);
-  if (docker(["pull", published], { capture: true }).code === 0) {
-    docker(["tag", published, image]);
-    say(`Ponte ${bridge.name}: imagem baixada.`);
-    continue;
+  if (bridge.name !== "linkedin") {
+    say(`Ponte ${bridge.name}: procurando a imagem pronta...`);
+    const published = publishedImageOf(bridge.name);
+    if (docker(["pull", published], { capture: true }).code === 0) {
+      docker(["tag", published, image]);
+      say(`Ponte ${bridge.name}: imagem baixada.`);
+      continue;
+    }
   }
   say(
     `Ponte ${bridge.name}: imagem pronta indisponível; construindo do código (leva alguns minutos).`,
   );
-  const source = join(DATA, "src", bridge.name);
   rmSync(source, { recursive: true, force: true });
   // Sem conversão de finais de linha: um CRLF nos scripts da ponte quebra a imagem.
   const clone = spawnSync(
@@ -87,6 +108,9 @@ for (const bridge of BRIDGES) {
     { stdio: "inherit" },
   );
   if (clone.status !== 0) fail(`Não consegui baixar ${bridge.repository}. Verifique a internet.`);
+  if (bridge.name === "linkedin") {
+    patchLinkedinBridgeSource(source, { readFileSync, writeFileSync });
+  }
   if (docker(["build", "-t", image, source]).code !== 0) {
     fail(
       `A construção da ponte ${bridge.name} falhou. Se faltou memória, feche programas e rode de novo.`,

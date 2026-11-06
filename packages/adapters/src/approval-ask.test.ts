@@ -229,4 +229,23 @@ describe("the card of a one-off message", () => {
     });
     expect(JSON.stringify(block)).not.toContain("always");
   });
+
+  it("describes a LinkedIn connection request clearly", () => {
+    const block = buildApprovalAskBlock(
+      "effect-3",
+      "message_send",
+      {
+        channel: "linkedin",
+        linkedinKind: "connection",
+        to: "https://www.linkedin.com/in/ghadeer-ismael/",
+      },
+      [],
+    );
+    expect(block).toMatchObject({
+      kind: "ask",
+      text: "Review before sending a LinkedIn connection request to https://www.linkedin.com/in/ghadeer-ismael/",
+      detail:
+        "channel: linkedin\nlinkedinKind: connection\nto: https://www.linkedin.com/in/ghadeer-ismael/",
+    });
+  });
 });

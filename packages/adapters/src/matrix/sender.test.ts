@@ -13,6 +13,9 @@ function fakeClient(overrides: Partial<MatrixClient> = {}) {
     startChat: vi.fn(async (..._args: string[]) => ({ roomId: "!room:althius.local" })),
     joinRoom: vi.fn(async (_userId: string, _roomId: string) => {}),
     sendText: vi.fn(async (_userId: string, _roomId: string, _text: string, _txn: string) => {}),
+    sendConnectionRequest: vi.fn(
+      async (_userId: string, _loginId: string, _identifier: string, _note?: string) => {},
+    ),
   };
   return Object.assign(base, overrides) as typeof base & MatrixClient;
 }
@@ -63,6 +66,40 @@ describe("createMatrixSequenceSender", () => {
     expect(client.startChat).toHaveBeenCalledWith("u1", "linkedin", "login-1", "ana");
     expect(client.sendText).toHaveBeenCalledTimes(1);
     expect(client.sendText.mock.calls[0]?.[2]).toBe("Hi Ana,\n\nGot a minute?");
+  });
+
+  it("sends a LinkedIn connection request with or without a note", async () => {
+    const { sender, client } = setup();
+    await sender.send(
+      message({
+        channel: "linkedin",
+        linkedinKind: "connection",
+        body: "",
+        to: { ...message().to, linkedinUrl: "https://www.linkedin.com/in/ghadeer-ismael/" },
+      }),
+    );
+    expect(client.sendConnectionRequest).toHaveBeenCalledWith(
+      "u1",
+      "login-1",
+      "ghadeer-ismael",
+      undefined,
+    );
+    expect(client.startChat).not.toHaveBeenCalled();
+
+    await sender.send(
+      message({
+        channel: "linkedin",
+        linkedinKind: "connection_note",
+        body: "Oi Ghadeer!",
+        to: { ...message().to, linkedinUrl: "https://www.linkedin.com/in/ghadeer-ismael/" },
+      }),
+    );
+    expect(client.sendConnectionRequest).toHaveBeenCalledWith(
+      "u1",
+      "login-1",
+      "ghadeer-ismael",
+      "Oi Ghadeer!",
+    );
   });
 
   it("refuses for good when the person has no account connected for the channel", async () => {
@@ -203,6 +240,9 @@ describe("identifiers", () => {
 
   it("takes the profile name from a LinkedIn address", () => {
     expect(linkedinIdentifier("https://www.linkedin.com/in/ana-souza/")).toBe("ana-souza");
+    expect(linkedinIdentifier("https://br.linkedin.com/in/ana-souza?trk=public_profile")).toBe(
+      "ana-souza",
+    );
     expect(linkedinIdentifier("https://example.com/in/ana")).toBeNull();
   });
 });

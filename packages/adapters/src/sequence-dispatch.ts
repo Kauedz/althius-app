@@ -1,4 +1,4 @@
-import type { SequenceChannel } from "@althius/contracts";
+import type { LinkedinKind, SequenceChannel } from "@althius/contracts";
 import {
   isSendTime,
   missingVariables,
@@ -10,6 +10,7 @@ import type { PrismaClient } from "@althius/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
+  linkedinKind?: LinkedinKind;
   spaceId: string;
   /** Whose connected account sends it: whoever approved the sequence. */
   senderUserId: string;
@@ -109,8 +110,7 @@ export async function dispatchDueSteps(deps: {
     const contact = step?.contact;
     if (!step || !contact) continue;
     const channel = step.channel as SequenceChannel;
-    // LinkedIn takes a connection request only from a person, so the sequence waits at it.
-    if (channel === "linkedin" && step.linkedinKind !== "message") continue;
+    const linkedinKind = (step.linkedinKind as LinkedinKind | undefined) ?? "message";
     const to = {
       name: contact.name,
       email: contact.email,
@@ -124,7 +124,12 @@ export async function dispatchDueSteps(deps: {
       contact: { name: contact.name, role: contact.role, email: contact.email },
       sender: { name: sequence.approvedByUser?.name },
     };
-    if ([step.subject ?? "", step.body].some((text) => missingVariables(text, data).length > 0))
+    const isPlainConnection = channel === "linkedin" && linkedinKind === "connection";
+    if (
+      [step.subject ?? "", isPlainConnection ? "" : step.body].some(
+        (text) => missingVariables(text, data).length > 0,
+      )
+    )
       continue;
     const taken = await prisma.targetSequenceStep.updateMany({
       where: { id: step.id, status: "pending" },
@@ -134,13 +139,14 @@ export async function dispatchDueSteps(deps: {
     try {
       await sender.send({
         channel,
+        ...(channel === "linkedin" && linkedinKind !== "message" ? { linkedinKind } : {}),
         spaceId: sequence.spaceId,
         senderUserId: sequence.approvedByUserId,
         accountId: sequence.accountId,
         contactId: contact.id,
         to,
         subject: step.subject === null ? null : renderSequenceText(step.subject, data),
-        body: renderSequenceText(step.body, data),
+        body: isPlainConnection ? "" : renderSequenceText(step.body, data),
       });
       sent += 1;
     } catch (error) {

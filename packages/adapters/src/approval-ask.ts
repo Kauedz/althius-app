@@ -182,6 +182,12 @@ function describeApprovalAction(
     return name ? `${toolName.replace("_", " ")} (${String(name)})` : toolName.replace("_", " ");
   }
   if (toolName === "message_send") {
+    if (
+      args.channel === "linkedin" &&
+      (args.linkedinKind === "connection" || args.linkedinKind === "connection_note")
+    ) {
+      return `sending a LinkedIn connection request to ${String(args.to ?? "")}`;
+    }
     return `sending a ${String(args.channel ?? "")} message to ${String(args.to ?? "")}`;
   }
   if (toolName === "create_space") {
@@ -212,6 +218,7 @@ function formatApprovalDetail(
     ? ["url", "method", "body"]
     : [
         "channel",
+        "linkedinKind",
         "collection",
         "title",
         "to",

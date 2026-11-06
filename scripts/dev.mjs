@@ -26,6 +26,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { dataDir } from "../infra/matrix/lib.mjs";
 import { runPnpm, spawnPnpm } from "./pnpm.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -363,6 +364,32 @@ function generateClientIfStale(env) {
   });
 }
 
+async function startLocalMatrixIfConfigured() {
+  const homeserver = setting("MATRIX_HOMESERVER_URL");
+  if (!homeserver) return;
+  let port;
+  try {
+    const parsed = new URL(homeserver);
+    if (parsed.hostname !== "127.0.0.1" && parsed.hostname !== "localhost") return;
+    port = Number(parsed.port || 8008);
+  } catch {
+    return;
+  }
+  if (!(await portFree(port))) return;
+  const matrixData = dataDir({ ...fileEnv, ...process.env }, existsSync);
+  const envFile = path.join(matrixData, ".env");
+  const composeFile = path.join(root, "infra/matrix/docker-compose.yml");
+  if (!existsSync(envFile) || !existsSync(composeFile)) return;
+  try {
+    log("Starting local Matrix stack (althius-matrix)");
+    run("docker", ["compose", "--env-file", envFile, "-f", composeFile, "up", "-d"]);
+  } catch {
+    log(
+      "Local Matrix is configured in .env, but Docker is not running. Start Docker Desktop to connect WhatsApp/LinkedIn.",
+    );
+  }
+}
+
 const env = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" };
 
 let ports = null;
@@ -402,6 +429,8 @@ try {
 } finally {
   await migrationLock.end();
 }
+
+await startLocalMatrixIfConfigured();
 
 if (ports) log(`Open http://127.0.0.1:${ports.web}`);
 const turbo = spawnPnpm(

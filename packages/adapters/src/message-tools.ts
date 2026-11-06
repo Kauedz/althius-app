@@ -1,7 +1,12 @@
 // Sends one message right now, outside any sequence, when a person asks a bot to. The person approves every send on
 // a card before this runs, so nothing here decides whether to send, only how: from the account they connected for the
 // channel, to the address they approved. A refusal means nothing went out; any other failure means it may have.
-import { SEQUENCE_STEP_BODY_MAX_LENGTH, SequenceChannelSchema } from "@althius/contracts";
+import {
+  LINKEDIN_NOTE_MAX_LENGTH,
+  LinkedinKindSchema,
+  SEQUENCE_STEP_BODY_MAX_LENGTH,
+  SequenceChannelSchema,
+} from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { createInteraction } from "@althius/db";
 import { z } from "zod";
@@ -21,17 +26,36 @@ const HISTORY_NOTE_LENGTH = 300;
 const MessageSendInput = z
   .object({
     channel: SequenceChannelSchema,
+    /** Only read for LinkedIn: message (default), connection, or connection_note. */
+    linkedinKind: LinkedinKindSchema.default("message"),
     /** The address: an e-mail, a phone number with its country code, or a LinkedIn profile address. */
     to: z.string().trim().min(3).max(300),
     subject: z.string().trim().max(200).optional(),
-    body: z.string().trim().min(1).max(SEQUENCE_STEP_BODY_MAX_LENGTH),
+    body: z.string().trim().max(SEQUENCE_STEP_BODY_MAX_LENGTH).default(""),
     /** A contact of the space the message is for, so it is written on their account and a reply is found. */
     contactId: z.string().min(1).max(200).optional(),
   })
   .refine((input) => input.channel !== "email" || Boolean(input.subject), {
     message: "An e-mail needs a subject",
     path: ["subject"],
-  });
+  })
+  .refine(
+    (input) =>
+      input.body !== "" || (input.channel === "linkedin" && input.linkedinKind === "connection"),
+    {
+      message: "A message needs a body",
+      path: ["body"],
+    },
+  )
+  .refine(
+    (input) =>
+      !(input.channel === "linkedin" && input.linkedinKind === "connection_note") ||
+      input.body.length <= LINKEDIN_NOTE_MAX_LENGTH,
+    {
+      message: `A connection note takes up to ${LINKEDIN_NOTE_MAX_LENGTH} characters`,
+      path: ["body"],
+    },
+  );
 
 export async function messageSend(
   deps: MessageToolDeps,
@@ -46,7 +70,7 @@ export async function messageSend(
         .join("; "),
     };
   }
-  const { channel, to, subject, body, contactId } = parsed.data;
+  const { channel, linkedinKind, to, subject, body, contactId } = parsed.data;
 
   const contact = contactId
     ? await deps.prisma.targetContact.findFirst({
@@ -56,8 +80,10 @@ export async function messageSend(
     : null;
   if (contactId && !contact) return { error: "Contact not found." };
 
+  const isPlainConnection = channel === "linkedin" && linkedinKind === "connection";
   const message: SequenceMessage = {
     channel,
+    ...(channel === "linkedin" && linkedinKind !== "message" ? { linkedinKind } : {}),
     spaceId: input.spaceId,
     senderUserId: input.userId,
     to: {
@@ -67,7 +93,7 @@ export async function messageSend(
       linkedinUrl: channel === "linkedin" ? to : null,
     },
     subject: channel === "email" ? (subject ?? null) : null,
-    body,
+    body: isPlainConnection ? "" : body,
     ...(contact ? { accountId: contact.accountId, contactId: contact.id } : {}),
   };
 
@@ -95,12 +121,20 @@ export async function messageSend(
         accountId: contact.accountId,
         contactId: contact.id,
         kind: "message_sent",
-        note: body.slice(0, HISTORY_NOTE_LENGTH),
+        note: (isPlainConnection ? "LinkedIn connection request" : body).slice(
+          0,
+          HISTORY_NOTE_LENGTH,
+        ),
       },
       { createdByBotId: input.botId ?? null, createdByUserId: input.userId },
     )
       .then(() => deps.onAccountChange?.(input.spaceId))
       .catch(() => undefined);
   }
-  return { ok: true, channel, to };
+  return {
+    ok: true,
+    channel,
+    ...(channel === "linkedin" && linkedinKind !== "message" ? { linkedinKind } : {}),
+    to,
+  };
 }

@@ -63,6 +63,57 @@ describe("messageSend", () => {
     );
   });
 
+  it("sends a LinkedIn connection request with or without a note", async () => {
+    const { deps, send } = setup();
+    const plain = await messageSend(
+      deps,
+      input({
+        channel: "linkedin",
+        linkedinKind: "connection",
+        to: "https://www.linkedin.com/in/ghadeer-ismael/",
+      }),
+    );
+    expect(plain).toEqual({
+      ok: true,
+      channel: "linkedin",
+      linkedinKind: "connection",
+      to: "https://www.linkedin.com/in/ghadeer-ismael/",
+    });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "linkedin",
+        linkedinKind: "connection",
+        body: "",
+        to: expect.objectContaining({
+          linkedinUrl: "https://www.linkedin.com/in/ghadeer-ismael/",
+        }),
+      }),
+    );
+
+    const noted = await messageSend(
+      deps,
+      input({
+        channel: "linkedin",
+        linkedinKind: "connection_note",
+        to: "https://www.linkedin.com/in/ghadeer-ismael/",
+        body: "Oi Ghadeer!",
+      }),
+    );
+    expect(noted).toEqual({
+      ok: true,
+      channel: "linkedin",
+      linkedinKind: "connection_note",
+      to: "https://www.linkedin.com/in/ghadeer-ismael/",
+    });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "linkedin",
+        linkedinKind: "connection_note",
+        body: "Oi Ghadeer!",
+      }),
+    );
+  });
+
   it("needs a subject for e-mail, a body and a known channel", async () => {
     const { deps, send } = setup();
     for (const args of [

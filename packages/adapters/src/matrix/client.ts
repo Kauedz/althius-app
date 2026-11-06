@@ -97,6 +97,13 @@ export interface MatrixClient {
   ): Promise<boolean>;
   joinRoom(userId: string, roomId: string): Promise<void>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
+  /** Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. */
+  sendConnectionRequest(
+    userId: string,
+    loginId: string,
+    identifier: string,
+    note?: string,
+  ): Promise<void>;
 }
 
 type Fetch = typeof fetch;
@@ -245,14 +252,39 @@ export function createMatrixClient(
     },
 
     async submitLogin(userId, network, loginId, stepId, values) {
-      return toStep(
+      let raw = await provision(
+        userId,
+        network,
+        `/login/step/${encodeURIComponent(loginId)}/${encodeURIComponent(stepId)}/user_input`,
+        { method: "POST", body: values },
+      );
+      if (raw.type === "user_input" && raw.step_id === "fi.mau.linkedin.login.app_method") {
+        const fields = (
+          raw.user_input as { fields?: Array<{ id?: string; options?: unknown }> } | undefined
+        )?.fields;
+        const options = fields?.find((f) => f.id === "action")?.options;
+        if (Array.isArray(options) && options.includes("Try another way")) {
+          raw = await provision(
+            userId,
+            network,
+            `/login/step/${encodeURIComponent(loginId)}/fi.mau.linkedin.login.app_method/user_input`,
+            { method: "POST", body: { action: "Try another way" } },
+          );
+        }
+      }
+      if (raw.type === "user_input" && raw.step_id === "fi.mau.linkedin.login.browser_fallback") {
         await provision(
           userId,
           network,
-          `/login/step/${encodeURIComponent(loginId)}/${encodeURIComponent(stepId)}/user_input`,
-          { method: "POST", body: values },
-        ),
-      );
+          `/login/step/${encodeURIComponent(loginId)}/fi.mau.linkedin.login.browser_fallback/user_input`,
+          { method: "POST", body: { action: "Try email and password again" } },
+        ).catch(() => undefined);
+        throw new MatrixRequestError(400, "M_FORBIDDEN", "The bridge refused the login input.");
+      }
+      if (raw.type === "user_input" && raw.step_id === stepId) {
+        throw new MatrixRequestError(400, "M_FORBIDDEN", "The bridge refused the login input.");
+      }
+      return toStep(raw);
     },
 
     async cancelLogin(userId, network, loginId) {
@@ -310,6 +342,19 @@ export function createMatrixClient(
       await call(
         `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
         { method: "PUT", token: config.asToken, body: { msgtype: "m.text", body: text } },
+      );
+    },
+
+    async sendConnectionRequest(userId, loginId, identifier, note) {
+      const trimmedNote = note?.trim();
+      const encodedNote = trimmedNote
+        ? `:${Buffer.from(trimmedNote, "utf8").toString("base64url")}`
+        : "";
+      await provision(
+        userId,
+        "linkedin",
+        `/resolve_identifier/${encodeURIComponent(`connect:${identifier}${encodedNote}`)}`,
+        { query: { login_id: loginId } },
       );
     },
   };

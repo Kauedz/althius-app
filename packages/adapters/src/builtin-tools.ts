@@ -1,4 +1,4 @@
-﻿import type { ConnectorTool } from "@althius/adapter-kit";
+import type { ConnectorTool } from "@althius/adapter-kit";
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   ACCOUNT_SEGMENT_MAX_LENGTH,
@@ -1484,7 +1484,7 @@ export const builtinAgentTools: ConnectorTool[] = [
                 type: "string",
                 enum: LINKEDIN_KINDS,
                 description:
-                  "LinkedIn only: message (default), connection (a request with no text, send an empty body) or connection_note (a request with a note of up to 300 characters). The last two are sent by a person.",
+                  "LinkedIn only: message (default), connection (a connection request with no text, send an empty body) or connection_note (a connection request with a note of up to 300 characters).",
               },
               contactId: { type: "string", description: "A contact of this account." },
               delayDays: {
@@ -1505,21 +1505,32 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "message_send",
     description:
-      "Send one message right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp, LinkedIn message or e-mail. Use it only when the user asks you to message someone. Every send waits for the user's approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the message is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief. Never promise a reply or invent details.",
+      'Send one message or LinkedIn connection request right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp message, LinkedIn message, LinkedIn connection request (with or without a note), or e-mail. Use it only when the user asks you to message or connect with someone. Every send waits for the user\'s approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the interaction is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief, and a connection note of up to 300 characters with no pitch. For a plain LinkedIn connection request with no note, pass linkedinKind: "connection" and omit body. Never promise a reply or invent details.',
     inputSchema: {
       type: "object",
       properties: {
         channel: { type: "string", enum: SEQUENCE_CHANNELS },
+        linkedinKind: {
+          type: "string",
+          enum: LINKEDIN_KINDS,
+          description:
+            "LinkedIn only: message (default), connection (a connection request with no note; body can be empty) or connection_note (a connection request with a note of up to 300 characters in body).",
+        },
         to: {
           type: "string",
           description:
             "The address: an e-mail, a phone number with its country code, or a LinkedIn profile address.",
         },
         subject: { type: "string", description: "Required for e-mail." },
-        body: { type: "string", maxLength: SEQUENCE_STEP_BODY_MAX_LENGTH },
+        body: {
+          type: "string",
+          maxLength: SEQUENCE_STEP_BODY_MAX_LENGTH,
+          description:
+            "Message text, or connection note (up to 300 characters) when linkedinKind is connection_note. Optional when linkedinKind is connection.",
+        },
         contactId: { type: "string", description: "A contact of the space, when it is for one." },
       },
-      required: ["channel", "to", "body"],
+      required: ["channel", "to"],
     },
     readOnly: false,
   },

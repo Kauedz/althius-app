@@ -33,7 +33,10 @@ services:
     image: althius-mautrix-whatsapp:local
     restart: unless-stopped
     depends_on:
-      - synapse
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_healthy
     volumes:
       - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/whatsapp:/data
     ports:
@@ -44,7 +47,10 @@ services:
     image: althius-mautrix-linkedin:local
     restart: unless-stopped
     depends_on:
-      - synapse
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_healthy
     volumes:
       - ${ALTHIUS_MATRIX_DATA:?rode pnpm matrix:setup}/linkedin:/data
     ports:

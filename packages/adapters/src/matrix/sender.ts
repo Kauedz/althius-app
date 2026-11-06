@@ -30,8 +30,16 @@ export function whatsappIdentifier(phone: string): string | null {
 
 /** The public profile identifier (`/in/<profile>`). */
 export function linkedinIdentifier(profileUrl: string): string | null {
-  const found = /^https:\/\/www\.linkedin\.com\/in\/([^/?#]+)\/?$/i.exec(profileUrl.trim());
-  return found?.[1] ? decodeURIComponent(found[1]) : null;
+  const found =
+    /^https?:\/\/(?:[a-z0-9-]+\.)?linkedin\.com\/in\/([^/?#]+)(?:\/[^?#]*)?(?:[?#].*)?$/i.exec(
+      profileUrl.trim(),
+    );
+  if (!found?.[1]) return null;
+  try {
+    return decodeURIComponent(found[1]);
+  } catch {
+    return found[1];
+  }
 }
 
 /** Remembers the chat opened for a contact, so a reply in it is found for them. */
@@ -74,8 +82,24 @@ export function createMatrixSequenceSender(deps: {
           message.channel === "whatsapp" ? "invalid_phone" : "linkedin_profile_invalid",
         );
       }
-      const texts = message.channel === "whatsapp" ? whatsappBlocks(message.body) : [message.body];
-      if (texts.length === 0) throw new SequenceSendRefused("empty_message");
+      const isConnection =
+        message.channel === "linkedin" &&
+        (message.linkedinKind === "connection" || message.linkedinKind === "connection_note");
+      const texts = isConnection
+        ? []
+        : message.channel === "whatsapp"
+          ? whatsappBlocks(message.body)
+          : [message.body];
+      if (!isConnection && (texts.length === 0 || texts.every((text) => !text.trim()))) {
+        throw new SequenceSendRefused("empty_message");
+      }
+      if (
+        message.channel === "linkedin" &&
+        message.linkedinKind === "connection_note" &&
+        !message.body.trim()
+      ) {
+        throw new SequenceSendRefused("empty_message");
+      }
 
       const userId = message.senderUserId;
       let sent = 0;
@@ -86,6 +110,16 @@ export function createMatrixSequenceSender(deps: {
         const known = await client.logins(userId, network);
         const login = known.includes(loginId) ? loginId : known[0];
         if (!login) throw new SequenceSendRefused("no_sender_account");
+        if (isConnection) {
+          await client.sendConnectionRequest(
+            userId,
+            login,
+            identifier,
+            message.linkedinKind === "connection_note" ? message.body : undefined,
+          );
+          sent += 1;
+          return;
+        }
         const { roomId } = await client.startChat(userId, network, login, identifier);
         await client.joinRoom(userId, roomId);
         if (deps.chats && message.accountId) {
