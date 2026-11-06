@@ -3,6 +3,7 @@ import {
   createSequence,
   deleteSequence,
   endSequence,
+  getSequenceRow,
   listSequenceRows,
   markStepSent,
   pauseSequence,
@@ -12,6 +13,7 @@ import {
   updateSequence,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
+import { replanAfterChange } from "../sequence-replan.js";
 import type { RouterContext } from "./context.js";
 
 /** The sequences planned for accounts. Approving is a person's act: no bot tool reaches it. */
@@ -21,6 +23,14 @@ export function targetSequencesRoutes(ctx: RouterContext) {
 
   async function changed(spaceId: string) {
     await deps.accountEvents.notify(spaceId);
+  }
+
+  /** Plans the sender's agenda again after a change, and answers with the sequence as it now stands. */
+  async function planned(spaceId: string, row: Parameters<typeof toSequenceDto>[0]) {
+    await replanAfterChange(deps, spaceId, row);
+    await changed(spaceId);
+    const fresh = await getSequenceRow(deps.prisma, spaceId, row.id);
+    return toSequenceDto(fresh ?? row);
   }
 
   return {
@@ -40,8 +50,7 @@ export function targetSequencesRoutes(ctx: RouterContext) {
       update: authed.sequences.update.handler(async ({ context, input }) => {
         const result = await updateSequence(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
       approve: authed.sequences.approve.handler(async ({ context, input }) => {
         const result = await approveSequence(
@@ -51,8 +60,7 @@ export function targetSequencesRoutes(ctx: RouterContext) {
           context.actor.userId,
         );
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
       reject: authed.sequences.reject.handler(async ({ context, input }) => {
         const result = await rejectSequence(deps.prisma, context.actor.spaceId, input.id);
@@ -63,14 +71,12 @@ export function targetSequencesRoutes(ctx: RouterContext) {
       pause: authed.sequences.pause.handler(async ({ context, input }) => {
         const result = await pauseSequence(deps.prisma, context.actor.spaceId, input.id);
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
       resume: authed.sequences.resume.handler(async ({ context, input }) => {
         const result = await resumeSequence(deps.prisma, context.actor.spaceId, input.id);
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
       markStepSent: authed.sequences.markStepSent.handler(async ({ context, input }) => {
         const result = await markStepSent(
@@ -80,8 +86,7 @@ export function targetSequencesRoutes(ctx: RouterContext) {
           input.stepId,
         );
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
       delete: authed.sequences.delete.handler(async ({ context, input }) => {
         const result = await deleteSequence(deps.prisma, context.actor.spaceId, input.id);
@@ -92,8 +97,7 @@ export function targetSequencesRoutes(ctx: RouterContext) {
       end: authed.sequences.end.handler(async ({ context, input }) => {
         const result = await endSequence(deps.prisma, context.actor.spaceId, input.id);
         if (!result.ok) throw refuse(result.error);
-        await changed(context.actor.spaceId);
-        return toSequenceDto(result.value);
+        return planned(context.actor.spaceId, result.value);
       }),
     },
   };

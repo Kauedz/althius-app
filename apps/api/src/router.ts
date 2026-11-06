@@ -79,6 +79,12 @@ export interface RouterDeps {
   companyRegistry?: CompanyRegistryProvider;
   /** Finds a contact's picture from their LinkedIn profile, when the operator has an enrichment service. */
   profilePhotos?: ProfilePhotoProvider;
+  /** Whether a person has an account connected for a channel, so the agenda can say a step has none. */
+  senderAvailability?: (
+    spaceId: string,
+    userId: string,
+    channel: SequenceChannel,
+  ) => Promise<boolean>;
   /** Who may create an account, as an admin keeps it in the app. */
   signupAllowlist?: Pick<SignupAllowlist, "entries" | "add" | "remove">;
   /** The operator's enrichment key, saved by an admin from the app. */
