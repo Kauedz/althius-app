@@ -144,7 +144,7 @@ export function createMatrixSequenceSender(deps: {
       } catch (error) {
         // Refused before anything went out: nothing to undo. Once a block went out, the rest is unknown.
         if (error instanceof MatrixRequestError && sent === 0) {
-          throw new SequenceSendRefused(error.code ?? `http_${error.status}`);
+          throw new SequenceSendRefused(error.code ?? `http_${error.status}`, error.message);
         }
         throw error;
       }

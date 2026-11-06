@@ -160,16 +160,33 @@ describe("messageSend", () => {
   });
 
   it("says why nothing went out when the sender refused for good", async () => {
-    const { deps } = setup({
+    const { deps: depsNoAccount } = setup({
       send: async () => {
         throw new SequenceSendRefused("no_sender_account");
       },
     });
     expect(
-      await messageSend(deps, input({ channel: "whatsapp", to: "+5511900000001", body: "Oi" })),
+      await messageSend(
+        depsNoAccount,
+        input({ channel: "whatsapp", to: "+5511900000001", body: "Oi" }),
+      ),
     ).toEqual({
       error:
         "Not sent: no_sender_account. Connect the account for this channel on the Sequences page.",
+    });
+
+    const { deps: depsDetail } = setup({
+      send: async () => {
+        throw new SequenceSendRefused("M_UNKNOWN", "LinkedIn rejected the request");
+      },
+    });
+    expect(
+      await messageSend(
+        depsDetail,
+        input({ channel: "linkedin", to: "https://www.linkedin.com/in/someone", body: "Oi" }),
+      ),
+    ).toEqual({
+      error: "Not sent: LinkedIn rejected the request.",
     });
   });
 

@@ -134,7 +134,10 @@ describe("createMatrixSequenceSender", () => {
       }),
     });
     const { sender } = setup(client);
-    await expect(sender.send(message())).rejects.toMatchObject({ reason: "M_NOT_FOUND" });
+    await expect(sender.send(message())).rejects.toMatchObject({
+      reason: "M_NOT_FOUND",
+      detail: "no such user",
+    });
   });
 
   it("keeps the outcome unknown when a block fails after another went out", async () => {

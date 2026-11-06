@@ -9,6 +9,7 @@ import type {
 } from "@althius/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@althius/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@althius/contracts";
+import { toolRequiresExplicitApproval } from "@althius/core";
 import type { Agent, AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Api, Model, Models } from "@earendil-works/pi-ai";
 import { isToolPauseResult } from "./approval-effect.js";
@@ -38,6 +39,12 @@ export interface ToolCallBudget {
 }
 // Optional fuse is process-local. continueRun on another worker starts at zero.
 const toolCallBudgetsByRun = new Map<string, ToolCallBudget>();
+
+const INTERACTIVE_TOOL_NAMES = new Set([
+  "ask_user",
+  "request_takeover",
+  "request_secret",
+]);
 
 // Pi forwards these names to OpenAI Responses, whose function-name contract is
 // ^[a-zA-Z0-9_-]+$ with a maximum length of 64 characters.
@@ -259,7 +266,13 @@ function toAgentTool(tool: ConnectorTool, host: ToolHost, exposedName: string): 
     // creates a routine and lists routines can read the list before the row
     // exists. Pi runs the whole batch in order when any call in it is
     // sequential. Remember also needs this to avoid competing revision writes.
-    ...(SCHEDULE_TOOL_NAMES.has(tool.name) || tool.name === "remember"
+    // Actions that pause the turn (explicit approval or interactive input) must
+    // run sequentially so subsequent calls are neither executed concurrently nor
+    // discarded as inconclusive on resume.
+    ...(SCHEDULE_TOOL_NAMES.has(tool.name) ||
+    tool.name === "remember" ||
+    INTERACTIVE_TOOL_NAMES.has(tool.name) ||
+    toolRequiresExplicitApproval(tool.name)
       ? { executionMode: "sequential" as const }
       : {}),
     parameters: parametersFor(tool),

@@ -89,10 +89,12 @@ export function patchLinkedinBridgeSource(root, { readFileSync, writeFileSync })
     const file = join(root, rel);
     let text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
     if (text.includes(to)) return false;
-    if (!text.includes(from)) {
+    const candidates = Array.isArray(from) ? from : [from];
+    const match = candidates.find((candidate) => text.includes(candidate));
+    if (!match) {
       throw new Error(`Trecho esperado não encontrado em ${rel}`);
     }
-    text = text.replace(from, () => to);
+    text = text.replace(match, () => to);
     writeFileSync(file, text, "utf8");
     return true;
   };
@@ -101,8 +103,8 @@ export function patchLinkedinBridgeSource(root, { readFileSync, writeFileSync })
   changed =
     edit(
       "pkg/linkedingo/blocks.go",
-      `\t"net/http"\n\t"regexp"\n\t"slices"\n\n\t"github.com/google/uuid"\n)`,
-      `\t"net/http"
+      [
+        `\t"net/http"
 \t"regexp"
 \t"slices"
 \t"strings"
@@ -166,6 +168,84 @@ func (c *Client) SendConnectionInvite(ctx context.Context, target URN, note stri
 \t\tWithJSONPayload(payload).
 \t\tDo(ctx, nil)
 \treturn err
+}`,
+        `\t"net/http"\n\t"regexp"\n\t"slices"\n\n\t"github.com/google/uuid"\n)`,
+      ],
+      `\t"net/http"
+\t"regexp"
+\t"slices"
+\t"strings"
+
+\t"github.com/google/uuid"
+)
+
+func (c *Client) ResolveProfile(ctx context.Context, identifier string) (URN, error) {
+\tif c == nil {
+\t\treturn URN{}, ErrClientIsNil
+\t}
+\tvar response struct {
+\t\tElements []struct {
+\t\t\tEntityURN URN \`json:"entityUrn"\`
+\t\t} \`json:"elements"\`
+\t\tStarElements []URN \`json:"*elements"\`
+\t}
+\t_, err := c.newAuthedRequest(http.MethodGet, "https://www.linkedin.com/voyager/api/identity/dash/profiles").
+\t\tWithQueryParam("q", "memberIdentity").
+\t\tWithQueryParam("memberIdentity", identifier).
+\t\tWithQueryParam("decorationId", "com.linkedin.voyager.dash.deco.identity.profile.FullProfileWithEntities-35").
+\t\tWithHeader("Accept", "application/json").
+\t\tWithHeader("X-Restli-Protocol-Version", "2.0.0").
+\t\tWithCSRF().Do(ctx, &response)
+\tif err != nil {
+\t\treturn URN{}, err
+\t}
+\tif len(response.Elements) > 0 && response.Elements[0].EntityURN.ID() != "" {
+\t\treturn response.Elements[0].EntityURN.AsFsdProfile(), nil
+\t}
+\tif len(response.StarElements) > 0 && response.StarElements[0].ID() != "" {
+\t\treturn response.StarElements[0].AsFsdProfile(), nil
+\t}
+\treturn URN{}, &ResponseError{StatusCode: http.StatusNotFound}
+}
+
+func (c *Client) SendConnectionInvite(ctx context.Context, target URN, note string) error {
+\tif c == nil {
+\t\treturn ErrClientIsNil
+\t}
+\tpayload := map[string]any{
+\t\t"invitee": map[string]any{
+\t\t\t"inviteeUnion": map[string]any{
+\t\t\t\t"memberProfile": target.AsFsdProfile().String(),
+\t\t\t},
+\t\t},
+\t}
+\tif trimmed := strings.TrimSpace(note); trimmed != "" {
+\t\tpayload["customMessage"] = trimmed
+\t}
+\tresp, err := c.newAuthedRequest(
+\t\thttp.MethodPost,
+\t\t"https://www.linkedin.com/voyager/api/voyagerRelationshipsDashMemberRelationships",
+\t).
+\t\tWithQueryParam("action", "verifyQuotaAndCreateV2").
+\t\tWithQueryParam("decorationId", "com.linkedin.voyager.dash.deco.relationships.InvitationCreationResultWithInvitee-2").
+\t\tWithCSRF().
+\t\tWithXLIHeaders().
+\t\tWithContentType(contentTypeJSONPlaintextUTF8).
+\t\tWithHeader("accept", contentTypeJSONLinkedInNormalized).
+\t\tWithJSONPayload(payload).
+\t\tDoRaw(ctx)
+\tif err != nil {
+\t\treturn err
+\t}
+\tdefer resp.Body.Close()
+\tif resp.StatusCode >= 200 && resp.StatusCode < 300 {
+\t\treturn nil
+\t}
+\tbody, _ := io.ReadAll(resp.Body)
+\tif strings.Contains(string(body), "CANT_RESEND_YET") {
+\t\treturn nil
+\t}
+\treturn &ResponseError{StatusCode: resp.StatusCode}
 }`,
     ) || changed;
 

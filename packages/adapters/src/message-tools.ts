@@ -101,8 +101,13 @@ export async function messageSend(
     await deps.outbound.send(message);
   } catch (error) {
     if (error instanceof SequenceSendRefused) {
+      if (error.reason === "no_sender_account") {
+        return {
+          error: `Not sent: ${error.reason}. Connect the account for this channel on the Sequences page.`,
+        };
+      }
       return {
-        error: `Not sent: ${error.reason}. Connect the account for this channel on the Sequences page.`,
+        error: `Not sent: ${error.detail ?? error.reason}.`,
       };
     }
     return {

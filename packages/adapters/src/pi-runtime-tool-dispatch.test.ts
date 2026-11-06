@@ -961,6 +961,8 @@ describe("Pi connector tool dispatch", () => {
           scheduleCancelTool,
           destinationTool,
           builtinAgentTools.find((tool) => tool.name === "remember")!,
+          builtinAgentTools.find((tool) => tool.name === "message_send")!,
+          builtinAgentTools.find((tool) => tool.name === "ask_user")!,
         ],
         model: { provider: "test", id: "dispatch-test-model" },
         executeTool,
@@ -985,6 +987,8 @@ describe("Pi connector tool dispatch", () => {
     expect(modes.get("schedule_list")).toBe("sequential");
     expect(modes.get("schedule_cancel")).toBe("sequential");
     expect(modes.get("remember")).toBe("sequential");
+    expect(modes.get("message_send")).toBe("sequential");
+    expect(modes.get("ask_user")).toBe("sequential");
     expect(modes.get("destination_write")).toBe("default");
   });
 

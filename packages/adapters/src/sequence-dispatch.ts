@@ -40,8 +40,11 @@ export interface SequenceSender {
  * Any other error from `send` means the outcome is unknown (the message may have gone out), and the step stays spent.
  */
 export class SequenceSendRefused extends Error {
-  constructor(readonly reason: string) {
-    super(`The sender refused: ${reason}`);
+  constructor(
+    readonly reason: string,
+    readonly detail?: string,
+  ) {
+    super(`The sender refused: ${reason}${detail ? ` (${detail})` : ""}`);
     this.name = "SequenceSendRefused";
   }
 }
