@@ -1,0 +1,150 @@
+import type { DiscoveryCriteria } from "@althius/contracts";
+import { normalizeDomain } from "@althius/contracts";
+import type { CostReport } from "./enrichment.js";
+
+/** A company a search found. Company data only: no person comes out of a discovery search. */
+export type FoundCompany = {
+  name: string;
+  domain?: string;
+  industry?: string;
+  description?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+};
+
+/** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
+export interface DiscoveryProvider {
+  /** `onCost` hears what the search cost, in millionths of a dollar, when the service says. */
+  search(criteria: DiscoveryCriteria, limit: number, onCost?: CostReport): Promise<FoundCompany[]>;
+}
+
+/** A search may spend at most this much, in US dollars, however many sources it tries: it stays under the price. */
+export const MAX_COST_PER_DISCOVERY_USD = "0.04";
+
+type Row = Record<string, unknown>;
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+const record = (value: unknown): Row | undefined =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
+
+const first = (...values: unknown[]) => values.map(text).find((value) => value !== undefined);
+
+/**
+ * One row of the service's answer as a company. Each source names its fields its own way, so the common names are
+ * tried in turn; a row with no name is not a company worth keeping.
+ */
+export function companyOf(row: unknown): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const location = record(item.location) ?? record(item.headquarters) ?? {};
+  const name = first(item.name, item.company_name, item.companyName, item.legal_name, item.title);
+  if (!name) return null;
+  const site = first(item.domain, item.company_domain, item.website, item.website_url, item.url);
+  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
+  const industries = Array.isArray(item.industries) ? item.industries[0] : undefined;
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    ...withValue("industry", first(item.industry, industries, item.sector, item.category)),
+    ...withValue("description", first(item.description, item.summary, item.tagline)),
+    ...withValue("city", first(item.city, location.city, item.hq_city)),
+    ...withValue("state", first(item.state, item.region, location.state, location.region)),
+    ...withValue(
+      "country",
+      first(item.country_code, item.country, location.country_code, location.country),
+    ),
+  };
+}
+
+function withValue<K extends string>(key: K, value: string | undefined) {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
+}
+
+const same = (a: string | undefined, b: string | undefined) =>
+  !a || !b || a.localeCompare(b, "pt", { sensitivity: "base" }) === 0;
+
+/**
+ * Keeps a company the search placed elsewhere out of the list when the round named a place. A company with no place
+ * given is kept: not knowing where it is is not a reason to lose a lead.
+ */
+export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+  if (company.country && company.country.length === 2 && !same(company.country, criteria.country)) {
+    return false;
+  }
+  if (company.state && company.state.length === 2 && !same(company.state, criteria.state)) {
+    return false;
+  }
+  return same(company.city, criteria.city);
+}
+
+/**
+ * The operator's data service, which routes a company search to the cheapest source that can answer it. The raw
+ * answer and the name of the source are dropped here, so nothing about the vendor goes further.
+ */
+export class RoutedDiscovery implements DiscoveryProvider {
+  private readonly fetcher: typeof fetch;
+  private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+
+  /** `credentials` is asked on every search, so a key saved or changed in the app is used at once. */
+  constructor(options: {
+    credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+    fetcher?: typeof fetch;
+  }) {
+    this.credentials = options.credentials;
+    this.fetcher = options.fetcher ?? fetch;
+  }
+
+  async search(
+    criteria: DiscoveryCriteria,
+    limit: number,
+    onCost?: CostReport,
+  ): Promise<FoundCompany[]> {
+    const credentials = await this.credentials();
+    if (!credentials) throw new Error("Enrichment is not set up");
+    // The service has no state or city filter, so the place goes into the description it searches for.
+    const query = [criteria.query, criteria.city, criteria.state].filter(Boolean).join(" ");
+    const body = {
+      ...(query ? { q: query } : {}),
+      ...(criteria.industry ? { industry: criteria.industry } : {}),
+      ...(criteria.technology ? { technology: criteria.technology } : {}),
+      country: criteria.country,
+      limit,
+    };
+    const response = await this.fetcher(
+      `${credentials.baseUrl.replace(/\/+$/, "")}/call/treg.companies.search`,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "X-Treg-Token": credentials.token,
+          "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.
+    if (!response.ok) {
+      throw Object.assign(new Error(`The data service answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const answer = (await response.json()) as {
+      output?: { companies?: unknown } | null;
+      _treg?: { cost_micro?: unknown } | null;
+    };
+    const cost = Number(answer._treg?.cost_micro);
+    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+      onCost?.(Math.round(cost));
+    }
+    const rows = Array.isArray(answer.output?.companies) ? answer.output.companies : [];
+    return rows
+      .map(companyOf)
+      .filter((company): company is FoundCompany => company !== null && inPlace(company, criteria))
+      .slice(0, limit);
+  }
+}

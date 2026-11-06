@@ -1,0 +1,223 @@
+import { describe, expect, it, vi } from "vitest";
+import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
+import { createDiscoveryRunner, runRound } from "./discovery-runner.js";
+
+const NOW = new Date("2026-11-06T12:00:00.000Z");
+
+const roundRow = (over: Record<string, unknown> = {}) => ({
+  id: "round-1",
+  spaceId: "ws",
+  name: "Logística PE",
+  criteria: { query: "transportadoras", state: "PE", country: "BR" },
+  frequency: "daily",
+  maxResults: 10,
+  enabled: true,
+  createdByBotId: "bot-1",
+  createdByUserId: "user-1",
+  ...over,
+});
+
+/** A database with no companies known yet; it records what the run wrote. */
+function database(rounds: unknown[] = [roundRow()]) {
+  const created: Record<string, unknown>[] = [];
+  const finished: Record<string, unknown>[] = [];
+  const prisma = {
+    discoveryRound: {
+      findMany: vi.fn(async () => rounds),
+      updateMany: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        if ("lastRunStatus" in data) finished.push(data);
+        return { count: 1 };
+      }),
+    },
+    discoveryExclusion: { findFirst: vi.fn(async () => null) },
+    targetAccount: { findFirst: vi.fn(async () => null) },
+    discoveryCandidate: {
+      findFirst: vi.fn(async (): Promise<unknown> => null),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        created.push(data);
+        return { id: `cand-${created.length}`, createdAt: NOW, status: "new", ...data };
+      }),
+    },
+  };
+  return { prisma: prisma as never, candidate: prisma.discoveryCandidate, created, finished };
+}
+
+function credits(ok = true) {
+  return {
+    organizationOf: vi.fn(async () => "org-1"),
+    spend: vi.fn(async (_input: { source: string }) =>
+      ok ? { ok: true as const, entryId: "entry-1" } : { ok: false as const, balance: {} as never },
+    ),
+    refund: vi.fn(async () => {}),
+    recordCost: vi.fn(async () => {}),
+  };
+}
+
+const provider = (result: FoundCompany[] | Error, cost = 0): DiscoveryProvider => ({
+  search: vi.fn(async (_criteria, _limit, onCost) => {
+    if (result instanceof Error) throw result;
+    if (cost) onCost?.(cost);
+    return result;
+  }),
+});
+
+const acme = {
+  name: "Acme Cargas",
+  domain: "acme.example",
+  industry: "Logística",
+  city: "Recife",
+  state: "PE",
+};
+const deps = (db: ReturnType<typeof database>, p: DiscoveryProvider, c = credits()) => ({
+  prisma: db.prisma,
+  provider: p,
+  credits: c,
+  now: () => NOW,
+});
+
+describe("running a round", () => {
+  it("charges the search, keeps the new companies as candidates and says how many", async () => {
+    const db = database();
+    const c = credits();
+    const search = provider([acme, { name: "Beta", domain: "beta.example" }], 1500);
+    const [run] = await createDiscoveryRunner(deps(db, search, c))();
+    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 2 });
+    expect(c.spend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        credits: 3,
+        action: "discovery.search",
+        spaceId: "ws",
+        organizationId: "org-1",
+      }),
+    );
+    expect(c.recordCost).toHaveBeenCalledWith("entry-1", 1500n);
+    expect(c.refund).not.toHaveBeenCalled();
+    expect(db.created[0]).toMatchObject({
+      name: "Acme Cargas",
+      domain: "acme.example",
+      segment: "Logística",
+      reason: "Logística PE",
+      source: "round",
+      location: expect.objectContaining({ city: "Recife", state: "PE" }),
+    });
+    expect(db.finished[0]).toMatchObject({
+      lastRunStatus: "ok",
+      lastRunFound: 2,
+      leaseUntil: null,
+    });
+  });
+
+  it("looks with the round's criteria and its own cap on companies", async () => {
+    const db = database([roundRow({ maxResults: 4 })]);
+    const search = provider([acme]);
+    await createDiscoveryRunner(deps(db, search))();
+    expect(search.search).toHaveBeenCalledWith(
+      expect.objectContaining({ query: "transportadoras", state: "PE" }),
+      4,
+      expect.any(Function),
+    );
+  });
+
+  it("gives the credits back and says so when the search found nothing", async () => {
+    const db = database();
+    const c = credits();
+    const [run] = await createDiscoveryRunner(deps(db, provider([]), c))();
+    expect(run?.status).toBe("empty");
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
+    expect(db.created).toHaveLength(0);
+  });
+
+  it("charges for a search that answered even when every company was already known", async () => {
+    const db = database();
+    db.candidate.findFirst = vi.fn(async () => ({
+      id: "known",
+      createdAt: NOW,
+      status: "new",
+    }));
+    const c = credits();
+    const [run] = await createDiscoveryRunner(deps(db, provider([acme]), c))();
+    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 0 });
+    expect(c.refund).not.toHaveBeenCalled();
+  });
+
+  it("does not search at all when the workspace is out of credits", async () => {
+    const db = database();
+    const search = provider([acme]);
+    const [run] = await createDiscoveryRunner(deps(db, search, credits(false)))();
+    expect(run?.status).toBe("no_credits");
+    expect(search.search).not.toHaveBeenCalled();
+    expect(db.finished[0]).toMatchObject({ lastRunStatus: "no_credits" });
+  });
+
+  it("says the key is missing, and gives the credits back, when the operator has none", async () => {
+    const db = database();
+    const c = credits();
+    const [run] = await createDiscoveryRunner(
+      deps(db, provider(new Error("Enrichment is not set up")), c),
+    )();
+    expect(run?.status).toBe("no_key");
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
+  });
+
+  it("gives the credits back and says the search failed when the service is down", async () => {
+    const db = database();
+    const c = credits();
+    const [run] = await createDiscoveryRunner(
+      deps(db, provider(Object.assign(new Error("down"), { status: 503 })), c),
+    )();
+    expect(run?.status).toBe("error");
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
+    expect(db.finished[0]).toMatchObject({ lastRunStatus: "error" });
+  });
+
+  it("does not spend anything on a round whose criteria no longer make sense", async () => {
+    const db = database([roundRow({ criteria: { state: "PE" } })]);
+    const c = credits();
+    const [run] = await createDiscoveryRunner(deps(db, provider([acme]), c))();
+    expect(run?.status).toBe("error");
+    expect(c.spend).not.toHaveBeenCalled();
+  });
+
+  it("lets a round go even when something unexpected breaks while it runs", async () => {
+    const db = database();
+    const c = credits();
+    c.spend.mockRejectedValueOnce(new Error("database gone"));
+    const [run] = await createDiscoveryRunner(deps(db, provider([acme]), c))();
+    expect(run?.status).toBe("error");
+    expect(db.finished[0]).toMatchObject({ lastRunStatus: "error", leaseUntil: null });
+  });
+
+  it("runs the due rounds side by side, so one workspace's search never waits for another's", async () => {
+    const db = database([roundRow(), roundRow({ id: "round-2", spaceId: "ws2" })]);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started: string[] = [];
+    const slow: DiscoveryProvider = {
+      search: vi.fn(async () => {
+        started.push("search");
+        await gate;
+        return [];
+      }),
+    };
+    const pending = createDiscoveryRunner(deps(db, slow))();
+    await vi.waitFor(() => expect(started).toHaveLength(2));
+    release();
+    expect(await pending).toHaveLength(2);
+  });
+
+  it("is quiet when no round is due", async () => {
+    const db = database([]);
+    expect(await createDiscoveryRunner(deps(db, provider([])))()).toEqual([]);
+  });
+
+  it("uses the same charge for the same run, so asking twice never pays twice", async () => {
+    const db = database();
+    const c = credits();
+    await runRound(deps(db, provider([acme]), c), roundRow() as never, NOW);
+    await runRound(deps(db, provider([acme]), c), roundRow() as never, NOW);
+    const sources = c.spend.mock.calls.map(([input]) => input.source);
+    expect(new Set(sources).size).toBe(1);
+  });
+});

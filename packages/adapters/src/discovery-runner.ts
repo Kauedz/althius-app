@@ -1,0 +1,130 @@
+import type { DiscoveryCriteria, RoundRunStatus } from "@althius/contracts";
+import { DiscoveryCriteriaSchema, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
+import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
+import type { DiscoveryProvider } from "./discovery-provider.js";
+import type { EnrichmentCredits } from "./enrichment-credits.js";
+
+type Round = Awaited<ReturnType<typeof claimDueRounds>>[number];
+
+export type DiscoveryRunnerDeps = {
+  prisma: PrismaClient;
+  provider: DiscoveryProvider;
+  credits: EnrichmentCredits;
+  now?: () => Date;
+  /** Tells the open screens that a space's accounts or candidates changed. */
+  onChange?: ((spaceId: string) => Promise<void>) | undefined;
+};
+
+export type RoundRun = { roundId: string; status: RoundRunStatus; found: number };
+
+/** The key the service's own "not set up" error carries, so a missing key is told apart from a failed search. */
+const NOT_SET_UP = "Enrichment is not set up";
+
+/**
+ * Runs one round: takes the credits for the search, looks, keeps the companies that are new to the workspace and
+ * gives the credits back when the search found nothing, so a workspace pays only for answers. Whatever happens, the
+ * round is let go with how it went, so the screen can say.
+ */
+export async function runRound(
+  deps: DiscoveryRunnerDeps,
+  round: Round,
+  now: Date,
+): Promise<RoundRun> {
+  const done = async (status: RoundRunStatus, found = 0): Promise<RoundRun> => {
+    await finishRound(deps.prisma, round, { status, found }, now);
+    return { roundId: round.id, status, found };
+  };
+
+  const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
+  if (!parsed.success) return done("error");
+  const criteria: DiscoveryCriteria = parsed.data;
+
+  const spent = await deps.credits.spend({
+    organizationId: await deps.credits.organizationOf(round.spaceId),
+    credits: PLATFORM_ACTION_CREDITS["discovery.search"],
+    action: "discovery.search",
+    spaceId: round.spaceId,
+    userId: round.createdByUserId ?? undefined,
+    botId: round.createdByBotId ?? undefined,
+    runId: round.id,
+    // The same run, asked for twice, is the same charge.
+    source: `discovery:${round.id}:${now.toISOString()}`,
+  });
+  if (!spent.ok) return done("no_credits");
+
+  let cost = 0;
+  let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
+  try {
+    companies = await deps.provider.search(criteria, round.maxResults, (micros) => {
+      cost += micros;
+    });
+  } catch (error) {
+    if (spent.entryId) await deps.credits.refund(spent.entryId);
+    return done((error as Error).message === NOT_SET_UP ? "no_key" : "error");
+  }
+
+  if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
+  if (companies.length === 0) {
+    if (spent.entryId) await deps.credits.refund(spent.entryId);
+    return done("empty");
+  }
+
+  let added = 0;
+  for (const company of companies) {
+    const result = await addCandidate(
+      deps.prisma,
+      round.spaceId,
+      {
+        name: company.name,
+        ...(company.domain ? { domain: company.domain } : {}),
+        ...(company.industry ? { segment: company.industry } : {}),
+        reason: round.name,
+        ...(company.city || company.state
+          ? {
+              location: {
+                ...(company.city ? { city: company.city } : {}),
+                ...(company.state ? { state: company.state } : {}),
+                ...(company.country ? { country: company.country } : {}),
+              },
+            }
+          : {}),
+      },
+      {
+        source: "round",
+        createdByBotId: round.createdByBotId,
+        createdByUserId: round.createdByUserId,
+      },
+    );
+    if (!("error" in result) && result.result === "added") added += 1;
+  }
+  if (added > 0) await deps.onChange?.(round.spaceId);
+  return done("ok", added);
+}
+
+/**
+ * Takes the rounds that are due (each held by a lease, so two instances never run the same one) and runs them side
+ * by side: one workspace's round never waits for another's.
+ */
+export function createDiscoveryRunner(deps: DiscoveryRunnerDeps) {
+  return async (): Promise<RoundRun[]> => {
+    const now = (deps.now ?? (() => new Date()))();
+    const due = await claimDueRounds(deps.prisma, now);
+    const settled = await Promise.allSettled(due.map((round) => runRound(deps, round, now)));
+    const runs: RoundRun[] = [];
+    for (const [index, result] of settled.entries()) {
+      const round = due[index];
+      if (!round) continue;
+      if (result.status === "fulfilled") {
+        runs.push(result.value);
+        continue;
+      }
+      // An unexpected failure still lets the round go, so it is tried again at its next time.
+      await finishRound(deps.prisma, round, { status: "error", found: 0 }, now).catch(
+        () => undefined,
+      );
+      runs.push({ roundId: round.id, status: "error", found: 0 });
+    }
+    return runs;
+  };
+}

@@ -20,9 +20,9 @@ export type EnrichmentCredits = {
     credits: number;
     action: string;
     spaceId: string;
-    userId: string;
-    botId: string;
-    runId: string;
+    userId?: string | undefined;
+    botId?: string | undefined;
+    runId?: string | undefined;
     source: string;
   }): Promise<{ ok: true; entryId: string | null } | { ok: false; balance: PlatformCreditBalance }>;
   refund(entryId: string): Promise<void>;
