@@ -16,8 +16,16 @@ export type FoundCompany = {
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
 export interface DiscoveryProvider {
   /** `onCost` hears what the search cost, in millionths of a dollar, when the service says. */
-  search(criteria: DiscoveryCriteria, limit: number, onCost?: CostReport): Promise<FoundCompany[]>;
+  search(
+    criteria: DiscoveryCriteria,
+    limit: number,
+    onCost?: CostReport,
+    onStats?: (stats: SearchStats) => void,
+  ): Promise<FoundCompany[]>;
 }
+
+/** What a search gave back at each step, so an empty answer can say where the companies were lost. */
+export type SearchStats = { returned: number; named: number; inPlace: number };
 
 /** A search may spend at most this much, in US dollars, however many sources it tries: it stays under the price. */
 export const MAX_COST_PER_DISCOVERY_USD = "0.04";
@@ -35,16 +43,28 @@ const first = (...values: unknown[]) => values.map(text).find((value) => value !
 
 /**
  * One row of the service's answer as a company. Each source names its fields its own way, so the common names are
- * tried in turn; a row with no name is not a company worth keeping.
+ * tried in turn; a row with neither a name nor a site is not a company worth keeping.
  */
 export function companyOf(row: unknown): FoundCompany | null {
   const item = record(row);
   if (!item) return null;
   const location = record(item.location) ?? record(item.headquarters) ?? {};
-  const name = first(item.name, item.company_name, item.companyName, item.legal_name, item.title);
-  if (!name) return null;
   const site = first(item.domain, item.company_domain, item.website, item.website_url, item.url);
   const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
+  // A source that gives only a site (some do) still found a company: the site stands in for its name.
+  const name =
+    first(
+      item.name,
+      item.company_name,
+      item.companyName,
+      item.organization,
+      item.organization_name,
+      item.org_name,
+      item.company,
+      item.legal_name,
+      item.title,
+    ) ?? domain;
+  if (!name) return null;
   const industries = Array.isArray(item.industries) ? item.industries[0] : undefined;
   return {
     name,
@@ -62,6 +82,15 @@ export function companyOf(row: unknown): FoundCompany | null {
 
 function withValue<K extends string>(key: K, value: string | undefined) {
   return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
+}
+
+/** The list of companies in an answer: where the service documents it, or under the names sources commonly use. */
+function rowsOf(body: Row | null | undefined): unknown[] | undefined {
+  if (!body) return undefined;
+  for (const key of ["companies", "results", "data", "items", "organizations"]) {
+    if (Array.isArray(body[key])) return body[key] as unknown[];
+  }
+  return undefined;
 }
 
 const same = (a: string | undefined, b: string | undefined) =>
@@ -102,6 +131,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
     criteria: DiscoveryCriteria,
     limit: number,
     onCost?: CostReport,
+    onStats?: (stats: SearchStats) => void,
   ): Promise<FoundCompany[]> {
     const credentials = await this.credentials();
     if (!credentials) throw new Error("Enrichment is not set up");
@@ -134,17 +164,20 @@ export class RoutedDiscovery implements DiscoveryProvider {
       });
     }
     const answer = (await response.json()) as {
-      output?: { companies?: unknown } | null;
+      output?: Row | null;
+      raw?: Row | null;
       _treg?: { cost_micro?: unknown } | null;
     };
     const cost = Number(answer._treg?.cost_micro);
     if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
       onCost?.(Math.round(cost));
     }
-    const rows = Array.isArray(answer.output?.companies) ? answer.output.companies : [];
-    return rows
+    const rows = rowsOf(answer.output) ?? rowsOf(answer.raw) ?? [];
+    const named = rows
       .map(companyOf)
-      .filter((company): company is FoundCompany => company !== null && inPlace(company, criteria))
-      .slice(0, limit);
+      .filter((company): company is FoundCompany => company !== null);
+    const placed = named.filter((company) => inPlace(company, criteria));
+    onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
+    return placed.slice(0, limit);
   }
 }

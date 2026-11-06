@@ -40,8 +40,19 @@ describe("companyOf", () => {
     });
   });
 
-  it("drops a row with no name, a row that is not an object, and a site that is not one", () => {
-    expect(companyOf({ domain: "x.example" })).toBeNull();
+  it("reads a source that names the company `organization`, as one that lists only sites does", () => {
+    expect(companyOf({ organization: "Acme", domain: "acme.example", emails_count: 4 })).toEqual({
+      name: "Acme",
+      domain: "acme.example",
+    });
+  });
+
+  it("keeps a company that has only a site, using the site as its name", () => {
+    expect(companyOf({ domain: "x.example" })).toEqual({ name: "x.example", domain: "x.example" });
+  });
+
+  it("drops a row with no name and no site, a row that is not an object, and a site that is not one", () => {
+    expect(companyOf({ emails_count: 3 })).toBeNull();
     expect(companyOf("nope")).toBeNull();
     expect(companyOf(null)).toBeNull();
     expect(companyOf({ name: "Gama", website: "not a site" })).toEqual({ name: "Gama" });
@@ -142,5 +153,39 @@ describe("RoutedDiscovery", () => {
       }).search(criteria(), 5),
     ).rejects.toThrow("Enrichment is not set up");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("finds the list under the names sources commonly use, and in the raw answer", async () => {
+    for (const body of [
+      { output: { results: [{ name: "A", domain: "a.example" }] } },
+      { output: { data: [{ organization: "B", domain: "b.example" }] } },
+      { output: {}, raw: { companies: [{ name: "C", domain: "c.example" }] } },
+    ]) {
+      const found = await new RoutedDiscovery({ credentials, fetcher: answering(body) }).search(
+        criteria(),
+        5,
+      );
+      expect(found).toHaveLength(1);
+    }
+  });
+
+  it("says what each step kept, so an empty answer can say where the companies were lost", async () => {
+    const fetcher = answering({
+      output: {
+        companies: [
+          { name: "Em PE", domain: "pe.example", state: "PE" },
+          { name: "Em SP", domain: "sp.example", state: "SP" },
+          { emails_count: 3 },
+        ],
+      },
+    });
+    const onStats = vi.fn();
+    await new RoutedDiscovery({ credentials, fetcher }).search(
+      criteria({ state: "PE" }),
+      5,
+      undefined,
+      onStats,
+    );
+    expect(onStats).toHaveBeenCalledWith({ returned: 3, named: 2, inPlace: 1 });
   });
 });

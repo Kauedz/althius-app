@@ -54,9 +54,10 @@ function credits(ok = true) {
 }
 
 const provider = (result: FoundCompany[] | Error, cost = 0): DiscoveryProvider => ({
-  search: vi.fn(async (_criteria, _limit, onCost) => {
+  search: vi.fn(async (_criteria, _limit, onCost, onStats) => {
     if (result instanceof Error) throw result;
     if (cost) onCost?.(cost);
+    onStats?.({ returned: result.length + 2, named: result.length + 1, inPlace: result.length });
     return result;
   }),
 });
@@ -115,6 +116,7 @@ describe("running a round", () => {
       expect.objectContaining({ query: "transportadoras", state: "PE" }),
       4,
       expect.any(Function),
+      expect.any(Function),
     );
   });
 
@@ -125,6 +127,7 @@ describe("running a round", () => {
     expect(run?.status).toBe("empty");
     expect(c.refund).toHaveBeenCalledWith("entry-1");
     expect(db.created).toHaveLength(0);
+    expect(db.finished[0]?.lastRunStats).toMatchObject({ returned: 2, inPlace: 0, added: 0 });
   });
 
   it("charges for a search that answered even when every company was already known", async () => {

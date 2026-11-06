@@ -25,6 +25,8 @@ export const ROUND_DEFAULT_RESULTS = 10;
  */
 export const DiscoveryCriteriaSchema = z
   .object({
+    /** What the person picked from the list of segments; it also fills the industry and the words below. */
+    segment: z.string().trim().max(40).optional(),
     /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */
     query: z.string().trim().max(300).optional(),
     industry: z.string().trim().max(120).optional(),
@@ -35,15 +37,28 @@ export const DiscoveryCriteriaSchema = z
     /** ISO 3166-1 alpha-2. */
     country: z.string().trim().length(2).toUpperCase().default("BR"),
   })
-  .refine((criteria) => Boolean(criteria.query || criteria.industry || criteria.technology), {
-    message: "Describe the companies, or give an industry or a technology.",
-    path: ["query"],
-  });
+  .refine(
+    (criteria) =>
+      Boolean(criteria.query || criteria.industry || criteria.technology || criteria.segment),
+    {
+      message: "Describe the companies, or give an industry or a technology.",
+      path: ["query"],
+    },
+  );
 export type DiscoveryCriteria = z.infer<typeof DiscoveryCriteriaSchema>;
 
 export const ROUND_RUN_STATUSES = ["ok", "empty", "no_credits", "no_key", "error"] as const;
 export const RoundRunStatusSchema = z.enum(ROUND_RUN_STATUSES);
 export type RoundRunStatus = z.infer<typeof RoundRunStatusSchema>;
+
+/** What a search gave back at each step: what the service returned, what had a name, what was in the place, what was new. */
+export const RoundStatsSchema = z.object({
+  returned: z.number().int().nonnegative(),
+  named: z.number().int().nonnegative(),
+  inPlace: z.number().int().nonnegative(),
+  added: z.number().int().nonnegative(),
+});
+export type RoundStats = z.infer<typeof RoundStatsSchema>;
 
 export const RoundSchema = z.object({
   id: Id,
@@ -58,6 +73,7 @@ export const RoundSchema = z.object({
   lastRunStatus: RoundRunStatusSchema.nullable(),
   /** How many new companies the last run added. */
   lastRunFound: z.number().int().nonnegative(),
+  lastRunStats: RoundStatsSchema.nullable(),
   /** A run was asked for and is waiting for the worker. */
   runRequested: z.boolean(),
   createdByBotId: Id.nullable(),

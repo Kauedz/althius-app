@@ -1,4 +1,4 @@
-import type { DiscoveryCriteria, RoundRunStatus } from "@althius/contracts";
+import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/contracts";
 import { DiscoveryCriteriaSchema, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
@@ -31,8 +31,14 @@ export async function runRound(
   round: Round,
   now: Date,
 ): Promise<RoundRun> {
+  let stats: Pick<RoundStats, "returned" | "named" | "inPlace"> | undefined;
   const done = async (status: RoundRunStatus, found = 0): Promise<RoundRun> => {
-    await finishRound(deps.prisma, round, { status, found }, now);
+    await finishRound(
+      deps.prisma,
+      round,
+      { status, found, ...(stats ? { stats: { ...stats, added: found } } : {}) },
+      now,
+    );
     return { roundId: round.id, status, found };
   };
 
@@ -56,9 +62,16 @@ export async function runRound(
   let cost = 0;
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
   try {
-    companies = await deps.provider.search(criteria, round.maxResults, (micros) => {
-      cost += micros;
-    });
+    companies = await deps.provider.search(
+      criteria,
+      round.maxResults,
+      (micros) => {
+        cost += micros;
+      },
+      (seen) => {
+        stats = seen;
+      },
+    );
   } catch (error) {
     if (spent.entryId) await deps.credits.refund(spent.entryId);
     return done((error as Error).message === NOT_SET_UP ? "no_key" : "error");

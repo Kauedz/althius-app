@@ -4,6 +4,7 @@ import type {
   Round,
   RoundFrequency,
   RoundRunStatus,
+  RoundStats,
   UpdateRoundInput,
 } from "@althius/contracts";
 import {
@@ -11,8 +12,10 @@ import {
   nextRunAfter,
   ROUND_FREQUENCIES,
   ROUND_RUN_STATUSES,
+  RoundStatsSchema,
 } from "@althius/contracts";
 import type { PrismaClient, DiscoveryRound as RoundRow } from "./client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "discoveryRound">;
 
@@ -36,6 +39,7 @@ export function toRoundDto(row: RoundRow): Round {
     lastRunAt: row.lastRunAt ? row.lastRunAt.toISOString() : null,
     lastRunStatus: ROUND_RUN_STATUSES.find((status) => status === row.lastRunStatus) ?? null,
     lastRunFound: row.lastRunFound,
+    lastRunStats: RoundStatsSchema.safeParse(row.lastRunStats).data ?? null,
     runRequested: row.runRequestedAt !== null,
     createdByBotId: row.createdByBotId,
     createdAt: row.createdAt.toISOString(),
@@ -157,7 +161,7 @@ export async function claimDueRounds(db: Db, now: Date, limit = 10): Promise<Rou
 export async function finishRound(
   db: Db,
   row: Pick<RoundRow, "id" | "enabled" | "frequency">,
-  result: { status: RoundRunStatus; found: number },
+  result: { status: RoundRunStatus; found: number; stats?: RoundStats },
   now: Date,
 ): Promise<void> {
   const next = row.enabled ? nextRunAfter(frequencyOf(row.frequency), now) : null;
@@ -167,6 +171,7 @@ export async function finishRound(
       lastRunAt: now,
       lastRunStatus: result.status,
       lastRunFound: result.found,
+      lastRunStats: result.stats ?? Prisma.DbNull,
       runRequestedAt: null,
       leaseUntil: null,
       nextRunAt: next,

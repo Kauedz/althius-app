@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { BRAZIL_STATES } from "./brazil-states-list.js";
+import { DiscoveryCriteriaSchema } from "./discovery-rounds.js";
+import { criteriaForSegment, DISCOVERY_SEGMENTS, segmentById } from "./discovery-segments.js";
+
+describe("the segments a search can pick", () => {
+  it("has a unique id, a Portuguese name, an industry and words for each", () => {
+    const ids = DISCOVERY_SEGMENTS.map((segment) => segment.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const segment of DISCOVERY_SEGMENTS) {
+      expect(segment.pt.length).toBeGreaterThan(2);
+      expect(segment.industry.length).toBeGreaterThan(2);
+      expect(segment.terms.length).toBeGreaterThan(2);
+    }
+  });
+
+  it("fills a valid search from one pick", () => {
+    const criteria = criteriaForSegment("construction");
+    expect(criteria).toEqual({
+      segment: "construction",
+      industry: "Construction",
+      query: "construção civil obras construtora",
+    });
+    expect(DiscoveryCriteriaSchema.safeParse(criteria).success).toBe(true);
+  });
+
+  it("finds a segment by id and says nothing for an unknown one", () => {
+    expect(segmentById("engineering")?.pt).toBe("Engenharia");
+    expect(segmentById("nope")).toBeUndefined();
+    expect(segmentById(undefined)).toBeUndefined();
+  });
+
+  it("is enough to describe a search on its own", () => {
+    expect(DiscoveryCriteriaSchema.safeParse({ segment: "construction" }).success).toBe(true);
+  });
+});
+
+describe("the states of Brazil", () => {
+  it("lists all 27 with their names", () => {
+    expect(BRAZIL_STATES).toHaveLength(27);
+    expect(BRAZIL_STATES.find((state) => state.code === "SP")?.name).toBe("São Paulo");
+    expect(BRAZIL_STATES.find((state) => state.code === "DF")?.name).toBe("Distrito Federal");
+  });
+});

@@ -2645,6 +2645,8 @@ model DiscoveryRound {
   /// ok | empty | no_credits | no_key | error
   lastRunStatus   String?
   lastRunFound    Int       @default(0)
+  /// What the last search gave back: { returned, named, inPlace, added }, so an empty run can say why.
+  lastRunStats    Json?
   createdByBotId  String?
   createdByUserId String?
   createdAt       DateTime  @default(now())
