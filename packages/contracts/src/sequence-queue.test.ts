@@ -170,8 +170,8 @@ describe("planSenderQueue: holidays", () => {
     );
     const planned = steps.get("s1")!;
     expect(planned.scheduledAt?.toISOString()).toBe(friday);
-    expect(planned.reason).toBeNull();
-    expect(planned.holiday).toBe("Dia da Consciência Negra");
+    expect(planned.reason).toBe("on_holiday");
+    expect(planned.detail).toBe("Dia da Consciência Negra");
   });
 
   it("does not count a holiday as a sending day when it counts the wait between two steps", () => {
@@ -212,6 +212,18 @@ describe("planSenderQueue: one sender, several sequences", () => {
     const gap = SEND_LIMITS.whatsapp.minGapMinutes * 60_000;
     expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(gap);
     expect(times[2]! - times[1]!).toBeGreaterThanOrEqual(gap);
+  });
+
+  it("does not let an e-mail delay a WhatsApp message: each connected account has its own pause", () => {
+    const { steps } = plan(
+      [
+        sequence("mail", [step(1, { id: "m1", category: "email" })]),
+        sequence("chat", [step(1, { id: "w1" })], { approvedAt: at("2026-11-06T12:30:00.000Z") }),
+      ],
+      now,
+    );
+    expect(steps.get("m1")?.scheduledAt?.toISOString()).toBe(now);
+    expect(steps.get("w1")?.scheduledAt?.toISOString()).toBe(now);
   });
 
   it("serves the older approval first", () => {

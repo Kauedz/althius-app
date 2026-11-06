@@ -28,6 +28,11 @@ export const SEND_LIMITS: Record<
   linkedin_message: { daily: 40, minGapMinutes: 3 },
 };
 
+/** The connected account a category is sent from: the two LinkedIn categories share one. */
+export function accountOf(category: SendCategory): "whatsapp" | "email" | "linkedin" {
+  return category === "linkedin_invite" || category === "linkedin_message" ? "linkedin" : category;
+}
+
 export function sendCategory(channel: SequenceChannel, linkedinKind: LinkedinKind): SendCategory {
   if (channel === "linkedin") {
     return linkedinKind === "message" ? "linkedin_message" : "linkedin_invite";
@@ -38,6 +43,7 @@ export function sendCategory(channel: SequenceChannel, linkedinKind: LinkedinKin
 /** Why a step waits or was pushed later. The screen words each code; none of them is shown as it is. */
 export type WaitReason =
   | "holiday"
+  | "on_holiday"
   | "daily_limit"
   | "weekly_limit"
   | "sequence_daily_limit"
@@ -71,8 +77,6 @@ export interface PlannedStep {
   /** What pushed it later, or blocked it; null when it simply goes at the first moment it can. */
   reason: WaitReason | null;
   detail?: string | undefined;
-  /** The holiday it is planned on, when the sequence sends on holidays: said, not hidden. */
-  holiday?: string | undefined;
 }
 
 /** A limit that held a send back, so someone can be told. */
@@ -318,7 +322,10 @@ export function planSenderQueue(input: {
       let lower = Math.max(window.start, offset === 0 ? parseClockMinutes(first.time) : 0);
       const minutesOf = (at: Date) => parseClockMinutes(localClock(at, schedule.timezone).time);
       const onDay = (at: Date) => localClock(at, schedule.timezone).day === day;
-      const accountToday = sends.filter((send) => onDay(send.at));
+      // The pause is between sends from the same connected account; an e-mail does not delay a WhatsApp message.
+      const accountToday = sends.filter(
+        (send) => onDay(send.at) && accountOf(send.category) === accountOf(step.category),
+      );
       const lastAccount = accountToday.reduce((max, send) => Math.max(max, minutesOf(send.at)), -1);
       if (lastAccount >= 0) lower = Math.max(lower, lastAccount + gapMinutes);
       const ownToday = cursor.own.filter(onDay);
@@ -349,15 +356,10 @@ export function planSenderQueue(input: {
           continue;
         }
       }
-      return {
-        at,
-        planned: {
-          scheduledAt: at,
-          reason,
-          detail,
-          ...(allowed.holiday ? { holiday: allowed.holiday } : {}),
-        },
-      };
+      // Planned on a holiday because the sequence is allowed to: said, not hidden.
+      if (allowed.holiday)
+        return { at, planned: { scheduledAt: at, reason: "on_holiday", detail: allowed.holiday } };
+      return { at, planned: { scheduledAt: at, reason, detail } };
     }
     return { at: null, planned: { scheduledAt: null, reason: reason ?? "no_slot", detail } };
   }

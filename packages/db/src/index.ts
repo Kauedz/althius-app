@@ -47,6 +47,7 @@ export * from "./run-turn-checkpoint.js";
 export * from "./scope.js";
 export * from "./security-events.js";
 export * from "./sender-accounts.js";
+export * from "./sequence-plan.js";
 export * from "./sequences.js";
 export * from "./sessions.js";
 export * from "./signal-probes.js";

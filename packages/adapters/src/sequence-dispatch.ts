@@ -1,12 +1,13 @@
-import type { LinkedinKind, SequenceChannel } from "@althius/contracts";
+import type { LimitHit, LinkedinKind, SequenceChannel } from "@althius/contracts";
 import {
+  brazilHolidayOn,
   isSendTime,
+  localClock,
   missingVariables,
-  nextStepOf,
   renderSequenceText,
-  sentOnLocalDay,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
+import { replanSender, scheduleOf } from "@althius/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
@@ -28,7 +29,12 @@ export interface SequenceMessage {
 }
 
 /** What one pass of sending did: the steps that went out, and the ones whose outcome is unknown. */
-export type SequenceDispatchResult = { sent: number; uncertain: number };
+export type SequenceDispatchResult = {
+  sent: number;
+  uncertain: number;
+  /** The limits that held a send back in this pass, with whose they are. */
+  limitHits: OwnedLimitHit[];
+};
 
 /** Where a step actually goes out. A routed sender (Gmail or Matrix) implements this; nothing here knows it. */
 export interface SequenceSender {
@@ -56,63 +62,82 @@ function reachable(channel: SequenceChannel, to: SequenceMessage["to"]): boolean
   return Boolean(to.linkedinUrl);
 }
 
+/** Where the planner could not place a send because a limit held it back, so someone can be told. */
+export type OwnedLimitHit = LimitHit & { spaceId: string; userId: string };
+
 /**
- * Sends the steps that have fallen due, one per active sequence per run, with the variables of their text filled.
- * The step is taken before it is sent and
- * given back only if the sender refused for good, so a step goes out at most once: an uncertain failure leaves it
- * spent and is counted apart. Without a sender nothing runs. `prisma` must see every space (the worker's system
- * client), since this walks all active sequences.
+ * One pass of sending. It first plans again what each person sends, from their connected accounts, across all their
+ * sequences (the agenda the screen shows), then sends the steps that have come due in that agenda. The step is taken
+ * before it is sent and given back only if the sender refused for good, so a step goes out at most once: an uncertain
+ * failure leaves it spent and is counted apart. The window, the sending days, holidays and the night block are
+ * checked again at the moment of sending, so a stale agenda can never send in the night. `prisma` must see every
+ * space (the worker's system client).
  */
 export async function dispatchDueSteps(deps: {
   prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
   sender?: SequenceSender | undefined;
   now: Date;
+  /** Whether the person has a connected account for a channel, so a step with none is held and says so. */
+  hasAccount?:
+    | ((spaceId: string, userId: string, channel: SequenceChannel) => Promise<boolean>)
+    | undefined;
+  /** The planning, replaceable in tests. */
+  replan?: typeof replanSender | undefined;
 }): Promise<SequenceDispatchResult> {
   const { prisma, sender, now } = deps;
-  if (!sender) return { sent: 0, uncertain: 0 };
-  const sequences = await prisma.targetSequence.findMany({
-    where: { status: "active", account: { archivedAt: null } },
+  if (!sender) return { sent: 0, uncertain: 0, limitHits: [] };
+  const replan = deps.replan ?? replanSender;
+  const hasAccount = deps.hasAccount ?? (async () => true);
+
+  const owners = await prisma.targetSequence.findMany({
+    where: { status: "active", approvedByUserId: { not: null }, account: { archivedAt: null } },
+    select: { spaceId: true, approvedByUserId: true },
+    distinct: ["spaceId", "approvedByUserId"],
+  });
+  const limitHits: OwnedLimitHit[] = [];
+  for (const owner of owners) {
+    if (!owner.approvedByUserId) continue;
+    const planned = await replan(prisma, {
+      spaceId: owner.spaceId,
+      userId: owner.approvedByUserId,
+      now,
+      hasAccount,
+    });
+    for (const hit of planned.limitHits) {
+      limitHits.push({ ...hit, spaceId: owner.spaceId, userId: owner.approvedByUserId });
+    }
+  }
+
+  const due = await prisma.targetSequenceStep.findMany({
+    where: {
+      status: "pending",
+      scheduledAt: { lte: now },
+      sequence: {
+        status: "active",
+        approvedByUserId: { not: null },
+        account: { archivedAt: null },
+      },
+    },
+    orderBy: { scheduledAt: "asc" },
     include: {
-      account: true,
-      approvedByUser: { select: { name: true } },
-      steps: { orderBy: { order: "asc" }, include: { contact: true } },
+      contact: true,
+      sequence: { include: { account: true, approvedByUser: { select: { name: true } } } },
     },
   });
   let sent = 0;
   let uncertain = 0;
-  for (const sequence of sequences) {
-    if (!sequence.approvedByUserId) continue;
-    // The sequence's own schedule: its days and hours, its daily cap and the pause between two sends.
-    const schedule = {
-      timezone: sequence.timezone,
-      days: sequence.sendDays,
-      windowStart: sequence.windowStart,
-      windowEnd: sequence.windowEnd,
-      dailyLimit: sequence.dailyLimit,
-      intervalMinutes: sequence.intervalMinutes,
-      sendOnHolidays: sequence.sendOnHolidays,
-    };
+  for (const step of due) {
+    const { sequence, contact } = step;
+    if (!sequence.approvedByUserId || !contact) continue;
+    const schedule = scheduleOf(sequence);
+    // The agenda was made a moment ago, but the hours, the days and the holidays are checked once more here.
     if (!isSendTime(now, schedule)) continue;
-    const sentTimes = sequence.steps.flatMap((step) =>
-      step.status === "sent" && step.sentAt ? [step.sentAt] : [],
-    );
-    if (sentOnLocalDay(sentTimes, now, schedule.timezone) >= schedule.dailyLimit) continue;
-    const lastSentAt = Math.max(0, ...sentTimes.map((at) => at.getTime()));
-    if (now.getTime() - lastSentAt < schedule.intervalMinutes * 60_000) continue;
-    const due = nextStepOf({
-      status: "active",
-      approvedAt: sequence.approvedAt?.toISOString() ?? null,
-      steps: sequence.steps.map((step) => ({
-        order: step.order,
-        delayDays: step.delayDays,
-        status: step.status,
-        sentAt: step.sentAt?.toISOString() ?? null,
-      })),
-    });
-    if (!due || new Date(due.dueAt) > now) continue;
-    const step = sequence.steps.find((candidate) => candidate.order === due.order);
-    const contact = step?.contact;
-    if (!step || !contact) continue;
+    if (
+      !schedule.sendOnHolidays &&
+      brazilHolidayOn(localClock(now, schedule.timezone).day)?.kind === "holiday"
+    ) {
+      continue;
+    }
     const channel = step.channel as SequenceChannel;
     const linkedinKind = (step.linkedinKind as LinkedinKind | undefined) ?? "message";
     const to = {
@@ -163,12 +188,15 @@ export async function dispatchDueSteps(deps: {
       }
       uncertain += 1;
     }
-    if (!sequence.steps.some((other) => other.order > step.order && other.status === "pending")) {
+    const left = await prisma.targetSequenceStep.count({
+      where: { sequenceId: sequence.id, status: "pending" },
+    });
+    if (left === 0) {
       await prisma.targetSequence.updateMany({
         where: { id: sequence.id, status: "active" },
         data: { status: "ended", endedBy: "completed" },
       });
     }
   }
-  return { sent, uncertain };
+  return { sent, uncertain, limitHits };
 }

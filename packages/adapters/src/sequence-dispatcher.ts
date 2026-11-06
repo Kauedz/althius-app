@@ -1,3 +1,4 @@
+import type { SequenceChannel } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import type { MailConnections } from "./composio-email-sender.js";
 import { createComposioEmailSender } from "./composio-email-sender.js";
@@ -50,6 +51,22 @@ function routedSender(routes: SenderRoutes): SequenceSender {
 }
 
 /**
+ * Whether a person has an account connected that can send on a channel: their Gmail for e-mail, a bridged login for
+ * WhatsApp or LinkedIn. The planner holds a step with none and says so, instead of retrying it every few seconds.
+ */
+export function senderAvailability(routes: SenderRoutes) {
+  return async (spaceId: string, userId: string, channel: SequenceChannel): Promise<boolean> => {
+    if (channel === "email" && routes.mail) {
+      if (await routes.mail.connections.forUser(spaceId, userId)) return true;
+    }
+    if (routes.matrix) {
+      return Boolean(await routes.matrix.logins.loginFor(spaceId, userId, channel));
+    }
+    return false;
+  };
+}
+
+/**
  * Sends one message now, outside any sequence, through the same routes. Provider settings are read at each send, so
  * credentials saved later take effect without a restart.
  */
@@ -70,14 +87,18 @@ export function createSequenceDispatcher(
   deps: SenderRoutes & {
     prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
     now?: () => Date;
+    /** The planning, replaceable in tests. */
+    replan?: Parameters<typeof dispatchDueSteps>[0]["replan"];
   },
 ): () => Promise<SequenceDispatchResult> {
   return async () => {
-    if (!deps.matrix && !deps.mail) return { sent: 0, uncertain: 0 };
+    if (!deps.matrix && !deps.mail) return { sent: 0, uncertain: 0, limitHits: [] };
     return dispatchDueSteps({
       prisma: deps.prisma,
       sender: routedSender(deps),
       now: (deps.now ?? (() => new Date()))(),
+      hasAccount: senderAvailability(deps),
+      replan: deps.replan,
     });
   };
 }
