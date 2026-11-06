@@ -1,0 +1,377 @@
+import type {
+  AddCandidateInput,
+  AddCandidateResult,
+  Candidate,
+  CandidateStatus,
+  Exclusion,
+  LgpdKind,
+} from "@althius/contracts";
+import {
+  AccountLocationSchema,
+  CANDIDATE_SOURCES,
+  CANDIDATE_STATUSES,
+  cnpjRootOf,
+  mergeLocation,
+  normalizeCnpj,
+  normalizeDomain,
+  normalizePostalCode,
+} from "@althius/contracts";
+import { createAccountWithDomain } from "./accounts.js";
+import type {
+  DiscoveryCandidate as CandidateRow,
+  DiscoveryExclusion as ExclusionRow,
+  PrismaClient,
+} from "./client.js";
+
+type Db = Pick<
+  PrismaClient,
+  "discoveryCandidate" | "discoveryExclusion" | "targetAccount" | "lgpdAcceptance"
+>;
+
+type Creator = { createdByBotId?: string | null; createdByUserId?: string | null };
+
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "P2002";
+}
+
+const coerceStatus = (value: string): CandidateStatus =>
+  CANDIDATE_STATUSES.find((status) => status === value) ?? "new";
+
+export function toCandidateDto(row: CandidateRow): Candidate {
+  return {
+    id: row.id,
+    name: row.name,
+    domain: row.domain,
+    legalIdentifier: row.legalIdentifier,
+    segment: row.segment,
+    location: AccountLocationSchema.safeParse(row.location).data ?? null,
+    reason: row.reason,
+    source: CANDIDATE_SOURCES.find((source) => source === row.source) ?? "bot",
+    status: coerceStatus(row.status),
+    accountId: row.accountId,
+    createdByBotId: row.createdByBotId,
+    createdByUserId: row.createdByUserId,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function toExclusionDto(row: ExclusionRow): Exclusion {
+  return {
+    id: row.id,
+    name: row.name,
+    domain: row.domain,
+    cnpjRoot: row.cnpjRoot,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function listCandidateRows(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  status?: CandidateStatus,
+  limit = 500,
+) {
+  return prisma.discoveryCandidate.findMany({
+    where: { spaceId, ...(status ? { status } : {}) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}
+
+/** The identifiers a company is recognized by: its site and its CNPJ root (every branch shares the root). */
+function identifiersOf(input: { domain?: string | null; cnpj?: string | null }) {
+  const domain = input.domain ? normalizeDomain(input.domain) : null;
+  const legalIdentifier = input.cnpj ? normalizeCnpj(input.cnpj) : null;
+  return { domain, legalIdentifier, cnpjRoot: cnpjRootOf(legalIdentifier ?? input.cnpj) };
+}
+
+const either = (domain: string | null, cnpjRoot: string | null) => [
+  ...(domain ? [{ domain }] : []),
+  ...(cnpjRoot ? [{ cnpjRoot }] : []),
+];
+
+/**
+ * Proposes a company. It is not added when the workspace excluded it (or another branch of it), when it is already an
+ * account, or when it is already a candidate: those cases are answered, so a bot that keeps finding the same
+ * company learns to stop proposing it.
+ */
+export async function addCandidate(
+  prisma: Db,
+  spaceId: string,
+  input: AddCandidateInput,
+  creator: Creator & { source: "bot" | "manual" },
+): Promise<AddCandidateResult | { error: string }> {
+  if (input.domain && !normalizeDomain(input.domain)) {
+    return { error: "domain must look like acme.com." };
+  }
+  if (input.cnpj && !cnpjRootOf(input.cnpj)) return { error: "The CNPJ must have 14 digits." };
+  const { domain, legalIdentifier, cnpjRoot } = identifiersOf(input);
+  const keys = either(domain, cnpjRoot);
+
+  if (keys.length > 0) {
+    const excluded = await prisma.discoveryExclusion.findFirst({
+      where: { spaceId, OR: keys },
+    });
+    if (excluded) return { result: "excluded", candidate: null };
+
+    const account = await prisma.targetAccount.findFirst({
+      where: {
+        spaceId,
+        OR: [
+          ...(domain ? [{ domain }] : []),
+          ...(cnpjRoot ? [{ legalIdentifier: { startsWith: cnpjRoot } }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    if (account) return { result: "in_accounts", candidate: null };
+
+    const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
+    if (existing) return { result: "exists", candidate: toCandidateDto(existing) };
+  }
+
+  const location = input.location
+    ? AccountLocationSchema.parse({
+        ...Object.fromEntries(Object.entries(input.location).filter(([, value]) => value)),
+        ...(normalizePostalCode(input.location.postalCode)
+          ? { postalCode: normalizePostalCode(input.location.postalCode) as string }
+          : {}),
+        source: "manual",
+      })
+    : null;
+  try {
+    const row = await prisma.discoveryCandidate.create({
+      data: {
+        spaceId,
+        name: input.name,
+        domain,
+        legalIdentifier,
+        cnpjRoot,
+        segment: input.segment || null,
+        reason: input.reason || null,
+        location: location ?? undefined,
+        source: creator.source,
+        createdByBotId: creator.createdByBotId ?? null,
+        createdByUserId: creator.createdByUserId ?? null,
+      },
+    });
+    return { result: "added", candidate: toCandidateDto(row) };
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    // Two proposals at once for the same company: the second reads the first.
+    const winner = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
+    return { result: "exists", candidate: winner ? toCandidateDto(winner) : null };
+  }
+}
+
+export type DecisionResult<T> = { ok: true; value: T } | { ok: false; error: string };
+const NOT_FOUND = "Candidate not found.";
+
+/** Moves a candidate out of `new` (or `dismissed`), once: a second decision on it finds nothing to claim. */
+async function claim(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  id: string,
+  from: CandidateStatus[],
+  data: { status: CandidateStatus; decidedByUserId: string; accountId?: string },
+  now: Date,
+) {
+  const { count } = await prisma.discoveryCandidate.updateMany({
+    where: { id, spaceId, status: { in: from } },
+    data: { ...data, decidedAt: now },
+  });
+  return count > 0;
+}
+
+/** Sends the company to Accounts: an account with its site, CNPJ and address, and the candidate marked sent. */
+export async function sendCandidateToAccounts(
+  prisma: Db,
+  spaceId: string,
+  id: string,
+  userId: string,
+  now = new Date(),
+): Promise<DecisionResult<{ accountId: string }>> {
+  const row = await prisma.discoveryCandidate.findFirst({ where: { id, spaceId } });
+  if (!row) return { ok: false, error: NOT_FOUND };
+  const previous = coerceStatus(row.status);
+  if (
+    !(await claim(
+      prisma,
+      spaceId,
+      id,
+      ["new", "dismissed"],
+      { status: "sent", decidedByUserId: userId },
+      now,
+    ))
+  ) {
+    return { ok: false, error: "This candidate was already decided." };
+  }
+  try {
+    const account = await createAccountWithDomain(prisma, {
+      spaceId,
+      name: row.name,
+      domain: row.domain,
+      segment: row.segment,
+      createdByUserId: userId,
+    });
+    // What the candidate knows about the company is kept on the account, and nothing already there is overwritten.
+    const found = AccountLocationSchema.safeParse(row.location).data;
+    const kept = AccountLocationSchema.safeParse(account.location).data ?? null;
+    await prisma.targetAccount.updateMany({
+      where: { id: account.id, spaceId },
+      data: {
+        ...(row.legalIdentifier && !account.legalIdentifier
+          ? { legalIdentifier: row.legalIdentifier }
+          : {}),
+        ...(found ? { location: mergeLocation(kept, found) } : {}),
+      },
+    });
+    await prisma.discoveryCandidate.updateMany({
+      where: { id, spaceId },
+      data: { accountId: account.id },
+    });
+    return { ok: true, value: { accountId: account.id } };
+  } catch (error) {
+    // Put it back so the person can try again.
+    await prisma.discoveryCandidate.updateMany({
+      where: { id, spaceId, status: "sent", accountId: null },
+      data: { status: previous, decidedAt: null, decidedByUserId: null },
+    });
+    throw error;
+  }
+}
+
+export async function dismissCandidate(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  id: string,
+  userId: string,
+  now = new Date(),
+): Promise<DecisionResult<true>> {
+  const row = await prisma.discoveryCandidate.findFirst({ where: { id, spaceId } });
+  if (!row) return { ok: false, error: NOT_FOUND };
+  const claimed = await claim(
+    prisma,
+    spaceId,
+    id,
+    ["new"],
+    { status: "dismissed", decidedByUserId: userId },
+    now,
+  );
+  return claimed
+    ? { ok: true, value: true }
+    : { ok: false, error: "This candidate was already decided." };
+}
+
+/**
+ * Excludes the company: it and its branches (same CNPJ root), or its site, are never proposed again. A company with
+ * neither a site nor a CNPJ cannot be recognized later, so there is nothing to keep.
+ */
+export async function excludeCandidate(
+  prisma: Db,
+  spaceId: string,
+  id: string,
+  userId: string,
+  now = new Date(),
+): Promise<DecisionResult<true>> {
+  const row = await prisma.discoveryCandidate.findFirst({ where: { id, spaceId } });
+  if (!row) return { ok: false, error: NOT_FOUND };
+  if (!row.domain && !row.cnpjRoot) {
+    return { ok: false, error: "Add the site or the CNPJ first, so it can be recognized." };
+  }
+  const claimed = await claim(
+    prisma,
+    spaceId,
+    id,
+    ["new", "dismissed"],
+    { status: "excluded", decidedByUserId: userId },
+    now,
+  );
+  if (!claimed) return { ok: false, error: "This candidate was already decided." };
+  try {
+    await prisma.discoveryExclusion.create({
+      data: {
+        spaceId,
+        name: row.name,
+        domain: row.domain,
+        cnpjRoot: row.cnpjRoot,
+        createdByUserId: userId,
+      },
+    });
+  } catch (error) {
+    // Already excluded through its other identifier: the exclusion stands.
+    if (!isUniqueViolation(error)) throw error;
+  }
+  return { ok: true, value: true };
+}
+
+export async function listExclusionRows(
+  prisma: Pick<PrismaClient, "discoveryExclusion">,
+  spaceId: string,
+  limit = 500,
+) {
+  return prisma.discoveryExclusion.findMany({
+    where: { spaceId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}
+
+/** Lets the company be proposed again: the exclusion goes, and a candidate it had excluded is new again. */
+export async function restoreExclusion(
+  prisma: Db,
+  spaceId: string,
+  id: string,
+): Promise<DecisionResult<true>> {
+  const row = await prisma.discoveryExclusion.findFirst({ where: { id, spaceId } });
+  if (!row) return { ok: false, error: "Exclusion not found." };
+  await prisma.discoveryExclusion.deleteMany({ where: { id, spaceId } });
+  const keys = either(row.domain, row.cnpjRoot);
+  if (keys.length > 0) {
+    await prisma.discoveryCandidate.updateMany({
+      where: { spaceId, status: "excluded", OR: keys },
+      data: { status: "new", decidedAt: null, decidedByUserId: null },
+    });
+  }
+  return { ok: true, value: true };
+}
+
+export async function hasAcceptedLgpd(
+  prisma: Pick<PrismaClient, "lgpdAcceptance">,
+  input: { spaceId: string; userId: string; kind: LgpdKind; version: string },
+): Promise<boolean> {
+  const found = await prisma.lgpdAcceptance.findFirst({
+    where: {
+      spaceId: input.spaceId,
+      userId: input.userId,
+      kind: input.kind,
+      termVersion: input.version,
+    },
+    select: { id: true },
+  });
+  return found !== null;
+}
+
+/** Records the acceptance as proof (who, where, which version, when). Accepting again is the same acceptance. */
+export async function recordLgpdAcceptance(
+  prisma: Pick<PrismaClient, "lgpdAcceptance">,
+  input: { spaceId: string; userId: string; kind: LgpdKind; version: string },
+): Promise<void> {
+  await prisma.lgpdAcceptance.upsert({
+    where: {
+      spaceId_userId_kind_termVersion: {
+        spaceId: input.spaceId,
+        userId: input.userId,
+        kind: input.kind,
+        termVersion: input.version,
+      },
+    },
+    create: {
+      spaceId: input.spaceId,
+      userId: input.userId,
+      kind: input.kind,
+      termVersion: input.version,
+    },
+    update: {},
+  });
+}

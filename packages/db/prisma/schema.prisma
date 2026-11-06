@@ -423,6 +423,9 @@ model Space {
   senderAccounts              SenderAccount[]
   matrixChats                 MatrixChat[]
   signalProbes                SignalProbe[]
+  discoveryCandidates         DiscoveryCandidate[]
+  discoveryExclusions         DiscoveryExclusion[]
+  lgpdAcceptances             LgpdAcceptance[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -2543,4 +2546,72 @@ model PlatformCreditEntry {
 
   @@index([organizationId, createdAt])
   @@map("platform_credit_entries")
+}
+
+/// A company found by a bot or typed in, waiting for a person to send it to Accounts, dismiss it or exclude it. It holds
+/// company data only: no person's name, e-mail or phone enters before the company is in Accounts.
+model DiscoveryCandidate {
+  id              String    @id @default(cuid())
+  spaceId         String
+  space           Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name            String
+  domain          String?
+  /// The CNPJ when known, digits only.
+  legalIdentifier String?
+  /// The first eight digits of the CNPJ: the same company across its branches.
+  cnpjRoot        String?
+  segment         String?
+  /// Where the company is, as the AccountLocation contract shapes it.
+  location        Json?
+  /// Why it was proposed, in a sentence.
+  reason          String?
+  /// bot | manual
+  source          String    @default("bot")
+  /// new | sent | dismissed | excluded
+  status          String    @default("new")
+  /// The account it became, once sent.
+  accountId       String?
+  createdByBotId  String?
+  createdByUserId String?
+  decidedByUserId String?
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([spaceId, domain])
+  @@unique([spaceId, cnpjRoot])
+  @@index([spaceId, status, createdAt])
+  @@map("discovery_candidates")
+}
+
+/// A company the workspace never wants proposed again: it and its branches (same CNPJ root), or its site.
+model DiscoveryExclusion {
+  id              String   @id @default(cuid())
+  spaceId         String
+  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name            String
+  domain          String?
+  cnpjRoot        String?
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@unique([spaceId, domain])
+  @@unique([spaceId, cnpjRoot])
+  @@index([spaceId, createdAt])
+  @@map("discovery_exclusions")
+}
+
+/// A person's acceptance of a data-responsibility term, kept as proof: who, where, which version and when.
+model LgpdAcceptance {
+  id          String   @id @default(cuid())
+  spaceId     String
+  space       Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId      String
+  /// discovery_send | committee_enrichment
+  kind        String
+  termVersion String
+  acceptedAt  DateTime @default(now())
+
+  @@unique([spaceId, userId, kind, termVersion])
+  @@map("lgpd_acceptances")
 }

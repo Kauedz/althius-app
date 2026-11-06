@@ -70,6 +70,16 @@ import {
   VaultRevealInput,
 } from "./bot-secrets.js";
 import {
+  AddCandidateInput,
+  AddCandidateResultSchema,
+  CandidateIdInput,
+  CandidateSchema,
+  ExclusionSchema,
+  LgpdKindInput,
+  LgpdStatusSchema,
+  ListCandidatesInput,
+} from "./discovery.js";
+import {
   AccountItemSchema,
   ActionApprovalRuleSchema,
   ActionAutoReviewSettingsSchema,
@@ -1024,6 +1034,22 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+  },
+  /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
+  discovery: {
+    list: oc.input(ListCandidatesInput).output(z.array(CandidateSchema)),
+    add: oc.input(AddCandidateInput).output(AddCandidateResultSchema),
+    /** Needs the data-responsibility term accepted for `discovery_send`. */
+    send: oc.input(CandidateIdInput).output(z.object({ accountId: Id })),
+    dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
+    exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
+    exclusions: oc.output(z.array(ExclusionSchema)),
+    restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
+  },
+  /** The data-responsibility term: whether this person accepted the current version, and accepting it. */
+  lgpd: {
+    status: oc.input(LgpdKindInput).output(LgpdStatusSchema),
+    accept: oc.input(LgpdKindInput).output(LgpdStatusSchema),
   },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),

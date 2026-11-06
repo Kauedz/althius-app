@@ -17,6 +17,7 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     archivedAt: null,
     legalIdentifier: null,
     registryData: null,
+    location: null,
     crmName: null,
     crmUrl: null,
     sentToCrmAt: null,
