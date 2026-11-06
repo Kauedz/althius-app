@@ -13,6 +13,7 @@ import type {
   TargetSequence as SequenceRow,
   TargetSequenceStep as StepRow,
 } from "./client.js";
+import type { Prisma } from "./generated/prisma/client.js";
 
 type Creator = { createdByBotId?: string | null; createdByUserId?: string | null };
 
@@ -191,6 +192,32 @@ export async function createSequence(
   return { ok: true, value: row };
 }
 
+type NewStepRow = Prisma.TargetSequenceStepUncheckedCreateWithoutSequenceInput;
+
+/**
+ * How the steps of a sequence are rewritten. A proposed sequence has sent nothing, so its steps are replaced whole. A
+ * sequence that is running is changed where it stands: each pending step is updated by its place, and only if it is
+ * still pending when the write lands, so a step the sender took a moment ago is never put back to pending and sent
+ * twice. Steps already sent are not touched, and a step that gets a new text loses its planned time to be planned again.
+ */
+function stepsWrite(
+  before: SequenceRowFull,
+  rows: NewStepRow[],
+): Prisma.TargetSequenceStepUpdateManyWithoutSequenceNestedInput {
+  if (before.status === "proposed") return { deleteMany: {}, create: rows };
+  const existing = new Set(before.steps.map((step) => step.order));
+  return {
+    deleteMany: { status: "pending", order: { gt: rows.length } },
+    updateMany: rows
+      .filter((row) => existing.has(row.order))
+      .map(({ spaceId: _space, order, status: _status, sentAt: _sentAt, ...content }) => ({
+        where: { order, status: "pending" },
+        data: { ...content, scheduledAt: null, waitReason: null, waitDetail: null },
+      })),
+    create: rows.filter((row) => !existing.has(row.order)),
+  };
+}
+
 /** Changes the name, schedule, or steps of a sequence of a live account. */
 export async function updateSequence(
   prisma: SequenceDb,
@@ -254,7 +281,7 @@ export async function updateSequence(
             }
           : {}),
         ...(parsed.name ? { name: parsed.name } : {}),
-        ...(newStepRows ? { steps: { deleteMany: {}, create: newStepRows } } : {}),
+        ...(newStepRows ? { steps: stepsWrite(before, newStepRows) } : {}),
       },
     });
   } catch (error) {
