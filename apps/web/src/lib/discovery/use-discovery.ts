@@ -2,8 +2,11 @@ import type {
   AddCandidateInput,
   AddCandidateResult,
   Candidate,
+  CreateRoundInput,
   Exclusion,
   LgpdKind,
+  Round,
+  UpdateRoundInput,
 } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
@@ -20,6 +23,8 @@ export interface DiscoveryData {
   dismiss(id: string): Promise<void>;
   exclude(id: string): Promise<void>;
   restoreExclusion(id: string): Promise<void>;
+  /** Reads the lists again, for when a search finished in the background. */
+  reload(): Promise<void>;
 }
 
 /** The companies waiting for a decision, and the ones the workspace excluded. */
@@ -41,6 +46,7 @@ export function useDiscovery(): DiscoveryData {
     exclusions: exclusions.data ?? [],
     loading: candidates.isPending,
     error: candidates.isError,
+    reload: refresh,
     async add(input) {
       const result = await rpc.discovery.add(input);
       await refresh();
@@ -93,5 +99,50 @@ export function useAddCandidate(): (input: AddCandidateInput) => Promise<AddCand
     const result = await rpc.discovery.add(input);
     await queryClient.invalidateQueries({ queryKey: queries.discovery.list.key() });
     return result;
+  };
+}
+
+export interface RoundsData {
+  rounds: Round[];
+  loading: boolean;
+  create(input: CreateRoundInput): Promise<void>;
+  update(input: UpdateRoundInput): Promise<void>;
+  remove(id: string): Promise<void>;
+  /** Asks for a run now; the worker takes it on its next pass. */
+  run(id: string): Promise<void>;
+}
+
+/** How often the list is read again while a run waits for the worker. */
+const RUN_POLL_MS = 4_000;
+
+/** The searches of the workspace. While one is waiting to run, the list and the candidates are read again. */
+export function useRounds(): RoundsData {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const rounds = useQuery({
+    ...queries.discovery.rounds.queryOptions(),
+    refetchInterval: (query) =>
+      query.state.data?.some((round) => round.runRequested) ? RUN_POLL_MS : false,
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queries.discovery.rounds.key() });
+  return {
+    rounds: rounds.data ?? [],
+    loading: rounds.isPending,
+    async create(input) {
+      await rpc.discovery.createRound(input);
+      await refresh();
+    },
+    async update(input) {
+      await rpc.discovery.updateRound(input);
+      await refresh();
+    },
+    async remove(id) {
+      await rpc.discovery.deleteRound({ id });
+      await refresh();
+    },
+    async run(id) {
+      await rpc.discovery.runRound({ id });
+      await refresh();
+    },
   };
 }

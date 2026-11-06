@@ -23,7 +23,7 @@ const api = vi.hoisted(() => ({
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
-  discovery: { list: vi.fn(), exclusions: vi.fn(), add: vi.fn() },
+  discovery: { list: vi.fn(), exclusions: vi.fn(), rounds: vi.fn(), add: vi.fn() },
   lgpd: { status: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
@@ -190,6 +190,7 @@ describe("AccountsPage", () => {
       },
     ]);
     api.discovery.exclusions.mockResolvedValue([]);
+    api.discovery.rounds.mockResolvedValue([]);
     api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
     await mount("/app/contas?tab=discovery");
     expect(buttonByText("Discovery")).toBeDefined();

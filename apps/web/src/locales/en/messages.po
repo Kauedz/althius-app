@@ -1533,6 +1533,7 @@ msgstr "Can't read images"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/accounts/round-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1752,6 +1753,7 @@ msgid "Choose how to use Althius"
 msgstr "Choose how to use Althius"
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/round-dialog.tsx
 msgid "City"
 msgstr "City"
 
@@ -1957,6 +1959,14 @@ msgstr "Communication"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "Compact"
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "companies per run"
+msgstr "companies per run"
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "Companies per run"
+msgstr "Companies per run"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -2894,6 +2904,8 @@ msgstr "Couldn't do it. Try again."
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
+#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/rounds-panel.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Couldn't do that. Try again."
 
@@ -2956,6 +2968,7 @@ msgstr "Couldn't update your wallet"
 
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/accounts/round-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
@@ -3175,6 +3188,7 @@ msgstr "Delete \"{0}\"?"
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.name
+#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
@@ -3449,6 +3463,10 @@ msgstr "Each name can be used once."
 #: src/pages/AdminCredits.tsx
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr "Each organization's credits. You see numbers only, never what a workspace does."
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
+msgstr "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
 
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
@@ -4143,6 +4161,7 @@ msgstr "How did you hear about us?"
 msgid "How it arrives"
 msgstr "How it arrives"
 
+#: src/pages/accounts/round-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "How often"
@@ -4437,6 +4456,22 @@ msgstr "Last check {0}: no changes"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last contact"
 msgstr "Last contact"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Last run failed"
+msgstr "Last run failed"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Last run: {found} new companies"
+msgstr "Last run: {found} new companies"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Last run: {found} new company"
+msgstr "Last run: {found} new company"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Last run: nothing found"
+msgstr "Last run: nothing found"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -5136,6 +5171,7 @@ msgstr "My signals"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
+#: src/pages/accounts/round-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -5263,6 +5299,11 @@ msgstr "New password"
 #: src/pages/shell/bot-picker.tsx
 msgid "New private space"
 msgstr "New private space"
+
+#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/rounds-panel.tsx
+msgid "New search"
+msgstr "New search"
 
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/dialogs.tsx
@@ -5495,6 +5536,10 @@ msgstr "No runs yet"
 msgid "No score yet"
 msgstr "No score yet"
 
+#: src/pages/accounts/rounds-panel.tsx
+msgid "No searches yet. Ask a bot to draft one, or create it here."
+msgstr "No searches yet. Ask a bot to draft one, or create it here."
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr "No sequence"
@@ -5699,6 +5744,11 @@ msgstr "on day {day} at {time}"
 msgid "on the 1st at {0}"
 msgstr "on the 1st at {0}"
 
+#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Once a day"
+msgstr "Once a day"
+
 #: src/lib/cron.ts
 msgid "One-time"
 msgstr "One-time"
@@ -5718,6 +5768,11 @@ msgstr "Only space owners and admins can edit this document"
 #: src/pages/AdminCredits.tsx
 msgid "Only the first organizations are shown."
 msgstr "Only the first organizations are shown."
+
+#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Only when I ask"
+msgstr "Only when I ask"
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -5853,6 +5908,10 @@ msgstr "Other model…"
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
 msgstr "Other shared notes"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Out of credits"
+msgstr "Out of credits"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Out of profile: heat capped at 1."
@@ -6703,6 +6762,10 @@ msgstr "Run at"
 msgid "Run history"
 msgstr "Run history"
 
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Run now"
+msgstr "Run now"
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
 msgstr "Run time must be in the future."
@@ -6906,6 +6969,10 @@ msgstr "Search models"
 msgid "Search runs"
 msgstr "Search runs"
 
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Search service not set up"
+msgstr "Search service not set up"
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Search skills"
 msgstr "Search skills"
@@ -6914,6 +6981,10 @@ msgstr "Search skills"
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "Search: {0}"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Searches"
+msgstr "Searches"
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
@@ -7417,6 +7488,7 @@ msgid "Starting…"
 msgstr "Starting…"
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/round-dialog.tsx
 msgid "State"
 msgstr "State"
 
@@ -8090,6 +8162,16 @@ msgstr "Tuesday"
 msgid "Turn computers on"
 msgstr "Turn computers on"
 
+#. placeholder {0}: round.name
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Turn on {0}"
+msgstr "Turn on {0}"
+
+#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Twice a day"
+msgstr "Twice a day"
+
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type"
@@ -8381,6 +8463,10 @@ msgstr "Waiting for approval"
 msgid "Waiting in line…"
 msgstr "Waiting in line…"
 
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Waiting to run"
+msgstr "Waiting to run"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Waiting…"
 msgstr "Waiting…"
@@ -8467,6 +8553,10 @@ msgstr "What result will you demonstrate?"
 #: src/pages/RoutineEditor.tsx
 msgid "What should this routine do each time it runs?"
 msgstr "What should this routine do each time it runs?"
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "What the companies do"
+msgstr "What the companies do"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"

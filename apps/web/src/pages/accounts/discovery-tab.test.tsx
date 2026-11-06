@@ -11,6 +11,11 @@ const api = vi.hoisted(() => ({
   discovery: {
     list: vi.fn(),
     exclusions: vi.fn(),
+    rounds: vi.fn(),
+    createRound: vi.fn(),
+    updateRound: vi.fn(),
+    deleteRound: vi.fn(),
+    runRound: vi.fn(),
     send: vi.fn(),
     dismiss: vi.fn(),
     exclude: vi.fn(),
@@ -62,6 +67,7 @@ beforeEach(() => {
   root = createRoot(container);
   api.discovery.list.mockResolvedValue([candidate()]);
   api.discovery.exclusions.mockResolvedValue([]);
+  api.discovery.rounds.mockResolvedValue([]);
   api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
   api.lgpd.accept.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
   api.accounts.list.mockResolvedValue([]);
@@ -199,5 +205,120 @@ describe("DiscoveryTab", () => {
     expect(container.textContent).toContain("Beta");
     await act(async () => button("Allow again")?.click());
     expect(api.discovery.restoreExclusion).toHaveBeenCalledWith({ id: "ex-1" });
+  });
+});
+
+const round = (over: Record<string, unknown> = {}) => ({
+  id: "round-1",
+  name: "Logística PE",
+  criteria: { query: "transportadoras", state: "PE", country: "BR" },
+  frequency: "daily",
+  maxResults: 10,
+  enabled: true,
+  nextRunAt: null,
+  lastRunAt: "2026-11-06T12:00:00.000Z",
+  lastRunStatus: "ok",
+  lastRunFound: 4,
+  runRequested: false,
+  createdByBotId: null,
+  createdAt: "2026-11-06T10:00:00.000Z",
+  ...over,
+});
+
+describe("the searches of Discovery", () => {
+  it("lists each search with what it looks for, how often and how the last run went", async () => {
+    api.discovery.rounds.mockResolvedValue([round()]);
+    await mount();
+    const text = container.textContent ?? "";
+    expect(text).toContain("Logística PE");
+    expect(text).toContain("transportadoras · PE · Once a day");
+    expect(text).toContain("Last run: 4 new companies");
+  });
+
+  it("says plainly when a search cannot run: no credits, no key, a failure", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      round({ id: "a", name: "A", lastRunStatus: "no_credits" }),
+      round({ id: "b", name: "B", lastRunStatus: "no_key" }),
+      round({ id: "c", name: "C", lastRunStatus: "error" }),
+    ]);
+    await mount();
+    const text = container.textContent ?? "";
+    expect(text).toContain("Out of credits");
+    expect(text).toContain("Search service not set up");
+    expect(text).toContain("Last run failed");
+  });
+
+  it("offers to create one when there is none", async () => {
+    await mount();
+    expect(container.textContent).toContain("No searches yet");
+    expect(button("New search")).toBeDefined();
+  });
+
+  it("asks for a run now and shows that it waits for the worker", async () => {
+    api.discovery.rounds.mockResolvedValue([round()]);
+    api.discovery.runRound.mockResolvedValue(round({ runRequested: true }));
+    await mount();
+    await act(async () => button("Run now")?.click());
+    expect(api.discovery.runRound).toHaveBeenCalledWith({ id: "round-1" });
+  });
+
+  it("does not offer to run a search that is already waiting", async () => {
+    api.discovery.rounds.mockResolvedValue([round({ runRequested: true })]);
+    await mount();
+    expect(container.textContent).toContain("Waiting to run");
+    expect(button("Run now")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("turns a search on and off", async () => {
+    api.discovery.rounds.mockResolvedValue([round({ enabled: false })]);
+    api.discovery.updateRound.mockResolvedValue(round());
+    await mount();
+    await act(async () =>
+      (container.querySelector('[aria-label="Turn on Logística PE"]') as HTMLElement)?.click(),
+    );
+    expect(api.discovery.updateRound).toHaveBeenCalledWith({ id: "round-1", enabled: true });
+  });
+
+  it("deletes a search", async () => {
+    api.discovery.rounds.mockResolvedValue([round()]);
+    api.discovery.deleteRound.mockResolvedValue({ ok: true });
+    await mount();
+    await act(async () =>
+      (container.querySelector('[aria-label="Delete Logística PE"]') as HTMLElement)?.click(),
+    );
+    expect(api.discovery.deleteRound).toHaveBeenCalledWith({ id: "round-1" });
+  });
+
+  it("creates a search that is on, in Brazil, with the cost in plain sight", async () => {
+    api.discovery.createRound.mockResolvedValue(round());
+    await mount();
+    await act(async () => button("New search")?.click());
+    expect(document.body.textContent).toContain("Each run costs 3 credits");
+    const type = async (label: string, value: string) =>
+      act(async () => {
+        const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await type("Name", "Logística PE");
+    await type("What the companies do", "transportadoras de carga");
+    await type("State", "pe");
+    await act(async () => button("Create", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith({
+      name: "Logística PE",
+      criteria: { query: "transportadoras de carga", state: "PE", country: "BR" },
+      frequency: "manual",
+      maxResults: 10,
+      enabled: true,
+    });
+  });
+
+  it("keeps Create off until the search describes the companies", async () => {
+    await mount();
+    await act(async () => button("New search")?.click());
+    expect(button("Create", document.body)?.hasAttribute("disabled")).toBe(true);
   });
 });

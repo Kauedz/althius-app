@@ -9,9 +9,10 @@ import {
   TableRow,
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
-import { useDiscovery, useLgpd } from "../../lib/discovery/use-discovery";
+import { useEffect, useRef, useState } from "react";
+import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import { LgpdDialog } from "./lgpd-dialog";
+import { RoundsPanel } from "./rounds-panel";
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 
@@ -115,6 +116,14 @@ function ExcludedList({
 export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: string) => void }) {
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
+  const rounds = useRounds();
+  // When a search that was waiting for the worker finishes, the companies it found are read in.
+  const waiting = rounds.rounds.some((round) => round.runRequested);
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (wasWaiting.current && !waiting) void discovery.reload();
+    wasWaiting.current = waiting;
+  }, [waiting, discovery.reload]);
   const [asking, setAsking] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
@@ -160,6 +169,7 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
+      <RoundsPanel data={rounds} />
       {!discovery.loading && discovery.candidates.length === 0 ? (
         <p className="font-hand text-lg text-muted-foreground">
           <Trans>No companies to review</Trans>
