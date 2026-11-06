@@ -346,7 +346,7 @@ describe("SequencePage", () => {
     });
   });
 
-  it("is read-only once the sequence is not a proposal, and still shows how it arrives", async () => {
+  it("is read-only once active until Edit steps is clicked, and still shows how it arrives", async () => {
     api.sequences.list.mockResolvedValue([
       sequence({ status: "active", approvedAt: "2026-11-02T00:00:00.000Z" }),
     ]);
@@ -356,7 +356,13 @@ describe("SequencePage", () => {
     expect(field("Title")).toBeNull();
     expect(field("Message")).toBeNull();
     expect(button("Pause")).toBeDefined();
+    expect(button("Edit steps")).toBeDefined();
     expect(preview()?.textContent).toContain("Oi Marina");
+
+    // Clicking Edit steps enters edit mode for pending steps
+    await act(async () => button("Edit steps")?.click());
+    expect(button("Save")).toBeDefined();
+    expect(field("Title")).not.toBeNull();
   });
 
   it("says the sequence was not found", async () => {

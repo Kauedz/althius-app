@@ -1,4 +1,5 @@
 import type { Sequence } from "@althius/contracts";
+import { DEFAULT_SCHEDULE, projectStepSchedules } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
@@ -22,6 +23,13 @@ export function SequenceCard({
   const note = useSequenceNote(sequence);
   const wait = (days: number) => t`D+${days}`;
   const next = sequence.steps.find((step) => step.order === sequence.nextStep?.order);
+  const schedule = sequence.schedule ?? DEFAULT_SCHEDULE;
+  const projected = projectStepSchedules({
+    schedule,
+    steps: sequence.steps,
+    approvedAt: sequence.approvedAt,
+  });
+  const nextProjected = projected.find((p) => p.order === sequence.nextStep?.order);
 
   return (
     <article
@@ -55,29 +63,46 @@ export function SequenceCard({
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </header>
       {next ? (
-        <p className="text-sm text-muted-foreground">
-          {t`Next: ${next.title} · ${new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()}`}
+        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <span>
+            {t`Next: ${next.title} · ${new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()}`}
+          </span>
+          {nextProjected ? (
+            <span className="font-medium text-foreground">
+              {nextProjected.isToday ? t`at ${nextProjected.time} (today)` : t`at ${nextProjected.time}`}
+            </span>
+          ) : null}
         </p>
       ) : null}
       <ol className="flex flex-col gap-2">
-        {sequence.steps.map((step) => (
-          <li key={step.id} className="flex flex-col gap-0.5 text-sm">
-            <p>
-              <span className="text-muted-foreground">
-                {step.order}. {channels[step.channel]}
-                {step.delayDays > 0 ? ` · ${wait(step.delayDays)}` : ""}
-                {" · "}
-              </span>
-              {step.title}
-            </p>
-            <details className="text-muted-foreground">
-              <summary className="cursor-pointer truncate text-xs">
-                {step.subject ?? step.body}
-              </summary>
-              <p className="mt-1 whitespace-pre-wrap">{step.body}</p>
-            </details>
-          </li>
-        ))}
+        {sequence.steps.map((step, index) => {
+          const stepSchedule = projected[index];
+          return (
+            <li key={step.id} className="flex flex-col gap-0.5 text-sm">
+              <p>
+                <span className="text-muted-foreground">
+                  {step.order}. {channels[step.channel]}
+                  {step.delayDays > 0 ? ` · ${wait(step.delayDays)}` : ""}
+                  {" · "}
+                </span>
+                <span className="font-medium">{step.title}</span>
+                {stepSchedule ? (
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {step.status === "sent"
+                      ? `(${t`sent`} ${stepSchedule.time})`
+                      : `(→ ${stepSchedule.isToday ? t`today` : stepSchedule.day} ${stepSchedule.time})`}
+                  </span>
+                ) : null}
+              </p>
+              <details className="text-muted-foreground">
+                <summary className="cursor-pointer truncate text-xs">
+                  {step.subject ?? step.body}
+                </summary>
+                <p className="mt-1 whitespace-pre-wrap">{step.body}</p>
+              </details>
+            </li>
+          );
+        })}
       </ol>
       <SequenceActions sequence={sequence} onAction={onAction} />
     </article>

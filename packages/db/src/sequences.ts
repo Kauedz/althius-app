@@ -166,7 +166,7 @@ export async function createSequence(
   return { ok: true, value: row };
 }
 
-/** Changes the name and replaces the steps of a proposed sequence of a live account, in one write. */
+/** Changes the name, schedule, or steps of a sequence of a live account. */
 export async function updateSequence(
   prisma: SequenceDb,
   spaceId: string,
@@ -175,23 +175,44 @@ export async function updateSequence(
   const parsed = UpdateSequenceSchema.parse(input);
   const before = await getSequenceRow(prisma, spaceId, parsed.id);
   if (!before) return { ok: false, error: "Sequence not found." };
-  const editsContent = parsed.name !== undefined || parsed.steps !== undefined;
-  if (editsContent && before.status !== "proposed") {
-    return { ok: false, error: "Only a proposed sequence can be edited." };
-  }
-  if (!editsContent && before.status === "ended") {
+  if (before.status === "ended") {
     return { ok: false, error: "This sequence already ended." };
   }
   if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
   if (parsed.steps && !(await contactsBelong(prisma, spaceId, before.accountId, parsed.steps))) {
     return { ok: false, error: "Contact not found on this account." };
   }
+
+  const sentSteps = before.steps.filter((s) => s.status === "sent").sort((a, b) => a.order - b.order);
+  if (parsed.steps && parsed.steps.length < sentSteps.length) {
+    return { ok: false, error: "Cannot remove steps that have already been sent." };
+  }
+
+  const newStepRows = parsed.steps
+    ? parsed.steps.map((step, index) => {
+        const sent = sentSteps[index];
+        return {
+          spaceId,
+          order: index + 1,
+          channel: step.channel,
+          linkedinKind: step.channel === "linkedin" ? step.linkedinKind : "message",
+          contactId: step.contactId ?? null,
+          delayDays: index === 0 ? 0 : step.delayDays,
+          title: step.title,
+          subject: step.subject ?? null,
+          body: step.body,
+          status: sent ? ("sent" as const) : ("pending" as const),
+          sentAt: sent?.sentAt ?? null,
+        };
+      })
+    : undefined;
+
   try {
     await prisma.targetSequence.update({
       where: {
         id: parsed.id,
         spaceId,
-        status: editsContent ? "proposed" : { in: [...LIVE_SEQUENCE_STATUSES] },
+        status: { in: [...LIVE_SEQUENCE_STATUSES] },
       },
       data: {
         ...(parsed.schedule
@@ -205,15 +226,14 @@ export async function updateSequence(
             }
           : {}),
         ...(parsed.name ? { name: parsed.name } : {}),
-        ...(parsed.steps
-          ? { steps: { deleteMany: {}, create: stepRows(spaceId, parsed.steps) } }
+        ...(newStepRows
+          ? { steps: { deleteMany: {}, create: newStepRows } }
           : {}),
       },
     });
   } catch (error) {
-    // Approved or rejected between the check and the write.
     if ((error as { code?: string } | null)?.code === "P2025") {
-      return { ok: false, error: "Only a proposed sequence can be edited." };
+      return { ok: false, error: "This sequence already ended." };
     }
     throw error;
   }

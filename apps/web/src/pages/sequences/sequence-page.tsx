@@ -1,7 +1,8 @@
 import type { VariableData } from "@althius/contracts";
+import { DEFAULT_SCHEDULE, projectStepSchedules } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Pause } from "lucide-react";
+import { ArrowLeft, Clock, Pause } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
@@ -37,8 +38,8 @@ function BackLink() {
 }
 
 /**
- * One sequence: who it is for, its steps in order and each step's text with a live preview of how it arrives. A
- * proposal can be rewritten here, and the changes are saved together; once decided, it is read-only.
+ * One sequence: who it is for, its steps in order and each step's text with a live preview of how it arrives.
+ * Proposed sequences are editable; active sequences can unlock step editing; once ended, it is read-only.
  */
 export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const { t } = useLingui();
@@ -57,6 +58,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const [selected, setSelected] = useState(0);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [activeEditing, setActiveEditing] = useState(false);
 
   if (!sequence) {
     return loading ? null : (
@@ -69,11 +71,14 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
     );
   }
 
-  const editable = sequence.status === "proposed";
+  const editable = sequence.status === "proposed" || (sequence.status === "active" && activeEditing);
   const server = draftsOf(sequence);
   const steps = editable ? (drafts ?? server) : server;
   const current = Math.min(selected, steps.length - 1);
   const step = steps[current];
+  const isStepSent = sequence.steps[current]?.status === "sent";
+  const stepEditable = editable && !isStepSent;
+  const sentCount = sequence.steps.filter((s) => s.status === "sent").length;
   const shownName = editable ? (name ?? sequence.name) : sequence.name;
   const dirty =
     editable &&
@@ -99,6 +104,13 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
     sender: { name: senderName },
   };
 
+  const projectedSchedules = projectStepSchedules({
+    schedule: sequence.schedule ?? DEFAULT_SCHEDULE,
+    steps: sequence.steps,
+    approvedAt: sequence.approvedAt,
+  });
+  const nextProjected = projectedSchedules.find((p) => p.order === sequence.nextStep?.order);
+
   const update = (next: StepDraft[]) => {
     setDrafts(next);
     setFailed(false);
@@ -112,6 +124,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
       await edit(sequenceId, { name: shownName.trim(), steps: toStepInputs(steps) });
       setDrafts(null);
       setName(null);
+      setActiveEditing(false);
     } catch {
       setFailed(true);
     } finally {
@@ -168,8 +181,38 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             if (action === "delete") navigate("/app/sequencias");
           }}
           disabled={dirty}
-        />
+        >
+          {sequence.status === "active" && !activeEditing ? (
+            <Button variant="outline" size="sm" onClick={() => setActiveEditing(true)}>
+              <Trans>Edit steps</Trans>
+            </Button>
+          ) : null}
+        </SequenceActions>
       </header>
+
+      {sequence.status === "active" && nextPending && nextProjected ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Clock className="size-4" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col">
+              <div className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                <span>{t`Next dispatch: Step ${nextPending.order} (${nextPending.title})`}</span>
+                <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                  {nextProjected.isToday
+                    ? t`Today at ${nextProjected.time}`
+                    : `${nextProjected.day} ${t`at`} ${nextProjected.time}`}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t`Window: ${sequence.schedule.windowStart}–${sequence.schedule.windowEnd} (${sequence.schedule.timezone.split("/")[1]?.replaceAll("_", " ") ?? sequence.schedule.timezone}) · Max ${sequence.schedule.dailyLimit}/day · Interval ${sequence.schedule.intervalMinutes} min`}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <p className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
         <Pause aria-hidden="true" className="size-4 shrink-0" />
         <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
@@ -196,6 +239,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             sent={sequence.steps.map((item) => item.status === "sent")}
             selected={current}
             onSelect={setSelected}
+            schedules={projectedSchedules}
             onAdd={
               editable
                 ? () => {
@@ -206,23 +250,30 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             }
           />
           <div className="flex min-w-0 flex-col gap-4">
+            {isStepSent ? (
+              <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                <Trans>This step was already sent and is read-only.</Trans>
+              </div>
+            ) : null}
             <StepEditor
               step={step}
               index={current}
               total={steps.length}
-              editable={editable}
+              editable={stepEditable}
               contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
               data={data}
               onChange={(patch) =>
                 update(steps.map((item, at) => (at === current ? { ...item, ...patch } : item)))
               }
               onMove={(by) => {
+                if (current < sentCount || current + by < sentCount) return;
                 update(moveStep(steps, current, by));
                 setSelected(current + by);
               }}
               onDelete={() => {
+                if (current < sentCount) return;
                 update(removeStep(steps, current));
-                setSelected(Math.max(0, current - 1));
+                setSelected(Math.max(sentCount, current - 1));
               }}
             />
             {sendable && step ? (
@@ -249,6 +300,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 setDrafts(null);
                 setName(null);
                 setFailed(false);
+                setActiveEditing(false);
               }}
             >
               <Trans>Discard</Trans>

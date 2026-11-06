@@ -5,6 +5,7 @@ import { asSystem, runAsTenant } from "./row-security.js";
 import {
   approveSequence,
   createSequence,
+  endSequence,
   getSequenceRow,
   listSequenceRows,
   pauseSequence,
@@ -163,7 +164,7 @@ describePostgres("sequences (PostgreSQL)", () => {
     expect(await fixtures.targetSequenceStep.count({ where: ofAccount })).toBe(0);
   });
 
-  it("replaces the steps of a proposal in order and refuses once it is approved", async () => {
+  it("replaces the steps in order, allows editing pending steps while active, and refuses once ended", async () => {
     const account = await fixtures.targetAccount.create({
       data: { spaceId: spaceA, name: "Edit", domain: "edit-seq.example" },
     });
@@ -187,9 +188,18 @@ describePostgres("sequences (PostgreSQL)", () => {
       await approveSequence(prisma, spaceA, created.value.id, userId);
       const afterApproval = await updateSequence(prisma, spaceA, {
         id: created.value.id,
+        name: "Updated while active",
+        steps: [
+          { channel: "email", title: "One (revised)", subject: "S", body: "B1 revised", delayDays: 0 },
+          { channel: "whatsapp", title: "Two", body: "B2", delayDays: 1 },
+        ],
+      });
+      await endSequence(prisma, spaceA, created.value.id);
+      const afterEnd = await updateSequence(prisma, spaceA, {
+        id: created.value.id,
         name: "Too late",
       });
-      return { edited, afterApproval };
+      return { edited, afterApproval, afterEnd };
     });
     expect(result.edited.ok && result.edited.value.name).toBe("Edited");
     expect(
@@ -199,9 +209,13 @@ describePostgres("sequences (PostgreSQL)", () => {
       [2, "Two"],
       [3, "Three"],
     ]);
-    expect(result.afterApproval).toEqual({
+    expect(result.afterApproval.ok && result.afterApproval.value.name).toBe("Updated while active");
+    expect(
+      result.afterApproval.ok && result.afterApproval.value.steps[0]?.title,
+    ).toBe("One (revised)");
+    expect(result.afterEnd).toEqual({
       ok: false,
-      error: "Only a proposed sequence can be edited.",
+      error: "This sequence already ended.",
     });
   });
 });
