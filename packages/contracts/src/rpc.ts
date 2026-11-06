@@ -81,6 +81,12 @@ import {
   ListCandidatesInput,
 } from "./discovery.js";
 import {
+  CreateRoundInput,
+  RoundIdInput,
+  RoundSchema,
+  UpdateRoundInput,
+} from "./discovery-rounds.js";
+import {
   AccountItemSchema,
   ActionApprovalRuleSchema,
   ActionAutoReviewSettingsSchema,
@@ -1045,6 +1051,12 @@ export const appContract = {
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclusions: oc.output(z.array(ExclusionSchema)),
+    rounds: oc.output(z.array(RoundSchema)),
+    createRound: oc.input(CreateRoundInput).output(RoundSchema),
+    updateRound: oc.input(UpdateRoundInput).output(RoundSchema),
+    deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
+    /** Asks for a run now; the worker takes it on its next pass. */
+    runRound: oc.input(RoundIdInput).output(RoundSchema),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   /** The data-responsibility term: whether this person accepted the current version, and accepting it. */

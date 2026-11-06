@@ -1278,6 +1278,25 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "discovery_round_create",
+    description:
+      "Draft a search for new companies for the person to review in Discovery. It is saved off and manual: nothing is searched or charged until the person runs it. Describe the companies in `query` (a sentence, such as 'refrigerated freight carriers'), or give an industry or a technology, and narrow by state and city. Brazil is the default country. Use this when the person says what kind of companies they want to find.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", maxLength: 120, description: "A short name for the search." },
+        query: { type: "string", maxLength: 300, description: "What the companies do." },
+        industry: { type: "string", maxLength: 120 },
+        technology: { type: "string", maxLength: 120, description: "A technology they use." },
+        state: { type: "string", description: "Two-letter state code, such as PE." },
+        city: { type: "string" },
+        country: { type: "string", description: "Two-letter country code. Defaults to BR." },
+        maxResults: { type: "integer", minimum: 1, maximum: 25, description: "Companies per run." },
+      },
+      required: ["name"],
+    },
+  },
+  {
     name: "account_update",
     description: "Update an account's name, segment, fit or stage. in_crm cannot be set.",
     inputSchema: {

@@ -190,3 +190,91 @@ describe("the candidate list", () => {
     });
   });
 });
+
+describe("discovery rounds", () => {
+  const roundRow = (over: Record<string, unknown> = {}) => ({
+    id: "round-1",
+    spaceId: "space-1",
+    name: "Logística PE",
+    criteria: { query: "transportadoras", country: "BR" },
+    frequency: "daily",
+    maxResults: 10,
+    enabled: true,
+    nextRunAt: now,
+    runRequestedAt: null,
+    leaseUntil: null,
+    lastRunAt: null,
+    lastRunStatus: null,
+    lastRunFound: 0,
+    createdByBotId: null,
+    createdByUserId: "user-1",
+    createdAt: now,
+    updatedAt: now,
+    ...over,
+  });
+
+  it("lists the workspace's rounds only", async () => {
+    const findMany = vi.fn(async () => [roundRow()]);
+    const { client } = setup({ discoveryRound: { findMany } });
+    const rounds = await client.discovery.rounds();
+    expect(rounds[0]).toMatchObject({ name: "Logística PE", frequency: "daily", enabled: true });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { spaceId: "space-1" } }),
+    );
+  });
+
+  it("creates a round for the person, with the defaults filled in", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => roundRow(data));
+    const { client } = setup({ discoveryRound: { create } });
+    const round = await client.discovery.createRound({
+      name: "Logística PE",
+      criteria: { query: "transportadoras" },
+      frequency: "daily",
+      enabled: true,
+    });
+    expect(round).toMatchObject({ frequency: "daily", maxResults: 10, enabled: true });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        spaceId: "space-1",
+        createdByUserId: "user-1",
+        nextRunAt: expect.any(Date),
+      }),
+    });
+  });
+
+  it("refuses a search that describes nothing before touching the database", async () => {
+    const create = vi.fn();
+    const { client } = setup({ discoveryRound: { create } });
+    await expect(
+      client.discovery.createRound({ name: "Vazia", criteria: { state: "PE" } as never }),
+    ).rejects.toBeDefined();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("asks for a run now by marking it, and does nothing for another workspace's round", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => roundRow({ runRequestedAt: now }));
+    const { client } = setup({ discoveryRound: { updateMany, findFirst } });
+    expect(await client.discovery.runRound({ id: "round-1" })).toMatchObject({
+      runRequested: true,
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "round-1", spaceId: "space-1" } }),
+    );
+    const none = setup({ discoveryRound: { updateMany: vi.fn(async () => ({ count: 0 })) } });
+    await expect(none.client.discovery.runRound({ id: "round-9" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("turns a round off and deletes it", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => roundRow({ enabled: false, nextRunAt: null }));
+    const deleteMany = vi.fn(async () => ({ count: 1 }));
+    const { client } = setup({ discoveryRound: { updateMany, findFirst, deleteMany } });
+    expect(await client.discovery.updateRound({ id: "round-1", enabled: false })).toMatchObject({
+      enabled: false,
+    });
+    expect(await client.discovery.deleteRound({ id: "round-1" })).toEqual({ ok: true });
+  });
+});

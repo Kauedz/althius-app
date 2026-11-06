@@ -6,6 +6,7 @@ import {
   contactAdd,
   contactList,
   discoveryPropose,
+  discoveryRoundCreate,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -238,6 +239,26 @@ export const taskTools: ToolHandlers = {
         city: text(args.city),
         state: text(args.state),
         postalCode: text(args.postalCode),
+      }),
+    );
+  },
+  async discovery_round_create(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    const text = (value: unknown) => (value !== undefined ? String(value) : undefined);
+    return call.finish(
+      await discoveryRoundCreate(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        name: String(args.name ?? ""),
+        query: text(args.query),
+        industry: text(args.industry),
+        technology: text(args.technology),
+        state: text(args.state),
+        city: text(args.city),
+        country: text(args.country),
+        maxResults: args.maxResults !== undefined ? Number(args.maxResults) : undefined,
       }),
     );
   },

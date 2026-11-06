@@ -8,6 +8,7 @@ const READ = ["account_list", "contact_list", "interaction_list", "sequence_list
 const WRITE = [
   "account_create",
   "discovery_propose",
+  "discovery_round_create",
   "account_update",
   "contact_add",
   "signal_add",

@@ -7,6 +7,7 @@ import {
   contactAdd,
   contactList,
   discoveryPropose,
+  discoveryRoundCreate,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -538,5 +539,61 @@ describe("discoveryPropose", () => {
       "segment",
       "state",
     ]);
+  });
+});
+
+describe("discoveryRoundCreate", () => {
+  const created = (data: Record<string, unknown>) => ({
+    id: "round-1",
+    createdAt: NOW,
+    nextRunAt: null,
+    runRequestedAt: null,
+    leaseUntil: null,
+    lastRunAt: null,
+    lastRunStatus: null,
+    lastRunFound: 0,
+    createdByUserId: "user-1",
+    ...data,
+  });
+
+  it("drafts the search off and manual, so a bot can never spend credits by itself", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => created(data));
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const result = await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Logística PE",
+      query: "transportadoras de carga refrigerada",
+      state: "pe",
+      maxResults: 15,
+      ...creator,
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        enabled: false,
+        frequency: "manual",
+        nextRunAt: null,
+        maxResults: 15,
+        createdByBotId: "bot-1",
+        criteria: expect.objectContaining({
+          query: "transportadoras de carga refrigerada",
+          state: "PE",
+          country: "BR",
+        }),
+      }),
+    });
+    expect(result).toMatchObject({ round: { name: "Logística PE", enabled: false } });
+  });
+
+  it("explains a search that describes nothing, without saving it", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const result = await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Vazia",
+      state: "PE",
+      ...creator,
+    });
+    expect(result).toHaveProperty("error");
+    expect(create).not.toHaveBeenCalled();
   });
 });

@@ -68,6 +68,7 @@ export * from "./e2b-sandbox.js";
 export * from "./elevenlabs-voice.js";
 export * from "./email-emulator.js";
 export * from "./enrichment.js";
+export * from "./enrichment-credits.js";
 export * from "./enrichment-settings.js";
 export * from "./executor.js";
 export * from "./expo-push.js";

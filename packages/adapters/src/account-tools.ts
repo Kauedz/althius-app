@@ -7,6 +7,7 @@ import {
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
+  CreateRoundInput,
   MarkInCrmInput,
   UpdateAccountInput,
 } from "@althius/contracts";
@@ -16,6 +17,7 @@ import {
   createAccount,
   createContact,
   createInteraction,
+  createRound,
   createSignal,
   listAccountRows,
   listContactRows,
@@ -25,6 +27,7 @@ import {
   toAccountDto,
   toContactDto,
   toInteractionDto,
+  toRoundDto,
   updateAccount,
 } from "@althius/db";
 
@@ -178,6 +181,49 @@ export async function discoveryPropose(
   return {
     result: result.result,
     ...(result.candidate ? { candidateId: result.candidate.id } : {}),
+  };
+}
+
+/**
+ * A bot drafts a company search for the person to review. The round is created off and manual: nothing is searched or
+ * spent until the person turns it on or runs it, so a bot can never spend credits by itself.
+ */
+export async function discoveryRoundCreate(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    name: string;
+    query?: string | undefined;
+    industry?: string | undefined;
+    technology?: string | undefined;
+    state?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    maxResults?: number | undefined;
+  } & Creator,
+) {
+  const parsed = CreateRoundInput.safeParse({
+    name: input.name,
+    criteria: {
+      query: input.query,
+      industry: input.industry,
+      technology: input.technology,
+      state: input.state,
+      city: input.city,
+      ...(input.country ? { country: input.country } : {}),
+    },
+    ...(input.maxResults !== undefined ? { maxResults: input.maxResults } : {}),
+    enabled: false,
+    frequency: "manual",
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const row = await createRound(deps.prisma, input.spaceId, parsed.data as never, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  return {
+    round: toRoundDto(row),
+    note: "Drafted and off: the person reviews it and runs it in Discovery.",
   };
 }
 

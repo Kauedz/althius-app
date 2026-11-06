@@ -159,6 +159,8 @@ export function describeToolActivity(toolName: string, args: unknown): string {
   if (toolName === "probe_candidates" || toolName === "probe_pending")
     return "Checking hidden-customer tests";
   if (toolName === "probe_propose") return "Drafting a hidden-customer test";
+  if (toolName === "discovery_round_create")
+    return `Drafting a company search: ${detail(record.name)}`;
   if (toolName === "discovery_propose") return `Proposing a company: ${detail(record.name)}`;
   if (toolName === "probe_score") return "Scoring a hidden-customer test";
   if (toolName === "web_search") return `Searching the web: ${detail(record.query)}`;

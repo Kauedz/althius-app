@@ -6,13 +6,16 @@ import {
   apifyActorsFromEnv,
   ComposioConnector,
   createComposioApifyCollector,
+  createDiscoveryRunner,
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
+  platformCreditsOf,
   probeOnWhatsApp,
+  RoutedDiscovery,
   RoutedEnrichment,
   routeSignalCollectors,
   type SenderRoutes,
@@ -432,6 +435,15 @@ async function main() {
   });
   // The steps of approved sequences that fell due go out from the approver's connected account.
   const dispatchSequences = createSequenceDispatcher({ prisma, ...senderRoutes });
+  // The discovery rounds that fell due search through the operator's data service, charged to the workspace.
+  const runDiscovery = createDiscoveryRunner({
+    prisma,
+    provider: new RoutedDiscovery({
+      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    }),
+    credits: platformCreditsOf(prisma),
+    onChange: (spaceId) => accountEvents.notify(spaceId),
+  });
   const reconciler = createJobReconciler({
     prisma,
     jobs,
@@ -464,6 +476,15 @@ async function main() {
       }
       // When an account's limit held sends back, the Orb says so, once a day for each limit.
       await announceLimitHits({ prisma, events }, result.limitHits);
+    },
+    reconcileDiscovery: async () => {
+      const runs = await runDiscovery();
+      if (runs.length > 0) {
+        logger.info("discovery rounds run", {
+          rounds: runs.length,
+          found: runs.reduce((total, run) => total + run.found, 0),
+        });
+      }
     },
   });
   let stopHealth: (() => Promise<void>) | undefined;

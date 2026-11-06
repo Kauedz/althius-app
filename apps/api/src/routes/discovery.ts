@@ -1,17 +1,23 @@
-import { LGPD_TERM_VERSION } from "@althius/contracts";
+import { CreateRoundInput, LGPD_TERM_VERSION, UpdateRoundInput } from "@althius/contracts";
 import {
   addCandidate,
+  createRound,
+  deleteRound,
   dismissCandidate,
   excludeCandidate,
   hasRememberedLgpd,
   isLgpdCovered,
   listCandidateRows,
   listExclusionRows,
+  listRoundRows,
   recordLgpdAcceptance,
+  requestRoundRun,
   restoreExclusion,
   sendCandidateToAccounts,
   toCandidateDto,
   toExclusionDto,
+  toRoundDto,
+  updateRound,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
@@ -75,6 +81,37 @@ export function discoveryRoutes(ctx: RouterContext) {
       exclusions: authed.discovery.exclusions.handler(async ({ context }) => {
         const rows = await listExclusionRows(deps.prisma, context.actor.spaceId);
         return rows.map(toExclusionDto);
+      }),
+      rounds: authed.discovery.rounds.handler(async ({ context }) => {
+        const rows = await listRoundRows(deps.prisma, context.actor.spaceId);
+        return rows.map(toRoundDto);
+      }),
+      createRound: authed.discovery.createRound.handler(async ({ context, input }) => {
+        // Checked here as well, so a request that skipped the schema still gets the defaults and the rules.
+        const parsed = CreateRoundInput.safeParse(input);
+        if (!parsed.success) throw refuse(parsed.error.issues[0]?.message ?? "Invalid round.");
+        const row = await createRound(deps.prisma, context.actor.spaceId, parsed.data, {
+          createdByUserId: context.actor.userId,
+        });
+        return toRoundDto(row);
+      }),
+      updateRound: authed.discovery.updateRound.handler(async ({ context, input }) => {
+        const parsed = UpdateRoundInput.safeParse(input);
+        if (!parsed.success) throw refuse(parsed.error.issues[0]?.message ?? "Invalid round.");
+        const row = await updateRound(deps.prisma, context.actor.spaceId, parsed.data);
+        if (!row) throw refuse("Round not found.");
+        return toRoundDto(row);
+      }),
+      deleteRound: authed.discovery.deleteRound.handler(async ({ context, input }) => {
+        if (!(await deleteRound(deps.prisma, context.actor.spaceId, input.id))) {
+          throw refuse("Round not found.");
+        }
+        return { ok: true as const };
+      }),
+      runRound: authed.discovery.runRound.handler(async ({ context, input }) => {
+        const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
+        if (!row) throw refuse("Round not found.");
+        return toRoundDto(row);
       }),
       restoreExclusion: authed.discovery.restoreExclusion.handler(async ({ context, input }) => {
         const result = await restoreExclusion(deps.prisma, context.actor.spaceId, input.id);
