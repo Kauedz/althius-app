@@ -3,7 +3,8 @@ import {
   addCandidate,
   dismissCandidate,
   excludeCandidate,
-  hasAcceptedLgpd,
+  hasRememberedLgpd,
+  isLgpdCovered,
   recordLgpdAcceptance,
   restoreExclusion,
   sendCandidateToAccounts,
@@ -80,9 +81,30 @@ function setup() {
   const lgpdAcceptance = {
     findFirst: async ({ where }: { where: Row }) =>
       accepted.find((row) => matches(row, where)) ?? null,
-    upsert: async ({ create }: { create: Row }) => {
-      if (!accepted.some((row) => matches(row, create))) accepted.push(create);
-      return create;
+    upsert: async ({
+      create,
+      update,
+    }: {
+      where: unknown;
+      create: Row;
+      update: Row & { acceptCount?: { increment: number } };
+    }) => {
+      const same = {
+        spaceId: create.spaceId,
+        userId: create.userId,
+        kind: create.kind,
+        termVersion: create.termVersion,
+      };
+      const found = accepted.find((row) => matches(row, same));
+      if (!found) {
+        accepted.push({ acceptCount: 1, remember: false, ...create });
+        return create;
+      }
+      const { acceptCount, ...rest } = update;
+      Object.assign(found, rest, {
+        acceptCount: (found.acceptCount as number) + (acceptCount?.increment ?? 0),
+      });
+      return found;
     },
   };
   const prisma = { discoveryCandidate, discoveryExclusion, targetAccount, lgpdAcceptance };
@@ -324,28 +346,46 @@ describe("deciding on a candidate", () => {
 });
 
 describe("the acceptance of the data-responsibility term", () => {
-  const input = {
-    spaceId: SPACE,
-    userId: "user-1",
-    kind: "discovery_send" as const,
-    version: "v1",
-  };
+  const key = { spaceId: SPACE, userId: "user-1", kind: "discovery_send" as const, version: "v1" };
+  const at = (minutes: number) => new Date(Date.UTC(2026, 10, 6, 12, minutes));
 
-  it("is kept as proof, once, and found again for the same person, place, purpose and version", async () => {
+  it("is kept as proof each time the person agrees, counting how many times", async () => {
     const { prisma, accepted } = setup();
-    expect(await hasAcceptedLgpd(prisma, input)).toBe(false);
-    await recordLgpdAcceptance(prisma, input);
-    await recordLgpdAcceptance(prisma, input);
+    await recordLgpdAcceptance(prisma, { ...key, remember: false }, at(0));
+    await recordLgpdAcceptance(prisma, { ...key, remember: false }, at(30));
     expect(accepted).toHaveLength(1);
-    expect(await hasAcceptedLgpd(prisma, input)).toBe(true);
+    expect(accepted[0]).toMatchObject({ acceptCount: 2, remember: false, acceptedAt: at(30) });
+  });
+
+  it("covers the action it was given for, and only for a few minutes, unless the person asked not to be shown it again", async () => {
+    const { prisma } = setup();
+    expect(await isLgpdCovered(prisma, key, at(0))).toBe(false);
+    await recordLgpdAcceptance(prisma, { ...key, remember: false }, at(0));
+    expect(await isLgpdCovered(prisma, key, at(5))).toBe(true);
+    expect(await isLgpdCovered(prisma, key, at(11))).toBe(false);
+    expect(await hasRememberedLgpd(prisma, key)).toBe(false);
+  });
+
+  it("remembering skips the pop-up from then on, and a later plain agreement does not undo it", async () => {
+    const { prisma } = setup();
+    await recordLgpdAcceptance(prisma, { ...key, remember: true }, at(0));
+    expect(await hasRememberedLgpd(prisma, key)).toBe(true);
+    expect(await isLgpdCovered(prisma, key, at(600))).toBe(true);
+    await recordLgpdAcceptance(prisma, { ...key, remember: false }, at(700));
+    expect(await hasRememberedLgpd(prisma, key)).toBe(true);
   });
 
   it("does not carry over to another purpose, another person, another workspace or a new version", async () => {
     const { prisma } = setup();
-    await recordLgpdAcceptance(prisma, input);
-    expect(await hasAcceptedLgpd(prisma, { ...input, kind: "committee_enrichment" })).toBe(false);
-    expect(await hasAcceptedLgpd(prisma, { ...input, userId: "user-2" })).toBe(false);
-    expect(await hasAcceptedLgpd(prisma, { ...input, spaceId: "other" })).toBe(false);
-    expect(await hasAcceptedLgpd(prisma, { ...input, version: "v2" })).toBe(false);
+    await recordLgpdAcceptance(prisma, { ...key, remember: true }, at(0));
+    for (const other of [
+      { ...key, kind: "committee_enrichment" as const },
+      { ...key, userId: "user-2" },
+      { ...key, spaceId: "other" },
+      { ...key, version: "v2" },
+    ]) {
+      expect(await isLgpdCovered(prisma, other, at(1))).toBe(false);
+      expect(await hasRememberedLgpd(prisma, other)).toBe(false);
+    }
   });
 });

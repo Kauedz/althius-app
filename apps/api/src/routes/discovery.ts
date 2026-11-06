@@ -3,7 +3,8 @@ import {
   addCandidate,
   dismissCandidate,
   excludeCandidate,
-  hasAcceptedLgpd,
+  hasRememberedLgpd,
+  isLgpdCovered,
   listCandidateRows,
   listExclusionRows,
   recordLgpdAcceptance,
@@ -37,7 +38,7 @@ export function discoveryRoutes(ctx: RouterContext) {
       send: authed.discovery.send.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
         // The term is enforced here, not only on the screen: without it nothing becomes an account.
-        const accepted = await hasAcceptedLgpd(deps.prisma, {
+        const accepted = await isLgpdCovered(deps.prisma, {
           spaceId,
           userId,
           kind: "discovery_send",
@@ -85,7 +86,7 @@ export function discoveryRoutes(ctx: RouterContext) {
       status: authed.lgpd.status.handler(async ({ context, input }) => ({
         kind: input.kind,
         version: LGPD_TERM_VERSION,
-        accepted: await hasAcceptedLgpd(deps.prisma, {
+        accepted: await hasRememberedLgpd(deps.prisma, {
           spaceId: context.actor.spaceId,
           userId: context.actor.userId,
           kind: input.kind,
@@ -98,8 +99,9 @@ export function discoveryRoutes(ctx: RouterContext) {
           userId: context.actor.userId,
           kind: input.kind,
           version: LGPD_TERM_VERSION,
+          remember: input.remember,
         });
-        return { kind: input.kind, version: LGPD_TERM_VERSION, accepted: true };
+        return { kind: input.kind, version: LGPD_TERM_VERSION, accepted: input.remember };
       }),
     },
   };

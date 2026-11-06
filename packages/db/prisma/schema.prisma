@@ -2610,7 +2610,11 @@ model LgpdAcceptance {
   /// discovery_send | committee_enrichment
   kind        String
   termVersion String
+  /// The last time it was accepted, and how many times: the proof that the person agreed each time.
   acceptedAt  DateTime @default(now())
+  acceptCount Int      @default(1)
+  /// The person asked not to be shown the term again for this version.
+  remember    Boolean  @default(false)
 
   @@unique([spaceId, userId, kind, termVersion])
   @@map("lgpd_acceptances")

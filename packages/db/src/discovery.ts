@@ -11,6 +11,7 @@ import {
   CANDIDATE_SOURCES,
   CANDIDATE_STATUSES,
   cnpjRootOf,
+  LGPD_ACCEPTANCE_FRESH_MS,
   mergeLocation,
   normalizeCnpj,
   normalizeDomain,
@@ -336,26 +337,47 @@ export async function restoreExclusion(
   return { ok: true, value: true };
 }
 
-export async function hasAcceptedLgpd(
-  prisma: Pick<PrismaClient, "lgpdAcceptance">,
-  input: { spaceId: string; userId: string; kind: LgpdKind; version: string },
-): Promise<boolean> {
-  const found = await prisma.lgpdAcceptance.findFirst({
+type LgpdKey = { spaceId: string; userId: string; kind: LgpdKind; version: string };
+
+async function acceptanceOf(prisma: Pick<PrismaClient, "lgpdAcceptance">, input: LgpdKey) {
+  return prisma.lgpdAcceptance.findFirst({
     where: {
       spaceId: input.spaceId,
       userId: input.userId,
       kind: input.kind,
       termVersion: input.version,
     },
-    select: { id: true },
+    select: { remember: true, acceptedAt: true },
   });
-  return found !== null;
 }
 
-/** Records the acceptance as proof (who, where, which version, when). Accepting again is the same acceptance. */
+/** Whether the person asked not to be shown this version of the term again. The screen skips the pop-up then. */
+export async function hasRememberedLgpd(
+  prisma: Pick<PrismaClient, "lgpdAcceptance">,
+  input: LgpdKey,
+): Promise<boolean> {
+  return (await acceptanceOf(prisma, input))?.remember === true;
+}
+
+/**
+ * Whether the action may go ahead under the term: the person asked not to be shown it again, or agreed moments ago for
+ * this very action. An older agreement made without that request does not cover a new action.
+ */
+export async function isLgpdCovered(
+  prisma: Pick<PrismaClient, "lgpdAcceptance">,
+  input: LgpdKey,
+  now = new Date(),
+): Promise<boolean> {
+  const found = await acceptanceOf(prisma, input);
+  if (!found) return false;
+  return found.remember || now.getTime() - found.acceptedAt.getTime() <= LGPD_ACCEPTANCE_FRESH_MS;
+}
+
+/** Records the agreement as proof: who, where, which version, when, and how many times. */
 export async function recordLgpdAcceptance(
   prisma: Pick<PrismaClient, "lgpdAcceptance">,
-  input: { spaceId: string; userId: string; kind: LgpdKind; version: string },
+  input: LgpdKey & { remember: boolean },
+  now = new Date(),
 ): Promise<void> {
   await prisma.lgpdAcceptance.upsert({
     where: {
@@ -371,7 +393,13 @@ export async function recordLgpdAcceptance(
       userId: input.userId,
       kind: input.kind,
       termVersion: input.version,
+      acceptedAt: now,
+      remember: input.remember,
     },
-    update: {},
+    update: {
+      acceptedAt: now,
+      acceptCount: { increment: 1 },
+      ...(input.remember ? { remember: true } : {}),
+    },
   });
 }

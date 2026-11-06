@@ -70,6 +70,7 @@ import {
   VaultRevealInput,
 } from "./bot-secrets.js";
 import {
+  AcceptLgpdInput,
   AddCandidateInput,
   AddCandidateResultSchema,
   CandidateIdInput,
@@ -1049,7 +1050,7 @@ export const appContract = {
   /** The data-responsibility term: whether this person accepted the current version, and accepting it. */
   lgpd: {
     status: oc.input(LgpdKindInput).output(LgpdStatusSchema),
-    accept: oc.input(LgpdKindInput).output(LgpdStatusSchema),
+    accept: oc.input(AcceptLgpdInput).output(LgpdStatusSchema),
   },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),

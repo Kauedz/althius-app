@@ -82,6 +82,7 @@ export type LgpdKind = z.infer<typeof LgpdKindSchema>;
  */
 export const LGPD_TERM_VERSION = "2026-11-06.1";
 
+/** Accepted and asked not to be shown again: only then is the term skipped on the next action. */
 export const LgpdStatusSchema = z.object({
   kind: LgpdKindSchema,
   version: z.string(),
@@ -91,3 +92,13 @@ export type LgpdStatus = z.infer<typeof LgpdStatusSchema>;
 
 export const LgpdKindInput = z.object({ kind: LgpdKindSchema });
 export type LgpdKindInput = z.infer<typeof LgpdKindInput>;
+
+/** Agreeing is recorded each time; `remember` also skips the term next time, until its version changes. */
+export const AcceptLgpdInput = z.object({
+  kind: LgpdKindSchema,
+  remember: z.boolean().default(false),
+});
+export type AcceptLgpdInput = z.input<typeof AcceptLgpdInput>;
+
+/** How long an agreement made without `remember` covers the action it was given for. */
+export const LGPD_ACCEPTANCE_FRESH_MS = 10 * 60 * 1000;

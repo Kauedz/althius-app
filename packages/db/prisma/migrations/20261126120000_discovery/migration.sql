@@ -49,6 +49,8 @@ CREATE TABLE "lgpd_acceptances" (
     "kind" TEXT NOT NULL,
     "termVersion" TEXT NOT NULL,
     "acceptedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "acceptCount" INTEGER NOT NULL DEFAULT 1,
+    "remember" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "lgpd_acceptances_pkey" PRIMARY KEY ("id")
 );

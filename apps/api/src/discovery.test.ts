@@ -49,7 +49,7 @@ function setup(prisma: Record<string, unknown>) {
 }
 
 describe("the data-responsibility term", () => {
-  it("says it is not accepted yet, then records the acceptance of the current version", async () => {
+  it("says it is not remembered yet, and records each agreement with the choice not to be asked again", async () => {
     const findFirst = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(null);
     const upsert = vi.fn(async () => ({}));
     const { client } = setup({ lgpdAcceptance: { findFirst, upsert } });
@@ -58,15 +58,19 @@ describe("the data-responsibility term", () => {
       version: LGPD_TERM_VERSION,
       accepted: false,
     });
-    expect(await client.lgpd.accept({ kind: "discovery_send" })).toMatchObject({ accepted: true });
-    expect(upsert).toHaveBeenCalledWith(
+    expect(await client.lgpd.accept({ kind: "discovery_send" })).toMatchObject({ accepted: false });
+    expect(await client.lgpd.accept({ kind: "discovery_send", remember: true })).toMatchObject({
+      accepted: true,
+    });
+    expect(upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        create: {
+        create: expect.objectContaining({
           spaceId: "space-1",
           userId: "user-1",
           kind: "discovery_send",
           termVersion: LGPD_TERM_VERSION,
-        },
+          remember: true,
+        }),
       }),
     );
   });
@@ -95,7 +99,7 @@ describe("sending a candidate to Accounts", () => {
     const createdAccount = { id: "acc-9", legalIdentifier: null, location: null };
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const { client, notify } = setup({
-      lgpdAcceptance: { findFirst: vi.fn(async () => ({ id: "ok" })) },
+      lgpdAcceptance: { findFirst: vi.fn(async () => ({ remember: true, acceptedAt: now })) },
       discoveryCandidate: { findFirst: vi.fn(async () => row), updateMany },
       targetAccount: {
         findFirst: vi.fn(async () => null),
@@ -112,7 +116,7 @@ describe("sending a candidate to Accounts", () => {
 
   it("answers that a candidate already decided cannot be decided again", async () => {
     const { client } = setup({
-      lgpdAcceptance: { findFirst: vi.fn(async () => ({ id: "ok" })) },
+      lgpdAcceptance: { findFirst: vi.fn(async () => ({ remember: true, acceptedAt: now })) },
       discoveryCandidate: {
         findFirst: vi.fn(async () => candidateRow({ status: "sent" })),
         updateMany: vi.fn(async () => ({ count: 0 })),
