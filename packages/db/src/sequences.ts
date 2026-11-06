@@ -1,6 +1,8 @@
 import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@althius/contracts";
 import {
   CreateSequenceInput,
+  clampWindow,
+  DEFAULT_SCHEDULE,
   LIVE_SEQUENCE_STATUSES,
   nextStepOf,
   UpdateSequenceInput as UpdateSequenceSchema,
@@ -34,6 +36,33 @@ function coerceStatus(value: string): SequenceStatus {
   return value === "active" || value === "paused" || value === "ended" ? value : "proposed";
 }
 
+/**
+ * The schedule a sequence runs by. A window stored from before nights were blocked is cut to the allowed hours, so the
+ * screen and the sender never see a window that reaches into the night.
+ */
+export function scheduleOf(row: {
+  timezone: string;
+  sendDays: number[];
+  windowStart: string;
+  windowEnd: string;
+  dailyLimit: number;
+  intervalMinutes: number;
+  sendOnHolidays: boolean;
+}): Sequence["schedule"] {
+  const window = clampWindow(row.windowStart, row.windowEnd) ?? {
+    windowStart: DEFAULT_SCHEDULE.windowStart,
+    windowEnd: DEFAULT_SCHEDULE.windowEnd,
+  };
+  return {
+    timezone: row.timezone,
+    days: row.sendDays,
+    ...window,
+    dailyLimit: row.dailyLimit,
+    intervalMinutes: row.intervalMinutes,
+    sendOnHolidays: row.sendOnHolidays,
+  };
+}
+
 export function toSequenceDto(row: SequenceRowFull): Sequence {
   const steps = row.steps.map((step) => ({
     id: step.id,
@@ -47,6 +76,9 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     body: step.body,
     status: step.status as Sequence["steps"][number]["status"],
     sentAt: step.sentAt ? step.sentAt.toISOString() : null,
+    scheduledAt: step.scheduledAt ? step.scheduledAt.toISOString() : null,
+    waitReason: step.waitReason,
+    waitDetail: step.waitDetail,
   }));
   const status = coerceStatus(row.status);
   const approvedAt = row.approvedAt ? row.approvedAt.toISOString() : null;
@@ -63,14 +95,7 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     nextStep: nextStepOf({ status, approvedAt, steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     createdAt: row.createdAt.toISOString(),
-    schedule: {
-      timezone: row.timezone,
-      days: row.sendDays,
-      windowStart: row.windowStart,
-      windowEnd: row.windowEnd,
-      dailyLimit: row.dailyLimit,
-      intervalMinutes: row.intervalMinutes,
-    },
+    schedule: scheduleOf(row),
     steps,
   };
 }
@@ -183,7 +208,9 @@ export async function updateSequence(
     return { ok: false, error: "Contact not found on this account." };
   }
 
-  const sentSteps = before.steps.filter((s) => s.status === "sent").sort((a, b) => a.order - b.order);
+  const sentSteps = before.steps
+    .filter((s) => s.status === "sent")
+    .sort((a, b) => a.order - b.order);
   if (parsed.steps && parsed.steps.length < sentSteps.length) {
     return { ok: false, error: "Cannot remove steps that have already been sent." };
   }
@@ -223,12 +250,11 @@ export async function updateSequence(
               windowEnd: parsed.schedule.windowEnd,
               dailyLimit: parsed.schedule.dailyLimit,
               intervalMinutes: parsed.schedule.intervalMinutes,
+              sendOnHolidays: parsed.schedule.sendOnHolidays,
             }
           : {}),
         ...(parsed.name ? { name: parsed.name } : {}),
-        ...(newStepRows
-          ? { steps: { deleteMany: {}, create: newStepRows } }
-          : {}),
+        ...(newStepRows ? { steps: { deleteMany: {}, create: newStepRows } } : {}),
       },
     });
   } catch (error) {

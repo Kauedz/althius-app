@@ -90,6 +90,7 @@ export async function dispatchDueSteps(deps: {
       windowEnd: sequence.windowEnd,
       dailyLimit: sequence.dailyLimit,
       intervalMinutes: sequence.intervalMinutes,
+      sendOnHolidays: sequence.sendOnHolidays,
     };
     if (!isSendTime(now, schedule)) continue;
     const sentTimes = sequence.steps.flatMap((step) =>

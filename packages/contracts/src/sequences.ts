@@ -96,6 +96,12 @@ export const SequenceStepSchema = z.object({
   body: z.string(),
   status: z.enum(["pending", "sent", "skipped"]),
   sentAt: z.string().nullable(),
+  /** When it will be sent, given every sequence of the same sender; null while it cannot be planned. */
+  scheduledAt: z.string().nullable().optional(),
+  /** Why it waits or was pushed later: a code the screen words. */
+  waitReason: z.string().nullable().optional(),
+  /** What the reason is about, such as a holiday's name or a missing variable. */
+  waitDetail: z.string().nullable().optional(),
 });
 export type SequenceStep = z.infer<typeof SequenceStepSchema>;
 

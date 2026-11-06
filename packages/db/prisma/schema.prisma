@@ -2354,6 +2354,8 @@ model TargetSequence {
   windowEnd        String               @default("17:00")
   dailyLimit       Int                  @default(3)
   intervalMinutes  Int                  @default(30)
+  /// Whether it may send on a Brazilian holiday; off, it waits for the next day that is not one.
+  sendOnHolidays   Boolean              @default(false)
   createdByBotId   String?
   createdByBot     Bot?                 @relation("TargetSequenceCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId  String?
@@ -2388,6 +2390,12 @@ model TargetSequenceStep {
   /// pending | sent | skipped
   status       String         @default("pending")
   sentAt       DateTime?
+  /// When the planner will send it, given every sequence of the same sender; null while it cannot be planned.
+  scheduledAt  DateTime?
+  /// Why it waits or was pushed later, as a code the screen words (holiday, daily_limit, no_account, ...).
+  waitReason   String?
+  /// What the reason is about: the holiday's name, the missing variable.
+  waitDetail   String?
 
   @@unique([sequenceId, order])
   @@index([spaceId])

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clampWindow,
   DEFAULT_SCHEDULE,
   isSendTime,
   projectStepSchedules,
@@ -10,6 +11,18 @@ import {
 // 2026-11-02 is a Monday. São Paulo is UTC-3 all year.
 const at = (iso: string) => new Date(iso);
 
+describe("clampWindow", () => {
+  it("pulls a stored window that reaches into the night back to the allowed hours", () => {
+    expect(clampWindow("05:00", "23:30")).toEqual({ windowStart: "07:00", windowEnd: "22:00" });
+    expect(clampWindow("09:00", "17:00")).toEqual({ windowStart: "09:00", windowEnd: "17:00" });
+  });
+
+  it("leaves a window that falls wholly in the night with no hours at all", () => {
+    expect(clampWindow("22:30", "23:30")).toBeNull();
+    expect(clampWindow("01:00", "06:00")).toBeNull();
+  });
+});
+
 describe("DEFAULT_SCHEDULE", () => {
   it("is the prototype's: São Paulo, Monday to Friday, 09:00 to 17:00, 3 a day, 30 minutes apart", () => {
     expect(DEFAULT_SCHEDULE).toEqual({
@@ -19,6 +32,7 @@ describe("DEFAULT_SCHEDULE", () => {
       windowEnd: "17:00",
       dailyLimit: 3,
       intervalMinutes: 30,
+      sendOnHolidays: false,
     });
     expect(SequenceScheduleSchema.safeParse(DEFAULT_SCHEDULE).success).toBe(true);
   });
@@ -26,6 +40,24 @@ describe("DEFAULT_SCHEDULE", () => {
 
 describe("SequenceScheduleSchema", () => {
   const base = { ...DEFAULT_SCHEDULE };
+
+  it("never lets a sequence send in the night: not before 07:00 and not at or after 22:00", () => {
+    const parse = (windowStart: string, windowEnd: string) =>
+      SequenceScheduleSchema.safeParse({ ...base, windowStart, windowEnd }).success;
+    expect(parse("06:59", "17:00")).toBe(false);
+    expect(parse("09:00", "22:01")).toBe(false);
+    expect(parse("00:00", "23:59")).toBe(false);
+    expect(parse("07:00", "22:00")).toBe(true);
+    expect(parse("08:00", "21:00")).toBe(true);
+  });
+
+  it("does not send on holidays unless the sequence says so", () => {
+    const { sendOnHolidays: _omit, ...withoutIt } = base;
+    expect(SequenceScheduleSchema.parse(withoutIt).sendOnHolidays).toBe(false);
+    expect(SequenceScheduleSchema.parse({ ...base, sendOnHolidays: true }).sendOnHolidays).toBe(
+      true,
+    );
+  });
 
   it("refuses a window that ends before it starts or is empty", () => {
     expect(
@@ -129,4 +161,3 @@ describe("projectStepSchedules", () => {
     expect(projected[1]?.time).toBe("09:00");
   });
 });
-

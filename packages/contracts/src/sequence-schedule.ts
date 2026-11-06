@@ -14,6 +14,21 @@ const isTimeZone = (value: string) => {
 
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
+/** Nothing is sent from 22:00 to 07:00, whatever a sequence asks for: nobody should get a message in the night. */
+export const NIGHT_BLOCK = { start: "22:00", end: "07:00" } as const;
+const EARLIEST_SEND = NIGHT_BLOCK.end;
+const LATEST_SEND = NIGHT_BLOCK.start;
+
+/** A stored window cut to the hours sending is allowed; null when none of it is left. */
+export function clampWindow(
+  windowStart: string,
+  windowEnd: string,
+): { windowStart: string; windowEnd: string } | null {
+  const start = windowStart < EARLIEST_SEND ? EARLIEST_SEND : windowStart;
+  const end = windowEnd > LATEST_SEND ? LATEST_SEND : windowEnd;
+  return start < end ? { windowStart: start, windowEnd: end } : null;
+}
+
 /**
  * When a sequence may send and how fast: the days and the hours, in the time zone of whoever runs it, at most so
  * many a day and a pause between one send and the next.
@@ -30,6 +45,16 @@ export const SequenceScheduleSchema = z
     windowEnd: clock,
     dailyLimit: z.number().int().min(1).max(500),
     intervalMinutes: z.number().int().min(0).max(1440),
+    /** Whether the sequence may send on a holiday. Off by default: it waits for the next day that is not one. */
+    sendOnHolidays: z.boolean().default(false),
+  })
+  .refine((schedule) => schedule.windowStart >= EARLIEST_SEND, {
+    message: "Nothing is sent before 07:00",
+    path: ["windowStart"],
+  })
+  .refine((schedule) => schedule.windowEnd <= LATEST_SEND, {
+    message: "Nothing is sent after 22:00",
+    path: ["windowEnd"],
   })
   .refine((schedule) => schedule.windowStart < schedule.windowEnd, {
     message: "The window must end after it starts",
@@ -45,10 +70,14 @@ export const DEFAULT_SCHEDULE: SequenceSchedule = {
   windowEnd: "17:00",
   dailyLimit: 3,
   intervalMinutes: 30,
+  sendOnHolidays: false,
 };
 
 /** The wall clock of an instant in a time zone: its ISO weekday, "HH:MM" and "YYYY-MM-DD". */
-export function localClock(at: Date, timezone: string): { weekday: number; time: string; day: string } {
+export function localClock(
+  at: Date,
+  timezone: string,
+): { weekday: number; time: string; day: string } {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
@@ -84,7 +113,11 @@ export function formatClockMinutes(minutes: number): string {
 }
 
 /** Advances date forward to the nearest day included in sendDays. */
-export function advanceToNextSendDay(from: Date, sendDays: readonly number[], timezone: string): Date {
+export function advanceToNextSendDay(
+  from: Date,
+  sendDays: readonly number[],
+  timezone: string,
+): Date {
   let curr = new Date(from);
   for (let i = 0; i < 14; i++) {
     const { weekday } = localClock(curr, timezone);
@@ -208,7 +241,10 @@ export function projectStepSchedules(options: {
         const nowMin = parseClockMinutes(nowClock.time);
         if (nowMin < windowStartMin) {
           targetTimeMin = windowStartMin;
-        } else if (nowMin < windowEndMin && (sendsPerDay[targetClock.day] ?? 0) < schedule.dailyLimit) {
+        } else if (
+          nowMin < windowEndMin &&
+          (sendsPerDay[targetClock.day] ?? 0) < schedule.dailyLimit
+        ) {
           targetTimeMin = nowMin;
         } else {
           targetDate = advanceToNextSendDay(
@@ -226,7 +262,12 @@ export function projectStepSchedules(options: {
         targetDate = prevDate;
         targetTimeMin = prevTimeMin + intervalMin;
       } else {
-        targetDate = advanceByScheduleDays(prevDate, step.delayDays, schedule.days, schedule.timezone);
+        targetDate = advanceByScheduleDays(
+          prevDate,
+          step.delayDays,
+          schedule.days,
+          schedule.timezone,
+        );
         targetTimeMin = windowStartMin;
       }
 
