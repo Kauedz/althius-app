@@ -1,6 +1,19 @@
-import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "@althius/adapters";
+import {
+  BrasilApiPostalCode,
+  BrasilApiRegistry,
+  FallbackPostalCode,
+  FallbackRegistry,
+  ReceitaWsRegistry,
+  ViaCepPostalCode,
+} from "@althius/adapters";
 import type { AccountEvent } from "@althius/contracts";
-import { ACCOUNT_LIST_LIMIT, normalizeCnpj } from "@althius/contracts";
+import {
+  ACCOUNT_LIST_LIMIT,
+  AccountLocationSchema,
+  mergeLocation,
+  normalizeCnpj,
+  normalizePostalCode,
+} from "@althius/contracts";
 import {
   clearAccountRegistry,
   createAccount,
@@ -15,6 +28,7 @@ import {
   listSignalRows,
   markAccountInCrm,
   setAccountArchived,
+  setAccountLocation,
   setAccountRegistry,
   toAccountDetailDto,
   toAccountDto,
@@ -75,6 +89,58 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!updated) throw refuse("Account not found.");
         await deps.accountEvents.notify(spaceId);
         return toAccountDetailDto(updated, new Date());
+      }),
+      setLocation: authed.accounts.setLocation.handler(async ({ context, input }) => {
+        const { spaceId } = context.actor;
+        const { id, postalCode, ...typed } = input;
+        const code = postalCode ? normalizePostalCode(postalCode) : null;
+        if (postalCode && !code) throw refuse("Enter a valid CEP with 8 digits.");
+        // Whatever the person saves is theirs: the address and the point a lookup found are kept only while the
+        // CEP is the same one the lookup answered for.
+        const before = await getAccountDetailRow(deps.prisma, spaceId, id);
+        if (!before) throw refuse("Account not found.");
+        const kept = AccountLocationSchema.safeParse(before.location).data;
+        const samePlace = kept?.postalCode === code;
+        const location = AccountLocationSchema.parse({
+          ...Object.fromEntries(Object.entries(typed).filter(([, value]) => value)),
+          ...(code ? { postalCode: code } : {}),
+          ...(samePlace && kept?.latitude !== undefined && kept?.longitude !== undefined
+            ? { latitude: kept.latitude, longitude: kept.longitude }
+            : {}),
+          source: "manual",
+        });
+        const hasAnything = Object.keys(location).some(
+          (key) => key !== "country" && key !== "source",
+        );
+        const updated = await setAccountLocation(
+          deps.prisma,
+          spaceId,
+          id,
+          hasAnything ? location : null,
+        );
+        if (!updated) throw refuse("Account not found.");
+        await deps.accountEvents.notify(spaceId);
+        return toAccountDetailDto(updated, new Date());
+      }),
+      lookupLocation: authed.accounts.lookupLocation.handler(async ({ context, input }) => {
+        const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
+        if (!row) throw refuse("Account not found.");
+        const code = normalizePostalCode(input.postalCode);
+        if (!code) throw refuse("Enter a valid CEP with 8 digits.");
+        const found = await (
+          deps.postalCodes ??
+          new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode())
+        )
+          .lookup(code)
+          .catch(() => {
+            throw new ORPCError("SERVICE_UNAVAILABLE", {
+              message: "The postal code service is unavailable. Try again.",
+            });
+          });
+        if (!found) return null;
+        // What is already on the account stays; the CEP only fills what is empty.
+        const kept = AccountLocationSchema.safeParse(row.location).data ?? null;
+        return mergeLocation(kept, { ...found, source: kept ? kept.source : "postal_code" });
       }),
       clearRegistry: authed.accounts.clearRegistry.handler(async ({ context, input }) => {
         const { spaceId } = context.actor;

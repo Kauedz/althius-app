@@ -34,6 +34,7 @@ const accountRow = (overrides: Record<string, unknown> = {}) => ({
 function setup(
   prisma: Record<string, unknown>,
   companyRegistry?: { lookup: () => Promise<unknown> },
+  postalCodes?: { lookup: (postalCode: string) => Promise<unknown> },
 ) {
   const notify = vi.fn(async () => {});
   const client = createRouterClient(
@@ -42,6 +43,7 @@ function setup(
       env: {},
       accountEvents: { notify, follow: vi.fn() },
       ...(companyRegistry ? { companyRegistry } : {}),
+      ...(postalCodes ? { postalCodes } : {}),
     } as unknown as RouterDeps),
     { context: { actor } },
   );
@@ -427,9 +429,122 @@ describe("accounts API", () => {
     expect(lookup).toHaveBeenCalledWith("11222333000181");
     const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
     expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
-    expect(args[0].data).toEqual({ legalIdentifier: "11222333000181", registryData: registry });
+    // The registry's city also becomes the account's location, marked as coming from the registry.
+    expect(args[0].data).toEqual({
+      legalIdentifier: "11222333000181",
+      registryData: registry,
+      location: { city: "SAO PAULO", country: "BR", source: "registry" },
+    });
     expect(account).toMatchObject({ legalIdentifier: "11222333000181", registry });
     expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("keeps an address a person typed when the registry is read again", async () => {
+    const typed = { street: "Rua A", number: "10", country: "BR", source: "manual" };
+    const registry = {
+      legalName: "ACME",
+      status: "ATIVA",
+      street: "RUA B",
+      city: "RECIFE",
+      postalCode: "50000000",
+    };
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => accountRow({ location: typed }));
+    const { client } = setup(
+      { targetAccount: { findFirst, updateMany } },
+      { lookup: vi.fn(async () => registry) },
+    );
+    await client.accounts.refreshRegistry({ id: "acc-1", cnpj: "11222333000181" });
+    const data = (updateMany.mock.calls[0] as unknown as [{ data: { location: unknown } }])[0].data;
+    expect(data.location).toEqual({
+      street: "Rua A",
+      number: "10",
+      city: "RECIFE",
+      postalCode: "50000000",
+      country: "BR",
+      source: "manual",
+    });
+  });
+
+  it("saves the address a person types, as theirs, and clears it when emptied", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => accountRow());
+    const { client, notify } = setup({ targetAccount: { findFirst, updateMany } });
+    await client.accounts.setLocation({
+      id: "acc-1",
+      street: "Rua A",
+      number: "10",
+      city: "Recife",
+      state: "PE",
+      postalCode: "50.000-000",
+    });
+    const saved = (updateMany.mock.calls[0] as unknown as [{ data: { location: unknown } }])[0]
+      .data;
+    expect(saved.location).toEqual({
+      street: "Rua A",
+      number: "10",
+      city: "Recife",
+      state: "PE",
+      postalCode: "50000000",
+      country: "BR",
+      source: "manual",
+    });
+    expect(notify).toHaveBeenCalledWith("space-1");
+    await client.accounts.setLocation({ id: "acc-1" });
+    const cleared = (updateMany.mock.calls[1] as unknown as [{ data: { location: unknown } }])[0]
+      .data;
+    expect(cleared.location).not.toEqual(expect.objectContaining({ source: "manual" }));
+  });
+
+  it("refuses a CEP that is not eight digits, touching nothing", async () => {
+    const updateMany = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => accountRow()), updateMany },
+    });
+    await expect(
+      client.accounts.setLocation({ id: "acc-1", postalCode: "1234" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("looks a CEP up without saving it, filling only what the account lacks", async () => {
+    const lookup = vi.fn(async () => ({
+      street: "Avenida Paulista",
+      city: "São Paulo",
+      state: "SP",
+      latitude: -23.5,
+      longitude: -46.6,
+      postalCode: "01310100",
+      country: "BR",
+      source: "postal_code",
+    }));
+    const updateMany = vi.fn();
+    const findFirst = vi.fn(async () =>
+      accountRow({ location: { number: "1000", country: "BR", source: "manual" } }),
+    );
+    const { client } = setup({ targetAccount: { findFirst, updateMany } }, undefined, { lookup });
+    const found = await client.accounts.lookupLocation({ id: "acc-1", postalCode: "01310-100" });
+    expect(lookup).toHaveBeenCalledWith("01310100");
+    expect(found).toMatchObject({ number: "1000", street: "Avenida Paulista", city: "São Paulo" });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("says nothing was found for an unknown CEP and that the service is down when it fails", async () => {
+    const findFirst = vi.fn(async () => accountRow());
+    const unknown = setup({ targetAccount: { findFirst } }, undefined, {
+      lookup: vi.fn(async () => null),
+    });
+    expect(
+      await unknown.client.accounts.lookupLocation({ id: "acc-1", postalCode: "00000000" }),
+    ).toBeNull();
+    const down = setup({ targetAccount: { findFirst } }, undefined, {
+      lookup: vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    });
+    await expect(
+      down.client.accounts.lookupLocation({ id: "acc-1", postalCode: "01310100" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 
   it("removes the registry data and the CNPJ so another can be looked up", async () => {

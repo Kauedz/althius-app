@@ -26,6 +26,7 @@ import type {
   PiOAuthLogins,
   PluginRepoFetcher,
   PluginTextReader,
+  PostalCodeProvider,
   ProfilePhotoProvider,
   ProviderCatalogCache,
   PushTokenStore,
@@ -77,6 +78,8 @@ export interface RouterDeps {
   accountEvents: AccountEvents;
   /** Looks companies up by CNPJ; defaults to BrasilAPI. */
   companyRegistry?: CompanyRegistryProvider;
+  /** Looks a CEP up; defaults to BrasilAPI with ViaCEP behind it. */
+  postalCodes?: PostalCodeProvider;
   /** Finds a contact's picture from their LinkedIn profile, when the operator has an enrichment service. */
   profilePhotos?: ProfilePhotoProvider;
   /** Whether a person has an account connected for a channel, so the agenda can say a step has none. */
