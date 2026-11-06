@@ -224,6 +224,10 @@ msgstr "{active} active monitors"
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
+#: src/pages/accounts/round-dialog.tsx
+msgid "{amount} companies per run"
+msgstr "{amount} companies per run"
+
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
@@ -494,6 +498,14 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr "{skillCount, plural, one {# skill} other {# skills}}"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "{state}: {count} companies"
+msgstr "{state}: {count} companies"
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "{state}: {count} company"
+msgstr "{state}: {count} company"
+
 #: src/pages/sequences/sequence-row.tsx
 msgid "{steps} step"
 msgstr "{steps} step"
@@ -744,6 +756,10 @@ msgstr "Add an HTTPS server URL."
 msgid "Add another"
 msgstr "Add another"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "Add CEP"
+msgstr "Add CEP"
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr "Add credential"
@@ -896,10 +912,18 @@ msgstr "All {credit} goes to model usage."
 msgid "All bots"
 msgstr "All bots"
 
+#: src/pages/accounts/round-dialog.tsx
+msgid "All cities"
+msgstr "All cities"
+
 #: src/pages/signals/signal-card.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "All niches"
 msgstr "All niches"
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "All of Brazil"
+msgstr "All of Brazil"
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -1594,8 +1618,14 @@ msgid "Careers page"
 msgstr "Careers page"
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/discovery-map.tsx
 msgid "CEP"
 msgstr "CEP"
+
+#. placeholder {0}: candidate.name
+#: src/pages/accounts/discovery-map.tsx
+msgid "CEP of {0}"
+msgstr "CEP of {0}"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1959,10 +1989,6 @@ msgstr "Communication"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "Compact"
-
-#: src/pages/accounts/round-dialog.tsx
-msgid "companies per run"
-msgstr "companies per run"
 
 #: src/pages/accounts/round-dialog.tsx
 msgid "Companies per run"
@@ -4469,10 +4495,6 @@ msgstr "Last run: {found} new companies"
 msgid "Last run: {found} new company"
 msgstr "Last run: {found} new company"
 
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Last run: nothing found"
-msgstr "Last run: nothing found"
-
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -4547,6 +4569,10 @@ msgstr "LinkedIn posts"
 #: src/pages/sequences/step-editor.tsx
 msgid "LinkedIn type"
 msgstr "LinkedIn type"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "List"
+msgstr "List"
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
@@ -4724,9 +4750,17 @@ msgstr "Manual"
 msgid "Manual setup required"
 msgstr "Manual setup required"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Map"
+msgstr "Map"
+
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
 msgstr "Map of Brazil"
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "Map of the companies found"
+msgstr "Map of the companies found"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
@@ -5381,6 +5415,10 @@ msgstr "No address"
 msgid "No address for this contact"
 msgstr "No address for this contact"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "No address found for this CEP."
+msgstr "No address found for this CEP."
+
 #: src/pages/accounts/account-location.tsx
 msgid "No address found for this CEP. You can type it."
 msgstr "No address found for this CEP. You can type it."
@@ -5450,6 +5488,11 @@ msgstr "No human in 24 h"
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
 msgstr "No interactions"
+
+#. placeholder {0}: unplaced.length
+#: src/pages/accounts/discovery-map.tsx
+msgid "No location · {0}"
+msgstr "No location · {0}"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -5666,6 +5709,18 @@ msgstr "Nota no convite:"
 #: src/pages/accounts/account-interactions.tsx
 msgid "Note"
 msgstr "Note"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing found: {returned} returned, none in the chosen place"
+msgstr "Nothing found: {returned} returned, none in the chosen place"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing found: the service returned no companies"
+msgstr "Nothing found: the service returned no companies"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing new: all {known} found were already known"
+msgstr "Nothing new: all {known} found were already known"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -8418,6 +8473,7 @@ msgid "Version"
 msgstr "Version"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr "View"

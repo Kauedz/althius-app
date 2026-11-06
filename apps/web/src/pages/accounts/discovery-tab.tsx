@@ -1,5 +1,5 @@
 import type { Candidate, Exclusion } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, ToggleGroup, ToggleGroupItem } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -11,6 +11,8 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
+import type { BrazilStateCode } from "../../lib/maps/brazil-states";
+import { DiscoveryMap, stateOfCandidate } from "./discovery-map";
 import { LgpdDialog } from "./lgpd-dialog";
 import { RoundsPanel } from "./rounds-panel";
 
@@ -114,6 +116,7 @@ function ExcludedList({
  * exclude it and its branches for good. Company data only; no person appears here.
  */
 export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: string) => void }) {
+  const { t } = useLingui();
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
   const rounds = useRounds();
@@ -127,6 +130,11 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
   const [asking, setAsking] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
+  const [stateFilter, setStateFilter] = useState<BrazilStateCode | undefined>(undefined);
+  const shown = stateFilter
+    ? discovery.candidates.filter((candidate) => stateOfCandidate(candidate) === stateFilter)
+    : discovery.candidates;
 
   async function act(id: string, action: () => Promise<void>) {
     if (busyId) return;
@@ -170,6 +178,32 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
   return (
     <div className="flex min-h-0 flex-col gap-4">
       <RoundsPanel data={rounds} />
+      {discovery.candidates.length > 0 ? (
+        <ToggleGroup
+          value={[view]}
+          onValueChange={(next) => {
+            const value = next[0];
+            if (value === "list" || value === "map") setView(value);
+          }}
+          aria-label={t`View`}
+          className="self-start rounded-lg bg-muted p-1"
+        >
+          <ToggleGroupItem value="list" className="text-[13px] aria-pressed:bg-background">
+            <Trans>List</Trans>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="map" className="text-[13px] aria-pressed:bg-background">
+            <Trans>Map</Trans>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ) : null}
+      {view === "map" && discovery.candidates.length > 0 ? (
+        <DiscoveryMap
+          candidates={discovery.candidates}
+          selected={stateFilter}
+          onSelect={setStateFilter}
+          onLocate={discovery.locate}
+        />
+      ) : null}
       {!discovery.loading && discovery.candidates.length === 0 ? (
         <p className="font-hand text-lg text-muted-foreground">
           <Trans>No companies to review</Trans>
@@ -195,7 +229,7 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
               </TableRow>
             </TableHeader>
             <TableBody>
-              {discovery.candidates.map((candidate) => (
+              {shown.map((candidate) => (
                 <CandidateRow
                   key={candidate.id}
                   candidate={candidate}

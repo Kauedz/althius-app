@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   discovery: {
     list: vi.fn(),
     exclusions: vi.fn(),
+    locate: vi.fn(),
     rounds: vi.fn(),
     createRound: vi.fn(),
     updateRound: vi.fn(),
@@ -380,5 +381,100 @@ describe("the searches of Discovery", () => {
     await mount();
     await act(async () => button("New search")?.click());
     expect(button("Create", document.body)?.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("the map of the companies found", () => {
+  const two = [
+    candidate({ id: "c1", name: "Acme Cargas" }),
+    candidate({
+      id: "c2",
+      name: "Beta Obras",
+      domain: "beta.example",
+      location: { city: "Santos", state: "SP", country: "BR", source: "manual" },
+    }),
+    candidate({ id: "c3", name: "Gama Sem Lugar", domain: "gama.example", location: null }),
+    candidate({
+      id: "c4",
+      name: "Delta Recife",
+      domain: "delta.example",
+      location: { city: "Olinda", state: "PE", country: "BR", source: "manual" },
+    }),
+  ];
+  const showMap = async () => {
+    api.discovery.list.mockResolvedValue(two);
+    await mount();
+    await act(async () => button("Map")?.click());
+  };
+
+  it("offers the map only when there are companies to put on it", async () => {
+    api.discovery.list.mockResolvedValue([]);
+    await mount();
+    expect(button("Map")).toBeUndefined();
+  });
+
+  it("puts a count on each state where companies are", async () => {
+    await showMap();
+    expect(container.querySelector('[aria-label="PE: 2 companies"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="SP: 1 company"]')).not.toBeNull();
+    expect(container.querySelector('svg[aria-label="Map of the companies found"]')).not.toBeNull();
+  });
+
+  it("filters the list to a state when it is picked, and back again", async () => {
+    await showMap();
+    await act(async () =>
+      container
+        .querySelector('[aria-label="SP: 1 company"]')
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(container.textContent).toContain("Beta Obras");
+    await act(async () =>
+      container
+        .querySelector('[aria-label="SP: 1 company"]')
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(4);
+  });
+
+  it("keeps a company with no place in its own box, never left out", async () => {
+    await showMap();
+    expect(container.textContent).toContain("No location · 1");
+    expect(container.textContent).toContain("Gama Sem Lugar");
+    expect(container.querySelector('input[aria-label="CEP of Gama Sem Lugar"]')).not.toBeNull();
+  });
+
+  it("puts a company on the map once its CEP is added", async () => {
+    api.discovery.locate.mockResolvedValue({});
+    await showMap();
+    const input = container.querySelector<HTMLInputElement>(
+      'input[aria-label="CEP of Gama Sem Lugar"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        input,
+        "50000-000",
+      );
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button("Add CEP")?.click());
+    expect(api.discovery.locate).toHaveBeenCalledWith({ id: "c3", postalCode: "50000-000" });
+  });
+
+  it("says so when the CEP is unknown", async () => {
+    api.discovery.locate.mockRejectedValue(new Error("No address found"));
+    await showMap();
+    const input = container.querySelector<HTMLInputElement>(
+      'input[aria-label="CEP of Gama Sem Lugar"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        input,
+        "00000000",
+      );
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button("Add CEP")?.click());
+    expect(container.textContent).toContain("No address found for this CEP.");
   });
 });

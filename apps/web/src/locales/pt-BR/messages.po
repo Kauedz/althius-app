@@ -224,6 +224,10 @@ msgstr "{active} monitoramentos ativos"
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
+#: src/pages/accounts/round-dialog.tsx
+msgid "{amount} companies per run"
+msgstr "{amount} empresas por execução"
+
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Excluir {name} e seu # bot?} other {Excluir {name} e seus # bots?}}"
@@ -494,6 +498,14 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr "{skillCount, plural, one {# habilidade} other {# habilidades}}"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "{state}: {count} companies"
+msgstr "{state}: {count} empresas"
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "{state}: {count} company"
+msgstr "{state}: {count} empresa"
+
 #: src/pages/sequences/sequence-row.tsx
 msgid "{steps} step"
 msgstr "{steps} passo"
@@ -744,6 +756,10 @@ msgstr "Adicione um URL do servidor HTTPS."
 msgid "Add another"
 msgstr "Adicionar outro"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "Add CEP"
+msgstr "Adicionar CEP"
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr "Adicionar credencial"
@@ -896,10 +912,18 @@ msgstr "Todos os {credit} vão para o uso de modelos."
 msgid "All bots"
 msgstr "Todos os bots"
 
+#: src/pages/accounts/round-dialog.tsx
+msgid "All cities"
+msgstr "Todas as cidades"
+
 #: src/pages/signals/signal-card.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "All niches"
 msgstr "Todos os nichos"
+
+#: src/pages/accounts/round-dialog.tsx
+msgid "All of Brazil"
+msgstr "Brasil todo"
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -1594,8 +1618,14 @@ msgid "Careers page"
 msgstr "Página de carreiras"
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/discovery-map.tsx
 msgid "CEP"
 msgstr "CEP"
+
+#. placeholder {0}: candidate.name
+#: src/pages/accounts/discovery-map.tsx
+msgid "CEP of {0}"
+msgstr "CEP de {0}"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -1959,10 +1989,6 @@ msgstr "Comunicação"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "Compacto"
-
-#: src/pages/accounts/round-dialog.tsx
-msgid "companies per run"
-msgstr "empresas por execução"
 
 #: src/pages/accounts/round-dialog.tsx
 msgid "Companies per run"
@@ -4469,10 +4495,6 @@ msgstr "Última execução: {found} empresas novas"
 msgid "Last run: {found} new company"
 msgstr "Última execução: {found} empresa nova"
 
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Last run: nothing found"
-msgstr "Última execução: nada encontrado"
-
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last signal"
@@ -4547,6 +4569,10 @@ msgstr "Posts no LinkedIn"
 #: src/pages/sequences/step-editor.tsx
 msgid "LinkedIn type"
 msgstr "Tipo no LinkedIn"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "List"
+msgstr "Lista"
 
 #: src/pages/Artifacts.tsx
 msgid "List view"
@@ -4724,9 +4750,17 @@ msgstr "Manual"
 msgid "Manual setup required"
 msgstr "Configuração manual necessária"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Map"
+msgstr "Mapa"
+
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
 msgstr "Mapa do Brasil"
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "Map of the companies found"
+msgstr "Mapa das empresas encontradas"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
@@ -5381,6 +5415,10 @@ msgstr "Sem endereço"
 msgid "No address for this contact"
 msgstr "Este contato não tem endereço para este canal"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "No address found for this CEP."
+msgstr "Nenhum endereço encontrado para este CEP."
+
 #: src/pages/accounts/account-location.tsx
 msgid "No address found for this CEP. You can type it."
 msgstr "Nenhum endereço encontrado para este CEP. Você pode digitá-lo."
@@ -5450,6 +5488,11 @@ msgstr "Nenhum humano em 24 h"
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
 msgstr "Nenhuma interação"
+
+#. placeholder {0}: unplaced.length
+#: src/pages/accounts/discovery-map.tsx
+msgid "No location · {0}"
+msgstr "Sem localização · {0}"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -5666,6 +5709,18 @@ msgstr "Nota no convite:"
 #: src/pages/accounts/account-interactions.tsx
 msgid "Note"
 msgstr "Observação"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing found: {returned} returned, none in the chosen place"
+msgstr "Nada encontrado: {returned} devolvidas, nenhuma no lugar escolhido"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing found: the service returned no companies"
+msgstr "Nada encontrado: o serviço não devolveu empresas"
+
+#: src/pages/accounts/rounds-panel.tsx
+msgid "Nothing new: all {known} found were already known"
+msgstr "Nada novo: as {known} encontradas já eram conhecidas"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
@@ -8418,6 +8473,7 @@ msgid "Version"
 msgstr "Versão"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr "Vista"

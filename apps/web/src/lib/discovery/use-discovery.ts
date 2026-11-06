@@ -23,6 +23,8 @@ export interface DiscoveryData {
   dismiss(id: string): Promise<void>;
   exclude(id: string): Promise<void>;
   restoreExclusion(id: string): Promise<void>;
+  /** Fills in the address of a company from its CEP. */
+  locate(id: string, postalCode: string): Promise<void>;
   /** Reads the lists again, for when a search finished in the background. */
   reload(): Promise<void>;
 }
@@ -47,6 +49,10 @@ export function useDiscovery(): DiscoveryData {
     loading: candidates.isPending,
     error: candidates.isError,
     reload: refresh,
+    async locate(id, postalCode) {
+      await rpc.discovery.locate({ id, postalCode });
+      await refresh();
+    },
     async add(input) {
       const result = await rpc.discovery.add(input);
       await refresh();

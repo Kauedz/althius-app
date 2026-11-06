@@ -1,5 +1,6 @@
 import { useId } from "react";
 import {
+  BRAZIL_STATE_CENTERS,
   BRAZIL_STATE_PATHS,
   BRAZIL_VIEW_BOX,
   type BrazilStateCode,
@@ -7,6 +8,9 @@ import {
 } from "../../lib/maps/brazil-states";
 
 export type MapPin = { latitude: number; longitude: number; label?: string };
+
+/** A count placed at the middle of a state: how many companies are there. */
+export type MapMarker = { state: BrazilStateCode; count: number; label: string };
 
 /** The two-letter code when it names a Brazilian state, whatever the case; otherwise undefined. */
 export function stateCodeOf(value: string | undefined | null): BrazilStateCode | undefined {
@@ -21,12 +25,20 @@ export function stateCodeOf(value: string | undefined | null): BrazilStateCode |
 export function BrazilMap({
   highlight,
   pins = [],
+  markers = [],
+  selected,
+  onSelect,
   label,
   className,
 }: {
   /** A state to fill in. */
   highlight?: BrazilStateCode | undefined;
   pins?: MapPin[];
+  /** Counts per state; a state with one can be picked. */
+  markers?: MapMarker[];
+  /** The state picked, drawn in ink. */
+  selected?: BrazilStateCode | undefined;
+  onSelect?: ((state: BrazilStateCode | undefined) => void) | undefined;
   /** What the picture is for, for screen readers. */
   label: string;
   className?: string;
@@ -66,6 +78,46 @@ export function BrazilMap({
             {pin.label ? <title>{pin.label}</title> : null}
             <circle r="900" className="fill-background" stroke="currentColor" strokeWidth="260" />
             <circle r="380" fill="currentColor" />
+          </g>
+        );
+      })}
+      {markers.map((marker) => {
+        const { x, y } = BRAZIL_STATE_CENTERS[marker.state];
+        const picked = marker.state === selected;
+        const radius = 1100 + Math.sqrt(marker.count) * 420;
+        const select = () => onSelect?.(picked ? undefined : marker.state);
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
+          <g
+            key={marker.state}
+            transform={`translate(${x} ${y})`}
+            role="button"
+            tabIndex={0}
+            aria-label={marker.label}
+            aria-pressed={picked}
+            className="cursor-pointer outline-none"
+            onClick={select}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                select();
+              }
+            }}
+          >
+            <circle
+              r={radius}
+              className={picked ? "fill-foreground" : "fill-background"}
+              stroke="currentColor"
+              strokeWidth="260"
+            />
+            <text
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={radius * 1.1}
+              className={picked ? "fill-background" : "fill-foreground"}
+            >
+              {marker.count}
+            </text>
           </g>
         );
       })}
