@@ -79,6 +79,7 @@ import {
   LgpdKindInput,
   LgpdStatusSchema,
   ListCandidatesInput,
+  LocateCandidateInput,
 } from "./discovery.js";
 import {
   CreateRoundInput,
@@ -1051,6 +1052,8 @@ export const appContract = {
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclusions: oc.output(z.array(ExclusionSchema)),
+    /** Fills in the address of a candidate from a CEP. */
+    locate: oc.input(LocateCandidateInput).output(CandidateSchema),
     rounds: oc.output(z.array(RoundSchema)),
     createRound: oc.input(CreateRoundInput).output(RoundSchema),
     updateRound: oc.input(UpdateRoundInput).output(RoundSchema),

@@ -1,4 +1,5 @@
 import type {
+  AccountLocation,
   AddCandidateInput,
   AddCandidateResult,
   Candidate,
@@ -402,4 +403,18 @@ export async function recordLgpdAcceptance(
       ...(input.remember ? { remember: true } : {}),
     },
   });
+}
+
+/** Saves the address of a candidate. What is already there is kept and the lookup only fills what is empty. */
+export async function locateCandidate(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  id: string,
+  found: Partial<AccountLocation>,
+) {
+  const row = await prisma.discoveryCandidate.findFirst({ where: { id, spaceId } });
+  if (!row) return null;
+  const location = mergeLocation(AccountLocationSchema.safeParse(row.location).data ?? null, found);
+  await prisma.discoveryCandidate.updateMany({ where: { id, spaceId }, data: { location } });
+  return prisma.discoveryCandidate.findFirst({ where: { id, spaceId } });
 }

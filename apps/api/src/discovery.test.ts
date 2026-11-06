@@ -278,3 +278,61 @@ describe("discovery rounds", () => {
     expect(await client.discovery.deleteRound({ id: "round-1" })).toEqual({ ok: true });
   });
 });
+
+describe("adding an address to a candidate by CEP", () => {
+  it("looks the CEP up, fills the address and returns the candidate", async () => {
+    const lookup = vi.fn(async () => ({
+      street: "Rua A",
+      city: "Recife",
+      state: "PE",
+      postalCode: "50000000",
+      country: "BR",
+      source: "postal_code",
+    }));
+    const row = candidateRow({ location: null });
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(row)
+      .mockResolvedValue({
+        ...row,
+        location: { city: "Recife", state: "PE", country: "BR", source: "postal_code" },
+      });
+    const notify = vi.fn(async () => {});
+    const client = createRouterClient(
+      createRouter({
+        prisma: { discoveryCandidate: { findFirst, updateMany } },
+        env: {},
+        accountEvents: { notify, follow: vi.fn() },
+        postalCodes: { lookup },
+      } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+    const result = await client.discovery.locate({ id: "cand-1", postalCode: "50.000-000" });
+    expect(lookup).toHaveBeenCalledWith("50000000");
+    expect(result.location).toMatchObject({ city: "Recife", state: "PE" });
+    expect(updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a CEP that is not eight digits, and says when a CEP is unknown", async () => {
+    const { client } = setup({});
+    await expect(client.discovery.locate({ id: "cand-1", postalCode: "12" })).rejects.toMatchObject(
+      { code: "BAD_REQUEST" },
+    );
+    const unknown = createRouterClient(
+      createRouter({
+        prisma: {},
+        env: {},
+        accountEvents: { notify: vi.fn(), follow: vi.fn() },
+        postalCodes: { lookup: vi.fn(async () => null) },
+      } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+    await expect(
+      unknown.discovery.locate({ id: "cand-1", postalCode: "00000000" }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "No address found for this CEP.",
+    });
+  });
+});

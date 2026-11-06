@@ -5,6 +5,7 @@ import {
   excludeCandidate,
   hasRememberedLgpd,
   isLgpdCovered,
+  locateCandidate,
   recordLgpdAcceptance,
   restoreExclusion,
   sendCandidateToAccounts,
@@ -387,5 +388,39 @@ describe("the acceptance of the data-responsibility term", () => {
       expect(await isLgpdCovered(prisma, other, at(1))).toBe(false);
       expect(await hasRememberedLgpd(prisma, other)).toBe(false);
     }
+  });
+});
+
+describe("adding an address to a candidate", () => {
+  it("fills only what the candidate lacks, so a typed part is never replaced", async () => {
+    const ctx = setup();
+    await addCandidate(
+      ctx.prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", location: { city: "Recife" } },
+      bot,
+    );
+    const id = String(ctx.discoveryCandidate.rows[0]?.id);
+    const row = await locateCandidate(ctx.prisma, SPACE, id, {
+      city: "Olinda",
+      state: "PE",
+      street: "Rua A",
+      postalCode: "53000000",
+      country: "BR",
+      source: "postal_code",
+    });
+    expect(row?.location).toMatchObject({
+      city: "Recife",
+      state: "PE",
+      street: "Rua A",
+      postalCode: "53000000",
+    });
+  });
+
+  it("does nothing for a candidate of another workspace", async () => {
+    const ctx = setup();
+    await addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot);
+    const id = String(ctx.discoveryCandidate.rows[0]?.id);
+    expect(await locateCandidate(ctx.prisma, "other", id, { city: "x" })).toBeNull();
   });
 });

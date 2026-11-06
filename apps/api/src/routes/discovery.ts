@@ -1,4 +1,10 @@
-import { CreateRoundInput, LGPD_TERM_VERSION, UpdateRoundInput } from "@althius/contracts";
+import { BrasilApiPostalCode, FallbackPostalCode, ViaCepPostalCode } from "@althius/adapters";
+import {
+  CreateRoundInput,
+  LGPD_TERM_VERSION,
+  normalizePostalCode,
+  UpdateRoundInput,
+} from "@althius/contracts";
 import {
   addCandidate,
   createRound,
@@ -10,6 +16,7 @@ import {
   listCandidateRows,
   listExclusionRows,
   listRoundRows,
+  locateCandidate,
   recordLgpdAcceptance,
   requestRoundRun,
   restoreExclusion,
@@ -81,6 +88,24 @@ export function discoveryRoutes(ctx: RouterContext) {
       exclusions: authed.discovery.exclusions.handler(async ({ context }) => {
         const rows = await listExclusionRows(deps.prisma, context.actor.spaceId);
         return rows.map(toExclusionDto);
+      }),
+      locate: authed.discovery.locate.handler(async ({ context, input }) => {
+        const code = normalizePostalCode(input.postalCode);
+        if (!code) throw refuse("Enter a valid CEP with 8 digits.");
+        const found = await (
+          deps.postalCodes ??
+          new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode())
+        )
+          .lookup(code)
+          .catch(() => {
+            throw new ORPCError("SERVICE_UNAVAILABLE", {
+              message: "The postal code service is unavailable. Try again.",
+            });
+          });
+        if (!found) throw refuse("No address found for this CEP.");
+        const row = await locateCandidate(deps.prisma, context.actor.spaceId, input.id, found);
+        if (!row) throw refuse("Candidate not found.");
+        return toCandidateDto(row);
       }),
       rounds: authed.discovery.rounds.handler(async ({ context }) => {
         const rows = await listRoundRows(deps.prisma, context.actor.spaceId);

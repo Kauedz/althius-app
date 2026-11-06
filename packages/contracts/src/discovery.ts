@@ -69,6 +69,10 @@ export const ListCandidatesInput = z.object({ status: CandidateStatusSchema.opti
 export type ListCandidatesInput = z.infer<typeof ListCandidatesInput>;
 
 export const CandidateIdInput = z.object({ id: Id });
+
+/** Adds the address of a company that came without one, from its CEP. */
+export const LocateCandidateInput = z.object({ id: Id, postalCode: z.string().trim().max(20) });
+export type LocateCandidateInput = z.infer<typeof LocateCandidateInput>;
 export type CandidateIdInput = z.infer<typeof CandidateIdInput>;
 
 /** What the acceptances are for. Each is asked for and kept apart: accepting one does not cover the other. */
