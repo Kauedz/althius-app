@@ -37,6 +37,11 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
       mainActivity: text(body.cnae_fiscal_descricao),
       city: text(body.municipio),
       state: text(body.uf),
+      street: text(body.logradouro),
+      number: text(body.numero),
+      complement: text(body.complemento),
+      district: text(body.bairro),
+      postalCode: text(body.cep)?.replace(/\D/g, ""),
       email: text(body.email)?.toLowerCase(),
       phone: text(body.ddd_telefone_1) ?? text(body.ddd_telefone_2),
     };
@@ -80,6 +85,11 @@ export class ReceitaWsRegistry implements CompanyRegistryProvider {
       mainActivity: text((activity as { text?: unknown } | null)?.text),
       city: text(body.municipio),
       state: text(body.uf),
+      street: text(body.logradouro),
+      number: text(body.numero),
+      complement: text(body.complemento),
+      district: text(body.bairro),
+      postalCode: text(body.cep)?.replace(/\D/g, ""),
       email: text(body.email)?.toLowerCase(),
       phone: text(body.telefone)?.split("/")[0]?.trim() || undefined,
     };
