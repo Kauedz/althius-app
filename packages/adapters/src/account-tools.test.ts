@@ -6,6 +6,7 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  discoveryPropose,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -450,5 +451,92 @@ describe("accountMarkInCrm", () => {
     ).toEqual({
       error: "Account not found.",
     });
+  });
+});
+
+describe("discoveryPropose", () => {
+  const empty = () => ({ findFirst: vi.fn(async () => null) });
+  const candidateRow = (data: Record<string, unknown>) => ({
+    id: "cand-1",
+    status: "new",
+    createdAt: NOW,
+    location: null,
+    accountId: null,
+    legalIdentifier: null,
+    segment: null,
+    reason: null,
+    domain: null,
+    ...data,
+  });
+
+  it("proposes the company with what the bot knows, as a bot's proposal", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => candidateRow(data));
+    const { deps: d } = deps({
+      discoveryExclusion: empty(),
+      targetAccount: empty(),
+      discoveryCandidate: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await discoveryPropose(d, {
+      spaceId: "ws",
+      name: "Acme Cargas",
+      domain: "acme.example",
+      cnpj: "11.222.333/0001-81",
+      reason: "Importa pelo porto de Santos",
+      city: "Santos",
+      state: "SP",
+      ...creator,
+    });
+    expect(result).toEqual({ result: "added", candidateId: "cand-1" });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        source: "bot",
+        createdByBotId: "bot-1",
+        cnpjRoot: "11222333",
+        location: expect.objectContaining({ city: "Santos", state: "SP" }),
+      }),
+    });
+  });
+
+  it("tells the bot when the company is excluded, so it stops proposing it", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      discoveryExclusion: { findFirst: vi.fn(async () => ({ id: "x" })) },
+      targetAccount: empty(),
+      discoveryCandidate: { findFirst: vi.fn(), create },
+    });
+    expect(
+      await discoveryPropose(d, {
+        spaceId: "ws",
+        name: "Acme",
+        domain: "acme.example",
+        ...creator,
+      }),
+    ).toEqual({ result: "excluded" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("explains an invalid site instead of storing the company", async () => {
+    const { deps: d } = deps({});
+    expect(
+      await discoveryPropose(d, { spaceId: "ws", name: "Acme", domain: "acme", ...creator }),
+    ).toEqual({ error: "domain must look like acme.com." });
+  });
+
+  it("has no place for a person's data: only company fields are read", async () => {
+    const { builtinAgentTools } = await import("./builtin-tools.js");
+    const tool = builtinAgentTools.find((item) => item.name === "discovery_propose");
+    const properties = Object.keys(
+      (tool?.inputSchema as { properties: Record<string, unknown> }).properties,
+    );
+    expect(properties.sort()).toEqual([
+      "city",
+      "cnpj",
+      "domain",
+      "name",
+      "postalCode",
+      "reason",
+      "segment",
+      "state",
+    ]);
   });
 });

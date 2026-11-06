@@ -5,6 +5,7 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  discoveryPropose,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -217,6 +218,26 @@ export const taskTools: ToolHandlers = {
         segment: args.segment !== undefined ? String(args.segment) : undefined,
         fit: args.fit !== undefined ? String(args.fit) : undefined,
         stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async discovery_propose(ctx, call) {
+    const { deps, run, bot } = ctx;
+    const { args } = call;
+    const text = (value: unknown) => (value !== undefined ? String(value) : undefined);
+    return call.finish(
+      await discoveryPropose(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        name: String(args.name ?? ""),
+        domain: text(args.domain),
+        cnpj: text(args.cnpj),
+        segment: text(args.segment),
+        reason: text(args.reason),
+        city: text(args.city),
+        state: text(args.state),
+        postalCode: text(args.postalCode),
       }),
     );
   },

@@ -74,6 +74,7 @@ export const BUILTIN_TOOL_NAMES = [
   "ticket_comment",
   "account_list",
   "account_create",
+  "discovery_propose",
   "account_update",
   "contact_list",
   "contact_add",

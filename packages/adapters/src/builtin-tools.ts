@@ -1255,6 +1255,29 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "discovery_propose",
+    description:
+      "Propose a company you found as a possible customer. It waits in Discovery for a person to send it to Accounts, dismiss it or exclude it; it does not become an account by itself. Give company data only: never a person's name, e-mail or phone. Include the CNPJ and the address when you know them. The answer says if it was added, already proposed, already an account or excluded: do not propose an excluded company again.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", maxLength: 200, description: "Company name." },
+        domain: { type: "string", description: "Website or domain, such as acme.com." },
+        cnpj: { type: "string", description: "The company's CNPJ, when known." },
+        segment: { type: "string", maxLength: 120 },
+        reason: {
+          type: "string",
+          maxLength: 500,
+          description: "Why it looks like a fit, in one sentence.",
+        },
+        city: { type: "string" },
+        state: { type: "string", description: "Two-letter state code, such as SP." },
+        postalCode: { type: "string", description: "CEP, when known." },
+      },
+      required: ["name"],
+    },
+  },
+  {
     name: "account_update",
     description: "Update an account's name, segment, fit or stage. in_crm cannot be set.",
     inputSchema: {

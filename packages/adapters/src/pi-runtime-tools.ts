@@ -40,11 +40,7 @@ export interface ToolCallBudget {
 // Optional fuse is process-local. continueRun on another worker starts at zero.
 const toolCallBudgetsByRun = new Map<string, ToolCallBudget>();
 
-const INTERACTIVE_TOOL_NAMES = new Set([
-  "ask_user",
-  "request_takeover",
-  "request_secret",
-]);
+const INTERACTIVE_TOOL_NAMES = new Set(["ask_user", "request_takeover", "request_secret"]);
 
 // Pi forwards these names to OpenAI Responses, whose function-name contract is
 // ^[a-zA-Z0-9_-]+$ with a maximum length of 64 characters.
@@ -163,6 +159,7 @@ export function describeToolActivity(toolName: string, args: unknown): string {
   if (toolName === "probe_candidates" || toolName === "probe_pending")
     return "Checking hidden-customer tests";
   if (toolName === "probe_propose") return "Drafting a hidden-customer test";
+  if (toolName === "discovery_propose") return `Proposing a company: ${detail(record.name)}`;
   if (toolName === "probe_score") return "Scoring a hidden-customer test";
   if (toolName === "web_search") return `Searching the web: ${detail(record.query)}`;
   if (toolName === "web_fetch") return `Reading page: ${detail(redactActivityUrl(record.url))}`;

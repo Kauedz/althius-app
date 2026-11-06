@@ -1,5 +1,6 @@
 import type { AccountStage } from "@althius/contracts";
 import {
+  AddCandidateInput,
   AddSignalInput,
   AssignableAccountStageSchema,
   CRM_STAGE,
@@ -11,6 +12,7 @@ import {
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import {
+  addCandidate,
   createAccount,
   createContact,
   createInteraction,
@@ -135,6 +137,48 @@ export async function accountCreate(
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);
   return { account: toAccountDto(result.value, new Date()) };
+}
+
+/**
+ * A bot proposes a company it found. The company waits in Discovery for a person to send it to Accounts, dismiss it or
+ * exclude it. Only company data is taken: the schema has no place for a person's name, e-mail or phone. The answer
+ * says when the company is excluded, already an account or already proposed, so the bot stops proposing it.
+ */
+export async function discoveryPropose(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    name: string;
+    domain?: string | undefined;
+    cnpj?: string | undefined;
+    segment?: string | undefined;
+    reason?: string | undefined;
+    city?: string | undefined;
+    state?: string | undefined;
+    postalCode?: string | undefined;
+  } & Creator,
+) {
+  const parsed = AddCandidateInput.safeParse({
+    name: input.name,
+    domain: input.domain,
+    cnpj: input.cnpj,
+    segment: input.segment,
+    reason: input.reason,
+    ...(input.city || input.state || input.postalCode
+      ? { location: { city: input.city, state: input.state, postalCode: input.postalCode } }
+      : {}),
+  });
+  if (!parsed.success) return { error: inputError(parsed.error) };
+  const result = await addCandidate(deps.prisma, input.spaceId, parsed.data, {
+    source: "bot",
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if ("error" in result) return { error: result.error };
+  return {
+    result: result.result,
+    ...(result.candidate ? { candidateId: result.candidate.id } : {}),
+  };
 }
 
 export async function accountUpdate(

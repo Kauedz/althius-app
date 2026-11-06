@@ -7,6 +7,7 @@ import { taskTools } from "./run-tools-tasks.js";
 const READ = ["account_list", "contact_list", "interaction_list", "sequence_list"];
 const WRITE = [
   "account_create",
+  "discovery_propose",
   "account_update",
   "contact_add",
   "signal_add",
