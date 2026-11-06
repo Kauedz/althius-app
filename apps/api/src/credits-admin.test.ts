@@ -17,6 +17,8 @@ function deps(options: { admin?: boolean; organizations?: number; known?: boolea
   const organizations = Array.from({ length: total }, (_, index) => ({
     id: `o${index + 1}`,
     name: `Org ${index + 1}`,
+    // The first has an owner; the second shows how an organization with none is listed.
+    members: index === 0 ? [{ user: { name: "Ana Lima", email: "ana@example.test" } }] : [],
   }));
   const prisma = {
     user: {
@@ -25,7 +27,9 @@ function deps(options: { admin?: boolean; organizations?: number; known?: boolea
         .mockResolvedValue({ email: "ops@example.test", emailVerified: options.admin !== false }),
     },
     organization: {
-      findMany: vi.fn(async ({ take }: { take: number }) => organizations.slice(0, take)),
+      findMany: vi.fn(async (_args: { take: number; select?: Record<string, unknown> }) =>
+        organizations.slice(0, _args.take),
+      ),
       findUnique: vi.fn().mockResolvedValue(options.known === false ? null : { id: "o1" }),
     },
     platformCreditAccount: {
@@ -55,6 +59,7 @@ describe("credits administration", () => {
         {
           organizationId: "o1",
           name: "Org 1",
+          owner: { name: "Ana Lima", email: "ana@example.test" },
           monthlyAllowance: 100,
           monthlyRemaining: 100,
           topup: 0,
@@ -63,12 +68,24 @@ describe("credits administration", () => {
         {
           organizationId: "o2",
           name: "Org 2",
+          owner: null,
           monthlyAllowance: 100,
           monthlyRemaining: 100,
           topup: 0,
           total: 100,
         },
       ],
+    });
+  });
+
+  it("reads only the owner's name and e-mail of an organization, nothing of its workspace", async () => {
+    const { deps: d, prisma } = deps();
+    await listCreditsAsAdmin(d, "u1", NOW);
+    const query = prisma.organization.findMany.mock.calls[0]![0];
+    expect(Object.keys(query.select ?? {}).sort()).toEqual(["id", "members", "name"]);
+    expect(query.select?.members).toMatchObject({
+      where: { role: "owner" },
+      select: { user: { select: { name: true, email: true } } },
     });
   });
 

@@ -997,6 +997,8 @@ export const appContract = {
           z.object({
             organizationId: Id,
             name: z.string(),
+            /** Who to bill: the organization's owner, or null when it has none. */
+            owner: z.object({ name: z.string(), email: z.string() }).nullable(),
             monthlyAllowance: z.number().int(),
             monthlyRemaining: z.number().int(),
             topup: z.number().int(),

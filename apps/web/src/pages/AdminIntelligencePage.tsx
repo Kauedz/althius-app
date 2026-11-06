@@ -53,33 +53,44 @@ export function AdminIntelligencePage() {
           <ChevronLeft />
         </Link>
         <h1 className="flex-1 font-medium">
-          <Trans>Intelligence</Trans>
+          <Trans>Operator</Trans>
         </h1>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <form onSubmit={save} className="mx-auto flex max-w-md flex-col gap-3 px-4 py-6">
-          {setup.data?.configured ? (
-            <p className="text-sm text-muted-foreground">
-              <Trans>Active</Trans>
-            </p>
-          ) : null}
-          <Input
-            type="password"
-            autoComplete="off"
-            aria-label={t`Key`}
-            placeholder={t`Key`}
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-          />
-          {failed ? (
-            <p role="alert" className="text-sm text-destructive">
-              <Trans>Could not verify this key</Trans>
-            </p>
-          ) : null}
-          <Button type="submit" disabled={busy || !token.trim()} className="self-start">
-            <Trans>Save</Trans>
-          </Button>
-        </form>
+        <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-6 pb-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-medium">
+              <Trans>Data key</Trans>
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {setup.data?.configured ? <Trans>Active</Trans> : <Trans>Not set</Trans>}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            <Trans>
+              The key behind the product's searches and lookups. It is saved once and never shown
+              again.
+            </Trans>
+          </p>
+          <form onSubmit={save} className="flex flex-col gap-3">
+            <Input
+              type="password"
+              autoComplete="off"
+              aria-label={t`Key`}
+              placeholder={t`Key`}
+              value={token}
+              onChange={(event) => setToken(event.target.value)}
+            />
+            {failed ? (
+              <p role="alert" className="text-sm text-destructive">
+                <Trans>Could not verify this key</Trans>
+              </p>
+            ) : null}
+            <Button type="submit" disabled={busy || !token.trim()} className="self-start">
+              <Trans>Save</Trans>
+            </Button>
+          </form>
+        </section>
         <AdminAccess />
         <AdminCredits />
       </main>

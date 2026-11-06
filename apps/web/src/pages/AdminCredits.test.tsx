@@ -47,6 +47,7 @@ vi.mock("../lib/query", () => ({
                 {
                   organizationId: "o1",
                   name: "Acme",
+                  owner: { name: "Ana Lima", email: "ana@example.test" },
                   monthlyAllowance: state.allowance,
                   monthlyRemaining: 60,
                   topup: 20,
@@ -109,6 +110,15 @@ it("lists each organization with labelled total and top-up", async () => {
   const labels = [...host.querySelectorAll("dt")].map((item) => item.textContent);
   expect(labels).toEqual(["Total", "Top-up"]);
   expect([...host.querySelectorAll("dd")].map((item) => item.textContent)).toEqual(["80", "20"]);
+});
+
+it("tells who to bill and how much of the month's credits were used", async () => {
+  await show();
+  expect(host.textContent).toContain("Ana Lima · ana@example.test");
+  expect(host.textContent).toContain("40 of 100 used this month");
+  const bar = host.querySelector('[role="progressbar"]')!;
+  expect(bar.getAttribute("aria-valuenow")).toBe("40");
+  expect(bar.getAttribute("aria-label")).toBe("Used this month by Acme");
 });
 
 it("shows the page loader while the list loads", async () => {

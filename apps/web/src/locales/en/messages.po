@@ -543,6 +543,11 @@ msgstr "{total} account"
 msgid "{total} accounts"
 msgstr "{total} accounts"
 
+#. placeholder {0}: row.monthlyAllowance
+#: src/pages/AdminCredits.tsx
+msgid "{used} of {0} used this month"
+msgstr "{used} of {0} used this month"
+
 #. placeholder {0}: mention.name
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
@@ -585,10 +590,6 @@ msgstr "Accept"
 #: src/pages/AcceptInvitePage.tsx
 msgid "Accepting invitation…"
 msgstr "Accepting invitation…"
-
-#: src/pages/AdminAccess.tsx
-msgid "Access"
-msgstr "Access"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
@@ -725,6 +726,10 @@ msgstr "Add a trigger to run this routine."
 msgid "Add a voice provider key and pick a voice in Voice settings."
 msgstr "Add a voice provider key and pick a voice in Voice settings."
 
+#: src/pages/AdminAccess.tsx
+msgid "Add an e-mail or a whole @domain before the person creates an account."
+msgstr "Add an e-mail or a whole @domain before the person creates an account."
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Add an HTTPS server URL."
 msgstr "Add an HTTPS server URL."
@@ -830,6 +835,10 @@ msgstr "Adding…"
 #: src/pages/KnowledgeSection.tsx
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr "Additional shared notes and documents kept by bots across the space."
+
+#: src/pages/AdminCredits.tsx
+msgid "Adjust credits"
+msgstr "Adjust credits"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Admin"
@@ -1755,6 +1764,10 @@ msgstr "Clear search and filters"
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
 msgstr "Clearing…"
+
+#: src/pages/AdminCredits.tsx
+msgid "Clients"
+msgstr "Clients"
 
 #: src/components/ErrorBoundary.tsx
 #: src/pages/accounts/import-dialog.tsx
@@ -3036,6 +3049,10 @@ msgstr "Dark"
 msgid "Data"
 msgstr "Data"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Data key"
+msgstr "Data key"
+
 #: src/lib/billing.ts
 #: src/lib/cron.ts
 msgid "day"
@@ -3368,6 +3385,10 @@ msgstr "Duplicate"
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Each name can be used once."
+
+#: src/pages/AdminCredits.tsx
+msgid "Each organization's credits. You see numbers only, never what a workspace does."
+msgstr "Each organization's credits. You see numbers only, never what a workspace does."
 
 #: src/components/AskCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4237,10 +4258,6 @@ msgstr "Integration domain"
 #: src/pages/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "Integrations"
-
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Intelligence"
-msgstr "Intelligence"
 
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions"
@@ -5486,6 +5503,10 @@ msgstr "not personalized"
 msgid "Not sent"
 msgstr "Not sent"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Not set"
+msgstr "Not set"
+
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Not supported in Althius"
@@ -5685,6 +5706,10 @@ msgstr "Opened"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Opening copies the message"
 msgstr "Opening copies the message"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Operator"
+msgstr "Operator"
 
 #: src/components/SignupSurvey.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -7526,6 +7551,10 @@ msgstr "The file is empty."
 msgid "The file needs a Company or Name column."
 msgstr "The file needs a Company or Name column."
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "The key behind the product's searches and lookups. It is saved once and never shown again."
+msgstr "The key behind the product's searches and lookups. It is saved once and never shown again."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The message did not go out. Try again."
 msgstr "The message did not go out. Try again."
@@ -8119,6 +8148,11 @@ msgstr "Use space default"
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Use up to 512 letters, digits, _ or -."
 
+#. placeholder {0}: row.name
+#: src/pages/AdminCredits.tsx
+msgid "Used this month by {0}"
+msgstr "Used this month by {0}"
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
 msgstr "User peer"
@@ -8356,6 +8390,10 @@ msgstr "When to use"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "Where should bots run?"
+
+#: src/pages/AdminAccess.tsx
+msgid "Who can sign up"
+msgstr "Who can sign up"
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"

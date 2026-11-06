@@ -68,7 +68,9 @@ function CreditsRow({
   row: {
     organizationId: string;
     name: string;
+    owner: { name: string; email: string } | null;
     monthlyAllowance: number;
+    monthlyRemaining: number;
     topup: number;
     total: number;
   };
@@ -96,6 +98,9 @@ function CreditsRow({
     })();
   }
 
+  const used = Math.max(0, row.monthlyAllowance - row.monthlyRemaining);
+  const percent =
+    row.monthlyAllowance > 0 ? Math.min(100, Math.round((used / row.monthlyAllowance) * 100)) : 0;
   const credits = Number(extra);
   const valid = Number.isInteger(credits) && credits >= 1;
 
@@ -116,7 +121,14 @@ function CreditsRow({
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-medium">{row.name}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="min-w-0 truncate font-medium">{row.name}</span>
+          {row.owner ? (
+            <span className="min-w-0 truncate text-xs text-muted-foreground">
+              {row.owner.name} · {row.owner.email}
+            </span>
+          ) : null}
+        </div>
         <dl className="flex shrink-0 gap-3 text-sm tabular-nums">
           <div className="flex gap-1">
             <dt className="text-muted-foreground">
@@ -132,33 +144,55 @@ function CreditsRow({
           </div>
         </dl>
       </div>
-      <form onSubmit={add} className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          aria-label={t`Add credits to ${row.name}`}
-          placeholder={t`Credits`}
-          value={extra}
-          onChange={(event) => {
-            setExtra(event.target.value);
-            setConfirming(false);
-          }}
-          className="max-w-32"
-        />
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
-          {confirming ? <Trans>Confirm {credits}</Trans> : <Trans>Add</Trans>}
-        </Button>
-      </form>
-      <MonthlyForm
-        // A new allowance from the server starts the field over, so it never shows a stale number.
-        key={row.monthlyAllowance}
-        organizationId={row.organizationId}
-        name={row.name}
-        monthlyAllowance={row.monthlyAllowance}
-        busy={busy}
-        run={run}
-      />
+      <div className="flex flex-col gap-1">
+        <div
+          role="progressbar"
+          aria-label={t`Used this month by ${row.name}`}
+          aria-valuemin={0}
+          aria-valuemax={row.monthlyAllowance}
+          aria-valuenow={used}
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+        </div>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {t`${used} of ${row.monthlyAllowance} used this month`}
+        </span>
+      </div>
+      <details className="group">
+        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+          <Trans>Adjust credits</Trans>
+        </summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <form onSubmit={add} className="flex items-center gap-2">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              aria-label={t`Add credits to ${row.name}`}
+              placeholder={t`Credits`}
+              value={extra}
+              onChange={(event) => {
+                setExtra(event.target.value);
+                setConfirming(false);
+              }}
+              className="max-w-32"
+            />
+            <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+              {confirming ? <Trans>Confirm {credits}</Trans> : <Trans>Add</Trans>}
+            </Button>
+          </form>
+          <MonthlyForm
+            // A new allowance from the server starts the field over, so it never shows a stale number.
+            key={row.monthlyAllowance}
+            organizationId={row.organizationId}
+            name={row.name}
+            monthlyAllowance={row.monthlyAllowance}
+            busy={busy}
+            run={run}
+          />
+        </div>
+      </details>
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           <Trans>Could not save</Trans>
@@ -176,10 +210,15 @@ export function AdminCredits() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queries.creditsAdmin.list.key() });
   return (
-    <section className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-8">
+    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-8">
       <h2 className="font-medium">
-        <Trans>Credits</Trans>
+        <Trans>Clients</Trans>
       </h2>
+      <p className="text-sm text-muted-foreground">
+        <Trans>
+          Each organization's credits. You see numbers only, never what a workspace does.
+        </Trans>
+      </p>
       {list.isPending ? <PageLoading /> : null}
       {list.isError ? (
         <p role="alert" className="text-sm text-destructive">

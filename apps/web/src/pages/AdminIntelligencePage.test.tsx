@@ -111,6 +111,12 @@ it("shows that the key is active once one is saved", async () => {
   expect(host.textContent).toContain("Active");
 });
 
+it("says the key is not set yet, and never names the data service", async () => {
+  await show();
+  expect(host.textContent).toContain("Not set");
+  expect(host.textContent?.toLowerCase()).not.toContain("treg");
+});
+
 it("offers nothing to someone who is not an admin", async () => {
   state.isAdmin = false;
   await show();

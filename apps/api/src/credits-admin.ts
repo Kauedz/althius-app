@@ -32,7 +32,17 @@ async function requireOrganization(deps: Deps, organizationId: string): Promise<
 export async function listCreditsAsAdmin(deps: Deps, userId: string, now: Date) {
   await requireAdmin(deps, userId);
   const found = await deps.prisma.organization.findMany({
-    select: { id: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      // Who to bill: the owner's name and e-mail, nothing from the workspace itself.
+      members: {
+        where: { role: "owner" },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+        select: { user: { select: { name: true, email: true } } },
+      },
+    },
     orderBy: { name: "asc" },
     take: MAX_ORGANIZATIONS + 1,
   });
@@ -49,6 +59,7 @@ export async function listCreditsAsAdmin(deps: Deps, userId: string, now: Date) 
       return {
         organizationId: organization.id,
         name: organization.name,
+        owner: organization.members[0]?.user ?? null,
         monthlyAllowance: row.monthlyAllowance,
         monthlyRemaining: row.balance.monthlyRemaining,
         topup: row.balance.topup,

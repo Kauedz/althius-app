@@ -40,10 +40,13 @@ export function AdminAccess() {
   }
 
   return (
-    <section className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-8">
+    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-8">
       <h2 className="font-medium">
-        <Trans>Access</Trans>
+        <Trans>Who can sign up</Trans>
       </h2>
+      <p className="text-sm text-muted-foreground">
+        <Trans>Add an e-mail or a whole @domain before the person creates an account.</Trans>
+      </p>
       <form onSubmit={add} className="flex items-center gap-2">
         <Input
           type="text"
