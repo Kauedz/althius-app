@@ -292,6 +292,10 @@ msgstr "{credits} credits per account"
 msgid "{credits} credits per test"
 msgstr "{credits} credits per test"
 
+#: src/pages/sequences/sequence-times.ts
+msgid "{date} at {time}"
+msgstr "{date} at {time}"
+
 #: src/pages/sequences/step-list.tsx
 msgid "{days} business day"
 msgstr "{days} business day"
@@ -628,6 +632,10 @@ msgstr "Accounts"
 msgid "Accounts and Contacts"
 msgstr "Accounts and Contacts"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Aceitar"
+msgstr "Aceitar"
+
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Actions"
@@ -842,6 +850,16 @@ msgstr "Advanced"
 msgid "Advanced..."
 msgstr "Advanced..."
 
+#. placeholder {0}: entries.length
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Agenda · {0} send"
+msgstr "Agenda · {0} send"
+
+#. placeholder {0}: entries.length
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Agenda · {0} sends"
+msgstr "Agenda · {0} sends"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
 msgstr "Agents:"
@@ -973,6 +991,10 @@ msgstr "An integration tool"
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Analyzing job posts…"
 msgstr "Analyzing job posts…"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "and {more} more"
+msgstr "and {more} more"
 
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
@@ -1430,6 +1452,10 @@ msgstr "business days after the step before"
 msgid "Buying committee"
 msgstr "Buying committee"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Caixa de entrada"
+msgstr "Caixa de entrada"
+
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
@@ -1656,6 +1682,10 @@ msgstr "Checking…"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Choose a bot shape, color, or upload an image"
 
+#: src/pages/sequences/sequence-times.ts
+msgid "Choose a contact to send this step"
+msgstr "Choose a contact to send this step"
+
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Choose a model"
@@ -1843,6 +1873,10 @@ msgstr "Color {color}"
 msgid "column {index}"
 msgstr "column {index}"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Com base no seu perfil e conexões"
+msgstr "Com base no seu perfil e conexões"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "Comfortable"
@@ -2015,6 +2049,10 @@ msgstr "Connect a model in Settings before running bots."
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 
+#: src/pages/sequences/sequence-times.ts
+msgid "Connect an account for this channel"
+msgstr "Connect an account for this channel"
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Connect API key"
@@ -2181,6 +2219,10 @@ msgstr "Continue with {0}"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
 msgstr "Conversations"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Convite com nota"
+msgstr "Convite com nota"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/InviteDialog.tsx
@@ -3355,6 +3397,10 @@ msgstr "Edit name"
 msgid "Edit Profile"
 msgstr "Edit Profile"
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Edit steps"
+msgstr "Edit steps"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -3461,6 +3507,14 @@ msgstr "Error"
 #: src/components/McpServerHealthLine.tsx
 msgid "Error details"
 msgstr "Error details"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Escreva uma mensagem..."
+msgstr "Escreva uma mensagem..."
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Especialista em"
+msgstr "Especialista em"
 
 #: src/lib/cron.ts
 #: src/pages/ExternalConversationSettings.tsx
@@ -3811,6 +3865,14 @@ msgstr "Go through the accounts with account_list, check whether the signal happ
 msgid "Go through the accounts with account_list. For each one, call signal_collect with typeId \"{0}\" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
 msgstr "Go through the accounts with account_list. For each one, call signal_collect with typeId \"{0}\" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
 
+#: src/pages/sequences/sequence-times.ts
+msgid "Goes out on a holiday"
+msgstr "Goes out on a holiday"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Goes out on the holiday: {detail}"
+msgstr "Goes out on the holiday: {detail}"
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Goes to the CRM: the company, its contacts and a note with the signals."
 msgstr "Goes to the CRM: the company, its contacts and a note with the signals."
@@ -3937,6 +3999,14 @@ msgstr "High"
 msgid "High"
 msgstr "High"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Hoje"
+msgstr "Hoje"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Hoje, 10:42"
+msgstr "Hoje, 10:42"
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk"
 msgstr "Hold to talk"
@@ -4025,6 +4095,10 @@ msgstr "If something breaks, open the computer and use More computer actions to 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "If you heard that, voice is ready."
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Ignorar"
+msgstr "Ignorar"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Ignore"
@@ -4332,6 +4406,7 @@ msgstr "Link SSO"
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
 msgstr "LinkedIn"
 
@@ -4627,6 +4702,10 @@ msgstr "Members"
 msgid "Members ({0})"
 msgstr "Members ({0})"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Membro do LinkedIn"
+msgstr "Membro do LinkedIn"
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
@@ -4645,6 +4724,10 @@ msgstr "Memory for {title}"
 #: src/pages/shell/bot-panel.tsx
 msgid "Memory scope"
 msgstr "Memory scope"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Mensagem"
+msgstr "Mensagem"
 
 #: src/pages/shell/composer.tsx
 msgid "Mentions"
@@ -4773,6 +4856,14 @@ msgstr "Minutes between sends"
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
 msgstr "Missed call"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Missing a value for {detail}"
+msgstr "Missing a value for {detail}"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Missing a value in the message"
+msgstr "Missing a value in the message"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Missing name"
@@ -4910,6 +5001,26 @@ msgstr "Move to"
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
 msgstr "Move up"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Moved past a holiday"
+msgstr "Moved past a holiday"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Moved past the holiday: {detail}"
+msgstr "Moved past the holiday: {detail}"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Moved: the account's daily sending limit was reached"
+msgstr "Moved: the account's daily sending limit was reached"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Moved: the account's weekly sending limit was reached"
+msgstr "Moved: the account's weekly sending limit was reached"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Moved: this sequence's daily limit was reached"
+msgstr "Moved: this sequence's daily limit was reached"
 
 #: src/components/call/CallCard.tsx
 msgid "Mute"
@@ -5103,6 +5214,17 @@ msgstr "Next settings sections"
 msgid "Next: {0} · {1}"
 msgstr "Next: {0} · {1}"
 
+#. placeholder {0}: nextPending.order
+#: src/pages/sequences/sequence-page.tsx
+msgid "Next: step {0}"
+msgstr "Next: step {0}"
+
+#. placeholder {0}: nextPending.order
+#. placeholder {1}: when(nextPlanned.scheduledAt)
+#: src/pages/sequences/sequence-page.tsx
+msgid "Next: step {0} {1}"
+msgstr "Next: step {0} {1}"
+
 #: src/pages/signals/signals-page.tsx
 msgid "Niche"
 msgstr "Niche"
@@ -5160,6 +5282,10 @@ msgstr "No contacts yet"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr "No credits. Renews {date}"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "No free time in the sending window yet"
+msgstr "No free time in the sending window yet"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "no human in 24 h"
@@ -5373,6 +5499,10 @@ msgstr "Not used by Althius"
 msgid "Not working"
 msgstr "Not working"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Nota no convite:"
+msgstr "Nota no convite:"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Note"
 msgstr "Note"
@@ -5457,6 +5587,10 @@ msgstr "One-time"
 #: src/components/ModelCredits.tsx
 msgid "One-time purchase. Credits do not expire."
 msgstr "One-time purchase. Credits do not expire."
+
+#: src/pages/sequences/step-preview.tsx
+msgid "online"
+msgstr "online"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -5623,6 +5757,10 @@ msgstr "Page not found"
 msgid "PagerDuty incident"
 msgstr "PagerDuty incident"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "para"
+msgstr "para"
+
 #: src/components/PasskeySettings.tsx
 msgid "Passkey"
 msgstr "Passkey"
@@ -5696,6 +5834,14 @@ msgstr "Pause"
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "Paused"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Pedido de conexão"
+msgstr "Pedido de conexão"
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Pendente"
+msgstr "Pendente"
 
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -6717,6 +6863,10 @@ msgstr "Send invite"
 msgid "Send it"
 msgstr "Send it"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "Send on holidays"
+msgstr "Send on holidays"
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Send recording"
 msgstr "Send recording"
@@ -6745,10 +6895,19 @@ msgstr "Sender accounts"
 msgid "Sending…"
 msgstr "Sending…"
 
+#: src/pages/sequences/sequence-card.tsx
+msgid "sent"
+msgstr "sent"
+
 #: src/components/AskCard.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr "Sent"
+
+#. placeholder {0}: when(planned.sentAt)
+#: src/pages/sequences/step-list.tsx
+msgid "Sent {0}"
+msgstr "Sent {0}"
 
 #. placeholder {0}: account.crmName
 #: src/pages/accounts/account-actions.tsx
@@ -7347,6 +7506,10 @@ msgstr "The connection is unofficial and WhatsApp may limit or block the number.
 msgid "The connection timed out."
 msgstr "The connection timed out."
 
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact has no address for this channel"
+msgstr "The contact has no address for this channel"
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr "The contact replied"
@@ -7409,6 +7572,10 @@ msgstr "The selected memory provider is not available in this build."
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr "The sender account needs attention"
+
+#: src/pages/sequences/sequence-page.tsx
+msgid "The time of each step is set when you approve."
+msgstr "The time of each step is set when you approve."
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -7593,6 +7760,10 @@ msgstr "This signal reads sources only available through Apify."
 msgid "This signal reads sources only available through Apify. Connect Apify above to monitor it."
 msgstr "This signal reads sources only available through Apify. Connect Apify above to monitor it."
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "This step was already sent and is read-only."
+msgstr "This step was already sent and is read-only."
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "This subscription sign-in is not available in Althius yet. Use a deployment credential or choose another provider."
 msgstr "This subscription sign-in is not available in Althius yet. Use a deployment credential or choose another provider."
@@ -7661,9 +7832,17 @@ msgstr "To:"
 msgid "Today"
 msgstr "Today"
 
+#: src/pages/sequences/sequence-times.ts
+msgid "today at {time}"
+msgstr "today at {time}"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "tomorrow at {time}"
+msgstr "tomorrow at {time}"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Tool arguments (JSON)"

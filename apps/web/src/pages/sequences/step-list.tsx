@@ -1,4 +1,4 @@
-import type { ProjectedStep } from "@althius/contracts";
+import type { SequenceStep } from "@althius/contracts";
 import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Check, Clock, Plus } from "lucide-react";
@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import type { StepDraft } from "./sequence-draft";
 import { totalWait } from "./sequence-draft";
 import { useChannelLabels } from "./sequence-labels";
+import { useWaitReason, useWhen } from "./sequence-times";
 
 /** The steps of a sequence in order, with the wait between them; picking one opens it in the editor. */
 export function StepList({
@@ -14,7 +15,8 @@ export function StepList({
   selected,
   onSelect,
   onAdd,
-  schedules,
+  agenda,
+  timezone,
 }: {
   steps: StepDraft[];
   /** Whether each step already went out. */
@@ -23,10 +25,14 @@ export function StepList({
   onSelect: (index: number) => void;
   /** Offered only while the sequence can still change. */
   onAdd?: (() => void) | undefined;
-  /** Projected or actual schedule for each step. */
-  schedules?: ProjectedStep[] | undefined;
+  /** When each step goes out (or went out) and what holds it back, as the sender planned it. */
+  agenda?: Pick<SequenceStep, "scheduledAt" | "sentAt" | "waitReason" | "waitDetail">[] | undefined;
+  /** The time zone the times are shown in. */
+  timezone?: string | undefined;
 }) {
   const { t } = useLingui();
+  const when = useWhen(timezone ?? "America/Sao_Paulo");
+  const reasonOf = useWaitReason();
   const channels = useChannelLabels();
   const count = steps.length;
   const days = totalWait(steps);
@@ -39,7 +45,7 @@ export function StepList({
       </p>
       <ol className="flex flex-col gap-1">
         {steps.map((step, index) => {
-          const schedule = schedules?.[index];
+          const planned = agenda?.[index];
           return (
             <Fragment key={index}>
               {index > 0 && step.delayDays > 0 ? (
@@ -50,11 +56,6 @@ export function StepList({
                       ? t`Wait ${step.delayDays} business day`
                       : t`Wait ${step.delayDays} business days`}
                   </span>
-                  {schedule && !sent[index] ? (
-                    <span className="font-mono text-[11px] text-muted-foreground/80">
-                      (→ {schedule.isToday ? t`Today` : schedule.day} {t`at`} {schedule.time})
-                    </span>
-                  ) : null}
                 </li>
               ) : null}
               <li>
@@ -75,23 +76,22 @@ export function StepList({
                     )}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium leading-snug">{step.title || t`New step`}</span>
-                    {schedule ? (
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                        {sent[index] ? (
-                          <span className="text-success">
-                            {t`Sent ${schedule.day} at ${schedule.time}`}
-                          </span>
-                        ) : (
+                    <span className="truncate font-medium leading-snug">
+                      {step.title || t`New step`}
+                    </span>
+                    {planned ? (
+                      <span className="flex flex-wrap items-center gap-x-1 text-[11px] text-muted-foreground">
+                        {sent[index] && planned.sentAt ? (
+                          <span className="text-success">{t`Sent ${when(planned.sentAt)}`}</span>
+                        ) : planned.scheduledAt ? (
                           <>
                             <Clock aria-hidden="true" className="size-3 shrink-0" />
-                            <span>
-                              {schedule.isToday
-                                ? t`Today at ${schedule.time}`
-                                : `${schedule.day} ${t`at`} ${schedule.time}`}
-                            </span>
+                            <span>{when(planned.scheduledAt)}</span>
                           </>
-                        )}
+                        ) : null}
+                        {!sent[index] && reasonOf(planned) ? (
+                          <span className="text-warning">{reasonOf(planned)}</span>
+                        ) : null}
                       </span>
                     ) : null}
                   </div>

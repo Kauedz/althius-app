@@ -133,6 +133,29 @@ describe("SequenceCard", () => {
     expect(text).toContain(new Date("2026-11-04T12:00:00.000Z").toLocaleDateString());
   });
 
+  it("shows the time the sender planned for each step and why one is held back", () => {
+    const base = sequence({ status: "active" });
+    render(
+      sequence({
+        status: "active",
+        nextStep: { order: 1, dueAt: "2026-11-09T12:00:00.000Z" },
+        steps: [
+          {
+            ...(base.steps[0] as Sequence["steps"][number]),
+            scheduledAt: "2026-11-09T12:00:00.000Z",
+          },
+          {
+            ...(base.steps[1] as Sequence["steps"][number]),
+            waitReason: "weekly_limit",
+          },
+        ],
+      }),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/09:00/);
+    expect(text).toContain("Moved: the account's weekly sending limit was reached");
+  });
+
   it("asks again before it deletes an ended sequence, and Cancel leaves it", async () => {
     const onAction = render(sequence({ status: "ended", endedBy: "manual" }));
     const press = async (label: string) =>

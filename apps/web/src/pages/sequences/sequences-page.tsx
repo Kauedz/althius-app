@@ -8,6 +8,7 @@ import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import { useAccountChoices, useSequences } from "../../lib/sequences/use-sequences";
 import { NewSequenceDialog } from "./new-sequence-dialog";
 import { SenderAccounts } from "./sender-accounts";
+import { SequenceAgenda } from "./sequence-agenda";
 import { SequenceRow } from "./sequence-row";
 
 const ORDER: SequenceStatus[] = ["proposed", "active", "paused", "ended"];
@@ -30,6 +31,7 @@ export function SequencesPage() {
         bridge={senders.bridge}
         onBridgeConnected={() => void senders.reload()}
       />
+      <SequenceAgenda sequences={sequences} />
       <div className="flex justify-end">
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />

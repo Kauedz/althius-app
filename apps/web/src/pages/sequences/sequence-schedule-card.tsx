@@ -1,5 +1,5 @@
 import type { SequenceSchedule } from "@althius/contracts";
-import { SEND_DAYS } from "@althius/contracts";
+import { NIGHT_BLOCK, SEND_DAYS } from "@althius/contracts";
 import { Button, cn, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
@@ -52,11 +52,14 @@ export function SequenceScheduleCard({
     !sameDays(draft.days, schedule.days) ||
     draft.windowStart !== schedule.windowStart ||
     draft.windowEnd !== schedule.windowEnd ||
+    draft.sendOnHolidays !== schedule.sendOnHolidays ||
     draft.dailyLimit !== schedule.dailyLimit ||
     draft.intervalMinutes !== schedule.intervalMinutes;
   const valid =
     draft.days.length > 0 &&
     draft.windowStart < draft.windowEnd &&
+    draft.windowStart >= NIGHT_BLOCK.end &&
+    draft.windowEnd <= NIGHT_BLOCK.start &&
     draft.dailyLimit >= 1 &&
     draft.intervalMinutes >= 0;
   const zones = TIME_ZONES.includes(draft.timezone) ? TIME_ZONES : [draft.timezone, ...TIME_ZONES];
@@ -116,6 +119,8 @@ export function SequenceScheduleCard({
         <Input
           aria-label={t`From`}
           type="time"
+          min={NIGHT_BLOCK.end}
+          max={NIGHT_BLOCK.start}
           value={draft.windowStart}
           onChange={(event) => change({ windowStart: event.target.value })}
           className="w-28"
@@ -123,10 +128,25 @@ export function SequenceScheduleCard({
         <Input
           aria-label={t`Until`}
           type="time"
+          min={NIGHT_BLOCK.end}
+          max={NIGHT_BLOCK.start}
           value={draft.windowEnd}
           onChange={(event) => change({ windowEnd: event.target.value })}
           className="w-28"
         />
+        <button
+          type="button"
+          aria-pressed={draft.sendOnHolidays}
+          onClick={() => change({ sendOnHolidays: !draft.sendOnHolidays })}
+          className={cn(
+            "h-7 rounded-md border px-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            draft.sendOnHolidays
+              ? "border-primary bg-primary/10 text-foreground"
+              : "border-border text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Trans>Send on holidays</Trans>
+        </button>
         <NativeSelect
           aria-label={t`Time zone`}
           value={draft.timezone}

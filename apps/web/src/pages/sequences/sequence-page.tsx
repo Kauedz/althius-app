@@ -1,5 +1,4 @@
 import type { VariableData } from "@althius/contracts";
-import { DEFAULT_SCHEDULE, projectStepSchedules } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Clock, Pause } from "lucide-react";
@@ -21,6 +20,7 @@ import {
 } from "./sequence-draft";
 import { useSequenceNote, useStatusLabels } from "./sequence-labels";
 import { SequenceScheduleCard } from "./sequence-schedule-card";
+import { useWaitReason, useWhen } from "./sequence-times";
 import { StepEditor } from "./step-editor";
 import { StepList } from "./step-list";
 import { StepManualSend } from "./step-manual-send";
@@ -52,6 +52,8 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const note = useSequenceNote(
     sequence ?? { status: "proposed", pauseReason: null, endedBy: null },
   );
+  const when = useWhen(sequence?.schedule.timezone ?? "America/Sao_Paulo");
+  const waitText = useWaitReason();
   // Null while the person has not touched anything: the page then follows the server.
   const [drafts, setDrafts] = useState<StepDraft[] | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -71,7 +73,8 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
     );
   }
 
-  const editable = sequence.status === "proposed" || (sequence.status === "active" && activeEditing);
+  const editable =
+    sequence.status === "proposed" || (sequence.status === "active" && activeEditing);
   const server = draftsOf(sequence);
   const steps = editable ? (drafts ?? server) : server;
   const current = Math.min(selected, steps.length - 1);
@@ -104,12 +107,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
     sender: { name: senderName },
   };
 
-  const projectedSchedules = projectStepSchedules({
-    schedule: sequence.schedule ?? DEFAULT_SCHEDULE,
-    steps: sequence.steps,
-    approvedAt: sequence.approvedAt,
-  });
-  const nextProjected = projectedSchedules.find((p) => p.order === sequence.nextStep?.order);
+  const nextPlanned = sequence.steps.find((item) => item.order === sequence.nextStep?.order);
 
   const update = (next: StepDraft[]) => {
     setDrafts(next);
@@ -190,27 +188,26 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         </SequenceActions>
       </header>
 
-      {sequence.status === "active" && nextPending && nextProjected ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Clock className="size-4" aria-hidden="true" />
+      {sequence.status === "active" && nextPending && nextPlanned ? (
+        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Clock className="size-4" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col">
+            <span className="font-medium text-foreground">
+              {nextPlanned.scheduledAt
+                ? t`Next: step ${nextPending.order} ${when(nextPlanned.scheduledAt)}`
+                : t`Next: step ${nextPending.order}`}
             </span>
-            <div className="flex flex-col">
-              <div className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-                <span>{t`Next dispatch: Step ${nextPending.order} (${nextPending.title})`}</span>
-                <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-                  {nextProjected.isToday
-                    ? t`Today at ${nextProjected.time}`
-                    : `${nextProjected.day} ${t`at`} ${nextProjected.time}`}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t`Window: ${sequence.schedule.windowStart}–${sequence.schedule.windowEnd} (${sequence.schedule.timezone.split("/")[1]?.replaceAll("_", " ") ?? sequence.schedule.timezone}) · Max ${sequence.schedule.dailyLimit}/day · Interval ${sequence.schedule.intervalMinutes} min`}
-              </p>
-            </div>
+            {waitText(nextPlanned) ? (
+              <span className="text-xs text-warning">{waitText(nextPlanned)}</span>
+            ) : null}
           </div>
         </div>
+      ) : sequence.status === "proposed" ? (
+        <p className="text-xs text-muted-foreground">
+          <Trans>The time of each step is set when you approve.</Trans>
+        </p>
       ) : null}
 
       <p className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
@@ -239,7 +236,8 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             sent={sequence.steps.map((item) => item.status === "sent")}
             selected={current}
             onSelect={setSelected}
-            schedules={projectedSchedules}
+            agenda={steps.length === sequence.steps.length ? sequence.steps : undefined}
+            timezone={sequence.schedule.timezone}
             onAdd={
               editable
                 ? () => {

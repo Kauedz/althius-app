@@ -1,11 +1,11 @@
 import type { Sequence } from "@althius/contracts";
-import { DEFAULT_SCHEDULE, projectStepSchedules } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
 import { SequenceActions } from "./sequence-actions";
 import { useChannelLabels, useSequenceNote, useStatusLabels } from "./sequence-labels";
+import { useWaitReason, useWhen } from "./sequence-times";
 
 /** One sequence with its steps, and the decisions its status allows. Its name opens the page where it is edited. */
 export function SequenceCard({
@@ -23,13 +23,8 @@ export function SequenceCard({
   const note = useSequenceNote(sequence);
   const wait = (days: number) => t`D+${days}`;
   const next = sequence.steps.find((step) => step.order === sequence.nextStep?.order);
-  const schedule = sequence.schedule ?? DEFAULT_SCHEDULE;
-  const projected = projectStepSchedules({
-    schedule,
-    steps: sequence.steps,
-    approvedAt: sequence.approvedAt,
-  });
-  const nextProjected = projected.find((p) => p.order === sequence.nextStep?.order);
+  const when = useWhen(sequence.schedule.timezone);
+  const waitText = useWaitReason();
 
   return (
     <article
@@ -67,16 +62,14 @@ export function SequenceCard({
           <span>
             {t`Next: ${next.title} · ${new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()}`}
           </span>
-          {nextProjected ? (
-            <span className="font-medium text-foreground">
-              {nextProjected.isToday ? t`at ${nextProjected.time} (today)` : t`at ${nextProjected.time}`}
-            </span>
+          {next?.scheduledAt ? (
+            <span className="font-medium text-foreground">{when(next.scheduledAt)}</span>
           ) : null}
         </p>
       ) : null}
       <ol className="flex flex-col gap-2">
-        {sequence.steps.map((step, index) => {
-          const stepSchedule = projected[index];
+        {sequence.steps.map((step) => {
+          const reason = step.status === "pending" ? waitText(step) : null;
           return (
             <li key={step.id} className="flex flex-col gap-0.5 text-sm">
               <p>
@@ -86,13 +79,16 @@ export function SequenceCard({
                   {" · "}
                 </span>
                 <span className="font-medium">{step.title}</span>
-                {stepSchedule ? (
+                {step.status === "sent" && step.sentAt ? (
+                  <span className="ml-1 text-xs text-success">
+                    ({t`sent`} {when(step.sentAt)})
+                  </span>
+                ) : step.scheduledAt ? (
                   <span className="ml-1 text-xs text-muted-foreground">
-                    {step.status === "sent"
-                      ? `(${t`sent`} ${stepSchedule.time})`
-                      : `(→ ${stepSchedule.isToday ? t`today` : stepSchedule.day} ${stepSchedule.time})`}
+                    ({when(step.scheduledAt)})
                   </span>
                 ) : null}
+                {reason ? <span className="ml-1 text-xs text-warning">· {reason}</span> : null}
               </p>
               <details className="text-muted-foreground">
                 <summary className="cursor-pointer truncate text-xs">

@@ -118,4 +118,35 @@ describe("StepList", () => {
     await act(async () => add?.click());
     expect(onAdd).toHaveBeenCalledOnce();
   });
+
+  it("shows the time each pending step will go out and what holds one back", () => {
+    const now = new Date();
+    const at = new Date(now.getTime() + 3 * 86_400_000).toISOString();
+    act(() =>
+      root.render(
+        <StepList
+          steps={steps}
+          sent={[true, false, false]}
+          selected={0}
+          onSelect={vi.fn()}
+          timezone="America/Sao_Paulo"
+          agenda={[
+            { scheduledAt: null, sentAt: now.toISOString(), waitReason: null, waitDetail: null },
+            { scheduledAt: at, sentAt: null, waitReason: "daily_limit", waitDetail: null },
+            {
+              scheduledAt: null,
+              sentAt: null,
+              waitReason: "missing_variable",
+              waitDetail: "empresa",
+            },
+          ]}
+        />,
+      ),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("Sent today at");
+    expect(text).toContain("Moved: the account's daily sending limit was reached");
+    expect(text).toContain("Missing a value for empresa");
+    expect(text).toMatch(/\d{2}:\d{2}/);
+  });
 });

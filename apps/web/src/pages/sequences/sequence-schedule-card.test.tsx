@@ -48,7 +48,11 @@ const field = <T extends HTMLElement>(label: string) =>
   container.querySelector<T>(`[aria-label="${label}"]`);
 const save = () =>
   [...container.querySelectorAll("button")].find((b) => b.textContent === "Save schedule");
-const days = () => [...container.querySelectorAll<HTMLElement>("[aria-pressed]")];
+const days = () => [...container.querySelectorAll<HTMLElement>("[aria-pressed]")].slice(0, 7);
+const holidays = () =>
+  [...container.querySelectorAll<HTMLElement>("[aria-pressed]")].find(
+    (button) => button.textContent === "Send on holidays",
+  );
 
 async function type(label: string, value: string) {
   const input = field<HTMLInputElement>(label);
@@ -102,7 +106,28 @@ describe("SequenceScheduleCard", () => {
       windowEnd: "18:00",
       dailyLimit: 10,
       intervalMinutes: 30,
+      sendOnHolidays: false,
     });
+  });
+
+  it("lets the sequence send on holidays when asked, and saves it", async () => {
+    const onSave = show();
+    expect(holidays()?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => holidays()?.click());
+    expect(holidays()?.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => save()?.click());
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sendOnHolidays: true }));
+  });
+
+  it("keeps the hours between 07:00 and 22:00, where sending is allowed", async () => {
+    show();
+    expect(field<HTMLInputElement>("From")?.min).toBe("07:00");
+    expect(field<HTMLInputElement>("Until")?.max).toBe("22:00");
+    await type("Until", "23:00");
+    expect(save()?.hasAttribute("disabled")).toBe(true);
+    await type("Until", "17:00");
+    await type("From", "06:00");
+    expect(save()?.hasAttribute("disabled")).toBe(true);
   });
 
   it("does not let the window end before it starts, nor every day be turned off", async () => {
