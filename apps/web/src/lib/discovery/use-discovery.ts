@@ -1,0 +1,97 @@
+import type {
+  AddCandidateInput,
+  AddCandidateResult,
+  Candidate,
+  Exclusion,
+  LgpdKind,
+} from "@althius/contracts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSpaceQueries } from "../query";
+import { rpc } from "../rpc";
+
+export interface DiscoveryData {
+  candidates: Candidate[];
+  exclusions: Exclusion[];
+  loading: boolean;
+  error: boolean;
+  add(input: AddCandidateInput): Promise<AddCandidateResult>;
+  /** Sends the company to Accounts; the term must have been accepted first. Resolves with the new account's id. */
+  send(id: string): Promise<string>;
+  dismiss(id: string): Promise<void>;
+  exclude(id: string): Promise<void>;
+  restoreExclusion(id: string): Promise<void>;
+}
+
+/** The companies waiting for a decision, and the ones the workspace excluded. */
+export function useDiscovery(): DiscoveryData {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const candidates = useQuery(queries.discovery.list.queryOptions({ input: { status: "new" } }));
+  const exclusions = useQuery(queries.discovery.exclusions.queryOptions());
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queries.discovery.list.key() }),
+      queryClient.invalidateQueries({ queryKey: queries.discovery.exclusions.key() }),
+      // A sent company is a new account.
+      queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+    ]);
+  };
+  return {
+    candidates: candidates.data ?? [],
+    exclusions: exclusions.data ?? [],
+    loading: candidates.isPending,
+    error: candidates.isError,
+    async add(input) {
+      const result = await rpc.discovery.add(input);
+      await refresh();
+      return result;
+    },
+    async send(id) {
+      const { accountId } = await rpc.discovery.send({ id });
+      await refresh();
+      return accountId;
+    },
+    async dismiss(id) {
+      await rpc.discovery.dismiss({ id });
+      await refresh();
+    },
+    async exclude(id) {
+      await rpc.discovery.exclude({ id });
+      await refresh();
+    },
+    async restoreExclusion(id) {
+      await rpc.discovery.restoreExclusion({ id });
+      await refresh();
+    },
+  };
+}
+
+/** Whether this person asked not to be shown the term again, and the way to agree to it. */
+export function useLgpd(kind: LgpdKind): {
+  remembered: boolean;
+  loading: boolean;
+  accept(remember: boolean): Promise<void>;
+} {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const status = useQuery(queries.lgpd.status.queryOptions({ input: { kind } }));
+  return {
+    remembered: status.data?.accepted === true,
+    loading: status.isPending,
+    async accept(remember) {
+      await rpc.lgpd.accept({ kind, remember });
+      await queryClient.invalidateQueries({ queryKey: queries.lgpd.status.key() });
+    },
+  };
+}
+
+/** Proposing a company by hand, without loading the list: the Discovery tab refreshes when it is opened. */
+export function useAddCandidate(): (input: AddCandidateInput) => Promise<AddCandidateResult> {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  return async (input) => {
+    const result = await rpc.discovery.add(input);
+    await queryClient.invalidateQueries({ queryKey: queries.discovery.list.key() });
+    return result;
+  };
+}

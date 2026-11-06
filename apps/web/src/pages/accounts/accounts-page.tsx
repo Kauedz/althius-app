@@ -13,7 +13,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
@@ -27,30 +27,38 @@ import {
 } from "../../lib/accounts/filters";
 import { searchAccounts } from "../../lib/accounts/search";
 import { useAccounts } from "../../lib/accounts/use-accounts";
+import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable } from "./accounts-table";
 import { ContactsTable } from "./contacts-table";
+import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
+import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 
-type Tab = "accounts" | "contacts";
+type Tab = "accounts" | "contacts" | "discovery";
 type View = "table" | "kanban";
 
 /** Contas e Contatos: the workspace's accounts as a table or a Kanban, and its contacts. */
 export function AccountsPage() {
   const { t } = useLingui();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "contacts" ? "contacts" : "accounts";
+  const tabParam = params.get("tab");
+  const tab: Tab =
+    tabParam === "contacts" ? "contacts" : tabParam === "discovery" ? "discovery" : "accounts";
+  const navigate = useNavigate();
+  const addCandidate = useAddCandidate();
   const [showArchived, setShowArchived] = useState(false);
   const archivedView = tab === "accounts" && showArchived;
   const data = useAccounts({ archived: archivedView });
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState<Tab | null>(null);
+  const [creating, setCreating] = useState<"accounts" | "contacts" | null>(null);
+  const [proposing, setProposing] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [importing, setImporting] = useState(false);
   const [contactQuery, setContactQuery] = useState("");
@@ -83,7 +91,7 @@ export function AccountsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={tab}
-          onValueChange={(next) => setParam("tab", next === "contacts" ? "contacts" : null)}
+          onValueChange={(next) => setParam("tab", next === "accounts" ? null : next)}
         >
           <TabsList variant="line">
             <TabsTrigger value="accounts">
@@ -92,11 +100,18 @@ export function AccountsPage() {
             <TabsTrigger value="contacts">
               <Trans>Contacts</Trans>
             </TabsTrigger>
+            <TabsTrigger value="discovery">
+              <Trans>Discovery</Trans>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         {tab === "accounts" ? (
           <Button onClick={() => setCreating("accounts")}>
             <Trans>New account</Trans>
+          </Button>
+        ) : tab === "discovery" ? (
+          <Button onClick={() => setProposing(true)}>
+            <Trans>Add a company</Trans>
           </Button>
         ) : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
@@ -280,6 +295,11 @@ export function AccountsPage() {
         )
       ) : null}
 
+      {tab === "discovery" ? (
+        <DiscoveryTab onOpenAccount={(id) => navigate(`/app/contas/${id}`)} />
+      ) : null}
+
+      <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />
       <NewAccountDialog
         open={creating === "accounts"}
         onOpenChange={(open) => setCreating(open ? "accounts" : null)}

@@ -676,6 +676,7 @@ msgstr "Atividade"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -692,6 +693,11 @@ msgstr "Adicionar {0} ao grupo"
 #: src/pages/RoutineEditor.tsx
 msgid "Add a command to run"
 msgstr "Adicione um comando para executar"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "Add a company"
+msgstr "Adicionar empresa"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add a file or folder to watch"
@@ -873,6 +879,10 @@ msgstr "Agenda · {0} envios"
 msgid "Agents:"
 msgstr "Agentes:"
 
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Agree"
+msgstr "Concordar"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
 msgstr "Todos"
@@ -907,6 +917,10 @@ msgstr "Todo o período"
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Allow"
 msgstr "Permitir"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Allow again"
+msgstr "Permitir de novo"
 
 #: src/lib/dictation.ts
 msgid "Allow Althius to use Speech Recognition and the microphone in System Settings."
@@ -1319,6 +1333,10 @@ msgstr "Autenticação básica ({username})"
 msgid "Bearer token"
 msgstr "Token portador"
 
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Before it becomes an account"
+msgstr "Antes de virar uma conta"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Beta"
 msgstr "Beta"
@@ -1511,7 +1529,9 @@ msgstr "Não pode ler imagens"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
@@ -1861,6 +1881,7 @@ msgid "Cloud computer"
 msgstr "Computador na nuvem"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
 msgstr "CNPJ"
 
@@ -1940,6 +1961,7 @@ msgstr "Compacto"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "Company"
 msgstr "Empresa"
 
@@ -2869,6 +2891,9 @@ msgid "Couldn't do it. Try again."
 msgstr "Não deu certo. Tente de novo."
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/lgpd-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Não foi possível. Tente de novo."
 
@@ -2887,6 +2912,10 @@ msgstr "Não foi possível carregar os envios"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Couldn't load the approvals"
 msgstr "Não foi possível carregar as aprovações"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Couldn't load the companies"
+msgstr "Não foi possível carregar as empresas"
 
 #: src/pages/sequences/sequences-page.tsx
 msgid "Couldn't load the sequences"
@@ -3311,6 +3340,7 @@ msgid "Disconnecting…"
 msgstr "Desconectando…"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Discovery"
 msgstr "Descoberta"
 
@@ -3318,6 +3348,7 @@ msgstr "Descoberta"
 #: src/components/ComputerUpdateProgress.tsx
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -3354,6 +3385,10 @@ msgstr "O documento mudou. Reabra para editar a versão mais recente."
 #: src/pages/Auth.tsx
 msgid "Don’t have an account?"
 msgstr "Não tem uma conta?"
+
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Don't show this again"
+msgstr "Não mostrar de novo"
 
 #: src/components/AccountDataSettings.tsx
 #: src/lib/ticket-status.ts
@@ -3622,6 +3657,15 @@ msgstr "A cada mês"
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "A cada semana"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Exclude"
+msgstr "Excluir"
+
+#. placeholder {0}: exclusions.length
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Excluded · {0}"
+msgstr "Excluídas · {0}"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Executor token"
@@ -4561,6 +4605,7 @@ msgstr "Desenvolvimento local"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "Location"
 msgstr "Localização"
 
@@ -5089,6 +5134,7 @@ msgstr "Meus sinais"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
@@ -5286,6 +5332,10 @@ msgstr "Nenhuma conta encontrada"
 msgid "No accounts yet"
 msgstr "Nenhuma conta ainda"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No address"
+msgstr "Sem endereço"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "No address for this contact"
 msgstr "Este contato não tem endereço para este canal"
@@ -5318,6 +5368,10 @@ msgstr "Sem autenticação"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No companies to review"
+msgstr "Nenhuma empresa para revisar"
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "No company detected yet"
@@ -6883,8 +6937,10 @@ msgid "Seed template"
 msgstr "Template sugerido"
 
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
 msgstr "Segmento"
 
@@ -6948,6 +7004,10 @@ msgstr "Enviar link de redefinição"
 #: src/pages/accounts/account-actions.tsx
 msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
 msgstr "Envie esta conta ao meu CRM com as ferramentas de CRM que você tem conectadas: crie a empresa, os contatos e uma nota com os sinais. Se nenhuma ferramenta de CRM estiver conectada, me avise e pare."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Send to Accounts"
+msgstr "Enviar para Contas"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Send to CRM"
@@ -7183,6 +7243,7 @@ msgid "Signals:"
 msgstr "Sinais:"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "Site"
 
@@ -7736,6 +7797,18 @@ msgstr "Não é possível desfazer."
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."
 msgstr "Essa ação não pode ser desfeita."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company is already an account."
+msgstr "Esta empresa já é uma conta."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company is already in the list."
+msgstr "Esta empresa já está na lista."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company was excluded. Allow it again first."
+msgstr "Esta empresa foi excluída. Permita-a de novo antes."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "This company was tested in the last 90 days."
@@ -8448,6 +8521,10 @@ msgstr "Onde os bots devem ser executados?"
 msgid "Who can sign up"
 msgstr "Quem pode criar conta"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Why"
+msgstr "Por quê"
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
 msgstr "Com contatos"
@@ -8513,6 +8590,10 @@ msgstr "Ontem"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "Você"
+
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
+msgstr "Você é responsável pelos dados pessoais que adiciona à Althius, inclusive por ter base legal para eles conforme a LGPD (Lei 13.709/2018). A Althius é apenas o canal que os trata conforme as suas instruções."
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."

@@ -23,6 +23,8 @@ const api = vi.hoisted(() => ({
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
+  discovery: { list: vi.fn(), exclusions: vi.fn(), add: vi.fn() },
+  lgpd: { status: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -166,6 +168,36 @@ describe("AccountsPage", () => {
     await mount("/app/contas?tab=nonsense&view=nonsense");
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(document.body.textContent).toContain("Acme");
+  });
+
+  it("has a Discovery tab that lists the proposed companies and offers to add one", async () => {
+    api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
+    api.discovery.list.mockResolvedValue([
+      {
+        id: "c1",
+        name: "Beta Cargas",
+        domain: "beta.example",
+        legalIdentifier: null,
+        segment: null,
+        location: null,
+        reason: null,
+        source: "bot",
+        status: "new",
+        accountId: null,
+        createdByBotId: "bot-1",
+        createdByUserId: null,
+        createdAt: "2026-11-06T12:00:00.000Z",
+      },
+    ]);
+    api.discovery.exclusions.mockResolvedValue([]);
+    api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
+    await mount("/app/contas?tab=discovery");
+    expect(buttonByText("Discovery")).toBeDefined();
+    expect(document.body.textContent).toContain("Beta Cargas");
+    expect(buttonByText("Add a company")).toBeDefined();
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
+    // The accounts table is not drawn on this tab.
+    expect(document.body.textContent).not.toContain("Acme");
   });
 
   it("filters the table and the Kanban with the same search", async () => {

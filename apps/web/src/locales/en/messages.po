@@ -676,6 +676,7 @@ msgstr "Activity"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -692,6 +693,11 @@ msgstr "Add {0} to the group"
 #: src/pages/RoutineEditor.tsx
 msgid "Add a command to run"
 msgstr "Add a command to run"
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "Add a company"
+msgstr "Add a company"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add a file or folder to watch"
@@ -873,6 +879,10 @@ msgstr "Agenda · {0} sends"
 msgid "Agents:"
 msgstr "Agents:"
 
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Agree"
+msgstr "Agree"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
 msgstr "All"
@@ -907,6 +917,10 @@ msgstr "All time"
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Allow"
 msgstr "Allow"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Allow again"
+msgstr "Allow again"
 
 #: src/lib/dictation.ts
 msgid "Allow Althius to use Speech Recognition and the microphone in System Settings."
@@ -1319,6 +1333,10 @@ msgstr "Basic auth ({username})"
 msgid "Bearer token"
 msgstr "Bearer token"
 
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Before it becomes an account"
+msgstr "Before it becomes an account"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Beta"
 msgstr "Beta"
@@ -1511,7 +1529,9 @@ msgstr "Can't read images"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
@@ -1861,6 +1881,7 @@ msgid "Cloud computer"
 msgstr "Cloud computer"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
 msgstr "CNPJ"
 
@@ -1940,6 +1961,7 @@ msgstr "Compact"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "Company"
 msgstr "Company"
 
@@ -2869,6 +2891,9 @@ msgid "Couldn't do it. Try again."
 msgstr "Couldn't do it. Try again."
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/lgpd-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Couldn't do that. Try again."
 
@@ -2887,6 +2912,10 @@ msgstr "Couldn't load submissions"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Couldn't load the approvals"
 msgstr "Couldn't load the approvals"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Couldn't load the companies"
+msgstr "Couldn't load the companies"
 
 #: src/pages/sequences/sequences-page.tsx
 msgid "Couldn't load the sequences"
@@ -3311,6 +3340,7 @@ msgid "Disconnecting…"
 msgstr "Disconnecting…"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Discovery"
 msgstr "Discovery"
 
@@ -3318,6 +3348,7 @@ msgstr "Discovery"
 #: src/components/ComputerUpdateProgress.tsx
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -3354,6 +3385,10 @@ msgstr "Document changed. Reopen to edit the latest version."
 #: src/pages/Auth.tsx
 msgid "Don’t have an account?"
 msgstr "Don’t have an account?"
+
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "Don't show this again"
+msgstr "Don't show this again"
 
 #: src/components/AccountDataSettings.tsx
 #: src/lib/ticket-status.ts
@@ -3622,6 +3657,15 @@ msgstr "Every month"
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "Every week"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Exclude"
+msgstr "Exclude"
+
+#. placeholder {0}: exclusions.length
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Excluded · {0}"
+msgstr "Excluded · {0}"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Executor token"
@@ -4561,6 +4605,7 @@ msgstr "Local development"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "Location"
 msgstr "Location"
 
@@ -5089,6 +5134,7 @@ msgstr "My signals"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
@@ -5286,6 +5332,10 @@ msgstr "No accounts match"
 msgid "No accounts yet"
 msgstr "No accounts yet"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No address"
+msgstr "No address"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "No address for this contact"
 msgstr "No address for this contact"
@@ -5318,6 +5368,10 @@ msgstr "No authentication"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "No bots match"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No companies to review"
+msgstr "No companies to review"
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "No company detected yet"
@@ -6883,8 +6937,10 @@ msgid "Seed template"
 msgstr "Seed template"
 
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
 msgstr "Segment"
 
@@ -6948,6 +7004,10 @@ msgstr "Send reset link"
 #: src/pages/accounts/account-actions.tsx
 msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
 msgstr "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Send to Accounts"
+msgstr "Send to Accounts"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Send to CRM"
@@ -7183,6 +7243,7 @@ msgid "Signals:"
 msgstr "Signals:"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "Site"
 
@@ -7736,6 +7797,18 @@ msgstr "This can't be undone."
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company is already an account."
+msgstr "This company is already an account."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company is already in the list."
+msgstr "This company is already in the list."
+
+#: src/pages/accounts/new-candidate-dialog.tsx
+msgid "This company was excluded. Allow it again first."
+msgstr "This company was excluded. Allow it again first."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "This company was tested in the last 90 days."
@@ -8448,6 +8521,10 @@ msgstr "Where should bots run?"
 msgid "Who can sign up"
 msgstr "Who can sign up"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Why"
+msgstr "Why"
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
 msgstr "With contacts"
@@ -8513,6 +8590,10 @@ msgstr "Yesterday"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "You"
+
+#: src/pages/accounts/lgpd-dialog.tsx
+msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
+msgstr "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
