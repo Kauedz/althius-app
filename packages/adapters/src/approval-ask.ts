@@ -145,7 +145,7 @@ export function buildApprovalAskBlock(
             { id: "allow", label: "Create space", outcome: "created" },
             { id: "deny", label: "Cancel", outcome: "cancelled" },
           ]
-        : toolRequiresExplicitApproval(toolName)
+        : toolRequiresExplicitApproval(toolName) || toolName === "message_send"
           ? [
               { id: "allow", label: "Allow once" },
               { id: "deny", label: "Deny" },

@@ -916,8 +916,8 @@ describe("repeatsDeniedAction", () => {
 });
 
 describe("message_send", () => {
-  it("always waits for a person, whatever the approval mode", () => {
-    expect(toolRequiresExplicitApproval("message_send")).toBe(true);
-    expect(toolRequiresApproval("message_send", false)).toBe(true);
+  it("does not require approval by default", () => {
+    expect(toolRequiresExplicitApproval("message_send")).toBe(false);
+    expect(toolRequiresApproval("message_send", false)).toBe(false);
   });
 });

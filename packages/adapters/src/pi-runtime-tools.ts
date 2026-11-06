@@ -271,6 +271,7 @@ function toAgentTool(tool: ConnectorTool, host: ToolHost, exposedName: string): 
     // discarded as inconclusive on resume.
     ...(SCHEDULE_TOOL_NAMES.has(tool.name) ||
     tool.name === "remember" ||
+    tool.name === "message_send" ||
     INTERACTIVE_TOOL_NAMES.has(tool.name) ||
     toolRequiresExplicitApproval(tool.name)
       ? { executionMode: "sequential" as const }

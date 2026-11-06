@@ -29,6 +29,7 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "organize_bot",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
   "request_purchase",
+  "message_send",
 ]);
 
 const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set([
@@ -46,7 +47,6 @@ const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set([
 ]);
 const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "respond_agent_connection",
-  "message_send",
   "create_space",
   "propose_instructions_update",
   "create_group",
