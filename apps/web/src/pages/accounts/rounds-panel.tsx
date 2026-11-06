@@ -1,4 +1,5 @@
 import type { Round } from "@althius/contracts";
+import { segmentById } from "@althius/contracts";
 import { Button, Switch } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Play, Trash2 } from "lucide-react";
@@ -8,8 +9,9 @@ import { RoundDialog } from "./round-dialog";
 
 /** What a round looks for, in a few words: the description, the industry or technology, and the place. */
 function summaryOf(round: Round): string {
-  const { query, industry, technology, city, state } = round.criteria;
-  return [query ?? industry ?? technology, city, state].filter(Boolean).join(" · ");
+  const { segment, query, industry, technology, city, state } = round.criteria;
+  const what = segmentById(segment)?.pt ?? query ?? industry ?? technology;
+  return [what, city, state].filter(Boolean).join(" · ");
 }
 
 function useRoundLabels() {
@@ -23,16 +25,31 @@ function useRoundLabels() {
   const status = (round: Round): { text: string; problem: boolean } | null => {
     if (round.runRequested) return { text: t`Waiting to run`, problem: false };
     switch (round.lastRunStatus) {
-      case "ok": {
+      case "ok":
+      case "empty": {
         const found = round.lastRunFound;
-        return {
-          text:
-            found === 1 ? t`Last run: ${found} new company` : t`Last run: ${found} new companies`,
-          problem: false,
-        };
+        const seen = round.lastRunStats;
+        if (found > 0) {
+          return {
+            text:
+              found === 1 ? t`Last run: ${found} new company` : t`Last run: ${found} new companies`,
+            problem: false,
+          };
+        }
+        // Nothing new: say where the companies were lost, so the person knows what to change.
+        if (seen && seen.returned > 0 && seen.inPlace === 0) {
+          const returned = seen.returned;
+          return {
+            text: t`Nothing found: ${returned} returned, none in the chosen place`,
+            problem: false,
+          };
+        }
+        if (seen && seen.inPlace > 0) {
+          const known = seen.inPlace;
+          return { text: t`Nothing new: all ${known} found were already known`, problem: false };
+        }
+        return { text: t`Nothing found: the service returned no companies`, problem: false };
       }
-      case "empty":
-        return { text: t`Last run: nothing found`, problem: false };
       case "no_credits":
         return { text: t`Out of credits`, problem: true };
       case "no_key":

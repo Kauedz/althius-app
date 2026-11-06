@@ -289,31 +289,91 @@ describe("the searches of Discovery", () => {
     expect(api.discovery.deleteRound).toHaveBeenCalledWith({ id: "round-1" });
   });
 
-  it("creates a search that is on, in Brazil, with the cost in plain sight", async () => {
+  it("creates a search from lists, on, in Brazil, with the cost in plain sight", async () => {
     api.discovery.createRound.mockResolvedValue(round());
     await mount();
     await act(async () => button("New search")?.click());
     expect(document.body.textContent).toContain("Each run costs 3 credits");
-    const type = async (label: string, value: string) =>
+    const pick = async (label: string, value: string) =>
       act(async () => {
-        const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-          input,
+        const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
+          select,
           value,
         );
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        select.dispatchEvent(new Event("change", { bubbles: true }));
       });
-    await type("Name", "Logística PE");
-    await type("What the companies do", "transportadoras de carga");
-    await type("State", "pe");
+    await pick("What the companies do", "construction");
+    await pick("State", "SP");
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('select[aria-label="City"] option[value="Campinas"]'),
+      ).not.toBeNull(),
+    );
+    await pick("City", "Campinas");
     await act(async () => button("Create", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith({
-      name: "Logística PE",
-      criteria: { query: "transportadoras de carga", state: "PE", country: "BR" },
+      name: "Construção civil · Campinas",
+      criteria: {
+        segment: "construction",
+        industry: "Construction",
+        query: "construção civil obras construtora",
+        state: "SP",
+        city: "Campinas",
+        country: "BR",
+      },
       frequency: "manual",
       maxResults: 10,
       enabled: true,
     });
+  });
+
+  it("offers only the cities of the chosen state, and none before a state is chosen", async () => {
+    await mount();
+    await act(async () => button("New search")?.click());
+    const city = () => document.querySelector<HTMLSelectElement>('select[aria-label="City"]')!;
+    expect(city().disabled).toBe(true);
+    await act(async () => {
+      const select = document.querySelector<HTMLSelectElement>('select[aria-label="State"]')!;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
+        select,
+        "PE",
+      );
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await vi.waitFor(() => expect(city().querySelector('option[value="Recife"]')).not.toBeNull());
+    expect(city().querySelector('option[value="Campinas"]')).toBeNull();
+  });
+
+  it("says where the companies were lost when a search finds nothing new", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      round({
+        id: "a",
+        name: "A",
+        lastRunStatus: "empty",
+        lastRunFound: 0,
+        lastRunStats: { returned: 0, named: 0, inPlace: 0, added: 0 },
+      }),
+      round({
+        id: "b",
+        name: "B",
+        lastRunStatus: "empty",
+        lastRunFound: 0,
+        lastRunStats: { returned: 8, named: 8, inPlace: 0, added: 0 },
+      }),
+      round({
+        id: "c",
+        name: "C",
+        lastRunStatus: "ok",
+        lastRunFound: 0,
+        lastRunStats: { returned: 6, named: 6, inPlace: 6, added: 0 },
+      }),
+    ]);
+    await mount();
+    const text = container.textContent ?? "";
+    expect(text).toContain("Nothing found: the service returned no companies");
+    expect(text).toContain("Nothing found: 8 returned, none in the chosen place");
+    expect(text).toContain("Nothing new: all 6 found were already known");
   });
 
   it("keeps Create off until the search describes the companies", async () => {
