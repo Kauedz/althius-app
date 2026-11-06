@@ -100,7 +100,7 @@ export async function addCandidate(
   prisma: Db,
   spaceId: string,
   input: AddCandidateInput,
-  creator: Creator & { source: "bot" | "manual" },
+  creator: Creator & { source: "bot" | "manual" | "round" },
 ): Promise<AddCandidateResult | { error: string }> {
   if (input.domain && !normalizeDomain(input.domain)) {
     return { error: "domain must look like acme.com." };

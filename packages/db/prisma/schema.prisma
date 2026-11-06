@@ -426,6 +426,7 @@ model Space {
   discoveryCandidates         DiscoveryCandidate[]
   discoveryExclusions         DiscoveryExclusion[]
   lgpdAcceptances             LgpdAcceptance[]
+  discoveryRounds             DiscoveryRound[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -2618,4 +2619,38 @@ model LgpdAcceptance {
 
   @@unique([spaceId, userId, kind, termVersion])
   @@map("lgpd_acceptances")
+}
+
+/// A search for new companies that a workspace runs by hand or on a schedule. A run spends platform credits, keeps
+/// the companies it finds as candidates and records how it went.
+model DiscoveryRound {
+  id              String    @id @default(cuid())
+  spaceId         String
+  space           Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name            String
+  /// What it looks for, as the DiscoveryCriteria contract shapes it.
+  criteria        Json
+  /// manual | daily | twice_daily
+  frequency       String    @default("manual")
+  /// The most companies one run keeps.
+  maxResults      Int       @default(10)
+  enabled         Boolean   @default(false)
+  /// When a scheduled round runs next; null for a manual one.
+  nextRunAt       DateTime?
+  /// A person asked for a run now; the worker takes it on its next pass.
+  runRequestedAt  DateTime?
+  /// Held while a worker runs it, so two instances never run the same round.
+  leaseUntil      DateTime?
+  lastRunAt       DateTime?
+  /// ok | empty | no_credits | no_key | error
+  lastRunStatus   String?
+  lastRunFound    Int       @default(0)
+  createdByBotId  String?
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([spaceId, createdAt])
+  @@index([enabled, nextRunAt])
+  @@map("discovery_rounds")
 }

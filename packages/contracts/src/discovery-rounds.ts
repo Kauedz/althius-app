@@ -1,0 +1,91 @@
+import * as z from "zod";
+import { Id } from "./ids.js";
+
+/** How often a round looks again. A manual round runs only when asked. */
+export const ROUND_FREQUENCIES = ["manual", "daily", "twice_daily"] as const;
+export const RoundFrequencySchema = z.enum(ROUND_FREQUENCIES);
+export type RoundFrequency = z.infer<typeof RoundFrequencySchema>;
+
+const HOUR_MS = 3_600_000;
+
+/** When the round runs next after a run at `from`; null for a manual round. */
+export function nextRunAfter(frequency: RoundFrequency, from: Date): Date | null {
+  if (frequency === "daily") return new Date(from.getTime() + 24 * HOUR_MS);
+  if (frequency === "twice_daily") return new Date(from.getTime() + 12 * HOUR_MS);
+  return null;
+}
+
+export const ROUND_NAME_MAX_LENGTH = 120;
+export const ROUND_MAX_RESULTS = 25;
+export const ROUND_DEFAULT_RESULTS = 10;
+
+/**
+ * What a round looks for. At least a description, an industry or a technology: a search with none of them would
+ * return anything. The place narrows it (country, state, city); Brazil is the default.
+ */
+export const DiscoveryCriteriaSchema = z
+  .object({
+    /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */
+    query: z.string().trim().max(300).optional(),
+    industry: z.string().trim().max(120).optional(),
+    technology: z.string().trim().max(120).optional(),
+    /** Two-letter state code. */
+    state: z.string().trim().length(2).toUpperCase().optional(),
+    city: z.string().trim().max(100).optional(),
+    /** ISO 3166-1 alpha-2. */
+    country: z.string().trim().length(2).toUpperCase().default("BR"),
+  })
+  .refine((criteria) => Boolean(criteria.query || criteria.industry || criteria.technology), {
+    message: "Describe the companies, or give an industry or a technology.",
+    path: ["query"],
+  });
+export type DiscoveryCriteria = z.infer<typeof DiscoveryCriteriaSchema>;
+
+export const ROUND_RUN_STATUSES = ["ok", "empty", "no_credits", "no_key", "error"] as const;
+export const RoundRunStatusSchema = z.enum(ROUND_RUN_STATUSES);
+export type RoundRunStatus = z.infer<typeof RoundRunStatusSchema>;
+
+export const RoundSchema = z.object({
+  id: Id,
+  name: z.string(),
+  criteria: DiscoveryCriteriaSchema,
+  frequency: RoundFrequencySchema,
+  /** The most companies one run keeps: the price dial of a search. */
+  maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS),
+  enabled: z.boolean(),
+  nextRunAt: z.string().nullable(),
+  lastRunAt: z.string().nullable(),
+  lastRunStatus: RoundRunStatusSchema.nullable(),
+  /** How many new companies the last run added. */
+  lastRunFound: z.number().int().nonnegative(),
+  /** A run was asked for and is waiting for the worker. */
+  runRequested: z.boolean(),
+  createdByBotId: Id.nullable(),
+  createdAt: z.string(),
+});
+export type Round = z.infer<typeof RoundSchema>;
+
+export const CreateRoundInput = z.object({
+  name: z.string().trim().min(1).max(ROUND_NAME_MAX_LENGTH),
+  criteria: DiscoveryCriteriaSchema,
+  frequency: RoundFrequencySchema.default("manual"),
+  maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS).default(ROUND_DEFAULT_RESULTS),
+  /** A round a bot drafts starts off, so nothing is spent until a person turns it on. */
+  enabled: z.boolean().default(false),
+});
+export type CreateRoundInput = z.input<typeof CreateRoundInput>;
+/** What is stored once the defaults are filled in. */
+export type CreateRound = z.output<typeof CreateRoundInput>;
+
+export const UpdateRoundInput = z.object({
+  id: Id,
+  name: z.string().trim().min(1).max(ROUND_NAME_MAX_LENGTH).optional(),
+  criteria: DiscoveryCriteriaSchema.optional(),
+  frequency: RoundFrequencySchema.optional(),
+  maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS).optional(),
+  enabled: z.boolean().optional(),
+});
+export type UpdateRoundInput = z.infer<typeof UpdateRoundInput>;
+
+export const RoundIdInput = z.object({ id: Id });
+export type RoundIdInput = z.infer<typeof RoundIdInput>;

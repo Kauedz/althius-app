@@ -10,6 +10,8 @@ export const PLATFORM_ACTION_CREDITS = {
   "enrich.email": 6,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
   "signal.source": 1,
+  /** One run of a discovery round: the search and the companies it keeps, up to the round's cap. */
+  "discovery.search": 3,
   /** One hidden-customer test: the message, the wait for the answer and its scoring. */
   "signal.probe": 5,
 } as const;

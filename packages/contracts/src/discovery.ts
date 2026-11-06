@@ -6,7 +6,7 @@ export const CANDIDATE_STATUSES = ["new", "sent", "dismissed", "excluded"] as co
 export const CandidateStatusSchema = z.enum(CANDIDATE_STATUSES);
 export type CandidateStatus = z.infer<typeof CandidateStatusSchema>;
 
-export const CANDIDATE_SOURCES = ["bot", "manual"] as const;
+export const CANDIDATE_SOURCES = ["bot", "manual", "round"] as const;
 
 /** The first eight digits of a CNPJ: the same company across all its branches. */
 export function cnpjRootOf(cnpj: string | null | undefined): string | null {

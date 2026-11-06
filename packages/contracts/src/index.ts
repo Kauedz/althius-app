@@ -20,6 +20,7 @@ export * from "./cloudflare-ai-gateway.js";
 export * from "./connector-errors.js";
 export * from "./desktop.js";
 export * from "./discovery.js";
+export * from "./discovery-rounds.js";
 export * from "./domain.js";
 export * from "./events.js";
 export * from "./history.js";
