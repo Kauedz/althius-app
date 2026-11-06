@@ -2215,6 +2215,8 @@ model TargetAccount {
   sentToCrmAt     DateTime?
   /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
   registryData    Json?
+  /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
+  location        Json?
   createdByBotId  String?
   createdByBot    Bot?                  @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?

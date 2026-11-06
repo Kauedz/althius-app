@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountDetail,
+  AccountLocation,
   AccountStage,
   AddSignalInput,
   CommitteeRole,
@@ -17,10 +18,13 @@ import type {
   UpdateContactInput,
 } from "@althius/contracts";
 import {
+  AccountLocationSchema,
   COMMITTEE_ROLES,
   CompanyRegistrySchema,
   CRM_STAGE,
   isSignalValid,
+  locationFromRegistry,
+  mergeLocation,
   normalizeDomain,
 } from "@althius/contracts";
 import type {
@@ -128,6 +132,7 @@ export function toAccountDetailDto(
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     legalIdentifier: row.legalIdentifier ?? null,
     registry: CompanyRegistrySchema.safeParse(row.registryData).data ?? null,
+    location: AccountLocationSchema.safeParse(row.location).data ?? null,
     crmName: row.crmName ?? null,
     crmUrl: row.crmUrl ?? null,
     sentToCrmAt: row.sentToCrmAt ? row.sentToCrmAt.toISOString() : null,
@@ -155,7 +160,10 @@ export async function markAccountInCrm(
   return getAccountDetailRow(prisma, spaceId, input.id);
 }
 
-/** Keeps the CNPJ and what the registry said about it on the account. */
+/**
+ * Keeps the CNPJ and what the registry said about it on the account. The registry's address fills the parts of the
+ * location that are empty, so a correction typed by a person is never undone by a lookup.
+ */
 export async function setAccountRegistry(
   prisma: Pick<PrismaClient, "targetAccount">,
   spaceId: string,
@@ -163,9 +171,33 @@ export async function setAccountRegistry(
   cnpj: string,
   registry: CompanyRegistry,
 ) {
+  const before = await getAccountDetailRow(prisma, spaceId, id);
+  if (!before) return null;
+  const found = locationFromRegistry(registry);
+  const location = found
+    ? mergeLocation(AccountLocationSchema.safeParse(before.location).data ?? null, found)
+    : undefined;
   const { count } = await prisma.targetAccount.updateMany({
     where: { id, spaceId },
-    data: { legalIdentifier: cnpj, registryData: registry },
+    data: {
+      legalIdentifier: cnpj,
+      registryData: registry,
+      ...(location ? { location } : {}),
+    },
+  });
+  return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
+}
+
+/** Saves the address a person typed (or confirmed from a CEP lookup): it is theirs, so its source is manual. */
+export async function setAccountLocation(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+  location: AccountLocation | null,
+) {
+  const { count } = await prisma.targetAccount.updateMany({
+    where: { id, spaceId },
+    data: { location: location ?? Prisma.DbNull },
   });
   return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
 }

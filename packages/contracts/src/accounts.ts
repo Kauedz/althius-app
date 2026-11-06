@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
 import { Id } from "./ids.js";
 
 export const ACCOUNT_STAGES = [
@@ -114,6 +115,12 @@ export const CompanyRegistrySchema = z.object({
   mainActivity: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
+  street: z.string().optional(),
+  number: z.string().optional(),
+  complement: z.string().optional(),
+  district: z.string().optional(),
+  /** The CEP, digits only. */
+  postalCode: z.string().optional(),
   email: z.string().optional(),
   /** DDD and number, digits only, as the registry keeps them. */
   phone: z.string().optional(),
@@ -125,6 +132,8 @@ export const AccountDetailSchema = AccountSchema.extend({
   /** The CNPJ, digits only. */
   legalIdentifier: z.string().nullable(),
   registry: CompanyRegistrySchema.nullable(),
+  /** Where the company is, when known. */
+  location: AccountLocationSchema.nullable(),
   /** Set when the account was sent to a CRM, by the bot or by hand. */
   crmName: z.string().nullable(),
   crmUrl: z.string().nullable(),
@@ -178,6 +187,14 @@ export const UpdateAccountInput = z.object({
   fit: FitSchema.nullable().optional(),
 });
 export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
+
+/** The address typed by a person; what is saved here is never overwritten by a later lookup. */
+export const SetLocationInput = AccountLocationInput.extend({ id: Id });
+export type SetLocationInput = z.infer<typeof SetLocationInput>;
+
+/** Asks what a CEP says, without saving it, so the person can check it and save. */
+export const LookupLocationInput = z.object({ id: Id, postalCode: z.string().trim().max(20) });
+export type LookupLocationInput = z.infer<typeof LookupLocationInput>;
 
 export const ArchiveAccountInput = z.object({ id: Id });
 export type ArchiveAccountInput = z.infer<typeof ArchiveAccountInput>;

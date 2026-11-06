@@ -1,5 +1,6 @@
 export * from "./account-export.js";
 export * from "./account-heat.js";
+export * from "./account-location.js";
 export * from "./accounts.js";
 export * from "./agent-import.js";
 export * from "./agent-import-setup.js";

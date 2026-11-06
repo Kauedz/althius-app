@@ -5,6 +5,7 @@ import type {
 } from "@orpc/contract";
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
+import { AccountLocationSchema } from "./account-location.js";
 import {
   AccountDetailSchema,
   AccountEventSchema,
@@ -22,9 +23,11 @@ import {
   ListContactsInput,
   ListInteractionsInput,
   ListSignalsInput,
+  LookupLocationInput,
   MarkInCrmInput,
   MoveAccountInput,
   RefreshRegistryInput,
+  SetLocationInput,
   SignalSchema,
   UpdateAccountInput,
   UpdateContactInput,
@@ -934,6 +937,8 @@ export const appContract = {
     get: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
     refreshRegistry: oc.input(RefreshRegistryInput).output(AccountDetailSchema),
     clearRegistry: oc.input(ArchiveAccountInput).output(AccountDetailSchema),
+    setLocation: oc.input(SetLocationInput).output(AccountDetailSchema),
+    lookupLocation: oc.input(LookupLocationInput).output(AccountLocationSchema.nullable()),
     markInCrm: oc.input(MarkInCrmInput).output(AccountDetailSchema),
     create: oc.input(CreateAccountInput).output(AccountSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
