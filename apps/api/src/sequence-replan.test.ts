@@ -24,10 +24,17 @@ describe("replanAfterChange", () => {
 
   it("asks the app which accounts the person connected, when it knows", async () => {
     const senderAvailability = vi.fn(async () => false);
-    const replan = vi.fn(async (_prisma: unknown, input: { hasAccount: Function }) => {
-      expect(await input.hasAccount("ws", "u1", "whatsapp")).toBe(false);
-      return { limitHits: [] };
-    });
+    const replan = vi.fn(
+      async (
+        _prisma: unknown,
+        input: {
+          hasAccount: (spaceId: string, userId: string, channel: string) => Promise<boolean>;
+        },
+      ) => {
+        expect(await input.hasAccount("ws", "u1", "whatsapp")).toBe(false);
+        return { limitHits: [] };
+      },
+    );
     await replanAfterChange(
       { ...deps, senderAvailability },
       "ws",
