@@ -55,6 +55,7 @@ vi.mock("maplibre-gl", () => {
     setStyle() {}
     fitBounds() {}
     flyTo() {}
+    on() {}
     project() {
       return { x: 300, y: 400 };
     }

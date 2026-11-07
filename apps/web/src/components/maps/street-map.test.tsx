@@ -12,13 +12,47 @@ const fake = vi.hoisted(() => {
   const gpu = { missing: false };
   class FakeMap {
     container: HTMLElement;
+    options: Record<string, unknown>;
     styles: string[] = [];
     framed: { points: Point[] | "brazil"; left: number }[] = [];
+    handlers = new Map<string, () => void>();
+    /** The labels of a street style as OpenFreeMap writes them: English, then the local script. */
+    layout = new Map<string, unknown>([
+      [
+        "place_country",
+        [
+          "case",
+          ["has", "name:nonlatin"],
+          ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]],
+          ["coalesce", ["get", "name_en"], ["get", "name"]],
+        ],
+      ],
+      ["water_name", ["coalesce", ["get", "name_en"], ["get", "name"]]],
+      ["highway_shield", ["to-string", ["get", "ref"]]],
+    ]);
     constructor(options: { container: HTMLElement; style: string }) {
       if (gpu.missing) throw new Error("WebGL2 is required to display this map.");
       this.container = options.container;
+      this.options = options;
       this.styles.push(options.style);
       maps.push(this);
+    }
+    on(event: string, handler: () => void) {
+      this.handlers.set(event, handler);
+    }
+    getStyle() {
+      return {
+        layers: [
+          { id: "background", type: "background" },
+          ...[...this.layout.keys()].map((id) => ({ id, type: "symbol" })),
+        ],
+      };
+    }
+    getLayoutProperty(id: string) {
+      return this.layout.get(id);
+    }
+    setLayoutProperty(id: string, _name: string, value: unknown) {
+      this.layout.set(id, value);
     }
     addControl() {}
     remove() {}
@@ -191,6 +225,21 @@ describe("the street map", () => {
     expect(container.querySelector('section[aria-label="Map"]')?.textContent).toBe(
       "No map in this browser",
     );
+  });
+
+  it("writes every place, country and ocean by its Portuguese name alone, and leaves road numbers", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    const map = fake.maps[0]!;
+    map.handlers.get("style.load")?.();
+    const portuguese = ["coalesce", ["get", "name:pt"], ["get", "name"]];
+    expect(map.layout.get("place_country")).toEqual(portuguese);
+    expect(map.layout.get("water_name")).toEqual(portuguese);
+    expect(map.layout.get("highway_shield")).toEqual(["to-string", ["get", "ref"]]);
+  });
+
+  it("draws no credits line in its corner", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    expect(fake.maps[0]?.options.attributionControl).toBe(false);
   });
 
   it("follows the app's dark appearance", async () => {

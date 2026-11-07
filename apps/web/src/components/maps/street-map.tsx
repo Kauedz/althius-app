@@ -55,6 +55,23 @@ function useDocumentTheme(): Theme {
 /** How close the map comes to the company opened: its street and the blocks around it. */
 const FOCUS_ZOOM = 15;
 
+/** A label's Portuguese name alone, or its local name where it has none. */
+const PORTUGUESE_NAME = ["coalesce", ["get", "name:pt"], ["get", "name"]];
+
+/**
+ * Writes every place, country, ocean and street by its Portuguese name alone. The street styles write them in English,
+ * with the local script on a second line; road numbers are left as they are.
+ */
+function writeInPortuguese(map: MapLibre) {
+  for (const layer of map.getStyle().layers ?? []) {
+    if (layer.type !== "symbol") continue;
+    const field = map.getLayoutProperty(layer.id, "text-field");
+    if (field && JSON.stringify(field).includes('"name')) {
+      map.setLayoutProperty(layer.id, "text-field", PORTUGUESE_NAME);
+    }
+  }
+}
+
 /** Frames every pin, leaving `inset` free on the left, or Brazil when there is none. */
 function frame(map: MapLibre, pins: StreetPin[], inset: number) {
   const padding = { top: 48, bottom: 48, right: 48, left: 48 + inset };
@@ -139,7 +156,7 @@ export function StreetMap({
         container: box.current,
         style: STYLES[theme],
         bounds: BRAZIL,
-        attributionControl: { compact: true },
+        attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -148,6 +165,8 @@ export function StreetMap({
       return;
     }
     created.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    // Each style, the first and one swapped in for the dark or light appearance, is written in Portuguese.
+    created.on("style.load", () => writeInPortuguese(created));
     map.current = created;
     return () => {
       for (const marker of markers.current.values()) marker.remove();
