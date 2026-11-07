@@ -88,7 +88,7 @@ const list = <T>(key: string, values: T[]) => (values.length > 0 ? { [key]: valu
 /** The choices as the criteria of a search. */
 export function criteriaOf(
   filters: DiscoveryFilters,
-  via: "data_service" | "apify" = "data_service",
+  via: "data_service" | "apify" | "registry" = "data_service",
 ): CreateRoundInput["criteria"] {
   const segment = segmentById(filters.segment);
   const simples = choice(filters.simples);
@@ -114,7 +114,7 @@ export function criteriaOf(
     ...(filters.minRating !== undefined ? { minRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
-    ...(via === "apify" ? { via } : {}),
+    ...(via === "data_service" ? {} : { via }),
     country: "BR",
   } as CreateRoundInput["criteria"];
 }

@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
     restoreExclusion: vi.fn(),
     add: vi.fn(),
     addByCnpj: vi.fn(),
+    registryBase: vi.fn(),
   },
   lgpd: { status: vi.fn(), accept: vi.fn() },
   accounts: { list: vi.fn() },
@@ -140,6 +141,7 @@ beforeEach(() => {
   api.discovery.list.mockResolvedValue([candidate()]);
   api.discovery.exclusions.mockResolvedValue([]);
   api.discovery.rounds.mockResolvedValue([]);
+  api.discovery.registryBase.mockResolvedValue({ states: [] });
   api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
   api.lgpd.accept.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
   api.accounts.list.mockResolvedValue([]);
@@ -624,6 +626,31 @@ describe("the filters", () => {
       maxResults: 10,
       enabled: true,
     });
+  });
+
+  it("offer the Federal Revenue's data, first, for a CNAE search in a state it holds", async () => {
+    api.discovery.registryBase.mockResolvedValue({ states: ["RS"] });
+    api.discovery.createRound.mockResolvedValue({});
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await act(async () => button("Save search")?.click());
+    expect(
+      document.querySelector('select[aria-label="Where to look"] option[value="registry"]'),
+    ).toBeNull();
+    await act(async () => button("Cancel", document.body)?.click());
+    await pick("State", "RS");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector<HTMLSelectElement>('select[aria-label="Where to look"]')?.value,
+      ).toBe("registry"),
+    );
+    await act(async () => button("Save", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        criteria: expect.objectContaining({ cnaes: ["0111301"], state: "RS", via: "registry" }),
+      }),
+    );
   });
 
   it("send the source the person picked", async () => {

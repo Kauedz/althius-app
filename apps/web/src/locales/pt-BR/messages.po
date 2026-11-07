@@ -3891,6 +3891,10 @@ msgstr "Tratamento de falhas"
 msgid "Federal Revenue"
 msgstr "Receita Federal"
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Federal Revenue data (every company)"
+msgstr "Base da Receita Federal (todas as empresas)"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr "menos de 3 sinais"

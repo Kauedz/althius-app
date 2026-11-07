@@ -13,10 +13,14 @@ import {
   NativeSelectOption,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { criteriaOf, type DiscoveryFilters } from "../../lib/discovery/filters";
 import { type CnaeCatalog, useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
+import { useSpaceQueries } from "../../lib/query";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
+
+type Via = "registry" | "data_service" | "apify";
 
 const CREDITS_PER_RUN = PLATFORM_ACTION_CREDITS["discovery.search"];
 const AMOUNTS = [5, 10, 15, 25];
@@ -51,7 +55,17 @@ export function SaveSearchDialog({
   const signals = useSignalConnections();
   const apify = signals.connected.has("apify");
   const [name, setName] = useState("");
-  const [via, setVia] = useState<"data_service" | "apify">("data_service");
+  const queries = useSpaceQueries();
+  const base = useQuery(queries.discovery.registryBase.queryOptions());
+  const states = base.data?.states ?? [];
+  // The Federal Revenue's own data answers a search by CNAE in a state it holds, with every company of the activity.
+  const covered =
+    filters.cnaes.length > 0 &&
+    !filters.signal &&
+    (states.includes("*") || (filters.state !== "" && states.includes(filters.state)));
+  const [chosen, setVia] = useState<Via | null>(null);
+  const via: Via =
+    chosen && (chosen !== "registry" || covered) ? chosen : covered ? "registry" : "data_service";
   const [frequency, setFrequency] = useState<RoundFrequency>("manual");
   const [maxResults, setMaxResults] = useState(10);
   const [saving, setSaving] = useState(false);
@@ -102,8 +116,13 @@ export function SaveSearchDialog({
           <NativeSelect
             aria-label={t`Where to look`}
             value={via}
-            onChange={(event) => setVia(event.target.value as "data_service" | "apify")}
+            onChange={(event) => setVia(event.target.value as Via)}
           >
+            {covered ? (
+              <NativeSelectOption value="registry">
+                {t`Federal Revenue data (every company)`}
+              </NativeSelectOption>
+            ) : null}
             <NativeSelectOption value="data_service">
               {filters.signal ? t`Job postings` : t`Google Maps`}
             </NativeSelectOption>

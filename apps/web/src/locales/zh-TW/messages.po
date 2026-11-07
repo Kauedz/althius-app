@@ -3892,6 +3892,10 @@ msgstr "失敗處理"
 msgid "Federal Revenue"
 msgstr ""
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Federal Revenue data (every company)"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr ""
