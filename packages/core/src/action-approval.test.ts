@@ -19,6 +19,7 @@ import {
   resolveActionApproval,
   resolveActionApprovalDetail,
   resolveActionApprovalForTools,
+  toolConfirmsSpend,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
   toolResultTaintsRun,
@@ -74,6 +75,12 @@ describe("toolRequiresApproval", () => {
       expect(toolRequiresApproval(name, false)).toBe(true);
       expect(toolRequiresExplicitApproval(name)).toBe(true);
     }
+  });
+
+  it("confirms on a card every action that spends the workspace's credits", () => {
+    expect(toolConfirmsSpend("discovery_round_run")).toBe(true);
+    expect(toolRequiresExplicitApproval("discovery_round_run")).toBe(true);
+    expect(toolConfirmsSpend("discovery_round_list")).toBe(false);
   });
 
   it("never asks before reading the bots it manages or organizing the sidebar", () => {
@@ -404,6 +411,15 @@ describe("planActionGate", () => {
       expect(gate(mode, { resolved: blocked })).toBe("deny");
       expect(gate(mode, { resolved: blocked, mandatory: true })).toBe("deny");
       expect(gate(mode, { resolved: blocked, consequential: false })).toBe("deny");
+    }
+  });
+
+  it("shows the card for a spend of credits in every mode, Never ask too, and never refuses it unseen", () => {
+    for (const mode of ["never", "auto", "ask"] as const) {
+      expect(gate(mode, { mandatory: true, confirmsSpend: true })).toBe("ask");
+      expect(gate(mode, { mandatory: true, confirmsSpend: true, steerable: true })).toBe("ask");
+      expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: allowed })).toBe("ask");
+      expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: blocked })).toBe("deny");
     }
   });
 

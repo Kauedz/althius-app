@@ -1299,14 +1299,14 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_list",
     description:
-      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before running a search, tell the person the numbers in one line, and then call discovery_round_run straight away: that call is what shows them the approval card.",
+      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before running a search, then call discovery_round_run straight away: that call shows the person a card with the cost and a button to confirm or cancel.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
   },
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool is what puts the approval card in front of the person: call it right after listing, and never ask for approval in text, or say a run needs approval, instead of calling it. Every run asks again. The search runs in the background; end with the link the result gives, so the person can open Discovery and see the companies.",
+      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool puts a card in front of the person with the cost and buttons to confirm or cancel: call it right after listing. Never ask them to reply yes or no in text, and never say a run is blocked or waiting for approval before calling it; the card is the question. Every run shows its card. The search runs in the background; end with the link the result gives, so the person can open Discovery and see the companies.",
     inputSchema: {
       type: "object",
       properties: {

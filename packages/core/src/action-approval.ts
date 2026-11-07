@@ -51,12 +51,15 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "propose_instructions_update",
   "create_group",
   "update_group",
-  // A search spends credits, so each run is asked for, and cannot be allowed for good.
+  // A search spends credits: each run is confirmed on a card, and cannot be allowed for good.
   "discovery_round_run",
   "set_child_instructions",
   "set_child_bot_model",
   "create_child_routine",
 ]);
+
+/** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
+const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set(["discovery_round_run"]);
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
   "browser_snapshot",
@@ -180,6 +183,14 @@ function innerToolSlugs(args: unknown): string[] {
 /** Security-boundary changes cannot be auto-reviewed or permanently allowed. */
 export function toolRequiresExplicitApproval(toolName: string): boolean {
   return EXPLICIT_APPROVAL_BUILTIN_TOOLS.has(toolName);
+}
+
+/**
+ * Whether a tool spends the workspace's credits. Its card is shown in every approval mode, Never ask too: the person
+ * set how much they are asked about the bot's actions, not whether their credits can be spent without a click.
+ */
+export function toolConfirmsSpend(toolName: string): boolean {
+  return SPEND_CONFIRMATION_BUILTIN_TOOLS.has(toolName);
 }
 
 /**
@@ -569,6 +580,8 @@ export function planActionGate(input: {
   mandatory?: boolean;
   /** The owner did not start this run, or outside content entered it. */
   steerable?: boolean;
+  /** Spends the workspace's credits (see toolConfirmsSpend): always shown on a card. */
+  confirmsSpend?: boolean;
   consequential: boolean;
   /**
    * A read whose arguments outside content may have chosen (see connectorReadRequiresApproval).
@@ -580,6 +593,7 @@ export function planActionGate(input: {
   newDestination?: boolean;
 }): "ask" | "allow" | "judge" | "deny" {
   if (input.resolved.decision === "deny") return "deny";
+  if (input.confirmsSpend) return "ask";
   if (input.mandatory) {
     if (input.mode !== "never") return "ask";
     return input.steerable ? "deny" : "allow";

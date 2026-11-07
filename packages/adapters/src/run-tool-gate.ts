@@ -22,6 +22,7 @@ import {
   redactSecrets,
   repeatsDeniedAction,
   resolveActionApprovalForTools,
+  toolConfirmsSpend,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
   unattendedTriggerToolRequiresApproval,
@@ -307,6 +308,7 @@ export async function gateToolCall(
           resolved: approvalResolved,
           mode,
           mandatory: requiresMandatoryApproval,
+          confirmsSpend: toolConfirmsSpend(name),
           steerable:
             requiresMandatoryApproval && mode === "never"
               ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))

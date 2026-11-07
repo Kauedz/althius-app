@@ -1301,6 +1301,18 @@ describe("create_space", () => {
   });
 });
 
+describe("discovery_round_run", () => {
+  const args = { roundId: "round-1", name: "Logística PE", credits: 3, maxCompanies: 10 };
+  it("shows its card to confirm the spend even in Never ask, and after outside content, instead of refusing", async () => {
+    const f = fixture({ name: "discovery_round_run", builtin: true, skipApprovals: true });
+    f.claimedOutsideSteering(true);
+    f.setCalls([{ args, executionId: "call-1" }]);
+    await f.run();
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+    expect(isApprovalPausedResult(f.results[0])).toBe(true);
+  });
+});
+
 describe("first instructions through update_bot", () => {
   const first = "Draft only. Ask before sending.";
   function emptyBot(options: Parameters<typeof fixture>[0] = {}) {
