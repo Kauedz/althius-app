@@ -1,7 +1,8 @@
 /**
  * Content-Security-Policy for documents the web server (and the desktop bundled renderer) serves.
  * The app talks only to its own origin: /api, /rpc, the Sentry tunnel and the /novnc screen proxy
- * all live there, so 'self' covers fetches, WebSockets and screen frames in every deployment. The
+ * all live there, so 'self' covers fetches, WebSockets and screen frames in every deployment, and to
+ * the one origin the street map's tiles come from. The
  * web server may add operator-configured https origins for a script its CDN injects.
  */
 
@@ -51,6 +52,9 @@ const CSP_REPORT_GROUP = "csp";
 
 export const CSP_REPORTING_ENDPOINTS = `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`;
 
+/** The street map of Discovery: its style, tiles, sprites and fonts all come from this one origin. */
+const MAP_TILES = "https://tiles.openfreemap.org";
+
 const APP_DIRECTIVES: Record<string, string[]> = {
   "default-src": ["'self'"],
   "script-src": ["'self'"],
@@ -61,7 +65,7 @@ const APP_DIRECTIVES: Record<string, string[]> = {
   "font-src": ["'self'", "data:"],
   // Voice replies and video attachments play from object URLs.
   "media-src": ["'self'", "blob:"],
-  "connect-src": ["'self'"],
+  "connect-src": ["'self'", MAP_TILES],
   // The /novnc screen proxy, the HTML viewer shell and PDF object URLs.
   "frame-src": ["'self'", "blob:"],
   "object-src": ["'none'"],
@@ -142,7 +146,7 @@ export function appContentSecurityPolicy(extensions: ContentSecurityPolicyExtens
   const directives: Record<string, string[]> = {
     ...APP_DIRECTIVES,
     "script-src": ["'self'", ...(extensions.scriptSrc ?? [])],
-    "connect-src": ["'self'", ...(extensions.connectSrc ?? [])],
+    "connect-src": ["'self'", MAP_TILES, ...(extensions.connectSrc ?? [])],
   };
   if (extensions.crisp) {
     for (const [name, sources] of Object.entries(CRISP_DIRECTIVES)) {

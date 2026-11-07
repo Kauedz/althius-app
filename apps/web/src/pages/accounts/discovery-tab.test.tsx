@@ -83,7 +83,7 @@ vi.mock("maplibre-gl", () => {
     }
   }
   class NavigationControl {}
-  return { Map: FakeMap, Marker, LngLatBounds, NavigationControl };
+  return { Map: FakeMap, Marker, LngLatBounds, NavigationControl, setWorkerUrl: () => {} };
 });
 
 import { DiscoveryTab } from "./discovery-tab";

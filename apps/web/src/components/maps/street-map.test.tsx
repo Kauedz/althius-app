@@ -60,7 +60,14 @@ const fake = vi.hoisted(() => {
     }
   }
   class NavigationControl {}
-  return { maps, gpu, module: { Map: FakeMap, Marker, LngLatBounds, NavigationControl } };
+  const workers: string[] = [];
+  const setWorkerUrl = (url: string) => workers.push(url);
+  return {
+    maps,
+    gpu,
+    workers,
+    module: { Map: FakeMap, Marker, LngLatBounds, NavigationControl, setWorkerUrl },
+  };
 });
 vi.mock("maplibre-gl", () => fake.module);
 
@@ -92,6 +99,11 @@ afterEach(() => {
 const pin = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 
 describe("the street map", () => {
+  it("loads the map library's worker from its own file, which the app serves", () => {
+    expect(fake.workers).toHaveLength(1);
+    expect(fake.workers[0]).toMatch(/maplibre-gl-worker\.mjs/);
+  });
+
   it("puts a thin pin on each company's exact point, named for it", async () => {
     await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
     expect(pin("Construtora Alfa")?.dataset.point).toBe("-47.0616,-22.9064");

@@ -1,6 +1,13 @@
 import { cn } from "@althius/ui-web";
-import { LngLatBounds, Map as MapLibre, Marker, NavigationControl } from "maplibre-gl";
+import {
+  LngLatBounds,
+  Map as MapLibre,
+  Marker,
+  NavigationControl,
+  setWorkerUrl,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /** One company on the map, at its exact point. */
@@ -8,6 +15,10 @@ export type StreetPin = { id: string; latitude: number; longitude: number; label
 
 /** The pin under the pointer, with where it sits in the map's own box, so a card can be placed beside it. */
 export type StreetPinHover = { id: string; x: number; y: number };
+
+// The library finds its worker next to its own file, which the bundler moves; this points it at the
+// worker file the app serves, from its own origin.
+setWorkerUrl(workerUrl);
 
 /** OpenFreeMap's street styles: free, with no key, built on OpenStreetMap. */
 const STYLES = {

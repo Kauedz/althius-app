@@ -36,8 +36,8 @@ describe("app content security policy", () => {
     expect(policy.get("frame-ancestors")).toEqual(["'none'"]);
   });
 
-  it("talks only to its own origin, which hosts the API, RPC, monitoring tunnel and screen proxy", () => {
-    expect(policy.get("connect-src")).toEqual(["'self'"]);
+  it("talks only to its own origin, which hosts the API, RPC, monitoring tunnel and screen proxy, and to the map tiles", () => {
+    expect(policy.get("connect-src")).toEqual(["'self'", "https://tiles.openfreemap.org"]);
     expect(policy.get("frame-src")).toEqual(["'self'", "blob:"]);
   });
 
@@ -141,6 +141,7 @@ describe("operator-added origins", () => {
     expect(extended.get("script-src")).toEqual(["'self'", "https://static.example.com"]);
     expect(extended.get("connect-src")).toEqual([
       "'self'",
+      "https://tiles.openfreemap.org",
       "https://beacon.example.com",
       "https://*.example.net",
     ]);
