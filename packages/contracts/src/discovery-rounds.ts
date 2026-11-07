@@ -81,7 +81,7 @@ export const DiscoveryCriteriaSchema = z
     hasWebsite: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
     /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
-    via: z.enum(["data_service", "apify"]).optional(),
+    via: z.enum(["data_service", "apify", "registry"]).optional(),
     /** ISO 3166-1 alpha-2. */
     country: z.string().trim().length(2).toUpperCase().default("BR"),
   })

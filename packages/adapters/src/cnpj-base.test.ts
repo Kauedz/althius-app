@@ -1,0 +1,210 @@
+import { DiscoveryCriteriaSchema } from "@althius/contracts";
+import { describe, expect, it, vi } from "vitest";
+import {
+  cityOfRow,
+  companyOfBase,
+  companyOfRow,
+  csvFields,
+  establishmentOfRow,
+  RegistryBaseDiscovery,
+  simplesOfRow,
+} from "./cnpj-base.js";
+
+/** An invented establishment in the layout the Federal Revenue publishes, field by field. */
+const ESTABLISHMENT = [
+  "11222333",
+  "0001",
+  "81",
+  "1",
+  "ARROZEIRA ALFA",
+  "02",
+  "20150302",
+  "00",
+  "",
+  "",
+  "20150302",
+  "0111301",
+  "4623199,0111302",
+  "RUA",
+  "BARAO DE JAGUARA",
+  "1481",
+  "SALA 2",
+  "CENTRO",
+  "96010000",
+  "RS",
+  "8791",
+  "53",
+  "32223333",
+  "",
+  "",
+  "",
+  "",
+  "CONTATO@ALFA.EXAMPLE",
+  "",
+  "",
+];
+
+const line = (fields: string[]) => fields.map((field) => `"${field}"`).join(";");
+
+describe("reading the Federal Revenue's files", () => {
+  it("splits a line on semicolons outside quotes, and unquotes each field", () => {
+    expect(csvFields('"A";"B; C";"";"D ""E"""')).toEqual(["A", "B; C", "", 'D "E"']);
+  });
+
+  it("reads an active establishment, with its CNAEs, address and the company's phone, never its email", () => {
+    expect(establishmentOfRow(csvFields(line(ESTABLISHMENT)))).toEqual({
+      cnpj: "11222333000181",
+      root: "11222333",
+      headOffice: true,
+      tradeName: "ARROZEIRA ALFA",
+      openedAt: "2015-03-02",
+      mainCnae: "0111301",
+      secondaryCnaes: ["4623199", "0111302"],
+      state: "RS",
+      cityCode: "8791",
+      street: "RUA BARAO DE JAGUARA",
+      number: "1481",
+      complement: "SALA 2",
+      district: "CENTRO",
+      districtKey: "centro",
+      postalCode: "96010000",
+      phone: "5332223333",
+    });
+  });
+
+  it("leaves out an establishment that is not active, or not in the states asked for", () => {
+    const closed = [...ESTABLISHMENT];
+    closed[5] = "08";
+    expect(establishmentOfRow(closed)).toBeNull();
+    expect(establishmentOfRow(ESTABLISHMENT, new Set(["SP"]))).toBeNull();
+    expect(establishmentOfRow(ESTABLISHMENT, new Set(["RS"]))).not.toBeNull();
+  });
+
+  it("reads a company with its size and capital, and Simples and MEI", () => {
+    expect(
+      companyOfRow(csvFields('"11222333";"ARROZEIRA ALFA LTDA";"2062";"49";"150000,50";"01";""')),
+    ).toEqual({
+      root: "11222333",
+      legalName: "ARROZEIRA ALFA LTDA",
+      size: "01",
+      capital: 150000.5,
+    });
+    expect(companyOfRow(csvFields('"11222333";"X";"";"";"0,00";"00";""'))?.size).toBeNull();
+    expect(simplesOfRow(csvFields('"11222333";"S";"20150302";"00000000";"N";"";""'))).toEqual({
+      root: "11222333",
+      simples: true,
+      mei: false,
+    });
+    expect(cityOfRow(csvFields('"8791";"PELOTAS"'))).toEqual({
+      code: "8791",
+      name: "PELOTAS",
+      nameKey: "pelotas",
+    });
+  });
+});
+
+const baseRow = {
+  cnpj: "11222333000181",
+  root: "11222333",
+  headOffice: true,
+  tradeName: "ARROZEIRA ALFA",
+  openedAt: "2015-03-02",
+  mainCnae: "0111301",
+  secondaryCnaes: ["0111302"],
+  state: "RS",
+  cityCode: "8791",
+  street: "RUA BARAO DE JAGUARA",
+  number: "1481",
+  complement: null,
+  district: "CENTRO",
+  districtKey: "centro",
+  postalCode: "96010000",
+  phone: "5332223333",
+  cityName: "PELOTAS",
+  legalName: "ARROZEIRA ALFA LTDA",
+  size: "01",
+  capital: 150000,
+  simples: true,
+  mei: false,
+};
+
+describe("a company of the base", () => {
+  it("is the registry's company with every fact a filter asks for, its activity named from the CNAE list", () => {
+    expect(companyOfBase(baseRow)).toEqual({
+      name: "Arrozeira Alfa",
+      cnpj: "11222333000181",
+      industry: "Cultivo de arroz",
+      city: "Pelotas",
+      state: "RS",
+      country: "BR",
+      taxRegime: "simples",
+      location: {
+        street: "Rua Barao De Jaguara",
+        number: "1481",
+        district: "Centro",
+        city: "Pelotas",
+        state: "RS",
+        postalCode: "96010000",
+      },
+      profile: {
+        phone: "5332223333",
+        cnae: { code: "0111301", description: "Cultivo de arroz" },
+        secondaryCnaes: [{ code: "0111302", description: "Cultivo de milho" }],
+        size: "me",
+        simples: true,
+        mei: false,
+        capital: 150000,
+        openedAt: "2015-03-02",
+        branch: "matriz",
+        registryStatus: "ATIVA",
+      },
+    });
+  });
+
+  it("is an MEI when the registry flags it so, whatever its size code", () => {
+    expect(companyOfBase({ ...baseRow, mei: true }).profile?.size).toBe("mei");
+  });
+});
+
+describe("searching the base", () => {
+  const criteria = (over: Record<string, unknown>) =>
+    DiscoveryCriteriaSchema.parse({ cnaes: ["0111301"], ...over });
+
+  function base(rows: unknown[] = [baseRow], states: string[][] = [["RS"]]) {
+    const queryRaw = vi.fn(async (strings: TemplateStringsArray | { strings?: string[] }) => {
+      const text = Array.isArray(strings) ? strings.join("?") : JSON.stringify(strings);
+      return text.includes("cnpj_base_imports") ? states.map((item) => ({ states: item })) : rows;
+    });
+    const prisma = {
+      $queryRaw: queryRaw,
+      $executeRaw: vi.fn(),
+      discoveryCandidate: { findMany: vi.fn(async () => [{ cnpjRoot: "99888777" }]) },
+      discoveryExclusion: { findMany: vi.fn(async () => []) },
+      targetAccount: { findMany: vi.fn(async () => [{ legalIdentifier: "55444333000100" }]) },
+    };
+    return { provider: new RegistryBaseDiscovery({ prisma: prisma as never }), prisma, queryRaw };
+  }
+
+  it("covers a search for CNAEs in a state it holds, or anywhere once it holds all of Brazil", async () => {
+    expect(await base().provider.covers(criteria({ state: "RS" }))).toBe(true);
+    expect(await base().provider.covers(criteria({ state: "SP" }))).toBe(false);
+    expect(await base().provider.covers(criteria({}))).toBe(false);
+    expect(await base([], [[]]).provider.covers(criteria({ state: "SP" }))).toBe(true);
+    expect(
+      await base().provider.covers(DiscoveryCriteriaSchema.parse({ query: "x", state: "RS" })),
+    ).toBe(false);
+  });
+
+  it("finds the registry's companies, past the ones the workspace already has, and says how many", async () => {
+    const { provider, prisma } = base();
+    const onStats = vi.fn();
+    const found = await provider.search(criteria({ state: "RS" }), 5, undefined, onStats, {
+      spaceId: "ws",
+    });
+    expect(found.map((company) => company.name)).toEqual(["Arrozeira Alfa"]);
+    expect(onStats).toHaveBeenCalledWith({ returned: 1, named: 1, inPlace: 1 });
+    expect(prisma.discoveryCandidate.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ spaceId: "ws" }) }),
+    );
+  });
+});

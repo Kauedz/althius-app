@@ -16,6 +16,7 @@ import {
 } from "@althius/contracts";
 import {
   addCandidate,
+  cnpjBaseStates,
   createRound,
   deleteRound,
   dismissCandidate,
@@ -153,6 +154,9 @@ export function discoveryRoutes(ctx: RouterContext) {
         if (!row) throw refuse("Candidate not found.");
         return toCandidateDto(row);
       }),
+      registryBase: authed.discovery.registryBase.handler(async () => ({
+        states: await cnpjBaseStates(deps.prisma),
+      })),
       rounds: authed.discovery.rounds.handler(async ({ context }) => {
         const rows = await listRoundRows(deps.prisma, context.actor.spaceId);
         return rows.map(toRoundDto);

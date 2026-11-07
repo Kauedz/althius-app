@@ -6,6 +6,7 @@ import {
   type ApifyDiscoveryConnections,
   announceLimitHits,
   apifyActorsFromEnv,
+  BrasilApiPostalCode,
   BrasilApiRegistry,
   ComposioConnector,
   createComposioApifyCollector,
@@ -15,18 +16,21 @@ import {
   createOutboundSender,
   createSequenceDispatcher,
   EnrichmentSettings,
+  FallbackPostalCode,
   FallbackRegistry,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
   platformCreditsOf,
   probeOnWhatsApp,
   ReceitaWsRegistry,
+  RegistryBaseDiscovery,
   RoutedDiscovery,
   RoutedEnrichment,
   routeDiscovery,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
+  ViaCepPostalCode,
   WebSearchCnpjFinder,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
@@ -456,6 +460,8 @@ async function main() {
         resolve: () => integrationSettings.resolve("composio"),
         connections: apifyConnections,
       }),
+      // The Federal Revenue's own data, once `pnpm --filter @althius/api cnpj:import` brought it in.
+      registryBase: new RegistryBaseDiscovery({ prisma }),
     }),
     // Each company the map found gets its CNPJ and the public registry's facts, so a round can keep only its ICP.
     cascade: {
@@ -463,6 +469,7 @@ async function main() {
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
       }),
       registry: new FallbackRegistry(new BrasilApiRegistry(), new ReceitaWsRegistry()),
+      postalCodes: new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode()),
     },
     credits: platformCreditsOf(prisma),
     onChange: (spaceId) => accountEvents.notify(spaceId),

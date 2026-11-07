@@ -145,6 +145,41 @@ describe("the second step of a search", () => {
     registry: { lookup: vi.fn(async () => record) },
   });
 
+  it("asks nothing more of a company the registry already confirmed, as the base gives it", async () => {
+    const confirmed = {
+      ...alfa,
+      cnpj: VALID,
+      profile: { ...alfa.profile, registryStatus: "ATIVA" },
+    };
+    const sources = deps(VALID, registry());
+    expect(await enrichFromRegistry(confirmed, sources)).toEqual(confirmed);
+    expect(sources.cnpj.find).not.toHaveBeenCalled();
+    expect(sources.registry.lookup).not.toHaveBeenCalled();
+  });
+
+  it("puts a company with no point on the map at its CEP's, and leaves one the map placed", async () => {
+    const postalCodes = {
+      lookup: vi.fn(async () => ({
+        city: "Campinas",
+        state: "SP",
+        latitude: -22.9,
+        longitude: -47.06,
+      })),
+    };
+    const placed = await enrichFromRegistry(alfa, { ...deps(VALID, registry()), postalCodes });
+    expect(postalCodes.lookup).toHaveBeenCalledWith("13015002");
+    expect(placed.location).toMatchObject({ latitude: -22.9, longitude: -47.06 });
+    const onMap = { ...alfa, location: { ...alfa.location, latitude: -1, longitude: -2 } };
+    postalCodes.lookup.mockClear();
+    expect(
+      (await enrichFromRegistry(onMap, { ...deps(VALID, registry()), postalCodes })).location,
+    ).toMatchObject({
+      latitude: -1,
+      longitude: -2,
+    });
+    expect(postalCodes.lookup).not.toHaveBeenCalled();
+  });
+
   it("adds the CNPJ and the registry's facts, and keeps what the map said", async () => {
     const out = await enrichFromRegistry(alfa, deps(VALID, registry()));
     expect(out).toMatchObject({

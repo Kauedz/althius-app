@@ -269,6 +269,17 @@ describe("discovery rounds", () => {
   });
 });
 
+describe("the Federal Revenue's imported data", () => {
+  it("says which states it covers, all of Brazil as *, from finished imports only", async () => {
+    const queryRaw = vi.fn(async () => [{ states: ["RS", "SC"] }, { states: [] }]);
+    const { client } = setup({ $queryRaw: queryRaw });
+    expect((await client.discovery.registryBase()).states.sort()).toEqual(["*", "RS", "SC"]);
+    expect(String((queryRaw.mock.calls[0] as unknown as [string[]])[0])).toContain(
+      '"finishedAt" IS NOT NULL',
+    );
+  });
+});
+
 describe("adding a company by its CNPJ", () => {
   const registryRecord = {
     legalName: "ACME CARGAS LTDA",

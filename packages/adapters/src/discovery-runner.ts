@@ -8,6 +8,7 @@ import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
+import type { PostalCodeProvider } from "./postal-code.js";
 
 type Round = Awaited<ReturnType<typeof claimDueRounds>>[number];
 
@@ -17,7 +18,14 @@ export type DiscoveryRunnerDeps = {
   credits: EnrichmentCredits;
   now?: () => Date;
   /** The second step: the CNPJ and the registry's facts of each company found. Absent, companies keep what the map said. */
-  cascade?: { cnpj: CnpjFinder; registry: CompanyRegistryProvider } | undefined;
+  cascade?:
+    | {
+        cnpj: CnpjFinder;
+        registry: CompanyRegistryProvider;
+        /** Places a company with no point on the map at its CEP's. */
+        postalCodes?: PostalCodeProvider | undefined;
+      }
+    | undefined;
   /** Tells the open screens that a space's accounts or candidates changed. */
   onChange?: ((spaceId: string) => Promise<void>) | undefined;
 };

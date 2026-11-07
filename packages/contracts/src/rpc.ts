@@ -1057,6 +1057,8 @@ export const appContract = {
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclusions: oc.output(z.array(ExclusionSchema)),
+    /** The states the Federal Revenue's imported data covers; "*" when it covers all of Brazil. */
+    registryBase: oc.output(z.object({ states: z.array(z.string()) })),
     /** Fills in the address of a candidate from a CEP. */
     locate: oc.input(LocateCandidateInput).output(CandidateSchema),
     rounds: oc.output(z.array(RoundSchema)),

@@ -1,0 +1,240 @@
+import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
+
+type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
+
+/** An active establishment as the import writes it. */
+export type CnpjEstablishmentRow = {
+  cnpj: string;
+  root: string;
+  headOffice: boolean;
+  tradeName: string | null;
+  openedAt: string | null;
+  mainCnae: string;
+  secondaryCnaes: string[];
+  state: string;
+  cityCode: string;
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  district: string | null;
+  districtKey: string | null;
+  postalCode: string | null;
+  phone: string | null;
+};
+
+export type CnpjCompanyRow = {
+  root: string;
+  legalName: string;
+  size: string | null;
+  capital: number | null;
+};
+
+const column = <T, K extends keyof T>(rows: T[], key: K) => rows.map((row) => row[key]);
+
+/** Writes a batch of establishments, replacing what an earlier import wrote for the same CNPJ. */
+export async function upsertCnpjEstablishments(db: Db, rows: CnpjEstablishmentRow[]) {
+  if (rows.length === 0) return 0;
+  // A row's secondary CNAEs travel as one comma-separated text, since arrays of arrays cannot be unnested.
+  const secondary = rows.map((row) => row.secondaryCnaes.join(","));
+  return db.$executeRaw`
+    INSERT INTO "cnpj_establishments" (
+      "cnpj", "root", "headOffice", "tradeName", "openedAt", "mainCnae", "secondaryCnaes", "state", "cityCode",
+      "street", "number", "complement", "district", "districtKey", "postalCode", "phone", "updatedAt"
+    )
+    SELECT t."cnpj", t."root", t."headOffice", t."tradeName", t."openedAt", t."mainCnae",
+      CASE WHEN t."secondary" = '' THEN ARRAY[]::TEXT[] ELSE string_to_array(t."secondary", ',') END,
+      t."state", t."cityCode", t."street", t."number", t."complement", t."district", t."districtKey",
+      t."postalCode", t."phone", now()
+    FROM unnest(
+      ${column(rows, "cnpj")}::text[], ${column(rows, "root")}::text[], ${column(rows, "headOffice")}::bool[],
+      ${column(rows, "tradeName")}::text[], ${column(rows, "openedAt")}::text[], ${column(rows, "mainCnae")}::text[],
+      ${secondary}::text[], ${column(rows, "state")}::text[], ${column(rows, "cityCode")}::text[],
+      ${column(rows, "street")}::text[], ${column(rows, "number")}::text[], ${column(rows, "complement")}::text[],
+      ${column(rows, "district")}::text[], ${column(rows, "districtKey")}::text[],
+      ${column(rows, "postalCode")}::text[], ${column(rows, "phone")}::text[]
+    ) AS t("cnpj", "root", "headOffice", "tradeName", "openedAt", "mainCnae", "secondary", "state", "cityCode",
+      "street", "number", "complement", "district", "districtKey", "postalCode", "phone")
+    ON CONFLICT ("cnpj") DO UPDATE SET
+      "headOffice" = EXCLUDED."headOffice", "tradeName" = EXCLUDED."tradeName", "openedAt" = EXCLUDED."openedAt",
+      "mainCnae" = EXCLUDED."mainCnae", "secondaryCnaes" = EXCLUDED."secondaryCnaes", "state" = EXCLUDED."state",
+      "cityCode" = EXCLUDED."cityCode", "street" = EXCLUDED."street", "number" = EXCLUDED."number",
+      "complement" = EXCLUDED."complement", "district" = EXCLUDED."district", "districtKey" = EXCLUDED."districtKey",
+      "postalCode" = EXCLUDED."postalCode", "phone" = EXCLUDED."phone", "updatedAt" = now()`;
+}
+
+/** Writes a batch of companies, only those with an establishment imported, so a state-limited import stays small. */
+export async function upsertCnpjCompanies(db: Db, rows: CnpjCompanyRow[]) {
+  if (rows.length === 0) return 0;
+  return db.$executeRaw`
+    INSERT INTO "cnpj_companies" ("root", "legalName", "size", "capital", "updatedAt")
+    SELECT t."root", t."legalName", t."size", t."capital", now()
+    FROM unnest(
+      ${column(rows, "root")}::text[], ${column(rows, "legalName")}::text[], ${column(rows, "size")}::text[],
+      ${column(rows, "capital")}::float8[]
+    ) AS t("root", "legalName", "size", "capital")
+    WHERE EXISTS (SELECT 1 FROM "cnpj_establishments" e WHERE e."root" = t."root")
+    ON CONFLICT ("root") DO UPDATE SET
+      "legalName" = EXCLUDED."legalName", "size" = EXCLUDED."size", "capital" = EXCLUDED."capital",
+      "updatedAt" = now()`;
+}
+
+/** Marks which companies opted for Simples Nacional and which are MEIs. */
+export async function updateCnpjSimples(
+  db: Db,
+  rows: { root: string; simples: boolean; mei: boolean }[],
+) {
+  if (rows.length === 0) return 0;
+  return db.$executeRaw`
+    UPDATE "cnpj_companies" c SET "simples" = t."simples", "mei" = t."mei"
+    FROM unnest(
+      ${column(rows, "root")}::text[], ${column(rows, "simples")}::bool[], ${column(rows, "mei")}::bool[]
+    ) AS t("root", "simples", "mei")
+    WHERE c."root" = t."root"`;
+}
+
+export async function upsertCnpjCities(
+  db: Db,
+  rows: { code: string; name: string; nameKey: string }[],
+) {
+  if (rows.length === 0) return 0;
+  return db.$executeRaw`
+    INSERT INTO "cnpj_cities" ("code", "name", "nameKey")
+    SELECT * FROM unnest(
+      ${column(rows, "code")}::text[], ${column(rows, "name")}::text[], ${column(rows, "nameKey")}::text[]
+    )
+    ON CONFLICT ("code") DO UPDATE SET "name" = EXCLUDED."name", "nameKey" = EXCLUDED."nameKey"`;
+}
+
+export async function startCnpjImport(db: Db, month: string, states: string[]): Promise<string> {
+  const id = `cnpj_${Date.now().toString(36)}`;
+  await db.$executeRaw`
+    INSERT INTO "cnpj_base_imports" ("id", "month", "states") VALUES (${id}, ${month}, ${states}::text[])`;
+  return id;
+}
+
+export async function finishCnpjImport(db: Db, id: string, rows: number) {
+  await db.$executeRaw`
+    UPDATE "cnpj_base_imports" SET "finishedAt" = now(), "rows" = ${rows} WHERE "id" = ${id}`;
+}
+
+/** The states the base holds, from finished imports; "*" when one covered all of Brazil. */
+export async function cnpjBaseStates(db: Db): Promise<string[]> {
+  const rows = await db.$queryRaw<{ states: string[] }[]>`
+    SELECT "states" FROM "cnpj_base_imports" WHERE "finishedAt" IS NOT NULL`;
+  return [...new Set(rows.flatMap((row) => (row.states.length === 0 ? ["*"] : row.states)))];
+}
+
+/** The registry's size codes of the sizes the product names; an MEI is told by its own flag. */
+const SIZE_CODES: Record<string, string[]> = { me: ["01"], epp: ["03"], demais: ["05"] };
+
+/** What a search of the base asks: every filter of a Discovery round that the base can answer. */
+export type CnpjBaseQuery = {
+  /** Seven-digit CNAE subclasses; a company matches by its main one, or a secondary one when `anyCnae`. */
+  cnaes: string[];
+  anyCnae: boolean;
+  state?: string | undefined;
+  /** Folded city names (lower case, no accents) to look in, and to leave out. */
+  cityKeys: string[];
+  excludeCityKeys: string[];
+  districtKeys: string[];
+  excludeDistrictKeys: string[];
+  /** Sizes as the product names them: an MEI, or a micro (ME), small (EPP) or other company that is not an MEI. */
+  sizes: ("mei" | "me" | "epp" | "demais")[];
+  mei?: boolean | undefined;
+  simples?: boolean | undefined;
+  headOffice?: boolean | undefined;
+  openedFrom?: string | undefined;
+  openedTo?: string | undefined;
+  /** CNPJ roots the workspace already has, as candidates, accounts or exclusions. */
+  knownRoots: string[];
+  limit: number;
+};
+
+export type CnpjBaseResult = CnpjEstablishmentRow & {
+  cityName: string;
+  legalName: string | null;
+  size: string | null;
+  capital: number | null;
+  simples: boolean | null;
+  mei: boolean | null;
+};
+
+/**
+ * The active establishments that fit every filter, none of a company the workspace already has, newest first. Every
+ * fact asked for is in the registry's own data, so each company shown matches what was asked.
+ */
+export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<CnpjBaseResult[]> {
+  const where: Prisma.Sql[] = [
+    query.anyCnae
+      ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
+      : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
+  ];
+  if (query.state) where.push(Prisma.sql`e."state" = ${query.state}`);
+  if (query.cityKeys.length > 0)
+    where.push(Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`);
+  if (query.excludeCityKeys.length > 0) {
+    where.push(Prisma.sql`NOT (ci."nameKey" = ANY(${query.excludeCityKeys}::text[]))`);
+  }
+  if (query.districtKeys.length > 0) {
+    where.push(Prisma.sql`e."districtKey" = ANY(${query.districtKeys}::text[])`);
+  }
+  if (query.excludeDistrictKeys.length > 0) {
+    where.push(
+      Prisma.sql`(e."districtKey" IS NULL OR NOT (e."districtKey" = ANY(${query.excludeDistrictKeys}::text[])))`,
+    );
+  }
+  if (query.sizes.length > 0) {
+    // The registry gives an MEI the micro size too, so a micro company that is not an MEI is told apart by the flag.
+    const codes = query.sizes.flatMap((size) => SIZE_CODES[size] ?? []);
+    const bySize = Prisma.sql`(c."size" = ANY(${codes}::text[]) AND c."mei" IS NOT TRUE)`;
+    where.push(query.sizes.includes("mei") ? Prisma.sql`(${bySize} OR c."mei" = true)` : bySize);
+  }
+  if (query.mei !== undefined) where.push(Prisma.sql`c."mei" IS NOT DISTINCT FROM ${query.mei}`);
+  if (query.simples !== undefined) {
+    where.push(Prisma.sql`c."simples" IS NOT DISTINCT FROM ${query.simples}`);
+  }
+  if (query.headOffice !== undefined) where.push(Prisma.sql`e."headOffice" = ${query.headOffice}`);
+  if (query.openedFrom) where.push(Prisma.sql`e."openedAt" >= ${query.openedFrom}`);
+  if (query.openedTo) where.push(Prisma.sql`e."openedAt" <= ${query.openedTo}`);
+  if (query.knownRoots.length > 0) {
+    where.push(Prisma.sql`NOT (e."root" = ANY(${query.knownRoots}::text[]))`);
+  }
+  return db.$queryRaw<CnpjBaseResult[]>`
+    SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
+      e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
+      e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
+    FROM "cnpj_establishments" e
+    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE ${Prisma.join(where, " AND ")}
+    ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+    LIMIT ${query.limit}`;
+}
+
+/** The CNPJ roots a workspace already has: its candidates, its exclusions and its accounts. */
+export async function knownCnpjRoots(
+  prisma: Pick<PrismaClient, "discoveryCandidate" | "discoveryExclusion" | "targetAccount">,
+  spaceId: string,
+): Promise<string[]> {
+  const [candidates, exclusions, accounts] = await Promise.all([
+    prisma.discoveryCandidate.findMany({
+      where: { spaceId, cnpjRoot: { not: null } },
+      select: { cnpjRoot: true },
+    }),
+    prisma.discoveryExclusion.findMany({
+      where: { spaceId, cnpjRoot: { not: null } },
+      select: { cnpjRoot: true },
+    }),
+    prisma.targetAccount.findMany({
+      where: { spaceId, legalIdentifier: { not: null } },
+      select: { legalIdentifier: true },
+    }),
+  ]);
+  return [
+    ...new Set([
+      ...candidates.map((row) => row.cnpjRoot),
+      ...exclusions.map((row) => row.cnpjRoot),
+      ...accounts.map((row) => row.legalIdentifier?.slice(0, 8)),
+    ]),
+  ].filter((root): root is string => Boolean(root));
+}

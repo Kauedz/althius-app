@@ -3,6 +3,7 @@ import { normalizeCnpj } from "@althius/contracts";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
+import type { PostalCodeProvider } from "./postal-code.js";
 
 /** Finds the CNPJ of a company from what the map knows of it. Null when none is found; failures throw. */
 export interface CnpjFinder {
@@ -194,8 +195,43 @@ function withRegistryAddress(
  */
 export async function enrichFromRegistry(
   company: FoundCompany,
-  deps: { cnpj: CnpjFinder; registry: CompanyRegistryProvider; onCost?: CostReport },
+  deps: CascadeDeps,
 ): Promise<FoundCompany> {
+  // A company the registry already confirmed, as the base gives it, needs no lookup.
+  const confirmed =
+    company.cnpj && company.profile?.registryStatus
+      ? company
+      : await confirmByRegistry(company, deps);
+  return deps.postalCodes ? placeByPostalCode(confirmed, deps.postalCodes) : confirmed;
+}
+
+/** What the second step reads with: the CNPJ finder, the registry and, to place a company, the CEP service. */
+export type CascadeDeps = {
+  cnpj: CnpjFinder;
+  registry: CompanyRegistryProvider;
+  postalCodes?: PostalCodeProvider | undefined;
+  onCost?: CostReport;
+};
+
+/** A company with no point on the map gets its CEP's, when the CEP service knows one; a failure leaves it as it was. */
+async function placeByPostalCode(
+  company: FoundCompany,
+  postalCodes: PostalCodeProvider,
+): Promise<FoundCompany> {
+  const location = company.location ?? {};
+  const cep = (location.postalCode ?? "").replace(/\D/g, "");
+  if ((location.latitude !== undefined && location.longitude !== undefined) || cep.length !== 8) {
+    return company;
+  }
+  const found = await postalCodes.lookup(cep).catch(() => null);
+  if (found?.latitude === undefined || found.longitude === undefined) return company;
+  return {
+    ...company,
+    location: { ...location, latitude: found.latitude, longitude: found.longitude },
+  };
+}
+
+async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Promise<FoundCompany> {
   try {
     const cnpj =
       company.cnpj ??
@@ -245,7 +281,7 @@ export function candidateOfRegistry(cnpj: string, registry: CompanyRegistry) {
 /** Runs the second step over many companies, a few at a time, so a search does not wait for one lookup after another. */
 export async function enrichAll(
   companies: FoundCompany[],
-  deps: { cnpj: CnpjFinder; registry: CompanyRegistryProvider; onCost?: CostReport },
+  deps: CascadeDeps,
   concurrency = 4,
 ): Promise<FoundCompany[]> {
   const out: FoundCompany[] = new Array(companies.length);

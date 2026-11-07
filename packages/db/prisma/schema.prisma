@@ -2594,6 +2594,81 @@ model DiscoveryCandidate {
   @@map("discovery_candidates")
 }
 
+/// A company of the Federal Revenue's open CNPJ data: what every establishment of it shares. Public data, the same for
+/// every workspace, so it has no row security. Partners are never imported.
+model CnpjCompany {
+  /// The first eight digits of the CNPJ.
+  root      String   @id
+  legalName String
+  /// The registry's size code: 00 not given, 01 micro, 03 small, 05 the rest.
+  size      String?
+  /// Share capital, in reais.
+  capital   Float?
+  simples   Boolean?
+  mei       Boolean?
+  updatedAt DateTime @updatedAt
+
+  @@map("cnpj_companies")
+}
+
+/// An active establishment of the Federal Revenue's open CNPJ data: a head office or a branch, with its activity and
+/// its place. Public data, the same for every workspace, so it has no row security.
+model CnpjEstablishment {
+  /// The fourteen digits of the CNPJ.
+  cnpj           String   @id
+  /// The first eight digits: the company it belongs to.
+  root           String
+  headOffice     Boolean
+  tradeName      String?
+  /// yyyy-mm-dd
+  openedAt       String?
+  mainCnae       String
+  secondaryCnaes String[] @default([])
+  state          String
+  /// The registry's own code of the municipality.
+  cityCode       String
+  street         String?
+  number         String?
+  complement     String?
+  district       String?
+  /// The district folded for comparison: lower case, no accents.
+  districtKey    String?
+  postalCode     String?
+  /// The company's own phone, DDD and number.
+  phone          String?
+  updatedAt      DateTime @updatedAt
+
+  @@index([state, mainCnae])
+  @@index([mainCnae])
+  @@index([secondaryCnaes], type: Gin)
+  @@index([root])
+  @@map("cnpj_establishments")
+}
+
+/// The Federal Revenue's codes of the municipalities, as its CNPJ data uses them.
+model CnpjCity {
+  code    String @id
+  name    String
+  /// The name folded for comparison: lower case, no accents.
+  nameKey String
+
+  @@index([nameKey])
+  @@map("cnpj_cities")
+}
+
+/// One import of the Federal Revenue's CNPJ data: which month, which states, and when it finished.
+model CnpjBaseImport {
+  id         String    @id @default(cuid())
+  month      String
+  /// The states imported; empty means all of Brazil.
+  states     String[]  @default([])
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  rows       Int       @default(0)
+
+  @@map("cnpj_base_imports")
+}
+
 /// A company the workspace never wants proposed again: it and its branches (same CNPJ root), or its site.
 model DiscoveryExclusion {
   id              String   @id @default(cuid())

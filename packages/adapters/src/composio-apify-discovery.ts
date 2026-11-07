@@ -139,9 +139,17 @@ export function createComposioApifyDiscovery(deps: {
 export function routeDiscovery(providers: {
   dataService: DiscoveryProvider;
   apify: DiscoveryProvider;
+  /** The Federal Revenue's own data imported into the database, when this deployment has it. */
+  registryBase?: DiscoveryProvider | undefined;
 }): DiscoveryProvider {
   return {
-    search(criteria, limit, onCost, onStats, scope) {
+    async search(criteria, limit, onCost, onStats, scope) {
+      if (criteria.via === "registry") {
+        // A base that was never imported finds nothing, instead of searching somewhere the person did not choose.
+        return providers.registryBase
+          ? providers.registryBase.search(criteria, limit, onCost, onStats, scope)
+          : [];
+      }
       const provider = criteria.via === "apify" ? providers.apify : providers.dataService;
       return provider.search(criteria, limit, onCost, onStats, scope);
     },
