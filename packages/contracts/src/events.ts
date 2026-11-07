@@ -115,6 +115,14 @@ export const MessageBlock = z.discriminatedUnion("kind", [
       .optional(),
     detail: z.string().optional(),
     detailFormat: z.enum(["text", "code"]).optional(),
+    /** A company search to confirm: its name, what a run costs and how many companies it keeps. */
+    searchRun: z
+      .object({
+        name: z.string().max(200),
+        credits: z.number().int().nonnegative(),
+        maxCompanies: z.number().int().nonnegative(),
+      })
+      .optional(),
     input: z.enum(["text", "secret"]).optional(),
     /** Why the secret is needed; drives field label on the masked card. */
     purpose: SecretAskPurpose.optional(),

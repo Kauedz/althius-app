@@ -118,6 +118,7 @@ export function DiscoveryMap({
   candidates,
   pins,
   active,
+  focus,
   inset,
   actionsOf,
   onOpen,
@@ -126,6 +127,8 @@ export function DiscoveryMap({
   candidates: Candidate[];
   pins: StreetPin[];
   active: string | undefined;
+  /** The company opened, which the map flies to. */
+  focus: string | undefined;
   /** Room kept free on the left for the panel over the map. */
   inset: number;
   actionsOf: (candidate: Candidate) => CandidateActions;
@@ -151,6 +154,7 @@ export function DiscoveryMap({
       <StreetMap
         pins={pins}
         active={active}
+        focus={focus}
         inset={inset}
         label={t`Map of the companies found`}
         onPinHover={(next) => {

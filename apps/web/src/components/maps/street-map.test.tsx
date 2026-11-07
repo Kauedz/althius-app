@@ -28,6 +28,10 @@ const fake = vi.hoisted(() => {
     fitBounds(bounds: { points?: Point[] }, options: { padding: { left: number } }) {
       this.framed.push({ points: bounds.points ?? "brazil", left: options.padding.left });
     }
+    flights: { center: Point; zoom: number; left: number }[] = [];
+    flyTo(options: { center: Point; zoom: number; padding: { left: number } }) {
+      this.flights.push({ center: options.center, zoom: options.zoom, left: options.padding.left });
+    }
     project([longitude, latitude]: Point) {
       return { x: Math.round(longitude), y: Math.round(-latitude) };
     }
@@ -157,6 +161,20 @@ describe("the street map", () => {
     // The map places this element with a CSS transform; scaling it would scale that offset too.
     expect(moved?.className).not.toMatch(/scale|transition-transform|translate/);
     expect(moved?.firstElementChild?.className).toMatch(/group-data-\[active=true\]:scale-125/);
+  });
+
+  it("flies to the company opened, beside the panel, and frames them all again when it is closed", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} inset={384} label="Map" />));
+    await act(async () => root.render(<StreetMap pins={pins} inset={384} focus="b" label="Map" />));
+    expect(fake.maps[0]?.flights).toEqual([{ center: [-46.6, -23.5], zoom: 15, left: 384 }]);
+    const framed = fake.maps[0]?.framed.length ?? 0;
+    await act(async () => root.render(<StreetMap pins={pins} inset={384} label="Map" />));
+    expect(fake.maps[0]?.framed).toHaveLength(framed + 1);
+  });
+
+  it("does not fly anywhere for a company with no pin", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} focus="none" label="Map" />));
+    expect(fake.maps[0]?.flights).toEqual([]);
   });
 
   it("makes the active pin stand out", async () => {

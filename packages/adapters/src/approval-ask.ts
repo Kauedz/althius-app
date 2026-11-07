@@ -138,6 +138,8 @@ export function buildApprovalAskBlock(
     ),
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
     ...(fetchSite ? { site: fetchSite } : {}),
+    // The numbers themselves, so each app writes the card in its reader's language.
+    ...(toolName === "discovery_round_run" ? { searchRun: searchRunOf(args) } : {}),
     status: "pending",
     actions:
       toolName === "create_space"
@@ -158,6 +160,16 @@ export function buildApprovalAskBlock(
               },
               { id: "deny", label: "Deny" },
             ],
+  };
+}
+
+function searchRunOf(args: Record<string, unknown>) {
+  const whole = (value: unknown) =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
+  return {
+    name: String(args.name ?? "").slice(0, 200),
+    credits: whole(args.credits),
+    maxCompanies: whole(args.maxCompanies),
   };
 }
 

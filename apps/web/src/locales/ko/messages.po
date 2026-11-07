@@ -614,7 +614,7 @@ msgstr ""
 msgid "A subscription credential is stored securely."
 msgstr "구독 인증 정보가 안전하게 저장되어 있습니다."
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "about {credits} credits a day"
 msgstr ""
 
@@ -1443,6 +1443,7 @@ msgstr "Bot"
 
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -1929,6 +1930,10 @@ msgstr "패널 닫기"
 msgid "Close preview"
 msgstr "미리보기 닫기"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Close search"
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr ""
@@ -2159,6 +2164,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "이 브라우저 세션에서 URL에 연결할 수 있는지 확인한 뒤 다시 테스트하세요."
+
+#: src/components/AskCard.tsx
+msgid "Confirmed"
+msgstr ""
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -2420,6 +2429,11 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "비용"
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Costs {0} credits, given back if nothing is found."
+msgstr ""
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
@@ -2990,8 +3004,8 @@ msgstr ""
 #: src/pages/accounts/crm-send-menu.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Couldn't do that. Try again."
 msgstr ""
 
@@ -3273,7 +3287,7 @@ msgstr "\"{0}\"을(를) 삭제할까요?"
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
@@ -4307,6 +4321,10 @@ msgstr ""
 msgid "I understand, connect"
 msgstr ""
 
+#: src/lib/discovery/use-discovery.ts
+msgid "I'd like to run the Discovery search “{searchName}”."
+msgstr ""
+
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
 msgstr "조작 끝내기"
@@ -4548,6 +4566,11 @@ msgstr ""
 msgid "Keep memories"
 msgstr "기억은 유지"
 
+#. placeholder {0}: block.searchRun.maxCompanies
+#: src/components/AskCard.tsx
+msgid "Keeps up to {0} companies."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "key"
@@ -4578,15 +4601,15 @@ msgstr "마지막 확인 {0}: 변경 없음"
 msgid "Last contact"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run failed"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new company"
 msgstr ""
 
@@ -5676,7 +5699,7 @@ msgstr ""
 msgid "No runs yet"
 msgstr "아직 실행 기록이 없습니다"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
 msgstr ""
 
@@ -5815,15 +5838,15 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {returned} returned, none in the chosen place"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: the service returned no companies"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr ""
 
@@ -5908,8 +5931,8 @@ msgstr "1일 {0}에"
 msgid "On the map"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Once a day"
 msgstr ""
 
@@ -5933,8 +5956,8 @@ msgstr ""
 msgid "Only the first organizations are shown."
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Only when I ask"
 msgstr ""
 
@@ -6083,7 +6106,7 @@ msgstr ""
 msgid "Other sizes"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
 msgstr ""
 
@@ -6949,11 +6972,6 @@ msgstr "행"
 msgid "Row {row}: {0}"
 msgstr ""
 
-#. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Run {0} with a bot"
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "실행 시간"
@@ -6962,11 +6980,20 @@ msgstr "실행 시간"
 msgid "Run history"
 msgstr "실행 기록"
 
+#: src/components/AskCard.tsx
+msgid "Run search"
+msgstr ""
+
+#. placeholder {0}: block.searchRun.name
+#: src/components/AskCard.tsx
+msgid "Run the search “{0}”?"
+msgstr ""
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
 msgstr "실행 시간은 미래여야 합니다."
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Run with…"
 msgstr ""
 
@@ -7038,7 +7065,7 @@ msgstr ""
 msgid "Save schedule"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr ""
@@ -7057,6 +7084,10 @@ msgstr "보관함에 저장"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "저장됨"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Saved searches"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Saved, but list refresh failed"
@@ -7184,7 +7215,7 @@ msgstr "모델 검색"
 msgid "Search runs"
 msgstr "실행 검색"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
 msgstr ""
 
@@ -7195,10 +7226,6 @@ msgstr ""
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
-msgstr ""
-
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Searches"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -7258,6 +7285,7 @@ msgstr ""
 msgid "Self-hosted"
 msgstr "자체 호스팅"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
 msgid "Send"
 msgstr "보내기"
@@ -8232,6 +8260,10 @@ msgstr ""
 msgid "This reset link is invalid or expired"
 msgstr "이 재설정 링크는 유효하지 않거나 만료되었습니다"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "This search isn't saved"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
 msgstr "연결할 Bot이 없어 이 서버를 배정할 수 없습니다."
@@ -8432,12 +8464,12 @@ msgid "Turn computers on"
 msgstr ""
 
 #. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Turn on {0}"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Twice a day"
 msgstr ""
 
@@ -8732,7 +8764,7 @@ msgstr ""
 msgid "Waiting in line…"
 msgstr "줄에서 기다리는 중…"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Waiting to run"
 msgstr ""
 
@@ -8886,6 +8918,11 @@ msgstr "Bot을 어디에서 실행할까요?"
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
+msgstr ""
+
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Which bot runs “{0}”?"
 msgstr ""
 
 #: src/pages/AdminAccess.tsx

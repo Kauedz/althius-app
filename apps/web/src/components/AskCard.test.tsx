@@ -371,6 +371,33 @@ it("sizes approval buttons like the other card buttons", async () => {
   }
 });
 
+it("asks to confirm a company search in the reader's words, with its cost and size, and reads Confirmed", async () => {
+  const block: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "effect-1",
+    text: "Review before running the search “AA”",
+    detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
+    searchRun: { name: "AA", credits: 3, maxCompanies: 10 },
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await render(block);
+  expect(container.textContent).toContain("Run the search “AA”?");
+  expect(container.textContent).toContain("Costs 3 credits, given back if nothing is found.");
+  expect(container.textContent).toContain("Keeps up to 10 companies.");
+  expect(container.textContent).not.toContain("Review before");
+  expect(button("Run search")).toBeTruthy();
+  expect(button("Cancel")).toBeTruthy();
+  expect(button("Allow once")).toBeUndefined();
+  await render({ ...block, status: "answered", answer: "allow" });
+  expect(container.textContent).toContain("Confirmed");
+  await render({ ...block, status: "answered", answer: "deny" });
+  expect(container.textContent).toContain("Cancelled");
+});
+
 it("says a user's-computer approval allows the rest of the chat", async () => {
   const block: AskBlock = {
     kind: "ask",

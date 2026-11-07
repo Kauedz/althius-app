@@ -253,6 +253,8 @@ export function AskCard({
       <div className="text-[15.5px] leading-[1.5] text-foreground">
         {block.instructionUpdate ? (
           <Trans>Update instructions?</Trans>
+        ) : block.searchRun ? (
+          t`Run the search “${block.searchRun.name}”?`
         ) : (
           <ChatMarkdown>{block.text}</ChatMarkdown>
         )}
@@ -272,7 +274,17 @@ export function AskCard({
           )}
         </div>
       ) : null}
-      {block.detail && !secretInput ? (
+      {block.searchRun ? (
+        <div
+          data-testid="ask-detail"
+          className="mt-2 flex flex-col gap-0.5 text-[14px] leading-[1.5] text-muted-foreground"
+        >
+          <span>
+            {t`Costs ${block.searchRun.credits} credits, given back if nothing is found.`}
+          </span>
+          <span>{t`Keeps up to ${block.searchRun.maxCompanies} companies.`}</span>
+        </div>
+      ) : block.detail && !secretInput ? (
         <pre
           data-testid="ask-detail"
           className={
@@ -339,15 +351,19 @@ export function AskCard({
             ? displayedAnswer === "deny"
               ? t`Dismissed`
               : t`Allowed once`
-            : formatAnsweredState(
-                displayedAnswer,
-                Boolean(approvalActions),
-                secretInput,
-                approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
-                askActions,
-                displayedDismissed,
-                displayedRemembered,
-              )}
+            : block.searchRun && (displayedAnswer === "allow" || displayedAnswer === "deny")
+              ? displayedAnswer === "allow"
+                ? t`Confirmed`
+                : t`Cancelled`
+              : formatAnsweredState(
+                  displayedAnswer,
+                  Boolean(approvalActions),
+                  secretInput,
+                  approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
+                  askActions,
+                  displayedDismissed,
+                  displayedRemembered,
+                )}
         </div>
       ) : !canAnswer ? (
         <div className="mt-3.5 text-[13.5px] font-medium text-muted-foreground">
@@ -377,6 +393,12 @@ export function AskCard({
                   t`Apply`
                 ) : (
                   t`Dismiss`
+                )
+              ) : block.searchRun && (action.id === "allow" || action.id === "deny") ? (
+                action.id === "allow" ? (
+                  t`Run search`
+                ) : (
+                  t`Cancel`
                 )
               ) : (
                 approvalActionLabel(action.id, action.label, action.outcome, block.site)

@@ -52,6 +52,21 @@ function useDocumentTheme(): Theme {
   return theme;
 }
 
+/** How close the map comes to the company opened: its street and the blocks around it. */
+const FOCUS_ZOOM = 15;
+
+/** Frames every pin, leaving `inset` free on the left, or Brazil when there is none. */
+function frame(map: MapLibre, pins: StreetPin[], inset: number) {
+  const padding = { top: 48, bottom: 48, right: 48, left: 48 + inset };
+  if (pins.length === 0) {
+    map.fitBounds(BRAZIL, { padding, duration: 0 });
+    return;
+  }
+  const bounds = new LngLatBounds();
+  for (const pin of pins) bounds.extend([pin.longitude, pin.latitude]);
+  map.fitBounds(bounds, { padding, maxZoom: FOCUS_ZOOM, duration: 400 });
+}
+
 /**
  * A thin pin: a small head on a hairline stem, its tip on the point. The map moves the button with a CSS transform,
  * so only the drawing inside it grows when the pin is active: scaling the button would scale that offset too and
@@ -79,12 +94,14 @@ function pinElement(pin: StreetPin): HTMLButtonElement {
 /**
  * A street map with a thin pin on each company's exact point. The map frames the pins whenever they change, leaving
  * `inset` free on the left for a panel floating over it, and frames Brazil when there is none. A pin under the pointer
- * is reported with its place in the map, a pin clicked is opened, and the `active` one stands out. A browser that
+ * is reported with its place in the map, a pin clicked is opened, and the `active` one stands out. The map flies to
+ * the `focus` pin, the company opened, and frames them all again once it is closed. A browser that
  * cannot draw the map (it needs WebGL2) gets `fallback` in its place, and the rest of the screen goes on working.
  */
 export function StreetMap({
   pins,
   active,
+  focus,
   label,
   inset = 0,
   onPinHover,
@@ -94,6 +111,8 @@ export function StreetMap({
 }: {
   pins: StreetPin[];
   active?: string | undefined;
+  /** The pin to fly to, such as the company opened. */
+  focus?: string | undefined;
   label: string;
   /** Room kept free on the left, in pixels, when framing the pins. */
   inset?: number;
@@ -180,15 +199,26 @@ export function StreetMap({
       });
       markers.current.set(pin.id, marker);
     }
-    const padding = { top: 48, bottom: 48, right: 48, left: 48 + inset };
-    if (pins.length === 0) {
-      current.fitBounds(BRAZIL, { padding, duration: 0 });
-      return;
-    }
-    const bounds = new LngLatBounds();
-    for (const pin of pins) bounds.extend([pin.longitude, pin.latitude]);
-    current.fitBounds(bounds, { padding, maxZoom: 15, duration: 400 });
+    frame(current, pins, inset);
   }, [signature, inset]);
+
+  // The company opened is flown to, in the room beside the panel; closing it frames every pin again.
+  const focused = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const current = map.current;
+    if (!current) return;
+    const pin = pins.find((item) => item.id === focus);
+    if (pin) {
+      current.flyTo({
+        center: [pin.longitude, pin.latitude],
+        zoom: FOCUS_ZOOM,
+        padding: { top: 0, right: 0, bottom: 0, left: inset },
+      });
+    } else if (focused.current) {
+      frame(current, pins, inset);
+    }
+    focused.current = pin?.id;
+  }, [focus]);
 
   useEffect(() => {
     for (const [id, marker] of markers.current) {

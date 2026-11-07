@@ -1,6 +1,7 @@
 import type {
   AddCandidateInput,
   AddCandidateResult,
+  BotAvatarSet,
   Candidate,
   CreateRoundInput,
   Exclusion,
@@ -8,6 +9,7 @@ import type {
   Round,
   UpdateRoundInput,
 } from "@althius/contracts";
+import { useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
@@ -151,18 +153,28 @@ export function useRounds(): RoundsData {
  * The bots a search can be handed to, and the way to ask one. A run spends credits, so it is never started from this
  * screen: the bot says what it costs and the person approves it on a card in the chat.
  */
+/** A bot a search can be handed to. */
+export type RunnerBot = { id: string; name: string; color: string; avatarSet?: BotAvatarSet };
+
 export function useSearchRunner(): {
-  bots: { id: string; name: string }[];
+  bots: RunnerBot[];
   ask(botId: string, searchName: string): Promise<void>;
 } {
+  const { t } = useLingui();
   const queries = useSpaceQueries();
   const bots = useQuery(queries.bots.list.queryOptions());
   return {
-    bots: (bots.data ?? []).map(({ id, name }) => ({ id, name })),
+    bots: (bots.data ?? []).map(({ id, name, color, avatarSet }) => ({
+      id,
+      name,
+      color,
+      ...(avatarSet ? { avatarSet } : {}),
+    })),
     async ask(botId, searchName) {
       await rpc.threads.send({
         botId,
-        text: `Run the company search “${searchName}”. List the searches and call discovery_round_run with that search's numbers right away; its card asks me to confirm with a click. Do not ask me to reply yes in text.`,
+        // A plain request in the person's language: how to run it is in the bot's own tools.
+        text: t`I'd like to run the Discovery search “${searchName}”.`,
         clientNonce: crypto.randomUUID(),
       });
     },

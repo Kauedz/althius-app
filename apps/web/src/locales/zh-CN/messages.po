@@ -614,7 +614,7 @@ msgstr "已在 <0>{0}</0> 打开登录页。请在那里输入验证码，这个
 msgid "A subscription credential is stored securely."
 msgstr "订阅凭据已安全存储。"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "about {credits} credits a day"
 msgstr ""
 
@@ -1443,6 +1443,7 @@ msgstr "Bot"
 
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -1929,6 +1930,10 @@ msgstr "关闭面板"
 msgid "Close preview"
 msgstr "关闭预览"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Close search"
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr "关闭技能"
@@ -2159,6 +2164,10 @@ msgstr "确认移除"
 #: src/lib/model-connection-preflight.ts
 msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "请确认此浏览器会话可以访问该 URL，然后重新测试。"
+
+#: src/components/AskCard.tsx
+msgid "Confirmed"
+msgstr ""
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -2420,6 +2429,11 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "费用"
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Costs {0} credits, given back if nothing is found."
+msgstr ""
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
@@ -2990,8 +3004,8 @@ msgstr ""
 #: src/pages/accounts/crm-send-menu.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Couldn't do that. Try again."
 msgstr ""
 
@@ -3273,7 +3287,7 @@ msgstr "删除“{0}”？"
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
@@ -4307,6 +4321,10 @@ msgstr ""
 msgid "I understand, connect"
 msgstr ""
 
+#: src/lib/discovery/use-discovery.ts
+msgid "I'd like to run the Discovery search “{searchName}”."
+msgstr ""
+
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
 msgstr "我做完了"
@@ -4548,6 +4566,11 @@ msgstr ""
 msgid "Keep memories"
 msgstr "保留记忆"
 
+#. placeholder {0}: block.searchRun.maxCompanies
+#: src/components/AskCard.tsx
+msgid "Keeps up to {0} companies."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "密钥"
@@ -4578,15 +4601,15 @@ msgstr "上次检查 {0}：无变化"
 msgid "Last contact"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run failed"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new company"
 msgstr ""
 
@@ -5676,7 +5699,7 @@ msgstr "没有符合筛选的运行记录。"
 msgid "No runs yet"
 msgstr "还没有运行记录"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
 msgstr ""
 
@@ -5815,15 +5838,15 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {returned} returned, none in the chosen place"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: the service returned no companies"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr ""
 
@@ -5908,8 +5931,8 @@ msgstr "1 日 {0}"
 msgid "On the map"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Once a day"
 msgstr ""
 
@@ -5933,8 +5956,8 @@ msgstr ""
 msgid "Only the first organizations are shown."
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Only when I ask"
 msgstr ""
 
@@ -6083,7 +6106,7 @@ msgstr ""
 msgid "Other sizes"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
 msgstr ""
 
@@ -6949,11 +6972,6 @@ msgstr "行"
 msgid "Row {row}: {0}"
 msgstr ""
 
-#. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Run {0} with a bot"
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "运行时间"
@@ -6962,11 +6980,20 @@ msgstr "运行时间"
 msgid "Run history"
 msgstr "运行记录"
 
+#: src/components/AskCard.tsx
+msgid "Run search"
+msgstr ""
+
+#. placeholder {0}: block.searchRun.name
+#: src/components/AskCard.tsx
+msgid "Run the search “{0}”?"
+msgstr ""
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
 msgstr "运行时间必须是将来的时间。"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Run with…"
 msgstr ""
 
@@ -7038,7 +7065,7 @@ msgstr "保存新值"
 msgid "Save schedule"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr ""
@@ -7057,6 +7084,10 @@ msgstr "保存到保管库"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "已保存"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Saved searches"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Saved, but list refresh failed"
@@ -7184,7 +7215,7 @@ msgstr "搜索模型"
 msgid "Search runs"
 msgstr "搜索运行记录"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
 msgstr ""
 
@@ -7196,10 +7227,6 @@ msgstr "搜索技能"
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "搜索：{0}"
-
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Searches"
-msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
@@ -7258,6 +7285,7 @@ msgstr ""
 msgid "Self-hosted"
 msgstr "自托管"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
 msgid "Send"
 msgstr "发送"
@@ -8232,6 +8260,10 @@ msgstr "这会从所有工作区移除这个连接。"
 msgid "This reset link is invalid or expired"
 msgstr "此重置链接无效或已过期"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "This search isn't saved"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
 msgstr "没有 Bot 就无法分配此服务器。"
@@ -8432,12 +8464,12 @@ msgid "Turn computers on"
 msgstr ""
 
 #. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Turn on {0}"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Twice a day"
 msgstr ""
 
@@ -8732,7 +8764,7 @@ msgstr ""
 msgid "Waiting in line…"
 msgstr "排队等候…"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Waiting to run"
 msgstr ""
 
@@ -8886,6 +8918,11 @@ msgstr "Bot 应在哪里运行？"
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
+msgstr ""
+
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Which bot runs “{0}”?"
 msgstr ""
 
 #: src/pages/AdminAccess.tsx

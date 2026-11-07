@@ -614,7 +614,7 @@ msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — e
 msgid "A subscription credential is stored securely."
 msgstr "Uma credencial de assinatura está armazenada com segurança."
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "about {credits} credits a day"
 msgstr "cerca de {credits} créditos por dia"
 
@@ -1443,6 +1443,7 @@ msgstr "bot"
 
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -1929,6 +1930,10 @@ msgstr "Fechar painel"
 msgid "Close preview"
 msgstr "Fechar pré-visualização"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Close search"
+msgstr "Fechar busca"
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr "Fechar habilidades"
@@ -2159,6 +2164,10 @@ msgstr "Confirmar remoção"
 #: src/lib/model-connection-preflight.ts
 msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste novamente."
+
+#: src/components/AskCard.tsx
+msgid "Confirmed"
+msgstr "Confirmada"
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -2420,6 +2429,11 @@ msgstr "Diretrizes comerciais e estratégicas da empresa. Documentos no cofre s�
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "Custo"
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Costs {0} credits, given back if nothing is found."
+msgstr "Custa {0} créditos, devolvidos se nada for encontrado."
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
@@ -2990,8 +3004,8 @@ msgstr "Não deu certo. Tente de novo."
 #: src/pages/accounts/crm-send-menu.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Não foi possível. Tente de novo."
 
@@ -3273,7 +3287,7 @@ msgstr "Excluir \"{0}\"?"
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
 #. placeholder {0}: group.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
@@ -4307,6 +4321,10 @@ msgstr "Humano respondeu em {human}"
 msgid "I understand, connect"
 msgstr "Entendi, quero conectar"
 
+#: src/lib/discovery/use-discovery.ts
+msgid "I'd like to run the Discovery search “{searchName}”."
+msgstr "Quero executar a busca “{searchName}” da Descoberta."
+
 #: src/pages/shell/computer-release-actions.tsx
 msgid "I’m done"
 msgstr "Eu terminei."
@@ -4548,6 +4566,11 @@ msgstr "Kanban"
 msgid "Keep memories"
 msgstr "Manter memórias"
 
+#. placeholder {0}: block.searchRun.maxCompanies
+#: src/components/AskCard.tsx
+msgid "Keeps up to {0} companies."
+msgstr "Traz até {0} empresas."
+
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "chave"
@@ -4578,15 +4601,15 @@ msgstr "Última verificação {0}: sem alterações"
 msgid "Last contact"
 msgstr "Último contato"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run failed"
 msgstr "A última execução falhou"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
 msgstr "Última execução: {found} empresas novas"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new company"
 msgstr "Última execução: {found} empresa nova"
 
@@ -5676,7 +5699,7 @@ msgstr "Nenhuma execução corresponde a estes filtros."
 msgid "No runs yet"
 msgstr "Ainda não há execuções"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
 msgstr "Nenhuma busca salva"
 
@@ -5815,15 +5838,15 @@ msgstr "Nota no convite:"
 msgid "Note"
 msgstr "Observação"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {returned} returned, none in the chosen place"
 msgstr "Nada encontrado: {returned} devolvidas, nenhuma no lugar escolhido"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: the service returned no companies"
 msgstr "Nada encontrado: o serviço não devolveu empresas"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nada novo: as {known} encontradas já eram conhecidas"
 
@@ -5908,8 +5931,8 @@ msgstr "no dia 1º às {0}"
 msgid "On the map"
 msgstr "No mapa"
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Once a day"
 msgstr "Uma vez por dia"
 
@@ -5933,8 +5956,8 @@ msgstr "Apenas proprietários e administradores do space podem editar este docum
 msgid "Only the first organizations are shown."
 msgstr "Só as primeiras organizações são mostradas."
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Only when I ask"
 msgstr "Só quando eu pedir"
 
@@ -6083,7 +6106,7 @@ msgstr "Outras anotações compartilhadas"
 msgid "Other sizes"
 msgstr "Demais portes"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
 msgstr "Sem créditos"
 
@@ -6949,11 +6972,6 @@ msgstr "Linha"
 msgid "Row {row}: {0}"
 msgstr "Linha {row}: {0}"
 
-#. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Run {0} with a bot"
-msgstr "Executar {0} com um bot"
-
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "Executar em"
@@ -6962,11 +6980,20 @@ msgstr "Executar em"
 msgid "Run history"
 msgstr "Histórico de execuções"
 
+#: src/components/AskCard.tsx
+msgid "Run search"
+msgstr "Executar busca"
+
+#. placeholder {0}: block.searchRun.name
+#: src/components/AskCard.tsx
+msgid "Run the search “{0}”?"
+msgstr "Executar a busca “{0}”?"
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
 msgstr "O horário de execução deve estar no futuro."
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Run with…"
 msgstr "Executar com…"
 
@@ -7038,7 +7065,7 @@ msgstr "Salvar novo valor"
 msgid "Save schedule"
 msgstr "Salvar horários"
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr "Salvar busca"
@@ -7057,6 +7084,10 @@ msgstr "Salvar no cofre"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "Salva"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Saved searches"
+msgstr "Buscas salvas"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Saved, but list refresh failed"
@@ -7184,7 +7215,7 @@ msgstr "Pesquisar modelos"
 msgid "Search runs"
 msgstr "Buscar execuções"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
 msgstr "Serviço de busca não configurado"
 
@@ -7196,10 +7227,6 @@ msgstr "Pesquisar habilidades"
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "Pesquisa: {0}"
-
-#: src/pages/accounts/rounds-panel.tsx
-msgid "Searches"
-msgstr "Buscas"
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
@@ -7258,6 +7285,7 @@ msgstr "Selecionar todas"
 msgid "Self-hosted"
 msgstr "Auto-hospedado"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
 msgid "Send"
 msgstr "Enviar"
@@ -8232,6 +8260,10 @@ msgstr "Isto remove a conexão de todos os espaços."
 msgid "This reset link is invalid or expired"
 msgstr "Este link de redefinição é inválido ou expirou"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "This search isn't saved"
+msgstr "Esta busca não está salva"
+
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
 msgstr "Este servidor não pode ser atribuído sem um bot."
@@ -8432,12 +8464,12 @@ msgid "Turn computers on"
 msgstr "Ligar os computadores"
 
 #. placeholder {0}: round.name
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Turn on {0}"
 msgstr "Ligar {0}"
 
-#: src/pages/accounts/rounds-panel.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Twice a day"
 msgstr "Duas vezes por dia"
 
@@ -8732,7 +8764,7 @@ msgstr "Aguardando aprovação"
 msgid "Waiting in line…"
 msgstr "Aguardando na fila…"
 
-#: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Waiting to run"
 msgstr "Aguardando execução"
 
@@ -8887,6 +8919,11 @@ msgstr "Onde os bots devem ser executados?"
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr "Onde buscar"
+
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Which bot runs “{0}”?"
+msgstr "Qual bot executa “{0}”?"
 
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"

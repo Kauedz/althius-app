@@ -12,12 +12,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import {
-  anyFilter,
-  type DiscoveryFilters,
-  describesSearch,
-  NO_FILTERS,
-} from "../../lib/discovery/filters";
+import { anyFilter, type DiscoveryFilters, NO_FILTERS } from "../../lib/discovery/filters";
 import { useTaxRegimeLabel } from "../../lib/discovery/tax-regime";
 import { useCities } from "../../lib/places/use-cities";
 import { useSizeLabel } from "./candidate-facts";
@@ -166,18 +161,14 @@ function Group({
 
 /**
  * The choices that describe a search and narrow the companies found, in groups that fold away: what the companies do
- * or the signal they show, where they are, their size and registry, and what their map listing says. A search is
- * saved from here once the choices describe the companies.
+ * or the signal they show, where they are, their size and registry, and what their map listing says.
  */
 export function DiscoveryFiltersPanel({
   filters,
   onChange,
-  onSave,
 }: {
   filters: DiscoveryFilters;
   onChange: (next: DiscoveryFilters) => void;
-  /** Saves the choices as a search. */
-  onSave: () => void;
 }) {
   const { t } = useLingui();
   const regimeLabel = useTaxRegimeLabel();
@@ -392,16 +383,13 @@ export function DiscoveryFiltersPanel({
           <Trans>Has a phone</Trans>
         </Tick>
       </Group>
-      <div className="flex items-center gap-2 pt-3">
-        <Button size="sm" disabled={!describesSearch(filters)} onClick={onSave}>
-          <Trans>Save search</Trans>
-        </Button>
-        {anyFilter(filters) ? (
+      {anyFilter(filters) ? (
+        <div className="pt-3">
           <Button size="sm" variant="ghost" onClick={() => onChange(NO_FILTERS)}>
             <Trans>Clear</Trans>
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

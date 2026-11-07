@@ -54,6 +54,7 @@ vi.mock("maplibre-gl", () => {
     remove() {}
     setStyle() {}
     fitBounds() {}
+    flyTo() {}
     project() {
       return { x: 300, y: 400 };
     }
@@ -481,11 +482,12 @@ describe("the filters", () => {
     expect(panel()?.textContent).not.toContain("Acme Cargas");
   });
 
-  it("keep Save search off until they describe the companies", async () => {
+  it("remind the person to save a search that is only on screen, once it describes the companies", async () => {
     await mount();
-    expect(button("Save search")?.hasAttribute("disabled")).toBe(true);
+    expect(button("Save search")).toBeUndefined();
     await pick("What the companies do", "construction");
-    expect(button("Save search")?.hasAttribute("disabled")).toBe(false);
+    expect(container.textContent).toContain("This search isn't saved");
+    expect(button("Save search")).toBeDefined();
   });
 
   it("offer only the cities of the chosen state, and none before a state is chosen", async () => {
@@ -595,10 +597,28 @@ const round = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("the saved searches", () => {
+  /** Opens the list of saved searches, which floats over the page. */
+  const openSaved = async () =>
+    act(async () =>
+      [...container.querySelectorAll("button")]
+        .find((item) => item.textContent?.startsWith("Saved searches"))
+        ?.click(),
+    );
+  /** Opens one saved search from the list. */
+  const choose = async (name: string) => {
+    await openSaved();
+    await act(async () =>
+      [...document.body.querySelectorAll("button")]
+        .find((item) => item.firstElementChild?.textContent === name)
+        ?.click(),
+    );
+  };
+
   it("list each search with what it looks for, how often and how the last run went", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
-    const text = container.textContent ?? "";
+    await openSaved();
+    const text = document.body.textContent ?? "";
     expect(text).toContain("Logística PE");
     expect(text).toContain("transportadoras · PE · Once a day");
     expect(text).toContain("Last run: 4 new companies");
@@ -611,7 +631,8 @@ describe("the saved searches", () => {
       round({ id: "c", name: "C", lastRunStatus: "error" }),
     ]);
     await mount();
-    const text = container.textContent ?? "";
+    await openSaved();
+    const text = document.body.textContent ?? "";
     expect(text).toContain("Out of credits");
     expect(text).toContain("Search service not set up");
     expect(text).toContain("Last run failed");
@@ -619,49 +640,58 @@ describe("the saved searches", () => {
 
   it("say there is none yet", async () => {
     await mount();
-    expect(container.textContent).toContain("No saved searches");
+    await openSaved();
+    expect(document.body.textContent).toContain("No saved searches");
   });
 
-  it("show what one looks for, and only the companies it found, when it is picked", async () => {
+  it("show what one looks for, and only the companies it found, until it is closed", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     api.discovery.list.mockResolvedValue([
       candidate({ id: "c1", name: "Acme Cargas", reason: "Logística PE" }),
       candidate({ id: "c2", name: "Beta Obras", reason: "Outra busca" }),
     ]);
     await mount();
-    await click('button[aria-pressed="false"]');
+    await choose("Logística PE");
     expect(document.querySelector<HTMLSelectElement>('select[aria-label="State"]')?.value).toBe(
       "PE",
     );
+    expect(container.querySelector('section[aria-label="Logística PE"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("This search isn't saved");
     expect(panel()?.textContent).toContain("Acme Cargas");
     expect(panel()?.textContent).not.toContain("Beta Obras");
-    await click('button[aria-pressed="true"]');
+    await click('[aria-label="Close search"]');
     expect(panel()?.textContent).toContain("Beta Obras");
   });
 
-  it("hand a search to a bot to run, and go to the chat: it is never run from this screen", async () => {
+  it("hand a search to the bot the person picks, only when they press Send, and go to the chat", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
+    api.bots.list.mockResolvedValue([
+      { id: "bot-1", name: "Prospectora", color: "blue" },
+      { id: "bot-2", name: "Orb", color: "green" },
+    ]);
     await mount();
-    expect(button("Run now")).toBeUndefined();
-    await pick("Run Logística PE with a bot", "bot-1");
+    await choose("Logística PE");
+    await act(async () => button("Run with…")?.click());
+    expect(button("Send", document.body)?.hasAttribute("disabled")).toBe(true);
+    await click('[role="radio"][aria-label="Orb"]');
+    expect(api.threads.send).not.toHaveBeenCalled();
+    await act(async () => button("Send", document.body)?.click());
     expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        botId: "bot-1",
-        text: expect.stringContaining("Run the company search “Logística PE”"),
+        botId: "bot-2",
+        // A plain request in the reader's language; how to run it is the bot's own instructions.
+        text: "I'd like to run the Discovery search “Logística PE”.",
       }),
     );
-    expect(onOpenBot).toHaveBeenCalledWith("bot-1");
+    expect(onOpenBot).toHaveBeenCalledWith("bot-2");
   });
 
   it("do not offer to run a search that is already waiting", async () => {
     api.discovery.rounds.mockResolvedValue([round({ runRequested: true })]);
     await mount();
+    await choose("Logística PE");
     expect(container.textContent).toContain("Waiting to run");
-    expect(
-      container
-        .querySelector<HTMLSelectElement>('select[aria-label="Run Logística PE with a bot"]')
-        ?.hasAttribute("disabled"),
-    ).toBe(true);
+    expect(button("Run with…")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("say what an automatic search costs a day where it is turned on", async () => {
@@ -671,7 +701,8 @@ describe("the saved searches", () => {
       round({ id: "c", name: "C", frequency: "manual" }),
     ]);
     await mount();
-    const text = container.textContent ?? "";
+    await openSaved();
+    const text = document.body.textContent ?? "";
     expect(text).toContain("about 3 credits a day");
     expect(text).toContain("about 6 credits a day");
     expect(text.match(/credits a day/g)).toHaveLength(2);
@@ -682,6 +713,7 @@ describe("the saved searches", () => {
     api.discovery.updateRound.mockResolvedValue(round());
     api.discovery.deleteRound.mockResolvedValue({ ok: true });
     await mount();
+    await openSaved();
     await click('[aria-label="Turn on Logística PE"]');
     expect(api.discovery.updateRound).toHaveBeenCalledWith({ id: "round-1", enabled: true });
     await click('[aria-label="Delete Logística PE"]');
@@ -713,7 +745,8 @@ describe("the saved searches", () => {
       }),
     ]);
     await mount();
-    const text = container.textContent ?? "";
+    await openSaved();
+    const text = document.body.textContent ?? "";
     expect(text).toContain("Nothing found: the service returned no companies");
     expect(text).toContain("Nothing found: 8 returned, none in the chosen place");
     expect(text).toContain("Nothing new: all 6 found were already known");
@@ -735,7 +768,7 @@ describe("searching by signal", () => {
     await pick("Signal", "abertura-de-vagas");
     expect(container.textContent).toContain("Roles to look for");
     expect(container.textContent).toContain("Analista de comércio exterior");
-    expect(button("Save search")?.hasAttribute("disabled")).toBe(true);
+    expect(button("Save search")).toBeUndefined();
   });
 
   it("saves a search for the signal and the chosen roles, with no segment needed", async () => {

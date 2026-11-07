@@ -262,6 +262,8 @@ describe("the card of a company search", () => {
       kind: "ask",
       text: "Review before running the search “Logística PE”",
       detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
+      // The numbers themselves, so each app writes the card in its reader's language.
+      searchRun: { name: "Logística PE", credits: 3, maxCompanies: 10 },
     });
     expect(JSON.stringify(block)).not.toContain("always");
     expect(JSON.stringify(block)).toContain("Allow once");

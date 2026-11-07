@@ -1,7 +1,14 @@
-import type { Candidate, Round } from "@althius/contracts";
+import type { Candidate } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { type DiscoveryFilters, filtersOf, fits, NO_FILTERS } from "../../lib/discovery/filters";
+import {
+  type DiscoveryFilters,
+  describesSearch,
+  filtersOf,
+  fits,
+  NO_FILTERS,
+} from "../../lib/discovery/filters";
 import {
   useDiscovery,
   useLgpd,
@@ -14,8 +21,8 @@ import { DiscoveryFiltersPanel } from "./discovery-filters";
 import { DiscoveryMap, usePins } from "./discovery-map";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
-import { RoundsPanel } from "./rounds-panel";
 import { SaveSearchDialog } from "./save-search-dialog";
+import { ActiveSearch, SavedSearches } from "./saved-searches";
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 
@@ -69,7 +76,9 @@ export function DiscoveryTab({
   const [filters, setFilters] = useState<DiscoveryFilters>(() =>
     initialSignal ? { ...NO_FILTERS, signal: initialSignal } : NO_FILTERS,
   );
-  const [round, setRound] = useState<Round | null>(null);
+  const [roundId, setRoundId] = useState<string | null>(null);
+  // Read from the list, so its last run and whether it waits to run stay current.
+  const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
   const [saving, setSaving] = useState(false);
   // The ids waiting for the term to be agreed to; sending goes on with them once it is.
   const [asking, setAsking] = useState<string[] | null>(null);
@@ -136,23 +145,43 @@ export function DiscoveryTab({
   return (
     <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
-        <RoundsPanel
+        <SavedSearches
           data={rounds}
-          bots={runner.bots}
           selectedId={round?.id ?? null}
           onSelect={(next) => {
-            setRound(next);
-            setFilters(next ? filtersOf(next.criteria) : NO_FILTERS);
-          }}
-          onAsk={async (botId, name) => {
-            await runner.ask(botId, name);
-            onOpenBot(botId);
+            setRoundId(next.id);
+            setFilters(filtersOf(next.criteria));
           }}
         />
+        {round ? (
+          <ActiveSearch
+            round={round}
+            bots={runner.bots}
+            onRun={async (botId) => {
+              await runner.ask(botId, round.name);
+              onOpenBot(botId);
+            }}
+            onClose={() => {
+              setRoundId(null);
+              setFilters(NO_FILTERS);
+            }}
+          />
+        ) : describesSearch(filters) ? (
+          // A search that is only on screen is lost on a reload, so the person is reminded to keep it.
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-3 py-2.5">
+            <span className="text-[13px] text-muted-foreground">{t`This search isn't saved`}</span>
+            <Button size="xs" onClick={() => setSaving(true)}>
+              {t`Save search`}
+            </Button>
+          </div>
+        ) : null}
         <DiscoveryFiltersPanel
           filters={filters}
-          onChange={setFilters}
-          onSave={() => setSaving(true)}
+          onChange={(next) => {
+            // Changing the choices makes another search than the saved one.
+            setRoundId(null);
+            setFilters(next);
+          }}
         />
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>
@@ -162,6 +191,7 @@ export function DiscoveryTab({
             candidates={shown}
             pins={pins}
             active={activeId ?? openId ?? undefined}
+            focus={openId ?? undefined}
             inset={wide ? PANEL_INSET : 0}
             actionsOf={actionsOf}
             onOpen={setOpenId}
