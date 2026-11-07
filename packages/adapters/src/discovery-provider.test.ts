@@ -426,6 +426,41 @@ describe("the map as the first step of a search in Brazil", () => {
     expect(locations).toEqual(["Pernambuco, Brasil", "Brasil"]);
   });
 
+  it("searches the map for each CNAE chosen, by its description, when nothing else describes the companies", async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify(answer([]))),
+    ) as unknown as typeof fetch;
+    await new RoutedDiscovery({ credentials, fetcher }).search(
+      DiscoveryCriteriaSchema.parse({
+        cnaes: ["0111301", "0111302"],
+        state: "RS",
+        cities: ["Pelotas"],
+      }),
+      5,
+    );
+    const bodies = (
+      fetcher as unknown as { mock: { calls: [string, RequestInit][] } }
+    ).mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(bodies.map((body) => [body.query, body.location])).toEqual([
+      ["Cultivo de arroz", "Pelotas, RS, Brasil"],
+      ["Cultivo de milho", "Pelotas, RS, Brasil"],
+    ]);
+  });
+
+  it("looks in each neighborhood named, inside its city", async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify(answer([]))),
+    ) as unknown as typeof fetch;
+    await new RoutedDiscovery({ credentials, fetcher }).search(
+      criteria({ query: "x", state: "SP", cities: ["Campinas"], districts: ["Centro", "Cambuí"] }),
+      5,
+    );
+    const locations = (
+      fetcher as unknown as { mock: { calls: [string, RequestInit][] } }
+    ).mock.calls.map(([, init]) => JSON.parse(String(init.body)).location);
+    expect(locations).toEqual(["Centro, Campinas, SP, Brasil", "Cambuí, Campinas, SP, Brasil"]);
+  });
+
   it("asks for at most the 20 places one map search gives", async () => {
     const fetcher = vi.fn(
       async () => new Response(JSON.stringify(answer([]))),
@@ -460,13 +495,66 @@ describe("the ICP filters", () => {
     expect(fitsProfile({ ...company, profile: {} }, criteria({ hasPhone: true }))).toBe(false);
   });
 
-  it("filters by size and CNAE from the registry, and keeps a company whose registry is unknown", () => {
-    expect(fitsRegistry(company, criteria({ sizes: ["me", "epp"] }))).toBe(true);
-    expect(fitsRegistry(company, criteria({ sizes: ["demais"] }))).toBe(false);
-    expect(fitsRegistry(company, criteria({ cnaes: ["41"] }))).toBe(true);
-    expect(fitsRegistry(company, criteria({ cnaes: ["47"] }))).toBe(false);
-    expect(
-      fitsRegistry({ name: "Sem registro" }, criteria({ sizes: ["demais"], cnaes: ["47"] })),
-    ).toBe(true);
+  const confirmed = {
+    ...company,
+    cnpj: "11222333000181",
+    location: { city: "Campinas", state: "SP", district: "Centro" },
+    profile: {
+      ...company.profile,
+      secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
+      branch: "matriz" as const,
+      openedAt: "2015-03-02",
+      simples: true,
+      mei: false,
+    },
+  };
+
+  it("filters by size and CNAE, main or secondary, from the registry", () => {
+    expect(fitsRegistry(confirmed, criteria({ sizes: ["me", "epp"] }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ sizes: ["demais"] }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ cnaes: ["41"] }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ cnaes: ["47"] }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ cnaes: ["4930202"] }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ cnaes: ["4930202"], cnaeScope: "primary" }))).toBe(
+      false,
+    );
+  });
+
+  it("filters by head office or branch, opening date, Simples and MEI", () => {
+    expect(fitsRegistry(confirmed, criteria({ branch: "matriz" }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ branch: "filial" }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ openedFrom: "2015-01-01" }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ openedFrom: "2016-01-01" }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ openedTo: "2014-12-31" }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ simples: true }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ simples: false }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ mei: false }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ mei: true }))).toBe(false);
+  });
+
+  it("keeps only companies the registry confirmed once a registry filter is set, and any when none is", () => {
+    const unknown = { name: "Sem registro", location: { city: "Campinas", state: "SP" } };
+    expect(fitsRegistry(unknown, criteria({}))).toBe(true);
+    for (const filter of [
+      { sizes: ["me"] },
+      { cnaes: ["41"] },
+      { branch: "matriz" },
+      { openedFrom: "2015-01-01" },
+      { simples: true },
+      { mei: false },
+    ]) {
+      expect(fitsRegistry(unknown, criteria(filter))).toBe(false);
+    }
+  });
+
+  it("keeps only the neighborhoods named, and never the cities or neighborhoods left out", () => {
+    expect(fitsRegistry(confirmed, criteria({ districts: ["centro"] }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ districts: ["Cambuí"] }))).toBe(false);
+    expect(fitsRegistry({ ...confirmed, location: {} }, criteria({ districts: ["Centro"] }))).toBe(
+      false,
+    );
+    expect(fitsRegistry(confirmed, criteria({ excludeCities: ["campinas"] }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Centro"] }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Cambuí"] }))).toBe(true);
   });
 });

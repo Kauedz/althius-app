@@ -1048,6 +1048,10 @@ export const appContract = {
   discovery: {
     list: oc.input(ListCandidatesInput).output(z.array(CandidateSchema)),
     add: oc.input(AddCandidateInput).output(AddCandidateResultSchema),
+    /** Adds the company of a CNPJ, with what the public registry holds about it. */
+    addByCnpj: oc
+      .input(z.object({ cnpj: z.string().trim().min(11).max(20) }))
+      .output(AddCandidateResultSchema),
     /** Needs the data-responsibility term accepted for `discovery_send`. */
     send: oc.input(CandidateIdInput).output(z.object({ accountId: Id })),
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),

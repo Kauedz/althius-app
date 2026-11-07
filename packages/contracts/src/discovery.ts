@@ -64,6 +64,13 @@ export const CandidateProfileSchema = z.object({
   /** When the company opened (ISO date). */
   openedAt: z.string().max(40).optional(),
   partners: z.number().int().nonnegative().optional(),
+  /** The head office, or a branch of it. */
+  branch: z.enum(["matriz", "filial"]).optional(),
+  /** The other activities the company declared, besides its main one. */
+  secondaryCnaes: z
+    .array(z.object({ code: z.string().max(10), description: z.string().max(300) }))
+    .max(100)
+    .optional(),
   /** ATIVA, BAIXADA, INAPTA… */
   registryStatus: z.string().max(60).optional(),
 });

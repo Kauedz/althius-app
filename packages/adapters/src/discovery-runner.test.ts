@@ -265,6 +265,9 @@ describe("running a round", () => {
     const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme, beta])), cascade })();
     expect(run).toMatchObject({ status: "ok", found: 1 });
     expect(db.created).toHaveLength(1);
+    expect(db.finished[0]).toMatchObject({
+      lastRunStats: expect.objectContaining({ confirmed: 1 }),
+    });
     expect(db.created[0]).toMatchObject({
       name: "Acme Cargas",
       cnpjRoot: "11222333",

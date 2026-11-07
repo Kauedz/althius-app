@@ -1,7 +1,16 @@
-import { BrasilApiPostalCode, FallbackPostalCode, ViaCepPostalCode } from "@althius/adapters";
+import {
+  BrasilApiPostalCode,
+  BrasilApiRegistry,
+  candidateOfRegistry,
+  FallbackPostalCode,
+  FallbackRegistry,
+  ReceitaWsRegistry,
+  ViaCepPostalCode,
+} from "@althius/adapters";
 import {
   CreateRoundInput,
   LGPD_TERM_VERSION,
+  normalizeCnpj,
   normalizePostalCode,
   UpdateRoundInput,
 } from "@althius/contracts";
@@ -32,6 +41,8 @@ import type { RouterContext } from "./context.js";
 export function discoveryRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
   const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
+  const postalCodes = () =>
+    deps.postalCodes ?? new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode());
 
   return {
     discovery: {
@@ -44,6 +55,45 @@ export function discoveryRoutes(ctx: RouterContext) {
           source: "manual",
           createdByUserId: context.actor.userId,
         });
+        if ("error" in result) throw refuse(result.error);
+        return result;
+      }),
+      addByCnpj: authed.discovery.addByCnpj.handler(async ({ context, input }) => {
+        const cnpj = normalizeCnpj(input.cnpj);
+        if (!cnpj) throw refuse("Enter a valid CNPJ.");
+        const registry = await (
+          deps.companyRegistry ??
+          new FallbackRegistry(new BrasilApiRegistry(), new ReceitaWsRegistry())
+        )
+          .lookup(cnpj)
+          .catch(() => {
+            throw new ORPCError("SERVICE_UNAVAILABLE", {
+              message: "The company registry is unavailable. Try again.",
+            });
+          });
+        if (!registry) throw refuse("No company found for this CNPJ.");
+        const company = candidateOfRegistry(cnpj, registry);
+        // The registry gives no point on the map; its CEP does. A CEP that fails leaves the company unplaced.
+        const code = normalizePostalCode(company.location.postalCode ?? "");
+        const point = code
+          ? await postalCodes()
+              .lookup(code)
+              .catch(() => null)
+          : null;
+        const result = await addCandidate(
+          deps.prisma,
+          context.actor.spaceId,
+          {
+            ...company,
+            location: {
+              ...company.location,
+              ...(point?.latitude !== undefined && point.longitude !== undefined
+                ? { latitude: point.latitude, longitude: point.longitude }
+                : {}),
+            },
+          },
+          { source: "manual", createdByUserId: context.actor.userId },
+        );
         if ("error" in result) throw refuse(result.error);
         return result;
       }),
@@ -91,10 +141,7 @@ export function discoveryRoutes(ctx: RouterContext) {
       locate: authed.discovery.locate.handler(async ({ context, input }) => {
         const code = normalizePostalCode(input.postalCode);
         if (!code) throw refuse("Enter a valid CEP with 8 digits.");
-        const found = await (
-          deps.postalCodes ??
-          new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode())
-        )
+        const found = await postalCodes()
           .lookup(code)
           .catch(() => {
             throw new ORPCError("SERVICE_UNAVAILABLE", {

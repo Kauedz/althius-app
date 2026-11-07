@@ -53,6 +53,28 @@ export const DiscoveryCriteriaSchema = z
       .array(z.string().regex(/^\d{2,7}$/))
       .max(10)
       .optional(),
+    /** Whether the CNAE must be the company's main activity, or may be one of its secondary ones. */
+    cnaeScope: z.enum(["primary", "any"]).optional(),
+    /** Only head offices, or only branches. */
+    branch: z.enum(["matriz", "filial"]).optional(),
+    /** Opened on or after, and on or before, these days (yyyy-mm-dd). */
+    openedFrom: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    openedTo: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    /** Only companies that opted for Simples Nacional (true), or only those that did not (false). */
+    simples: z.boolean().optional(),
+    /** Only MEIs (true), or no MEI (false). */
+    mei: z.boolean().optional(),
+    /** Neighborhoods to look in, of the cities named. */
+    districts: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+    /** Cities and neighborhoods whose companies are never kept. */
+    excludeCities: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+    excludeDistricts: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
     /** The least map rating, and the least number of reviews, a company must have. */
     minRating: z.number().min(0).max(5).optional(),
     minReviews: z.number().int().nonnegative().optional(),
@@ -70,7 +92,8 @@ export const DiscoveryCriteriaSchema = z
           criteria.industry ||
           criteria.technology ||
           criteria.segment ||
-          criteria.signal,
+          criteria.signal ||
+          criteria.cnaes?.length,
       ),
     {
       message: "Describe the companies, or give an industry or a technology.",
@@ -88,6 +111,8 @@ export const RoundStatsSchema = z.object({
   returned: z.number().int().nonnegative(),
   named: z.number().int().nonnegative(),
   inPlace: z.number().int().nonnegative(),
+  /** How many of those the registry confirmed against the round's filters, when the cascade ran. */
+  confirmed: z.number().int().nonnegative().optional(),
   added: z.number().int().nonnegative(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;

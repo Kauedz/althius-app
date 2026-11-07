@@ -1,6 +1,7 @@
 import type { CompanyRegistry } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
+  candidateOfRegistry,
   cnpjsIn,
   enrichAll,
   enrichFromRegistry,
@@ -27,6 +28,11 @@ const registry = (over: Partial<CompanyRegistry> = {}): CompanyRegistry => ({
   capital: 50000,
   openedAt: "2015-03-02",
   partners: 2,
+  branch: "matriz",
+  secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
+  district: "CENTRO",
+  street: "R BARAO DE JAGUARA",
+  postalCode: "13015002",
   ...over,
 });
 
@@ -95,6 +101,44 @@ describe("the size of a company", () => {
   });
 });
 
+describe("a company read straight from its CNPJ", () => {
+  it("is the registry's company: its name, activity, address and every fact the filters use", () => {
+    expect(candidateOfRegistry(VALID, registry({ phone: "1933334444", number: "1481" }))).toEqual({
+      name: "Alfa Obras",
+      cnpj: VALID,
+      segment: "Construção de edifícios",
+      taxRegime: "simples",
+      location: {
+        street: "R Barao De Jaguara",
+        number: "1481",
+        district: "Centro",
+        city: "Campinas",
+        state: "SP",
+        postalCode: "13015002",
+      },
+      profile: {
+        phone: "1933334444",
+        cnae: { code: "4120400", description: "Construção de edifícios" },
+        size: "me",
+        simples: true,
+        mei: false,
+        capital: 50000,
+        openedAt: "2015-03-02",
+        partners: 2,
+        branch: "matriz",
+        secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
+        registryStatus: "ATIVA",
+      },
+    });
+  });
+
+  it("is named by its legal name when it has no trade name", () => {
+    expect(candidateOfRegistry(VALID, registry({ tradeName: undefined })).name).toBe(
+      "Construtora Alfa Ltda",
+    );
+  });
+});
+
 describe("the second step of a search", () => {
   const deps = (found: string | null, record: CompanyRegistry | null) => ({
     cnpj: { find: vi.fn(async () => found) },
@@ -116,7 +160,20 @@ describe("the second step of a search", () => {
         openedAt: "2015-03-02",
         partners: 2,
         registryStatus: "ATIVA",
+        branch: "matriz",
+        secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
       },
+    });
+  });
+
+  it("fills in the parts of the address the map did not give from the registry, and keeps the map's own", async () => {
+    const out = await enrichFromRegistry(alfa, deps(VALID, registry()));
+    expect(out.location).toMatchObject({
+      city: "Campinas",
+      state: "SP",
+      district: "Centro",
+      street: "R Barao De Jaguara",
+      postalCode: "13015002",
     });
   });
 

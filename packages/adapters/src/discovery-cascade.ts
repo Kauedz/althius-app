@@ -147,8 +147,44 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
     ...(registry.capital !== undefined ? { capital: registry.capital } : {}),
     ...(registry.openedAt ? { openedAt: registry.openedAt } : {}),
     ...(registry.partners !== undefined ? { partners: registry.partners } : {}),
+    ...(registry.branch ? { branch: registry.branch } : {}),
+    ...(registry.secondaryCnaes?.length
+      ? { secondaryCnaes: registry.secondaryCnaes.slice(0, 100) }
+      : {}),
     registryStatus: registry.status,
   };
+}
+
+/** A registry's capitals read as a name: "BELA VISTA" as "Bela Vista". */
+const titled = (value: string | undefined) =>
+  value
+    ? value
+        .toLocaleLowerCase("pt-BR")
+        .replace(
+          /(^|\s)(\p{L})/gu,
+          (_, space: string, letter: string) => `${space}${letter.toLocaleUpperCase("pt-BR")}`,
+        )
+    : undefined;
+
+/** The address the map gave, with what it left out filled in from the registry. */
+function withRegistryAddress(
+  location: FoundCompany["location"],
+  registry: CompanyRegistry,
+): FoundCompany["location"] {
+  const fromRegistry = {
+    street: titled(registry.street),
+    number: registry.number,
+    district: titled(registry.district),
+    city: titled(registry.city),
+    state: registry.state,
+    postalCode: registry.postalCode,
+  };
+  const filled = Object.fromEntries(
+    Object.entries(fromRegistry).filter(
+      ([key, value]) => value && !location?.[key as keyof typeof location],
+    ),
+  );
+  return { ...(location ?? {}), ...filled };
 }
 
 /**
@@ -180,11 +216,30 @@ export async function enrichFromRegistry(
       ...company,
       cnpj,
       profile,
+      location: withRegistryAddress(company.location, registry),
       ...(registry.simples || registry.mei ? { taxRegime: "simples" as const } : {}),
     };
   } catch {
     return company;
   }
+}
+
+/**
+ * A company read straight from its CNPJ: the registry's name (its trade name when it has one), main activity, address
+ * and every fact the filters use. Company data only; the partners are counted, never named.
+ */
+export function candidateOfRegistry(cnpj: string, registry: CompanyRegistry) {
+  return {
+    name: titled(registry.tradeName) ?? titled(registry.legalName) ?? registry.legalName,
+    cnpj,
+    ...(registry.mainActivity ? { segment: registry.mainActivity } : {}),
+    ...(registry.simples || registry.mei ? { taxRegime: "simples" as const } : {}),
+    location: withRegistryAddress({}, registry) ?? {},
+    profile: {
+      ...(registry.phone ? { phone: registry.phone } : {}),
+      ...registryProfile(registry),
+    },
+  };
 }
 
 /** Runs the second step over many companies, a few at a time, so a search does not wait for one lookup after another. */

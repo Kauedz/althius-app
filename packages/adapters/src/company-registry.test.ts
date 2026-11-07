@@ -33,6 +33,11 @@ const FULL_ANSWER = {
   opcao_pelo_mei: false,
   capital_social: 50000,
   qsa: [{ nome_socio: "Pessoa Inventada" }, { nome_socio: "Outra Pessoa" }],
+  identificador_matriz_filial: 1,
+  cnaes_secundarios: [
+    { codigo: 5211701, descricao: "Armazéns gerais - emissão de warrant" },
+    { codigo: 0, descricao: "" },
+  ],
 };
 
 function respond(body: unknown, status = 200) {
@@ -64,6 +69,8 @@ describe("BrasilApiRegistry", () => {
       mei: false,
       capital: 50000,
       partners: 2,
+      branch: "matriz",
+      secondaryCnaes: [{ code: "5211701", description: "Armazéns gerais - emissão de warrant" }],
     });
     expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toBe(
       `https://brasilapi.com.br/api/cnpj/v1/${CNPJ}`,
@@ -130,6 +137,11 @@ const RECEITA_WS_ANSWER = {
   cep: "01.310-100",
   email: "Contato@Acme.example",
   telefone: "(11) 3333-4444 / (11) 99999-8888",
+  tipo: "FILIAL",
+  atividades_secundarias: [
+    { code: "52.11-7-01", text: "Armazéns gerais - emissão de warrant" },
+    { code: "00.00-0-00", text: "Não informada" },
+  ],
 };
 
 describe("ReceitaWsRegistry", () => {
@@ -151,6 +163,9 @@ describe("ReceitaWsRegistry", () => {
       postalCode: "01310100",
       email: "contato@acme.example",
       phone: "(11) 3333-4444",
+      cnaeCode: "4930202",
+      branch: "filial",
+      secondaryCnaes: [{ code: "5211701", description: "Armazéns gerais - emissão de warrant" }],
     });
     expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toBe(
       `https://receitaws.com.br/v1/cnpj/${CNPJ}`,

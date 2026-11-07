@@ -37,7 +37,7 @@ export async function runRound(
   round: Round,
   now: Date,
 ): Promise<RoundRun> {
-  let stats: Pick<RoundStats, "returned" | "named" | "inPlace"> | undefined;
+  let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed"> | undefined;
   const done = async (status: RoundRunStatus, found = 0): Promise<RoundRun> => {
     await finishRound(
       deps.prisma,
@@ -104,9 +104,10 @@ export async function runRound(
           },
         })
       : companies;
-  const kept = enriched
-    .filter((company) => fitsRegistry(company, criteria))
-    .slice(0, round.maxResults);
+  const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
+  // How many passed the registry and place filters, so an empty run can say where companies were lost.
+  if (stats) stats = { ...stats, confirmed: fitting.length };
+  const kept = fitting.slice(0, round.maxResults);
   if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
 
   let added = 0;

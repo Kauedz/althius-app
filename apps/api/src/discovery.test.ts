@@ -160,6 +160,8 @@ describe("the candidate list", () => {
       "legalIdentifier",
       "location",
       "name",
+      // Company facts only: its listing, its activity, its size; partners are counted, never named.
+      "profile",
       "reason",
       "segment",
       "source",
@@ -264,6 +266,89 @@ describe("discovery rounds", () => {
       enabled: false,
     });
     expect(await client.discovery.deleteRound({ id: "round-1" })).toEqual({ ok: true });
+  });
+});
+
+describe("adding a company by its CNPJ", () => {
+  const registryRecord = {
+    legalName: "ACME CARGAS LTDA",
+    tradeName: "ACME CARGAS",
+    status: "ATIVA",
+    mainActivity: "Transporte rodoviário de carga",
+    cnaeCode: "4930202",
+    city: "RECIFE",
+    state: "PE",
+    district: "BOA VIAGEM",
+    postalCode: "51020000",
+    branch: "matriz" as const,
+  };
+
+  function withSources(prisma: Record<string, unknown>, record: unknown = registryRecord) {
+    const lookup = vi.fn(async () => record);
+    const postal = vi.fn(async () => ({
+      city: "Recife",
+      state: "PE",
+      latitude: -8.12,
+      longitude: -34.9,
+      country: "BR",
+      source: "postal_code",
+    }));
+    const client = createRouterClient(
+      createRouter({
+        prisma,
+        env: {},
+        accountEvents: { notify: vi.fn(), follow: vi.fn() },
+        companyRegistry: { lookup },
+        postalCodes: { lookup: postal },
+      } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+    return { client, lookup, postal };
+  }
+
+  it("reads the registry, places it by its CEP and adds it with every registry fact", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) =>
+      candidateRow({ ...data, id: "cand-3", source: "manual", createdByBotId: null }),
+    );
+    const { client, lookup, postal } = withSources({
+      discoveryExclusion: { findFirst: vi.fn(async () => null) },
+      targetAccount: { findFirst: vi.fn(async () => null) },
+      discoveryCandidate: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await client.discovery.addByCnpj({ cnpj: "11.222.333/0001-81" });
+    expect(lookup).toHaveBeenCalledWith("11222333000181");
+    expect(postal).toHaveBeenCalledWith("51020000");
+    expect(result).toMatchObject({ result: "added", candidate: { name: "Acme Cargas" } });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        name: "Acme Cargas",
+        legalIdentifier: "11222333000181",
+        segment: "Transporte rodoviário de carga",
+        source: "manual",
+        createdByUserId: "user-1",
+        location: expect.objectContaining({
+          district: "Boa Viagem",
+          latitude: -8.12,
+          longitude: -34.9,
+        }),
+        profile: expect.objectContaining({
+          cnae: { code: "4930202", description: "Transporte rodoviário de carga" },
+          branch: "matriz",
+        }),
+      }),
+    });
+  });
+
+  it("refuses a CNPJ that is not one, and says when the registry knows no such company", async () => {
+    const { client } = withSources({});
+    await expect(client.discovery.addByCnpj({ cnpj: "11.222.333/0001-82" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Enter a valid CNPJ.",
+    });
+    const unknown = withSources({}, null);
+    await expect(
+      unknown.client.discovery.addByCnpj({ cnpj: "11222333000181" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "No company found for this CNPJ." });
   });
 });
 

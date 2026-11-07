@@ -6,6 +6,7 @@ import type {
   TaxRegime,
 } from "@althius/contracts";
 import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
+import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
 
@@ -46,8 +47,12 @@ export interface DiscoveryProvider {
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */
 export type SearchStats = { returned: number; named: number; inPlace: number };
 
-/** The most cities one search looks in, each one map search. */
+/** The most cities (or neighborhoods) one search looks in. */
 const MAX_MAP_PLACES = 5;
+/** The most CNAEs one search turns into map searches. */
+const MAX_MAP_QUERIES = 3;
+/** The most map searches one run makes: descriptions times places. */
+const MAX_MAP_SEARCHES = 8;
 /** The most places one map search gives. */
 const MAX_MAP_ROWS = 20;
 /** One map search may spend at most this, in US dollars: the cheapest source, never its dearer failovers. */
@@ -256,21 +261,96 @@ export function fitsProfile(company: FoundCompany, criteria: DiscoveryCriteria):
 }
 
 /**
- * Keeps a company whose registry facts fit the ICP: its size and its CNAE. A company whose CNPJ was not found is kept,
- * since not knowing is not a reason to lose a lead.
+ * What to type in the map: the description the round gives, or else the description of each CNAE it names (a code
+ * prefix reads as its first subclass).
+ */
+function mapQueries(criteria: DiscoveryCriteria): string[] {
+  const described = criteria.query ?? criteria.industry ?? criteria.technology;
+  if (described) return [described];
+  const descriptions = (criteria.cnaes ?? []).flatMap((code) => {
+    const description =
+      cnaeByCode(code)?.description ??
+      CNAE_SUBCLASSES.find((item) => item.code.startsWith(code))?.description;
+    return description ? [description] : [];
+  });
+  return [...new Set(descriptions)].slice(0, MAX_MAP_QUERIES);
+}
+
+/** Where to look on the map: each neighborhood of each city, each city, the state, or Brazil, with the country. */
+function mapPlaces(criteria: DiscoveryCriteria): string[] {
+  const stateName = BRAZIL_STATES.find((state) => state.code === criteria.state)?.name;
+  const cities = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
+    Boolean(city),
+  );
+  const areas =
+    cities.length > 0
+      ? cities.map((city) => [city, criteria.state].filter(Boolean).join(", "))
+      : criteria.state
+        ? [criteria.state]
+        : [];
+  const districts = criteria.districts ?? [];
+  const places =
+    districts.length > 0
+      ? districts.flatMap((district) =>
+          (areas.length > 0 ? areas : [""]).map((area) =>
+            [district, area].filter(Boolean).join(", "),
+          ),
+        )
+      : cities.length > 0
+        ? areas
+        : [stateName ?? ""];
+  return places.slice(0, MAX_MAP_PLACES).map((place) => (place ? `${place}, Brasil` : "Brasil"));
+}
+
+const folded = (value: string | undefined) =>
+  (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+const among = (value: string | undefined, list: string[] | undefined) =>
+  Boolean(value) && (list ?? []).some((item) => folded(item) === folded(value));
+
+/**
+ * Keeps a company that fits what the round asks of its registry and its place, after the cascade read them. Any
+ * registry filter (size, CNAE, head office, opening date, Simples, MEI) keeps only companies whose CNPJ the registry
+ * confirmed, so what is shown always matches what was asked. Neighborhoods named keep only companies in them; cities and
+ * neighborhoods left out drop theirs.
  */
 export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
-  if (sizes.length > 0 && profile.size !== undefined && !sizes.includes(profile.size)) return false;
   const cnaes = criteria.cnaes ?? [];
-  if (
-    cnaes.length > 0 &&
-    profile.cnae &&
-    !cnaes.some((code) => profile.cnae?.code.startsWith(code))
-  ) {
+  const asksRegistry =
+    sizes.length > 0 ||
+    cnaes.length > 0 ||
+    criteria.branch !== undefined ||
+    criteria.openedFrom !== undefined ||
+    criteria.openedTo !== undefined ||
+    criteria.simples !== undefined ||
+    criteria.mei !== undefined;
+  if (asksRegistry && !company.cnpj) return false;
+  if (sizes.length > 0 && (!profile.size || !sizes.includes(profile.size))) return false;
+  if (cnaes.length > 0) {
+    const codes = [
+      profile.cnae?.code,
+      ...(criteria.cnaeScope === "primary"
+        ? []
+        : (profile.secondaryCnaes ?? []).map((item) => item.code)),
+    ].filter((code): code is string => Boolean(code));
+    if (!cnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
+  }
+  if (criteria.branch && profile.branch !== criteria.branch) return false;
+  if (criteria.openedFrom && !(profile.openedAt && profile.openedAt >= criteria.openedFrom)) {
     return false;
   }
+  if (criteria.openedTo && !(profile.openedAt && profile.openedAt <= criteria.openedTo)) {
+    return false;
+  }
+  if (criteria.simples !== undefined && profile.simples !== criteria.simples) return false;
+  if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
+  const location = company.location ?? {};
+  const city = location.city ?? company.city;
+  if (criteria.districts?.length && !among(location.district, criteria.districts)) return false;
+  if (among(city, criteria.excludeCities)) return false;
+  if (among(location.district, criteria.excludeDistricts)) return false;
   return true;
 }
 
@@ -366,21 +446,14 @@ export class RoutedDiscovery implements DiscoveryProvider {
     onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
   ): Promise<FoundCompany[]> {
-    const query = criteria.query ?? criteria.industry ?? criteria.technology ?? "";
-    const stateName = BRAZIL_STATES.find((state) => state.code === criteria.state)?.name;
-    const cities = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
-      Boolean(city),
-    );
-    const places =
-      cities.length > 0
-        ? cities
-            .slice(0, MAX_MAP_PLACES)
-            .map((city) => [city, criteria.state].filter(Boolean).join(", "))
-        : [stateName ? `${stateName}, Brasil` : "Brasil"];
-    // The map reads a place best as the city with its country.
-    const located = cities.length > 0 ? places.map((place) => `${place}, Brasil`) : places;
+    const queries = mapQueries(criteria);
+    const located = mapPlaces(criteria);
+    // Each description in each place, up to a ceiling on what one run spends.
+    const searches = queries
+      .flatMap((query) => located.map((location) => ({ query, location })))
+      .slice(0, MAX_MAP_SEARCHES);
     const rows: unknown[] = [];
-    for (const location of located) {
+    for (const { query, location } of searches) {
       const response = await this.fetcher(
         `${credentials.baseUrl.replace(/\/+$/, "")}/call/anyapi.google.serp.maps`,
         {
@@ -511,7 +584,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
       return this.searchJobs(criteria, criteria.signal, limit, credentials, onCost, onStats);
     }
     // In Brazil the map is the first step: it finds local companies with their exact address.
-    if (criteria.country === "BR" && (criteria.query || criteria.industry || criteria.technology)) {
+    if (
+      criteria.country === "BR" &&
+      (criteria.query || criteria.industry || criteria.technology || criteria.cnaes?.length)
+    ) {
       return this.searchMaps(criteria, limit, credentials, onCost, onStats);
     }
     // The service has no state or city filter, so the place goes into the description it searches for.

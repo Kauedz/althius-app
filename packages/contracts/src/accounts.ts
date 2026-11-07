@@ -54,6 +54,24 @@ export function normalizeCnpj(input: string): string | null {
   return numbers[CNPJ_LENGTH - 2] === first && numbers[CNPJ_LENGTH - 1] === second ? digits : null;
 }
 
+/** 11222333000181 as 11.222.333/0001-81; anything else as it came. */
+export function formatCnpj(digits: string): string {
+  return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+}
+
+/** 1133334444 as (11) 3333-4444, and 11999998888 as (11) 99999-8888; anything else as it came. */
+export function formatBrazilPhone(digits: string): string {
+  return digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+}
+
+/** A CNAE code as the Federal Revenue writes it: 0111-3/01. Shorter prefixes are written as far as they go. */
+export function formatCnae(code: string): string {
+  const digits = code.replace(/\D/g, "");
+  if (digits.length < 5) return digits;
+  if (digits.length < 6) return `${digits.slice(0, 4)}-${digits[4]}`;
+  return `${digits.slice(0, 4)}-${digits[4]}/${digits.slice(5)}`;
+}
+
 const DOMAIN_MAX_LENGTH = 253;
 
 /** `https://www.Acme.com/pt` and `acme.com` are the same company; text with no dot is not a domain. */
@@ -134,6 +152,10 @@ export const CompanyRegistrySchema = z.object({
   capital: z.number().optional(),
   /** How many partners the registry lists; never who they are. */
   partners: z.number().int().optional(),
+  /** The head office, or a branch of it. */
+  branch: z.enum(["matriz", "filial"]).optional(),
+  /** The other activities the company declared, besides its main one. */
+  secondaryCnaes: z.array(z.object({ code: z.string(), description: z.string() })).optional(),
 });
 export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
 

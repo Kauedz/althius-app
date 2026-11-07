@@ -12,6 +12,25 @@ function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+/** A CNAE code, digits only, when it is a real one: a mirror writes "0" or "00.00-0-00" for none. */
+function cnaeDigits(value: unknown): string | undefined {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return /^\d{7}$/.test(digits) && Number(digits) > 0
+    ? digits
+    : /^\d{6}$/.test(digits) && Number(digits) > 0
+      ? `0${digits}`
+      : undefined;
+}
+
+/** The secondary activities a registry lists, as code and description, the empty ones left out. */
+function secondaryCnaes(pairs: unknown[][]): { code: string; description: string }[] | undefined {
+  const list = pairs.flatMap(([code, description]) => {
+    const digits = cnaeDigits(code);
+    return digits ? [{ code: digits, description: text(description) ?? "" }] : [];
+  });
+  return list.length > 0 ? list : undefined;
+}
+
 /** BrasilAPI, which republishes the Receita Federal registry without a key. */
 export class BrasilApiRegistry implements CompanyRegistryProvider {
   constructor(private readonly fetcher: typeof fetch = fetch) {}
@@ -44,15 +63,26 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
       postalCode: text(body.cep)?.replace(/\D/g, ""),
       email: text(body.email)?.toLowerCase(),
       phone: text(body.ddd_telefone_1) ?? text(body.ddd_telefone_2),
-      cnaeCode:
-        body.cnae_fiscal != null
-          ? String(body.cnae_fiscal).replace(/\D/g, "") || undefined
-          : undefined,
+      cnaeCode: cnaeDigits(body.cnae_fiscal),
       size: text(body.porte),
       simples: typeof body.opcao_pelo_simples === "boolean" ? body.opcao_pelo_simples : undefined,
       mei: typeof body.opcao_pelo_mei === "boolean" ? body.opcao_pelo_mei : undefined,
       capital: typeof body.capital_social === "number" ? body.capital_social : undefined,
       partners: Array.isArray(body.qsa) ? body.qsa.length : undefined,
+      branch:
+        body.identificador_matriz_filial === 1
+          ? ("matriz" as const)
+          : body.identificador_matriz_filial === 2
+            ? ("filial" as const)
+            : undefined,
+      secondaryCnaes: secondaryCnaes(
+        Array.isArray(body.cnaes_secundarios)
+          ? body.cnaes_secundarios.map((item: { codigo?: unknown; descricao?: unknown }) => [
+              item.codigo,
+              item.descricao,
+            ])
+          : [],
+      ),
     };
     return {
       legalName,
@@ -101,6 +131,21 @@ export class ReceitaWsRegistry implements CompanyRegistryProvider {
       postalCode: text(body.cep)?.replace(/\D/g, ""),
       email: text(body.email)?.toLowerCase(),
       phone: text(body.telefone)?.split("/")[0]?.trim() || undefined,
+      cnaeCode: cnaeDigits((activity as { code?: unknown } | null)?.code),
+      branch:
+        text(body.tipo)?.toUpperCase() === "MATRIZ"
+          ? ("matriz" as const)
+          : text(body.tipo)?.toUpperCase() === "FILIAL"
+            ? ("filial" as const)
+            : undefined,
+      secondaryCnaes: secondaryCnaes(
+        Array.isArray(body.atividades_secundarias)
+          ? body.atividades_secundarias.map((item: { code?: unknown; text?: unknown }) => [
+              item.code,
+              item.text,
+            ])
+          : [],
+      ),
     };
     return {
       legalName,
