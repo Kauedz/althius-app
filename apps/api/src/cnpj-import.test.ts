@@ -124,12 +124,65 @@ describe("importing a month", () => {
     );
   });
 
+  it("downloads a file again when the connection drops, and goes on", async () => {
+    const { written, fake } = writes();
+    const healthy = sources({
+      "Municipios.zip": '"8791";"PELOTAS"\n',
+      "Estabelecimentos0.zip": establishment("11222333000181", "RS"),
+    });
+    let dropped = false;
+    const fetcher = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).endsWith("Estabelecimentos0.zip") && !dropped) {
+        dropped = true;
+        throw Object.assign(new TypeError("terminated"), { cause: { code: "ECONNRESET" } });
+      }
+      return healthy(url);
+    }) as unknown as typeof fetch;
+    const log = vi.fn();
+    const result = await importCnpjBase({
+      writes: fake,
+      fetcher,
+      month: "2026-10",
+      retryAfterMs: 0,
+      log,
+    });
+    expect(result.establishments).toBe(1);
+    expect(written.establishments.map((row) => row.cnpj)).toEqual(["11222333000181"]);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("Estabelecimentos0.zip: trying again"),
+    );
+  });
+
+  it("starts at the file asked for, after an import that stopped, and still finishes", async () => {
+    const { written, fake } = writes();
+    const fetcher = sources({
+      "Estabelecimentos9.zip": establishment("11222333000181", "RS"),
+      "Empresas0.zip": '"11222333";"ARROZEIRA ALFA LTDA";"2062";"49";"1000,00";"01";""\n',
+    });
+    await importCnpjBase({
+      writes: fake,
+      fetcher,
+      month: "2026-10",
+      startAt: "Estabelecimentos9.zip",
+      retryAfterMs: 0,
+    });
+    const asked = (fetcher as unknown as { mock: { calls: [string][] } }).mock.calls.map(([url]) =>
+      String(url).split("/").at(-1),
+    );
+    expect(asked[0]).toBe("Estabelecimentos9.zip");
+    expect(asked).not.toContain("Municipios.zip");
+    expect(asked).not.toContain("Estabelecimentos8.zip");
+    expect(asked).toContain("Simples.zip");
+    expect(written.companies).toHaveLength(1);
+    expect(written.finished).toEqual([{ id: "import-1", rows: 1 }]);
+  });
+
   it("stops and says so when a file cannot be downloaded", async () => {
     const { fake } = writes();
     const fetcher = vi.fn(async () => new Response("", { status: 503 })) as unknown as typeof fetch;
-    await expect(importCnpjBase({ writes: fake, fetcher, month: "2026-10" })).rejects.toThrow(
-      "The Federal Revenue answered 503 for 2026-10/Municipios.zip.",
-    );
+    await expect(
+      importCnpjBase({ writes: fake, fetcher, month: "2026-10", retryAfterMs: 0 }),
+    ).rejects.toThrow("The Federal Revenue answered 503 for 2026-10/Municipios.zip.");
     expect(fake.finish).not.toHaveBeenCalled();
   });
 });

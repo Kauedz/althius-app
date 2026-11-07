@@ -4,6 +4,7 @@
  *   pnpm --filter @althius/api cnpj:import                    # the latest month, all of Brazil
  *   pnpm --filter @althius/api cnpj:import -- --states RS,SP  # only these states
  *   pnpm --filter @althius/api cnpj:import -- --month 2026-10
+ *   pnpm --filter @althius/api cnpj:import -- --start-at Estabelecimentos9.zip  # finish one that stopped
  *
  * It downloads about 7 GB and writes the active establishments; run it again each month to bring them up to date.
  */
@@ -23,7 +24,11 @@ import { importCnpjBase } from "../cnpj-import.js";
 loadRootEnv();
 
 const { values } = parseArgs({
-  options: { month: { type: "string" }, states: { type: "string" } },
+  options: {
+    month: { type: "string" },
+    states: { type: "string" },
+    "start-at": { type: "string" },
+  },
   allowPositionals: true,
 });
 const url = process.env.DATABASE_URL;
@@ -36,6 +41,7 @@ try {
   const result = await importCnpjBase({
     month: values.month,
     states: values.states?.split(","),
+    startAt: values["start-at"],
     log: (message) => process.stdout.write(`${message}\n`),
     writes: {
       start: (month, states) => startCnpjImport(prisma, month, states),

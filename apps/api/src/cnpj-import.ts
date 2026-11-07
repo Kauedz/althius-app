@@ -17,6 +17,16 @@ const AUTHORIZATION = `Basic ${Buffer.from(`${SHARE_TOKEN}:`).toString("base64")
 const BATCH = 2000;
 /** Each kind of file is published in ten parts. */
 const PARTS = Array.from({ length: 10 }, (_, index) => index);
+/** Every file an import reads, in the order it reads them. */
+const FILES = [
+  "Municipios.zip",
+  ...PARTS.map((part) => `Estabelecimentos${part}.zip`),
+  ...PARTS.map((part) => `Empresas${part}.zip`),
+  "Simples.zip",
+];
+/** The Federal Revenue's server drops long downloads now and then: a file is read again this many times. */
+const ATTEMPTS = 4;
+const RETRY_AFTER_MS = 30_000;
 
 /** The months the share publishes, oldest first, from its WebDAV listing. */
 export function monthsOf(listing: string): string[] {
@@ -70,15 +80,25 @@ export type CnpjImportWrites = {
 /**
  * Imports one month of the Federal Revenue's open CNPJ data: the municipalities, the active establishments (of the
  * states asked for, or all of Brazil), the companies those establishments belong to, and Simples and MEI. Partners are
- * never read. Running it again for a later month brings every row up to date.
+ * never read. Running it again for a later month brings every row up to date. A file whose download drops is read again
+ * from its start (its rows are written over), and `startAt` picks an import up at the file where one stopped.
  */
 export async function importCnpjBase(options: {
   writes: CnpjImportWrites;
   fetcher?: typeof fetch;
   month?: string | undefined;
   states?: string[] | undefined;
+  /** The file to start at, such as "Estabelecimentos9.zip", to finish an import that stopped. */
+  startAt?: string | undefined;
+  /** How long to wait before reading a dropped file again. */
+  retryAfterMs?: number;
   log?: (message: string) => void;
 }): Promise<{ month: string; establishments: number }> {
+  if (options.startAt && !FILES.includes(options.startAt)) {
+    throw new Error(`--start-at is one of ${FILES.join(", ")}.`);
+  }
+  const skipped = new Set(options.startAt ? FILES.slice(0, FILES.indexOf(options.startAt)) : []);
+  const retryAfterMs = options.retryAfterMs ?? RETRY_AFTER_MS;
   const fetcher = options.fetcher ?? fetch;
   const log = options.log ?? (() => {});
   const states = (options.states ?? []).map((state) => state.trim().toUpperCase()).filter(Boolean);
@@ -105,19 +125,39 @@ export async function importCnpjBase(options: {
   ): Promise<number> {
     let count = 0;
     for (const file of files) {
-      let batch: T[] = [];
-      for await (const fields of lines(file)) {
-        const row = read(fields);
-        if (!row) continue;
-        batch.push(row);
-        if (batch.length >= BATCH) {
+      if (skipped.has(file)) continue;
+      for (let attempt = 1; ; attempt += 1) {
+        let inFile = 0;
+        try {
+          let batch: T[] = [];
+          for await (const fields of lines(file)) {
+            const row = read(fields);
+            if (!row) continue;
+            batch.push(row);
+            if (batch.length >= BATCH) {
+              await write(batch);
+              inFile += batch.length;
+              batch = [];
+            }
+          }
           await write(batch);
-          count += batch.length;
-          batch = [];
+          inFile += batch.length;
+          count += inFile;
+          break;
+        } catch (error) {
+          // A refusal from the server is not worth asking again; a dropped connection is.
+          if (
+            attempt >= ATTEMPTS ||
+            (error as Error).message.startsWith("The Federal Revenue answered")
+          ) {
+            throw error;
+          }
+          log(
+            `${file}: trying again (${attempt}/${ATTEMPTS - 1}) after ${(error as Error).message}`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, retryAfterMs * attempt));
         }
       }
-      await write(batch);
-      count += batch.length;
       log(`${file}: ${count.toLocaleString("pt-BR")}`);
     }
     return count;
