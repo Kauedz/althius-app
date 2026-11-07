@@ -48,8 +48,10 @@ export type SearchStats = { returned: number; named: number; inPlace: number };
 
 /** The most cities one search looks in, each one map search. */
 const MAX_MAP_PLACES = 5;
-/** The most places one map search reads. */
-const MAX_MAP_ROWS = 60;
+/** The most places one map search gives. */
+const MAX_MAP_ROWS = 20;
+/** One map search may spend at most this, in US dollars: the cheapest source, never its dearer failovers. */
+const MAX_COST_PER_MAP_SEARCH_USD = "0.005";
 
 /** The most job postings one search reads: it is billed per posting, so this is the price dial of a jobs search. */
 const MAX_JOB_ROWS = 50;
@@ -304,12 +306,16 @@ export function companyOfPlace(row: unknown): FoundCompany | null {
   if (!name) return null;
   const latitude = typeof item.latitude === "number" ? item.latitude : undefined;
   const longitude = typeof item.longitude === "number" ? item.longitude : undefined;
-  const address = first(item.address);
+  // The map writes some addresses with the place's own name in front: "Alfa, R. X, 12 - Centro, …".
+  const written = first(item.address);
+  const address = written?.toLowerCase().startsWith(`${name.toLowerCase()}, `)
+    ? written.slice(name.length + 2)
+    : written;
   const place = address ? brazilAddress(address) : {};
   const phone = first(item.phone);
   const url = first(item.url);
   const rating = typeof item.rating === "number" ? item.rating : undefined;
-  const reviews = count(item.review_count, item.reviews);
+  const reviews = count(item.reviewCount, item.review_count, item.reviews);
   const category = first(item.category);
   return {
     name,
@@ -371,20 +377,28 @@ export class RoutedDiscovery implements DiscoveryProvider {
             .slice(0, MAX_MAP_PLACES)
             .map((city) => [city, criteria.state].filter(Boolean).join(", "))
         : [stateName ? `${stateName}, Brasil` : "Brasil"];
+    // The map reads a place best as the city with its country.
+    const located = cities.length > 0 ? places.map((place) => `${place}, Brasil`) : places;
     const rows: unknown[] = [];
-    for (const location of places) {
+    for (const location of located) {
       const response = await this.fetcher(
-        `${credentials.baseUrl.replace(/\/+$/, "")}/call/crawl4ai.google.serp.maps`,
+        `${credentials.baseUrl.replace(/\/+$/, "")}/call/anyapi.google.serp.maps`,
         {
           method: "POST",
           headers: {
             accept: "application/json",
             "content-type": "application/json",
             "X-Treg-Token": credentials.token,
-            "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
+            "X-Treg-Route-Max-Cost": MAX_COST_PER_MAP_SEARCH_USD,
           },
-          // More places than companies wanted: the filters and the registry take some out.
-          body: JSON.stringify({ query, location, limit: Math.min(MAX_MAP_ROWS, limit * 3) }),
+          // More places than companies wanted: the filters and the registry take some out. In Portuguese, so the
+          // categories read as people here write them.
+          body: JSON.stringify({
+            query,
+            location,
+            limit: Math.min(MAX_MAP_ROWS, limit * 3),
+            language: "pt",
+          }),
         },
       );
       if (!response.ok) {
@@ -400,9 +414,12 @@ export class RoutedDiscovery implements DiscoveryProvider {
       if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
         onCost?.(Math.round(cost));
       }
+      const data = record(answer.output?.data);
       const found = Array.isArray(answer.rows)
         ? answer.rows
-        : (rowsOf(answer.output) ?? (Array.isArray(answer.output?.rows) ? answer.output.rows : []));
+        : (rowsOf(data ?? undefined) ??
+          rowsOf(answer.output) ??
+          (Array.isArray(answer.output?.rows) ? answer.output.rows : []));
       rows.push(...(found as unknown[]));
     }
     const named = rows

@@ -303,10 +303,10 @@ describe("a search by the signal of job postings", () => {
   });
 
   it("a signal with no recipe searches as a plain description would", async () => {
-    const fetcher = answering({ rows: [] });
+    const fetcher = answering({ output: { data: { items: [] } } });
     await new RoutedDiscovery({ credentials, fetcher }).search(criteria({ signal: "rodadas" }), 5);
     const [url] = (fetcher as unknown as { mock: { calls: [string][] } }).mock.calls[0]!;
-    expect(url).toBe("https://data.example/call/crawl4ai.google.serp.maps");
+    expect(url).toBe("https://data.example/call/anyapi.google.serp.maps");
   });
 });
 
@@ -318,12 +318,13 @@ describe("the map as the first step of a search in Brazil", () => {
     latitude: -22.9064,
     longitude: -47.0616,
     rating: 4.6,
-    review_count: 87,
+    reviewCount: 87,
     phone: "(19) 3333-4444",
     website: "https://www.alfa.example/",
     url: "https://www.google.com/maps/place/?q=place_id:abc",
     ...over,
   });
+  const answer = (items: unknown[]) => ({ output: { found: true, data: { items } } });
 
   it("reads a Brazilian address in its parts", () => {
     expect(
@@ -366,14 +367,31 @@ describe("the map as the first step of a search in Brazil", () => {
     });
   });
 
+  it("reads an address that starts with the company's own name, as the map writes it", () => {
+    const company = companyOfPlace(
+      place({
+        address:
+          "Construtora Alfa, R. Barão de Jaguara, 1481 - Centro, Campinas - SP, 13015-002, Brasil",
+      }),
+    );
+    expect(company?.location).toMatchObject({ street: "R. Barão de Jaguara", number: "1481" });
+  });
+
+  it("reads the count of reviews under either name the sources use", () => {
+    expect(
+      companyOfPlace(place({ reviewCount: undefined, review_count: 12 }))?.profile,
+    ).toMatchObject({
+      reviews: 12,
+    });
+  });
+
   it("keeps out a phone the source masked", () => {
     expect(companyOfPlace(place({ phone: "[phone]" }))?.profile).not.toHaveProperty("phone");
   });
 
   it("searches the map in each city named, and keeps one company per site", async () => {
     const fetcher = vi.fn(
-      async () =>
-        new Response(JSON.stringify({ rows: [place(), place({ name: "Alfa de novo" })] })),
+      async () => new Response(JSON.stringify(answer([place(), place({ name: "Alfa de novo" })]))),
     ) as unknown as typeof fetch;
     const found = await new RoutedDiscovery({ credentials, fetcher }).search(
       criteria({ query: "construtora", state: "SP", cities: ["Campinas", "Sorocaba"] }),
@@ -381,18 +399,21 @@ describe("the map as the first step of a search in Brazil", () => {
     );
     const calls = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;
     expect(calls).toHaveLength(2);
-    expect(calls[0]?.[0]).toBe("https://data.example/call/crawl4ai.google.serp.maps");
+    expect(calls[0]?.[0]).toBe("https://data.example/call/anyapi.google.serp.maps");
+    // In Portuguese, so the categories read as people here write them.
     expect(JSON.parse(String(calls[0]?.[1].body))).toEqual({
       query: "construtora",
-      location: "Campinas, SP",
+      location: "Campinas, SP, Brasil",
       limit: 15,
+      language: "pt",
     });
+    expect(calls[0]?.[1].headers).toMatchObject({ "X-Treg-Route-Max-Cost": "0.005" });
     expect(found).toHaveLength(1);
   });
 
   it("looks across the state, or Brazil, when no city is named", async () => {
     const fetcher = vi.fn(
-      async () => new Response(JSON.stringify({ rows: [] })),
+      async () => new Response(JSON.stringify(answer([]))),
     ) as unknown as typeof fetch;
     await new RoutedDiscovery({ credentials, fetcher }).search(
       criteria({ query: "x", state: "PE" }),
@@ -403,6 +424,16 @@ describe("the map as the first step of a search in Brazil", () => {
       fetcher as unknown as { mock: { calls: [string, RequestInit][] } }
     ).mock.calls.map(([, init]) => JSON.parse(String(init.body)).location);
     expect(locations).toEqual(["Pernambuco, Brasil", "Brasil"]);
+  });
+
+  it("asks for at most the 20 places one map search gives", async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify(answer([]))),
+    ) as unknown as typeof fetch;
+    await new RoutedDiscovery({ credentials, fetcher }).search(criteria({ query: "x" }), 25);
+    const [, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[0]!;
+    expect(JSON.parse(String(init.body)).limit).toBe(20);
   });
 });
 
