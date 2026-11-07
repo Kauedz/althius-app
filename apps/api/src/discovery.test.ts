@@ -155,6 +155,7 @@ describe("the candidate list", () => {
       "description",
       "domain",
       "employees",
+      "evidence",
       "id",
       "legalIdentifier",
       "location",
