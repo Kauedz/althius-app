@@ -15,14 +15,19 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { criteriaOf, type DiscoveryFilters } from "../../lib/discovery/filters";
+import { type CnaeCatalog, useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 
 const CREDITS_PER_RUN = PLATFORM_ACTION_CREDITS["discovery.search"];
 const AMOUNTS = [5, 10, 15, 25];
 
-/** A name made of what the search looks for and where. */
-export function suggestedName(filters: DiscoveryFilters): string {
-  const subject = segmentById(filters.segment)?.pt ?? findSignalType(filters.signal)?.name;
+/** A name made of what the search looks for (its first CNAE, segment or signal) and where. */
+export function suggestedName(filters: DiscoveryFilters, catalog: CnaeCatalog | null): string {
+  const firstCnae = filters.cnaes[0];
+  const subject =
+    (firstCnae ? catalog?.cnaeByCode(firstCnae)?.description : undefined) ??
+    segmentById(filters.segment)?.pt ??
+    findSignalType(filters.signal)?.name;
   const place = filters.cities.length > 0 ? filters.cities.join(", ") : filters.state;
   return subject ? [subject, place].filter(Boolean).join(" · ") : "";
 }
@@ -51,7 +56,8 @@ export function SaveSearchDialog({
   const [maxResults, setMaxResults] = useState(10);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const suggestion = suggestedName(filters);
+  const catalog = useCnaeCatalog();
+  const suggestion = suggestedName(filters, catalog);
   const valid = via !== "apify" || apify;
 
   async function submit(event: FormEvent) {

@@ -1,17 +1,8 @@
 import type { CompanyRegistry } from "@althius/contracts";
+import { formatCnpj, formatBrazilPhone as formatPhone } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type ReactNode, useState } from "react";
-
-/** 11222333000181 as 11.222.333/0001-81. */
-function formatCnpj(digits: string): string {
-  return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
-}
-
-/** 1133334444 as (11) 3333-4444, and 11999998888 as (11) 99999-8888. */
-function formatPhone(digits: string): string {
-  return digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
-}
 
 function Row({ label, value }: { label: ReactNode; value: string | undefined }) {
   if (!value) return null;

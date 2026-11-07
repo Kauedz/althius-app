@@ -16,6 +16,7 @@ import {
   useSearchRunner,
 } from "../../lib/discovery/use-discovery";
 import { byFreshness } from "./candidate-evidence";
+import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
 import { DiscoveryMap, usePins } from "./discovery-map";
@@ -145,6 +146,13 @@ export function DiscoveryTab({
   return (
     <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
+        <CnpjLookup
+          onAdd={async (cnpj) => {
+            const result = await discovery.addByCnpj(cnpj);
+            if (result.candidate) setOpenId(result.candidate.id);
+            return result.result;
+          }}
+        />
         <SavedSearches
           data={rounds}
           selectedId={round?.id ?? null}

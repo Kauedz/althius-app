@@ -709,13 +709,17 @@ msgstr ""
 msgid "Active test"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Активность"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Activity or CNAE code"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -1516,6 +1520,14 @@ msgstr ""
 msgid "Brain label"
 msgstr ""
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Branch"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Branches only"
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Browse"
 msgstr ""
@@ -1824,6 +1836,10 @@ msgstr "Выбрать папку"
 msgid "Choose how to use Althius"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Cities to leave out"
+msgstr ""
+
 #: src/pages/accounts/account-location.tsx
 msgid "City"
 msgstr ""
@@ -1959,16 +1975,8 @@ msgstr "Облако"
 msgid "Cloud computer"
 msgstr ""
 
-#: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
-msgid "CNAE"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "CNAE, such as 4120"
-msgstr ""
-
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
 msgstr ""
@@ -3000,6 +3008,7 @@ msgid "Couldn't do it. Try again."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/cnpj-lookup.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/crm-send-menu.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -3064,6 +3073,10 @@ msgstr ""
 
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Couldn't update your wallet"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Count secondary activities too"
 msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
@@ -3926,6 +3939,14 @@ msgstr "Фильтры"
 msgid "Finance"
 msgstr ""
 
+#: src/pages/accounts/cnpj-lookup.tsx
+msgid "Find"
+msgstr ""
+
+#: src/pages/accounts/cnpj-lookup.tsx
+msgid "Find by CNPJ"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Find models"
@@ -4147,6 +4168,19 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Head office"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Head office or branch"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Head offices only"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -4622,6 +4656,10 @@ msgstr ""
 msgid "Leave"
 msgstr "Выйти"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Leave out"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Legal name"
 msgstr ""
@@ -4827,6 +4865,10 @@ msgstr ""
 msgid "Main activity"
 msgstr ""
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Main CNAE"
+msgstr ""
+
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Основная модель"
@@ -4962,7 +5004,16 @@ msgid "Meeting booked"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "MEI"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "MEI only"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "MEI: any"
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -5396,6 +5447,14 @@ msgstr "Требуется ваше участие"
 msgid "Needs: {names}"
 msgstr "Нужно: {names}"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Neighborhoods"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Neighborhoods to leave out"
+msgstr ""
+
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
 msgstr ""
@@ -5512,6 +5571,10 @@ msgstr ""
 msgid "Niche"
 msgstr ""
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "No"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "No accounts match"
 msgstr ""
@@ -5561,12 +5624,20 @@ msgstr "Нет аутентификации"
 msgid "No bots match"
 msgstr "Ни один бот не подходит"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No CNAE found"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr ""
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "No company detected yet"
+msgstr ""
+
+#: src/pages/accounts/cnpj-lookup.tsx
+msgid "No company found for this CNPJ."
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -5631,6 +5702,10 @@ msgstr "Нет подходящего правила"
 #: src/pages/McpServersOverlay.tsx
 msgid "No MCP servers yet."
 msgstr "Серверов MCP пока нет."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No MEI"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
@@ -5781,6 +5856,10 @@ msgstr "Не импортировано"
 msgid "Not in Althius's catalog"
 msgstr "Нет в каталоге Althius"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Not in Simples"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Not in the plugin catalog"
 msgstr "Нет в каталоге плагинов"
@@ -5824,6 +5903,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Note"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Nothing found: {inPlace} in the place, none matched the registry filters"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
@@ -6033,7 +6116,16 @@ msgstr "OpenClaw или Hermes"
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Opened"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opened from"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opened until"
 msgstr ""
 
 #: src/pages/sequences/step-manual-send.tsx
@@ -6042,6 +6134,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Operator"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opted for Simples"
 msgstr ""
 
 #: src/components/SignupSurvey.tsx
@@ -6105,6 +6201,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Вывод"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Over R$ 4.8 million a year"
+msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
@@ -6423,6 +6523,10 @@ msgstr ""
 msgid "Queued"
 msgstr "В очереди"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "R$ 360 thousand to R$ 4.8 million a year"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
 msgstr ""
@@ -6586,6 +6690,10 @@ msgstr "Обновление…"
 msgid "Registration is closed"
 msgstr "Регистрация закрыта"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Registry"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
 msgstr ""
@@ -6647,10 +6755,6 @@ msgid "Remove {0} from the group"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
-msgid "Remove {city}"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
 msgid "Remove {code}"
 msgstr ""
 
@@ -6665,6 +6769,10 @@ msgstr "Удалить {secretName}? Боты больше не смогут е�
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Remove {site}"
 msgstr "Удалить {site}"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Remove {value}"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove change trigger"
@@ -7177,6 +7285,10 @@ msgstr "Поиск по домену"
 msgid "Search cities"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Search CNAE"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
 msgstr ""
@@ -7220,6 +7332,10 @@ msgstr ""
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "Поиск…"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Secondary CNAEs"
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
@@ -7569,7 +7685,13 @@ msgid "Signals:"
 msgstr ""
 
 #: src/lib/discovery/tax-regime.ts
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Simples Nacional"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Simples Nacional: any"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -7578,12 +7700,11 @@ msgid "Site"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "Size"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
-msgid "Size and registry"
+msgid "Size and revenue band"
 msgstr ""
 
 #. placeholder {0}: skill.name
@@ -7900,7 +8021,6 @@ msgid "Take control"
 msgstr "Взять управление"
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "Tax regime"
 msgstr ""
 
@@ -8155,8 +8275,16 @@ msgstr "Это невозможно отменить."
 msgid "This company is already an account."
 msgstr ""
 
+#: src/pages/accounts/cnpj-lookup.tsx
+msgid "This company is already in Accounts."
+msgstr ""
+
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "This company is already in the list."
+msgstr ""
+
+#: src/pages/accounts/cnpj-lookup.tsx
+msgid "This company is excluded."
 msgstr ""
 
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -8512,6 +8640,14 @@ msgstr ""
 msgid "Up to date"
 msgstr "Актуально"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Up to R$ 360 thousand a year"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Up to R$ 81 thousand a year"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Update"
 msgstr "Обновить"
@@ -8843,14 +8979,6 @@ msgstr "Какой результат вы продемонстрируете?"
 msgid "What should this routine do each time it runs?"
 msgstr "Что должна делать эта задача при каждом запуске?"
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "What the companies do"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "What they do"
-msgstr ""
-
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
 msgstr "Для чего нужен этот бот"
@@ -8970,6 +9098,10 @@ msgstr ""
 
 #: src/lib/billing.ts
 msgid "year"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Yes"
 msgstr ""
 
 #: src/pages/accounts/candidate-evidence.tsx

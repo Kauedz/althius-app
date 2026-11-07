@@ -242,7 +242,10 @@ function CompanyDetail({
       ) : null}
       <dl className="grid grid-cols-2 gap-3">
         {facts.map((fact) => (
-          <div key={fact.label} className="flex min-w-0 flex-col gap-0.5">
+          <div
+            key={fact.label}
+            className={cn("flex min-w-0 flex-col gap-0.5", fact.wide && "col-span-2")}
+          >
             <dt className="text-xs text-muted-foreground">{fact.label}</dt>
             <dd className="text-sm break-words">{fact.value}</dd>
           </div>

@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
     exclude: vi.fn(),
     restoreExclusion: vi.fn(),
     add: vi.fn(),
+    addByCnpj: vi.fn(),
   },
   lgpd: { status: vi.fn(), accept: vi.fn() },
   accounts: { list: vi.fn() },
@@ -244,7 +245,7 @@ describe("the companies found", () => {
     expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
     expect(text).toContain("Av. Recife, 100 · Recife - PE");
     expect(text).toContain("(81) 3333-4444");
-    expect(text).toContain("4930202 · Transporte rodoviário de carga");
+    expect(text).toContain("4930-2/02 Transporte rodoviário de carga");
     expect(text).toContain("Small (EPP)");
     expect(text).toContain("Lucro presumido");
     expect(text).toContain("Importa pelo porto de Suape");
@@ -254,6 +255,58 @@ describe("the companies found", () => {
     const site = container.querySelector<HTMLAnchorElement>('a[href="https://acme.example"]');
     expect(site?.target).toBe("_blank");
     expect(site?.rel).toContain("noopener");
+  });
+
+  it("shows every registry fact a search can ask for, so what was segmented is seen on the company", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({
+        legalIdentifier: "11222333000181",
+        profile: {
+          ...candidate().profile,
+          secondaryCnaes: [{ code: "5211701", description: "Armazéns gerais" }],
+          branch: "filial",
+          openedAt: "2015-03-02",
+          simples: true,
+          mei: false,
+          registryStatus: "ATIVA",
+        },
+      }),
+    ]);
+    await mount();
+    await open("Acme Cargas");
+    const text = container.textContent ?? "";
+    expect(text).toContain("11.222.333/0001-81");
+    expect(text).toContain("5211-7/01 Armazéns gerais");
+    expect(text).toContain("Branch");
+    expect(text).toContain("R$ 360 thousand to R$ 4.8 million a year");
+    expect(text).toContain("Mar 2, 2015");
+    expect(text).toContain("ATIVA");
+  });
+
+  it("finds a company straight by its CNPJ and opens it", async () => {
+    api.discovery.addByCnpj.mockResolvedValue({
+      result: "added",
+      candidate: candidate({ id: "cand-9", name: "Gama Grãos" }),
+    });
+    api.discovery.list
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([candidate({ id: "cand-9", name: "Gama Grãos" })]);
+    await mount();
+    expect(button("Find")?.hasAttribute("disabled")).toBe(true);
+    await typeInto("Find by CNPJ", "11.222.333/0001-81");
+    await act(async () => button("Find")?.click());
+    expect(api.discovery.addByCnpj).toHaveBeenCalledWith({ cnpj: "11222333000181" });
+    await vi.waitFor(() => expect(container.querySelector("h2")?.textContent).toBe("Gama Grãos"));
+  });
+
+  it("says so when the registry knows no company by that CNPJ", async () => {
+    api.discovery.addByCnpj.mockRejectedValue(new Error("No company found for this CNPJ."));
+    await mount();
+    await typeInto("Find by CNPJ", "11222333000181");
+    await act(async () => button("Find")?.click());
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      "No company found for this CNPJ.",
+    );
   });
 
   it("goes back from a company to the list", async () => {
@@ -459,10 +512,17 @@ describe("the filters", () => {
       id: "c2",
       name: "Beta Obras",
       domain: "beta.example",
+      legalIdentifier: "11222333000181",
       location: { city: "Santos", state: "SP", country: "BR", source: "manual" },
       profile: { rating: 3.2, size: "me" },
     }),
   ];
+  /** Finds a CNAE by what was typed and ticks it, as a person would. */
+  const chooseCnae = async (typed: string, code: string) => {
+    await typeInto("Search CNAE", typed);
+    await vi.waitFor(() => expect(document.querySelector(`#cnae-${code}`)).not.toBeNull());
+    await click(`#cnae-${code}`);
+  };
 
   it("narrow the companies found to the state chosen", async () => {
     api.discovery.list.mockResolvedValue(two);
@@ -483,10 +543,29 @@ describe("the filters", () => {
     expect(panel()?.textContent).not.toContain("Acme Cargas");
   });
 
+  it("show only the companies the registry confirmed once a registry choice is made", async () => {
+    api.discovery.list.mockResolvedValue(two);
+    await mount();
+    await pick("Simples Nacional", "no");
+    expect(panel()?.textContent).not.toContain("Acme Cargas");
+    expect(panel()?.textContent).not.toContain("Beta Obras");
+  });
+
+  it("find a CNAE by the words of its activity, with its code, and count secondary ones by default", async () => {
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    expect(container.textContent).toContain("0111-3/01 Cultivo de arroz");
+    expect(
+      container
+        .querySelector('[aria-label="Count secondary activities too"]')
+        ?.getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("remind the person to save a search that is only on screen, once it describes the companies", async () => {
     await mount();
     expect(button("Save search")).toBeUndefined();
-    await pick("What the companies do", "construction");
+    await chooseCnae("edificios", "4120400");
     expect(container.textContent).toContain("This search isn't saved");
     expect(button("Save search")).toBeDefined();
   });
@@ -502,32 +581,41 @@ describe("the filters", () => {
   it("save as a search with every choice, the cost in plain sight, turned on", async () => {
     api.discovery.createRound.mockResolvedValue({});
     await mount();
-    await pick("What the companies do", "construction");
+    await chooseCnae("edificios", "4120400");
+    await click('[aria-label="Count secondary activities too"]');
     await pick("State", "SP");
     await vi.waitFor(() => expect(document.querySelector("#city-Campinas")).not.toBeNull());
     await click("#city-Campinas");
     await click("#city-Sorocaba");
+    await act(async () => {
+      const form = document.querySelector('input[aria-label="Neighborhoods"]')!.closest("form")!;
+      await typeInto("Neighborhoods", "Centro");
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
     await click("#size-me");
     await click("#size-epp");
-    await click("#regime-simples");
-    await typeInto("CNAE", "4120");
-    await act(async () => button("Add")?.click());
+    await pick("Head office or branch", "matriz");
+    await typeInto("Opened from", "2010-01-01");
+    await pick("Simples Nacional", "yes");
+    await pick("MEI", "no");
     await pick("Least rating", "4");
     await click("#has-website");
     await act(async () => button("Save search")?.click());
     expect(document.body.textContent).toContain("Each run costs 3 credits");
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith({
-      name: "Construção civil · Campinas, Sorocaba",
+      name: "Construção de edifícios · Campinas, Sorocaba",
       criteria: {
-        segment: "construction",
-        industry: "Construction",
-        query: "construção civil obras construtora",
+        cnaes: ["4120400"],
+        cnaeScope: "primary",
         state: "SP",
         cities: ["Campinas", "Sorocaba"],
-        taxRegimes: ["simples"],
+        districts: ["Centro"],
         sizes: ["me", "epp"],
-        cnaes: ["4120"],
+        branch: "matriz",
+        openedFrom: "2010-01-01",
+        simples: true,
+        mei: false,
         minRating: 4,
         hasWebsite: true,
         country: "BR",
@@ -547,7 +635,7 @@ describe("the filters", () => {
     });
     api.discovery.createRound.mockResolvedValue({});
     await mount();
-    await pick("What the companies do", "logistics");
+    await chooseCnae("transporte rodoviario carga", "4930202");
     await act(async () => button("Save search")?.click());
     await vi.waitFor(() =>
       expect(
@@ -568,7 +656,7 @@ describe("the filters", () => {
 
   it("do not let a search go to Apify while it is not connected", async () => {
     await mount();
-    await pick("What the companies do", "logistics");
+    await chooseCnae("transporte rodoviario carga", "4930202");
     await act(async () => button("Save search")?.click());
     const option = document.querySelector<HTMLOptionElement>(
       'select[aria-label="Where to look"] option[value="apify"]',

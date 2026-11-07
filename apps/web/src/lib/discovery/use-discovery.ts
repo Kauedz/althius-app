@@ -20,6 +20,8 @@ export interface DiscoveryData {
   loading: boolean;
   error: boolean;
   add(input: AddCandidateInput): Promise<AddCandidateResult>;
+  /** Adds the company of a CNPJ with what the registry holds about it. */
+  addByCnpj(cnpj: string): Promise<AddCandidateResult>;
   /** Sends the company to Accounts; the term must have been accepted first. Resolves with the new account's id. */
   send(id: string): Promise<string>;
   dismiss(id: string): Promise<void>;
@@ -57,6 +59,11 @@ export function useDiscovery(): DiscoveryData {
     },
     async add(input) {
       const result = await rpc.discovery.add(input);
+      await refresh();
+      return result;
+    },
+    async addByCnpj(cnpj) {
+      const result = await rpc.discovery.addByCnpj({ cnpj });
       await refresh();
       return result;
     },

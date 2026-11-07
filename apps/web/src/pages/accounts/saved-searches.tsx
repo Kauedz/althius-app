@@ -54,6 +54,13 @@ function useRoundLabels() {
             problem: false,
           };
         }
+        if (seen && seen.inPlace > 0 && seen.confirmed === 0) {
+          const inPlace = seen.inPlace;
+          return {
+            text: t`Nothing found: ${inPlace} in the place, none matched the registry filters`,
+            problem: false,
+          };
+        }
         if (seen && seen.inPlace > 0) {
           const known = seen.inPlace;
           return { text: t`Nothing new: all ${known} found were already known`, problem: false };

@@ -4,23 +4,36 @@ import type {
   CreateRoundInput,
   DiscoverySegmentId,
   Round,
-  TaxRegime,
 } from "@althius/contracts";
 import { criteriaForSegment, segmentById } from "@althius/contracts";
 
+/** Yes, no, or either. */
+export type Choice = "" | "yes" | "no";
+
 /**
  * What the person picked on the left of Discovery. The same choices describe the next search and narrow the companies
- * already found, wherever a company says enough to be judged; one that does not say is kept, never hidden.
+ * already found. A registry choice (CNAE, size, head office, opening date, Simples, MEI) shows only companies whose
+ * CNPJ the registry confirmed, so what is shown always matches what was asked.
  */
 export type DiscoveryFilters = {
+  /** A segment from an older search; new searches describe the companies by CNAE. */
   segment: DiscoverySegmentId | "";
   signal: string;
   roles: string[];
+  cnaes: string[];
+  /** Whether the CNAE must be the main activity, or may be a secondary one too. */
+  cnaeScope: "any" | "primary";
   state: string;
   cities: string[];
+  districts: string[];
+  excludeCities: string[];
+  excludeDistricts: string[];
   sizes: CompanySize[];
-  regimes: TaxRegime[];
-  cnaes: string[];
+  branch: "" | "matriz" | "filial";
+  openedFrom: string;
+  openedTo: string;
+  simples: Choice;
+  mei: Choice;
   minRating?: number | undefined;
   hasWebsite: boolean;
   hasPhone: boolean;
@@ -30,30 +43,47 @@ export const NO_FILTERS: DiscoveryFilters = {
   segment: "",
   signal: "",
   roles: [],
+  cnaes: [],
+  cnaeScope: "any",
   state: "",
   cities: [],
+  districts: [],
+  excludeCities: [],
+  excludeDistricts: [],
   sizes: [],
-  regimes: [],
-  cnaes: [],
+  branch: "",
+  openedFrom: "",
+  openedTo: "",
+  simples: "",
+  mei: "",
   hasWebsite: false,
   hasPhone: false,
 };
 
 /** Whether anything was picked. */
 export function anyFilter(filters: DiscoveryFilters): boolean {
-  return Object.values(filters).some((value) =>
-    Array.isArray(value)
-      ? value.length > 0
-      : value !== undefined && value !== "" && value !== false,
+  return (
+    (Object.keys(NO_FILTERS) as (keyof DiscoveryFilters)[]).some((key) => {
+      const value = filters[key];
+      const none = NO_FILTERS[key];
+      return Array.isArray(value) ? value.length > 0 : value !== none;
+    }) || filters.minRating !== undefined
   );
 }
 
-/** Whether the choices say what companies to look for: a segment, or a signal with the roles it looks for. */
+/** Whether the choices say what companies to look for: a CNAE, a segment, or a signal with the roles it looks for. */
 export function describesSearch(filters: DiscoveryFilters): boolean {
   return (
-    Boolean(segmentById(filters.segment)) || (filters.signal !== "" && filters.roles.length > 0)
+    filters.cnaes.length > 0 ||
+    Boolean(segmentById(filters.segment)) ||
+    (filters.signal !== "" && filters.roles.length > 0)
   );
 }
+
+const choice = (value: Choice) => (value === "yes" ? true : value === "no" ? false : undefined);
+const choiceOf = (value: boolean | undefined): Choice =>
+  value === true ? "yes" : value === false ? "no" : "";
+const list = <T>(key: string, values: T[]) => (values.length > 0 ? { [key]: values } : {});
 
 /** The choices as the criteria of a search. */
 export function criteriaOf(
@@ -61,20 +91,32 @@ export function criteriaOf(
   via: "data_service" | "apify" = "data_service",
 ): CreateRoundInput["criteria"] {
   const segment = segmentById(filters.segment);
+  const simples = choice(filters.simples);
+  const mei = choice(filters.mei);
   return {
     ...(segment ? criteriaForSegment(segment.id) : {}),
     ...(filters.signal ? { signal: filters.signal, jobRoles: filters.roles } : {}),
+    ...list("cnaes", filters.cnaes),
+    ...(filters.cnaes.length > 0 && filters.cnaeScope === "primary"
+      ? { cnaeScope: "primary" }
+      : {}),
     ...(filters.state ? { state: filters.state } : {}),
-    ...(filters.cities.length > 0 ? { cities: filters.cities } : {}),
-    ...(filters.regimes.length > 0 ? { taxRegimes: filters.regimes } : {}),
-    ...(filters.sizes.length > 0 ? { sizes: filters.sizes } : {}),
-    ...(filters.cnaes.length > 0 ? { cnaes: filters.cnaes } : {}),
+    ...list("cities", filters.cities),
+    ...list("districts", filters.districts),
+    ...list("excludeCities", filters.excludeCities),
+    ...list("excludeDistricts", filters.excludeDistricts),
+    ...list("sizes", filters.sizes),
+    ...(filters.branch ? { branch: filters.branch } : {}),
+    ...(filters.openedFrom ? { openedFrom: filters.openedFrom } : {}),
+    ...(filters.openedTo ? { openedTo: filters.openedTo } : {}),
+    ...(simples !== undefined ? { simples } : {}),
+    ...(mei !== undefined ? { mei } : {}),
     ...(filters.minRating !== undefined ? { minRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
     ...(via === "apify" ? { via } : {}),
     country: "BR",
-  };
+  } as CreateRoundInput["criteria"];
 }
 
 /** A saved search's criteria back as choices, so opening it shows what it looks for. */
@@ -83,24 +125,50 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     segment: (segmentById(criteria.segment)?.id ?? "") as DiscoverySegmentId | "",
     signal: criteria.signal ?? "",
     roles: criteria.jobRoles ?? [],
+    cnaes: criteria.cnaes ?? [],
+    cnaeScope: criteria.cnaeScope === "primary" ? "primary" : "any",
     state: criteria.state ?? "",
     cities: [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
       Boolean(city),
     ),
+    districts: criteria.districts ?? [],
+    excludeCities: criteria.excludeCities ?? [],
+    excludeDistricts: criteria.excludeDistricts ?? [],
     sizes: criteria.sizes ?? [],
-    regimes: criteria.taxRegimes ?? [],
-    cnaes: criteria.cnaes ?? [],
+    branch: criteria.branch ?? "",
+    openedFrom: criteria.openedFrom ?? "",
+    openedTo: criteria.openedTo ?? "",
+    simples: choiceOf(criteria.simples),
+    mei: choiceOf(criteria.mei),
     minRating: criteria.minRating,
     hasWebsite: criteria.hasWebsite ?? false,
     hasPhone: criteria.hasPhone ?? false,
   };
 }
 
-const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const fold = (value: string | null | undefined) =>
+  (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+const among = (value: string | null | undefined, values: string[]) =>
+  Boolean(value) && values.some((item) => fold(item) === fold(value));
+
+/** Whether a choice needs what the registry says of the company. */
+export function asksRegistry(filters: DiscoveryFilters): boolean {
+  return (
+    filters.cnaes.length > 0 ||
+    filters.sizes.length > 0 ||
+    filters.branch !== "" ||
+    filters.openedFrom !== "" ||
+    filters.openedTo !== "" ||
+    filters.simples !== "" ||
+    filters.mei !== ""
+  );
+}
 
 /**
- * Whether a company found fits the choices. What the company does not say keeps it: a lead is never hidden for lacking
- * a fact. A rating, a site and a phone are asked of it only when the person asked for them.
+ * Whether a company found fits the choices. A registry choice keeps only companies whose CNPJ the registry confirmed,
+ * with the fact asked for; the place and the map listing are judged on what the company says, and a site or a phone is
+ * asked of it only when the person asked for them.
  */
 export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   const location = candidate.location;
@@ -108,30 +176,36 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   if (filters.state && location?.state && location.state.toUpperCase() !== filters.state) {
     return false;
   }
-  if (
-    filters.cities.length > 0 &&
-    location?.city &&
-    !filters.cities.some((city) => fold(city) === fold(location.city ?? ""))
-  ) {
+  if (filters.cities.length > 0 && location?.city && !among(location.city, filters.cities)) {
     return false;
   }
-  if (filters.sizes.length > 0 && profile.size && !filters.sizes.includes(profile.size)) {
+  if (filters.districts.length > 0 && !among(location?.district, filters.districts)) return false;
+  if (among(location?.city, filters.excludeCities)) return false;
+  if (among(location?.district, filters.excludeDistricts)) return false;
+  if (asksRegistry(filters) && !candidate.legalIdentifier) return false;
+  if (filters.sizes.length > 0 && !(profile.size && filters.sizes.includes(profile.size))) {
     return false;
   }
-  if (
-    filters.regimes.length > 0 &&
-    candidate.taxRegime &&
-    !filters.regimes.includes(candidate.taxRegime)
-  ) {
+  if (filters.cnaes.length > 0) {
+    const codes = [
+      profile.cnae?.code,
+      ...(filters.cnaeScope === "primary"
+        ? []
+        : (profile.secondaryCnaes ?? []).map((item) => item.code)),
+    ].filter((code): code is string => Boolean(code));
+    if (!filters.cnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) {
+      return false;
+    }
+  }
+  if (filters.branch && profile.branch !== filters.branch) return false;
+  if (filters.openedFrom && !(profile.openedAt && profile.openedAt >= filters.openedFrom)) {
     return false;
   }
-  if (
-    filters.cnaes.length > 0 &&
-    profile.cnae &&
-    !filters.cnaes.some((code) => profile.cnae?.code.startsWith(code))
-  ) {
-    return false;
-  }
+  if (filters.openedTo && !(profile.openedAt && profile.openedAt <= filters.openedTo)) return false;
+  const simples = choice(filters.simples);
+  if (simples !== undefined && profile.simples !== simples) return false;
+  const mei = choice(filters.mei);
+  if (mei !== undefined && profile.mei !== mei) return false;
   if (filters.minRating !== undefined && (profile.rating ?? 0) < filters.minRating) return false;
   if (filters.hasWebsite && !candidate.domain) return false;
   if (filters.hasPhone && !profile.phone) return false;
