@@ -107,7 +107,7 @@ describe("the street map", () => {
   it("puts a thin pin on each company's exact point, named for it", async () => {
     await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
     expect(pin("Construtora Alfa")?.dataset.point).toBe("-47.0616,-22.9064");
-    expect(pin("Beta Obras")?.querySelectorAll("span")).toHaveLength(2);
+    expect(pin("Beta Obras")?.firstElementChild?.children).toHaveLength(2);
     expect(container.querySelector('section[aria-label="Map"]')).not.toBeNull();
   });
 
@@ -149,6 +149,14 @@ describe("the street map", () => {
     expect(onPinHover).toHaveBeenLastCalledWith(undefined);
     pin("Beta Obras")?.click();
     expect(onPinClick).toHaveBeenCalledWith("b");
+  });
+
+  it("grows only the drawing of the active pin, never the element the map moves, so the pin stays put", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} active="b" label="Map" />));
+    const moved = pin("Beta Obras");
+    // The map places this element with a CSS transform; scaling it would scale that offset too.
+    expect(moved?.className).not.toMatch(/scale|transition-transform|translate/);
+    expect(moved?.firstElementChild?.className).toMatch(/group-data-\[active=true\]:scale-125/);
   });
 
   it("makes the active pin stand out", async () => {

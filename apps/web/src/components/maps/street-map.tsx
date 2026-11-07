@@ -52,20 +52,27 @@ function useDocumentTheme(): Theme {
   return theme;
 }
 
-/** A thin pin: a small head on a hairline stem, its tip on the point. */
+/**
+ * A thin pin: a small head on a hairline stem, its tip on the point. The map moves the button with a CSS transform,
+ * so only the drawing inside it grows when the pin is active: scaling the button would scale that offset too and
+ * throw the pin across the map.
+ */
 function pinElement(pin: StreetPin): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
   element.setAttribute("aria-label", pin.label);
   element.dataset.pin = pin.id;
-  element.className =
-    "group flex cursor-pointer flex-col items-center outline-none transition-transform duration-150 data-[active=true]:z-10 data-[active=true]:scale-125 focus-visible:scale-125";
+  element.className = "group cursor-pointer outline-none data-[active=true]:z-10";
+  const drawing = document.createElement("span");
+  drawing.className =
+    "flex origin-bottom flex-col items-center transition-transform duration-150 group-focus-visible:scale-125 group-data-[active=true]:scale-125";
   const head = document.createElement("span");
   head.className =
     "block size-3 rounded-full border-2 border-background bg-primary shadow-sm group-data-[active=true]:bg-foreground";
   const stem = document.createElement("span");
   stem.className = "block h-2.5 w-px bg-primary group-data-[active=true]:bg-foreground";
-  element.append(head, stem);
+  drawing.append(head, stem);
+  element.append(drawing);
   return element;
 }
 
