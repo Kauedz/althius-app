@@ -38,7 +38,7 @@ function fillOf(count: number, picked: boolean, hovered: boolean): string {
   if (count >= 10) return "fill-primary/35";
   if (count >= 4) return "fill-primary/25";
   if (count >= 1) return "fill-primary/15";
-  return "fill-primary/10";
+  return "fill-muted";
 }
 
 /**
@@ -97,7 +97,8 @@ export function BrazilMap({
           const marker = byState.get(code);
           const picked = code === selected;
           const filled = code === highlight || picked;
-          const strokeClass = picked || code === highlight ? "stroke-primary" : "stroke-primary/40";
+          const strokeClass =
+            picked || code === highlight ? "stroke-primary" : "stroke-foreground/25";
           const fillClass =
             code === highlight && !marker
               ? "fill-primary/20"
@@ -209,10 +210,16 @@ export function BrazilMap({
               }
             }}
           >
-            {/* A wider invisible circle makes the pin easy to hit. */}
-            <circle r="1400" className="fill-transparent" />
-            <circle r="800" className="fill-background stroke-primary" strokeWidth="260" />
-            <circle r="320" className="fill-primary" />
+            {/* A thin pin: a slender stem down to the place and a small head, so many can be seen at once. */}
+            <circle cy="-1000" r="900" className="fill-transparent" />
+            <line y2="-1900" className="stroke-primary" strokeWidth="130" strokeLinecap="round" />
+            <circle
+              cy="-2200"
+              r="520"
+              className="fill-background stroke-primary"
+              strokeWidth="190"
+            />
+            <circle cy="-2200" r="170" className="fill-primary" />
           </g>
         );
       })}

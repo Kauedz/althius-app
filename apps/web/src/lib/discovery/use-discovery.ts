@@ -162,7 +162,7 @@ export function useSearchRunner(): {
     async ask(botId, searchName) {
       await rpc.threads.send({
         botId,
-        text: `Run the company search “${searchName}”. List the searches, tell me what a run costs and how many companies it keeps, and ask me to approve it.`,
+        text: `Run the company search “${searchName}”. List the searches, tell me in one line what a run costs and how many companies it keeps, then call discovery_round_run with those numbers so the approval card appears. Do not ask me to approve in text.`,
         clientNonce: crypto.randomUUID(),
       });
     },

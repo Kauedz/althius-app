@@ -191,8 +191,8 @@ export function DiscoveryMap({
     const spread = index === 0 ? 0 : 0.9 * Math.sqrt(index);
     return {
       id: candidate.id,
-      latitude: latitude + Math.sin(angle) * spread * 0.4,
-      longitude: longitude + Math.cos(angle) * spread * 0.4,
+      latitude: latitude + Math.sin(angle) * spread * 0.25,
+      longitude: longitude + Math.cos(angle) * spread * 0.25,
       label: candidate.name,
     };
   });
@@ -218,9 +218,14 @@ export function DiscoveryMap({
   );
   const hovered = candidates.find((candidate) => candidate.id === pinHover?.id);
 
+  const onMap = candidates.length - unplaced.length;
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="relative w-full max-w-2xl">
+    <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 rounded-2xl border border-border bg-card/40 p-4 sm:p-6">
+      <p className="text-sm text-muted-foreground">
+        {onMap === 1 ? t`${onMap} company on the map` : t`${onMap} companies on the map`}
+      </p>
+      <div className="relative w-full max-w-xl">
         <BrazilMap
           label={t`Map of the companies found`}
           pins={pins}
@@ -231,7 +236,7 @@ export function DiscoveryMap({
           onHover={setHover}
           onPinHover={setPinHover}
           onPinClick={onOpen}
-          className="h-[28rem] w-full text-primary sm:h-[32rem]"
+          className="mx-auto h-[28rem] w-full text-primary sm:h-[34rem]"
         />
         {pinHover && hovered ? (
           <PinCard hover={pinHover} company={hovered} />
@@ -240,7 +245,7 @@ export function DiscoveryMap({
         ) : null}
       </div>
       {unplaced.length > 0 ? (
-        <details className="rounded-xl border border-dashed border-border px-4 py-2">
+        <details className="w-full rounded-xl border border-dashed border-border px-4 py-2">
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
             <MapPinOff aria-hidden="true" className="size-4 text-muted-foreground" />
             {t`No location · ${unplaced.length}`}
@@ -252,6 +257,6 @@ export function DiscoveryMap({
           </ul>
         </details>
       ) : null}
-    </div>
+    </section>
   );
 }

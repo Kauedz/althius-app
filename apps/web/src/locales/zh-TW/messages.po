@@ -395,6 +395,14 @@ msgstr "{name} 選項"
 msgid "{name} stopped"
 msgstr "{name} 已停止"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "{onMap} companies on the map"
+msgstr ""
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "{onMap} company on the map"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."

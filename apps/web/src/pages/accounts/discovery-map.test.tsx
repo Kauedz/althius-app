@@ -165,4 +165,15 @@ describe("the pins of the map", () => {
     await show([company("a", "Acme", at("Recife", "PE"))]);
     expect(container.querySelector("details")).toBeNull();
   });
+
+  it("says how many companies are on the map, and draws the pins thin: a stem and a small head", async () => {
+    await show([
+      company("a", "Acme", at("Recife", "PE")),
+      company("b", "Beta", at("Campinas", "SP")),
+    ]);
+    expect(container.textContent).toContain("2 companies on the map");
+    const drawn = pin("Acme");
+    expect(drawn?.querySelector("line")).not.toBeNull();
+    expect(drawn?.querySelectorAll("circle")).toHaveLength(3);
+  });
 });

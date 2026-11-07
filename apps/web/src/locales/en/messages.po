@@ -394,6 +394,14 @@ msgstr "{name} options"
 msgid "{name} stopped"
 msgstr "{name} stopped"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "{onMap} companies on the map"
+msgstr "{onMap} companies on the map"
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "{onMap} company on the map"
+msgstr "{onMap} company on the map"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."

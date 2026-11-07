@@ -1299,14 +1299,14 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_list",
     description:
-      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before asking to run a search, and tell the person the numbers.",
+      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before running a search, tell the person the numbers in one line, and then call discovery_round_run straight away: that call is what shows them the approval card.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
   },
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Every run asks again. The search runs in the background and the companies appear in Discovery; tell the person to look there.",
+      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool is what puts the approval card in front of the person: call it right after listing, and never ask for approval in text, or say a run needs approval, instead of calling it. Every run asks again. The search runs in the background and the companies appear in Discovery; tell the person to look there.",
     inputSchema: {
       type: "object",
       properties: {
