@@ -273,6 +273,29 @@ describe("SignalsPage", () => {
     expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
   });
 
+  it("splits monitoring the accounts from prospecting new companies, each prospecting signal with its source", async () => {
+    await mount();
+    expect(container.querySelector('article[aria-label="Vagas no Indeed"]')).not.toBeNull();
+    await act(async () =>
+      (
+        [...container.querySelectorAll('[role="tab"]')].find(
+          (tab) => tab.textContent === "Prospecting",
+        ) as HTMLElement
+      ).click(),
+    );
+    expect(container.querySelector('article[aria-label="Vagas no Indeed"]')).toBeNull();
+    const text = container.textContent ?? "";
+    expect(text).toContain("Nova empresa aberta");
+    expect(text).toContain("Federal Revenue data");
+    expect(text).toContain("Public contracts (PNCP)");
+    expect(text).toContain("BNDES financing");
+    const links = [
+      ...container.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]'),
+    ].map((link) => link.getAttribute("href"));
+    expect(links).toContain("/app/contas?tab=discovery&signal=licitacoes");
+    expect(links).toHaveLength(8);
+  });
+
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();

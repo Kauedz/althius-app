@@ -120,7 +120,9 @@ export function useAddCandidate(): (input: AddCandidateInput) => Promise<AddCand
 export interface RoundsData {
   rounds: Round[];
   loading: boolean;
-  create(input: CreateRoundInput): Promise<void>;
+  create(input: CreateRoundInput): Promise<Round>;
+  /** Runs a search now, at the cost the person confirmed. */
+  run(id: string, credits: number): Promise<void>;
   update(input: UpdateRoundInput): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -142,7 +144,12 @@ export function useRounds(): RoundsData {
     rounds: rounds.data ?? [],
     loading: rounds.isPending,
     async create(input) {
-      await rpc.discovery.createRound(input);
+      const round = await rpc.discovery.createRound(input);
+      await refresh();
+      return round;
+    },
+    async run(id, credits) {
+      await rpc.discovery.runRound({ id, credits });
       await refresh();
     },
     async update(input) {

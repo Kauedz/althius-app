@@ -1,4 +1,4 @@
-import type { CreateRoundInput, RoundFrequency } from "@althius/contracts";
+import type { CreateRoundInput, Round, RoundFrequency } from "@althius/contracts";
 import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
 import { findSignalType } from "@althius/core/signal-catalog";
 import {
@@ -18,6 +18,7 @@ import { type FormEvent, useState } from "react";
 import { criteriaOf, type DiscoveryFilters } from "../../lib/discovery/filters";
 import { type CnaeCatalog, useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
 import { useSpaceQueries } from "../../lib/query";
+import { recipeOf, useSignalSourceLabel } from "../../lib/signals/signal-source";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 
 type Via = "registry" | "data_service" | "apify";
@@ -42,15 +43,21 @@ export function suggestedName(filters: DiscoveryFilters, catalog: CnaeCatalog | 
  */
 export function SaveSearchDialog({
   open,
+  mode = "save",
   filters,
   onOpenChange,
   onCreate,
+  onRun,
 }: {
   open: boolean;
+  /** "run" saves the search and runs it at once, after the person confirmed what it costs. */
+  mode?: "save" | "run";
   filters: DiscoveryFilters;
   onOpenChange: (open: boolean) => void;
-  onCreate: (input: CreateRoundInput) => Promise<void>;
+  onCreate: (input: CreateRoundInput) => Promise<Round>;
+  onRun?: (round: Round) => Promise<void>;
 }) {
+  const running = mode === "run";
   const { t } = useLingui();
   const signals = useSignalConnections();
   const apify = signals.connected.has("apify");
@@ -59,10 +66,13 @@ export function SaveSearchDialog({
   const base = useQuery(queries.discovery.registryBase.queryOptions());
   const states = base.data?.states ?? [];
   // The Federal Revenue's own data answers a search by CNAE in a state it holds, with every company of the activity.
-  const covered =
-    filters.cnaes.length > 0 &&
-    !filters.signal &&
-    (states.includes("*") || (filters.state !== "" && states.includes(filters.state)));
+  const holdsState =
+    states.includes("*") || (filters.state !== "" && states.includes(filters.state));
+  const covered = filters.cnaes.length > 0 && !filters.signal && holdsState;
+  // A signal is looked for where its recipe says; one of the registry needs that data imported for its state.
+  const recipe = recipeOf(filters.signal);
+  const sourceLabel = useSignalSourceLabel();
+  const signalReady = recipe?.source !== "registry" || holdsState;
   const [chosen, setVia] = useState<Via | null>(null);
   const via: Via =
     chosen && (chosen !== "registry" || covered) ? chosen : covered ? "registry" : "data_service";
@@ -72,7 +82,7 @@ export function SaveSearchDialog({
   const [failed, setFailed] = useState(false);
   const catalog = useCnaeCatalog();
   const suggestion = suggestedName(filters, catalog);
-  const valid = via !== "apify" || apify;
+  const valid = recipe ? signalReady : via !== "apify" || apify;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -80,14 +90,15 @@ export function SaveSearchDialog({
     setSaving(true);
     setFailed(false);
     try {
-      await onCreate({
+      const round = await onCreate({
         name: name.trim() || suggestion,
-        criteria: criteriaOf(filters, via),
-        frequency,
+        criteria: criteriaOf(filters, recipe ? "data_service" : via),
+        frequency: running ? "manual" : frequency,
         maxResults,
         // A search the person saves here starts on: they asked for it.
         enabled: true,
       });
+      if (running) await onRun?.(round);
       setName("");
       onOpenChange(false);
     } catch {
@@ -102,7 +113,7 @@ export function SaveSearchDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            <Trans>Save search</Trans>
+            {running ? <Trans>Search for companies</Trans> : <Trans>Save search</Trans>}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -113,33 +124,41 @@ export function SaveSearchDialog({
             onChange={(event) => setName(event.target.value)}
             autoFocus
           />
-          <NativeSelect
-            aria-label={t`Where to look`}
-            value={via}
-            onChange={(event) => setVia(event.target.value as Via)}
-          >
-            {covered ? (
-              <NativeSelectOption value="registry">
-                {t`Federal Revenue data (every company)`}
-              </NativeSelectOption>
-            ) : null}
-            <NativeSelectOption value="data_service">
-              {filters.signal ? t`Job postings` : t`Google Maps`}
-            </NativeSelectOption>
-            <NativeSelectOption value="apify" disabled={!apify}>
-              {apify ? t`Apify` : t`Apify (not connected)`}
-            </NativeSelectOption>
-          </NativeSelect>
-          <div className="grid gap-2 sm:grid-cols-2">
+          {recipe ? (
+            <p className="text-sm text-muted-foreground">
+              {signalReady
+                ? sourceLabel(recipe.source)
+                : t`The Federal Revenue data is not imported for this state yet.`}
+            </p>
+          ) : (
             <NativeSelect
-              aria-label={t`How often`}
-              value={frequency}
-              onChange={(event) => setFrequency(event.target.value as RoundFrequency)}
+              aria-label={t`Where to look`}
+              value={via}
+              onChange={(event) => setVia(event.target.value as Via)}
             >
-              <NativeSelectOption value="manual">{t`Only when I ask`}</NativeSelectOption>
-              <NativeSelectOption value="daily">{t`Once a day`}</NativeSelectOption>
-              <NativeSelectOption value="twice_daily">{t`Twice a day`}</NativeSelectOption>
+              {covered ? (
+                <NativeSelectOption value="registry">
+                  {t`Federal Revenue data (every company)`}
+                </NativeSelectOption>
+              ) : null}
+              <NativeSelectOption value="data_service">{t`Google Maps`}</NativeSelectOption>
+              <NativeSelectOption value="apify" disabled={!apify}>
+                {apify ? t`Apify` : t`Apify (not connected)`}
+              </NativeSelectOption>
             </NativeSelect>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {running ? null : (
+              <NativeSelect
+                aria-label={t`How often`}
+                value={frequency}
+                onChange={(event) => setFrequency(event.target.value as RoundFrequency)}
+              >
+                <NativeSelectOption value="manual">{t`Only when I ask`}</NativeSelectOption>
+                <NativeSelectOption value="daily">{t`Once a day`}</NativeSelectOption>
+                <NativeSelectOption value="twice_daily">{t`Twice a day`}</NativeSelectOption>
+              </NativeSelect>
+            )}
             <NativeSelect
               aria-label={t`Companies per run`}
               value={String(maxResults)}
@@ -167,7 +186,7 @@ export function SaveSearchDialog({
               <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" disabled={saving || !valid}>
-              <Trans>Save</Trans>
+              {running ? t`Search · ${CREDITS_PER_RUN} credits` : t`Save`}
             </Button>
           </DialogFooter>
         </form>

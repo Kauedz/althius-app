@@ -1,4 +1,5 @@
 import type { Candidate } from "@althius/contracts";
+import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
@@ -80,7 +81,8 @@ export function DiscoveryTab({
   const [roundId, setRoundId] = useState<string | null>(null);
   // Read from the list, so its last run and whether it waits to run stay current.
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
-  const [saving, setSaving] = useState(false);
+  // Saving the choices as a search, or searching with them now.
+  const [dialog, setDialog] = useState<"save" | "run" | null>(null);
   // The ids waiting for the term to be agreed to; sending goes on with them once it is.
   const [asking, setAsking] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -175,12 +177,18 @@ export function DiscoveryTab({
             }}
           />
         ) : describesSearch(filters) ? (
-          // A search that is only on screen is lost on a reload, so the person is reminded to keep it.
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-3 py-2.5">
+          // The choices narrow the companies already here; finding new ones is a search, run now or saved for
+          // later, which a reload would otherwise lose.
+          <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card px-3 py-2.5">
             <span className="text-[13px] text-muted-foreground">{t`This search isn't saved`}</span>
-            <Button size="xs" onClick={() => setSaving(true)}>
-              {t`Save search`}
-            </Button>
+            <div className="flex gap-1.5">
+              <Button size="xs" onClick={() => setDialog("run")}>
+                {t`Search for companies`}
+              </Button>
+              <Button size="xs" variant="outline" onClick={() => setDialog("save")}>
+                {t`Save search`}
+              </Button>
+            </div>
           </div>
         ) : null}
         <DiscoveryFiltersPanel
@@ -232,10 +240,19 @@ export function DiscoveryTab({
         />
       </section>
       <SaveSearchDialog
-        open={saving}
+        key={dialog ?? "closed"}
+        open={dialog !== null}
+        mode={dialog ?? "save"}
         filters={filters}
-        onOpenChange={setSaving}
+        onOpenChange={(open) => {
+          if (!open) setDialog(null);
+        }}
         onCreate={rounds.create}
+        onRun={async (round) => {
+          await rounds.run(round.id, PLATFORM_ACTION_CREDITS["discovery.search"]);
+          // The search shows above the filters, waiting to run; its companies come in when it finishes.
+          setRoundId(round.id);
+        }}
       />
       <LgpdDialog
         open={asking !== null}

@@ -6,6 +6,7 @@ import type {
   Round,
 } from "@althius/contracts";
 import { criteriaForSegment, segmentById } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 
 /** Yes, no, or either. */
 export type Choice = "" | "yes" | "no";
@@ -71,12 +72,16 @@ export function anyFilter(filters: DiscoveryFilters): boolean {
   );
 }
 
-/** Whether the choices say what companies to look for: a CNAE, a segment, or a signal with the roles it looks for. */
+/**
+ * Whether the choices say what companies to look for: a CNAE, a segment, or a signal (a signal of job postings with the
+ * roles it looks for).
+ */
 export function describesSearch(filters: DiscoveryFilters): boolean {
+  const recipe = filters.signal ? SIGNAL_DISCOVERY_RECIPES[filters.signal] : undefined;
   return (
     filters.cnaes.length > 0 ||
     Boolean(segmentById(filters.segment)) ||
-    (filters.signal !== "" && filters.roles.length > 0)
+    (recipe !== undefined && (recipe.source !== "jobs" || filters.roles.length > 0))
   );
 }
 

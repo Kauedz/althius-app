@@ -22,6 +22,7 @@ import {
 } from "../../lib/discovery/filters";
 import { useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
 import { useCities } from "../../lib/places/use-cities";
+import { recipeOf } from "../../lib/signals/signal-source";
 import { useRevenueBand, useSizeLabel } from "./candidate-facts";
 
 /** The most roles one search looks for. */
@@ -399,7 +400,7 @@ export function DiscoveryFiltersPanel({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {signalType ? (
+        {signalType && recipeOf(signalType.id)?.source === "jobs" ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-xs text-muted-foreground">{t`Roles to look for`}</legend>
             {SIGNAL_NICHES.map((niche) => (

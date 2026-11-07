@@ -659,6 +659,10 @@ msgstr "帳號標籤"
 msgid "Account menu for {name}"
 msgstr "{name} 的帳號選單"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Account monitoring"
+msgstr ""
+
 #: src/pages/accounts/account-section.tsx
 msgid "Account not found"
 msgstr ""
@@ -1427,6 +1431,10 @@ msgstr "禁止規則"
 #: src/lib/ticket-status.ts
 msgid "Blocked"
 msgstr "受阻"
+
+#: src/lib/signals/signal-source.ts
+msgid "BNDES financing"
+msgstr ""
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
@@ -3892,6 +3900,10 @@ msgstr "失敗處理"
 msgid "Federal Revenue"
 msgstr ""
 
+#: src/lib/signals/signal-source.ts
+msgid "Federal Revenue data"
+msgstr ""
+
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Federal Revenue data (every company)"
 msgstr ""
@@ -3950,6 +3962,10 @@ msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
+msgstr ""
+
+#: src/pages/signals/prospecting-signals.tsx
+msgid "Find companies"
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -4569,7 +4585,7 @@ msgstr "其中的機器人和群組會保留，並移出該分組。"
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "它的對話、檔案和例行任務將被永久刪除。它建立的機器人仍留在清單中。"
 
-#: src/pages/accounts/save-search-dialog.tsx
+#: src/lib/signals/signal-source.ts
 msgid "Job postings"
 msgstr ""
 
@@ -6497,6 +6513,10 @@ msgstr ""
 msgid "Proposed"
 msgstr ""
 
+#: src/pages/signals/signals-page.tsx
+msgid "Prospecting"
+msgstr ""
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
 msgstr "受保護的輸入"
@@ -6510,6 +6530,10 @@ msgstr "供應商"
 #: src/pages/model-settings/providers-section.tsx
 msgid "Providers"
 msgstr "供應商"
+
+#: src/lib/signals/signal-source.ts
+msgid "Public contracts (PNCP)"
+msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Public data"
@@ -7265,6 +7289,10 @@ msgstr "螢幕未連線"
 msgid "Search"
 msgstr "搜尋"
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Search · {CREDITS_PER_RUN} credits"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
 msgstr ""
@@ -7300,6 +7328,11 @@ msgstr ""
 
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Search for companies"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -8125,6 +8158,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
+msgstr ""
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "The Federal Revenue data is not imported for this state yet."
 msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx

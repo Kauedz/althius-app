@@ -5,7 +5,15 @@ import {
   signalCollector,
   signalTypesToFollow,
 } from "@althius/core/signal-catalog";
-import { buttonVariants, cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import {
+  buttonVariants,
+  cn,
+  NativeSelect,
+  NativeSelectOption,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -14,6 +22,7 @@ import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 import { MySignals } from "./my-signals";
+import { ProspectingSignals } from "./prospecting-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
 import { SignalOfTheWeek } from "./signal-of-the-week";
@@ -59,6 +68,8 @@ export function SignalsPage() {
   const monitorPrompt = useMonitorPrompt();
   const connections = useSignalConnections();
   const [niche, setNiche] = useState("");
+  // Monitoring watches the accounts the workspace has; prospecting finds companies it does not have yet.
+  const [view, setView] = useState<"monitoring" | "prospecting">("monitoring");
   const [opened, setOpened] = useState<SignalType | null>(null);
 
   const monitoredNames = new Set(monitors.map((monitor) => monitor.name));
@@ -84,7 +95,14 @@ export function SignalsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-auto px-6 pb-6">
-      {week ? (
+      <Tabs value={view} onValueChange={(next) => setView(next as typeof view)}>
+        <TabsList variant="line">
+          <TabsTrigger value="monitoring">{t`Account monitoring`}</TabsTrigger>
+          <TabsTrigger value="prospecting">{t`Prospecting`}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {view === "prospecting" ? <ProspectingSignals /> : null}
+      {view === "monitoring" && week ? (
         <SignalOfTheWeek
           type={week}
           active={activeOf(week)}
@@ -92,52 +110,56 @@ export function SignalsPage() {
           onOpen={setOpened}
         />
       ) : null}
-      <MySignals
-        monitors={monitors}
-        hotAccounts={hotAccounts}
-        activeSequences={activeSequences}
-        onToggle={setActive}
-      />
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <NativeSelect
-          aria-label={t`Niche`}
-          value={niche}
-          onChange={(event) => setNiche(event.target.value)}
-        >
-          <NativeSelectOption value="">{t`All niches`}</NativeSelectOption>
-          {SIGNAL_NICHES.map((item) => (
-            <NativeSelectOption key={item.id} value={item.id}>
-              {item.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        {bots[0] ? (
-          <Link
-            to={`/app/${bots[0].id}`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            {t`Describe a signal`}
-          </Link>
-        ) : null}
-      </div>
-      <SignalShelf id="niche" title={t`For your niche`}>
-        {cards(forYourNiche(followed, niche))}
-      </SignalShelf>
-      {active.length > 0 ? (
-        <SignalShelf id="most-active" title={t`Most active`}>
-          {cards(active)}
-        </SignalShelf>
-      ) : null}
-      {SIGNAL_FAMILIES.map((family) => {
-        const inFamily = narrowed.filter((type) => type.familyId === family.id);
-        return inFamily.length > 0 ? (
-          <WhenNear key={family.id}>
-            <SignalShelf id={`family-${family.id}`} title={family.name}>
-              {cards(inFamily)}
+      {view === "monitoring" ? (
+        <>
+          <MySignals
+            monitors={monitors}
+            hotAccounts={hotAccounts}
+            activeSequences={activeSequences}
+            onToggle={setActive}
+          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <NativeSelect
+              aria-label={t`Niche`}
+              value={niche}
+              onChange={(event) => setNiche(event.target.value)}
+            >
+              <NativeSelectOption value="">{t`All niches`}</NativeSelectOption>
+              {SIGNAL_NICHES.map((item) => (
+                <NativeSelectOption key={item.id} value={item.id}>
+                  {item.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {bots[0] ? (
+              <Link
+                to={`/app/${bots[0].id}`}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                {t`Describe a signal`}
+              </Link>
+            ) : null}
+          </div>
+          <SignalShelf id="niche" title={t`For your niche`}>
+            {cards(forYourNiche(followed, niche))}
+          </SignalShelf>
+          {active.length > 0 ? (
+            <SignalShelf id="most-active" title={t`Most active`}>
+              {cards(active)}
             </SignalShelf>
-          </WhenNear>
-        ) : null;
-      })}
+          ) : null}
+          {SIGNAL_FAMILIES.map((family) => {
+            const inFamily = narrowed.filter((type) => type.familyId === family.id);
+            return inFamily.length > 0 ? (
+              <WhenNear key={family.id}>
+                <SignalShelf id={`family-${family.id}`} title={family.name}>
+                  {cards(inFamily)}
+                </SignalShelf>
+              </WhenNear>
+            ) : null;
+          })}
+        </>
+      ) : null}
       <SignalDialog
         type={opened}
         bots={bots}

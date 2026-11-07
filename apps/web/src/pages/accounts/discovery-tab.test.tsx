@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
     add: vi.fn(),
     addByCnpj: vi.fn(),
     registryBase: vi.fn(),
+    runRound: vi.fn(),
   },
   lgpd: { status: vi.fn(), accept: vi.fn() },
   accounts: { list: vi.fn() },
@@ -653,6 +654,26 @@ describe("the filters", () => {
     );
   });
 
+  it("search for new companies with the choices at once, after the person confirms the cost", async () => {
+    api.discovery.createRound.mockResolvedValue(round({ id: "round-9", name: "Cultivo de arroz" }));
+    api.discovery.runRound.mockResolvedValue(round({ id: "round-9", runRequested: true }));
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await act(async () => button("Search for companies")?.click());
+    expect(document.body.textContent).toContain("Each run costs 3 credits");
+    expect(document.querySelector('select[aria-label="How often"]')).toBeNull();
+    expect(api.discovery.runRound).not.toHaveBeenCalled();
+    await act(async () => button("Search · 3 credits", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Cultivo de arroz",
+        frequency: "manual",
+        criteria: expect.objectContaining({ cnaes: ["0111301"] }),
+      }),
+    );
+    expect(api.discovery.runRound).toHaveBeenCalledWith({ id: "round-9", credits: 3 });
+  });
+
   it("send the source the person picked", async () => {
     api.signalConnectors.get.mockResolvedValue({
       apify: true,
@@ -873,7 +894,56 @@ describe("searching by signal", () => {
     const options = [
       ...document.querySelectorAll<HTMLOptionElement>('select[aria-label="Signal"] option'),
     ].map((option) => option.textContent);
-    expect(options).toEqual(["Any signal", "Abertura de vagas"]);
+    expect(options).toEqual([
+      "Any signal",
+      "Abertura de vagas",
+      "Crescimento ou redução de equipes",
+      "Expansão geográfica",
+      "Licitações e contratos públicos",
+      "Nova empresa aberta",
+      "Nova filial ou mudança de sede",
+      "Financiamento BNDES/Finep",
+      "Consumidor Grupo A e CNAE eletrointensivo",
+    ]);
+  });
+
+  it("asks no roles for a signal the registry records, and looks for it in the Federal Revenue data", async () => {
+    api.discovery.registryBase.mockResolvedValue({ states: ["RS"] });
+    api.discovery.createRound.mockResolvedValue({});
+    await mount();
+    await pick("Signal", "nova-empresa-aberta");
+    expect(container.textContent).not.toContain("Roles to look for");
+    await pick("State", "RS");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Federal Revenue data"));
+    expect(document.querySelector('select[aria-label="Where to look"]')).toBeNull();
+    await act(async () => button("Save", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        criteria: expect.objectContaining({ signal: "nova-empresa-aberta", state: "RS" }),
+      }),
+    );
+  });
+
+  it("says when the Federal Revenue data is not imported for the state of a registry signal", async () => {
+    api.discovery.registryBase.mockResolvedValue({ states: ["RS"] });
+    await mount();
+    await pick("Signal", "nova-filial-ou-sede");
+    await pick("State", "SP");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(
+        "The Federal Revenue data is not imported for this state yet.",
+      ),
+    );
+    expect(button("Save", document.body)?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("looks for public contracts and BNDES financing on their own public sources", async () => {
+    await mount();
+    await pick("Signal", "licitacoes");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Public contracts (PNCP)"));
   });
 
   it("asks which roles to look for once a signal is chosen, and needs at least one", async () => {

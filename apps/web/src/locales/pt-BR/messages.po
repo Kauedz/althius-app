@@ -658,6 +658,10 @@ msgstr "Rótulo da conta"
 msgid "Account menu for {name}"
 msgstr "Menu da conta de {name}"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Account monitoring"
+msgstr "Monitoramento"
+
 #: src/pages/accounts/account-section.tsx
 msgid "Account not found"
 msgstr "Conta não encontrada"
@@ -1426,6 +1430,10 @@ msgstr "Regra de bloqueio"
 #: src/lib/ticket-status.ts
 msgid "Blocked"
 msgstr "Bloqueado"
+
+#: src/lib/signals/signal-source.ts
+msgid "BNDES financing"
+msgstr "Financiamentos do BNDES"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
@@ -3891,6 +3899,10 @@ msgstr "Tratamento de falhas"
 msgid "Federal Revenue"
 msgstr "Receita Federal"
 
+#: src/lib/signals/signal-source.ts
+msgid "Federal Revenue data"
+msgstr "Base da Receita Federal"
+
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Federal Revenue data (every company)"
 msgstr "Base da Receita Federal (todas as empresas)"
@@ -3950,6 +3962,10 @@ msgstr "Buscar"
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
 msgstr "Buscar por CNPJ"
+
+#: src/pages/signals/prospecting-signals.tsx
+msgid "Find companies"
+msgstr "Buscar empresas"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4568,7 +4584,7 @@ msgstr "Seus bots e grupos são mantidos e saem da seção."
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Suas conversas, arquivos e rotinas serão excluídos permanentemente. Os bots criados ficam na sua lista."
 
-#: src/pages/accounts/save-search-dialog.tsx
+#: src/lib/signals/signal-source.ts
 msgid "Job postings"
 msgstr "Vagas de emprego"
 
@@ -6496,6 +6512,10 @@ msgstr "Propor uma sequência"
 msgid "Proposed"
 msgstr "Proposta"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Prospecting"
+msgstr "Prospecção"
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
 msgstr "Entrada protegida"
@@ -6509,6 +6529,10 @@ msgstr "Provedor"
 #: src/pages/model-settings/providers-section.tsx
 msgid "Providers"
 msgstr "Provedores"
+
+#: src/lib/signals/signal-source.ts
+msgid "Public contracts (PNCP)"
+msgstr "Contratos públicos (PNCP)"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Public data"
@@ -7264,6 +7288,10 @@ msgstr "Tela não conectada"
 msgid "Search"
 msgstr "Pesquisar"
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Search · {CREDITS_PER_RUN} credits"
+msgstr "Buscar · {CREDITS_PER_RUN} créditos"
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
 msgstr "Buscar contas"
@@ -7300,6 +7328,11 @@ msgstr "Buscar contatos"
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr "Buscar nas excluídas"
+
+#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Search for companies"
+msgstr "Buscar empresas"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
@@ -8125,6 +8158,10 @@ msgstr "O contato não tem endereço para este canal"
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr "O contato respondeu"
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "The Federal Revenue data is not imported for this state yet."
+msgstr "A base da Receita Federal ainda não foi importada para este estado."
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file has more than 1000 rows."
