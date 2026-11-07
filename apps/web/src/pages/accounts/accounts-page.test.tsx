@@ -205,8 +205,11 @@ describe("AccountsPage", () => {
     expect(buttonByText("Discovery")).toBeDefined();
     expect(document.body.textContent).toContain("Beta Cargas");
     expect(buttonByText("Add a company")).toBeDefined();
-    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(
+      document.body.querySelector('section[aria-label="Companies found"]')?.textContent,
+    ).toContain("Beta Cargas");
     // The accounts table is not drawn on this tab.
+    expect(document.body.querySelector("tbody tr")).toBeNull();
     expect(document.body.textContent).not.toContain("Acme");
   });
 

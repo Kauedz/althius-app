@@ -1,11 +1,10 @@
 import type { Round } from "@althius/contracts";
 import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
-import { Button, NativeSelect, NativeSelectOption, Switch } from "@althius/ui-web";
+import { Button, cn, NativeSelect, NativeSelectOption, Switch } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { RoundsData } from "../../lib/discovery/use-discovery";
-import { RoundDialog } from "./round-dialog";
 
 /** What a round looks for, in a few words: the description, the industry or technology, and the place. */
 function summaryOf(round: Round): string {
@@ -74,7 +73,9 @@ function RoundRow({
   round,
   busy,
   failed,
+  selected,
   bots,
+  onSelect,
   onToggle,
   onAsk,
   onRemove,
@@ -82,7 +83,10 @@ function RoundRow({
   round: Round;
   busy: boolean;
   failed: boolean;
+  selected: boolean;
   bots: { id: string; name: string }[];
+  /** Shows what the search looks for, and the companies it found. */
+  onSelect: () => void;
   onToggle: (enabled: boolean) => void;
   /** Hands the search to a bot, which asks the person to approve the run. */
   onAsk: (botId: string) => void;
@@ -92,51 +96,67 @@ function RoundRow({
   const labels = useRoundLabels();
   const status = labels.status(round);
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <li
+      className={cn(
+        "flex flex-col gap-1.5 rounded-lg px-2 py-2",
+        selected ? "bg-muted" : "hover:bg-muted/50",
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onSelect}
+        className="flex min-w-0 flex-col text-left"
+      >
         <span className="truncate text-sm font-medium">{round.name}</span>
         <span className="truncate text-xs text-muted-foreground">
           {summaryOf(round)} · {labels.frequency(round)}
           {round.enabled && round.frequency !== "manual" ? ` · ${labels.perDay(round)}` : ""}
         </span>
-      </div>
-      {status ? (
-        <span className={status.problem ? "text-xs text-warning" : "text-xs text-muted-foreground"}>
-          {status.text}
-        </span>
-      ) : null}
-      <Switch
-        aria-label={t`Turn on ${round.name}`}
-        checked={round.enabled}
-        disabled={busy}
-        onCheckedChange={onToggle}
-      />
-      {bots.length > 0 ? (
-        <NativeSelect
-          aria-label={t`Run ${round.name} with a bot`}
-          value=""
-          disabled={busy || round.runRequested}
-          onChange={(event) => {
-            if (event.target.value) onAsk(event.target.value);
-          }}
+        {status ? (
+          <span
+            className={status.problem ? "text-xs text-warning" : "text-xs text-muted-foreground"}
+          >
+            {status.text}
+          </span>
+        ) : null}
+      </button>
+      <div className="flex items-center gap-2">
+        <Switch
+          aria-label={t`Turn on ${round.name}`}
+          checked={round.enabled}
+          disabled={busy}
+          onCheckedChange={onToggle}
+        />
+        {bots.length > 0 ? (
+          <NativeSelect
+            size="sm"
+            className="min-w-0 flex-1"
+            aria-label={t`Run ${round.name} with a bot`}
+            value=""
+            disabled={busy || round.runRequested}
+            onChange={(event) => {
+              if (event.target.value) onAsk(event.target.value);
+            }}
+          >
+            <NativeSelectOption value="">{t`Run with…`}</NativeSelectOption>
+            {bots.map((bot) => (
+              <NativeSelectOption key={bot.id} value={bot.id}>
+                {bot.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ) : null}
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          disabled={busy}
+          aria-label={t`Delete ${round.name}`}
+          onClick={onRemove}
         >
-          <NativeSelectOption value="">{t`Run with…`}</NativeSelectOption>
-          {bots.map((bot) => (
-            <NativeSelectOption key={bot.id} value={bot.id}>
-              {bot.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      ) : null}
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        disabled={busy}
-        aria-label={t`Delete ${round.name}`}
-        onClick={onRemove}
-      >
-        <Trash2 aria-hidden="true" />
-      </Button>
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </div>
       {failed ? (
         <p role="alert" className="w-full text-[13px] text-destructive">
           <Trans>Couldn't do that. Try again.</Trans>
@@ -147,23 +167,24 @@ function RoundRow({
 }
 
 /**
- * The searches that find new companies: what each looks for, how often and whether it is on. A run is handed to a
- * bot, which says what it costs and asks the person to approve it; a search a bot drafted waits here off.
+ * The saved searches: what each looks for, how often and whether it is on. Picking one shows its choices and the
+ * companies it found. A run is handed to a bot, which says what it costs and asks the person to approve it; a search a
+ * bot drafted waits here off.
  */
 export function RoundsPanel({
   data,
   bots,
+  selectedId,
+  onSelect,
   onAsk,
-  initialSignal,
 }: {
   data: RoundsData;
   bots: { id: string; name: string }[];
+  selectedId: string | null;
+  onSelect: (round: Round | null) => void;
   /** Hands a search to a bot, which asks the person to approve the run. */
   onAsk: (botId: string, searchName: string) => Promise<void>;
-  /** Opens the new search already on this signal, when coming from the Signals screen. */
-  initialSignal?: string | undefined;
 }) {
-  const [creating, setCreating] = useState(Boolean(initialSignal));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
 
@@ -181,27 +202,24 @@ export function RoundsPanel({
   }
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">
-          <Trans>Searches</Trans>
-        </h3>
-        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          <Trans>New search</Trans>
-        </Button>
-      </div>
+    <section className="flex flex-col gap-1">
+      <h3 className="px-2 text-sm font-medium">
+        <Trans>Searches</Trans>
+      </h3>
       {!data.loading && data.rounds.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          <Trans>No searches yet. Ask a bot to draft one, or create it here.</Trans>
+        <p className="px-2 text-sm text-muted-foreground">
+          <Trans>No saved searches</Trans>
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="flex flex-col">
           {data.rounds.map((round) => (
             <RoundRow
               key={round.id}
               round={round}
               busy={busyId !== null}
               failed={failedId === round.id}
+              selected={selectedId === round.id}
+              onSelect={() => onSelect(selectedId === round.id ? null : round)}
               onToggle={(enabled) =>
                 void act(round.id, () => data.update({ id: round.id, enabled }))
               }
@@ -212,13 +230,6 @@ export function RoundsPanel({
           ))}
         </ul>
       )}
-      <RoundDialog
-        key={initialSignal ?? ""}
-        open={creating}
-        onOpenChange={setCreating}
-        onCreate={data.create}
-        initialSignal={initialSignal}
-      />
     </section>
   );
 }

@@ -190,10 +190,9 @@ msgstr "{0} recusadas"
 msgid "{0} rollup hours"
 msgstr "{0} horas de resumo"
 
-#. placeholder {0}: chosen.length
 #. placeholder {0}: picked.size
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr "{0} selecionadas"
 
@@ -231,7 +230,7 @@ msgstr "{active} monitoramentos ativos"
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "{amount} companies per run"
 msgstr "{amount} empresas por execução"
 
@@ -258,6 +257,14 @@ msgstr "{count, plural, one {# mensagem com {peer}} other {# mensagens com {peer
 #: src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# linha} other {# linhas}}"
+
+#: src/pages/accounts/company-panel.tsx
+msgid "{count} companies"
+msgstr "{count} empresas"
+
+#: src/pages/accounts/company-panel.tsx
+msgid "{count} company"
+msgstr "{count} empresa"
 
 #: src/lib/billing.ts
 msgid "{count} days"
@@ -394,14 +401,6 @@ msgstr "Opções de {name}"
 msgid "{name} stopped"
 msgstr "{name} foi interrompido"
 
-#: src/pages/accounts/discovery-map.tsx
-msgid "{onMap} companies on the map"
-msgstr "{onMap} empresas no mapa"
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{onMap} company on the map"
-msgstr "{onMap} empresa no mapa"
-
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."
@@ -497,6 +496,10 @@ msgstr "{provider} rejeitou a chave de API. Verifique as configurações de cone
 msgid "{provider} took too long to respond. Try again."
 msgstr "{provider} demorou demais para responder. Tente novamente."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{rating} stars or more"
+msgstr "{rating} estrelas ou mais"
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "{remaining} left"
 msgstr "{remaining} restantes"
@@ -525,14 +528,6 @@ msgstr "{size} B"
 #: src/pages/PluginsOverlay.tsx
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr "{skillCount, plural, one {# habilidade} other {# habilidades}}"
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{state}: {count} companies"
-msgstr "{state}: {count} empresas"
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{state}: {count} company"
-msgstr "{state}: {count} empresa"
 
 #: src/pages/sequences/sequence-row.tsx
 msgid "{steps} step"
@@ -592,10 +587,6 @@ msgstr "{used} de {0} usados no mês"
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
 msgstr "@{0}"
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "+{rest} more"
-msgstr "+{rest} mais"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 30 days"
@@ -724,6 +715,7 @@ msgstr "Atividade"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -792,7 +784,7 @@ msgstr "Adicione um URL do servidor HTTPS."
 msgid "Add another"
 msgstr "Adicionar outro"
 
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Add CEP"
 msgstr "Adicionar CEP"
 
@@ -953,7 +945,7 @@ msgstr "Todos os bots"
 msgid "All niches"
 msgstr "Todos os nichos"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr "Brasil todo"
 
@@ -974,7 +966,7 @@ msgstr "Todo o período"
 msgid "Allow"
 msgstr "Permitir"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/exclusions-sheet.tsx
 msgid "Allow again"
 msgstr "Permitir de novo"
 
@@ -1112,11 +1104,15 @@ msgstr "API da Anthropic"
 msgid "Any model, with your own key"
 msgstr "Qualquer modelo, com a sua chave"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any rating"
+msgstr "Qualquer nota"
+
 #: src/pages/sequences/sequence-page.tsx
 msgid "Any reply from this account pauses the whole sequence for human review."
 msgstr "Qualquer resposta desta conta pausa a sequência inteira para análise humana."
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Any signal"
 msgstr "Qualquer sinal"
 
@@ -1142,11 +1138,11 @@ msgstr "Cabeçalho da chave API"
 msgid "API keys"
 msgstr "Chaves de API"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Apify"
 msgstr "Apify"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Apify (not connected)"
 msgstr "Apify (não conectado)"
 
@@ -1363,7 +1359,7 @@ msgstr "Estúdio de avatar"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
@@ -1602,7 +1598,7 @@ msgstr "Não pode ler imagens"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1663,12 +1659,12 @@ msgid "Careers page"
 msgstr "Página de carreiras"
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "CEP"
 msgstr "CEP"
 
 #. placeholder {0}: candidate.name
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "CEP of {0}"
 msgstr "CEP de {0}"
 
@@ -1837,7 +1833,7 @@ msgstr "Assinatura do Claude"
 
 #: src/components/AskCard.tsx
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Limpar"
@@ -1855,10 +1851,6 @@ msgstr "Limpar tudo"
 #: src/pages/shell/bot-panel.tsx
 msgid "Clear conversation"
 msgstr "Limpar conversa"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Clear filter"
-msgstr "Limpar filtro"
 
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
@@ -1962,10 +1954,24 @@ msgstr "Nuvem"
 msgid "Cloud computer"
 msgstr "Computador na nuvem"
 
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "CNAE"
+msgstr "CNAE"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "CNAE, such as 4120"
+msgstr "CNAE, como 4120"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
 msgstr "CNPJ"
+
+#. placeholder {0}: rootLabel(item.cnpjRoot)
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "CNPJ {0} and branches"
+msgstr "CNPJ {0} e filiais"
 
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
@@ -2040,14 +2046,17 @@ msgstr "Comunicação"
 msgid "Compact"
 msgstr "Compacto"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/company-panel.tsx
+msgid "Companies found"
+msgstr "Empresas encontradas"
+
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Companies per run"
 msgstr "Empresas por execução"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
 msgid "Company"
 msgstr "Empresa"
 
@@ -2977,12 +2986,12 @@ msgid "Couldn't do it. Try again."
 msgstr "Não deu certo. Tente de novo."
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/crm-send-menu.tsx
-#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Não foi possível. Tente de novo."
 
@@ -3045,7 +3054,6 @@ msgstr "Não foi possível atualizar sua carteira"
 
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
@@ -3192,10 +3200,6 @@ msgstr "Dados"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Data key"
 msgstr "Chave de dados"
-
-#: src/pages/accounts/round-dialog.tsx
-msgid "Data service"
-msgstr "Serviço de dados"
 
 #: src/lib/billing.ts
 #: src/lib/cron.ts
@@ -3443,7 +3447,7 @@ msgstr "Descoberta"
 #: src/components/ComputerUpdateProgress.tsx
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -3545,7 +3549,7 @@ msgstr "Cada nome só pode ser usado uma vez."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr "Créditos de cada organização. Você vê só números, nunca o que um workspace faz."
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
 msgstr "Cada execução custa {CREDITS_PER_RUN} créditos, devolvidos se nada for encontrado."
 
@@ -3616,15 +3620,15 @@ msgstr "E-mail enviado"
 msgid "Email verification required"
 msgstr "É necessário verificar o e-mail"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/candidate-facts.tsx
 msgid "Employees"
 msgstr "Funcionários"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Employees from"
 msgstr "Funcionários a partir de"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Employees up to"
 msgstr "Funcionários até"
 
@@ -3769,14 +3773,17 @@ msgstr "A cada mês"
 msgid "Every week"
 msgstr "A cada semana"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
 msgstr "Excluir"
 
-#. placeholder {0}: exclusions.length
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Excluded · {0}"
-msgstr "Excluídas · {0}"
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Excluded · {count}"
+msgstr "Excluídas · {count}"
+
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Excluded companies"
+msgstr "Empresas excluídas"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Executor token"
@@ -3906,6 +3913,7 @@ msgstr "Filtrar bots"
 msgid "Filter by date"
 msgstr "Filtrar por data"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
@@ -4087,6 +4095,10 @@ msgstr "Vai para o CRM: a empresa, os contatos e uma nota com os sinais."
 msgid "Google ads"
 msgstr "Anúncios no Google"
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Google Maps"
+msgstr "Google Maps"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Google Maps reviews"
 msgstr "Avaliações no Google Maps"
@@ -4122,6 +4134,14 @@ msgstr "Desligue primeiro e depois digite o código na tela."
 #: src/lib/call-session.ts
 msgid "Hang up, then enter the code on screen."
 msgstr "Desligue e depois digite o código na tela."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a phone"
+msgstr "Tem telefone"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a site"
+msgstr "Tem site"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
@@ -4258,7 +4278,7 @@ msgstr "Como você nos conheceu?"
 msgid "How it arrives"
 msgstr "Como chega"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "Com que frequência"
@@ -4504,6 +4524,10 @@ msgstr "Seus bots e grupos são mantidos e saem da seção."
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Suas conversas, arquivos e rotinas serão excluídos permanentemente. Os bots criados ficam na sua lista."
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Job postings"
+msgstr "Vagas de emprego"
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "Ir para a mensagem mais recente"
@@ -4578,6 +4602,10 @@ msgstr "Mais tarde"
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "Latest companies detected"
 msgstr "Últimas empresas detectadas"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Least rating"
+msgstr "Nota mínima"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Leave"
@@ -4734,7 +4762,6 @@ msgstr "Desenvolvimento local"
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
-#: src/pages/accounts/discovery-tab.tsx
 msgid "Location"
 msgstr "Localização"
 
@@ -4923,6 +4950,10 @@ msgstr "Reunião"
 msgid "Meeting booked"
 msgstr "Reunião marcada"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "MEI"
+msgstr "MEI"
+
 #: src/lib/identity-display.ts
 #: src/pages/SpaceMembersSection.tsx
 msgid "Member"
@@ -5043,6 +5074,10 @@ msgstr "Mensagens"
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
 msgstr "Anúncios na Meta"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Micro (ME)"
+msgstr "Microempresa (ME)"
 
 #: src/lib/call-session.ts
 #: src/lib/dictation.ts
@@ -5277,7 +5312,7 @@ msgstr "Meus sinais"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -5406,11 +5441,6 @@ msgstr "Nova senha"
 msgid "New private space"
 msgstr "Novo espaço privado"
 
-#: src/pages/accounts/round-dialog.tsx
-#: src/pages/accounts/rounds-panel.tsx
-msgid "New search"
-msgstr "Nova busca"
-
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "New section"
@@ -5479,7 +5509,7 @@ msgstr "Nenhuma conta encontrada"
 msgid "No accounts yet"
 msgstr "Nenhuma conta ainda"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No address"
 msgstr "Sem endereço"
 
@@ -5487,7 +5517,7 @@ msgstr "Sem endereço"
 msgid "No address for this contact"
 msgstr "Este contato não tem endereço para este canal"
 
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No address found for this CEP."
 msgstr "Nenhum endereço encontrado para este CEP."
 
@@ -5520,7 +5550,7 @@ msgstr "Sem autenticação"
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr "Nenhuma empresa para revisar"
 
@@ -5564,11 +5594,6 @@ msgstr "Nenhum humano em 24 h"
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
 msgstr "Nenhuma interação"
-
-#. placeholder {0}: unplaced.length
-#: src/pages/accounts/discovery-map.tsx
-msgid "No location · {0}"
-msgstr "Sem localização · {0}"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -5651,13 +5676,13 @@ msgstr "Nenhuma execução corresponde a estes filtros."
 msgid "No runs yet"
 msgstr "Ainda não há execuções"
 
+#: src/pages/accounts/rounds-panel.tsx
+msgid "No saved searches"
+msgstr "Nenhuma busca salva"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "No score yet"
 msgstr "Sem nota ainda"
-
-#: src/pages/accounts/rounds-panel.tsx
-msgid "No searches yet. Ask a bot to draft one, or create it here."
-msgstr "Nenhuma busca ainda. Peça a um bot para rascunhar uma ou crie aqui."
 
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
@@ -5752,6 +5777,10 @@ msgstr "Fora do catálogo de plugins"
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "Agora não"
+
+#: src/pages/accounts/company-panel.tsx
+msgid "Not on the map"
+msgstr "Fora do mapa"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "not personalized"
@@ -5875,8 +5904,12 @@ msgstr "no dia {day} às {time}"
 msgid "on the 1st at {0}"
 msgstr "no dia 1º às {0}"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "On the map"
+msgstr "No mapa"
+
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Once a day"
 msgstr "Uma vez por dia"
 
@@ -5900,8 +5933,8 @@ msgstr "Apenas proprietários e administradores do space podem editar este docum
 msgid "Only the first organizations are shown."
 msgstr "Só as primeiras organizações são mostradas."
 
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Only when I ask"
 msgstr "Só quando eu pedir"
 
@@ -5949,6 +5982,10 @@ msgstr "Abrir link externo?"
 msgid "Open in full window"
 msgstr "Abrir em janela cheia"
 
+#: src/pages/accounts/company-panel.tsx
+msgid "Open in Google Maps"
+msgstr "Abrir no Google Maps"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr "Abrir no seu app de e-mail"
@@ -5984,6 +6021,7 @@ msgid "OpenClaw or Hermes"
 msgstr "OpenClaw ou Hermes"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/candidate-facts.tsx
 msgid "Opened"
 msgstr "Abertura"
 
@@ -6028,6 +6066,7 @@ msgid "Original message unavailable"
 msgstr "Mensagem original indisponível"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Other"
 msgstr "Outros"
 
@@ -6039,6 +6078,10 @@ msgstr "Outro modelo..."
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
 msgstr "Outras anotações compartilhadas"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Other sizes"
+msgstr "Demais portes"
 
 #: src/pages/accounts/rounds-panel.tsx
 msgid "Out of credits"
@@ -6073,6 +6116,10 @@ msgstr "Incidente do PagerDuty"
 #: src/pages/sequences/step-preview.tsx
 msgid "para"
 msgstr "para"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Partners"
+msgstr "Sócios"
 
 #: src/components/PasskeySettings.tsx
 msgid "Passkey"
@@ -6190,6 +6237,7 @@ msgid "Personal"
 msgstr "Pessoal"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -6527,6 +6575,10 @@ msgstr "Atualizando…"
 msgid "Registration is closed"
 msgstr "O cadastro está fechado"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Registry status"
+msgstr "Situação cadastral"
+
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
@@ -6583,9 +6635,13 @@ msgstr "Remover {0}"
 msgid "Remove {0} from the group"
 msgstr "Remover {0} do grupo"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Remove {city}"
 msgstr "Remover {city}"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Remove {code}"
+msgstr "Remover {code}"
 
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
@@ -6856,7 +6912,7 @@ msgstr "Cargo"
 msgid "Role for {0}"
 msgstr "Papel de {0}"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Roles to look for"
 msgstr "Cargos a procurar"
 
@@ -6951,6 +7007,7 @@ msgstr "sábado"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
@@ -6980,6 +7037,11 @@ msgstr "Salvar novo valor"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Save schedule"
 msgstr "Salvar horários"
+
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Save search"
+msgstr "Salvar busca"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
@@ -7058,6 +7120,7 @@ msgid "Screen not connected"
 msgstr "Tela não conectada"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -7091,13 +7154,17 @@ msgstr "Pesquisar bots, ações e configurações"
 msgid "Search by domain"
 msgstr "Pesquisar por domínio"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Search cities"
 msgstr "Buscar cidades"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
 msgstr "Buscar contatos"
+
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Search excluded"
+msgstr "Buscar nas excluídas"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
@@ -7147,6 +7214,10 @@ msgstr "Segurança"
 msgid "Security & Ops"
 msgstr "Segurança e operações"
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "See details"
+msgstr "Ver detalhes"
+
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "See the signal"
 msgstr "Conhecer o sinal"
@@ -7156,7 +7227,6 @@ msgid "Seed template"
 msgstr "Template sugerido"
 
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -7171,7 +7241,7 @@ msgstr "Segmento: {0}"
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Select {0}"
 msgstr "Selecionar {0}"
 
@@ -7180,7 +7250,7 @@ msgid "Select a bot"
 msgstr "Selecione um bot"
 
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Select all"
 msgstr "Selecionar todas"
 
@@ -7236,7 +7306,7 @@ msgstr "Enviar link de redefinição"
 msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
 msgstr "Envie esta conta ao meu CRM com as ferramentas de CRM que você tem conectadas: crie a empresa, os contatos e uma nota com os sinais. Se nenhuma ferramenta de CRM estiver conectada, me avise e pare."
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
 msgstr "Enviar para Contas"
 
@@ -7356,6 +7426,10 @@ msgstr "Forma"
 msgid "Shape {0}"
 msgstr "Forma {0}"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Share capital"
+msgstr "Capital social"
+
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -7454,7 +7528,7 @@ msgstr "Cadastre-se"
 msgid "Sign-in cancelled. Try again."
 msgstr "Login cancelado. Tente de novo."
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
 msgstr "Sinal"
 
@@ -7486,6 +7560,15 @@ msgstr "Simples Nacional"
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "Site"
+
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Size"
+msgstr "Porte"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Size and registry"
+msgstr "Porte e cadastro"
 
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
@@ -7540,6 +7623,10 @@ msgstr "Dorme depois de {idleMinutes} minutos sem atividade e acorda quando um b
 #: src/components/composer/HoldToTalk.tsx
 msgid "Slide up to lock"
 msgstr "Deslize para cima para travar"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Small (EPP)"
+msgstr "Pequeno porte (EPP)"
 
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7657,7 +7744,7 @@ msgid "Starting…"
 msgstr "Iniciando…"
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "State"
 msgstr "Estado"
 
@@ -7796,8 +7883,8 @@ msgstr "Tabela"
 msgid "Take control"
 msgstr "Assumir o controle"
 
-#: src/pages/accounts/discovery-tab.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Tax regime"
 msgstr "Regime tributário"
 
@@ -8025,6 +8112,10 @@ msgstr "Este bot é executado neste computador, não em um desktop Linux. Shell 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
 msgstr "Este navegador não detecta quando você para de falar. Use o Chrome, o app de desktop ou o segurar para falar no campo de mensagem."
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "This browser can't show the map. The companies are all in the list."
+msgstr "Este navegador não consegue mostrar o mapa. Todas as empresas estão na lista."
 
 #: src/lib/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
@@ -8345,8 +8436,8 @@ msgstr "Ligar os computadores"
 msgid "Turn on {0}"
 msgstr "Ligar {0}"
 
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Twice a day"
 msgstr "Duas vezes por dia"
 
@@ -8732,9 +8823,13 @@ msgstr "Que resultado você demonstrará?"
 msgid "What should this routine do each time it runs?"
 msgstr "O que esta rotina deve fazer a cada execução?"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "What the companies do"
 msgstr "O que as empresas fazem"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "What they do"
+msgstr "O que fazem"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
@@ -8781,11 +8876,15 @@ msgstr "Quando executar"
 msgid "When to use"
 msgstr "Quando usar"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Where"
+msgstr "Onde"
+
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "Onde os bots devem ser executados?"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr "Onde buscar"
 
@@ -8793,7 +8892,7 @@ msgstr "Onde buscar"
 msgid "Who can sign up"
 msgstr "Quem pode criar conta"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Why"
 msgstr "Por quê"
 

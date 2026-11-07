@@ -191,10 +191,9 @@ msgstr ""
 msgid "{0} rollup hours"
 msgstr "{0} 彙整時數"
 
-#. placeholder {0}: chosen.length
 #. placeholder {0}: picked.size
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr ""
 
@@ -232,7 +231,7 @@ msgstr ""
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "{amount} companies per run"
 msgstr ""
 
@@ -259,6 +258,14 @@ msgstr "{count, plural, other {與{peer}的 # 則訊息}}"
 #: src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# 列} other {# 列}}"
+
+#: src/pages/accounts/company-panel.tsx
+msgid "{count} companies"
+msgstr ""
+
+#: src/pages/accounts/company-panel.tsx
+msgid "{count} company"
+msgstr ""
 
 #: src/lib/billing.ts
 msgid "{count} days"
@@ -395,14 +402,6 @@ msgstr "{name} 選項"
 msgid "{name} stopped"
 msgstr "{name} 已停止"
 
-#: src/pages/accounts/discovery-map.tsx
-msgid "{onMap} companies on the map"
-msgstr ""
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{onMap} company on the map"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."
@@ -498,6 +497,10 @@ msgstr "{provider} 拒絕了 API 金鑰。請檢查連線設定。"
 msgid "{provider} took too long to respond. Try again."
 msgstr "{provider} 回應超時。請重試。"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{rating} stars or more"
+msgstr ""
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "{remaining} left"
 msgstr "剩餘 {remaining}"
@@ -525,14 +528,6 @@ msgstr "{size} B"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
-msgstr ""
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{state}: {count} companies"
-msgstr ""
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "{state}: {count} company"
 msgstr ""
 
 #: src/pages/sequences/sequence-row.tsx
@@ -593,10 +588,6 @@ msgstr ""
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
 msgstr "@{0}"
-
-#: src/pages/accounts/discovery-map.tsx
-msgid "+{rest} more"
-msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 30 days"
@@ -725,6 +716,7 @@ msgstr "動態"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -793,7 +785,7 @@ msgstr "請填寫 HTTPS 伺服器 URL。"
 msgid "Add another"
 msgstr "再新增一個"
 
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Add CEP"
 msgstr ""
 
@@ -954,7 +946,7 @@ msgstr "所有機器人"
 msgid "All niches"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr ""
 
@@ -975,7 +967,7 @@ msgstr "不限時間"
 msgid "Allow"
 msgstr "允許"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/exclusions-sheet.tsx
 msgid "Allow again"
 msgstr ""
 
@@ -1113,11 +1105,15 @@ msgstr "Anthropic API"
 msgid "Any model, with your own key"
 msgstr "使用自己的金鑰連接任何模型"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any rating"
+msgstr ""
+
 #: src/pages/sequences/sequence-page.tsx
 msgid "Any reply from this account pauses the whole sequence for human review."
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Any signal"
 msgstr ""
 
@@ -1143,11 +1139,11 @@ msgstr "API 金鑰標頭"
 msgid "API keys"
 msgstr "API 金鑰"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Apify"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Apify (not connected)"
 msgstr ""
 
@@ -1364,7 +1360,7 @@ msgstr "頭像工作室"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
 #: src/pages/Auth.tsx
@@ -1603,7 +1599,7 @@ msgstr "無法讀取影像"
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1664,12 +1660,12 @@ msgid "Careers page"
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "CEP"
 msgstr ""
 
 #. placeholder {0}: candidate.name
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "CEP of {0}"
 msgstr ""
 
@@ -1838,7 +1834,7 @@ msgstr "Claude 訂閱"
 
 #: src/components/AskCard.tsx
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "清空"
@@ -1856,10 +1852,6 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 msgid "Clear conversation"
 msgstr "清空對話"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Clear filter"
-msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
@@ -1963,9 +1955,23 @@ msgstr "雲端"
 msgid "Cloud computer"
 msgstr ""
 
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "CNAE"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "CNAE, such as 4120"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
+msgstr ""
+
+#. placeholder {0}: rootLabel(item.cnpjRoot)
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "CNPJ {0} and branches"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -2041,14 +2047,17 @@ msgstr ""
 msgid "Compact"
 msgstr "緊湊"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/company-panel.tsx
+msgid "Companies found"
+msgstr ""
+
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Companies per run"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
 msgid "Company"
 msgstr ""
 
@@ -2978,12 +2987,12 @@ msgid "Couldn't do it. Try again."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/crm-send-menu.tsx
-#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Couldn't do that. Try again."
 msgstr ""
 
@@ -3046,7 +3055,6 @@ msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
@@ -3192,10 +3200,6 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Data key"
-msgstr ""
-
-#: src/pages/accounts/round-dialog.tsx
-msgid "Data service"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -3444,7 +3448,7 @@ msgstr ""
 #: src/components/ComputerUpdateProgress.tsx
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -3546,7 +3550,7 @@ msgstr "每個名稱只能使用一次。"
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
 msgstr ""
 
@@ -3617,15 +3621,15 @@ msgstr ""
 msgid "Email verification required"
 msgstr "需要驗證電子信箱"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/candidate-facts.tsx
 msgid "Employees"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Employees from"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Employees up to"
 msgstr ""
 
@@ -3770,13 +3774,16 @@ msgstr "每月"
 msgid "Every week"
 msgstr "每週"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
 msgstr ""
 
-#. placeholder {0}: exclusions.length
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Excluded · {0}"
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Excluded · {count}"
+msgstr ""
+
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Excluded companies"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -3907,6 +3914,7 @@ msgstr "篩選機器人"
 msgid "Filter by date"
 msgstr "依日期篩選"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/shell-sidebar.tsx
@@ -4088,6 +4096,10 @@ msgstr ""
 msgid "Google ads"
 msgstr ""
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Google Maps"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Google Maps reviews"
 msgstr ""
@@ -4123,6 +4135,14 @@ msgstr "請先結束通話，再輸入螢幕上的驗證碼。"
 #: src/lib/call-session.ts
 msgid "Hang up, then enter the code on screen."
 msgstr "請結束通話，再輸入螢幕上的驗證碼。"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a phone"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a site"
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
@@ -4259,7 +4279,7 @@ msgstr "你是如何知道我們的？"
 msgid "How it arrives"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "頻率"
@@ -4505,6 +4525,10 @@ msgstr "其中的機器人和群組會保留，並移出該分組。"
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "它的對話、檔案和例行任務將被永久刪除。它建立的機器人仍留在清單中。"
 
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Job postings"
+msgstr ""
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "跳到最新"
@@ -4578,6 +4602,10 @@ msgstr "稍後"
 
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "Latest companies detected"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Least rating"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
@@ -4735,7 +4763,6 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
-#: src/pages/accounts/discovery-tab.tsx
 msgid "Location"
 msgstr ""
 
@@ -4924,6 +4951,10 @@ msgstr ""
 msgid "Meeting booked"
 msgstr ""
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "MEI"
+msgstr ""
+
 #: src/lib/identity-display.ts
 #: src/pages/SpaceMembersSection.tsx
 msgid "Member"
@@ -5043,6 +5074,10 @@ msgstr "訊息"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Micro (ME)"
 msgstr ""
 
 #: src/lib/call-session.ts
@@ -5278,7 +5313,7 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 #: src/pages/GroupPanel.tsx
@@ -5407,11 +5442,6 @@ msgstr "新密碼"
 msgid "New private space"
 msgstr "新增私人空間"
 
-#: src/pages/accounts/round-dialog.tsx
-#: src/pages/accounts/rounds-panel.tsx
-msgid "New search"
-msgstr ""
-
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "New section"
@@ -5480,7 +5510,7 @@ msgstr ""
 msgid "No accounts yet"
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No address"
 msgstr ""
 
@@ -5488,7 +5518,7 @@ msgstr ""
 msgid "No address for this contact"
 msgstr ""
 
-#: src/pages/accounts/discovery-map.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No address found for this CEP."
 msgstr ""
 
@@ -5521,7 +5551,7 @@ msgstr "無驗證"
 msgid "No bots match"
 msgstr "沒有符合的機器人"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr ""
 
@@ -5564,11 +5594,6 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "No interactions"
-msgstr ""
-
-#. placeholder {0}: unplaced.length
-#: src/pages/accounts/discovery-map.tsx
-msgid "No location · {0}"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -5652,12 +5677,12 @@ msgstr "沒有符合篩選條件的執行紀錄。"
 msgid "No runs yet"
 msgstr "還沒有執行紀錄"
 
-#: src/pages/accounts/account-parts.tsx
-msgid "No score yet"
+#: src/pages/accounts/rounds-panel.tsx
+msgid "No saved searches"
 msgstr ""
 
-#: src/pages/accounts/rounds-panel.tsx
-msgid "No searches yet. Ask a bot to draft one, or create it here."
+#: src/pages/accounts/account-parts.tsx
+msgid "No score yet"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -5753,6 +5778,10 @@ msgstr "不在外掛程式目錄中"
 #: src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "暫不"
+
+#: src/pages/accounts/company-panel.tsx
+msgid "Not on the map"
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "not personalized"
@@ -5876,8 +5905,12 @@ msgstr "{day} 日 {time}"
 msgid "on the 1st at {0}"
 msgstr "每月 1 日 {0}"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "On the map"
+msgstr ""
+
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Once a day"
 msgstr ""
 
@@ -5901,8 +5934,8 @@ msgstr ""
 msgid "Only the first organizations are shown."
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Only when I ask"
 msgstr ""
 
@@ -5950,6 +5983,10 @@ msgstr "開啟外部連結？"
 msgid "Open in full window"
 msgstr "在完整視窗中開啟"
 
+#: src/pages/accounts/company-panel.tsx
+msgid "Open in Google Maps"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr ""
@@ -5985,6 +6022,7 @@ msgid "OpenClaw or Hermes"
 msgstr "OpenClaw 或 Hermes"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/candidate-facts.tsx
 msgid "Opened"
 msgstr ""
 
@@ -6029,6 +6067,7 @@ msgid "Original message unavailable"
 msgstr "原訊息不可用"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Other"
 msgstr ""
 
@@ -6039,6 +6078,10 @@ msgstr "其他模型…"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Other sizes"
 msgstr ""
 
 #: src/pages/accounts/rounds-panel.tsx
@@ -6073,6 +6116,10 @@ msgstr "PagerDuty 事件"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "para"
+msgstr ""
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Partners"
 msgstr ""
 
 #: src/components/PasskeySettings.tsx
@@ -6191,6 +6238,7 @@ msgid "Personal"
 msgstr "個人"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
@@ -6528,6 +6576,10 @@ msgstr "重新整理中…"
 msgid "Registration is closed"
 msgstr "註冊已關閉"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Registry status"
+msgstr ""
+
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
@@ -6584,8 +6636,12 @@ msgstr "移除 {0}"
 msgid "Remove {0} from the group"
 msgstr "將 {0} 移出群組"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Remove {city}"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Remove {code}"
 msgstr ""
 
 #: src/pages/AdminAccess.tsx
@@ -6857,7 +6913,7 @@ msgstr ""
 msgid "Role for {0}"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Roles to look for"
 msgstr ""
 
@@ -6952,6 +7008,7 @@ msgstr "週六"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
@@ -6980,6 +7037,11 @@ msgstr "儲存新值"
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Save schedule"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Save search"
 msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
@@ -7059,6 +7121,7 @@ msgid "Screen not connected"
 msgstr "螢幕未連線"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -7092,12 +7155,16 @@ msgstr ""
 msgid "Search by domain"
 msgstr "依網域搜尋"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Search cities"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
+msgstr ""
+
+#: src/pages/accounts/exclusions-sheet.tsx
+msgid "Search excluded"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -7148,6 +7215,10 @@ msgstr "安全"
 msgid "Security & Ops"
 msgstr ""
 
+#: src/pages/accounts/discovery-map.tsx
+msgid "See details"
+msgstr ""
+
 #: src/pages/signals/signal-of-the-week.tsx
 msgid "See the signal"
 msgstr ""
@@ -7157,7 +7228,6 @@ msgid "Seed template"
 msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -7172,7 +7242,7 @@ msgstr ""
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Select {0}"
 msgstr ""
 
@@ -7181,7 +7251,7 @@ msgid "Select a bot"
 msgstr "選擇機器人"
 
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Select all"
 msgstr ""
 
@@ -7237,7 +7307,7 @@ msgstr "傳送重設連結"
 msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
 msgstr ""
 
@@ -7357,6 +7427,10 @@ msgstr "形狀"
 msgid "Shape {0}"
 msgstr "形狀 {0}"
 
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Share capital"
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -7455,7 +7529,7 @@ msgstr "註冊"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
 msgstr ""
 
@@ -7487,6 +7561,15 @@ msgstr ""
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "網站"
+
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Size"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Size and registry"
+msgstr ""
 
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
@@ -7541,6 +7624,10 @@ msgstr ""
 #: src/components/composer/HoldToTalk.tsx
 msgid "Slide up to lock"
 msgstr "向上滑動以鎖定"
+
+#: src/pages/accounts/candidate-facts.tsx
+msgid "Small (EPP)"
+msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7658,7 +7745,7 @@ msgid "Starting…"
 msgstr "正在開始…"
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "State"
 msgstr ""
 
@@ -7797,8 +7884,8 @@ msgstr "表格"
 msgid "Take control"
 msgstr "接管控制權"
 
-#: src/pages/accounts/discovery-tab.tsx
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Tax regime"
 msgstr ""
 
@@ -8025,6 +8112,10 @@ msgstr "此機器人執行在這臺電腦上，而不是 Linux 桌面。Shell �
 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
+msgstr ""
+
+#: src/pages/accounts/discovery-map.tsx
+msgid "This browser can't show the map. The companies are all in the list."
 msgstr ""
 
 #: src/lib/dictation.ts
@@ -8346,8 +8437,8 @@ msgstr ""
 msgid "Turn on {0}"
 msgstr ""
 
-#: src/pages/accounts/round-dialog.tsx
 #: src/pages/accounts/rounds-panel.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Twice a day"
 msgstr ""
 
@@ -8733,8 +8824,12 @@ msgstr "你要示範什麼結果？"
 msgid "What should this routine do each time it runs?"
 msgstr "每次執行時，這個例行任務應做什麼？"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "What the companies do"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "What they do"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
@@ -8782,11 +8877,15 @@ msgstr "何時執行"
 msgid "When to use"
 msgstr "何時使用"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Where"
+msgstr ""
+
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
 msgstr "機器人應在哪裡執行？"
 
-#: src/pages/accounts/round-dialog.tsx
+#: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr ""
 
@@ -8794,7 +8893,7 @@ msgstr ""
 msgid "Who can sign up"
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/company-panel.tsx
 msgid "Why"
 msgstr ""
 

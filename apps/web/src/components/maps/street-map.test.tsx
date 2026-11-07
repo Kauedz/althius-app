@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** A stand-in for the map library, which needs WebGL: it records what the map was asked to do. */
+const fake = vi.hoisted(() => {
+  type Point = [number, number];
+  const maps: FakeMap[] = [];
+  const gpu = { missing: false };
+  class FakeMap {
+    container: HTMLElement;
+    styles: string[] = [];
+    framed: { points: Point[] | "brazil"; left: number }[] = [];
+    constructor(options: { container: HTMLElement; style: string }) {
+      if (gpu.missing) throw new Error("WebGL2 is required to display this map.");
+      this.container = options.container;
+      this.styles.push(options.style);
+      maps.push(this);
+    }
+    addControl() {}
+    remove() {}
+    setStyle(style: string) {
+      this.styles.push(style);
+    }
+    fitBounds(bounds: { points?: Point[] }, options: { padding: { left: number } }) {
+      this.framed.push({ points: bounds.points ?? "brazil", left: options.padding.left });
+    }
+    project([longitude, latitude]: Point) {
+      return { x: Math.round(longitude), y: Math.round(-latitude) };
+    }
+  }
+  class Marker {
+    element: HTMLElement;
+    constructor(options: { element: HTMLElement }) {
+      this.element = options.element;
+    }
+    setLngLat(point: Point) {
+      this.element.dataset.point = point.join(",");
+      return this;
+    }
+    addTo(map: FakeMap) {
+      map.container.append(this.element);
+      return this;
+    }
+    remove() {
+      this.element.remove();
+    }
+    getElement() {
+      return this.element;
+    }
+  }
+  class LngLatBounds {
+    points: Point[] = [];
+    extend(point: Point) {
+      this.points.push(point);
+      return this;
+    }
+  }
+  class NavigationControl {}
+  return { maps, gpu, module: { Map: FakeMap, Marker, LngLatBounds, NavigationControl } };
+});
+vi.mock("maplibre-gl", () => fake.module);
+
+import { StreetMap, type StreetPin } from "./street-map";
+
+const pins: StreetPin[] = [
+  { id: "a", latitude: -22.9064, longitude: -47.0616, label: "Construtora Alfa" },
+  { id: "b", latitude: -23.5, longitude: -46.6, label: "Beta Obras" },
+];
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  fake.maps.length = 0;
+  fake.gpu.missing = false;
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  delete document.documentElement.dataset.theme;
+});
+
+const pin = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+
+describe("the street map", () => {
+  it("puts a thin pin on each company's exact point, named for it", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    expect(pin("Construtora Alfa")?.dataset.point).toBe("-47.0616,-22.9064");
+    expect(pin("Beta Obras")?.querySelectorAll("span")).toHaveLength(2);
+    expect(container.querySelector('section[aria-label="Map"]')).not.toBeNull();
+  });
+
+  it("frames the pins, leaving room on the left for the panel over it", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} inset={384} label="Map" />));
+    expect(fake.maps[0]?.framed.at(-1)).toEqual({
+      points: [
+        [-47.0616, -22.9064],
+        [-46.6, -23.5],
+      ],
+      left: 432,
+    });
+  });
+
+  it("frames Brazil when there is no pin, and takes pins away when the companies go", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    await act(async () => root.render(<StreetMap pins={[]} label="Map" />));
+    expect(fake.maps[0]?.framed.at(-1)?.points).toBe("brazil");
+    expect(pin("Construtora Alfa")).toBeNull();
+  });
+
+  it("does not move the map when the same pins come again", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    await act(async () => root.render(<StreetMap pins={[...pins]} label="Map" />));
+    expect(fake.maps[0]?.framed).toHaveLength(1);
+  });
+
+  it("says which pin is under the pointer, where it is, and which was clicked", async () => {
+    const onPinHover = vi.fn();
+    const onPinClick = vi.fn();
+    await act(async () =>
+      root.render(
+        <StreetMap pins={pins} label="Map" onPinHover={onPinHover} onPinClick={onPinClick} />,
+      ),
+    );
+    pin("Construtora Alfa")?.dispatchEvent(new MouseEvent("mouseenter"));
+    expect(onPinHover).toHaveBeenLastCalledWith({ id: "a", x: -47, y: 23 });
+    pin("Construtora Alfa")?.dispatchEvent(new MouseEvent("mouseleave"));
+    expect(onPinHover).toHaveBeenLastCalledWith(undefined);
+    pin("Beta Obras")?.click();
+    expect(onPinClick).toHaveBeenCalledWith("b");
+  });
+
+  it("makes the active pin stand out", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} active="b" label="Map" />));
+    expect(pin("Beta Obras")?.dataset.active).toBe("true");
+    expect(pin("Construtora Alfa")?.dataset.active).toBe("false");
+  });
+
+  it("says so in its place when the browser cannot draw a map, and does not break", async () => {
+    fake.gpu.missing = true;
+    await act(async () =>
+      root.render(<StreetMap pins={pins} label="Map" fallback="No map in this browser" />),
+    );
+    expect(container.querySelector('section[aria-label="Map"]')?.textContent).toBe(
+      "No map in this browser",
+    );
+  });
+
+  it("follows the app's dark appearance", async () => {
+    document.documentElement.dataset.theme = "dark";
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    expect(fake.maps[0]?.styles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    await act(async () => {
+      document.documentElement.dataset.theme = "light";
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(fake.maps[0]?.styles.at(-1)).toBe("https://tiles.openfreemap.org/styles/positron");
+  });
+});

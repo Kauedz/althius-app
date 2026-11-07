@@ -38,7 +38,52 @@ vi.mock("../../lib/rpc", () => ({
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
+});
+/** The map library needs WebGL; this stand-in puts each pin in the page so it can be pointed at and clicked. */
+vi.mock("maplibre-gl", () => {
+  class FakeMap {
+    container: HTMLElement;
+    constructor(options: { container: HTMLElement }) {
+      this.container = options.container;
+    }
+    addControl() {}
+    remove() {}
+    setStyle() {}
+    fitBounds() {}
+    project() {
+      return { x: 300, y: 400 };
+    }
+  }
+  class Marker {
+    element: HTMLElement;
+    constructor(options: { element: HTMLElement }) {
+      this.element = options.element;
+    }
+    setLngLat() {
+      return this;
+    }
+    addTo(map: FakeMap) {
+      map.container.append(this.element);
+      return this;
+    }
+    remove() {
+      this.element.remove();
+    }
+    getElement() {
+      return this.element;
+    }
+  }
+  class LngLatBounds {
+    extend() {
+      return this;
+    }
+  }
+  class NavigationControl {}
+  return { Map: FakeMap, Marker, LngLatBounds, NavigationControl };
 });
 
 import { DiscoveryTab } from "./discovery-tab";
@@ -49,11 +94,27 @@ const candidate = (over: Record<string, unknown> = {}) => ({
   domain: "acme.example",
   legalIdentifier: null,
   segment: "Logística",
-  location: { city: "Recife", state: "PE", country: "BR", source: "manual" },
+  location: {
+    street: "Av. Recife",
+    number: "100",
+    city: "Recife",
+    state: "PE",
+    country: "BR",
+    latitude: -8.05,
+    longitude: -34.9,
+    source: "manual",
+  },
   reason: "Importa pelo porto de Suape",
   description: null,
   employees: 120,
   taxRegime: "presumido",
+  profile: {
+    rating: 4.6,
+    reviews: 87,
+    phone: "(81) 3333-4444",
+    size: "epp",
+    cnae: { code: "4930202", description: "Transporte rodoviário de carga" },
+  },
   source: "bot",
   status: "new",
   accountId: null,
@@ -98,12 +159,16 @@ afterEach(() => {
   onOpenBot.mockReset();
 });
 
-async function mount() {
+async function mount(initialSignal?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <DiscoveryTab onOpenAccount={onOpenAccount} onOpenBot={onOpenBot} />
+        <DiscoveryTab
+          onOpenAccount={onOpenAccount}
+          onOpenBot={onOpenBot}
+          initialSignal={initialSignal}
+        />
       </QueryClientProvider>,
     ),
   );
@@ -113,35 +178,101 @@ async function mount() {
 const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find((item) => item.textContent === label);
 const dialog = () => document.querySelector('[role="dialog"]');
+const panel = () => container.querySelector('section[aria-label="Companies found"]');
+const pick = async (label: string, value: string) =>
+  act(async () => {
+    const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, value);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+const typeInto = async (label: string, value: string) =>
+  act(async () => {
+    const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const click = async (selector: string) =>
+  act(async () => (document.querySelector(selector) as HTMLElement | null)?.click());
+/** Opens a company from the list, as a person would. */
+const open = async (name: string) =>
+  act(async () =>
+    [...panel()!.querySelectorAll("button")]
+      .find((item) => item.firstElementChild?.textContent === name)
+      ?.click(),
+  );
 
-describe("DiscoveryTab", () => {
-  it("lists each proposed company with its segment, place and why, and no person", async () => {
+describe("the companies found", () => {
+  it("lists each one under its niche, with its rating and place, and no person", async () => {
     await mount();
-    const text = container.textContent ?? "";
-    expect(text).toContain("Acme Cargas");
-    expect(text).toContain("acme.example");
+    const text = panel()?.textContent ?? "";
+    expect(text).toContain("1 company");
     expect(text).toContain("Logística");
+    expect(text).toContain("Acme Cargas");
+    expect(text).toContain("4.6");
     expect(text).toContain("Recife - PE");
-    expect(text).toContain("Importa pelo porto de Suape");
-    expect(text).toContain("120");
-    expect(text).toContain("Lucro presumido");
   });
 
-  it("says there is no address instead of dropping the company", async () => {
-    api.discovery.list.mockResolvedValue([candidate({ location: null })]);
+  it("groups by the category of the map listing when there is one, the largest first", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "a", name: "A", profile: { category: "Construtora" } }),
+      candidate({ id: "b", name: "B", profile: { category: "Transportadora" } }),
+      candidate({ id: "c", name: "C", profile: { category: "Transportadora" } }),
+    ]);
     await mount();
-    expect(container.textContent).toContain("Acme Cargas");
-    expect(container.textContent).toContain("No address");
+    const groups = [...panel()!.querySelectorAll('[data-slot="collapsible-trigger"]')].map(
+      (item) => item.textContent,
+    );
+    expect(groups).toEqual(["Transportadora2", "Construtora1"]);
   });
 
-  it("says there is nothing to review when the list is empty", async () => {
+  it("opens one with all that is known of it: address, Google Maps, phone, CNAE, size", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({
+        profile: {
+          ...candidate().profile,
+          mapsUrl: "https://www.google.com/maps/place/?q=place_id:abc",
+          capital: 50000,
+          partners: 2,
+        },
+      }),
+    ]);
+    await mount();
+    await open("Acme Cargas");
+    const text = container.textContent ?? "";
+    expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
+    expect(text).toContain("Av. Recife, 100 · Recife - PE");
+    expect(text).toContain("(81) 3333-4444");
+    expect(text).toContain("4930202 · Transporte rodoviário de carga");
+    expect(text).toContain("Small (EPP)");
+    expect(text).toContain("Lucro presumido");
+    expect(text).toContain("Importa pelo porto de Suape");
+    expect(
+      container.querySelector('a[href="https://www.google.com/maps/place/?q=place_id:abc"]'),
+    ).not.toBeNull();
+    const site = container.querySelector<HTMLAnchorElement>('a[href="https://acme.example"]');
+    expect(site?.target).toBe("_blank");
+    expect(site?.rel).toContain("noopener");
+  });
+
+  it("goes back from a company to the list", async () => {
+    await mount();
+    await open("Acme Cargas");
+    await act(async () => button("Back")?.click());
+    expect(panel()).not.toBeNull();
+  });
+
+  it("says there is nothing to review when the list is empty, with the map still there", async () => {
     api.discovery.list.mockResolvedValue([]);
     await mount();
     expect(container.textContent).toContain("No companies to review");
+    expect(
+      container.querySelector('section[aria-label="Map of the companies found"]'),
+    ).not.toBeNull();
   });
 
   it("asks for the term before sending, and does nothing until the person agrees", async () => {
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Send to Accounts")?.click());
     expect(dialog()).not.toBeNull();
     expect(api.discovery.send).not.toHaveBeenCalled();
@@ -153,6 +284,7 @@ describe("DiscoveryTab", () => {
   it("records the agreement, then sends, and opens the new account", async () => {
     api.discovery.send.mockResolvedValue({ accountId: "acc-9" });
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Send to Accounts")?.click());
     await act(async () => button("Agree", document.body)?.click());
     expect(api.lgpd.accept).toHaveBeenCalledWith({ kind: "discovery_send", remember: false });
@@ -163,10 +295,9 @@ describe("DiscoveryTab", () => {
   it("remembers the choice not to be shown the term again", async () => {
     api.discovery.send.mockResolvedValue({ accountId: "acc-9" });
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Send to Accounts")?.click());
-    await act(async () =>
-      (document.querySelector('[role="dialog"] [role="checkbox"]') as HTMLElement)?.click(),
-    );
+    await click('[role="dialog"] [role="checkbox"]');
     await act(async () => button("Agree", document.body)?.click());
     expect(api.lgpd.accept).toHaveBeenCalledWith({ kind: "discovery_send", remember: true });
   });
@@ -175,10 +306,10 @@ describe("DiscoveryTab", () => {
     api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
     api.discovery.send.mockResolvedValue({ accountId: "acc-9" });
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Send to Accounts")?.click());
     expect(dialog()).toBeNull();
     expect(api.discovery.send).toHaveBeenCalledWith({ id: "cand-1" });
-    expect(onOpenAccount).toHaveBeenCalledWith("acc-9");
   });
 
   it("asks again when the server says the term changed", async () => {
@@ -187,6 +318,7 @@ describe("DiscoveryTab", () => {
       Object.assign(new Error("LGPD_ACCEPTANCE_REQUIRED"), { code: "FORBIDDEN" }),
     );
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Send to Accounts")?.click());
     expect(dialog()).not.toBeNull();
     expect(onOpenAccount).not.toHaveBeenCalled();
@@ -196,8 +328,10 @@ describe("DiscoveryTab", () => {
     api.discovery.dismiss.mockResolvedValue({ ok: true });
     api.discovery.exclude.mockResolvedValue({ ok: true });
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Dismiss")?.click());
     expect(api.discovery.dismiss).toHaveBeenCalledWith({ id: "cand-1" });
+    await open("Acme Cargas");
     await act(async () => button("Exclude")?.click());
     expect(api.discovery.exclude).toHaveBeenCalledWith({ id: "cand-1" });
   });
@@ -205,28 +339,241 @@ describe("DiscoveryTab", () => {
   it("says so when a decision fails", async () => {
     api.discovery.exclude.mockRejectedValue(new Error("Add the site or the CNPJ first"));
     await mount();
+    await open("Acme Cargas");
     await act(async () => button("Exclude")?.click());
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       "Couldn't do that. Try again.",
     );
   });
 
-  it("lists what was excluded and lets it be allowed again", async () => {
+  it("sends only the companies that were ticked, after one agreement, and stays on the map", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", name: "Acme Cargas" }),
+      candidate({ id: "c2", name: "Beta Obras", domain: "beta.example" }),
+      candidate({ id: "c3", name: "Gama Sul", domain: "gama.example" }),
+    ]);
+    api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
+    api.discovery.send.mockResolvedValue({ accountId: "acc-1" });
+    await mount();
+    await click('[aria-label="Select Acme Cargas"]');
+    await click('[aria-label="Select Gama Sul"]');
+    expect(panel()?.textContent).toContain("2 selected");
+    await act(async () => button("Send to Accounts", panel()!)?.click());
+    expect(api.discovery.send.mock.calls.map(([input]) => input.id)).toEqual(["c1", "c3"]);
+    expect(onOpenAccount).not.toHaveBeenCalled();
+  });
+
+  it("selects every company shown, and dismisses them together", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", name: "Acme Cargas" }),
+      candidate({ id: "c2", name: "Beta Obras", domain: "beta.example" }),
+    ]);
+    api.discovery.dismiss.mockResolvedValue({ ok: true });
+    await mount();
+    await click('[aria-label="Select all"]');
+    expect(panel()?.textContent).toContain("2 selected");
+    await act(async () => button("Dismiss", panel()!)?.click());
+    expect(api.discovery.dismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the excluded aside, behind a quiet button, where each can be allowed again", async () => {
     api.discovery.exclusions.mockResolvedValue([
       {
         id: "ex-1",
         name: "Beta",
-        domain: "beta.example",
-        cnpjRoot: null,
+        domain: null,
+        cnpjRoot: "11222333",
         createdAt: "2026-11-06T12:00:00.000Z",
       },
     ]);
     api.discovery.restoreExclusion.mockResolvedValue({ ok: true });
     await mount();
-    expect(container.textContent).toContain("Excluded · 1");
-    expect(container.textContent).toContain("Beta");
-    await act(async () => button("Allow again")?.click());
+    expect(container.textContent).not.toContain("Allow again");
+    await act(async () => button("Excluded · 1")?.click());
+    expect(document.body.textContent).toContain("CNPJ 11.222.333 and branches");
+    await act(async () => button("Allow again", document.body)?.click());
     expect(api.discovery.restoreExclusion).toHaveBeenCalledWith({ id: "ex-1" });
+  });
+});
+
+describe("the map of the companies found", () => {
+  const pin = (name: string) =>
+    container.querySelector<HTMLElement>(`[data-pin][aria-label="${name}"]`);
+
+  it("puts a pin on each company at its exact point, and none for a company with no place", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", name: "Acme Cargas" }),
+      candidate({ id: "c2", name: "Sem Lugar", domain: "sem.example", location: null }),
+    ]);
+    await mount();
+    expect(pin("Acme Cargas")).not.toBeNull();
+    expect(pin("Sem Lugar")).toBeNull();
+    // Never left out: it stays on the list, marked as not on the map.
+    expect(panel()?.textContent).toContain("Sem Lugar");
+    expect(panel()?.querySelector('[aria-label="Not on the map"]')).not.toBeNull();
+  });
+
+  it("shows the company and what to do with it when the pointer is over its pin", async () => {
+    await mount();
+    await act(async () => pin("Acme Cargas")?.dispatchEvent(new MouseEvent("mouseenter")));
+    const card = container.querySelector<HTMLElement>('[role="dialog"][aria-label="Acme Cargas"]');
+    expect(card?.textContent).toContain("Av. Recife, 100 · Recife - PE");
+    expect(card?.textContent).toContain("4.6");
+    await act(async () => button("Send to Accounts", card!)?.click());
+    expect(document.body.textContent).toContain("Agree");
+  });
+
+  it("opens the company on a click", async () => {
+    await mount();
+    await act(async () => pin("Acme Cargas")?.click());
+    expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
+  });
+
+  it("puts a company with no place on the map once its CEP is added", async () => {
+    api.discovery.list.mockResolvedValue([candidate({ location: null })]);
+    api.discovery.locate.mockResolvedValue({});
+    await mount();
+    await open("Acme Cargas");
+    await typeInto("CEP of Acme Cargas", "50000-000");
+    await act(async () => button("Add CEP")?.click());
+    expect(api.discovery.locate).toHaveBeenCalledWith({ id: "cand-1", postalCode: "50000-000" });
+  });
+
+  it("says so when the CEP is unknown", async () => {
+    api.discovery.list.mockResolvedValue([candidate({ location: null })]);
+    api.discovery.locate.mockRejectedValue(new Error("No address found"));
+    await mount();
+    await open("Acme Cargas");
+    await typeInto("CEP of Acme Cargas", "00000000");
+    await act(async () => button("Add CEP")?.click());
+    expect(container.textContent).toContain("No address found for this CEP.");
+  });
+});
+
+describe("the filters", () => {
+  const two = [
+    candidate({ id: "c1", name: "Acme Cargas" }),
+    candidate({
+      id: "c2",
+      name: "Beta Obras",
+      domain: "beta.example",
+      location: { city: "Santos", state: "SP", country: "BR", source: "manual" },
+      profile: { rating: 3.2, size: "me" },
+    }),
+  ];
+
+  it("narrow the companies found to the state chosen", async () => {
+    api.discovery.list.mockResolvedValue(two);
+    await mount();
+    await pick("State", "SP");
+    expect(panel()?.textContent).toContain("Beta Obras");
+    expect(panel()?.textContent).not.toContain("Acme Cargas");
+  });
+
+  it("narrow them by rating and size, and the narrowing goes with Clear", async () => {
+    api.discovery.list.mockResolvedValue(two);
+    await mount();
+    await pick("Least rating", "4");
+    expect(panel()?.textContent).not.toContain("Beta Obras");
+    await act(async () => button("Clear")?.click());
+    await click("#size-me");
+    expect(panel()?.textContent).toContain("Beta Obras");
+    expect(panel()?.textContent).not.toContain("Acme Cargas");
+  });
+
+  it("keep Save search off until they describe the companies", async () => {
+    await mount();
+    expect(button("Save search")?.hasAttribute("disabled")).toBe(true);
+    await pick("What the companies do", "construction");
+    expect(button("Save search")?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("offer only the cities of the chosen state, and none before a state is chosen", async () => {
+    await mount();
+    expect(document.querySelector('input[aria-label="Search cities"]')).toBeNull();
+    await pick("State", "PE");
+    await vi.waitFor(() => expect(document.querySelector("#city-Recife")).not.toBeNull());
+    expect(document.querySelector("#city-Campinas")).toBeNull();
+  });
+
+  it("save as a search with every choice, the cost in plain sight, turned on", async () => {
+    api.discovery.createRound.mockResolvedValue({});
+    await mount();
+    await pick("What the companies do", "construction");
+    await pick("State", "SP");
+    await vi.waitFor(() => expect(document.querySelector("#city-Campinas")).not.toBeNull());
+    await click("#city-Campinas");
+    await click("#city-Sorocaba");
+    await click("#size-me");
+    await click("#size-epp");
+    await click("#regime-simples");
+    await typeInto("CNAE", "4120");
+    await act(async () => button("Add")?.click());
+    await pick("Least rating", "4");
+    await click("#has-website");
+    await act(async () => button("Save search")?.click());
+    expect(document.body.textContent).toContain("Each run costs 3 credits");
+    await act(async () => button("Save", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith({
+      name: "Construção civil · Campinas, Sorocaba",
+      criteria: {
+        segment: "construction",
+        industry: "Construction",
+        query: "construção civil obras construtora",
+        state: "SP",
+        cities: ["Campinas", "Sorocaba"],
+        taxRegimes: ["simples"],
+        sizes: ["me", "epp"],
+        cnaes: ["4120"],
+        minRating: 4,
+        hasWebsite: true,
+        country: "BR",
+      },
+      frequency: "manual",
+      maxResults: 10,
+      enabled: true,
+    });
+  });
+
+  it("send the head count and the source the person picked", async () => {
+    api.signalConnectors.get.mockResolvedValue({
+      apify: true,
+      apifyAvailable: true,
+      whatsappProbe: false,
+      canManage: true,
+    });
+    api.discovery.createRound.mockResolvedValue({});
+    await mount();
+    await pick("What the companies do", "logistics");
+    await typeInto("Employees from", "50");
+    await typeInto("Employees up to", "500");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector<HTMLOptionElement>(
+          'select[aria-label="Where to look"] option[value="apify"]',
+        )?.disabled,
+      ).toBe(false),
+    );
+    await pick("Where to look", "apify");
+    expect(document.body.textContent).not.toContain("Each run costs");
+    await act(async () => button("Save", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        criteria: expect.objectContaining({ employeesMin: 50, employeesMax: 500, via: "apify" }),
+      }),
+    );
+  });
+
+  it("do not let a search go to Apify while it is not connected", async () => {
+    await mount();
+    await pick("What the companies do", "logistics");
+    await act(async () => button("Save search")?.click());
+    const option = document.querySelector<HTMLOptionElement>(
+      'select[aria-label="Where to look"] option[value="apify"]',
+    )!;
+    expect(option.disabled).toBe(true);
+    expect(option.textContent).toBe("Apify (not connected)");
   });
 });
 
@@ -247,8 +594,8 @@ const round = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("the searches of Discovery", () => {
-  it("lists each search with what it looks for, how often and how the last run went", async () => {
+describe("the saved searches", () => {
+  it("list each search with what it looks for, how often and how the last run went", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     const text = container.textContent ?? "";
@@ -257,7 +604,7 @@ describe("the searches of Discovery", () => {
     expect(text).toContain("Last run: 4 new companies");
   });
 
-  it("says plainly when a search cannot run: no credits, no key, a failure", async () => {
+  it("say plainly when a search cannot run: no credits, no key, a failure", async () => {
     api.discovery.rounds.mockResolvedValue([
       round({ id: "a", name: "A", lastRunStatus: "no_credits" }),
       round({ id: "b", name: "B", lastRunStatus: "no_key" }),
@@ -270,26 +617,33 @@ describe("the searches of Discovery", () => {
     expect(text).toContain("Last run failed");
   });
 
-  it("offers to create one when there is none", async () => {
+  it("say there is none yet", async () => {
     await mount();
-    expect(container.textContent).toContain("No searches yet");
-    expect(button("New search")).toBeDefined();
+    expect(container.textContent).toContain("No saved searches");
   });
 
-  it("hands a search to a bot to run, and goes to the chat: it is never run from this screen", async () => {
+  it("show what one looks for, and only the companies it found, when it is picked", async () => {
+    api.discovery.rounds.mockResolvedValue([round()]);
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", name: "Acme Cargas", reason: "Logística PE" }),
+      candidate({ id: "c2", name: "Beta Obras", reason: "Outra busca" }),
+    ]);
+    await mount();
+    await click('button[aria-pressed="false"]');
+    expect(document.querySelector<HTMLSelectElement>('select[aria-label="State"]')?.value).toBe(
+      "PE",
+    );
+    expect(panel()?.textContent).toContain("Acme Cargas");
+    expect(panel()?.textContent).not.toContain("Beta Obras");
+    await click('button[aria-pressed="true"]');
+    expect(panel()?.textContent).toContain("Beta Obras");
+  });
+
+  it("hand a search to a bot to run, and go to the chat: it is never run from this screen", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     expect(button("Run now")).toBeUndefined();
-    const select = container.querySelector<HTMLSelectElement>(
-      'select[aria-label="Run Logística PE with a bot"]',
-    )!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
-        select,
-        "bot-1",
-      );
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await pick("Run Logística PE with a bot", "bot-1");
     expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
         botId: "bot-1",
@@ -299,7 +653,7 @@ describe("the searches of Discovery", () => {
     expect(onOpenBot).toHaveBeenCalledWith("bot-1");
   });
 
-  it("does not offer to run a search that is already waiting", async () => {
+  it("do not offer to run a search that is already waiting", async () => {
     api.discovery.rounds.mockResolvedValue([round({ runRequested: true })]);
     await mount();
     expect(container.textContent).toContain("Waiting to run");
@@ -310,7 +664,7 @@ describe("the searches of Discovery", () => {
     ).toBe(true);
   });
 
-  it("says what an automatic search costs a day where it is turned on", async () => {
+  it("say what an automatic search costs a day where it is turned on", async () => {
     api.discovery.rounds.mockResolvedValue([
       round({ id: "a", name: "A", frequency: "daily" }),
       round({ id: "b", name: "B", frequency: "twice_daily" }),
@@ -323,138 +677,18 @@ describe("the searches of Discovery", () => {
     expect(text.match(/credits a day/g)).toHaveLength(2);
   });
 
-  it("turns a search on and off", async () => {
+  it("turn on and off, and are deleted", async () => {
     api.discovery.rounds.mockResolvedValue([round({ enabled: false })]);
     api.discovery.updateRound.mockResolvedValue(round());
-    await mount();
-    await act(async () =>
-      (container.querySelector('[aria-label="Turn on Logística PE"]') as HTMLElement)?.click(),
-    );
-    expect(api.discovery.updateRound).toHaveBeenCalledWith({ id: "round-1", enabled: true });
-  });
-
-  it("deletes a search", async () => {
-    api.discovery.rounds.mockResolvedValue([round()]);
     api.discovery.deleteRound.mockResolvedValue({ ok: true });
     await mount();
-    await act(async () =>
-      (container.querySelector('[aria-label="Delete Logística PE"]') as HTMLElement)?.click(),
-    );
+    await click('[aria-label="Turn on Logística PE"]');
+    expect(api.discovery.updateRound).toHaveBeenCalledWith({ id: "round-1", enabled: true });
+    await click('[aria-label="Delete Logística PE"]');
     expect(api.discovery.deleteRound).toHaveBeenCalledWith({ id: "round-1" });
   });
 
-  it("creates a search from lists, with several cities of a state, on, with the cost in plain sight", async () => {
-    api.discovery.createRound.mockResolvedValue(round());
-    await mount();
-    await act(async () => button("New search")?.click());
-    expect(document.body.textContent).toContain("Each run costs 3 credits");
-    const pick = async (label: string, value: string) =>
-      act(async () => {
-        const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
-          select,
-          value,
-        );
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-    await pick("What the companies do", "construction");
-    await pick("State", "SP");
-    await vi.waitFor(() => expect(document.querySelector("#city-Campinas")).not.toBeNull());
-    await act(async () => (document.querySelector("#city-Campinas") as HTMLElement).click());
-    await act(async () => (document.querySelector("#city-Sorocaba") as HTMLElement).click());
-    await act(async () => button("Create", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith({
-      name: "Construção civil · Campinas, Sorocaba",
-      criteria: {
-        segment: "construction",
-        industry: "Construction",
-        query: "construção civil obras construtora",
-        state: "SP",
-        cities: ["Campinas", "Sorocaba"],
-        country: "BR",
-      },
-      frequency: "manual",
-      maxResults: 10,
-      enabled: true,
-    });
-  });
-
-  it("offers only the cities of the chosen state, and none before a state is chosen", async () => {
-    await mount();
-    await act(async () => button("New search")?.click());
-    const search = () => document.querySelector('input[aria-label="Search cities"]');
-    expect(search()).toBeNull();
-    await act(async () => {
-      const select = document.querySelector<HTMLSelectElement>('select[aria-label="State"]')!;
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
-        select,
-        "PE",
-      );
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await vi.waitFor(() => expect(document.querySelector("#city-Recife")).not.toBeNull());
-    expect(document.querySelector("#city-Campinas")).toBeNull();
-  });
-
-  it("sends the size, the tax regimes and the source the person picked", async () => {
-    api.signalConnectors.get.mockResolvedValue({
-      apify: true,
-      apifyAvailable: true,
-      whatsappProbe: false,
-      canManage: true,
-    });
-    api.discovery.createRound.mockResolvedValue(round());
-    await mount();
-    await act(async () => button("New search")?.click());
-    const typeInto = async (label: string, value: string) =>
-      act(async () => {
-        const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-          input,
-          value,
-        );
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    const pick = async (label: string, value: string) =>
-      act(async () => {
-        const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
-          select,
-          value,
-        );
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-    await pick("What the companies do", "logistics");
-    await typeInto("Employees from", "50");
-    await typeInto("Employees up to", "500");
-    await act(async () => (document.querySelector("#regime-simples") as HTMLElement).click());
-    await act(async () => (document.querySelector("#regime-real") as HTMLElement).click());
-    await pick("Where to look", "apify");
-    expect(document.body.textContent).not.toContain("Each run costs");
-    await act(async () => button("Create", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith(
-      expect.objectContaining({
-        criteria: expect.objectContaining({
-          employeesMin: 50,
-          employeesMax: 500,
-          taxRegimes: ["simples", "real"],
-          via: "apify",
-        }),
-      }),
-    );
-  });
-
-  it("does not let a search go to Apify while it is not connected", async () => {
-    await mount();
-    await act(async () => button("New search")?.click());
-    const option = document.querySelector<HTMLOptionElement>(
-      'select[aria-label="Where to look"] option[value="apify"]',
-    )!;
-    expect(option.disabled).toBe(true);
-    expect(option.textContent).toBe("Apify (not connected)");
-  });
-
-  it("says where the companies were lost when a search finds nothing new", async () => {
+  it("say where the companies were lost when a search finds nothing new", async () => {
     api.discovery.rounds.mockResolvedValue([
       round({
         id: "a",
@@ -484,207 +718,11 @@ describe("the searches of Discovery", () => {
     expect(text).toContain("Nothing found: 8 returned, none in the chosen place");
     expect(text).toContain("Nothing new: all 6 found were already known");
   });
-
-  it("keeps Create off until the search describes the companies", async () => {
-    await mount();
-    await act(async () => button("New search")?.click());
-    expect(button("Create", document.body)?.hasAttribute("disabled")).toBe(true);
-  });
-});
-
-describe("the map of the companies found", () => {
-  const two = [
-    candidate({ id: "c1", name: "Acme Cargas" }),
-    candidate({
-      id: "c2",
-      name: "Beta Obras",
-      domain: "beta.example",
-      location: { city: "Santos", state: "SP", country: "BR", source: "manual" },
-    }),
-    candidate({ id: "c3", name: "Gama Sem Lugar", domain: "gama.example", location: null }),
-    candidate({
-      id: "c4",
-      name: "Delta Recife",
-      domain: "delta.example",
-      location: { city: "Olinda", state: "PE", country: "BR", source: "manual" },
-    }),
-  ];
-  const showMap = async () => {
-    api.discovery.list.mockResolvedValue(two);
-    await mount();
-  };
-
-  it("does not show the map when there are no companies to review", async () => {
-    api.discovery.list.mockResolvedValue([]);
-    await mount();
-    expect(container.querySelector("svg")).toBeNull();
-  });
-
-  it("shows the map above the list when companies exist", async () => {
-    await showMap();
-    const map = container.querySelector('svg[aria-label="Map of the companies found"]')!;
-    const table = container.querySelector("table")!;
-    expect(map.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("shows who is in a state, with each city, when the pointer is over it", async () => {
-    await showMap();
-    const pe = container.querySelector('[aria-label="PE: 2 companies"]')!;
-    await act(async () => pe.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
-    const card = container.querySelector('[role="tooltip"]');
-    expect(card?.textContent).toContain("Pernambuco");
-    expect(card?.textContent).toContain("Acme Cargas");
-    expect(card?.textContent).toContain("Recife");
-    expect(card?.textContent).toContain("Olinda");
-    await act(async () => pe.dispatchEvent(new MouseEvent("mouseout", { bubbles: true })));
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
-  });
-
-  it("puts a count on each state where companies are", async () => {
-    await showMap();
-    expect(container.querySelector('[aria-label="PE: 2 companies"]')).not.toBeNull();
-    expect(container.querySelector('[aria-label="SP: 1 company"]')).not.toBeNull();
-    expect(container.querySelector('svg[aria-label="Map of the companies found"]')).not.toBeNull();
-  });
-
-  it("filters the list to a state when it is picked, and back again", async () => {
-    await showMap();
-    await act(async () =>
-      container
-        .querySelector('[aria-label="SP: 1 company"]')
-        ?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
-    );
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
-    expect(container.textContent).toContain("Beta Obras");
-    await act(async () =>
-      container
-        .querySelector('[aria-label="SP: 1 company"]')
-        ?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
-    );
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(4);
-  });
-
-  it("keeps a company with no place in its own box, never left out", async () => {
-    await showMap();
-    expect(container.textContent).toContain("No location · 1");
-    expect(container.textContent).toContain("Gama Sem Lugar");
-    expect(container.querySelector('input[aria-label="CEP of Gama Sem Lugar"]')).not.toBeNull();
-  });
-
-  it("puts a company on the map once its CEP is added", async () => {
-    api.discovery.locate.mockResolvedValue({});
-    await showMap();
-    const input = container.querySelector<HTMLInputElement>(
-      'input[aria-label="CEP of Gama Sem Lugar"]',
-    )!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        "50000-000",
-      );
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => button("Add CEP")?.click());
-    expect(api.discovery.locate).toHaveBeenCalledWith({ id: "c3", postalCode: "50000-000" });
-  });
-
-  it("says so when the CEP is unknown", async () => {
-    api.discovery.locate.mockRejectedValue(new Error("No address found"));
-    await showMap();
-    const input = container.querySelector<HTMLInputElement>(
-      'input[aria-label="CEP of Gama Sem Lugar"]',
-    )!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        "00000000",
-      );
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => button("Add CEP")?.click());
-    expect(container.textContent).toContain("No address found for this CEP.");
-  });
-});
-
-describe("the list in the layout of Accounts", () => {
-  const three = [
-    candidate({ id: "c1", name: "Acme Cargas" }),
-    candidate({ id: "c2", name: "Beta Obras", domain: "beta.example" }),
-    candidate({ id: "c3", name: "Gama Sul", domain: "gama.example" }),
-  ];
-  const tick = async (name: string) =>
-    act(async () =>
-      (container.querySelector(`[aria-label="Select ${name}"]`) as HTMLElement)?.click(),
-    );
-
-  it("links the site of each company", async () => {
-    await mount();
-    const link = container.querySelector<HTMLAnchorElement>('a[href="https://acme.example"]');
-    expect(link?.target).toBe("_blank");
-    expect(link?.rel).toContain("noopener");
-  });
-
-  it("sends only the companies that were ticked, after one agreement", async () => {
-    api.discovery.list.mockResolvedValue(three);
-    api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
-    api.discovery.send.mockResolvedValue({ accountId: "acc-1" });
-    await mount();
-    await tick("Acme Cargas");
-    await tick("Gama Sul");
-    expect(container.textContent).toContain("2 selected");
-    await act(async () =>
-      button("Send to Accounts", container.querySelector("div.flex-wrap")!)?.click(),
-    );
-    expect(api.discovery.send.mock.calls.map(([input]) => input.id)).toEqual(["c1", "c3"]);
-    // Several sent together stay on the list instead of jumping to one account.
-    expect(onOpenAccount).not.toHaveBeenCalled();
-  });
-
-  it("selects every company shown, and dismisses them together", async () => {
-    api.discovery.list.mockResolvedValue(three);
-    api.discovery.dismiss.mockResolvedValue({ ok: true });
-    await mount();
-    await act(async () =>
-      (container.querySelector('[aria-label="Select all"]') as HTMLElement).click(),
-    );
-    expect(container.textContent).toContain("3 selected");
-    const bar = container.querySelector("div.flex-wrap")!;
-    await act(async () => button("Dismiss", bar)?.click());
-    expect(api.discovery.dismiss).toHaveBeenCalledTimes(3);
-  });
-
-  it("opens the page of a company, where it can be sent or dropped", async () => {
-    api.discovery.dismiss.mockResolvedValue({ ok: true });
-    await mount();
-    await act(async () => button("Acme Cargas")?.click());
-    expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
-    expect(container.querySelector("table")).toBeNull();
-    expect(container.textContent).toContain("Lucro presumido");
-    await act(async () => button("Dismiss")?.click());
-    expect(api.discovery.dismiss).toHaveBeenCalledWith({ id: "cand-1" });
-    expect(container.querySelector("h2")).toBeNull();
-  });
-
-  it("goes back from a company to the list", async () => {
-    await mount();
-    await act(async () => button("Acme Cargas")?.click());
-    await act(async () => button("Back")?.click());
-    expect(container.querySelector("table")).not.toBeNull();
-  });
 });
 
 describe("searching by signal", () => {
-  const fieldValue = async (selector: string, value: string, kind: "select" | "input" = "select") =>
-    act(async () => {
-      const el = document.querySelector<HTMLSelectElement | HTMLInputElement>(selector)!;
-      const proto = kind === "select" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
-      el.dispatchEvent(new Event(kind === "select" ? "change" : "input", { bubbles: true }));
-    });
-
   it("lists only the signals that have a recipe to find companies today", async () => {
     await mount();
-    await act(async () => button("New search")?.click());
     const options = [
       ...document.querySelectorAll<HTMLOptionElement>('select[aria-label="Signal"] option'),
     ].map((option) => option.textContent);
@@ -693,23 +731,23 @@ describe("searching by signal", () => {
 
   it("asks which roles to look for once a signal is chosen, and needs at least one", async () => {
     await mount();
-    await act(async () => button("New search")?.click());
-    expect(document.body.textContent).not.toContain("Roles to look for");
-    await fieldValue('select[aria-label="Signal"]', "abertura-de-vagas");
-    expect(document.body.textContent).toContain("Roles to look for");
-    expect(document.body.textContent).toContain("Analista de comércio exterior");
-    expect(button("Create", document.body)?.hasAttribute("disabled")).toBe(true);
+    expect(container.textContent).not.toContain("Roles to look for");
+    await pick("Signal", "abertura-de-vagas");
+    expect(container.textContent).toContain("Roles to look for");
+    expect(container.textContent).toContain("Analista de comércio exterior");
+    expect(button("Save search")?.hasAttribute("disabled")).toBe(true);
   });
 
-  it("creates a search for the signal and the chosen roles, with no segment needed", async () => {
-    api.discovery.createRound.mockResolvedValue(round());
+  it("saves a search for the signal and the chosen roles, with no segment needed", async () => {
+    api.discovery.createRound.mockResolvedValue({});
     await mount();
-    await act(async () => button("New search")?.click());
-    await fieldValue('select[aria-label="Signal"]', "abertura-de-vagas");
+    await pick("Signal", "abertura-de-vagas");
     await act(async () =>
       (document.getElementById("role-Analista de comércio exterior") as HTMLElement)?.click(),
     );
-    await act(async () => button("Create", document.body)?.click());
+    await act(async () => button("Save search")?.click());
+    expect(document.body.textContent).toContain("Job postings");
+    await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Abertura de vagas",
@@ -752,33 +790,21 @@ describe("searching by signal", () => {
       }),
     ]);
     await mount();
-    const names = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
+    const names = [...panel()!.querySelectorAll("li")].map((row) => row.textContent ?? "");
     expect(names[0]).toContain("Recente");
-    expect(names[0]).toContain("yesterday");
-    expect(names[1]).toContain("9 days ago");
+    expect(names[1]).toContain("Antiga");
+    await open("Recente");
+    expect(container.textContent).toContain("yesterday");
     const link = container.querySelector<HTMLAnchorElement>('a[href="https://jobs.example/new"]');
     expect(link?.textContent).toBe("Vaga nova");
     expect(link?.getAttribute("rel")).toContain("noreferrer");
   });
 
-  it("opens the new search already on the signal it came from", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <DiscoveryTab
-            onOpenAccount={onOpenAccount}
-            onOpenBot={onOpenBot}
-            initialSignal="abertura-de-vagas"
-          />
-        </QueryClientProvider>,
-      ),
-    );
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  it("starts on the signal it came from", async () => {
+    await mount("abertura-de-vagas");
     expect(document.querySelector<HTMLSelectElement>('select[aria-label="Signal"]')?.value).toBe(
       "abertura-de-vagas",
     );
-    expect(document.body.textContent).toContain("Roles to look for");
+    expect(container.textContent).toContain("Roles to look for");
   });
 });
