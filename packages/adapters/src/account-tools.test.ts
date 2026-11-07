@@ -8,6 +8,8 @@ import {
   contactList,
   discoveryPropose,
   discoveryRoundCreate,
+  discoveryRoundList,
+  discoveryRoundRun,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -595,5 +597,106 @@ describe("discoveryRoundCreate", () => {
     });
     expect(result).toHaveProperty("error");
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("running a company search from a bot", () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: "round-1",
+    name: "Logística PE",
+    criteria: { query: "transportadoras", country: "BR" },
+    frequency: "manual",
+    maxResults: 10,
+    enabled: true,
+    nextRunAt: null,
+    runRequestedAt: null,
+    lastRunAt: null,
+    lastRunStatus: null,
+    lastRunFound: 0,
+    lastRunStats: null,
+    createdByBotId: null,
+    createdAt: NOW,
+    ...over,
+  });
+  const world = (rounds: unknown[], updateMany = vi.fn(async () => ({ count: 1 }))) =>
+    deps({
+      discoveryRound: { findMany: vi.fn(async () => rounds), updateMany, findFirst: vi.fn() },
+      space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
+      platformCreditEntry: { groupBy: vi.fn(async () => []) },
+      platformCreditAccount: { findUnique: vi.fn(async () => null) },
+    });
+
+  it("lists each search with what a run costs and keeps, and the credits the workspace has", async () => {
+    const { deps: d } = world([row()]);
+    const result = await discoveryRoundList(d, { spaceId: "ws" });
+    expect(result.creditsAvailable).toBe(100);
+    expect(result.rounds).toEqual([
+      expect.objectContaining({
+        id: "round-1",
+        name: "Logística PE",
+        creditsPerRun: 3,
+        maxCompanies: 10,
+        enabled: true,
+      }),
+    ]);
+  });
+
+  it("asks for a run only with the numbers the card showed, and the worker takes it from there", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { deps: d } = world([row()], updateMany);
+    const result = await discoveryRoundRun(d, {
+      spaceId: "ws",
+      roundId: "round-1",
+      credits: 3,
+      maxCompanies: 10,
+    });
+    expect(result).toMatchObject({ queued: true });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "round-1", spaceId: "ws" },
+        data: { runRequestedAt: expect.any(Date) },
+      }),
+    );
+  });
+
+  it("refuses a run whose numbers are not the real ones, so a card can never understate the cost", async () => {
+    const updateMany = vi.fn();
+    const { deps: d } = world([row()], updateMany);
+    expect(
+      await discoveryRoundRun(d, {
+        spaceId: "ws",
+        roundId: "round-1",
+        credits: 1,
+        maxCompanies: 10,
+      }),
+    ).toHaveProperty("error");
+    expect(
+      await discoveryRoundRun(d, {
+        spaceId: "ws",
+        roundId: "round-1",
+        credits: 3,
+        maxCompanies: 99,
+      }),
+    ).toHaveProperty("error");
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("says when the search is unknown or already waiting, and asks for nothing", async () => {
+    const updateMany = vi.fn();
+    const { deps: d } = world([row({ runRequestedAt: NOW })], updateMany);
+    expect(
+      await discoveryRoundRun(d, { spaceId: "ws", roundId: "nope", credits: 3, maxCompanies: 10 }),
+    ).toHaveProperty("error");
+    expect(
+      await discoveryRoundRun(d, {
+        spaceId: "ws",
+        roundId: "round-1",
+        credits: 3,
+        maxCompanies: 10,
+      }),
+    ).toEqual({
+      error: "This search is already waiting to run.",
+    });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

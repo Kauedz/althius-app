@@ -27,6 +27,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "board_tickets",
   "ticket_get",
   "account_list",
+  "discovery_round_list",
   "contact_list",
   "interaction_list",
   "sequence_list",

@@ -7,6 +7,8 @@ import {
   contactList,
   discoveryPropose,
   discoveryRoundCreate,
+  discoveryRoundList,
+  discoveryRoundRun,
   interactionAdd,
   interactionList,
   signalAdd,
@@ -259,6 +261,22 @@ export const taskTools: ToolHandlers = {
         city: text(args.city),
         country: text(args.country),
         maxResults: args.maxResults !== undefined ? Number(args.maxResults) : undefined,
+      }),
+    );
+  },
+  async discovery_round_list(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(await discoveryRoundList(deps, { spaceId: run.spaceId }));
+  },
+  async discovery_round_run(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await discoveryRoundRun(deps, {
+        spaceId: run.spaceId,
+        roundId: String(args.roundId ?? ""),
+        credits: Number(args.credits),
+        maxCompanies: Number(args.maxCompanies),
       }),
     );
   },

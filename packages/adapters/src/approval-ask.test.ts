@@ -249,3 +249,21 @@ describe("the card of a one-off message", () => {
     });
   });
 });
+
+describe("the card of a company search", () => {
+  it("shows what the run costs and keeps, and offers only to allow it once", () => {
+    const block = buildApprovalAskBlock(
+      "effect-search",
+      "discovery_round_run",
+      { roundId: "r1", name: "Logística PE", credits: 3, maxCompanies: 10 },
+      [],
+    );
+    expect(block).toMatchObject({
+      kind: "ask",
+      text: "Review before running the search “Logística PE”",
+      detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
+    });
+    expect(JSON.stringify(block)).not.toContain("always");
+    expect(JSON.stringify(block)).toContain("Allow once");
+  });
+});

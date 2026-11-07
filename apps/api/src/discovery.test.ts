@@ -255,22 +255,6 @@ describe("discovery rounds", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("asks for a run now by marking it, and does nothing for another workspace's round", async () => {
-    const updateMany = vi.fn(async () => ({ count: 1 }));
-    const findFirst = vi.fn(async () => roundRow({ runRequestedAt: now }));
-    const { client } = setup({ discoveryRound: { updateMany, findFirst } });
-    expect(await client.discovery.runRound({ id: "round-1" })).toMatchObject({
-      runRequested: true,
-    });
-    expect(updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "round-1", spaceId: "space-1" } }),
-    );
-    const none = setup({ discoveryRound: { updateMany: vi.fn(async () => ({ count: 0 })) } });
-    await expect(none.client.discovery.runRound({ id: "round-9" })).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-    });
-  });
-
   it("turns a round off and deletes it", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const findFirst = vi.fn(async () => roundRow({ enabled: false, nextRunAt: null }));

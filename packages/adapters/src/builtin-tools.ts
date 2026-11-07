@@ -1297,6 +1297,28 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "discovery_round_list",
+    description:
+      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before asking to run a search, and tell the person the numbers.",
+    inputSchema: { type: "object", properties: {} },
+    readOnly: true,
+  },
+  {
+    name: "discovery_round_run",
+    description:
+      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Every run asks again. The search runs in the background and the companies appear in Discovery; tell the person to look there.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        roundId: { type: "string", description: "The search's id, from discovery_round_list." },
+        name: { type: "string", description: "The search's name, as listed." },
+        credits: { type: "integer", description: "The search's creditsPerRun, as listed." },
+        maxCompanies: { type: "integer", description: "The search's maxCompanies, as listed." },
+      },
+      required: ["roundId", "name", "credits", "maxCompanies"],
+    },
+  },
+  {
     name: "account_update",
     description: "Update an account's name, segment, fit or stage. in_crm cannot be set.",
     inputSchema: {

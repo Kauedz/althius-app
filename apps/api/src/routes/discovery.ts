@@ -18,7 +18,6 @@ import {
   listRoundRows,
   locateCandidate,
   recordLgpdAcceptance,
-  requestRoundRun,
   restoreExclusion,
   sendCandidateToAccounts,
   toCandidateDto,
@@ -132,11 +131,6 @@ export function discoveryRoutes(ctx: RouterContext) {
           throw refuse("Round not found.");
         }
         return { ok: true as const };
-      }),
-      runRound: authed.discovery.runRound.handler(async ({ context, input }) => {
-        const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
-        if (!row) throw refuse("Round not found.");
-        return toRoundDto(row);
       }),
       restoreExclusion: authed.discovery.restoreExclusion.handler(async ({ context, input }) => {
         const result = await restoreExclusion(deps.prisma, context.actor.spaceId, input.id);

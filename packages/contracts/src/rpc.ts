@@ -1059,8 +1059,6 @@ export const appContract = {
     createRound: oc.input(CreateRoundInput).output(RoundSchema),
     updateRound: oc.input(UpdateRoundInput).output(RoundSchema),
     deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
-    /** Asks for a run now; the worker takes it on its next pass. */
-    runRound: oc.input(RoundIdInput).output(RoundSchema),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   /** The CRMs connected in Composio, and sending accounts to one of them. */

@@ -190,6 +190,9 @@ function describeApprovalAction(
     }
     return `sending a ${String(args.channel ?? "")} message to ${String(args.to ?? "")}`;
   }
+  if (toolName === "discovery_round_run") {
+    return `running the search “${String(args.name ?? "")}”`;
+  }
   if (toolName === "create_space") {
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
@@ -207,6 +210,13 @@ function formatApprovalDetail(
   const lines: string[] = [];
   if (reviewReason?.trim()) {
     lines.push(reviewReason.trim().replace(/\u2014|\u2013/g, "-"));
+  }
+  if (toolName === "discovery_round_run") {
+    // What the run costs and brings, so the person decides with the numbers in front of them.
+    return [
+      `Costs ${String(args.credits ?? "?")} credits, given back if nothing is found.`,
+      `Keeps up to ${String(args.maxCompanies ?? "?")} companies.`,
+    ].join("\n");
   }
   if (toolName === "create_space") {
     lines.push(

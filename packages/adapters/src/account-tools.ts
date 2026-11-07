@@ -9,6 +9,7 @@ import {
   CreateInteractionInput,
   CreateRoundInput,
   MarkInCrmInput,
+  PLATFORM_ACTION_CREDITS,
   UpdateAccountInput,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
@@ -19,10 +20,13 @@ import {
   createInteraction,
   createRound,
   createSignal,
+  getPlatformCredits,
   listAccountRows,
   listContactRows,
   listInteractionRows,
+  listRoundRows,
   markAccountInCrm,
+  requestRoundRun,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
@@ -224,6 +228,64 @@ export async function discoveryRoundCreate(
   return {
     round: toRoundDto(row),
     note: "Drafted and off: the person reviews it and runs it in Discovery.",
+  };
+}
+
+/**
+ * The workspace's company searches, each with what one run costs and how many companies it keeps, and the credits the
+ * workspace has: what a bot needs to tell the person before it asks to run one.
+ */
+export async function discoveryRoundList(deps: AccountToolDeps, input: { spaceId: string }) {
+  const rows = await listRoundRows(deps.prisma, input.spaceId);
+  const space = await deps.prisma.space.findUnique({
+    where: { id: input.spaceId },
+    select: { organizationId: true },
+  });
+  const credits = space
+    ? (await getPlatformCredits(deps.prisma, space.organizationId, new Date())).balance.total
+    : 0;
+  return {
+    creditsAvailable: credits,
+    rounds: rows.map((row) => {
+      const round = toRoundDto(row);
+      return {
+        id: round.id,
+        name: round.name,
+        criteria: round.criteria,
+        maxCompanies: round.maxResults,
+        creditsPerRun: PLATFORM_ACTION_CREDITS["discovery.search"],
+        frequency: round.frequency,
+        enabled: round.enabled,
+        lastRun: round.lastRunStatus,
+        waitingToRun: round.runRequested,
+      };
+    }),
+  };
+}
+
+/**
+ * Asks for one run of a search. The person approves it on a card that shows what the bot passed, so the numbers are
+ * checked here against the real ones: a bot cannot ask for a run that costs more than its card said. The run itself
+ * is done by the worker, which charges the credits and keeps the companies.
+ */
+export async function discoveryRoundRun(
+  deps: AccountToolDeps,
+  input: { spaceId: string; roundId: string; credits: number; maxCompanies: number },
+) {
+  const rows = await listRoundRows(deps.prisma, input.spaceId);
+  const row = rows.find((item) => item.id === input.roundId);
+  if (!row) return { error: "Search not found. List the searches first." };
+  const actualCredits = PLATFORM_ACTION_CREDITS["discovery.search"];
+  if (input.credits !== actualCredits || input.maxCompanies !== row.maxResults) {
+    return {
+      error: `The numbers on the card do not match: a run costs ${actualCredits} credits and keeps up to ${row.maxResults} companies. List the searches again and ask with those numbers.`,
+    };
+  }
+  if (row.runRequestedAt) return { error: "This search is already waiting to run." };
+  await requestRoundRun(deps.prisma, input.spaceId, input.roundId);
+  return {
+    queued: true,
+    note: "The search runs within about a minute. The companies it finds appear in Discovery.",
   };
 }
 

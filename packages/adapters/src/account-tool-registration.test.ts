@@ -4,11 +4,18 @@ import { builtinAgentTools } from "./builtin-tools.js";
 import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
 import { taskTools } from "./run-tools-tasks.js";
 
-const READ = ["account_list", "contact_list", "interaction_list", "sequence_list"];
+const READ = [
+  "account_list",
+  "discovery_round_list",
+  "contact_list",
+  "interaction_list",
+  "sequence_list",
+];
 const WRITE = [
   "account_create",
   "discovery_propose",
   "discovery_round_create",
+  "discovery_round_run",
   "account_update",
   "contact_add",
   "signal_add",
