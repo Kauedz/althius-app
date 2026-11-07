@@ -1,4 +1,5 @@
 import { cn } from "@althius/ui-web";
+import type { ExpressionSpecification } from "maplibre-gl";
 import {
   LngLatBounds,
   Map as MapLibre,
@@ -56,7 +57,7 @@ function useDocumentTheme(): Theme {
 const FOCUS_ZOOM = 15;
 
 /** A label's Portuguese name alone, or its local name where it has none. */
-const PORTUGUESE_NAME = ["coalesce", ["get", "name:pt"], ["get", "name"]];
+const PORTUGUESE_NAME: ExpressionSpecification = ["coalesce", ["get", "name:pt"], ["get", "name"]];
 
 /**
  * Writes every place, country, ocean and street by its Portuguese name alone. The street styles write them in English,
