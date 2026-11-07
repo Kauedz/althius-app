@@ -12,6 +12,7 @@ import {
   LGPD_TERM_VERSION,
   normalizeCnpj,
   normalizePostalCode,
+  PLATFORM_ACTION_CREDITS,
   UpdateRoundInput,
 } from "@althius/contracts";
 import {
@@ -28,6 +29,7 @@ import {
   listRoundRows,
   locateCandidate,
   recordLgpdAcceptance,
+  requestRoundRun,
   restoreExclusion,
   sendCandidateToAccounts,
   toCandidateDto,
@@ -168,6 +170,14 @@ export function discoveryRoutes(ctx: RouterContext) {
         const row = await createRound(deps.prisma, context.actor.spaceId, parsed.data, {
           createdByUserId: context.actor.userId,
         });
+        return toRoundDto(row);
+      }),
+      runRound: authed.discovery.runRound.handler(async ({ context, input }) => {
+        const cost = PLATFORM_ACTION_CREDITS["discovery.search"];
+        // The person confirmed a cost on the screen: a run is never asked for at another one.
+        if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
+        const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
+        if (!row) throw refuse("Round not found.");
         return toRoundDto(row);
       }),
       updateRound: authed.discovery.updateRound.handler(async ({ context, input }) => {

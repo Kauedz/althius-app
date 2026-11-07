@@ -2639,6 +2639,7 @@ model CnpjEstablishment {
   updatedAt      DateTime @updatedAt
 
   @@index([state, mainCnae])
+  @@index([state, openedAt])
   @@index([mainCnae])
   @@index([secondaryCnaes], type: Gin)
   @@index([root])

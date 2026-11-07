@@ -129,7 +129,7 @@ const SIZE_CODES: Record<string, string[]> = { me: ["01"], epp: ["03"], demais: 
 
 /** What a search of the base asks: every filter of a Discovery round that the base can answer. */
 export type CnpjBaseQuery = {
-  /** Seven-digit CNAE subclasses; a company matches by its main one, or a secondary one when `anyCnae`. */
+  /** Seven-digit CNAE subclasses; a company matches by its main one, or a secondary one when `anyCnae`. None: any. */
   cnaes: string[];
   anyCnae: boolean;
   state?: string | undefined;
@@ -145,6 +145,8 @@ export type CnpjBaseQuery = {
   headOffice?: boolean | undefined;
   openedFrom?: string | undefined;
   openedTo?: string | undefined;
+  /** Only branches in another state than their company's head office: a company reaching a new state. */
+  otherStateThanHeadOffice?: boolean | undefined;
   /** CNPJ roots the workspace already has, as candidates, accounts or exclusions. */
   knownRoots: string[];
   limit: number;
@@ -164,11 +166,20 @@ export type CnpjBaseResult = CnpjEstablishmentRow & {
  * fact asked for is in the registry's own data, so each company shown matches what was asked.
  */
 export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<CnpjBaseResult[]> {
-  const where: Prisma.Sql[] = [
-    query.anyCnae
-      ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
-      : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
-  ];
+  const where: Prisma.Sql[] = [Prisma.sql`TRUE`];
+  if (query.cnaes.length > 0) {
+    where.push(
+      query.anyCnae
+        ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
+        : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
+    );
+  }
+  if (query.otherStateThanHeadOffice) {
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "cnpj_establishments" h
+      WHERE h."root" = e."root" AND h."headOffice" AND h."state" <> e."state"
+    )`);
+  }
   if (query.state) where.push(Prisma.sql`e."state" = ${query.state}`);
   if (query.cityKeys.length > 0)
     where.push(Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`);

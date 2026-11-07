@@ -1,10 +1,12 @@
 // Finds companies through the workspace's own Apify, connected in Composio like any other app. Apify bills the
 // workspace's account, so this search costs no platform credits. Each city is its own run, so a search over several
 // cities of a state asks once per city and shares the limit between them.
+
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { segmentById } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { APIFY_RUN_ACTOR_TOOL, APIFY_TIMEOUT_SECONDS } from "./composio-apify-collector.js";
 import type { MailConnection } from "./composio-email-sender.js";
 import {
@@ -141,14 +143,26 @@ export function routeDiscovery(providers: {
   apify: DiscoveryProvider;
   /** The Federal Revenue's own data imported into the database, when this deployment has it. */
   registryBase?: DiscoveryProvider | undefined;
+  /** Public contracts of the national procurement portal. */
+  tenders?: DiscoveryProvider | undefined;
+  /** Financing BNDES contracted, from its open data. */
+  bndes?: DiscoveryProvider | undefined;
 }): DiscoveryProvider {
   return {
     async search(criteria, limit, onCost, onStats, scope) {
-      if (criteria.via === "registry") {
-        // A base that was never imported finds nothing, instead of searching somewhere the person did not choose.
-        return providers.registryBase
-          ? providers.registryBase.search(criteria, limit, onCost, onStats, scope)
-          : [];
+      // A signal goes where its recipe looks; a source this deployment lacks finds nothing, instead of searching
+      // somewhere the person did not choose.
+      const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+      const bySource =
+        recipe?.source === "registry" || criteria.via === "registry"
+          ? providers.registryBase
+          : recipe?.source === "tenders"
+            ? providers.tenders
+            : recipe?.source === "bndes"
+              ? providers.bndes
+              : null;
+      if (bySource !== null) {
+        return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
       }
       const provider = criteria.via === "apify" ? providers.apify : providers.dataService;
       return provider.search(criteria, limit, onCost, onStats, scope);

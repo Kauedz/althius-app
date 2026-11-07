@@ -6,6 +6,7 @@ import {
   type ApifyDiscoveryConnections,
   announceLimitHits,
   apifyActorsFromEnv,
+  BndesDiscovery,
   BrasilApiPostalCode,
   BrasilApiRegistry,
   ComposioConnector,
@@ -20,6 +21,7 @@ import {
   FallbackRegistry,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
+  PncpTenderDiscovery,
   platformCreditsOf,
   probeOnWhatsApp,
   ReceitaWsRegistry,
@@ -462,6 +464,9 @@ async function main() {
       }),
       // The Federal Revenue's own data, once `pnpm --filter @althius/api cnpj:import` brought it in.
       registryBase: new RegistryBaseDiscovery({ prisma }),
+      // Public sources with no key: contracts of the national procurement portal, and BNDES financing.
+      tenders: new PncpTenderDiscovery(),
+      bndes: new BndesDiscovery(),
     }),
     // Each company the map found gets its CNPJ and the public registry's facts, so a round can keep only its ICP.
     cascade: {

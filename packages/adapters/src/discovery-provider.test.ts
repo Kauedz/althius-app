@@ -292,6 +292,26 @@ describe("a search by the signal of job postings", () => {
     expect(onStats).toHaveBeenCalledWith({ returned: 4, named: 4, inPlace: 1 });
   });
 
+  it("keeps only companies posting several of the roles when the signal asks for a growing team", async () => {
+    const fetcher = answering({
+      output: {
+        results: [
+          posting(),
+          posting({ url: "https://jobs.example/2" }),
+          posting({ url: "https://jobs.example/3" }),
+          posting({
+            company: { name: "Outra", domain: "outra.example", hq: { country_code: "BR" } },
+          }),
+        ],
+      },
+    });
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(
+      jobs({ signal: "crescimento-de-equipes" }),
+      10,
+    );
+    expect(found.map((company) => company.name)).toEqual(["Acme Cargas"]);
+  });
+
   it("looks for nothing, and spends nothing, when no role was chosen", async () => {
     const fetcher = vi.fn();
     const found = await new RoutedDiscovery({
@@ -545,6 +565,14 @@ describe("the ICP filters", () => {
     ]) {
       expect(fitsRegistry(unknown, criteria(filter))).toBe(false);
     }
+  });
+
+  it("keeps a company the registry placed in another state or city out, once the cascade read where it is", () => {
+    expect(fitsRegistry(confirmed, criteria({ state: "SP" }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ state: "RS" }))).toBe(false);
+    expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["campinas"] }))).toBe(true);
+    expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["Sorocaba"] }))).toBe(false);
+    expect(fitsRegistry({ name: "Sem lugar" }, criteria({ state: "RS" }))).toBe(true);
   });
 
   it("keeps only the neighborhoods named, and never the cities or neighborhoods left out", () => {

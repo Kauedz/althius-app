@@ -348,6 +348,13 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
   const location = company.location ?? {};
   const city = location.city ?? company.city;
+  // The place the registry gave, for a source that had none before the cascade read it.
+  const state = location.state ?? company.state;
+  if (criteria.state && state && state.toUpperCase() !== criteria.state) return false;
+  const cities = [criteria.city, ...(criteria.cities ?? [])].filter((item): item is string =>
+    Boolean(item),
+  );
+  if (cities.length > 0 && city && !among(city, cities)) return false;
   if (criteria.districts?.length && !among(location.district, criteria.districts)) return false;
   if (among(city, criteria.excludeCities)) return false;
   if (among(location.district, criteria.excludeDistricts)) return false;
@@ -559,11 +566,17 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const named = rows
       .map((row) => companyOfJob(row, signalId))
       .filter((company): company is FoundCompany => company !== null);
-    // One company often posts the same role many times: it is one company.
+    // One company often posts the same role many times: it is one company. A growing team is one posting several.
+    const keyOf = (company: FoundCompany) => company.domain ?? company.name.toLowerCase();
+    const postings = new Map<string, number>();
+    for (const company of named)
+      postings.set(keyOf(company), (postings.get(keyOf(company)) ?? 0) + 1);
+    const recipe = SIGNAL_DISCOVERY_RECIPES[signalId];
+    const minPostings = recipe?.source === "jobs" ? (recipe.minPostings ?? 1) : 1;
     const seen = new Set<string>();
     const placed = named.filter((company) => {
-      const key = company.domain ?? company.name.toLowerCase();
-      if (seen.has(key)) return false;
+      const key = keyOf(company);
+      if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
       seen.add(key);
       return inPlace(company, criteria) && fitsProfile(company, criteria);
     });

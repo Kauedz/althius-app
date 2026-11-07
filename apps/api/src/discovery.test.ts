@@ -257,6 +257,28 @@ describe("discovery rounds", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("runs a search now only at the cost the person confirmed", async () => {
+    const row = roundRow();
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client } = setup({
+      discoveryRound: {
+        updateMany,
+        findFirst: vi.fn(async () => ({ ...row, runRequestedAt: now })),
+      },
+    });
+    await expect(client.discovery.runRound({ id: "round-1", credits: 1 })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "A run costs 3 credits.",
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(await client.discovery.runRound({ id: "round-1", credits: 3 })).toMatchObject({
+      runRequested: true,
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "round-1", spaceId: "space-1" } }),
+    );
+  });
+
   it("turns a round off and deletes it", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const findFirst = vi.fn(async () => roundRow({ enabled: false, nextRunAt: null }));

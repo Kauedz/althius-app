@@ -195,6 +195,36 @@ describe("searching the base", () => {
     ).toBe(false);
   });
 
+  it("covers a signal of the registry wherever it holds the state, with no CNAE needed", async () => {
+    const signal = (id: string, state = "RS") =>
+      DiscoveryCriteriaSchema.parse({ signal: id, state });
+    expect(await base().provider.covers(signal("nova-empresa-aberta"))).toBe(true);
+    expect(await base().provider.covers(signal("nova-empresa-aberta", "SP"))).toBe(false);
+    expect(await base().provider.covers(signal("abertura-de-vagas"))).toBe(false);
+  });
+
+  it("looks for a registry signal by its recipe, and says on each company why it came", async () => {
+    const { prisma, queryRaw } = base([{ ...baseRow, headOffice: false }]);
+    const provider = new RegistryBaseDiscovery({
+      prisma: prisma as never,
+      now: () => new Date("2026-11-07T12:00:00.000Z"),
+    });
+    const [company] = await provider.search(
+      DiscoveryCriteriaSchema.parse({ signal: "nova-filial-ou-sede", state: "RS" }),
+      5,
+    );
+    // Opened in the last 180 days, branches only.
+    const query = JSON.stringify(queryRaw.mock.calls.at(-1));
+    expect(query).toContain("2026-05-11");
+    expect(query).toContain('headOffice\\" = ');
+    expect(company?.evidence).toEqual({
+      typeId: "nova-filial-ou-sede",
+      phrase: "Filial aberta em 02/03/2015 em Pelotas - RS",
+      source: "Receita Federal",
+      publishedAt: "2015-03-02T00:00:00.000Z",
+    });
+  });
+
   it("finds the registry's companies, past the ones the workspace already has, and says how many", async () => {
     const { provider, prisma } = base();
     const onStats = vi.fn();

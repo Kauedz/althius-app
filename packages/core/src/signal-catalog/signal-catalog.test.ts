@@ -109,6 +109,49 @@ describe("Signal Catalog", () => {
     }
   });
 
+  it("busca na prospecção os sinais que têm fonte de verdade: vagas, Receita, PNCP e BNDES", () => {
+    expect(
+      signalTypesToDiscover()
+        .map((type) => type.id)
+        .sort(),
+    ).toEqual(
+      [
+        "abertura-de-vagas",
+        "crescimento-de-equipes",
+        "nova-empresa-aberta",
+        "nova-filial-ou-sede",
+        "expansao-geografica",
+        "grupo-a-e-cnae-eletrointensivo",
+        "licitacoes",
+        "financiamento-bndes-finep",
+      ].sort(),
+    );
+    expect(SIGNAL_DISCOVERY_RECIPES["crescimento-de-equipes"]).toEqual({
+      source: "jobs",
+      minPostings: 3,
+    });
+    expect(SIGNAL_DISCOVERY_RECIPES["expansao-geografica"]).toEqual({
+      source: "registry",
+      openedWithinDays: 365,
+      branch: "filial",
+      otherStateThanHeadOffice: true,
+    });
+    expect(SIGNAL_DISCOVERY_RECIPES.licitacoes).toEqual({ source: "tenders", withinDays: 30 });
+    expect(SIGNAL_DISCOVERY_RECIPES["financiamento-bndes-finep"]).toEqual({
+      source: "bndes",
+      withinDays: 365,
+    });
+  });
+
+  it("separa os sinais em monitoramento e prospecção, e todo sinal está em pelo menos um", () => {
+    const followed = new Set(signalTypesToFollow().map((type) => type.id));
+    const discovered = new Set(signalTypesToDiscover().map((type) => type.id));
+    for (const type of SIGNAL_TYPES) {
+      if (type.use !== "descobrir") expect(followed.has(type.id)).toBe(true);
+    }
+    for (const id of discovered) expect(findSignalType(id)).toBeDefined();
+  });
+
   it("só tem receita de descoberta para sinal que existe e que serve para descobrir", () => {
     for (const id of Object.keys(SIGNAL_DISCOVERY_RECIPES)) {
       expect(findSignalType(id)?.use).not.toBe("acompanhar");

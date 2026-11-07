@@ -1063,6 +1063,10 @@ export const appContract = {
     locate: oc.input(LocateCandidateInput).output(CandidateSchema),
     rounds: oc.output(z.array(RoundSchema)),
     createRound: oc.input(CreateRoundInput).output(RoundSchema),
+    /** Runs a search now; `credits` is what the person confirmed it costs, refused unless it is the real cost. */
+    runRound: oc
+      .input(z.object({ id: Id, credits: z.number().int().nonnegative() }))
+      .output(RoundSchema),
     updateRound: oc.input(UpdateRoundInput).output(RoundSchema),
     deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),

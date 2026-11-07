@@ -1,5 +1,7 @@
 import type { CompanySize, DiscoveryCriteria } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
+import type { SignalDiscoveryRecipe } from "@althius/core/signal-catalog";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type {
   CnpjBaseResult,
   CnpjCompanyRow,
@@ -149,8 +151,36 @@ const SIZES: Record<string, CompanySize> = { "01": "me", "03": "epp", "05": "dem
 
 const described = (code: string) => ({ code, description: cnaeByCode(code)?.description ?? "" });
 
+/** The registry recipe of a round's signal, when its signal is one the Federal Revenue's data records. */
+function registryRecipe(
+  criteria: DiscoveryCriteria,
+): Extract<SignalDiscoveryRecipe, { source: "registry" }> | undefined {
+  const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+  return recipe?.source === "registry" ? recipe : undefined;
+}
+
+const brazilianDate = (iso: string) => iso.split("-").reverse().join("/");
+
+/** Why a company came, for a signal the registry records: what it opened, when and where, or its activity. */
+function evidenceOf(row: CnpjBaseResult, signal: string, city: string | undefined) {
+  const place = [city, row.state].filter(Boolean).join(" - ");
+  const opened = row.openedAt ? brazilianDate(row.openedAt) : undefined;
+  const phrase =
+    signal === "grupo-a-e-cnae-eletrointensivo" || !opened
+      ? (cnaeByCode(row.mainCnae)?.description ?? row.mainCnae)
+      : `${row.headOffice ? "Empresa aberta" : "Filial aberta"} em ${opened} em ${place}`;
+  return {
+    typeId: signal,
+    phrase,
+    source: "Receita Federal",
+    ...(row.openedAt
+      ? { publishedAt: new Date(`${row.openedAt}T00:00:00.000Z`).toISOString() }
+      : {}),
+  };
+}
+
 /** An establishment of the base as a company found: every fact a filter asks for is the registry's own. */
-export function companyOfBase(row: CnpjBaseResult): FoundCompany {
+export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompany {
   const city = titled(row.cityName);
   const size = row.mei ? "mei" : row.size ? SIZES[row.size] : undefined;
   const activity = cnaeByCode(row.mainCnae)?.description;
@@ -171,6 +201,7 @@ export function companyOfBase(row: CnpjBaseResult): FoundCompany {
     state: row.state,
     country: "BR",
     ...(row.simples || row.mei ? { taxRegime: "simples" as const } : {}),
+    ...(signal ? { evidence: evidenceOf(row, signal, city) } : {}),
     location: Object.fromEntries(
       Object.entries(location).filter(([, value]) => value !== undefined),
     ),
@@ -212,14 +243,20 @@ const keys = (values: string[] | undefined) => (values ?? []).map(foldKey);
  */
 export class RegistryBaseDiscovery implements DiscoveryProvider {
   private readonly prisma: PrismaClient;
+  private readonly now: () => Date;
 
-  constructor(options: { prisma: PrismaClient }) {
+  constructor(options: { prisma: PrismaClient; now?: () => Date }) {
     this.prisma = options.prisma;
+    this.now = options.now ?? (() => new Date());
   }
 
-  /** Whether the base can answer a search: it names CNAEs, in a state the base holds (or the base holds Brazil). */
+  /**
+   * Whether the base can answer a search: it names CNAEs, or a signal the registry records, in a state the base holds
+   * (or the base holds all of Brazil).
+   */
   async covers(criteria: DiscoveryCriteria): Promise<boolean> {
-    if (!criteria.cnaes?.length || criteria.signal) return false;
+    const recipe = registryRecipe(criteria);
+    if (criteria.signal ? !recipe : !criteria.cnaes?.length) return false;
     const states = await cnpjBaseStates(this.prisma);
     return states.includes("*") || Boolean(criteria.state && states.includes(criteria.state));
   }
@@ -232,8 +269,18 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     scope?: { spaceId: string },
   ): Promise<FoundCompany[]> {
     const knownRoots = scope ? await knownCnpjRoots(this.prisma, scope.spaceId) : [];
+    const recipe = registryRecipe(criteria);
+    // A signal's recipe fills in what the round does not say: how recent, which office, which activities.
+    const openedFrom =
+      criteria.openedFrom ??
+      (recipe?.openedWithinDays
+        ? new Date(this.now().getTime() - recipe.openedWithinDays * 86_400_000)
+            .toISOString()
+            .slice(0, 10)
+        : undefined);
+    const branch = criteria.branch ?? recipe?.branch;
     const rows = await searchCnpjBase(this.prisma, {
-      cnaes: subclassesOf(criteria.cnaes ?? []),
+      cnaes: subclassesOf(criteria.cnaes?.length ? criteria.cnaes : (recipe?.cnaes ?? [])),
       anyCnae: criteria.cnaeScope !== "primary",
       state: criteria.state,
       cityKeys: keys(
@@ -245,14 +292,14 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       sizes: criteria.sizes ?? [],
       mei: criteria.mei,
       simples: criteria.simples,
-      headOffice:
-        criteria.branch === "matriz" ? true : criteria.branch === "filial" ? false : undefined,
-      openedFrom: criteria.openedFrom,
+      headOffice: branch === "matriz" ? true : branch === "filial" ? false : undefined,
+      openedFrom,
+      otherStateThanHeadOffice: recipe?.otherStateThanHeadOffice,
       openedTo: criteria.openedTo,
       knownRoots,
       limit,
     });
     onStats?.({ returned: rows.length, named: rows.length, inPlace: rows.length });
-    return rows.map(companyOfBase);
+    return rows.map((row) => companyOfBase(row, recipe ? criteria.signal : undefined));
   }
 }

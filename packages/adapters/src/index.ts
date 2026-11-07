@@ -158,6 +158,7 @@ export * from "./plugin-marketplace.js";
 export * from "./postal-code.js";
 export * from "./product-analytics.js";
 export * from "./profile-photo.js";
+export * from "./public-signal-discovery.js";
 export * from "./purchase-poll.js";
 export * from "./purchase-service.js";
 export * from "./push-token-store.js";

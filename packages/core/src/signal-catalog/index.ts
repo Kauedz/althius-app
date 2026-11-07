@@ -16,6 +16,7 @@ export {
   signalActivationBlock,
   signalCollector,
 } from "./collectors.js";
+export type { SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalNiche, SignalType, SignalUse };
 export { SIGNAL_DISCOVERY_RECIPES, SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_USES };
 
