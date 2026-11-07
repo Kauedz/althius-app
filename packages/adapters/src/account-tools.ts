@@ -263,6 +263,9 @@ export async function discoveryRoundList(deps: AccountToolDeps, input: { spaceId
   };
 }
 
+/** Where the companies a search found are shown, in the app. */
+const DISCOVERY_VIEW = "/app/contas?tab=discovery";
+
 /**
  * Asks for one run of a search. The person approves it on a card that shows what the bot passed, so the numbers are
  * checked here against the real ones: a bot cannot ask for a run that costs more than its card said. The run itself
@@ -285,7 +288,8 @@ export async function discoveryRoundRun(
   await requestRoundRun(deps.prisma, input.spaceId, input.roundId);
   return {
     queued: true,
-    note: "The search runs within about a minute. The companies it finds appear in Discovery.",
+    view: DISCOVERY_VIEW,
+    note: `The search runs within about a minute. Give the person a markdown link to ${DISCOVERY_VIEW}, labeled in their language (such as "See the companies"), where the companies it finds appear; do not open it for them.`,
   };
 }
 

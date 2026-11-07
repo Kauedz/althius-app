@@ -1306,7 +1306,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool is what puts the approval card in front of the person: call it right after listing, and never ask for approval in text, or say a run needs approval, instead of calling it. Every run asks again. The search runs in the background and the companies appear in Discovery; tell the person to look there.",
+      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool is what puts the approval card in front of the person: call it right after listing, and never ask for approval in text, or say a run needs approval, instead of calling it. Every run asks again. The search runs in the background; end with the link the result gives, so the person can open Discovery and see the companies.",
     inputSchema: {
       type: "object",
       properties: {
