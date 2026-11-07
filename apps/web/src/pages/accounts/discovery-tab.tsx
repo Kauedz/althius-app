@@ -16,6 +16,7 @@ import { useTaxRegimeLabel } from "../../lib/discovery/tax-regime";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import type { BrazilStateCode } from "../../lib/maps/brazil-states";
 import { CompanyMark } from "./account-parts";
+import { byFreshness, CandidateWhy } from "./candidate-evidence";
 import { DiscoveryMap, stateOfCandidate } from "./discovery-map";
 import { LgpdDialog } from "./lgpd-dialog";
 import { RoundsPanel } from "./rounds-panel";
@@ -111,7 +112,7 @@ function CandidateRow({
         {candidate.taxRegime ? regime(candidate.taxRegime) : dash}
       </TableCell>
       <TableCell className="max-w-72 truncate text-muted-foreground">
-        {candidate.reason ?? dash}
+        <CandidateWhy candidate={candidate} />
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
@@ -200,7 +201,9 @@ function CandidateDetail({
         <Fact label={t`Tax regime`}>
           {candidate.taxRegime ? regime(candidate.taxRegime) : dash}
         </Fact>
-        <Fact label={t`Why`}>{candidate.reason ?? dash}</Fact>
+        <Fact label={t`Why`}>
+          <CandidateWhy candidate={candidate} />
+        </Fact>
       </dl>
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={busy} onClick={onSend}>
@@ -258,7 +261,13 @@ function ExcludedList({
  * one can be opened, and several can be ticked to send or dismiss together. Sending to Accounts needs the term;
  * excluding drops the company and its branches for good. Company data only; no person appears here.
  */
-export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: string) => void }) {
+export function DiscoveryTab({
+  onOpenAccount,
+  initialSignal,
+}: {
+  onOpenAccount: (accountId: string) => void;
+  initialSignal?: string | undefined;
+}) {
   const { t } = useLingui();
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
@@ -277,9 +286,13 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState<BrazilStateCode | undefined>(undefined);
-  const shown = stateFilter
-    ? discovery.candidates.filter((candidate) => stateOfCandidate(candidate) === stateFilter)
-    : discovery.candidates;
+  const shown = (
+    stateFilter
+      ? discovery.candidates.filter((candidate) => stateOfCandidate(candidate) === stateFilter)
+      : discovery.candidates
+  )
+    .slice()
+    .sort(byFreshness);
   const opened = discovery.candidates.find((candidate) => candidate.id === openId);
   const stateName = BRAZIL_STATES.find((state) => state.code === stateFilter)?.name;
 
@@ -339,7 +352,7 @@ export function DiscoveryTab({ onOpenAccount }: { onOpenAccount: (accountId: str
 
   return (
     <div className="flex min-h-0 flex-col gap-6 pb-10">
-      <RoundsPanel data={rounds} />
+      <RoundsPanel data={rounds} initialSignal={initialSignal} />
       {discovery.candidates.length > 0 ? (
         <DiscoveryMap
           candidates={discovery.candidates}

@@ -635,3 +635,109 @@ describe("the list in the layout of Accounts", () => {
     expect(container.querySelector("table")).not.toBeNull();
   });
 });
+
+describe("searching by signal", () => {
+  const fieldValue = async (selector: string, value: string, kind: "select" | "input" = "select") =>
+    act(async () => {
+      const el = document.querySelector<HTMLSelectElement | HTMLInputElement>(selector)!;
+      const proto = kind === "select" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
+      el.dispatchEvent(new Event(kind === "select" ? "change" : "input", { bubbles: true }));
+    });
+
+  it("lists only the signals that have a recipe to find companies today", async () => {
+    await mount();
+    await act(async () => button("New search")?.click());
+    const options = [
+      ...document.querySelectorAll<HTMLOptionElement>('select[aria-label="Signal"] option'),
+    ].map((option) => option.textContent);
+    expect(options).toEqual(["Any signal", "Abertura de vagas"]);
+  });
+
+  it("asks which roles to look for once a signal is chosen, and needs at least one", async () => {
+    await mount();
+    await act(async () => button("New search")?.click());
+    expect(document.body.textContent).not.toContain("Roles to look for");
+    await fieldValue('select[aria-label="Signal"]', "abertura-de-vagas");
+    expect(document.body.textContent).toContain("Roles to look for");
+    expect(document.body.textContent).toContain("Analista de comércio exterior");
+    expect(button("Create", document.body)?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("creates a search for the signal and the chosen roles, with no segment needed", async () => {
+    api.discovery.createRound.mockResolvedValue(round());
+    await mount();
+    await act(async () => button("New search")?.click());
+    await fieldValue('select[aria-label="Signal"]', "abertura-de-vagas");
+    await act(async () =>
+      (document.getElementById("role-Analista de comércio exterior") as HTMLElement)?.click(),
+    );
+    await act(async () => button("Create", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Abertura de vagas",
+        criteria: expect.objectContaining({
+          signal: "abertura-de-vagas",
+          jobRoles: ["Analista de comércio exterior"],
+          country: "BR",
+        }),
+        enabled: true,
+      }),
+    );
+  });
+
+  it("shows the signal that brought a company, as a link with its age, newest first", async () => {
+    const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.discovery.list.mockResolvedValue([
+      candidate({
+        id: "old",
+        name: "Antiga",
+        domain: "antiga.example",
+        evidence: {
+          typeId: "abertura-de-vagas",
+          phrase: "Vaga antiga",
+          source: "vagas",
+          url: "https://jobs.example/old",
+          publishedAt: days(9),
+        },
+      }),
+      candidate({
+        id: "new",
+        name: "Recente",
+        domain: "recente.example",
+        evidence: {
+          typeId: "abertura-de-vagas",
+          phrase: "Vaga nova",
+          source: "vagas",
+          url: "https://jobs.example/new",
+          publishedAt: days(1),
+        },
+      }),
+    ]);
+    await mount();
+    const names = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
+    expect(names[0]).toContain("Recente");
+    expect(names[0]).toContain("yesterday");
+    expect(names[1]).toContain("9 days ago");
+    const link = container.querySelector<HTMLAnchorElement>('a[href="https://jobs.example/new"]');
+    expect(link?.textContent).toBe("Vaga nova");
+    expect(link?.getAttribute("rel")).toContain("noreferrer");
+  });
+
+  it("opens the new search already on the signal it came from", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <DiscoveryTab onOpenAccount={onOpenAccount} initialSignal="abertura-de-vagas" />
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector<HTMLSelectElement>('select[aria-label="Signal"]')?.value).toBe(
+      "abertura-de-vagas",
+    );
+    expect(document.body.textContent).toContain("Roles to look for");
+  });
+});

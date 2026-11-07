@@ -127,8 +127,15 @@ function RoundRow({
  * The searches that find new companies: what each looks for, how often, whether it is on, and a way to run it now.
  * A search a bot drafted waits here off until the person turns it on or runs it.
  */
-export function RoundsPanel({ data }: { data: RoundsData }) {
-  const [creating, setCreating] = useState(false);
+export function RoundsPanel({
+  data,
+  initialSignal,
+}: {
+  data: RoundsData;
+  /** Opens the new search already on this signal, when coming from the Signals screen. */
+  initialSignal?: string | undefined;
+}) {
+  const [creating, setCreating] = useState(Boolean(initialSignal));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
 
@@ -176,7 +183,13 @@ export function RoundsPanel({ data }: { data: RoundsData }) {
           ))}
         </ul>
       )}
-      <RoundDialog open={creating} onOpenChange={setCreating} onCreate={data.create} />
+      <RoundDialog
+        key={initialSignal ?? ""}
+        open={creating}
+        onOpenChange={setCreating}
+        onCreate={data.create}
+        initialSignal={initialSignal}
+      />
     </section>
   );
 }

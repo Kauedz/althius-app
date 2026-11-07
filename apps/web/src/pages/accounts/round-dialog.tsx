@@ -8,6 +8,7 @@ import {
   segmentById,
   TAX_REGIMES,
 } from "@althius/contracts";
+import { findSignalType, SIGNAL_NICHES, signalTypesToDiscover } from "@althius/core/signal-catalog";
 import {
   Button,
   Checkbox,
@@ -26,6 +27,9 @@ import { type FormEvent, useState } from "react";
 import { useTaxRegimeLabel } from "../../lib/discovery/tax-regime";
 import { useCities } from "../../lib/places/use-cities";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
+
+/** The most roles one search looks for. */
+const MAX_ROLES = 6;
 
 const CREDITS_PER_RUN = PLATFORM_ACTION_CREDITS["discovery.search"];
 const AMOUNTS = [5, 10, 15, 25];
@@ -117,10 +121,13 @@ export function RoundDialog({
   open,
   onOpenChange,
   onCreate,
+  initialSignal,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (input: CreateRoundInput) => Promise<void>;
+  /** A signal to start from, when the search is opened from the Signals screen. */
+  initialSignal?: string | undefined;
 }) {
   const { t } = useLingui();
   const regimeLabel = useTaxRegimeLabel();
@@ -128,6 +135,8 @@ export function RoundDialog({
   const apify = signals.connected.has("apify");
   const [name, setName] = useState("");
   const [segment, setSegment] = useState<DiscoverySegmentId | "">("");
+  const [signal, setSignal] = useState(initialSignal ?? "");
+  const [roles, setRoles] = useState<string[]>([]);
   const [state, setState] = useState("");
   const [chosenCities, setChosenCities] = useState<string[]>([]);
   const [employeesMin, setEmployeesMin] = useState("");
@@ -141,25 +150,30 @@ export function RoundDialog({
   const cities = useCities(state);
 
   const chosen = segmentById(segment);
+  const signalType = findSignalType(signal);
   const place = chosenCities.length > 0 ? chosenCities.join(", ") : state;
-  const suggestion = chosen ? [chosen.pt, place].filter(Boolean).join(" · ") : "";
+  const subject = chosen?.pt ?? signalType?.name;
+  const suggestion = subject ? [subject, place].filter(Boolean).join(" · ") : "";
+  // A search is about a segment, or about a signal and the roles it looks for; either is enough to start.
+  const describes = chosen !== undefined || (signalType !== undefined && roles.length > 0);
   const min = toCount(employeesMin);
   const max = toCount(employeesMax);
   const valid =
-    chosen !== undefined &&
+    describes &&
     (min === undefined || max === undefined || min <= max) &&
     (via !== "apify" || apify);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!chosen || saving || !valid) return;
+    if (!describes || saving || !valid) return;
     setSaving(true);
     setFailed(false);
     try {
       await onCreate({
         name: name.trim() || suggestion,
         criteria: {
-          ...criteriaForSegment(chosen.id),
+          ...(chosen ? criteriaForSegment(chosen.id) : {}),
+          ...(signalType ? { signal: signalType.id, jobRoles: roles } : {}),
           ...(state ? { state } : {}),
           ...(chosenCities.length > 0 ? { cities: chosenCities } : {}),
           ...(min !== undefined ? { employeesMin: min } : {}),
@@ -175,6 +189,8 @@ export function RoundDialog({
       });
       setName("");
       setSegment("");
+      setSignal("");
+      setRoles([]);
       setState("");
       setChosenCities([]);
       setEmployeesMin("");
@@ -216,6 +232,52 @@ export function RoundDialog({
               </NativeSelectOption>
             ))}
           </NativeSelect>
+          <NativeSelect
+            aria-label={t`Signal`}
+            value={signal}
+            onChange={(event) => {
+              setSignal(event.target.value);
+              setRoles([]);
+            }}
+          >
+            <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
+            {signalTypesToDiscover().map((item) => (
+              <NativeSelectOption key={item.id} value={item.id}>
+                {item.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          {signalType ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm text-muted-foreground">{t`Roles to look for`}</legend>
+              {SIGNAL_NICHES.map((niche) => (
+                <div key={niche.id} className="flex flex-col gap-1">
+                  <span className="text-xs font-medium">{niche.name}</span>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {niche.suggestedRoles.map((role) => (
+                      <label
+                        key={role}
+                        htmlFor={`role-${role}`}
+                        className="flex cursor-pointer items-center gap-2 text-sm"
+                      >
+                        <Checkbox
+                          id={`role-${role}`}
+                          checked={roles.includes(role)}
+                          disabled={!roles.includes(role) && roles.length >= MAX_ROLES}
+                          onCheckedChange={(on) =>
+                            setRoles((current) =>
+                              on ? [...current, role] : current.filter((item) => item !== role),
+                            )
+                          }
+                        />
+                        {role}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </fieldset>
+          ) : null}
           <NativeSelect
             aria-label={t`State`}
             value={state}

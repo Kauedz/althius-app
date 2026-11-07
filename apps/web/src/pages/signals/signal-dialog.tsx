@@ -1,5 +1,9 @@
 import type { SignalConnectorId, SignalType } from "@althius/core/signal-catalog";
-import { signalActivationBlock, signalCollector } from "@althius/core/signal-catalog";
+import {
+  signalActivationBlock,
+  signalCollector,
+  signalTypesToDiscover,
+} from "@althius/core/signal-catalog";
 import {
   Button,
   Dialog,
@@ -13,6 +17,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
@@ -218,6 +223,15 @@ export function SignalDialog({
           ) : (
             <MonitorForm key={type.id} type={type} bots={bots} onAdd={onAdd} onClose={onClose} />
           )}
+          {signalTypesToDiscover().some((item) => item.id === type.id) ? (
+            <Link
+              to={`/app/contas?tab=discovery&signal=${type.id}`}
+              onClick={onClose}
+              className="self-start text-sm underline underline-offset-3 hover:text-foreground"
+            >
+              <Trans>Find new companies with this signal</Trans>
+            </Link>
+          ) : null}
         </DialogContent>
       ) : null}
     </Dialog>

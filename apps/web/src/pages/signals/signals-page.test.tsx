@@ -261,6 +261,18 @@ describe("SignalsPage", () => {
     expect(dialog()?.textContent).toContain(name);
   });
 
+  it("offers to find new companies with a signal that can discover them, and not with one that cannot", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Abertura de vagas"]'));
+    const link = dialog()?.querySelector<HTMLAnchorElement>('a[href*="tab=discovery"]');
+    expect(link?.getAttribute("href")).toBe("/app/contas?tab=discovery&signal=abertura-de-vagas");
+    expect(link?.textContent).toBe("Find new companies with this signal");
+    await act(async () => button(dialog()!, "Close")?.click());
+    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
+  });
+
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
