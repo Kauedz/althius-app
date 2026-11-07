@@ -36,6 +36,39 @@ export const EvidenceSchema = z.object({
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
 /** A company proposed to the workspace. It holds company data only: never a person's name, e-mail or phone. */
+/** The size the Federal Revenue gives a company: MEI, micro, small, or the rest. */
+export const COMPANY_SIZES = ["mei", "me", "epp", "demais"] as const;
+export const CompanySizeSchema = z.enum(COMPANY_SIZES);
+export type CompanySize = z.infer<typeof CompanySizeSchema>;
+
+/**
+ * What the search and its cascade learned about a company: from the map listing (phone, rating, reviews, category) and
+ * from the public company registry (CNAE, size, Simples, capital, age, how many partners). Company data only: the
+ * partners are counted, never named.
+ */
+export const CandidateProfileSchema = z.object({
+  /** The company's own phone, as its map listing shows it. */
+  phone: z.string().max(40).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  reviews: z.number().int().nonnegative().optional(),
+  /** The category of its map listing, such as "Construtora". */
+  category: z.string().max(120).optional(),
+  mapsUrl: z.string().url().max(2000).optional(),
+  instagram: z.string().max(200).optional(),
+  cnae: z.object({ code: z.string().max(10), description: z.string().max(300) }).optional(),
+  size: CompanySizeSchema.optional(),
+  simples: z.boolean().optional(),
+  mei: z.boolean().optional(),
+  /** Share capital, in reais. */
+  capital: z.number().nonnegative().optional(),
+  /** When the company opened (ISO date). */
+  openedAt: z.string().max(40).optional(),
+  partners: z.number().int().nonnegative().optional(),
+  /** ATIVA, BAIXADA, INAPTA… */
+  registryStatus: z.string().max(60).optional(),
+});
+export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
+
 export const CandidateSchema = z.object({
   id: Id,
   name: z.string(),
@@ -52,6 +85,7 @@ export const CandidateSchema = z.object({
   /** Head count, when the search said. */
   employees: z.number().int().nonnegative().nullable().optional(),
   taxRegime: TaxRegimeSchema.nullable().optional(),
+  profile: CandidateProfileSchema.nullable().optional(),
   source: z.enum(CANDIDATE_SOURCES),
   status: CandidateStatusSchema,
   /** The account it became, once sent. */
@@ -85,8 +119,13 @@ export const AddCandidateInput = z.object({
   description: z.string().trim().max(1000).optional(),
   employees: z.number().int().nonnegative().optional(),
   taxRegime: TaxRegimeSchema.optional(),
-  location: AccountLocationInput.optional(),
+  /** The address, and the exact point when the source gives one (a map listing does). */
+  location: AccountLocationInput.extend({
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
+  }).optional(),
   evidence: EvidenceSchema.optional(),
+  profile: CandidateProfileSchema.optional(),
 });
 export type AddCandidateInput = z.infer<typeof AddCandidateInput>;
 

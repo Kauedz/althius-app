@@ -44,6 +44,15 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
       postalCode: text(body.cep)?.replace(/\D/g, ""),
       email: text(body.email)?.toLowerCase(),
       phone: text(body.ddd_telefone_1) ?? text(body.ddd_telefone_2),
+      cnaeCode:
+        body.cnae_fiscal != null
+          ? String(body.cnae_fiscal).replace(/\D/g, "") || undefined
+          : undefined,
+      size: text(body.porte),
+      simples: typeof body.opcao_pelo_simples === "boolean" ? body.opcao_pelo_simples : undefined,
+      mei: typeof body.opcao_pelo_mei === "boolean" ? body.opcao_pelo_mei : undefined,
+      capital: typeof body.capital_social === "number" ? body.capital_social : undefined,
+      partners: Array.isArray(body.qsa) ? body.qsa.length : undefined,
     };
     return {
       legalName,

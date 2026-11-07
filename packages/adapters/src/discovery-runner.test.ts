@@ -231,4 +231,47 @@ describe("running a round", () => {
     await createDiscoveryRunner(deps(db, provider([{ ...acme, evidence }])))();
     expect(db.created[0]).toMatchObject({ evidence });
   });
+
+  it("adds each company's CNPJ and registry facts, and drops those whose size is not wanted", async () => {
+    const db = database([
+      roundRow({
+        criteria: { query: "transportadoras", state: "PE", country: "BR", sizes: ["me"] },
+      }),
+    ]);
+    const beta = { name: "Beta Transportes", domain: "beta.example", city: "Recife", state: "PE" };
+    const registry = (legalName: string, size: string) => ({
+      legalName,
+      status: "ATIVA",
+      city: "RECIFE",
+      state: "PE",
+      size,
+      cnaeCode: "4930202",
+      mainActivity: "Transporte rodoviário de carga",
+    });
+    const cascade = {
+      cnpj: {
+        find: vi.fn(async (company: { name: string }) =>
+          company.name === "Acme Cargas" ? "11222333000181" : "11444777000161",
+        ),
+      },
+      registry: {
+        lookup: vi.fn(async (cnpj: string) =>
+          cnpj === "11222333000181"
+            ? registry("ACME CARGAS LTDA", "MICRO EMPRESA")
+            : registry("BETA TRANSPORTES SA", "DEMAIS"),
+        ),
+      },
+    };
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme, beta])), cascade })();
+    expect(run).toMatchObject({ status: "ok", found: 1 });
+    expect(db.created).toHaveLength(1);
+    expect(db.created[0]).toMatchObject({
+      name: "Acme Cargas",
+      cnpjRoot: "11222333",
+      profile: expect.objectContaining({
+        size: "me",
+        cnae: expect.objectContaining({ code: "4930202" }),
+      }),
+    });
+  });
 });

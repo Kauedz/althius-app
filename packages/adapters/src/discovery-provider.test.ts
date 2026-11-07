@@ -1,6 +1,15 @@
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { companyOf, companyOfJob, inPlace, RoutedDiscovery } from "./discovery-provider.js";
+import {
+  brazilAddress,
+  companyOf,
+  companyOfJob,
+  companyOfPlace,
+  fitsProfile,
+  fitsRegistry,
+  inPlace,
+  RoutedDiscovery,
+} from "./discovery-provider.js";
 
 const criteria = (over: Record<string, unknown> = {}) =>
   DiscoveryCriteriaSchema.parse({ query: "transportadoras", ...over });
@@ -87,19 +96,21 @@ describe("inPlace", () => {
   });
 });
 
-describe("RoutedDiscovery", () => {
+describe("the company search, outside Brazil", () => {
+  const abroad = (over: Record<string, unknown> = {}) => criteria({ country: "PT", ...over });
+
   it("asks the service for the description with the place in it, in the country, with a spending ceiling", async () => {
     const fetcher = answering({ output: { companies: [] } });
     await new RoutedDiscovery({ credentials, fetcher }).search(
-      criteria({ query: "transportadoras", city: "Recife", state: "pe" }),
+      abroad({ query: "transportadoras", city: "Lisboa", state: "li" }),
       7,
     );
     const [url, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
       .calls[0]!;
     expect(url).toBe("https://data.example/call/treg.companies.search");
     expect(JSON.parse(String(init.body))).toEqual({
-      q: "transportadoras Recife PE",
-      country: "BR",
+      q: "transportadoras Lisboa LI",
+      country: "PT",
       limit: 7,
     });
     expect(init.headers).toMatchObject({
@@ -122,7 +133,7 @@ describe("RoutedDiscovery", () => {
     });
     const onCost = vi.fn();
     const found = await new RoutedDiscovery({ credentials, fetcher }).search(
-      criteria({ state: "PE" }),
+      abroad({ state: "PE" }),
       2,
       onCost,
     );
@@ -134,13 +145,13 @@ describe("RoutedDiscovery", () => {
     const found = await new RoutedDiscovery({
       credentials,
       fetcher: answering({ output: { companies: [] } }),
-    }).search(criteria(), 5);
+    }).search(abroad(), 5);
     expect(found).toEqual([]);
   });
 
   it("throws a retryable error with the status when the service is down", async () => {
     await expect(
-      new RoutedDiscovery({ credentials, fetcher: answering({}, 503) }).search(criteria(), 5),
+      new RoutedDiscovery({ credentials, fetcher: answering({}, 503) }).search(abroad(), 5),
     ).rejects.toMatchObject({ status: 503 });
   });
 
@@ -150,7 +161,7 @@ describe("RoutedDiscovery", () => {
       new RoutedDiscovery({
         credentials: async () => undefined,
         fetcher: fetcher as unknown as typeof fetch,
-      }).search(criteria(), 5),
+      }).search(abroad(), 5),
     ).rejects.toThrow("Enrichment is not set up");
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -162,7 +173,7 @@ describe("RoutedDiscovery", () => {
       { output: {}, raw: { companies: [{ name: "C", domain: "c.example" }] } },
     ]) {
       const found = await new RoutedDiscovery({ credentials, fetcher: answering(body) }).search(
-        criteria(),
+        abroad(),
         5,
       );
       expect(found).toHaveLength(1);
@@ -181,7 +192,7 @@ describe("RoutedDiscovery", () => {
     });
     const onStats = vi.fn();
     await new RoutedDiscovery({ credentials, fetcher }).search(
-      criteria({ state: "PE" }),
+      abroad({ state: "PE" }),
       5,
       undefined,
       onStats,
@@ -292,9 +303,139 @@ describe("a search by the signal of job postings", () => {
   });
 
   it("a signal with no recipe searches as a plain description would", async () => {
-    const fetcher = answering({ output: { companies: [] } });
+    const fetcher = answering({ rows: [] });
     await new RoutedDiscovery({ credentials, fetcher }).search(criteria({ signal: "rodadas" }), 5);
     const [url] = (fetcher as unknown as { mock: { calls: [string][] } }).mock.calls[0]!;
-    expect(url).toBe("https://data.example/call/treg.companies.search");
+    expect(url).toBe("https://data.example/call/crawl4ai.google.serp.maps");
+  });
+});
+
+describe("the map as the first step of a search in Brazil", () => {
+  const place = (over: Record<string, unknown> = {}) => ({
+    name: "Construtora Alfa",
+    category: "Construtora",
+    address: "R. Barão de Jaguara, 1481 - Centro, Campinas - SP, 13015-002, Brasil",
+    latitude: -22.9064,
+    longitude: -47.0616,
+    rating: 4.6,
+    review_count: 87,
+    phone: "(19) 3333-4444",
+    website: "https://www.alfa.example/",
+    url: "https://www.google.com/maps/place/?q=place_id:abc",
+    ...over,
+  });
+
+  it("reads a Brazilian address in its parts", () => {
+    expect(
+      brazilAddress("R. Barão de Jaguara, 1481 - Centro, Campinas - SP, 13015-002, Brasil"),
+    ).toEqual({
+      street: "R. Barão de Jaguara",
+      number: "1481",
+      district: "Centro",
+      city: "Campinas",
+      state: "SP",
+      postalCode: "13015002",
+    });
+  });
+
+  it("is a company with the exact point, the address, and what the listing says", () => {
+    expect(companyOfPlace(place())).toEqual({
+      name: "Construtora Alfa",
+      domain: "alfa.example",
+      industry: "Construtora",
+      city: "Campinas",
+      state: "SP",
+      country: "BR",
+      location: {
+        street: "R. Barão de Jaguara",
+        number: "1481",
+        district: "Centro",
+        city: "Campinas",
+        state: "SP",
+        postalCode: "13015002",
+        latitude: -22.9064,
+        longitude: -47.0616,
+      },
+      profile: {
+        phone: "(19) 3333-4444",
+        rating: 4.6,
+        reviews: 87,
+        category: "Construtora",
+        mapsUrl: "https://www.google.com/maps/place/?q=place_id:abc",
+      },
+    });
+  });
+
+  it("keeps out a phone the source masked", () => {
+    expect(companyOfPlace(place({ phone: "[phone]" }))?.profile).not.toHaveProperty("phone");
+  });
+
+  it("searches the map in each city named, and keeps one company per site", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ rows: [place(), place({ name: "Alfa de novo" })] })),
+    ) as unknown as typeof fetch;
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(
+      criteria({ query: "construtora", state: "SP", cities: ["Campinas", "Sorocaba"] }),
+      5,
+    );
+    const calls = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.[0]).toBe("https://data.example/call/crawl4ai.google.serp.maps");
+    expect(JSON.parse(String(calls[0]?.[1].body))).toEqual({
+      query: "construtora",
+      location: "Campinas, SP",
+      limit: 15,
+    });
+    expect(found).toHaveLength(1);
+  });
+
+  it("looks across the state, or Brazil, when no city is named", async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify({ rows: [] })),
+    ) as unknown as typeof fetch;
+    await new RoutedDiscovery({ credentials, fetcher }).search(
+      criteria({ query: "x", state: "PE" }),
+      5,
+    );
+    await new RoutedDiscovery({ credentials, fetcher }).search(criteria({ query: "x" }), 5);
+    const locations = (
+      fetcher as unknown as { mock: { calls: [string, RequestInit][] } }
+    ).mock.calls.map(([, init]) => JSON.parse(String(init.body)).location);
+    expect(locations).toEqual(["Pernambuco, Brasil", "Brasil"]);
+  });
+});
+
+describe("the ICP filters", () => {
+  const company = {
+    name: "Alfa",
+    domain: "alfa.example",
+    profile: {
+      rating: 4.2,
+      reviews: 30,
+      phone: "1",
+      size: "me" as const,
+      cnae: { code: "4120400", description: "" },
+    },
+  };
+
+  it("filters by rating, reviews, site and phone from the map", () => {
+    expect(fitsProfile(company, criteria({ minRating: 4 }))).toBe(true);
+    expect(fitsProfile(company, criteria({ minRating: 4.5 }))).toBe(false);
+    expect(fitsProfile(company, criteria({ minReviews: 50 }))).toBe(false);
+    expect(fitsProfile({ ...company, domain: undefined }, criteria({ hasWebsite: true }))).toBe(
+      false,
+    );
+    expect(fitsProfile({ ...company, profile: {} }, criteria({ hasPhone: true }))).toBe(false);
+  });
+
+  it("filters by size and CNAE from the registry, and keeps a company whose registry is unknown", () => {
+    expect(fitsRegistry(company, criteria({ sizes: ["me", "epp"] }))).toBe(true);
+    expect(fitsRegistry(company, criteria({ sizes: ["demais"] }))).toBe(false);
+    expect(fitsRegistry(company, criteria({ cnaes: ["41"] }))).toBe(true);
+    expect(fitsRegistry(company, criteria({ cnaes: ["47"] }))).toBe(false);
+    expect(
+      fitsRegistry({ name: "Sem registro" }, criteria({ sizes: ["demais"], cnaes: ["47"] })),
+    ).toBe(true);
   });
 });

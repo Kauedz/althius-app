@@ -2566,6 +2566,8 @@ model DiscoveryCandidate {
   location        Json?
   /// The signal that brought it: { typeId, phrase, source, url, publishedAt }. Company data only.
   evidence        Json?
+  /// What the search and its cascade learned: map listing and public registry facts. Company data only.
+  profile         Json?
   /// Why it was proposed, in a sentence.
   reason          String?
   /// What the company does, when the search said.

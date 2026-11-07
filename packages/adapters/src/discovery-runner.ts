@@ -2,7 +2,11 @@ import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/con
 import { DiscoveryCriteriaSchema, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
+import type { CompanyRegistryProvider } from "./company-registry.js";
+import type { CnpjFinder } from "./discovery-cascade.js";
+import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
+import { fitsRegistry } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 
 type Round = Awaited<ReturnType<typeof claimDueRounds>>[number];
@@ -12,6 +16,8 @@ export type DiscoveryRunnerDeps = {
   provider: DiscoveryProvider;
   credits: EnrichmentCredits;
   now?: () => Date;
+  /** The second step: the CNPJ and the registry's facts of each company found. Absent, companies keep what the map said. */
+  cascade?: { cnpj: CnpjFinder; registry: CompanyRegistryProvider } | undefined;
   /** Tells the open screens that a space's accounts or candidates changed. */
   onChange?: ((spaceId: string) => Promise<void>) | undefined;
 };
@@ -82,14 +88,29 @@ export async function runRound(
     return done(NOT_SET_UP.includes((error as Error).message) ? "no_key" : "error");
   }
 
-  if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
   if (companies.length === 0) {
+    if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
     if (spent.entryId) await deps.credits.refund(spent.entryId);
     return done("empty");
   }
 
+  // The cascade: each company's CNPJ and the registry's facts, then the ICP filters that need them.
+  const enriched =
+    deps.cascade && criteria.country === "BR"
+      ? await enrichAll(companies, {
+          ...deps.cascade,
+          onCost: (micros) => {
+            cost += micros;
+          },
+        })
+      : companies;
+  const kept = enriched
+    .filter((company) => fitsRegistry(company, criteria))
+    .slice(0, round.maxResults);
+  if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
+
   let added = 0;
-  for (const company of companies) {
+  for (const company of kept) {
     const result = await addCandidate(
       deps.prisma,
       round.spaceId,
@@ -102,12 +123,17 @@ export async function runRound(
         ...(company.employees !== undefined ? { employees: company.employees } : {}),
         ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
         reason: round.name,
-        ...(company.city || company.state
+        ...(company.cnpj ? { cnpj: company.cnpj } : {}),
+        ...(company.profile && Object.keys(company.profile).length > 0
+          ? { profile: company.profile }
+          : {}),
+        ...(company.location || company.city || company.state
           ? {
               location: {
                 ...(company.city ? { city: company.city } : {}),
                 ...(company.state ? { state: company.state } : {}),
                 ...(company.country ? { country: company.country } : {}),
+                ...(company.location ?? {}),
               },
             }
           : {}),

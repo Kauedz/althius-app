@@ -6,6 +6,7 @@ import {
   type ApifyDiscoveryConnections,
   announceLimitHits,
   apifyActorsFromEnv,
+  BrasilApiRegistry,
   ComposioConnector,
   createComposioApifyCollector,
   createComposioApifyDiscovery,
@@ -14,16 +15,19 @@ import {
   createOutboundSender,
   createSequenceDispatcher,
   EnrichmentSettings,
+  FallbackRegistry,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
   platformCreditsOf,
   probeOnWhatsApp,
+  ReceitaWsRegistry,
   RoutedDiscovery,
   RoutedEnrichment,
   routeDiscovery,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
+  WebSearchCnpjFinder,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
@@ -453,6 +457,13 @@ async function main() {
         connections: apifyConnections,
       }),
     }),
+    // Each company the map found gets its CNPJ and the public registry's facts, so a round can keep only its ICP.
+    cascade: {
+      cnpj: new WebSearchCnpjFinder({
+        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      registry: new FallbackRegistry(new BrasilApiRegistry(), new ReceitaWsRegistry()),
+    },
     credits: platformCreditsOf(prisma),
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });

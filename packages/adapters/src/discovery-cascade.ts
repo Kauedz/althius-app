@@ -1,0 +1,207 @@
+import type { CandidateProfile, CompanyRegistry, CompanySize } from "@althius/contracts";
+import { normalizeCnpj } from "@althius/contracts";
+import type { CompanyRegistryProvider } from "./company-registry.js";
+import type { FoundCompany } from "./discovery-provider.js";
+import type { CostReport } from "./enrichment.js";
+
+/** Finds the CNPJ of a company from what the map knows of it. Null when none is found; failures throw. */
+export interface CnpjFinder {
+  find(
+    company: { name: string; city?: string; state?: string; domain?: string },
+    onCost?: CostReport,
+  ): Promise<string | null>;
+}
+
+/** A CNPJ as it is written in a page: 00.000.000/0000-00, with or without the punctuation. */
+const CNPJ_PATTERN = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
+
+/** One web search for a company's CNPJ may spend at most this, in US dollars. */
+const MAX_COST_PER_CNPJ_SEARCH_USD = "0.005";
+
+/** Every valid CNPJ written in a text, in the order they appear, without repeats. */
+export function cnpjsIn(text: string): string[] {
+  const found: string[] = [];
+  for (const match of text.matchAll(CNPJ_PATTERN)) {
+    const cnpj = normalizeCnpj(match[0]);
+    if (cnpj && !found.includes(cnpj)) found.push(cnpj);
+  }
+  return found;
+}
+
+/**
+ * Looks the CNPJ up on the web through the operator's data service: a search for the company's name, city and "CNPJ"
+ * finds the registry pages that list it. Only CNPJs with valid check digits are kept; the registry then confirms the
+ * company is the same one.
+ */
+export class WebSearchCnpjFinder implements CnpjFinder {
+  private readonly fetcher: typeof fetch;
+  private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+
+  constructor(options: {
+    credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
+    fetcher?: typeof fetch;
+  }) {
+    this.credentials = options.credentials;
+    this.fetcher = options.fetcher ?? fetch;
+  }
+
+  async find(
+    company: { name: string; city?: string; state?: string },
+    onCost?: CostReport,
+  ): Promise<string | null> {
+    const credentials = await this.credentials();
+    if (!credentials) throw new Error("Enrichment is not set up");
+    const q = [`"${company.name}"`, company.city, company.state, "CNPJ"].filter(Boolean).join(" ");
+    const response = await this.fetcher(
+      `${credentials.baseUrl.replace(/\/+$/, "")}/call/treg.web.search`,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "X-Treg-Token": credentials.token,
+          "X-Treg-Route-Max-Cost": MAX_COST_PER_CNPJ_SEARCH_USD,
+        },
+        body: JSON.stringify({ q }),
+      },
+    );
+    if (!response.ok) {
+      throw Object.assign(new Error(`The data service answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const answer = (await response.json()) as {
+      output?: unknown;
+      _treg?: { cost_micro?: unknown } | null;
+    };
+    const cost = Number(answer._treg?.cost_micro);
+    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+      onCost?.(Math.round(cost));
+    }
+    // Titles, snippets and links of every result, read as text: wherever the CNPJ is written, it is found.
+    return cnpjsIn(JSON.stringify(answer.output ?? {}))[0] ?? null;
+  }
+}
+
+const fold = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ");
+
+/** Words that say nothing about which company it is. */
+const COMMON = new Set([
+  "ltda",
+  "eireli",
+  "empresa",
+  "comercio",
+  "servicos",
+  "industria",
+  "brasil",
+  "grupo",
+  "cia",
+  "the",
+  "and",
+]);
+
+const words = (value: string) =>
+  fold(value)
+    .split(/\s+/)
+    .filter((word) => word.length >= 3 && !COMMON.has(word));
+
+/**
+ * Whether the registry's company is the one on the map: they share a distinctive word of the name, and the city when
+ * both say one. A CNPJ found on the web can belong to another company, so nothing is taken from the registry without
+ * this.
+ */
+export function sameCompany(found: FoundCompany, registry: CompanyRegistry): boolean {
+  const mapWords = new Set(words(found.name));
+  const registryWords = [...words(registry.legalName), ...words(registry.tradeName ?? "")];
+  if (!registryWords.some((word) => mapWords.has(word))) return false;
+  const city = found.location?.city ?? found.city;
+  if (city && registry.city && fold(city).trim() !== fold(registry.city).trim()) return false;
+  return true;
+}
+
+/** The size in the four words the product uses. */
+export function sizeOf(registry: CompanyRegistry): CompanySize | undefined {
+  if (registry.mei) return "mei";
+  const size = fold(registry.size ?? "");
+  if (size.includes("micro")) return "me";
+  if (size.includes("pequeno")) return "epp";
+  if (size.includes("demais")) return "demais";
+  return undefined;
+}
+
+/** What the registry adds to a company's profile. */
+function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
+  const size = sizeOf(registry);
+  return {
+    ...(registry.cnaeCode
+      ? { cnae: { code: registry.cnaeCode, description: registry.mainActivity ?? "" } }
+      : {}),
+    ...(size ? { size } : {}),
+    ...(registry.simples !== undefined ? { simples: registry.simples } : {}),
+    ...(registry.mei !== undefined ? { mei: registry.mei } : {}),
+    ...(registry.capital !== undefined ? { capital: registry.capital } : {}),
+    ...(registry.openedAt ? { openedAt: registry.openedAt } : {}),
+    ...(registry.partners !== undefined ? { partners: registry.partners } : {}),
+    registryStatus: registry.status,
+  };
+}
+
+/**
+ * The second step of a search: from what the map says of a company, its CNPJ and what the public registry holds about
+ * it (CNAE, size, Simples or MEI, capital, age, how many partners). A step that fails or finds nothing leaves the company
+ * as the map gave it: a lead is never lost for lacking these.
+ */
+export async function enrichFromRegistry(
+  company: FoundCompany,
+  deps: { cnpj: CnpjFinder; registry: CompanyRegistryProvider; onCost?: CostReport },
+): Promise<FoundCompany> {
+  try {
+    const cnpj =
+      company.cnpj ??
+      (await deps.cnpj.find(
+        {
+          name: company.name,
+          ...(company.location?.city ? { city: company.location.city } : {}),
+          ...(company.location?.state ? { state: company.location.state } : {}),
+          ...(company.domain ? { domain: company.domain } : {}),
+        },
+        deps.onCost,
+      ));
+    if (!cnpj) return company;
+    const registry = await deps.registry.lookup(cnpj);
+    if (!registry || !sameCompany(company, registry)) return company;
+    const profile = { ...registryProfile(registry), ...(company.profile ?? {}) };
+    return {
+      ...company,
+      cnpj,
+      profile,
+      ...(registry.simples || registry.mei ? { taxRegime: "simples" as const } : {}),
+    };
+  } catch {
+    return company;
+  }
+}
+
+/** Runs the second step over many companies, a few at a time, so a search does not wait for one lookup after another. */
+export async function enrichAll(
+  companies: FoundCompany[],
+  deps: { cnpj: CnpjFinder; registry: CompanyRegistryProvider; onCost?: CostReport },
+  concurrency = 4,
+): Promise<FoundCompany[]> {
+  const out: FoundCompany[] = new Array(companies.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, companies.length) }, async () => {
+      while (next < companies.length) {
+        const index = next++;
+        out[index] = await enrichFromRegistry(companies[index] as FoundCompany, deps);
+      }
+    }),
+  );
+  return out;
+}

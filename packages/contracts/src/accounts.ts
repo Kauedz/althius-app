@@ -124,6 +124,16 @@ export const CompanyRegistrySchema = z.object({
   email: z.string().optional(),
   /** DDD and number, digits only, as the registry keeps them. */
   phone: z.string().optional(),
+  /** The main CNAE code, digits only. */
+  cnaeCode: z.string().optional(),
+  /** The size as the registry words it, such as "MICRO EMPRESA". */
+  size: z.string().optional(),
+  simples: z.boolean().optional(),
+  mei: z.boolean().optional(),
+  /** Share capital, in reais. */
+  capital: z.number().optional(),
+  /** How many partners the registry lists; never who they are. */
+  partners: z.number().int().optional(),
 });
 export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
 

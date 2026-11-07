@@ -1,4 +1,10 @@
-import type { DiscoveryCriteria, Evidence, TaxRegime } from "@althius/contracts";
+import type {
+  AccountLocation,
+  CandidateProfile,
+  DiscoveryCriteria,
+  Evidence,
+  TaxRegime,
+} from "@althius/contracts";
 import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
@@ -16,6 +22,12 @@ export type FoundCompany = {
   taxRegime?: TaxRegime;
   /** The signal that brought it, when the search was for a signal. */
   evidence?: Evidence;
+  /** The CNPJ, digits only, once the cascade found it. */
+  cnpj?: string;
+  /** The full address and exact point, when the source gives them (a map listing does). */
+  location?: Partial<AccountLocation>;
+  /** What the map listing and the registry say: phone, rating, CNAE, size… */
+  profile?: CandidateProfile;
 };
 
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
@@ -33,6 +45,11 @@ export interface DiscoveryProvider {
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */
 export type SearchStats = { returned: number; named: number; inPlace: number };
+
+/** The most cities one search looks in, each one map search. */
+const MAX_MAP_PLACES = 5;
+/** The most places one map search reads. */
+const MAX_MAP_ROWS = 60;
 
 /** The most job postings one search reads: it is billed per posting, so this is the price dial of a jobs search. */
 const MAX_JOB_ROWS = 50;
@@ -226,7 +243,93 @@ export function fitsProfile(company: FoundCompany, criteria: DiscoveryCriteria):
     if (criteria.employeesMax !== undefined && employees > criteria.employeesMax) return false;
   }
   const regimes = criteria.taxRegimes ?? [];
-  return regimes.length === 0 || taxRegime === undefined || regimes.includes(taxRegime);
+  if (regimes.length > 0 && taxRegime !== undefined && !regimes.includes(taxRegime)) return false;
+  const profile = company.profile ?? {};
+  if (criteria.minRating !== undefined && (profile.rating ?? 0) < criteria.minRating) return false;
+  if (criteria.minReviews !== undefined && (profile.reviews ?? 0) < criteria.minReviews)
+    return false;
+  if (criteria.hasWebsite && !company.domain) return false;
+  if (criteria.hasPhone && !profile.phone) return false;
+  return true;
+}
+
+/**
+ * Keeps a company whose registry facts fit the ICP: its size and its CNAE. A company whose CNPJ was not found is kept,
+ * since not knowing is not a reason to lose a lead.
+ */
+export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+  const profile = company.profile ?? {};
+  const sizes = criteria.sizes ?? [];
+  if (sizes.length > 0 && profile.size !== undefined && !sizes.includes(profile.size)) return false;
+  const cnaes = criteria.cnaes ?? [];
+  if (
+    cnaes.length > 0 &&
+    profile.cnae &&
+    !cnaes.some((code) => profile.cnae?.code.startsWith(code))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * A Brazilian address as a map writes it, "Rua X, 123 - Bairro, Cidade - UF, 01234-567, Brasil", in its parts. What it
+ * cannot read is left out.
+ */
+export function brazilAddress(address: string): Partial<AccountLocation> {
+  const parts = address.split(",").map((part) => part.trim());
+  const cep = address.match(/\b(\d{5})-?(\d{3})\b/);
+  const placeIndex = parts.findIndex((part) => /\s-\s[A-Z]{2}$/.test(part));
+  const place = placeIndex >= 0 ? parts[placeIndex]?.match(/^(.*)\s-\s([A-Z]{2})$/) : null;
+  const before = placeIndex > 0 ? parts.slice(0, placeIndex) : [];
+  const [streetPart, ...rest] = before;
+  const numberAndDistrict = rest.join(", ").split(" - ");
+  return {
+    ...(streetPart ? { street: streetPart } : {}),
+    ...(numberAndDistrict[0] ? { number: numberAndDistrict[0].trim() } : {}),
+    ...(numberAndDistrict[1] ? { district: numberAndDistrict[1].trim() } : {}),
+    ...(place?.[1] ? { city: place[1].trim() } : {}),
+    ...(place?.[2] ? { state: place[2] } : {}),
+    ...(cep ? { postalCode: `${cep[1]}${cep[2]}` } : {}),
+  };
+}
+
+/** One place of a map search as a company: name, site, the exact point and address, and what the listing says. */
+export function companyOfPlace(row: unknown): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const site = first(item.website, item.site);
+  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
+  const name = first(item.name, item.title) ?? domain;
+  if (!name) return null;
+  const latitude = typeof item.latitude === "number" ? item.latitude : undefined;
+  const longitude = typeof item.longitude === "number" ? item.longitude : undefined;
+  const address = first(item.address);
+  const place = address ? brazilAddress(address) : {};
+  const phone = first(item.phone);
+  const url = first(item.url);
+  const rating = typeof item.rating === "number" ? item.rating : undefined;
+  const reviews = count(item.review_count, item.reviews);
+  const category = first(item.category);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    ...withValue("industry", category),
+    ...withValue("city", place.city),
+    ...withValue("state", place.state),
+    country: "BR",
+    location: {
+      ...place,
+      ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}),
+    },
+    profile: {
+      ...(phone && !phone.includes("[") ? { phone } : {}),
+      ...(rating !== undefined ? { rating } : {}),
+      ...(reviews !== undefined ? { reviews } : {}),
+      ...(category ? { category } : {}),
+      ...(url && /^https:\/\//.test(url) ? { mapsUrl: url } : {}),
+    },
+  };
 }
 
 /**
@@ -244,6 +347,77 @@ export class RoutedDiscovery implements DiscoveryProvider {
   }) {
     this.credentials = options.credentials;
     this.fetcher = options.fetcher ?? fetch;
+  }
+
+  /**
+   * Places on the map for what the round looks for, in each city it names (or its state, or Brazil). This is the first
+   * step of the cascade: the map gives the exact address, the site, the phone and the rating.
+   */
+  private async searchMaps(
+    criteria: DiscoveryCriteria,
+    limit: number,
+    credentials: { baseUrl: string; token: string },
+    onCost?: CostReport,
+    onStats?: (stats: SearchStats) => void,
+  ): Promise<FoundCompany[]> {
+    const query = criteria.query ?? criteria.industry ?? criteria.technology ?? "";
+    const stateName = BRAZIL_STATES.find((state) => state.code === criteria.state)?.name;
+    const cities = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
+      Boolean(city),
+    );
+    const places =
+      cities.length > 0
+        ? cities
+            .slice(0, MAX_MAP_PLACES)
+            .map((city) => [city, criteria.state].filter(Boolean).join(", "))
+        : [stateName ? `${stateName}, Brasil` : "Brasil"];
+    const rows: unknown[] = [];
+    for (const location of places) {
+      const response = await this.fetcher(
+        `${credentials.baseUrl.replace(/\/+$/, "")}/call/crawl4ai.google.serp.maps`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/json",
+            "X-Treg-Token": credentials.token,
+            "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
+          },
+          // More places than companies wanted: the filters and the registry take some out.
+          body: JSON.stringify({ query, location, limit: Math.min(MAX_MAP_ROWS, limit * 3) }),
+        },
+      );
+      if (!response.ok) {
+        throw Object.assign(new Error(`The data service answered ${response.status}.`), {
+          status: response.status,
+        });
+      }
+      const answer = (await response.json()) as Row & {
+        output?: Row | null;
+        _treg?: { cost_micro?: unknown } | null;
+      };
+      const cost = Number(answer._treg?.cost_micro);
+      if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+        onCost?.(Math.round(cost));
+      }
+      const found = Array.isArray(answer.rows)
+        ? answer.rows
+        : (rowsOf(answer.output) ?? (Array.isArray(answer.output?.rows) ? answer.output.rows : []));
+      rows.push(...(found as unknown[]));
+    }
+    const named = rows
+      .map(companyOfPlace)
+      .filter((company): company is FoundCompany => company !== null);
+    const seen = new Set<string>();
+    const placed = named.filter((company) => {
+      const key =
+        company.domain ?? `${company.name.toLowerCase()}|${company.location?.street ?? ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return inPlace(company, criteria) && fitsProfile(company, criteria);
+    });
+    onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
+    return placed.slice(0, limit * 2);
   }
 
   /** Job postings across companies for the roles of the round: each company hiring is a company found. */
@@ -318,6 +492,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
     if (criteria.signal && recipe?.source === "jobs") {
       return this.searchJobs(criteria, criteria.signal, limit, credentials, onCost, onStats);
+    }
+    // In Brazil the map is the first step: it finds local companies with their exact address.
+    if (criteria.country === "BR" && (criteria.query || criteria.industry || criteria.technology)) {
+      return this.searchMaps(criteria, limit, credentials, onCost, onStats);
     }
     // The service has no state or city filter, so the place goes into the description it searches for.
     const query = [criteria.query, criteria.city, ...(criteria.cities ?? []), criteria.state]

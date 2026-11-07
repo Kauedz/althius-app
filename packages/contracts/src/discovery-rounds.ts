@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { TaxRegimeSchema } from "./discovery.js";
+import { CompanySizeSchema, TaxRegimeSchema } from "./discovery.js";
 import { Id } from "./ids.js";
 
 /** How often a round looks again. A manual round runs only when asked. */
@@ -46,6 +46,18 @@ export const DiscoveryCriteriaSchema = z
     employeesMax: z.number().int().nonnegative().optional(),
     /** Tax regimes wanted; a company that does not say its regime is kept. */
     taxRegimes: z.array(TaxRegimeSchema).max(3).optional(),
+    /** Sizes wanted (MEI, micro, small, the rest); a company whose size is unknown is kept. */
+    sizes: z.array(CompanySizeSchema).max(4).optional(),
+    /** CNAE codes or their first digits, such as "4120" for building construction. */
+    cnaes: z
+      .array(z.string().regex(/^\d{2,7}$/))
+      .max(10)
+      .optional(),
+    /** The least map rating, and the least number of reviews, a company must have. */
+    minRating: z.number().min(0).max(5).optional(),
+    minReviews: z.number().int().nonnegative().optional(),
+    hasWebsite: z.boolean().optional(),
+    hasPhone: z.boolean().optional(),
     /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
     via: z.enum(["data_service", "apify"]).optional(),
     /** ISO 3166-1 alpha-2. */

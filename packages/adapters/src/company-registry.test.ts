@@ -27,6 +27,12 @@ const FULL_ANSWER = {
   email: "Contato@Acme.example",
   ddd_telefone_1: "1133334444",
   ddd_telefone_2: "11999998888",
+  cnae_fiscal: 4930202,
+  porte: "MICRO EMPRESA",
+  opcao_pelo_simples: true,
+  opcao_pelo_mei: false,
+  capital_social: 50000,
+  qsa: [{ nome_socio: "Pessoa Inventada" }, { nome_socio: "Outra Pessoa" }],
 };
 
 function respond(body: unknown, status = 200) {
@@ -52,6 +58,12 @@ describe("BrasilApiRegistry", () => {
       postalCode: "01310100",
       email: "contato@acme.example",
       phone: "1133334444",
+      cnaeCode: "4930202",
+      size: "MICRO EMPRESA",
+      simples: true,
+      mei: false,
+      capital: 50000,
+      partners: 2,
     });
     expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toBe(
       `https://brasilapi.com.br/api/cnpj/v1/${CNPJ}`,
