@@ -7,10 +7,20 @@ import {
   projectBrazil,
 } from "../../lib/maps/brazil-states";
 
-export type MapPin = { latitude: number; longitude: number; label?: string };
+/** A company on the map: where it is, and a name for screen readers. */
+export type MapPin = { id: string; latitude: number; longitude: number; label: string };
+
+/** The pointer over a pin, relative to the map, so a card can follow it. */
+export type PinHover = { id: string; x: number; y: number };
 
 /** How many companies are in a state: a state with one is shaded, can be hovered and can be picked. */
-export type MapMarker = { state: BrazilStateCode; count: number; label: string };
+export type MapMarker = {
+  state: BrazilStateCode;
+  count: number;
+  label: string;
+  /** Draw the count: not needed where every company has its own pin. */
+  showCount?: boolean;
+};
 
 /** The pointer over a state, relative to the map, so a card can follow it. */
 export type MapHover = { state: BrazilStateCode; x: number; y: number };
@@ -43,6 +53,8 @@ export function BrazilMap({
   hovered,
   onSelect,
   onHover,
+  onPinHover,
+  onPinClick,
   label,
   className,
 }: {
@@ -57,6 +69,9 @@ export function BrazilMap({
   onSelect?: ((state: BrazilStateCode | undefined) => void) | undefined;
   /** Told where the pointer is while it is over a state with companies, and `undefined` when it leaves. */
   onHover?: ((hover: MapHover | undefined) => void) | undefined;
+  /** Told where the pointer is while it is over a pin, and `undefined` when it leaves. */
+  onPinHover?: ((hover: PinHover | undefined) => void) | undefined;
+  onPinClick?: ((id: string) => void) | undefined;
   /** What the picture is for, for screen readers. */
   label: string;
   className?: string;
@@ -133,32 +148,71 @@ export function BrazilMap({
           );
         })}
       </g>
-      {markers.map((marker) => {
-        const { x, y } = BRAZIL_STATE_CENTERS[marker.state];
-        return (
-          <text
-            key={marker.state}
-            x={x}
-            y={y}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={1500}
-            fontWeight={600}
-            className={`pointer-events-none select-none ${
-              marker.state === selected ? "fill-primary-foreground" : "fill-primary"
-            }`}
-          >
-            {marker.count}
-          </text>
-        );
-      })}
+      {markers
+        .filter((marker) => marker.showCount !== false)
+        .map((marker) => {
+          const { x, y } = BRAZIL_STATE_CENTERS[marker.state];
+          return (
+            <text
+              key={marker.state}
+              x={x}
+              y={y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={1500}
+              fontWeight={600}
+              className={`pointer-events-none select-none ${
+                marker.state === selected ? "fill-primary-foreground" : "fill-primary"
+              }`}
+            >
+              {marker.count}
+            </text>
+          );
+        })}
       {pins.map((pin) => {
         const { x, y } = projectBrazil(pin.latitude, pin.longitude);
+        const report = (event: MouseEvent<SVGGElement>) => {
+          const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+          if (box)
+            onPinHover?.({ id: pin.id, x: event.clientX - box.left, y: event.clientY - box.top });
+        };
+        const open = () => onPinClick?.(pin.id);
         return (
-          <g key={`${pin.latitude},${pin.longitude}`} transform={`translate(${x} ${y})`}>
-            {pin.label ? <title>{pin.label}</title> : null}
-            <circle r="700" className="fill-background stroke-primary" strokeWidth="220" />
-            <circle r="280" className="fill-primary" />
+          // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
+          <g
+            key={pin.id}
+            transform={`translate(${x} ${y})`}
+            role="button"
+            tabIndex={0}
+            aria-label={pin.label}
+            className="cursor-pointer outline-none"
+            onClick={open}
+            onMouseEnter={report}
+            onMouseMove={report}
+            onMouseLeave={() => onPinHover?.(undefined)}
+            onFocus={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              const frame = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+              if (frame) {
+                onPinHover?.({
+                  id: pin.id,
+                  x: box.left + box.width / 2 - frame.left,
+                  y: box.top + box.height / 2 - frame.top,
+                });
+              }
+            }}
+            onBlur={() => onPinHover?.(undefined)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                open();
+              }
+            }}
+          >
+            {/* A wider invisible circle makes the pin easy to hit. */}
+            <circle r="1400" className="fill-transparent" />
+            <circle r="800" className="fill-background stroke-primary" strokeWidth="260" />
+            <circle r="320" className="fill-primary" />
           </g>
         );
       })}

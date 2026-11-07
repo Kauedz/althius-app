@@ -245,7 +245,14 @@ export function AccountLocationSection({
         highlight={stateCodeOf(location.state)}
         pins={
           hasPoint
-            ? [{ latitude: location.latitude as number, longitude: location.longitude as number }]
+            ? [
+                {
+                  id: "company",
+                  latitude: location.latitude as number,
+                  longitude: location.longitude as number,
+                  label: t`Location`,
+                },
+              ]
             : []
         }
         className="h-48 w-48 shrink-0 text-foreground"

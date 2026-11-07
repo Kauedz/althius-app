@@ -375,6 +375,7 @@ export function DiscoveryTab({
           candidates={discovery.candidates}
           selected={stateFilter}
           onSelect={setStateFilter}
+          onOpen={setOpenId}
           onLocate={discovery.locate}
         />
       ) : null}

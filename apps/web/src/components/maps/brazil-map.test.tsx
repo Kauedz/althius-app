@@ -81,10 +81,13 @@ describe("BrazilMap", () => {
   it("draws a pin for each point, with its label for a screen reader", () => {
     act(() =>
       root.render(
-        <BrazilMap label="Brasil" pins={[{ latitude: -8.05, longitude: -34.9, label: "Acme" }]} />,
+        <BrazilMap
+          label="Brasil"
+          pins={[{ id: "a", latitude: -8.05, longitude: -34.9, label: "Acme" }]}
+        />,
       ),
     );
-    expect(container.querySelectorAll("circle")).toHaveLength(2);
-    expect(container.querySelector("title")?.textContent).toBe("Acme");
+    expect(container.querySelectorAll("circle")).toHaveLength(3);
+    expect(container.querySelector('[role="button"]')?.getAttribute("aria-label")).toBe("Acme");
   });
 });

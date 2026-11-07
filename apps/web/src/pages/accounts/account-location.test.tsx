@@ -95,7 +95,7 @@ describe("AccountLocationSection with an address", () => {
     ]);
     const map = container.querySelector('svg[role="img"]');
     expect(map?.getAttribute("aria-label")).toBe("Map of Brazil");
-    expect(map?.querySelectorAll("circle")).toHaveLength(2);
+    expect(map?.querySelectorAll("circle")).toHaveLength(3);
   });
 
   it("opens the address in Google Maps, Apple Maps and Waze", () => {
