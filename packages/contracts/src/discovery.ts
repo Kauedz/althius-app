@@ -19,6 +19,22 @@ export function cnpjRootOf(cnpj: string | null | undefined): string | null {
   return digits.length === 14 || digits.length === 8 ? digits.slice(0, 8) : null;
 }
 
+/**
+ * Why a company was found: the signal it was giving, in a short phrase, and the page that shows it. Never a person: a
+ * job posting or a news item is kept as its title and its link, not its text.
+ */
+export const EvidenceSchema = z.object({
+  /** The catalog signal it is. */
+  typeId: z.string().trim().min(1).max(80),
+  phrase: z.string().trim().min(1).max(300),
+  /** Where it was seen, such as "vagas". */
+  source: z.string().trim().max(60),
+  url: z.string().trim().url().max(2000).nullable().optional(),
+  /** When the source says it happened. */
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+export type Evidence = z.infer<typeof EvidenceSchema>;
+
 /** A company proposed to the workspace. It holds company data only: never a person's name, e-mail or phone. */
 export const CandidateSchema = z.object({
   id: Id,
@@ -28,6 +44,8 @@ export const CandidateSchema = z.object({
   legalIdentifier: z.string().nullable(),
   segment: z.string().nullable(),
   location: AccountLocationSchema.nullable(),
+  /** The signal that brought it, when a search by signal found it. */
+  evidence: EvidenceSchema.nullable().optional(),
   reason: z.string().nullable(),
   /** What the company does, in a sentence, when the search said. */
   description: z.string().nullable().optional(),
@@ -68,12 +86,15 @@ export const AddCandidateInput = z.object({
   employees: z.number().int().nonnegative().optional(),
   taxRegime: TaxRegimeSchema.optional(),
   location: AccountLocationInput.optional(),
+  evidence: EvidenceSchema.optional(),
 });
 export type AddCandidateInput = z.infer<typeof AddCandidateInput>;
 
 /** Why a proposal did not become a new candidate. */
 export const AddCandidateResultSchema = z.object({
   result: z.enum(["added", "exists", "in_accounts", "excluded"]),
+  /** The company is already an account and the signal was added to it. */
+  signalAdded: z.boolean().optional(),
   candidate: CandidateSchema.nullable(),
 });
 export type AddCandidateResult = z.infer<typeof AddCandidateResultSchema>;

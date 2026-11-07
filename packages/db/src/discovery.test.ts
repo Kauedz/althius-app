@@ -78,6 +78,7 @@ function setup() {
     ["spaceId", "cnpjRoot"],
   ]);
   const targetAccount = table("acc", [["spaceId", "domain"]]);
+  const targetAccountSignal = table("sig", [["accountId", "dedupeKey"]]);
   const accepted: Row[] = [];
   const lgpdAcceptance = {
     findFirst: async ({ where }: { where: Row }) =>
@@ -108,12 +109,19 @@ function setup() {
       return found;
     },
   };
-  const prisma = { discoveryCandidate, discoveryExclusion, targetAccount, lgpdAcceptance };
+  const prisma = {
+    discoveryCandidate,
+    discoveryExclusion,
+    targetAccount,
+    targetAccountSignal,
+    lgpdAcceptance,
+  };
   return {
     prisma: prisma as never,
     discoveryCandidate,
     discoveryExclusion,
     targetAccount,
+    targetAccountSignal,
     accepted,
   };
 }
@@ -422,5 +430,92 @@ describe("adding an address to a candidate", () => {
     await addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot);
     const id = String(ctx.discoveryCandidate.rows[0]?.id);
     expect(await locateCandidate(ctx.prisma, "other", id, { city: "x" })).toBeNull();
+  });
+});
+
+describe("a company found by a signal", () => {
+  const evidence = {
+    typeId: "abertura-de-vagas",
+    phrase: "Analista de comércio exterior",
+    source: "vagas",
+    url: "https://jobs.example/1",
+    publishedAt: "2026-11-05T12:00:00.000Z",
+  };
+
+  it("keeps the signal that brought it, as company data", async () => {
+    const ctx = setup();
+    const result = await addCandidate(
+      ctx.prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", evidence },
+      bot,
+    );
+    expect(result).toMatchObject({ result: "added", candidate: { evidence } });
+    expect(ctx.discoveryCandidate.rows[0]?.evidence).toEqual(evidence);
+  });
+
+  it("takes the signal to the account when the company is sent to Accounts", async () => {
+    const ctx = setup();
+    await addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example", evidence }, bot);
+    const id = String(ctx.discoveryCandidate.rows[0]?.id);
+    const sent = await sendCandidateToAccounts(ctx.prisma, SPACE, id, "user-1");
+    expect(sent.ok).toBe(true);
+    expect(ctx.targetAccountSignal.rows).toHaveLength(1);
+    expect(ctx.targetAccountSignal.rows[0]).toMatchObject({
+      accountId: ctx.targetAccount.rows[0]?.id,
+      phrase: "Analista de comércio exterior",
+      typeId: "abertura-de-vagas",
+      evidenceUrl: "https://jobs.example/1",
+      source: "vagas",
+    });
+  });
+
+  it("sends a company with no signal without creating one", async () => {
+    const ctx = setup();
+    await addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot);
+    const id = String(ctx.discoveryCandidate.rows[0]?.id);
+    await sendCandidateToAccounts(ctx.prisma, SPACE, id, "user-1");
+    expect(ctx.targetAccountSignal.rows).toHaveLength(0);
+  });
+
+  it("adds the signal to an account the workspace already has, instead of proposing it again", async () => {
+    const ctx = setup();
+    await ctx.targetAccount.create({
+      data: { spaceId: SPACE, name: "Acme", domain: "acme.example" },
+    });
+    const result = await addCandidate(
+      ctx.prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", evidence },
+      bot,
+    );
+    expect(result).toEqual({ result: "in_accounts", candidate: null, signalAdded: true });
+    expect(ctx.discoveryCandidate.rows).toHaveLength(0);
+    expect(ctx.targetAccountSignal.rows).toHaveLength(1);
+  });
+
+  it("does not add the same signal to the account twice", async () => {
+    const ctx = setup();
+    await ctx.targetAccount.create({
+      data: { spaceId: SPACE, name: "Acme", domain: "acme.example" },
+    });
+    const add = () =>
+      addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example", evidence }, bot);
+    await add();
+    expect(await add()).toMatchObject({ result: "in_accounts", signalAdded: false });
+    expect(ctx.targetAccountSignal.rows).toHaveLength(1);
+  });
+
+  it("does not say a signal was added for a company already in Accounts when it came with none", async () => {
+    const ctx = setup();
+    await ctx.targetAccount.create({
+      data: { spaceId: SPACE, name: "Acme", domain: "acme.example" },
+    });
+    expect(
+      await addCandidate(ctx.prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot),
+    ).toEqual({
+      result: "in_accounts",
+      candidate: null,
+    });
   });
 });

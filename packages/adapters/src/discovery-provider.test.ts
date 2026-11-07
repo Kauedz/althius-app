@@ -1,6 +1,6 @@
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { companyOf, inPlace, RoutedDiscovery } from "./discovery-provider.js";
+import { companyOf, companyOfJob, inPlace, RoutedDiscovery } from "./discovery-provider.js";
 
 const criteria = (over: Record<string, unknown> = {}) =>
   DiscoveryCriteriaSchema.parse({ query: "transportadoras", ...over });
@@ -187,5 +187,114 @@ describe("RoutedDiscovery", () => {
       onStats,
     );
     expect(onStats).toHaveBeenCalledWith({ returned: 3, named: 2, inPlace: 1 });
+  });
+});
+
+describe("a search by the signal of job postings", () => {
+  const posting = (over: Record<string, unknown> = {}) => ({
+    title: "Analista de comércio exterior",
+    url: "https://jobs.example/1",
+    date_posted: "2026-11-05",
+    description: "Falar com Maria Souza, maria@acme.example, 11 99999-0000",
+    company: {
+      name: "Acme Cargas",
+      domain: "acme.example",
+      industry: "Logistics",
+      hq: { city: "Santos", country_code: "BR" },
+    },
+    ...over,
+  });
+  const jobs = (over: Record<string, unknown> = {}) =>
+    criteria({ signal: "abertura-de-vagas", jobRoles: ["Analista de comércio exterior"], ...over });
+
+  it("is a company with the posting as its evidence: its title and its link, never its text", () => {
+    const company = companyOfJob(posting(), "abertura-de-vagas");
+    expect(company).toEqual({
+      name: "Acme Cargas",
+      domain: "acme.example",
+      industry: "Logistics",
+      city: "Santos",
+      country: "BR",
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Analista de comércio exterior",
+        source: "vagas",
+        url: "https://jobs.example/1",
+        publishedAt: "2026-11-05T00:00:00.000Z",
+      },
+    });
+    expect(JSON.stringify(company)).not.toContain("Maria");
+    expect(JSON.stringify(company)).not.toContain("maria@");
+  });
+
+  it("drops a posting with no company or no title, and a link that is not a web address", () => {
+    expect(companyOfJob({ title: "X" }, "abertura-de-vagas")).toBeNull();
+    expect(companyOfJob(posting({ title: "" }), "abertura-de-vagas")).toBeNull();
+    const odd = companyOfJob(posting({ url: "javascript:alert(1)" }), "abertura-de-vagas");
+    expect(odd?.evidence).not.toHaveProperty("url");
+  });
+
+  it("asks the job search for the roles, reads more postings than companies wanted and ceilings the spend", async () => {
+    const fetcher = answering({ output: { results: [posting()] } });
+    await new RoutedDiscovery({ credentials, fetcher }).search(jobs(), 5);
+    const [url, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[0]!;
+    expect(url).toBe("https://data.example/call/blitzapi.jobs.search");
+    expect(JSON.parse(String(init.body))).toEqual({
+      job: { title: { include: ["Analista de comércio exterior"] } },
+      max_results: 15,
+    });
+    expect(init.headers).toMatchObject({ "X-Treg-Route-Max-Cost": "0.04" });
+  });
+
+  it("makes one company of many postings, drops those placed elsewhere and says what each step kept", async () => {
+    const fetcher = answering({
+      output: {
+        results: [
+          posting(),
+          posting({ url: "https://jobs.example/2" }),
+          posting({
+            company: {
+              name: "Outra",
+              domain: "outra.example",
+              hq: { city: "Recife", country_code: "BR" },
+            },
+          }),
+          posting({
+            company: {
+              name: "Fora",
+              domain: "fora.example",
+              hq: { city: "Santos", country_code: "AR" },
+            },
+          }),
+        ],
+      },
+    });
+    const onStats = vi.fn();
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(
+      jobs({ city: "Santos" }),
+      10,
+      undefined,
+      onStats,
+    );
+    expect(found.map((company) => company.name)).toEqual(["Acme Cargas"]);
+    expect(onStats).toHaveBeenCalledWith({ returned: 4, named: 4, inPlace: 1 });
+  });
+
+  it("looks for nothing, and spends nothing, when no role was chosen", async () => {
+    const fetcher = vi.fn();
+    const found = await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(criteria({ signal: "abertura-de-vagas" }), 5);
+    expect(found).toEqual([]);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("a signal with no recipe searches as a plain description would", async () => {
+    const fetcher = answering({ output: { companies: [] } });
+    await new RoutedDiscovery({ credentials, fetcher }).search(criteria({ signal: "rodadas" }), 5);
+    const [url] = (fetcher as unknown as { mock: { calls: [string][] } }).mock.calls[0]!;
+    expect(url).toBe("https://data.example/call/treg.companies.search");
   });
 });

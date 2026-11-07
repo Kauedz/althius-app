@@ -1,5 +1,6 @@
-import type { DiscoveryCriteria, TaxRegime } from "@althius/contracts";
+import type { DiscoveryCriteria, Evidence, TaxRegime } from "@althius/contracts";
 import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
 
 /** A company a search found. Company data only: no person comes out of a discovery search. */
@@ -13,6 +14,8 @@ export type FoundCompany = {
   country?: string;
   employees?: number;
   taxRegime?: TaxRegime;
+  /** The signal that brought it, when the search was for a signal. */
+  evidence?: Evidence;
 };
 
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
@@ -30,6 +33,50 @@ export interface DiscoveryProvider {
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */
 export type SearchStats = { returned: number; named: number; inPlace: number };
+
+/** The most job postings one search reads: it is billed per posting, so this is the price dial of a jobs search. */
+const MAX_JOB_ROWS = 50;
+
+/** A date from a source as an ISO instant, or undefined when it is not one. */
+function isoOf(value: unknown): string | undefined {
+  const raw = text(value);
+  if (!raw) return undefined;
+  const at = new Date(raw);
+  return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+}
+
+/**
+ * One job posting as a company with its evidence. The posting is kept as its title and its link: never its text, which
+ * can name people. A posting with no company is not one worth keeping.
+ */
+export function companyOfJob(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  const company = record(item?.company);
+  if (!item || !company) return null;
+  const site = first(company.domain, company.website);
+  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
+  const name = first(company.name) ?? domain;
+  const title = first(item.title, item.job_title);
+  if (!name || !title) return null;
+  const hq = record(company.hq) ?? {};
+  const url = first(item.url, item.apply_url);
+  const publishedAt = isoOf(item.date_posted ?? item.posted_at ?? item.published_at);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    ...withValue("industry", first(company.industry)),
+    ...withValue("city", first(hq.city)),
+    ...withValue("country", first(hq.country_code, hq.country)),
+    ...withNumber("employees", count(company.employees_on_linkedin, company.size)),
+    evidence: {
+      typeId: signalId,
+      phrase: title.slice(0, 300),
+      source: "vagas",
+      ...(url && /^https?:\/\//i.test(url) ? { url } : {}),
+      ...(publishedAt ? { publishedAt } : {}),
+    },
+  };
+}
 
 /** A search may spend at most this much, in US dollars, however many sources it tries: it stays under the price. */
 export const MAX_COST_PER_DISCOVERY_USD = "0.04";
@@ -199,6 +246,67 @@ export class RoutedDiscovery implements DiscoveryProvider {
     this.fetcher = options.fetcher ?? fetch;
   }
 
+  /** Job postings across companies for the roles of the round: each company hiring is a company found. */
+  private async searchJobs(
+    criteria: DiscoveryCriteria,
+    signalId: string,
+    limit: number,
+    credentials: { baseUrl: string; token: string },
+    onCost?: CostReport,
+    onStats?: (stats: SearchStats) => void,
+  ): Promise<FoundCompany[]> {
+    const roles = criteria.jobRoles ?? [];
+    if (roles.length === 0) {
+      onStats?.({ returned: 0, named: 0, inPlace: 0 });
+      return [];
+    }
+    const response = await this.fetcher(
+      `${credentials.baseUrl.replace(/\/+$/, "")}/call/blitzapi.jobs.search`,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "X-Treg-Token": credentials.token,
+          "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
+        },
+        // Postings are many per company, so more are read than companies wanted; the place is applied afterwards.
+        body: JSON.stringify({
+          job: { title: { include: roles } },
+          max_results: Math.min(MAX_JOB_ROWS, Math.max(limit * 3, limit)),
+        }),
+      },
+    );
+    if (!response.ok) {
+      throw Object.assign(new Error(`The data service answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const answer = (await response.json()) as {
+      output?: Row | null;
+      raw?: Row | null;
+      _treg?: { cost_micro?: unknown } | null;
+    };
+    const cost = Number(answer._treg?.cost_micro);
+    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+      onCost?.(Math.round(cost));
+    }
+    const rows = rowsOf(answer.output) ?? rowsOf(answer.raw) ?? [];
+    const named = rows
+      .map((row) => companyOfJob(row, signalId))
+      .filter((company): company is FoundCompany => company !== null);
+    // One company often posts the same role many times: it is one company.
+    const seen = new Set<string>();
+    const placed = named.filter((company) => {
+      const key = company.domain ?? company.name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return inPlace(company, criteria) && fitsProfile(company, criteria);
+    });
+    onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
+    return placed.slice(0, limit);
+  }
+
   async search(
     criteria: DiscoveryCriteria,
     limit: number,
@@ -207,6 +315,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
   ): Promise<FoundCompany[]> {
     const credentials = await this.credentials();
     if (!credentials) throw new Error("Enrichment is not set up");
+    const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+    if (criteria.signal && recipe?.source === "jobs") {
+      return this.searchJobs(criteria, criteria.signal, limit, credentials, onCost, onStats);
+    }
     // The service has no state or city filter, so the place goes into the description it searches for.
     const query = [criteria.query, criteria.city, ...(criteria.cities ?? []), criteria.state]
       .filter(Boolean)

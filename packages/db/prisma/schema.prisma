@@ -2564,6 +2564,8 @@ model DiscoveryCandidate {
   segment         String?
   /// Where the company is, as the AccountLocation contract shapes it.
   location        Json?
+  /// The signal that brought it: { typeId, phrase, source, url, publishedAt }. Company data only.
+  evidence        Json?
   /// Why it was proposed, in a sentence.
   reason          String?
   /// What the company does, when the search said.

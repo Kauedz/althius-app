@@ -224,4 +224,11 @@ describe("running a round", () => {
     const sources = c.spend.mock.calls.map(([input]) => input.source);
     expect(new Set(sources).size).toBe(1);
   });
+
+  it("keeps the signal that brought a company with it, as company data", async () => {
+    const db = database();
+    const evidence = { typeId: "abertura-de-vagas", phrase: "Analista", source: "vagas" };
+    await createDiscoveryRunner(deps(db, provider([{ ...acme, evidence }])))();
+    expect(db.created[0]).toMatchObject({ evidence });
+  });
 });

@@ -4,6 +4,7 @@ import type {
   AddCandidateResult,
   Candidate,
   CandidateStatus,
+  Evidence,
   Exclusion,
   LgpdKind,
 } from "@althius/contracts";
@@ -12,6 +13,7 @@ import {
   CANDIDATE_SOURCES,
   CANDIDATE_STATUSES,
   cnpjRootOf,
+  EvidenceSchema,
   LGPD_ACCEPTANCE_FRESH_MS,
   mergeLocation,
   normalizeCnpj,
@@ -19,7 +21,7 @@ import {
   normalizePostalCode,
   TAX_REGIMES,
 } from "@althius/contracts";
-import { createAccountWithDomain } from "./accounts.js";
+import { createAccountWithDomain, createSignal } from "./accounts.js";
 import type {
   DiscoveryCandidate as CandidateRow,
   DiscoveryExclusion as ExclusionRow,
@@ -28,7 +30,11 @@ import type {
 
 type Db = Pick<
   PrismaClient,
-  "discoveryCandidate" | "discoveryExclusion" | "targetAccount" | "lgpdAcceptance"
+  | "discoveryCandidate"
+  | "discoveryExclusion"
+  | "targetAccount"
+  | "targetAccountSignal"
+  | "lgpdAcceptance"
 >;
 
 type Creator = { createdByBotId?: string | null; createdByUserId?: string | null };
@@ -48,6 +54,7 @@ export function toCandidateDto(row: CandidateRow): Candidate {
     legalIdentifier: row.legalIdentifier,
     segment: row.segment,
     location: AccountLocationSchema.safeParse(row.location).data ?? null,
+    evidence: EvidenceSchema.safeParse(row.evidence).data ?? null,
     reason: row.reason,
     description: row.description ?? null,
     employees: row.employees ?? null,
@@ -130,7 +137,13 @@ export async function addCandidate(
       },
       select: { id: true },
     });
-    if (account) return { result: "in_accounts", candidate: null };
+    if (account) {
+      // The company is already an account: what a search found about it is a new signal on that account.
+      const signalAdded = input.evidence
+        ? await addEvidenceSignal(prisma, spaceId, account.id, input.evidence, creator)
+        : false;
+      return { result: "in_accounts", candidate: null, ...(input.evidence ? { signalAdded } : {}) };
+    }
 
     const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
     if (existing) return { result: "exists", candidate: toCandidateDto(existing) };
@@ -159,6 +172,7 @@ export async function addCandidate(
         employees: input.employees ?? null,
         taxRegime: input.taxRegime ?? null,
         location: location ?? undefined,
+        evidence: input.evidence ?? undefined,
         source: creator.source,
         createdByBotId: creator.createdByBotId ?? null,
         createdByUserId: creator.createdByUserId ?? null,
@@ -171,6 +185,31 @@ export async function addCandidate(
     const winner = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
     return { result: "exists", candidate: winner ? toCandidateDto(winner) : null };
   }
+}
+
+/** The signal of an account, from what a search found. The same evidence on the same account is one signal. */
+async function addEvidenceSignal(
+  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">,
+  spaceId: string,
+  accountId: string,
+  evidence: Evidence,
+  creator: Creator,
+): Promise<boolean> {
+  const result = await createSignal(
+    prisma,
+    spaceId,
+    {
+      accountId,
+      phrase: evidence.phrase,
+      source: evidence.source,
+      typeId: evidence.typeId,
+      ...(evidence.url ? { evidenceUrl: evidence.url } : {}),
+      ...(evidence.publishedAt ? { publishedAt: evidence.publishedAt } : {}),
+      dedupeKey: `${evidence.typeId}:${evidence.url ?? evidence.phrase}`.slice(0, 200),
+    },
+    creator,
+  );
+  return result.ok && result.duplicate !== true;
 }
 
 export type DecisionResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -235,6 +274,11 @@ export async function sendCandidateToAccounts(
         ...(found ? { location: mergeLocation(kept, found) } : {}),
       },
     });
+    // The signal that brought the company comes with it, so the account starts with its reason.
+    const evidence = EvidenceSchema.safeParse(row.evidence).data;
+    if (evidence) {
+      await addEvidenceSignal(prisma, spaceId, account.id, evidence, { createdByUserId: userId });
+    }
     await prisma.discoveryCandidate.updateMany({
       where: { id, spaceId },
       data: { accountId: account.id },

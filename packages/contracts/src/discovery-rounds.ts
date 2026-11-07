@@ -26,6 +26,10 @@ export const ROUND_DEFAULT_RESULTS = 10;
  */
 export const DiscoveryCriteriaSchema = z
   .object({
+    /** A signal from the catalog: companies that are giving it now. Only signals marked for discovery. */
+    signal: z.string().trim().max(80).optional(),
+    /** The roles to look for when the signal is job postings. */
+    jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     /** What the person picked from the list of segments; it also fills the industry and the words below. */
     segment: z.string().trim().max(40).optional(),
     /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */
@@ -49,7 +53,13 @@ export const DiscoveryCriteriaSchema = z
   })
   .refine(
     (criteria) =>
-      Boolean(criteria.query || criteria.industry || criteria.technology || criteria.segment),
+      Boolean(
+        criteria.query ||
+          criteria.industry ||
+          criteria.technology ||
+          criteria.segment ||
+          criteria.signal,
+      ),
     {
       message: "Describe the companies, or give an industry or a technology.",
       path: ["query"],

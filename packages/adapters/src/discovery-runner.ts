@@ -97,6 +97,7 @@ export async function runRound(
         name: company.name,
         ...(company.domain ? { domain: company.domain } : {}),
         ...(company.industry ? { segment: company.industry } : {}),
+        ...(company.evidence ? { evidence: company.evidence } : {}),
         ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
         ...(company.employees !== undefined ? { employees: company.employees } : {}),
         ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
