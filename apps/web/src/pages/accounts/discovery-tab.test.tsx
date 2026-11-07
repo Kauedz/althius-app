@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
     createRound: vi.fn(),
     updateRound: vi.fn(),
     deleteRound: vi.fn(),
-    runRound: vi.fn(),
     send: vi.fn(),
     dismiss: vi.fn(),
     exclude: vi.fn(),
@@ -27,6 +26,8 @@ const api = vi.hoisted(() => ({
   accounts: { list: vi.fn() },
   signalConnectors: { get: vi.fn() },
   crm: { destinations: vi.fn(), send: vi.fn() },
+  bots: { list: vi.fn() },
+  threads: { send: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -65,6 +66,7 @@ const candidate = (over: Record<string, unknown> = {}) => ({
 let container: HTMLDivElement;
 let root: Root;
 const onOpenAccount = vi.fn();
+const onOpenBot = vi.fn();
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -84,6 +86,8 @@ beforeEach(() => {
     canManage: true,
   });
   api.crm.destinations.mockResolvedValue([]);
+  api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora" }]);
+  api.threads.send.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -91,6 +95,7 @@ afterEach(() => {
   container.remove();
   for (const group of Object.values(api)) for (const fn of Object.values(group)) fn.mockReset();
   onOpenAccount.mockReset();
+  onOpenBot.mockReset();
 });
 
 async function mount() {
@@ -98,7 +103,7 @@ async function mount() {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <DiscoveryTab onOpenAccount={onOpenAccount} />
+        <DiscoveryTab onOpenAccount={onOpenAccount} onOpenBot={onOpenBot} />
       </QueryClientProvider>,
     ),
   );
@@ -271,19 +276,51 @@ describe("the searches of Discovery", () => {
     expect(button("New search")).toBeDefined();
   });
 
-  it("asks for a run now and shows that it waits for the worker", async () => {
+  it("hands a search to a bot to run, and goes to the chat: it is never run from this screen", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
-    api.discovery.runRound.mockResolvedValue(round({ runRequested: true }));
     await mount();
-    await act(async () => button("Run now")?.click());
-    expect(api.discovery.runRound).toHaveBeenCalledWith({ id: "round-1" });
+    expect(button("Run now")).toBeUndefined();
+    const select = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="Run Logística PE with a bot"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(
+        select,
+        "bot-1",
+      );
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(api.threads.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        botId: "bot-1",
+        text: expect.stringContaining("Run the company search “Logística PE”"),
+      }),
+    );
+    expect(onOpenBot).toHaveBeenCalledWith("bot-1");
   });
 
   it("does not offer to run a search that is already waiting", async () => {
     api.discovery.rounds.mockResolvedValue([round({ runRequested: true })]);
     await mount();
     expect(container.textContent).toContain("Waiting to run");
-    expect(button("Run now")?.hasAttribute("disabled")).toBe(true);
+    expect(
+      container
+        .querySelector<HTMLSelectElement>('select[aria-label="Run Logística PE with a bot"]')
+        ?.hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("says what an automatic search costs a day where it is turned on", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      round({ id: "a", name: "A", frequency: "daily" }),
+      round({ id: "b", name: "B", frequency: "twice_daily" }),
+      round({ id: "c", name: "C", frequency: "manual" }),
+    ]);
+    await mount();
+    const text = container.textContent ?? "";
+    expect(text).toContain("about 3 credits a day");
+    expect(text).toContain("about 6 credits a day");
+    expect(text.match(/credits a day/g)).toHaveLength(2);
   });
 
   it("turns a search on and off", async () => {
@@ -729,7 +766,11 @@ describe("searching by signal", () => {
     await act(async () =>
       root.render(
         <QueryClientProvider client={client}>
-          <DiscoveryTab onOpenAccount={onOpenAccount} initialSignal="abertura-de-vagas" />
+          <DiscoveryTab
+            onOpenAccount={onOpenAccount}
+            onOpenBot={onOpenBot}
+            initialSignal="abertura-de-vagas"
+          />
         </QueryClientProvider>,
       ),
     );

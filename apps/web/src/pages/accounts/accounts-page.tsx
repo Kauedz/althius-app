@@ -313,6 +313,7 @@ export function AccountsPage() {
         <div className="rk-scroll min-h-0 flex-1 overflow-y-auto pr-1">
           <DiscoveryTab
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
+            onOpenBot={(id) => navigate(`/app/${id}`)}
             initialSignal={params.get("signal") ?? undefined}
           />
         </div>

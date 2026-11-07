@@ -13,7 +13,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ExternalLink, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTaxRegimeLabel } from "../../lib/discovery/tax-regime";
-import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
+import {
+  useDiscovery,
+  useLgpd,
+  useRounds,
+  useSearchRunner,
+} from "../../lib/discovery/use-discovery";
 import type { BrazilStateCode } from "../../lib/maps/brazil-states";
 import { CompanyMark } from "./account-parts";
 import { byFreshness, CandidateWhy } from "./candidate-evidence";
@@ -263,15 +268,19 @@ function ExcludedList({
  */
 export function DiscoveryTab({
   onOpenAccount,
+  onOpenBot,
   initialSignal,
 }: {
   onOpenAccount: (accountId: string) => void;
+  /** Goes to the chat with the bot a search was handed to. */
+  onOpenBot: (botId: string) => void;
   initialSignal?: string | undefined;
 }) {
   const { t } = useLingui();
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
   const rounds = useRounds();
+  const runner = useSearchRunner();
   // When a search that was waiting for the worker finishes, the companies it found are read in.
   const waiting = rounds.rounds.some((round) => round.runRequested);
   const wasWaiting = useRef(false);
@@ -352,7 +361,15 @@ export function DiscoveryTab({
 
   return (
     <div className="flex min-h-0 flex-col gap-6 pb-10">
-      <RoundsPanel data={rounds} initialSignal={initialSignal} />
+      <RoundsPanel
+        data={rounds}
+        bots={runner.bots}
+        onAsk={async (botId, name) => {
+          await runner.ask(botId, name);
+          onOpenBot(botId);
+        }}
+        initialSignal={initialSignal}
+      />
       {discovery.candidates.length > 0 ? (
         <DiscoveryMap
           candidates={discovery.candidates}

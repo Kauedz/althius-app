@@ -114,8 +114,6 @@ export interface RoundsData {
   create(input: CreateRoundInput): Promise<void>;
   update(input: UpdateRoundInput): Promise<void>;
   remove(id: string): Promise<void>;
-  /** Asks for a run now; the worker takes it on its next pass. */
-  run(id: string): Promise<void>;
 }
 
 /** How often the list is read again while a run waits for the worker. */
@@ -146,9 +144,27 @@ export function useRounds(): RoundsData {
       await rpc.discovery.deleteRound({ id });
       await refresh();
     },
-    async run(id) {
-      await rpc.discovery.runRound({ id });
-      await refresh();
+  };
+}
+
+/**
+ * The bots a search can be handed to, and the way to ask one. A run spends credits, so it is never started from this
+ * screen: the bot says what it costs and the person approves it on a card in the chat.
+ */
+export function useSearchRunner(): {
+  bots: { id: string; name: string }[];
+  ask(botId: string, searchName: string): Promise<void>;
+} {
+  const queries = useSpaceQueries();
+  const bots = useQuery(queries.bots.list.queryOptions());
+  return {
+    bots: (bots.data ?? []).map(({ id, name }) => ({ id, name })),
+    async ask(botId, searchName) {
+      await rpc.threads.send({
+        botId,
+        text: `Run the company search “${searchName}”. List the searches, tell me what a run costs and how many companies it keeps, and ask me to approve it.`,
+        clientNonce: crypto.randomUUID(),
+      });
     },
   };
 }

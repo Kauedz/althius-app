@@ -1,8 +1,8 @@
 import type { Round } from "@althius/contracts";
-import { segmentById } from "@althius/contracts";
-import { Button, Switch } from "@althius/ui-web";
+import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
+import { Button, NativeSelect, NativeSelectOption, Switch } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Play, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { RoundsData } from "../../lib/discovery/use-discovery";
 import { RoundDialog } from "./round-dialog";
@@ -61,22 +61,31 @@ function useRoundLabels() {
         return null;
     }
   };
-  return { frequency, status };
+  // An automatic search spends on its own, so what it costs a day is shown where it is turned on.
+  const perDay = (round: Round) => {
+    const credits =
+      PLATFORM_ACTION_CREDITS["discovery.search"] * (round.frequency === "twice_daily" ? 2 : 1);
+    return t`about ${credits} credits a day`;
+  };
+  return { frequency, status, perDay };
 }
 
 function RoundRow({
   round,
   busy,
   failed,
+  bots,
   onToggle,
-  onRun,
+  onAsk,
   onRemove,
 }: {
   round: Round;
   busy: boolean;
   failed: boolean;
+  bots: { id: string; name: string }[];
   onToggle: (enabled: boolean) => void;
-  onRun: () => void;
+  /** Hands the search to a bot, which asks the person to approve the run. */
+  onAsk: (botId: string) => void;
   onRemove: () => void;
 }) {
   const { t } = useLingui();
@@ -88,6 +97,7 @@ function RoundRow({
         <span className="truncate text-sm font-medium">{round.name}</span>
         <span className="truncate text-xs text-muted-foreground">
           {summaryOf(round)} · {labels.frequency(round)}
+          {round.enabled && round.frequency !== "manual" ? ` · ${labels.perDay(round)}` : ""}
         </span>
       </div>
       {status ? (
@@ -101,10 +111,23 @@ function RoundRow({
         disabled={busy}
         onCheckedChange={onToggle}
       />
-      <Button size="sm" variant="outline" disabled={busy || round.runRequested} onClick={onRun}>
-        <Play aria-hidden="true" />
-        <Trans>Run now</Trans>
-      </Button>
+      {bots.length > 0 ? (
+        <NativeSelect
+          aria-label={t`Run ${round.name} with a bot`}
+          value=""
+          disabled={busy || round.runRequested}
+          onChange={(event) => {
+            if (event.target.value) onAsk(event.target.value);
+          }}
+        >
+          <NativeSelectOption value="">{t`Run with…`}</NativeSelectOption>
+          {bots.map((bot) => (
+            <NativeSelectOption key={bot.id} value={bot.id}>
+              {bot.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : null}
       <Button
         size="icon-sm"
         variant="ghost"
@@ -124,14 +147,19 @@ function RoundRow({
 }
 
 /**
- * The searches that find new companies: what each looks for, how often, whether it is on, and a way to run it now.
- * A search a bot drafted waits here off until the person turns it on or runs it.
+ * The searches that find new companies: what each looks for, how often and whether it is on. A run is handed to a
+ * bot, which says what it costs and asks the person to approve it; a search a bot drafted waits here off.
  */
 export function RoundsPanel({
   data,
+  bots,
+  onAsk,
   initialSignal,
 }: {
   data: RoundsData;
+  bots: { id: string; name: string }[];
+  /** Hands a search to a bot, which asks the person to approve the run. */
+  onAsk: (botId: string, searchName: string) => Promise<void>;
   /** Opens the new search already on this signal, when coming from the Signals screen. */
   initialSignal?: string | undefined;
 }) {
@@ -177,7 +205,8 @@ export function RoundsPanel({
               onToggle={(enabled) =>
                 void act(round.id, () => data.update({ id: round.id, enabled }))
               }
-              onRun={() => void act(round.id, () => data.run(round.id))}
+              bots={bots}
+              onAsk={(botId) => void act(round.id, () => onAsk(botId, round.name))}
               onRemove={() => void act(round.id, () => data.remove(round.id))}
             />
           ))}
