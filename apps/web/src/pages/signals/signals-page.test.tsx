@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
-import { SIGNAL_TYPES, signalTypesByNiche } from "@althius/core/signal-catalog";
+import {
+  SIGNAL_TYPES,
+  signalTypesByNiche,
+  signalTypesToFollow,
+} from "@althius/core/signal-catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -305,15 +309,20 @@ describe("SignalsPage", () => {
     await mount();
     const inFamilies = () =>
       container.querySelectorAll('section[id^="shelf-family-"] article').length;
-    expect(inFamilies()).toBe(SIGNAL_TYPES.length);
+    // The page shows the signals worth following on an account; the ones only for discovery are not here.
+    expect(inFamilies()).toBe(signalTypesToFollow().length);
+    expect(inFamilies()).toBeLessThan(SIGNAL_TYPES.length);
     const select = container.querySelector<HTMLSelectElement>('select[aria-label="Niche"]');
     if (!select) throw new Error("niche select missing");
     await act(async () => {
       select.value = "logistica-e-transporte";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    expect(inFamilies()).toBe(signalTypesByNiche("logistica-e-transporte").length);
-    expect(inFamilies()).toBeLessThan(SIGNAL_TYPES.length);
+    expect(inFamilies()).toBe(
+      signalTypesByNiche("logistica-e-transporte").filter((type) => type.use !== "descobrir")
+        .length,
+    );
+    expect(inFamilies()).toBeLessThan(signalTypesToFollow().length);
   });
 
   it("points to the bot's chat for a signal the catalog lacks", async () => {
