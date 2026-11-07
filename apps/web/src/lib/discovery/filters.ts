@@ -18,8 +18,6 @@ export type DiscoveryFilters = {
   roles: string[];
   state: string;
   cities: string[];
-  employeesMin?: number | undefined;
-  employeesMax?: number | undefined;
   sizes: CompanySize[];
   regimes: TaxRegime[];
   cnaes: string[];
@@ -68,8 +66,6 @@ export function criteriaOf(
     ...(filters.signal ? { signal: filters.signal, jobRoles: filters.roles } : {}),
     ...(filters.state ? { state: filters.state } : {}),
     ...(filters.cities.length > 0 ? { cities: filters.cities } : {}),
-    ...(filters.employeesMin !== undefined ? { employeesMin: filters.employeesMin } : {}),
-    ...(filters.employeesMax !== undefined ? { employeesMax: filters.employeesMax } : {}),
     ...(filters.regimes.length > 0 ? { taxRegimes: filters.regimes } : {}),
     ...(filters.sizes.length > 0 ? { sizes: filters.sizes } : {}),
     ...(filters.cnaes.length > 0 ? { cnaes: filters.cnaes } : {}),
@@ -91,8 +87,6 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     cities: [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
       Boolean(city),
     ),
-    employeesMin: criteria.employeesMin,
-    employeesMax: criteria.employeesMax,
     sizes: criteria.sizes ?? [],
     regimes: criteria.taxRegimes ?? [],
     cnaes: criteria.cnaes ?? [],
@@ -120,11 +114,6 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
     !filters.cities.some((city) => fold(city) === fold(location.city ?? ""))
   ) {
     return false;
-  }
-  const employees = candidate.employees;
-  if (employees != null) {
-    if (filters.employeesMin !== undefined && employees < filters.employeesMin) return false;
-    if (filters.employeesMax !== undefined && employees > filters.employeesMax) return false;
   }
   if (filters.sizes.length > 0 && profile.size && !filters.sizes.includes(profile.size)) {
     return false;

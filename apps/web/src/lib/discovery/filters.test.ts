@@ -53,7 +53,6 @@ describe("the choices as a search", () => {
       minRating: 4,
       hasWebsite: true,
       hasPhone: true,
-      employeesMin: 10,
     });
     const criteria = criteriaOf(filters, "apify");
     expect(criteria).toEqual({
@@ -62,7 +61,6 @@ describe("the choices as a search", () => {
       query: "construção civil obras construtora",
       state: "SP",
       cities: ["Campinas"],
-      employeesMin: 10,
       taxRegimes: ["simples"],
       sizes: ["me", "epp"],
       cnaes: ["4120"],
@@ -72,16 +70,13 @@ describe("the choices as a search", () => {
       via: "apify",
       country: "BR",
     });
-    expect(filtersOf({ ...criteria, country: "BR" })).toEqual({
-      ...filters,
-      employeesMax: undefined,
-    });
+    expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
   });
 
   it("knows when nothing was picked", () => {
     expect(anyFilter(NO_FILTERS)).toBe(false);
     expect(anyFilter(choose({ hasPhone: true }))).toBe(true);
-    expect(anyFilter(choose({ employeesMin: 0 }))).toBe(true);
+    expect(anyFilter(choose({ sizes: ["mei"] }))).toBe(true);
   });
 });
 
@@ -102,7 +97,6 @@ describe("the choices over the companies found", () => {
     expect(fits(company(), choose({ cnaes: ["47"] }))).toBe(false);
     expect(fits(company(), choose({ regimes: ["real"] }))).toBe(false);
     expect(fits(company(), choose({ minRating: 4.8 }))).toBe(false);
-    expect(fits(company(), choose({ employeesMax: 20 }))).toBe(false);
   });
 
   it("keeps a company that does not say, except for a site or phone asked for", () => {

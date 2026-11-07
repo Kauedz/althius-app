@@ -537,7 +537,7 @@ describe("the filters", () => {
     });
   });
 
-  it("send the head count and the source the person picked", async () => {
+  it("send the source the person picked", async () => {
     api.signalConnectors.get.mockResolvedValue({
       apify: true,
       apifyAvailable: true,
@@ -547,8 +547,6 @@ describe("the filters", () => {
     api.discovery.createRound.mockResolvedValue({});
     await mount();
     await pick("What the companies do", "logistics");
-    await typeInto("Employees from", "50");
-    await typeInto("Employees up to", "500");
     await act(async () => button("Save search")?.click());
     await vi.waitFor(() =>
       expect(
@@ -562,7 +560,7 @@ describe("the filters", () => {
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
-        criteria: expect.objectContaining({ employeesMin: 50, employeesMax: 500, via: "apify" }),
+        criteria: expect.objectContaining({ via: "apify" }),
       }),
     );
   });

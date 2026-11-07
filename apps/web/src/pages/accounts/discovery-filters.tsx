@@ -27,11 +27,6 @@ const RATINGS = [3, 4, 4.5];
 
 const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-const toCount = (value: string) => {
-  const digits = value.replace(/\D/g, "");
-  return digits ? Number(digits) : undefined;
-};
-
 /** Several cities of one state: type to narrow the list, tick the ones wanted; each stays above as a chip. */
 function CityPicker({
   cities,
@@ -261,13 +256,7 @@ export function DiscoveryFiltersPanel({
       </Group>
       <Group
         title={t`Size and registry`}
-        picked={
-          filters.sizes.length +
-          filters.regimes.length +
-          filters.cnaes.length +
-          (filters.employeesMin !== undefined ? 1 : 0) +
-          (filters.employeesMax !== undefined ? 1 : 0)
-        }
+        picked={filters.sizes.length + filters.regimes.length + filters.cnaes.length}
       >
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1 text-xs text-muted-foreground">{t`Size`}</legend>
@@ -332,22 +321,6 @@ export function DiscoveryFiltersPanel({
               ))}
             </ul>
           ) : null}
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <Input
-            aria-label={t`Employees from`}
-            placeholder={t`Employees from`}
-            inputMode="numeric"
-            value={filters.employeesMin?.toString() ?? ""}
-            onChange={(event) => set({ employeesMin: toCount(event.target.value) })}
-          />
-          <Input
-            aria-label={t`Employees up to`}
-            placeholder={t`Employees up to`}
-            inputMode="numeric"
-            value={filters.employeesMax?.toString() ?? ""}
-            onChange={(event) => set({ employeesMax: toCount(event.target.value) })}
-          />
         </div>
       </Group>
       <Group

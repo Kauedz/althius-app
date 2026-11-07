@@ -3634,18 +3634,6 @@ msgstr ""
 msgid "Email verification required"
 msgstr "Se requiere verificar el correo"
 
-#: src/pages/accounts/candidate-facts.tsx
-msgid "Employees"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Employees from"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Employees up to"
-msgstr ""
-
 #. placeholder {0}: humanizeTool(toolName)
 #: src/pages/shell/bot-panel.tsx
 msgid "Enable {0}"

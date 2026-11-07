@@ -56,7 +56,6 @@ export function useCandidateFacts(candidate: Candidate): { label: string; value:
   add(t`CNAE`, profile.cnae ? `${profile.cnae.code} · ${profile.cnae.description}` : undefined);
   add(t`Size`, profile.size ? sizeLabel(profile.size) : undefined);
   add(t`Tax regime`, candidate.taxRegime ? regime(candidate.taxRegime) : undefined);
-  add(t`Employees`, candidate.employees?.toLocaleString(i18n.locale));
   add(
     t`Share capital`,
     profile.capital !== undefined
