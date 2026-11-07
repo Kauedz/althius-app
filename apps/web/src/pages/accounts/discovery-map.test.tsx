@@ -96,7 +96,16 @@ describe("the pins of the map", () => {
   });
 
   it("uses the exact point when an address gave one", async () => {
-    await show([company("a", "Acme", { ...at("Recife", "PE"), latitude: -8.1, longitude: -34.9 })]);
+    await show([
+      company("a", "Acme", {
+        city: "Recife",
+        state: "PE",
+        country: "BR",
+        source: "manual",
+        latitude: -8.1,
+        longitude: -34.9,
+      }),
+    ]);
     expect(pin("Acme")?.getAttribute("transform")).toBe("translate(-34900 8100)");
   });
 
