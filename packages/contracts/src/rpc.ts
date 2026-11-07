@@ -69,6 +69,7 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
+import { CrmDestinationSchema, SendToCrmInput, SendToCrmResultSchema } from "./crm.js";
 import {
   AcceptLgpdInput,
   AddCandidateInput,
@@ -1061,6 +1062,11 @@ export const appContract = {
     /** Asks for a run now; the worker takes it on its next pass. */
     runRound: oc.input(RoundIdInput).output(RoundSchema),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
+  },
+  /** The CRMs connected in Composio, and sending accounts to one of them. */
+  crm: {
+    destinations: oc.output(z.array(CrmDestinationSchema)),
+    send: oc.input(SendToCrmInput).output(SendToCrmResultSchema),
   },
   /** The data-responsibility term: whether this person accepted the current version, and accepting it. */
   lgpd: {

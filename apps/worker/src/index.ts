@@ -2,10 +2,13 @@ import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import {
+  type ApifyConnections,
+  type ApifyDiscoveryConnections,
   announceLimitHits,
   apifyActorsFromEnv,
   ComposioConnector,
   createComposioApifyCollector,
+  createComposioApifyDiscovery,
   createDiscoveryRunner,
   createMatrixClient,
   createOutboundSender,
@@ -17,6 +20,7 @@ import {
   probeOnWhatsApp,
   RoutedDiscovery,
   RoutedEnrichment,
+  routeDiscovery,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
@@ -308,6 +312,23 @@ async function main() {
       },
     },
   };
+  /** The workspace's active Apify, connected in Composio: used by signal sources and by discovery searches. */
+  const apifyConnections: ApifyConnections & ApifyDiscoveryConnections = {
+    async forSpace(spaceId) {
+      const row = await prisma.connection.findFirst({
+        where: { spaceId, connectorId: "composio", provider: "apify", status: "connected" },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          userId: true,
+          provider: true,
+          displayName: true,
+          providerRef: true,
+        },
+      });
+      return row ? { userId: row.userId, connection: row } : null;
+    },
+  };
   const executor = createRunExecutor({
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),
     prisma,
@@ -365,22 +386,7 @@ async function main() {
       apify: createComposioApifyCollector({
         resolve: () => integrationSettings.resolve("composio"),
         actors: apifyActorsFromEnv(process.env),
-        connections: {
-          async forSpace(spaceId) {
-            const row = await prisma.connection.findFirst({
-              where: { spaceId, connectorId: "composio", provider: "apify", status: "connected" },
-              orderBy: { updatedAt: "desc" },
-              select: {
-                id: true,
-                userId: true,
-                provider: true,
-                displayName: true,
-                providerRef: true,
-              },
-            });
-            return row ? { userId: row.userId, connection: row } : null;
-          },
-        },
+        connections: apifyConnections,
       }),
     }),
     // Hidden-customer drafts are checked on WhatsApp through the workspace's test WhatsApp before a person sees them.
@@ -438,8 +444,14 @@ async function main() {
   // The discovery rounds that fell due search through the operator's data service, charged to the workspace.
   const runDiscovery = createDiscoveryRunner({
     prisma,
-    provider: new RoutedDiscovery({
-      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    provider: routeDiscovery({
+      dataService: new RoutedDiscovery({
+        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      apify: createComposioApifyDiscovery({
+        resolve: () => integrationSettings.resolve("composio"),
+        connections: apifyConnections,
+      }),
     }),
     credits: platformCreditsOf(prisma),
     onChange: (spaceId) => accountEvents.notify(spaceId),

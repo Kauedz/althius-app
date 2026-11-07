@@ -17,6 +17,7 @@ import {
   normalizeCnpj,
   normalizeDomain,
   normalizePostalCode,
+  TAX_REGIMES,
 } from "@althius/contracts";
 import { createAccountWithDomain } from "./accounts.js";
 import type {
@@ -48,6 +49,9 @@ export function toCandidateDto(row: CandidateRow): Candidate {
     segment: row.segment,
     location: AccountLocationSchema.safeParse(row.location).data ?? null,
     reason: row.reason,
+    description: row.description ?? null,
+    employees: row.employees ?? null,
+    taxRegime: TAX_REGIMES.find((regime) => regime === row.taxRegime) ?? null,
     source: CANDIDATE_SOURCES.find((source) => source === row.source) ?? "bot",
     status: coerceStatus(row.status),
     accountId: row.accountId,
@@ -151,6 +155,9 @@ export async function addCandidate(
         cnpjRoot,
         segment: input.segment || null,
         reason: input.reason || null,
+        description: input.description || null,
+        employees: input.employees ?? null,
+        taxRegime: input.taxRegime ?? null,
         location: location ?? undefined,
         source: creator.source,
         createdByBotId: creator.createdByBotId ?? null,

@@ -152,7 +152,9 @@ describe("the candidate list", () => {
       "createdAt",
       "createdByBotId",
       "createdByUserId",
+      "description",
       "domain",
+      "employees",
       "id",
       "legalIdentifier",
       "location",
@@ -161,6 +163,7 @@ describe("the candidate list", () => {
       "segment",
       "source",
       "status",
+      "taxRegime",
     ]);
   });
 

@@ -19,7 +19,7 @@ export type DiscoveryRunnerDeps = {
 export type RoundRun = { roundId: string; status: RoundRunStatus; found: number };
 
 /** The key the service's own "not set up" error carries, so a missing key is told apart from a failed search. */
-const NOT_SET_UP = "Enrichment is not set up";
+const NOT_SET_UP = ["Enrichment is not set up", "Apify is not connected"];
 
 /**
  * Runs one round: takes the credits for the search, looks, keeps the companies that are new to the workspace and
@@ -46,17 +46,21 @@ export async function runRound(
   if (!parsed.success) return done("error");
   const criteria: DiscoveryCriteria = parsed.data;
 
-  const spent = await deps.credits.spend({
-    organizationId: await deps.credits.organizationOf(round.spaceId),
-    credits: PLATFORM_ACTION_CREDITS["discovery.search"],
-    action: "discovery.search",
-    spaceId: round.spaceId,
-    userId: round.createdByUserId ?? undefined,
-    botId: round.createdByBotId ?? undefined,
-    runId: round.id,
-    // The same run, asked for twice, is the same charge.
-    source: `discovery:${round.id}:${now.toISOString()}`,
-  });
+  // A search through the workspace's own Apify is billed by Apify, so it takes no platform credits.
+  const ownApify = criteria.via === "apify";
+  const spent = ownApify
+    ? { ok: true as const, entryId: null }
+    : await deps.credits.spend({
+        organizationId: await deps.credits.organizationOf(round.spaceId),
+        credits: PLATFORM_ACTION_CREDITS["discovery.search"],
+        action: "discovery.search",
+        spaceId: round.spaceId,
+        userId: round.createdByUserId ?? undefined,
+        botId: round.createdByBotId ?? undefined,
+        runId: round.id,
+        // The same run, asked for twice, is the same charge.
+        source: `discovery:${round.id}:${now.toISOString()}`,
+      });
   if (!spent.ok) return done("no_credits");
 
   let cost = 0;
@@ -71,10 +75,11 @@ export async function runRound(
       (seen) => {
         stats = seen;
       },
+      { spaceId: round.spaceId },
     );
   } catch (error) {
     if (spent.entryId) await deps.credits.refund(spent.entryId);
-    return done((error as Error).message === NOT_SET_UP ? "no_key" : "error");
+    return done(NOT_SET_UP.includes((error as Error).message) ? "no_key" : "error");
   }
 
   if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
@@ -92,6 +97,9 @@ export async function runRound(
         name: company.name,
         ...(company.domain ? { domain: company.domain } : {}),
         ...(company.industry ? { segment: company.industry } : {}),
+        ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
+        ...(company.employees !== undefined ? { employees: company.employees } : {}),
+        ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
         reason: round.name,
         ...(company.city || company.state
           ? {

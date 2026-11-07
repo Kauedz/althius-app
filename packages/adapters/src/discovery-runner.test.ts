@@ -117,6 +117,7 @@ describe("running a round", () => {
       4,
       expect.any(Function),
       expect.any(Function),
+      expect.objectContaining({ spaceId: "ws" }),
     );
   });
 

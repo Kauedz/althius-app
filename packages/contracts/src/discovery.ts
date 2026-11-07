@@ -8,6 +8,11 @@ export type CandidateStatus = z.infer<typeof CandidateStatusSchema>;
 
 export const CANDIDATE_SOURCES = ["bot", "manual", "round"] as const;
 
+/** How a Brazilian company pays its taxes. */
+export const TAX_REGIMES = ["simples", "presumido", "real"] as const;
+export const TaxRegimeSchema = z.enum(TAX_REGIMES);
+export type TaxRegime = z.infer<typeof TaxRegimeSchema>;
+
 /** The first eight digits of a CNPJ: the same company across all its branches. */
 export function cnpjRootOf(cnpj: string | null | undefined): string | null {
   const digits = (cnpj ?? "").replace(/\D/g, "");
@@ -24,6 +29,11 @@ export const CandidateSchema = z.object({
   segment: z.string().nullable(),
   location: AccountLocationSchema.nullable(),
   reason: z.string().nullable(),
+  /** What the company does, in a sentence, when the search said. */
+  description: z.string().nullable().optional(),
+  /** Head count, when the search said. */
+  employees: z.number().int().nonnegative().nullable().optional(),
+  taxRegime: TaxRegimeSchema.nullable().optional(),
   source: z.enum(CANDIDATE_SOURCES),
   status: CandidateStatusSchema,
   /** The account it became, once sent. */
@@ -54,6 +64,9 @@ export const AddCandidateInput = z.object({
   cnpj: z.string().trim().max(40).optional(),
   segment: z.string().trim().max(120).optional(),
   reason: z.string().trim().max(CANDIDATE_REASON_MAX_LENGTH).optional(),
+  description: z.string().trim().max(1000).optional(),
+  employees: z.number().int().nonnegative().optional(),
+  taxRegime: TaxRegimeSchema.optional(),
   location: AccountLocationInput.optional(),
 });
 export type AddCandidateInput = z.infer<typeof AddCandidateInput>;

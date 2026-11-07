@@ -1,5 +1,5 @@
-import type { DiscoveryCriteria } from "@althius/contracts";
-import { normalizeDomain } from "@althius/contracts";
+import type { DiscoveryCriteria, TaxRegime } from "@althius/contracts";
+import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
 import type { CostReport } from "./enrichment.js";
 
 /** A company a search found. Company data only: no person comes out of a discovery search. */
@@ -11,6 +11,8 @@ export type FoundCompany = {
   city?: string;
   state?: string;
   country?: string;
+  employees?: number;
+  taxRegime?: TaxRegime;
 };
 
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
@@ -21,6 +23,8 @@ export interface DiscoveryProvider {
     limit: number,
     onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
+    /** Whose workspace asks, for providers that search through the workspace's own connections. */
+    scope?: { spaceId: string },
   ): Promise<FoundCompany[]>;
 }
 
@@ -38,6 +42,38 @@ function text(value: unknown): string | undefined {
 
 const record = (value: unknown): Row | undefined =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
+
+/** A head count from a number or a text such as "1.200" or "51-200 employees" (the lower bound). */
+function count(...values: unknown[]): number | undefined {
+  for (const value of values) {
+    const n =
+      typeof value === "number"
+        ? value
+        : typeof value === "string"
+          ? Number.parseInt(value.replace(/[.,\s]/g, "").match(/\d+/)?.[0] ?? "", 10)
+          : Number.NaN;
+    if (Number.isFinite(n) && n >= 0) return Math.round(n);
+  }
+  return undefined;
+}
+
+/** The tax regime a source names, in whatever words it uses. */
+export function taxRegimeOf(value: unknown): TaxRegime | undefined {
+  const words = text(value)?.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  if (!words) return undefined;
+  if (words.includes("simples") || words === "mei") return "simples";
+  if (words.includes("presumido")) return "presumido";
+  if (words.includes("real")) return "real";
+  return undefined;
+}
+
+const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The two-letter code of a state written by name ("São Paulo"), or the text itself when it is not one. */
+export function stateCodeOf(value: string): string {
+  if (value.length === 2) return value.toUpperCase();
+  return BRAZIL_STATES.find((state) => fold(state.name) === fold(value))?.code ?? value;
+}
 
 const first = (...values: unknown[]) => values.map(text).find((value) => value !== undefined);
 
@@ -72,12 +108,34 @@ export function companyOf(row: unknown): FoundCompany | null {
     ...withValue("industry", first(item.industry, industries, item.sector, item.category)),
     ...withValue("description", first(item.description, item.summary, item.tagline)),
     ...withValue("city", first(item.city, location.city, item.hq_city)),
-    ...withValue("state", first(item.state, item.region, location.state, location.region)),
+    ...withValue(
+      "state",
+      mapState(first(item.state, item.region, location.state, location.region)),
+    ),
     ...withValue(
       "country",
       first(item.country_code, item.country, location.country_code, location.country),
     ),
+    ...withNumber(
+      "employees",
+      count(item.employees, item.employee_count, item.employeeCount, item.employees_count),
+    ),
+    ...(taxRegimeOf(item.tax_regime ?? item.regime_tributario ?? item.taxRegime)
+      ? {
+          taxRegime: taxRegimeOf(
+            item.tax_regime ?? item.regime_tributario ?? item.taxRegime,
+          ) as TaxRegime,
+        }
+      : {}),
   };
+}
+
+function mapState(value: string | undefined) {
+  return value === undefined ? undefined : stateCodeOf(value);
+}
+
+function withNumber<K extends string>(key: K, value: number | undefined) {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, number>);
 }
 
 function withValue<K extends string>(key: K, value: string | undefined) {
@@ -107,7 +165,21 @@ export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boo
   if (company.state && company.state.length === 2 && !same(company.state, criteria.state)) {
     return false;
   }
-  return same(company.city, criteria.city);
+  const wanted = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
+    Boolean(city),
+  );
+  return wanted.length === 0 || wanted.some((city) => same(company.city, city));
+}
+
+/** Keeps a company whose size and tax regime fit what the round asked; one that does not say is kept. */
+export function fitsProfile(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+  const { employees, taxRegime } = company;
+  if (employees !== undefined) {
+    if (criteria.employeesMin !== undefined && employees < criteria.employeesMin) return false;
+    if (criteria.employeesMax !== undefined && employees > criteria.employeesMax) return false;
+  }
+  const regimes = criteria.taxRegimes ?? [];
+  return regimes.length === 0 || taxRegime === undefined || regimes.includes(taxRegime);
 }
 
 /**
@@ -136,7 +208,9 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const credentials = await this.credentials();
     if (!credentials) throw new Error("Enrichment is not set up");
     // The service has no state or city filter, so the place goes into the description it searches for.
-    const query = [criteria.query, criteria.city, criteria.state].filter(Boolean).join(" ");
+    const query = [criteria.query, criteria.city, ...(criteria.cities ?? []), criteria.state]
+      .filter(Boolean)
+      .join(" ");
     const body = {
       ...(query ? { q: query } : {}),
       ...(criteria.industry ? { industry: criteria.industry } : {}),
@@ -176,7 +250,9 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const named = rows
       .map(companyOf)
       .filter((company): company is FoundCompany => company !== null);
-    const placed = named.filter((company) => inPlace(company, criteria));
+    const placed = named.filter(
+      (company) => inPlace(company, criteria) && fitsProfile(company, criteria),
+    );
     onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
     return placed.slice(0, limit);
   }

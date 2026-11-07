@@ -2566,6 +2566,11 @@ model DiscoveryCandidate {
   location        Json?
   /// Why it was proposed, in a sentence.
   reason          String?
+  /// What the company does, when the search said.
+  description     String?
+  employees       Int?
+  /// simples | presumido | real
+  taxRegime       String?
   /// bot | manual
   source          String    @default("bot")
   /// new | sent | dismissed | excluded

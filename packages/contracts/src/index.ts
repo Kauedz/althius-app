@@ -64,3 +64,4 @@ export * from "./space-members.js";
 export * from "./terminal.js";
 export * from "./user-devices.js";
 export * from "./voice-errors.js";
+export * from "./crm.js";

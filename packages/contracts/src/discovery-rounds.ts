@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { TaxRegimeSchema } from "./discovery.js";
 import { Id } from "./ids.js";
 
 /** How often a round looks again. A manual round runs only when asked. */
@@ -34,6 +35,15 @@ export const DiscoveryCriteriaSchema = z
     /** Two-letter state code. */
     state: z.string().trim().length(2).toUpperCase().optional(),
     city: z.string().trim().max(100).optional(),
+    /** Several cities of the state at once; with `city` too, both count. */
+    cities: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+    /** Head count range; a company that does not say its size is kept. */
+    employeesMin: z.number().int().nonnegative().optional(),
+    employeesMax: z.number().int().nonnegative().optional(),
+    /** Tax regimes wanted; a company that does not say its regime is kept. */
+    taxRegimes: z.array(TaxRegimeSchema).max(3).optional(),
+    /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
+    via: z.enum(["data_service", "apify"]).optional(),
     /** ISO 3166-1 alpha-2. */
     country: z.string().trim().length(2).toUpperCase().default("BR"),
   })
