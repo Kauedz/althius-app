@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   findSignalType,
+  SIGNAL_DISCOVERY_RECIPES,
   SIGNAL_FAMILIES,
   SIGNAL_NICHES,
   SIGNAL_TYPES,
+  SIGNAL_USES,
   signalTypesByFamily,
   signalTypesByNiche,
+  signalTypesToDiscover,
+  signalTypesToFollow,
 } from "./index.js";
 import type { SignalFamily, SignalNiche, SignalType } from "./types.js";
 
@@ -73,5 +77,41 @@ describe("Signal Catalog", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(18);
     expect(SIGNAL_NICHES).toHaveLength(8);
     expect(SIGNAL_TYPES).toHaveLength(70);
+  });
+
+  it("diz para que serve cada sinal, e nenhum fica sem uso declarado", () => {
+    for (const signalType of SIGNAL_TYPES) {
+      expect(SIGNAL_USES[signalType.id], `${signalType.id} sem uso`).toBeDefined();
+      expect(["acompanhar", "descobrir", "ambos"]).toContain(signalType.use);
+    }
+    expect(Object.keys(SIGNAL_USES).sort()).toEqual(SIGNAL_TYPES.map((type) => type.id).sort());
+  });
+
+  it("tem sinais para acompanhar, para descobrir e para os dois", () => {
+    const uses = new Set(SIGNAL_TYPES.map((type) => type.use));
+    expect(uses).toEqual(new Set(["acompanhar", "descobrir", "ambos"]));
+  });
+
+  it("deixa o cliente oculto e o comportamento no site só para acompanhar", () => {
+    for (const id of ["lead-oculto", "visitas-ao-site", "negociacao-parada"]) {
+      expect(findSignalType(id)?.use).toBe("acompanhar");
+    }
+  });
+
+  it("mostra em acompanhar tudo que não é só de descoberta, e na descoberta só o que já tem receita", () => {
+    expect(signalTypesToFollow().some((type) => type.use === "descobrir")).toBe(false);
+    expect(signalTypesToFollow().length).toBeGreaterThan(0);
+    const discover = signalTypesToDiscover();
+    expect(discover.length).toBeGreaterThan(0);
+    for (const type of discover) {
+      expect(type.use).not.toBe("acompanhar");
+      expect(SIGNAL_DISCOVERY_RECIPES[type.id]).toBeDefined();
+    }
+  });
+
+  it("só tem receita de descoberta para sinal que existe e que serve para descobrir", () => {
+    for (const id of Object.keys(SIGNAL_DISCOVERY_RECIPES)) {
+      expect(findSignalType(id)?.use).not.toBe("acompanhar");
+    }
   });
 });

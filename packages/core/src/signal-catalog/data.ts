@@ -176,7 +176,8 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   },
 ];
 
-export const SIGNAL_TYPES: SignalType[] = [
+/** The signals as written; `use` is added by the catalog from `uses.ts`. */
+export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
   {
     id: "abertura-de-vagas",
     familyId: "vagas-e-equipes",

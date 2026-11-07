@@ -2,8 +2,8 @@ import type { SignalType } from "@althius/core/signal-catalog";
 import {
   SIGNAL_FAMILIES,
   SIGNAL_NICHES,
-  SIGNAL_TYPES,
   signalCollector,
+  signalTypesToFollow,
 } from "@althius/core/signal-catalog";
 import { buttonVariants, cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
@@ -66,9 +66,10 @@ export function SignalsPage() {
     monitors.filter((monitor) => monitor.name === type.name && monitor.active).length;
   const monitorOf = (type: SignalType) => monitors.find((monitor) => monitor.name === type.name);
   const openedMonitor = opened ? monitorOf(opened) : undefined;
-  const week = signalOfTheWeek(SIGNAL_TYPES, monitoredNames, new Date());
-  const active = mostActive(SIGNAL_TYPES, monitors);
-  const narrowed = SIGNAL_TYPES.filter((type) => !niche || type.nicheIds.includes(niche));
+  const followed = signalTypesToFollow();
+  const week = signalOfTheWeek(followed, monitoredNames, new Date());
+  const active = mostActive(followed, monitors);
+  const narrowed = followed.filter((type) => !niche || type.nicheIds.includes(niche));
 
   const cards = (types: SignalType[]) =>
     types.map((type) => (
@@ -120,7 +121,7 @@ export function SignalsPage() {
         ) : null}
       </div>
       <SignalShelf id="niche" title={t`For your niche`}>
-        {cards(forYourNiche(SIGNAL_TYPES, niche))}
+        {cards(forYourNiche(followed, niche))}
       </SignalShelf>
       {active.length > 0 ? (
         <SignalShelf id="most-active" title={t`Most active`}>

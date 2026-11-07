@@ -23,6 +23,7 @@ const type = (overrides: Partial<SignalType> = {}): SignalType => ({
   name: "Abertura de vagas",
   description: "Watches the roles a company opens.",
   nicheIds: SIGNAL_NICHES.map((niche) => niche.id),
+  use: "ambos",
   ...overrides,
 });
 
