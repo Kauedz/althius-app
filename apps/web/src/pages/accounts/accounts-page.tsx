@@ -31,6 +31,7 @@ import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable } from "./accounts-table";
 import { ContactsTable } from "./contacts-table";
+import { CrmSendMenu } from "./crm-send-menu";
 import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
@@ -52,6 +53,7 @@ export function AccountsPage() {
   const navigate = useNavigate();
   const addCandidate = useAddCandidate();
   const [showArchived, setShowArchived] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
   const data = useAccounts({ archived: archivedView });
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
@@ -269,8 +271,20 @@ export function AccountsPage() {
           />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+            {picked.size > 0 && !archivedView ? (
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <span className="text-[13px] text-muted-foreground">
+                  {t`${picked.size} selected`}
+                </span>
+                <CrmSendMenu accountIds={[...picked]} onSent={() => setPicked(new Set())} />
+                <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
+                  <Trans>Clear</Trans>
+                </Button>
+              </div>
+            ) : null}
             <AccountsTable
               accounts={shown}
+              {...(archivedView ? {} : { selection: { ids: picked, onChange: setPicked } })}
               {...(archivedView
                 ? { onRestore: (account) => void data.restoreAccount(account.id) }
                 : { onArchive: (account) => void data.archiveAccount(account.id) })}
@@ -296,7 +310,9 @@ export function AccountsPage() {
       ) : null}
 
       {tab === "discovery" ? (
-        <DiscoveryTab onOpenAccount={(id) => navigate(`/app/contas/${id}`)} />
+        <div className="rk-scroll min-h-0 flex-1 overflow-y-auto pr-1">
+          <DiscoveryTab onOpenAccount={(id) => navigate(`/app/contas/${id}`)} />
+        </div>
       ) : null}
 
       <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />

@@ -9,9 +9,10 @@ import { RoundDialog } from "./round-dialog";
 
 /** What a round looks for, in a few words: the description, the industry or technology, and the place. */
 function summaryOf(round: Round): string {
-  const { segment, query, industry, technology, city, state } = round.criteria;
+  const { segment, query, industry, technology, city, cities, state } = round.criteria;
   const what = segmentById(segment)?.pt ?? query ?? industry ?? technology;
-  return [what, city, state].filter(Boolean).join(" · ");
+  const places = [city, ...(cities ?? [])].filter(Boolean).join(", ");
+  return [what, places, state].filter(Boolean).join(" · ");
 }
 
 function useRoundLabels() {

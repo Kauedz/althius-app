@@ -46,11 +46,36 @@ describe("the states of Brazil", () => {
 });
 
 describe("BrazilMap", () => {
-  it("draws every state and fills only the highlighted one", () => {
+  it("draws every state, crisp, and fills only the highlighted one", () => {
     act(() => root.render(<BrazilMap label="Brasil" highlight="SP" />));
     expect(container.querySelectorAll("path")).toHaveLength(27);
     expect(container.querySelectorAll("path.fill-primary\\/20")).toHaveLength(1);
     expect(container.querySelector("svg")?.getAttribute("aria-label")).toBe("Brasil");
+    // A real outline: no hand-drawn wobble filter.
+    expect(container.querySelector("filter")).toBeNull();
+  });
+
+  it("shades a state by its companies and reports the pointer over it", () => {
+    const seen: (string | undefined)[] = [];
+    act(() =>
+      root.render(
+        <BrazilMap
+          label="Brasil"
+          markers={[
+            { state: "SP", count: 12, label: "SP: 12" },
+            { state: "PE", count: 1, label: "PE: 1" },
+          ]}
+          onHover={(hover) => seen.push(hover?.state)}
+        />,
+      ),
+    );
+    expect(container.querySelectorAll("path.fill-primary\\/35")).toHaveLength(1);
+    expect(container.querySelectorAll("path.fill-primary\\/15")).toHaveLength(1);
+    const sp = container.querySelector('[aria-label="SP: 12"]')!;
+    act(() => sp.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+    act(() => sp.dispatchEvent(new MouseEvent("mouseout", { bubbles: true })));
+    expect(seen).toContain("SP");
+    expect(seen.at(-1)).toBeUndefined();
   });
 
   it("draws a pin for each point, with its label for a screen reader", () => {

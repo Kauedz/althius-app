@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
   interactions: { list: vi.fn(), create: vi.fn() },
   discovery: { list: vi.fn(), exclusions: vi.fn(), rounds: vi.fn(), add: vi.fn() },
   lgpd: { status: vi.fn() },
+  signalConnectors: { get: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -131,6 +132,12 @@ beforeEach(() => {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.contacts.list.mockResolvedValue([]);
+  api.signalConnectors.get.mockResolvedValue({
+    apify: false,
+    whatsappProbe: false,
+    apifyAvailable: true,
+    canManage: true,
+  });
   api.accounts.subscribe.mockResolvedValue({
     [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
   });

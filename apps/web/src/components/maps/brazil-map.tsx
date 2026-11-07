@@ -1,4 +1,4 @@
-import { useId } from "react";
+import type { MouseEvent } from "react";
 import {
   BRAZIL_STATE_CENTERS,
   BRAZIL_STATE_PATHS,
@@ -9,8 +9,11 @@ import {
 
 export type MapPin = { latitude: number; longitude: number; label?: string };
 
-/** A count placed at the middle of a state: how many companies are there. */
+/** How many companies are in a state: a state with one is shaded, can be hovered and can be picked. */
 export type MapMarker = { state: BrazilStateCode; count: number; label: string };
+
+/** The pointer over a state, relative to the map, so a card can follow it. */
+export type MapHover = { state: BrazilStateCode; x: number; y: number };
 
 /** The two-letter code when it names a Brazilian state, whatever the case; otherwise undefined. */
 export function stateCodeOf(value: string | undefined | null): BrazilStateCode | undefined {
@@ -18,32 +21,54 @@ export function stateCodeOf(value: string | undefined | null): BrazilStateCode |
   return code in BRAZIL_STATE_PATHS ? (code as BrazilStateCode) : undefined;
 }
 
+/** The fill of a state: the more companies, the deeper the ink. It reads the theme, so it follows light and dark. */
+function fillOf(count: number, picked: boolean, hovered: boolean): string {
+  if (picked) return "fill-primary";
+  if (hovered) return "fill-primary/45";
+  if (count >= 10) return "fill-primary/35";
+  if (count >= 4) return "fill-primary/25";
+  if (count >= 1) return "fill-primary/15";
+  return "fill-primary/10";
+}
+
 /**
- * Brazil by state, drawn like a pencil sketch: the outlines are the real ones (IBGE) and a small wobble in the line
- * makes them look hand drawn. It reads its colors from the theme, so it follows light and dark.
+ * Brazil by state, drawn from the real outlines (IBGE). A state with companies is shaded by how many, shows its count,
+ * reports the pointer over it and can be picked; the others stay quiet.
  */
 export function BrazilMap({
   highlight,
   pins = [],
   markers = [],
   selected,
+  hovered,
   onSelect,
+  onHover,
   label,
   className,
 }: {
   /** A state to fill in. */
   highlight?: BrazilStateCode | undefined;
   pins?: MapPin[];
-  /** Counts per state; a state with one can be picked. */
   markers?: MapMarker[];
   /** The state picked, drawn in ink. */
   selected?: BrazilStateCode | undefined;
+  /** The state under the pointer. */
+  hovered?: BrazilStateCode | undefined;
   onSelect?: ((state: BrazilStateCode | undefined) => void) | undefined;
+  /** Told where the pointer is while it is over a state with companies, and `undefined` when it leaves. */
+  onHover?: ((hover: MapHover | undefined) => void) | undefined;
   /** What the picture is for, for screen readers. */
   label: string;
   className?: string;
 }) {
-  const filterId = useId();
+  const byState = new Map(markers.map((marker) => [marker.state, marker]));
+
+  function report(state: BrazilStateCode, event: MouseEvent<SVGPathElement>) {
+    const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!box) return;
+    onHover?.({ state, x: event.clientX - box.left, y: event.clientY - box.top });
+  }
+
   return (
     <svg
       role="img"
@@ -52,72 +77,88 @@ export function BrazilMap({
       className={className}
       preserveAspectRatio="xMidYMid meet"
     >
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="420" />
-        </filter>
-      </defs>
-      <g transform="scale(1,-1)" filter={`url(#${filterId})`}>
-        {(Object.keys(BRAZIL_STATE_PATHS) as BrazilStateCode[]).map((code) => (
-          <path
-            key={code}
-            d={BRAZIL_STATE_PATHS[code]}
-            className={code === highlight ? "fill-primary/20" : "fill-muted"}
-            stroke="currentColor"
-            strokeOpacity={code === highlight ? 0.9 : 0.35}
-            strokeWidth={code === highlight ? 260 : 180}
-            strokeLinejoin="round"
-          />
-        ))}
+      <g transform="scale(1,-1)" className="drop-shadow-sm">
+        {(Object.keys(BRAZIL_STATE_PATHS) as BrazilStateCode[]).map((code) => {
+          const marker = byState.get(code);
+          const picked = code === selected;
+          const filled = code === highlight || picked;
+          const strokeClass = picked || code === highlight ? "stroke-primary" : "stroke-primary/40";
+          const fillClass =
+            code === highlight && !marker
+              ? "fill-primary/20"
+              : fillOf(marker?.count ?? 0, picked, code === hovered);
+          const className = `${strokeClass} ${fillClass} ${
+            marker ? "cursor-pointer outline-none transition-colors" : ""
+          }`;
+          const common = {
+            d: BRAZIL_STATE_PATHS[code],
+            className,
+            strokeWidth: filled ? 1.5 : 1,
+            strokeLinejoin: "round" as const,
+            vectorEffect: "non-scaling-stroke" as const,
+          };
+          if (!marker) return <path key={code} {...common} />;
+          const select = () => onSelect?.(picked ? undefined : code);
+          return (
+            // biome-ignore lint/a11y/useSemanticElements: an SVG path cannot be a <button>
+            <path
+              key={code}
+              {...common}
+              role="button"
+              tabIndex={0}
+              aria-label={marker.label}
+              aria-pressed={picked}
+              onClick={select}
+              onMouseEnter={(event) => report(code, event)}
+              onMouseMove={(event) => report(code, event)}
+              onMouseLeave={() => onHover?.(undefined)}
+              onFocus={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                const frame = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+                if (!frame) return;
+                onHover?.({
+                  state: code,
+                  x: box.left + box.width / 2 - frame.left,
+                  y: box.top + box.height / 2 - frame.top,
+                });
+              }}
+              onBlur={() => onHover?.(undefined)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  select();
+                }
+              }}
+            />
+          );
+        })}
       </g>
+      {markers.map((marker) => {
+        const { x, y } = BRAZIL_STATE_CENTERS[marker.state];
+        return (
+          <text
+            key={marker.state}
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={1500}
+            fontWeight={600}
+            className={`pointer-events-none select-none ${
+              marker.state === selected ? "fill-primary-foreground" : "fill-primary"
+            }`}
+          >
+            {marker.count}
+          </text>
+        );
+      })}
       {pins.map((pin) => {
         const { x, y } = projectBrazil(pin.latitude, pin.longitude);
         return (
           <g key={`${pin.latitude},${pin.longitude}`} transform={`translate(${x} ${y})`}>
             {pin.label ? <title>{pin.label}</title> : null}
-            <circle r="900" className="fill-background" stroke="currentColor" strokeWidth="260" />
-            <circle r="380" fill="currentColor" />
-          </g>
-        );
-      })}
-      {markers.map((marker) => {
-        const { x, y } = BRAZIL_STATE_CENTERS[marker.state];
-        const picked = marker.state === selected;
-        const radius = 1100 + Math.sqrt(marker.count) * 420;
-        const select = () => onSelect?.(picked ? undefined : marker.state);
-        return (
-          // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
-          <g
-            key={marker.state}
-            transform={`translate(${x} ${y})`}
-            role="button"
-            tabIndex={0}
-            aria-label={marker.label}
-            aria-pressed={picked}
-            className="cursor-pointer outline-none"
-            onClick={select}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                select();
-              }
-            }}
-          >
-            <circle
-              r={radius}
-              className={picked ? "fill-foreground" : "fill-background"}
-              stroke="currentColor"
-              strokeWidth="260"
-            />
-            <text
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={radius * 1.1}
-              className={picked ? "fill-background" : "fill-foreground"}
-            >
-              {marker.count}
-            </text>
+            <circle r="700" className="fill-background stroke-primary" strokeWidth="220" />
+            <circle r="280" className="fill-primary" />
           </g>
         );
       })}

@@ -1,5 +1,5 @@
 import type { Account } from "@althius/contracts";
-import { Button, cn } from "@althius/ui-web";
+import { Button, Checkbox, cn } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -22,19 +22,43 @@ export function AccountsTable({
   accounts,
   onArchive,
   onRestore,
+  selection,
 }: {
   accounts: Account[];
   onArchive?: (account: Account) => void;
   onRestore?: (account: Account) => void;
+  /** With it each row can be ticked, to act on several accounts at once. */
+  selection?: { ids: ReadonlySet<string>; onChange: (ids: Set<string>) => void };
 }) {
   const { t } = useLingui();
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(selection?.ids);
+    if (on) next.add(id);
+    else next.delete(id);
+    selection?.onChange(next);
+  };
+  const everyone =
+    accounts.length > 0 && accounts.every((account) => selection?.ids.has(account.id));
   const actions = Boolean(onArchive ?? onRestore);
   return (
     <Table className="min-w-[52rem]">
       <TableHeader>
         <TableRow>
           <TableHead className={FIRST_HEAD}>
-            <Trans>Company</Trans>
+            <span className="flex items-center gap-2.5">
+              {selection ? (
+                <Checkbox
+                  aria-label={t`Select all`}
+                  checked={everyone}
+                  onCheckedChange={(on) =>
+                    selection.onChange(
+                      on ? new Set(accounts.map((account) => account.id)) : new Set(),
+                    )
+                  }
+                />
+              ) : null}
+              <Trans>Company</Trans>
+            </span>
           </TableHead>
           <TableHead className={HEAD}>
             <Trans>Heat</Trans>
@@ -68,6 +92,13 @@ export function AccountsTable({
           <TableRow key={account.id} className="h-11">
             <TableCell className={FIRST_CELL}>
               <span className="flex min-w-0 items-center gap-2.5">
+                {selection ? (
+                  <Checkbox
+                    aria-label={t`Select ${account.name}`}
+                    checked={selection.ids.has(account.id)}
+                    onCheckedChange={(on) => toggle(account.id, on)}
+                  />
+                ) : null}
                 <CompanyMark name={account.name} domain={account.domain} />
                 <AccountLink
                   id={account.id}
