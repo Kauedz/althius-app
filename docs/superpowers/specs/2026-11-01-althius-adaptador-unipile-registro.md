@@ -14,7 +14,7 @@ Plano: `docs/superpowers/plans/2026-11-01-althius-adaptador-unipile.md`. Executa
 
 ## Achado no caminho
 
-- O Zod do Rakazo é o 4, o do protótipo era o 3: um campo `z.unknown()` ausente passou a ser erro. Os ids soltos (`looseId`) e os campos de distância do perfil ficaram `.optional()`; sem isso, um perfil sem `distance` era lido como ilegível.
+- O Zod do Althius é o 4, o do protótipo era o 3: um campo `z.unknown()` ausente passou a ser erro. Os ids soltos (`looseId`) e os campos de distância do perfil ficaram `.optional()`; sem isso, um perfil sem `distance` era lido como ilegível.
 
 ## Rulings
 

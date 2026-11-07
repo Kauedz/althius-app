@@ -67,7 +67,7 @@ import { errorText } from "../lib/user-error";
 import { CompatibleKeyField } from "./model-settings/compatible-key-field";
 
 const CUSTOM_MODEL_OPTION = "__althius_custom_model__";
-/** Rakazo credits sit among the providers as the one choice that needs no account of its own. */
+/** Althius credits sit among the providers as the one choice that needs no account of its own. */
 const CREDITS_OPTION = "__althius_credits__";
 /** A provider whose catalog entry offers both sign-in and a key appears once per way to connect. */
 type ProviderAuth = "sign-in" | "key";

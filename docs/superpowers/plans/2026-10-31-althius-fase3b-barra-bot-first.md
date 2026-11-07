@@ -14,7 +14,7 @@
 
 - **Os quatro módulos ficam embaixo, sem título**, separados da lista por um filete. Na barra recolhida e no celular é o mesmo arranjo: avatares no topo, quatro ícones embaixo.
 - **Clicar num bot dentro de uma página de trabalho volta ao chat dele.** A página não "segura" a tela.
-- **Conexões continua como o botão "Connect apps" do rodapé** (que já existe com a barra aberta); com a barra recolhida, volta a linha "Connect apps" no menu do usuário, como no Rakazo original.
+- **Conexões continua como o botão "Connect apps" do rodapé** (que já existe com a barra aberta); com a barra recolhida, volta a linha "Connect apps" no menu do usuário, como no Althius original.
 - **O tema continua no menu do usuário** (fase 3, tarefa 4). Só Configurações e a linha recolhida de Conexões voltam.
 - **Aprovações continua abrindo Configurações, seção Confirmações.**
 

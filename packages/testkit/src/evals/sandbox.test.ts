@@ -22,7 +22,7 @@ describe("honest offline eval shell results", () => {
           "bash",
           "-c",
           "wrapper",
-          "rakazo-background-launch",
+          "althius-background-launch",
           "computer",
           "run",
           "call",

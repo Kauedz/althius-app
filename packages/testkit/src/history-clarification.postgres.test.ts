@@ -45,7 +45,7 @@ describe.skipIf(!enabled)("product history clarification eval boundary", () => {
           },
         ],
       });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-clarification-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "althius-clarification-"));
       try {
         const { createApp } = await import("@althius/api/app");
         const result = await runTrial(scenario, 1, {

@@ -232,7 +232,7 @@ describe("an imported server asked for twice", () => {
 });
 
 describe("portable avatar appearance on import", () => {
-  it.each([undefined, "organic", "rakazo"] as const)(
+  it.each([undefined, "organic", "althius"] as const)(
     "preserves explicit sets and keeps legacy imports organic (set=%s)",
     async (avatarSet) => {
       const createBot = vi.fn<AgentImportServices["createBot"]>(async (_actor, request) => {

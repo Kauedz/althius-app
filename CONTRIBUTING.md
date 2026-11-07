@@ -1,6 +1,6 @@
-# Contributing to Rakazo
+# Contributing to Althius
 
-Thanks for helping improve Rakazo. Keep changes focused and testable.
+Thanks for helping improve Althius. Keep changes focused and testable.
 
 ## Run locally
 
@@ -91,6 +91,6 @@ capability config, fixtures, logs, or snapshots; use the encrypted secret store 
 
 | Address | Use for |
 | --- | --- |
-| [security@rakazo.com](mailto:security@rakazo.com) | Vulnerabilities only — see [SECURITY.md](SECURITY.md) |
-| [support@rakazo.com](mailto:support@rakazo.com) | User and support questions |
-| [elie@rakazo.com](mailto:elie@rakazo.com) | Maintainer |
+| [security@althius.com.br](mailto:security@althius.com.br) | Vulnerabilities only — see [SECURITY.md](SECURITY.md) |
+| [support@althius.com.br](mailto:support@althius.com.br) | User and support questions |
+| [hello@althius.com.br](mailto:hello@althius.com.br) | Maintainer |

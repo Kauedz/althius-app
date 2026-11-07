@@ -81,9 +81,9 @@ describe("selectable bot icon sets", () => {
     expect(document.querySelector(".althius-celestial")).not.toBeNull();
     expect(changed).not.toHaveBeenCalled();
     await click("Orbe");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", "rakazo");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
     expect(document.querySelector(".althius-logo-avatar")).not.toBeNull();
-    await render("#10B981", "rakazo", "reload");
+    await render("#10B981", "althius", "reload");
     await click("Customize bot avatar");
     expect(button("Orbe").getAttribute("aria-selected")).toBe("true");
     await click("Planets");
@@ -127,7 +127,7 @@ describe("selectable bot icon sets", () => {
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
     await click("Orbe");
-    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "rakazo");
+    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "althius");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });
 
@@ -139,6 +139,6 @@ describe("selectable bot icon sets", () => {
     expect(changed).toHaveBeenLastCalledWith("#10B981::shape_2", undefined);
     expect(button("Planets").getAttribute("aria-selected")).toBe("true");
     await click("Orbe");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", "rakazo");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
   });
 });

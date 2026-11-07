@@ -13,12 +13,12 @@ describe("server request headers", () => {
     expect(serverHeadersFromRows([])).toEqual({});
   });
 
-  it("refuses headers Rakazo or the transport own, without echoing values", () => {
+  it("refuses headers Althius or the transport own, without echoing values", () => {
     for (const name of [
       "Authorization",
       "Cookie",
       "Origin",
-      "X-Rakazo-Space-Id",
+      "X-Althius-Space-Id",
       "X-Althius-Space-Id",
       "Host",
     ]) {
@@ -38,7 +38,7 @@ describe("server request headers", () => {
       "pRoXy-Test",
       "sEc-Test",
       "oRiGiN",
-      "x-RAKAZO-test",
+      "x-ALTHIUS-test",
       "x-ALTHIUS-test",
     ]) {
       expect(parseServerHeaders({ [name]: "secret" })).toBeNull();
@@ -54,7 +54,7 @@ describe("server request headers", () => {
 
   it("drops a damaged saved value", () => {
     expect(parseServerHeaders({ "x-a": "1" })).toEqual({ "x-a": "1" });
-    expect(parseServerHeaders({ origin: "rakazo://" })).toBeNull();
+    expect(parseServerHeaders({ origin: "althius://" })).toBeNull();
     expect(parseServerHeaders("x-a: 1")).toBeNull();
     expect(parseServerHeaders({ "x-a": "line\nbreak" })).toBeNull();
   });

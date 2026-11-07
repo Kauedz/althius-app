@@ -26,7 +26,7 @@ Decisões tomadas durante a execução do plano `docs/superpowers/plans/2026-10-
 - apps/mobile draws Orbe's new silhouette with its old eye positions and no antennas, and keeps the old organic and shape drawings (no mobile app ships)
 - the e2e specs avatar-studio, group-chats, peer-messages and logo-avatars were updated but never run here; CI will run them
 - the antennas do not animate; a gentle sway is possible later
-- the unix user in the bot computer images is still rakazo, with /home/rakazo hardcoded in about 40 files (packages/adapters, infra/sandboxes); it needs rebuilt images and cannot be verified without Linux and Docker
+- the unix user in the bot computer images is still althius, with /home/althius hardcoded in about 40 files (packages/adapters, infra/sandboxes); it needs rebuilt images and cannot be verified without Linux and Docker
 
 ## Tarefas concluídas
 

@@ -75,7 +75,7 @@ export function CreateBotDialog({
       await onCreate({
         name: trimmed,
         color: look.value,
-        ...(avatarSet === "rakazo" ? { id: previewId } : {}),
+        ...(avatarSet === "althius" ? { id: previewId } : {}),
         avatarSet,
         ...(avatarSet === "organic" ? { avatarFamily: organicAvatarFamily(look.identity) } : {}),
       });
@@ -114,7 +114,7 @@ export function CreateBotDialog({
           <div className="flex justify-center py-2">
             <BotAvatar
               color={look.value}
-              identity={avatarSet === "rakazo" ? previewId : look.identity}
+              identity={avatarSet === "althius" ? previewId : look.identity}
               size={96}
               avatarSet={avatarSet}
             />
@@ -135,7 +135,7 @@ export function CreateBotDialog({
           ) : null}
           <BotLookPicker
             value={look.value}
-            identity={avatarSet === "rakazo" ? previewId : look.identity}
+            identity={avatarSet === "althius" ? previewId : look.identity}
             organicIdentities={ORGANIC_IDENTITIES}
             avatarSet={avatarSet}
             onAvatarSetChange={(set, value) => {

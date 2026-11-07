@@ -4,7 +4,7 @@ Data: 2026-10-30. Status: **partes A, A2, C e D implementadas em 2026-10-30** (v
 
 ## O problema
 
-O Composio expõe **1.714 conectores** e o Rakazo mostra todos no catálogo. Para um Revenue OS (GTM, SLG, MLG, PLG) a maioria é ruído (ferramentas de desenvolvedor, banco de dados, vídeo, contabilidade, monitoramento de servidor etc.).
+O Composio expõe **1.714 conectores** e o Althius mostra todos no catálogo. Para um Revenue OS (GTM, SLG, MLG, PLG) a maioria é ruído (ferramentas de desenvolvedor, banco de dados, vídeo, contabilidade, monitoramento de servidor etc.).
 
 ## O que muda (descrição para aprovar)
 
@@ -59,7 +59,7 @@ Todo o resto: ferramentas de desenvolvedor, MCPs genéricos, bancos de dados, im
 
 ## Acréscimos propostos para SEO, site, conteúdo e GEO (aguardam confirmação)
 
-O app hoje já cobre isto: busca e leitura de páginas embutidas nos bots, o catálogo de plugins do Rakazo (Semrush, Ahrefs, Similarweb, Framer, Canva, GoDaddy, Beehiiv, Buffer, Meltwater e a **Profound**, de visibilidade em IA) e o Composio. Do Composio, ainda fora da lista, sugiro incluir:
+O app hoje já cobre isto: busca e leitura de páginas embutidas nos bots, o catálogo de plugins do Althius (Semrush, Ahrefs, Similarweb, Framer, Canva, GoDaddy, Beehiiv, Buffer, Meltwater e a **Profound**, de visibilidade em IA) e o Composio. Do Composio, ainda fora da lista, sugiro incluir:
 
 - **SEO e dados de busca:** dataforseo (312 ferramentas: SERP, palavras-chave, backlinks), moz, ahrefs_mcp, semrush_mcp.
 - **GEO (visibilidade em IA):** peec_ai_mcp (84 ferramentas).
@@ -68,7 +68,7 @@ O app hoje já cobre isto: busca e leitura de páginas embutidas nos bots, o cat
 
 Lacunas verificadas: **Ghost e Squarespace não existem** no Composio; **WordPress.com tem só 11 ferramentas** e o WordPress hospedado por conta própria não está coberto. Total com os acréscimos: **99 conectores** (os 89 da lista base, menos o `tiktok` do Composio, que sai porque fica o plugin `tiktok-for-business`, mais os 11 acréscimos).
 
-## Catálogo de plugins do Rakazo (descrição para aprovar)
+## Catálogo de plugins do Althius (descrição para aprovar)
 
 **De onde vêm:** dois registros públicos do GitHub, `cursor/plugins` (128 plugins) e `xai-org/plugin-marketplace` (36). A tela já mostra uma marca só uma vez (se há app gerenciado equivalente, o plugin some), mas casa só pelo nome exato, e a lista nova do Composio vai esconder apps, o que faria plugins duplicados reaparecerem.
 
@@ -101,7 +101,7 @@ Lacunas verificadas: **Ghost e Squarespace não existem** no Composio; **WordPre
 **Feito, com testes:**
 - Dados curados em `packages/core/src/connector-curation.ts`: 99 conectores do Composio e 12 plugins, cada um com categoria e descrição em português. Edite essa tabela para tirar ou pôr conectores.
 - Catálogo do Composio filtrado e decorado no adaptador (`composio-connector.ts`); a conexão recusa o que está fora da lista, exceto apps que o usuário já tinha conectado. Os campos `category` e `description` entram no contrato de catálogo, como opcionais.
-- Plugins do Rakazo: só os 12 de receita aparecem; os demais ficam sem listagem, sem apagar nada. A lista de recomendados passou a ser de receita.
+- Plugins do Althius: só os 12 de receita aparecem; os demais ficam sem listagem, sem apagar nada. A lista de recomendados passou a ser de receita.
 - Tela de Integrações: sem a grade "More apps"; apps do Composio e plugins aparecem juntos por categoria.
 - Tradução: o português do Brasil passou de 487 textos vazios para 0 (1.456 de 1.456), e o catálogo compila.
 

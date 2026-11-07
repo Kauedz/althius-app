@@ -43,10 +43,10 @@ import {
 
 const DISPLAY_START = 20;
 const HOME = "/home/boxd";
-const WORKSPACE = `${HOME}/rakazo-home`;
+const WORKSPACE = `${HOME}/althius-home`;
 const BROWSER_PROFILES = `${WORKSPACE}/.browser-profiles`;
 /** Outside the workspace so checkpoints never carry it. */
-const COMMAND_ENV = `${HOME}/.rakazo-command-env`;
+const COMMAND_ENV = `${HOME}/.althius-command-env`;
 /** The desktop gateway serves every screen and terminal on this port, each behind its own token. */
 const SCREEN_PORT = 6100;
 const SCREEN_PROXY = "screen";
@@ -171,13 +171,13 @@ export class BoxdSandboxProvider implements SandboxProvider {
       }
     }
     const fromSnapshot = await this.computerSnapshot(context.signal);
-    const name = `rakazo-${randomUUID().replaceAll("-", "").slice(0, 20)}`;
+    const name = `althius-${randomUUID().replaceAll("-", "").slice(0, 20)}`;
     const params = {
       name,
       ...(this.org ? { org: this.org } : {}),
       // Bots run untrusted code: no boxd credentials inside, and no route to other machines.
       isolated: true,
-      // Rakazo's idle sleep stops the computer; boxd's own counts only network traffic and would
+      // Althius's idle sleep stops the computer; boxd's own counts only network traffic and would
       // freeze a long command that prints nothing.
       config: { autoSuspendTimeout: 0 },
     };
@@ -209,7 +209,7 @@ export class BoxdSandboxProvider implements SandboxProvider {
     // A save already in progress, from another process or an earlier run, may finish it.
     if ((await this.settledSnapshot(name, signal)) === "ready") return { name, built: false };
     const machine = await this.client.machines.create({
-      name: `rakazo-snapshot-${randomUUID().replaceAll("-", "").slice(0, 12)}`,
+      name: `althius-snapshot-${randomUUID().replaceAll("-", "").slice(0, 12)}`,
       ...(this.org ? { org: this.org } : {}),
       isolated: true,
       config: { autoSuspendTimeout: 0 },
@@ -823,12 +823,12 @@ function sourceEnvironmentCommand(envFile: string, argv: string): string {
 }
 
 function boxdCwd(cwd: string | undefined): string {
-  if (!cwd || cwd === "." || cwd === "/" || cwd === "/home/rakazo" || cwd === HOME)
+  if (!cwd || cwd === "." || cwd === "/" || cwd === "/home/althius" || cwd === HOME)
     return WORKSPACE;
   const relative = cwd.startsWith(`${WORKSPACE}/`)
     ? cwd.slice(WORKSPACE.length + 1)
-    : cwd.startsWith("/home/rakazo/")
-      ? cwd.slice("/home/rakazo/".length)
+    : cwd.startsWith("/home/althius/")
+      ? cwd.slice("/home/althius/".length)
       : cwd;
   return workspacePath(WORKSPACE, relative);
 }
@@ -872,7 +872,7 @@ const BOXD_COMPUTER_SETUP = [
 ] as const;
 
 /** A snapshot name that changes with the setup it captures, so older computers keep theirs. */
-export const BOXD_COMPUTER_SNAPSHOT = `rakazo-computer-${createHash("sha256")
+export const BOXD_COMPUTER_SNAPSHOT = `althius-computer-${createHash("sha256")
   .update(BOXD_COMPUTER_SETUP.join("\0"))
   .digest("hex")
   .slice(0, 12)}`;

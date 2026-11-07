@@ -1,21 +1,21 @@
-appId: com.rakazo.app
-name: Rakazo mobile smoke
+appId: com.althius.app
+name: Althius mobile smoke
 ---
 - launchApp:
     clearState: true
 
-- assertVisible: "Sign up for Rakazo"
+- assertVisible: "Sign up for Althius"
 - assertVisible: "Name"
 - tapOn: "Sign in"
 - runFlow:
     when:
-      true: ${typeof RAKAZO_MOBILE_API_URL !== "undefined" && RAKAZO_MOBILE_API_URL != null && RAKAZO_MOBILE_API_URL.trim() !== ""}
+      true: ${typeof ALTHIUS_MOBILE_API_URL !== "undefined" && ALTHIUS_MOBILE_API_URL != null && ALTHIUS_MOBILE_API_URL.trim() !== ""}
     file: helpers/server.yaml
-- assertVisible: "Sign in to Rakazo"
+- assertVisible: "Sign in to Althius"
 - tapOn: "Email"
-- inputText: ${RAKAZO_E2E_EMAIL}
+- inputText: ${ALTHIUS_E2E_EMAIL}
 - tapOn: "Password"
-- inputText: ${RAKAZO_E2E_PASSWORD}
+- inputText: ${ALTHIUS_E2E_PASSWORD}
 - hideKeyboard
 - tapOn: "Sign in"
 
@@ -29,9 +29,9 @@ name: Rakazo mobile smoke
     visible: "Message…"
     timeout: 30000
 - tapOn: "Message…"
-- inputText: ${RAKAZO_E2E_MESSAGE}
+- inputText: ${ALTHIUS_E2E_MESSAGE}
 - pressKey: Enter
-- assertVisible: ${RAKAZO_E2E_MESSAGE}
+- assertVisible: ${ALTHIUS_E2E_MESSAGE}
 
 - tapOn: "Bot actions"
 - tapOn: "Open computer"

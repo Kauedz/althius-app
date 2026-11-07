@@ -6,8 +6,8 @@ import { CACHE_PREFIX } from "./service-worker.js";
 
 const SERVICE_WORKER_FILE = "sw.js";
 const MANIFEST_FILE = "site.webmanifest";
-const PRECACHE_PLACEHOLDER = "__RAKAZO_SW_PRECACHE__";
-const CACHE_PLACEHOLDER = "__RAKAZO_SW_CACHE__";
+const PRECACHE_PLACEHOLDER = "__ALTHIUS_SW_PRECACHE__";
+const CACHE_PLACEHOLDER = "__ALTHIUS_SW_CACHE__";
 
 export function webManifest() {
   const icons = [192, 512].map((size) => ({
@@ -74,7 +74,7 @@ export function injectShell(code: string, precache: readonly string[], buildId: 
 }
 
 /** Installable PWA shell: the web manifest and the service worker. */
-export function rakazoPwa(buildId: string): Plugin[] {
+export function althiusPwa(buildId: string): Plugin[] {
   const manifest = () => JSON.stringify(webManifest(), null, 2);
   return [
     {

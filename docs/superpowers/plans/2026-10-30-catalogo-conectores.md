@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **Não commitar.** O `origin` é o repositório público do Rakazo e o Kauê não pediu commit; deixar tudo na árvore de trabalho. Nunca versionar `.env`.
+- **Não commitar.** O `origin` é o repositório público do Althius e o Kauê não pediu commit; deixar tudo na árvore de trabalho. Nunca versionar `.env`.
 - **Nada é apagado:** plugins ficam só sem listagem; quem já instalou continua usando. Conexões já feitas de apps fora da lista continuam visíveis e reconectáveis.
 - Lista do Composio: **99 slugs**: os 89 da proposta, menos `tiktok` (fica o plugin `tiktok-for-business`), mais 11: `dataforseo`, `moz`, `ahrefs_mcp`, `semrush_mcp`, `peec_ai_mcp`, `framer`, `contentful`, `sanity`, `hashnode`, `typefully`, `reddit`. O slug `unipile` não entra.
 - Plugins que ficam, **12** (nomes exatos do registro): `profound`, `juicebox`, `amplemarket`, `outreach`, `highlevel`, `similarweb`, `meltwater`, `pitchbook`, `circleback`, `tiktok-for-business`, `guru`, `ringcentral-phone`.
@@ -158,7 +158,7 @@
 
 - [ ] **Step 1: Sync.** Rodar `pnpm --filter @althius/web intl:extract` e anotar quantos `msgstr` vazios existem em `pt-BR` (esperado em torno de 488; se mudou, usar o número real).
 - [ ] **Step 2: Dump.** Gerar um JSON `{ msgid: "" }` só com as entradas vazias, ignorando o cabeçalho (`msgid ""`).
-- [ ] **Step 3: Translate in batches** de cerca de 120 entradas, escrevendo o JSON `{ msgid: "tradução" }`: português do Brasil, tom curto e direto, mesmos marcadores (`{0}`, `<0>`, formas plurais ICU com `one` e `other`), sem traduzir nomes de produto (Rakazo, MCP, OpenAPI, GraphQL, Composio) nem comandos.
+- [ ] **Step 3: Translate in batches** de cerca de 120 entradas, escrevendo o JSON `{ msgid: "tradução" }`: português do Brasil, tom curto e direto, mesmos marcadores (`{0}`, `<0>`, formas plurais ICU com `one` e `other`), sem traduzir nomes de produto (Althius, MCP, OpenAPI, GraphQL, Composio) nem comandos.
 - [ ] **Step 4: Apply.** Script que preenche só os `msgstr` vazios, preservando comentários e referências.
 - [ ] **Step 5: Verify** `pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts apps/web/src/lib/ui-locale.test.ts` e `pnpm --filter @althius/web intl:compile`. Expected: PASS e `msgstr` vazios em `pt-BR` igual a 0.
 - [ ] **Step 6: Default locale.** Confirmar em `apps/web/src/lib/ui-locale.ts` como `VITE_DEFAULT_UI_LOCALE` é lido (variável do Vite) e definir `pt-BR` no `.env` local; reiniciar o stack e conferir `lang` da interface.

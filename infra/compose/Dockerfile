@@ -36,7 +36,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lo
 COPY --chmod=755 . .
 RUN pnpm --filter @althius/db generate
 RUN pnpm --filter @althius/api --filter @althius/worker build
-RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --filter @althius/web build
+RUN ALTHIUS_ALLOW_DEV_SECRETS=1 pnpm --filter @althius/web build
 RUN install -d -m 750 -o node -g node /data /app/apps/web/node_modules/.vite-temp /app/apps/web/asset-archive
 ARG GIT_SHA
 ENV NODE_ENV=production

@@ -4,13 +4,13 @@
 
 ## 1. Objetivo
 
-Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê opera a receita de empresas clientes junto com o time de vendas delas, e o app precisa ser bonito, coerente com "Revenue OS", sem sobras do produto de origem (Rakazo), com créditos e acesso bem definidos, e com uma **documentação dentro do app**.
+Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê opera a receita de empresas clientes junto com o time de vendas delas, e o app precisa ser bonito, coerente com "Revenue OS", sem sobras do produto de origem (Althius), com créditos e acesso bem definidos, e com uma **documentação dentro do app**.
 
 ## 2. Estado de partida (verificado no código)
 
 - Fork privado `Kauedz/althius-app`; `main` já no GitHub. Matrix local (Synapse + pontes mautrix de WhatsApp e LinkedIn) instalado por `pnpm matrix:setup`; e-mail pelo Gmail do Composio; envio avulso e sequências com cartão de aprovação; bots com a identidade de especialista em receita e a skill "Go-to-market".
 - Skills embutidas hoje: "Interrogate" e "Go-to-market"; o catálogo de plugins/skills instaláveis vem de fora (marketplace), com itens que não têm relação com receita.
-- "Rakazo" aparece em **2.358 arquivos e 11.162 lugares**: nomes de pacote (`@althius/*`), variáveis de ambiente, nomes de banco (`rakazo_*`), imagens Docker, textos de tela, testes e e2e. Renomear tudo de uma vez é o item de maior risco.
+- "Althius" aparece em **2.358 arquivos e 11.162 lugares**: nomes de pacote (`@althius/*`), variáveis de ambiente, nomes de banco (`althius_*`), imagens Docker, textos de tela, testes e e2e. Renomear tudo de uma vez é o item de maior risco.
 - Cobrança já existe em `apps/api/src/billing*.ts` (checkout, webhook, planos, BYOK), mais consentimento de IA em `ai-consent.ts`.
 - Provedores de memória: Honcho, Supermemory, Serenity (`apps/web/src/pages/memory-providers`). "Cofre" aparece como "Save to Vault" ao salvar logins.
 
@@ -20,7 +20,7 @@ Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê o
 2. **Créditos.** Um **saldo geral por workspace**, usado por todos os usuários dele. Dois medidores separados: *uso de IA* (como está) e *créditos da plataforma*. A **quantidade ideal de créditos precisa ser calculada** (bloco 6): custo real por evento (IA, enriquecimento, verificação de e-mail, envio, busca de CNPJ) mais a margem.
 3. **Login.** **Cadastro público fechado (0%)**: o fluxo é fechar contrato, criar o workspace e **adicionar as pessoas por convite**.
 4. **Cobrança.** Por enquanto **por fora, em contrato**, antes de tudo. O app mede o consumo e o saldo, mas não cobra sozinho agora. O código de cobrança existente (`billing*`) fica sem uso ativo, e nada dele é removido.
-5. **Projeto de origem.** O Kauê **não receberá atualizações** do projeto de origem e tem a autorização do dono para editar tudo e vender. Isso libera o rename completo de "Rakazo" para "Althius", inclusive nomes de pacote. **Licenças e avisos do projeto de origem não precisam ser mantidos**: o Kauê conversou com o dono e com o advogado, e está tudo encaminhado e documentado por eles. Portanto não se cria `NOTICE`, e na etapa de identidade (bloco 1) removem-se o `LICENSE` do projeto de origem e as menções de autoria dele, **num commit só e separado**, para ser fácil de revisar ou desfazer. O documento de autorização fica guardado pelo Kauê, **fora do repositório**.
+5. **Projeto de origem.** O Kauê **não receberá atualizações** do projeto de origem e tem a autorização do dono para editar tudo e vender. Isso libera o rename completo de "Althius" para "Althius", inclusive nomes de pacote. **Licenças e avisos do projeto de origem não precisam ser mantidos**: o Kauê conversou com o dono e com o advogado, e está tudo encaminhado e documentado por eles. Portanto não se cria `NOTICE`, e na etapa de identidade (bloco 1) removem-se o `LICENSE` do projeto de origem e as menções de autoria dele, **num commit só e separado**, para ser fácil de revisar ou desfazer. O documento de autorização fica guardado pelo Kauê, **fora do repositório**.
 6. **"JEV".** Um **modelo de linguagem que responde muito rápido**. Entrega do bloco 7: comparar alternativas **open source** equivalentes (velocidade, qualidade em português, memória exigida, como plugar no app atrás da interface neutra de modelos) e recomendar.
 7. **Personagem principal.** Chama-se **Orb** e é o **astronauta** que já existe. Nasce com o workspace, é o bot padrão, e **não pode ser excluído nem arquivado**.
 8. **Conectores novos.** Pesquisar a **documentação de cada um** (**Treg.to** — o Kauê corrigiu o nome: não é "Trag.to" —, Kipflow, Driva.io, Receita.ws, RD Station CRM, Tomba). **Quem conecta as chaves é o próprio usuário**, na tela de integrações. **Exceção: RD Station CRM** deve funcionar como os conectores de hoje do Composio, só com **login** (OAuth), sem colar chave.
@@ -42,7 +42,7 @@ Deixar o Althius pronto para ser operado como **serviço de receita**: o Kauê o
 Inventário e linha de base: testes verdes nas áreas que serão tocadas, lista dos arquivos por bloco para não esbarrar com o outro agente (avatares/planetas), branch de trabalho se você preferir.
 
 ### Bloco 1: Identidade (nome e personagem principal)
-- Pronto quando: nenhum texto visível com "Rakazo" (web, mobile, e-mails, títulos, ícones, desktop); personagem principal com o nome escolhido, nascendo com o workspace, **sem opção de excluir/arquivar** (servidor recusa, tela não mostra o botão), padrão em toda conversa nova.
+- Pronto quando: nenhum texto visível com "Althius" (web, mobile, e-mails, títulos, ícones, desktop); personagem principal com o nome escolhido, nascendo com o workspace, **sem opção de excluir/arquivar** (servidor recusa, tela não mostra o botão), padrão em toda conversa nova.
 - Rename interno em etapas pequenas com a suíte verde a cada etapa; compat de variáveis de ambiente antigas; relatório com o que ficou de fora de propósito.
 
 ### Bloco 2: Interface

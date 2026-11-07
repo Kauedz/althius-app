@@ -92,7 +92,7 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
           },
         ],
       });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-history-followup-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "althius-history-followup-"));
       try {
         const { createApp } = await import("@althius/api/app");
         const result = await runTrial(

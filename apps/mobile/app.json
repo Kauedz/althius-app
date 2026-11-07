@@ -1,9 +1,9 @@
 {
   "expo": {
     "name": "Althius",
-    "slug": "rakazo",
+    "slug": "althius",
     "owner": "inbox-zero",
-    "scheme": "rakazo",
+    "scheme": "althius",
     "version": "1.0.11",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
@@ -83,10 +83,10 @@
       "./plugins/with-lan-cleartext"
     ],
     "ios": {
-      "bundleIdentifier": "com.rakazo.app",
+      "bundleIdentifier": "com.althius.app",
       "buildNumber": "1",
       "supportsTablet": false,
-      "icon": "../../packages/ui-tokens/assets/Rakazo.icon",
+      "icon": "../../packages/ui-tokens/assets/Althius.icon",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -100,7 +100,7 @@
       }
     },
     "android": {
-      "package": "com.rakazo.app",
+      "package": "com.althius.app",
       "versionCode": 10,
       "softwareKeyboardLayoutMode": "resize",
       "icon": "./assets/icon.png",

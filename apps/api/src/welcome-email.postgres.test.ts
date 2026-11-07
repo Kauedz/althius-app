@@ -12,7 +12,7 @@ const webOrigin = "http://127.0.0.1:5173";
 it.skipIf(!databaseUrl)(
   "welcomes a new account once and honors its one-click unsubscribe",
   async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "rakazo-welcome-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "althius-welcome-"));
     const email = new EmailEmulator();
     const handles = await createApp({
       databaseUrl: databaseUrl!,
@@ -36,7 +36,7 @@ it.skipIf(!databaseUrl)(
         headers: { "content-type": "application/json", origin: webOrigin },
         body: JSON.stringify(body),
       });
-    const welcomes = () => email.sent.filter((message) => message.subject === "Welcome to Rakazo");
+    const welcomes = () => email.sent.filter((message) => message.subject === "Welcome to Althius");
     try {
       expect((await post("/api/auth/sign-up/email", { ...credentials, name: "New" })).status).toBe(
         200,

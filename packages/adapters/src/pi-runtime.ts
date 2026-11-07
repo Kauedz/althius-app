@@ -287,7 +287,7 @@ export class PiAgentRuntime implements AgentRuntime {
           restored
             ? (restored.historyMessageIds ??
                 history.flatMap((message) => {
-                  const id = (message as Message & { rakazoMessageId?: string }).rakazoMessageId;
+                  const id = (message as Message & { althiusMessageId?: string }).althiusMessageId;
                   return id ? [id] : [];
                 }))
             : [
@@ -1041,9 +1041,9 @@ function toHistory(
         role: "user" as const,
         content: images.length ? [{ type: "text" as const, text }, ...images] : text,
         timestamp: Date.now(),
-        rakazoHistory: true,
-        rakazoMessageId: m.id,
-        rakazoCreatedAt: m.createdAt,
+        althiusHistory: true,
+        althiusMessageId: m.id,
+        althiusCreatedAt: m.createdAt,
       };
     });
 }

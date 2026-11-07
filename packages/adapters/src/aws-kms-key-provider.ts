@@ -113,8 +113,8 @@ export class AwsKmsKeyProvider implements KeyProvider {
 
 function encryptionContext(context: KeyWrapContext): Record<string, string> {
   return {
-    "rakazo:purpose": "space-key/v1",
-    "rakazo:space": context.spaceId,
-    "rakazo:version": String(context.version),
+    "althius:purpose": "space-key/v1",
+    "althius:space": context.spaceId,
+    "althius:version": String(context.version),
   };
 }

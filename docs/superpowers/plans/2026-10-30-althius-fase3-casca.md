@@ -2,7 +2,7 @@
 
 > **Para quem executa:** SUB-SKILL OBRIGATÓRIA: superpowers:executing-plans (inline, como nas fases 1 e 2). Os passos usam caixas `- [ ]`.
 
-**Meta:** trocar a barra lateral "só de bots" do Rakazo pelo menu de módulos do Althius (Contas e Contatos, Sequências, Agentes, Sinais, Aprovações, Conexões, Configurações), sem mudar nenhuma URL que já existe.
+**Meta:** trocar a barra lateral "só de bots" do Althius pelo menu de módulos do Althius (Contas e Contatos, Sequências, Agentes, Sinais, Aprovações, Conexões, Configurações), sem mudar nenhuma URL que já existe.
 
 **Arquitetura:** um registro pequeno de módulos diz qual módulo está ativo a partir da URL e do overlay aberto. A barra lateral ganha um menu de módulos logo abaixo do cabeçalho; a lista de bots aparece só em "Agentes". Os três módulos novos viram rotas dentro do próprio `ShellPage`, no lugar do chat, com uma página vazia (o conteúdo vem nas fases 4 a 7). Aprovações, Conexões e Configurações abrem as telas que o app já tem.
 
@@ -15,9 +15,9 @@
 - **A ordem do menu é a do documento de design:** Contas e Contatos, Sequências, Agentes, Sinais, Aprovações, Conexões, Configurações.
 - **A lista de bots só aparece em "Agentes".** Nos outros módulos a barra fica limpa.
 - **Contas e Contatos, Sinais e Sequências abrem uma página vazia só com o título.** Assim você vê o menu inteiro agora, e o conteúdo chega nas fases 4 a 7. A alternativa seria esconder esses itens até a fase deles.
-- **Aprovações abre as Configurações na seção "Confirmações".** O Rakazo não tem tela própria de aprovações; as pendentes aparecem no chat.
+- **Aprovações abre as Configurações na seção "Confirmações".** O Althius não tem tela própria de aprovações; as pendentes aparecem no chat.
 - **Conexões abre a tela de Integrações; Configurações abre as configurações.** Os dois saem do menu do usuário, para não ficarem duplicados.
-- **"Onboarding com porcentagem" fica fora desta fase.** A porcentagem depende do ICP, que é do projeto 2. O Rakazo já guia o primeiro uso (pesquisa, modelo, primeiro bot).
+- **"Onboarding com porcentagem" fica fora desta fase.** A porcentagem depende do ICP, que é do projeto 2. O Althius já guia o primeiro uso (pesquisa, modelo, primeiro bot).
 - **Rodapé: usuário e escolha de tema** (claro, escuro, sistema). Tiro "Get the mobile app", porque não há app. "Invite friends" e "Docs" ficam como estão; é decisão sua se somem.
 - **Nenhuma URL existente muda.** `/app`, `/app/<bot>` e `/app/g/<grupo>` continuam sendo Agentes. As novas são `/app/contas`, `/app/sinais` e `/app/sequencias`.
 

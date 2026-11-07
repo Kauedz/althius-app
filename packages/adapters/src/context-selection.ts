@@ -654,7 +654,7 @@ export function selectContext<T extends ContextMessage>(
     if (selected.has(group)) continue;
     // Only conversation history is capped; the run's own tool steps keep the whole budget.
     const isHistory = group.indexes.every((i) =>
-      Boolean((messages[i] as { rakazoHistory?: boolean }).rakazoHistory),
+      Boolean((messages[i] as { althiusHistory?: boolean }).althiusHistory),
     );
     if (used + group.tokens > available) break;
     if (isHistory && historyUsed + group.tokens > historyBudget) break;

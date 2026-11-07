@@ -30,16 +30,16 @@ import {
 } from "./workspace-save-policy.js";
 
 const DISPLAY_START = 20;
-const DEFAULT_NAMESPACE = "rakazo-sandboxes";
+const DEFAULT_NAMESPACE = "althius-sandboxes";
 // Same default as the Compose stack. Pin a digest with KUBERNETES_SANDBOX_COMPUTER_IMAGE in
 // production so every pod runs the image the API was tested against.
-const DEFAULT_COMPUTER_IMAGE = "ghcr.io/elie222/rakazo/computer:edge";
+const DEFAULT_COMPUTER_IMAGE = "ghcr.io/kauedz/althius-app/computer:edge";
 const DEFAULT_READY_TIMEOUT_MS = 120_000;
-const WORKSPACE = "/home/rakazo";
+const WORKSPACE = "/home/althius";
 const CONTAINER_NAME = "computer";
 // Names the bot that owns a computer pod. A pod carrying another bot's value is
 // never reused or replaced.
-const BOT_ID_LABEL = "rakazo-bot-id";
+const BOT_ID_LABEL = "althius-bot-id";
 const HOME_VOLUME = "home";
 const READY_PORT = 6080;
 const DESKTOP_PORT_START = 6100;
@@ -69,7 +69,7 @@ export interface KubernetesSandboxOptions {
   podLabels?: Record<string, string>;
   readyTimeoutMs?: number;
   /**
-   * Claim in the sandbox namespace that holds the Rakazo data directory. When
+   * Claim in the sandbox namespace that holds the Althius data directory. When
    * set, each Computer mounts only its own `homes/<bot id>` directory at the
    * workspace, so the home persists in place and is never copied in or out.
    * The claim's volume is ReadWriteOnce, so the pod must also be placed with
@@ -426,14 +426,14 @@ export class KubernetesSandboxProvider implements SandboxProvider {
         'mode="$2"',
         'directory=$(dirname -- "$target")',
         'mkdir -p -- "$directory"',
-        'temporary=$(mktemp "$directory/.rakazo-write.XXXXXX")',
+        'temporary=$(mktemp "$directory/.althius-write.XXXXXX")',
         "trap 'rm -f -- \"$temporary\"' EXIT",
         'cat >"$temporary"',
         'chmod "$mode" -- "$temporary"',
         'mv -f -- "$temporary" "$target"',
         "trap - EXIT",
       ].join("\n"),
-      "rakazo-write",
+      "althius-write",
       target,
       file.executable ? "700" : "600",
     ];
@@ -478,11 +478,11 @@ export class KubernetesSandboxProvider implements SandboxProvider {
     let stderr = "";
     // Kata can stall large stdout while exec also has stdin attached. Stage the
     // NUL-delimited file list separately so the archive exec only reads stdout.
-    const listPath = `/tmp/rakazo-workspace-${randomUUID()}`;
+    const listPath = `/tmp/althius-workspace-${randomUUID()}`;
     try {
       const staged = await this.collectExec(
         computer,
-        ["bash", "-c", 'umask 077; cat > "$1"', "rakazo-export-list", listPath],
+        ["bash", "-c", 'umask 077; cat > "$1"', "althius-export-list", listPath],
         context,
         1024 * 1024,
         Readable.from([list]),
@@ -606,7 +606,7 @@ export class KubernetesSandboxProvider implements SandboxProvider {
         annotations: this.podAnnotations,
         labels: {
           ...this.podLabels,
-          "app.kubernetes.io/name": "rakazo-computer",
+          "app.kubernetes.io/name": "althius-computer",
           [BOT_ID_LABEL]: botId,
         },
       },
@@ -927,7 +927,7 @@ function commandRequestArgv(request: CommandRequest, timeoutMs: number): string[
     "bash",
     "-c",
     'cd -- "$1" && shift && exec env "$@"',
-    "rakazo-exec",
+    "althius-exec",
     cwd,
     ...environment,
     ...withTimeout(sandboxCommandArgv(request), timeoutMs),
@@ -959,7 +959,7 @@ function podNameForBot(botId: string): string {
     .replaceAll(/^-+|-+$/g, "")
     .slice(0, 40);
   const hash = createHash("sha256").update(botId).digest("hex").slice(0, 12);
-  return `rakazo-${normalized || "bot"}-${hash}`;
+  return `althius-${normalized || "bot"}-${hash}`;
 }
 
 /** The data directory holds `homes/<bot id>`; a bot id must name exactly one folder. */

@@ -49,10 +49,10 @@ computer* (desktop mode, local development) or *No computer*.
    SANDBOX_SUPERVISOR_TOKEN=   # openssl rand -hex 32
    SCREEN_PROXY_SECRET=        # openssl rand -hex 32, different from the one above
    SANDBOX_COMPUTER_EGRESS=restricted
-   RAKAZO_COMPUTER_MEMORY=2g
-   RAKAZO_COMPUTER_CPUS=2
-   RAKAZO_COMPUTER_PIDS_LIMIT=2048
-   RAKAZO_COMPUTER_DISK=       # e.g. 10g, only on XFS with pquota (see Disk)
+   ALTHIUS_COMPUTER_MEMORY=2g
+   ALTHIUS_COMPUTER_CPUS=2
+   ALTHIUS_COMPUTER_PIDS_LIMIT=2048
+   ALTHIUS_COMPUTER_DISK=       # e.g. 10g, only on XFS with pquota (see Disk)
    SANDBOX_MAX_COMPUTERS_PER_USER=3
    SANDBOX_MAX_COMPUTERS_PER_SPACE=20
    SANDBOX_TEAM_SCREEN_LIMIT=4
@@ -111,7 +111,7 @@ idle sleep frees their memory.
 
 Two separate things can fill the disk:
 
-- **The computer's own filesystem** (apt installs, `/tmp`): cap it with `RAKAZO_COMPUTER_DISK`.
+- **The computer's own filesystem** (apt installs, `/tmp`): cap it with `ALTHIUS_COMPUTER_DISK`.
   Docker enforces this only when `/var/lib/docker` is overlay2 on XFS mounted with `pquota`:
 
   ```bash

@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: rakazo-web\n"
+"Project-Id-Version: althius-web\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-26 00:00+0000\n"
 "PO-Revision-Date: \n"
@@ -1027,6 +1027,10 @@ msgstr "Althius 額度"
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr ""
+
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "althius-shared and IDs starting with bot- are reserved for Althius."
+msgstr "althius-shared 與以 bot- 開頭的 ID 保留給 Althius 使用。"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -6555,10 +6559,6 @@ msgstr "排隊中"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
 msgstr ""
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
-msgstr "rakazo-shared 與以 bot- 開頭的 ID 保留給 Althius 使用。"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Reaching out"

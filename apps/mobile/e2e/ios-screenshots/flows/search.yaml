@@ -1,10 +1,10 @@
-appId: com.rakazo.app
+appId: com.althius.app
 name: Search
 ---
 - runFlow:
     file: ../subflows/sign-in.yaml
     env:
-      RAKAZO_ACTIVE_EMAIL: ${RAKAZO_SCREENSHOT_EMAIL}
+      ALTHIUS_ACTIVE_EMAIL: ${ALTHIUS_SCREENSHOT_EMAIL}
 - tapOn:
     id: "home-search-button"
     optional: true

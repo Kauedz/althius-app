@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify operators when a production backup fails
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/althius-host-alert backup-failure "Nightly backup failed. Inspect althius-backup.service on the server."
+StateDirectory=althius/alerts
+StateDirectoryMode=0700
+ProtectSystem=strict
+ReadWritePaths=/var/lib/althius/alerts
+PrivateTmp=true

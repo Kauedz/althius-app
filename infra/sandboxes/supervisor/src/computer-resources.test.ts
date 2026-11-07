@@ -9,10 +9,10 @@ import {
 } from "./computer-spec.js";
 
 const KEYS = [
-  "RAKAZO_COMPUTER_MEMORY",
-  "RAKAZO_COMPUTER_CPUS",
-  "RAKAZO_COMPUTER_PIDS_LIMIT",
-  "RAKAZO_COMPUTER_DISK",
+  "ALTHIUS_COMPUTER_MEMORY",
+  "ALTHIUS_COMPUTER_CPUS",
+  "ALTHIUS_COMPUTER_PIDS_LIMIT",
+  "ALTHIUS_COMPUTER_DISK",
 ] as const;
 const saved = new Map<string, string | undefined>();
 
@@ -31,11 +31,11 @@ afterEach(() => {
 });
 
 const createInput = {
-  name: "rakazo-bot-x",
-  image: "rakazo/computer:local",
+  name: "althius-bot-x",
+  image: "althius/computer:local",
   botId: "bot-x",
   spaceId: "ws",
-  homePath: "/var/rakazo/homes/bot-x",
+  homePath: "/var/althius/homes/bot-x",
 };
 
 describe("computer disk ceiling", () => {
@@ -52,14 +52,14 @@ describe("computer disk ceiling", () => {
   });
 
   it("passes the configured size to Docker in bytes", () => {
-    process.env.RAKAZO_COMPUTER_DISK = "20g";
+    process.env.ALTHIUS_COMPUTER_DISK = "20g";
     expect(containerCreateOptions(createInput).HostConfig).toMatchObject({
       StorageOpt: { size: String(20 * 1024 ** 3) },
     });
   });
 
   it("rejects malformed or tiny sizes so a typo fails at startup", () => {
-    expect(() => computerDiskLimitBytes("20 gigs")).toThrow(/RAKAZO_COMPUTER_DISK/);
+    expect(() => computerDiskLimitBytes("20 gigs")).toThrow(/ALTHIUS_COMPUTER_DISK/);
     expect(() => computerDiskLimitBytes("512m")).toThrow(/at least 1g/);
   });
 
@@ -85,8 +85,8 @@ describe("computer resource drift", () => {
   });
 
   it("returns the new ceilings when an operator lowers memory or CPUs", () => {
-    process.env.RAKAZO_COMPUTER_MEMORY = "1g";
-    process.env.RAKAZO_COMPUTER_CPUS = "1";
+    process.env.ALTHIUS_COMPUTER_MEMORY = "1g";
+    process.env.ALTHIUS_COMPUTER_CPUS = "1";
     const current = {
       Memory: 2 * 1024 ** 3,
       MemorySwap: 2 * 1024 ** 3,

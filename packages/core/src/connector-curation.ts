@@ -124,7 +124,7 @@ const COMPOSIO_ROWS: Row[] = [
   ["cloudflare", "code", "DNS, domínios e proteção de sites."],
 ];
 
-/** Plugins do Rakazo (registros Cursor e xAI) que ficam listados: de receita, fora do Composio e testados no OAuth. */
+/** Plugins do Althius (registros Cursor e xAI) que ficam listados: de receita, fora do Composio e testados no OAuth. */
 const PLUGIN_ROWS: Row[] = [
   ["juicebox", "sales", "Encontra candidatos e contatos por busca em linguagem natural."],
   ["amplemarket", "sales", "Prospecção e cadências de vendas com dados de contato."],

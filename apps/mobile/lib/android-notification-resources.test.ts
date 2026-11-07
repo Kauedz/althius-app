@@ -7,22 +7,22 @@ import { UI_LOCALES } from "./ui-locale";
 const resources = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "..",
-  "modules/rakazo-notifications/android/src/main/res",
+  "modules/althius-notifications/android/src/main/res",
 );
 const keys = [
-  "rakazo_channel_live",
-  "rakazo_channel_messages",
-  "rakazo_channel_scheduled",
-  "rakazo_channel_attention",
-  "rakazo_live_one",
-  "rakazo_live_many",
-  "rakazo_live_working",
-  "rakazo_scheduled_title",
-  "rakazo_replied_group",
-  "rakazo_replied",
-  "rakazo_attention_failed",
-  "rakazo_attention_takeover",
-  "rakazo_attention_input",
+  "althius_channel_live",
+  "althius_channel_messages",
+  "althius_channel_scheduled",
+  "althius_channel_attention",
+  "althius_live_one",
+  "althius_live_many",
+  "althius_live_working",
+  "althius_scheduled_title",
+  "althius_replied_group",
+  "althius_replied",
+  "althius_attention_failed",
+  "althius_attention_takeover",
+  "althius_attention_input",
 ];
 
 const resourceDirectories = {

@@ -40,7 +40,7 @@ describe("Orbe, the hand-drawn astronaut", () => {
     for (const html of [
       renderToString(<LogoAvatar identity="chief" />),
       renderToString(<LogoAvatar identity="chief" avatarValue={DEFAULT_BOT_AVATAR_COLOR} />),
-      renderToString(<BotAvatar color="" identity="chief" avatarSet="rakazo" />),
+      renderToString(<BotAvatar color="" identity="chief" avatarSet="althius" />),
     ]) {
       expect(dot(html)).toContain('fill="var(--primary)"');
       expect(html).not.toContain("data-color=");
@@ -82,13 +82,15 @@ describe("Orbe, the hand-drawn astronaut", () => {
   });
 
   it("leaves an uploaded avatar intact", () => {
-    const html = renderToString(<BotAvatar color="data:image/png;base64,abc" avatarSet="rakazo" />);
+    const html = renderToString(
+      <BotAvatar color="data:image/png;base64,abc" avatarSet="althius" />,
+    );
     expect(html).toContain('src="data:image/png;base64,abc"');
     expect(html).not.toContain("althius-logo-avatar");
   });
 
   it("leaves a manually selected shape intact", () => {
-    const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="rakazo" />);
+    const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="althius" />);
     expect(html).toContain(`data-body="${celestialBodyForShape(3)}"`);
     expect(html).not.toContain("althius-logo-avatar");
   });

@@ -242,39 +242,39 @@ describe("screen frame reports", () => {
   });
 
   it("accepts only known states and bounds the detail", () => {
-    expect(screenFrameMessage({ rakazoScreen: "connected" })).toEqual({
-      rakazoScreen: "connected",
+    expect(screenFrameMessage({ althiusScreen: "connected" })).toEqual({
+      althiusScreen: "connected",
     });
-    expect(screenFrameMessage({ rakazoScreen: "failed", detail: "  Failed to connect  " })).toEqual(
-      { rakazoScreen: "failed", detail: "Failed to connect" },
-    );
     expect(
-      screenFrameMessage({ rakazoScreen: "failed", detail: "x".repeat(300) })?.detail,
+      screenFrameMessage({ althiusScreen: "failed", detail: "  Failed to connect  " }),
+    ).toEqual({ althiusScreen: "failed", detail: "Failed to connect" });
+    expect(
+      screenFrameMessage({ althiusScreen: "failed", detail: "x".repeat(300) })?.detail,
     ).toHaveLength(200);
-    expect(screenFrameMessage({ rakazoScreen: "failed", detail: 5 })).toEqual({
-      rakazoScreen: "failed",
+    expect(screenFrameMessage({ althiusScreen: "failed", detail: 5 })).toEqual({
+      althiusScreen: "failed",
     });
-    expect(screenFrameMessage({ rakazoScreen: "exploded" })).toBeNull();
+    expect(screenFrameMessage({ althiusScreen: "exploded" })).toBeNull();
     expect(screenFrameMessage("connected")).toBeNull();
     expect(screenFrameMessage(null)).toBeNull();
   });
 
   it("counts only reports past loading as a started page", () => {
-    expect(screenFrameStarted({ rakazoScreen: "loading" })).toBe(false);
-    expect(screenFrameStarted({ rakazoScreen: "connecting" })).toBe(true);
-    expect(screenFrameStarted({ rakazoScreen: "connected" })).toBe(true);
-    expect(screenFrameStarted({ rakazoScreen: "failed" })).toBe(true);
+    expect(screenFrameStarted({ althiusScreen: "loading" })).toBe(false);
+    expect(screenFrameStarted({ althiusScreen: "connecting" })).toBe(true);
+    expect(screenFrameStarted({ althiusScreen: "connected" })).toBe(true);
+    expect(screenFrameStarted({ althiusScreen: "failed" })).toBe(true);
   });
 
   it("turns failures into the error to show and keeps progress silent", () => {
-    expect(screenFrameError({ rakazoScreen: "loading" }, "fallback")).toBeNull();
-    expect(screenFrameError({ rakazoScreen: "connecting" }, "fallback")).toBeNull();
-    expect(screenFrameError({ rakazoScreen: "connected" }, "fallback")).toBeNull();
-    expect(screenFrameError({ rakazoScreen: "failed", detail: "Refused" }, "fallback")).toBe(
+    expect(screenFrameError({ althiusScreen: "loading" }, "fallback")).toBeNull();
+    expect(screenFrameError({ althiusScreen: "connecting" }, "fallback")).toBeNull();
+    expect(screenFrameError({ althiusScreen: "connected" }, "fallback")).toBeNull();
+    expect(screenFrameError({ althiusScreen: "failed", detail: "Refused" }, "fallback")).toBe(
       "fallback",
     );
-    expect(screenFrameError({ rakazoScreen: "failed" }, "fallback")).toBe("fallback");
-    expect(screenFrameError({ rakazoScreen: "disconnected" }, "fallback")).toBe(
+    expect(screenFrameError({ althiusScreen: "failed" }, "fallback")).toBe("fallback");
+    expect(screenFrameError({ althiusScreen: "disconnected" }, "fallback")).toBe(
       "The screen connection closed.",
     );
   });

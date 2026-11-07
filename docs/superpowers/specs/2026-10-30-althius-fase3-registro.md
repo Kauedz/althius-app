@@ -14,7 +14,7 @@ Decisões tomadas durante a execução do plano `docs/superpowers/plans/2026-10-
 - Task 3: Ruling: icons are Building2, Send, Bot, Radar, ShieldCheck, Plug and Settings from lucide, the family the app already uses; the Kaue rule is no hand-drawn icons — cost if wrong: swap one import
 - Task 4: Ruling: the Connect apps button with the connected app logos stays in the footer — the plan only removed duplicates from the user menu, and the button shows what is connected; Conexoes in the module menu opens the same screen — cost if wrong: one duplicate entry point, removable later
 - Task 4: Ruling: AppearancePicker was extracted from AccountSettingsOverlay into components/AppearancePicker.tsx so Settings and the footer share one control and one set of test ids — cost if wrong: none
-- Task 4: Ruling: Invite friends and Docs stay as they were (Docs still links to the Rakazo self-host guide) — the plan left them to Kaue — cost if wrong: Docs points at the upstream project
+- Task 4: Ruling: Invite friends and Docs stay as they were (Docs still links to the Althius self-host guide) — the plan left them to Kaue — cost if wrong: Docs points at the upstream project
 - Task 5: Ruling: pt-BR translates the six new module names (Contas e Contatos, Agentes, Conexoes, Modulos, Sequencias, Sinais); the other languages fall back to English for them, as they already do for many messages — cost if wrong: untranslated menu in 12 languages
 - Task 5: Ruling: e2e updated, not run — artifacts-tab, auth-lifecycle, settings-shell and the openUserSettings helper now expect the theme choice in the account menu and click Settings in the module menu without opening the account menu first — cost if wrong: a failing e2e in CI
 - Task 5: Ruling: whole apps/web/src suite passed 180 files and 1701 tests with no failures and no infrastructure errors — cost if wrong: none
@@ -24,7 +24,7 @@ Decisões tomadas durante a execução do plano `docs/superpowers/plans/2026-10-
 - switching workspace from a module page takes the user to the other workspace's chat, as before; keeping the module needs the space switch to accept module paths, because initialBootstrapTarget only knows chat paths and anything else reloads the page
 - Contas e Contatos, Sinais and Sequencias are empty pages with only a title until phases 4 to 7
 - Onboarding with percentage is out of this phase (depends on the ICP, project 2)
-- Docs in the account menu still links to the upstream Rakazo self-host guide and Invite friends is the upstream referral; Kaue decides whether they stay
+- Docs in the account menu still links to the upstream Althius self-host guide and Invite friends is the upstream referral; Kaue decides whether they stay
 - roster-only-under-Agentes, drawer closing and selectModule are covered by types, a preview of the menu and reading, not by a ShellPage render test; Kaue's browser check is the proof
 
 ## Tarefas concluídas

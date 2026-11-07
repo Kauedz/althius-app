@@ -1,6 +1,6 @@
 # Althius: visão geral do produto (documento-guarda-chuva)
 
-Data: 2026-10-30. Status: **aprovado pelo Kauê em 2026-10-30**. Não commitar: a pasta está no `.git/info/exclude` porque o `origin` deste checkout é o repositório público do Rakazo.
+Data: 2026-10-30. Status: **aprovado pelo Kauê em 2026-10-30**. Não commitar: a pasta está no `.git/info/exclude` porque o `origin` deste checkout é o repositório público do Althius.
 
 Este documento fixa a visão e as decisões já tomadas. Ele **não** é o plano de nenhum projeto: cada um dos cinco projetos abaixo ganha o seu próprio documento de design, nesta ordem, antes de qualquer código.
 
@@ -14,7 +14,7 @@ O Althius é um **Revenue OS** vendido como **SaaS mais serviço**: uma platafor
 
 A tese: dentro do ICP existe o mercado total endereçável (TAM, por exemplo 50 mil empresas). Dentro dele, **sinais** públicos mostram quem está pronto para ser abordado agora (por exemplo, quem anuncia vaga de SDR ou BDR). Essas contas recebem prospecção ativa. O resto do TAM é alcançado por mídia paga e por presença orgânica (SEO e GEO).
 
-Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persistentes) com o domínio e a interface do protótipo Althius (repositório `Kauedz/Althius`) por cima. O protótipo tem o modelo de domínio e o visual, mas o motor de agentes nunca ficou funcional. O Rakazo já tem o motor.
+Origem: o produto nasce de um fork do Althius (Apache-2.0, motor de bots persistentes) com o domínio e a interface do protótipo Althius (repositório `Kauedz/Althius`) por cima. O protótipo tem o modelo de domínio e o visual, mas o motor de agentes nunca ficou funcional. O Althius já tem o motor.
 
 ## 2. Metas, não-metas e anti-metas
 
@@ -25,8 +25,8 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 - **[Chamada minha] Sucesso do primeiro cliente:** num workspace real, o time dele vê contas quentes geradas por sinais que ele mesmo ativou, com comitê enriquecido, aprova uma sequência e vê os envios saírem dentro dos tetos, tudo debitado em créditos que o Kauê enxerga. Sem isso de ponta a ponta, o projeto 2 não está pronto.
 
 **Não-metas (por enquanto)**
-- **App desktop e app mobile: não existirão** (decisão do Kauê em 2026-10-30). O acesso é pelo navegador, e conversar com os bots fora dele será por **Telegram e WhatsApp**, canais que o Rakazo já traz (configuração do operador e um endereço público para os webhooks).
-- **[Chamada minha]** Aplicativo mobile e idiomas além do português do Brasil. O fork herda o app mobile e o catálogo de traduções do Rakazo; ficam fora do escopo das primeiras versões e não devem ser quebrados de propósito.
+- **App desktop e app mobile: não existirão** (decisão do Kauê em 2026-10-30). O acesso é pelo navegador, e conversar com os bots fora dele será por **Telegram e WhatsApp**, canais que o Althius já traz (configuração do operador e um endereço público para os webhooks).
+- **[Chamada minha]** Aplicativo mobile e idiomas além do português do Brasil. O fork herda o app mobile e o catálogo de traduções do Althius; ficam fora do escopo das primeiras versões e não devem ser quebrados de propósito.
 - Rodar sem Postgres ou com SQLite.
 - Substituir o CRM do cliente. O Althius envia a conta ao CRM; não o substitui.
 
@@ -34,7 +34,7 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 - Mensagem sair para um prospect sem a sequência ter sido aprovada por um humano.
 - Conta conectada (LinkedIn, WhatsApp) ser bloqueada por excesso de envio.
 - Cliente gastar créditos que o Kauê não recebeu.
-- Depender de um conector de terceiro sem alternativa ou sem controle do Kauê. O Composio é aceito por ele; os servidores da Cursor que o catálogo do Rakazo usa para Google Ads e Outlook não são.
+- Depender de um conector de terceiro sem alternativa ou sem controle do Kauê. O Composio é aceito por ele; os servidores da Cursor que o catálogo do Althius usa para Google Ads e Outlook não são.
 
 ## 3. Decisões
 
@@ -47,7 +47,7 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 - Aprovação: a **sequência inteira** de uma pessoa é aprovada **uma vez** por um humano; depois os envios saem sozinhos dentro dos tetos diários de cada canal. Resposta do prospect pausa a sequência e devolve a conversa a uma pessoa.
 - Cobrança: contrato mensal por faixa (assentos mais créditos mensais). Os créditos cobrem sinais, enriquecimento, envios e o **custo dos modelos de IA, embutido**. **Créditos acabaram, tudo para até a recarga.** Sem excedente automático. O Kauê vê o consumo por cliente.
 - Licença da base: resolvida pelo Kauê e pelos advogados dele, incluindo a análise jurídica de LinkedIn, LGPD e termos dos fornecedores. Este documento não revisita o tema.
-- Validação local: o ciclo inteiro precisa funcionar no PC do Kauê antes de qualquer VPS (ICP, sinais, contas, enriquecimento, sequência, envio de teste, resposta e análise), mantendo a estrutura do Rakazo (chat, agentes, grupos, espaços, catálogo de apps). Envios de validação vão para o próprio Kauê ou contatos de teste.
+- Validação local: o ciclo inteiro precisa funcionar no PC do Kauê antes de qualquer VPS (ICP, sinais, contas, enriquecimento, sequência, envio de teste, resposta e análise), mantendo a estrutura do Althius (chat, agentes, grupos, espaços, catálogo de apps). Envios de validação vão para o próprio Kauê ou contatos de teste.
 - Conectores: **Composio é aceito como base dos conectores, inclusive pago em produção** (decisão do Kauê em 2026-10-30; antes era só atalho de validação). Começa no plano gratuito com a chave de projeto do Kauê. Apps OAuth próprios (Meta, LinkedIn Ads, e opcionalmente Google) entram dentro do Composio como "app próprio", sem trocar de fornecedor. Isso reduz o projeto 3, mas não elimina as aprovações da Meta e do LinkedIn.
 - Canais de prospecção pessoais (LinkedIn e WhatsApp pessoal) **não** passam pelo Composio: o LinkedIn dele só posta e lê perfil, e o WhatsApp dele é a API oficial de empresas. Esses canais precisam do adaptador direto do Unipile.
 - **Unipile: conta única da plataforma, do Kauê, configurada no servidor**; sem tela no app para trocá-la. Os usuários conectam as próprias contas de canal dentro dela. Custo de 5 euros por conta de canal conectada, absorvido nas faixas dos contratos.
@@ -56,10 +56,10 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 - Ordem dos projetos: 1, 2, 3, 4, 5 abaixo. O projeto 3 (pedir aprovações dos apps de Google, Microsoft e Meta) começa **já**, em paralelo, porque leva semanas e não é código.
 
 **[Chamada minha]**
-- Manter o Rakazo como casca (chat dos bots, aprovações, rotinas, mobile) e portar as telas do Althius como módulos novos, em vez de trocar o app inteiro pelo front do Althius.
-- Cada tipo de sinal é um **coletor** atrás de uma interface neutra (Apify, API da Receita Federal, biblioteca de anúncios da Meta, sites de vagas). É também o que o `AGENTS.md` do Rakazo exige para vendors.
-- Dados do Althius saem do Supabase e passam para o Postgres e o worker do Rakazo; as Edge Functions viram jobs.
-- **Unipile entra por adaptador direto, não pelo Composio.** A ferramenta do Unipile no Composio é uma só (`UNIPILE_LIST_ACCOUNTS`, que só lista contas) e o formulário pede DSN e token da **v1**, enquanto contas novas do Unipile são **v2** (host `api.unipile.com`, sem retrocompatibilidade, segundo a ADR 0015 do Althius). O Althius já tem adaptador para as duas versões, webhooks, contas remetentes e reconexão; isso é portado para o worker do Rakazo.
+- Manter o Althius como casca (chat dos bots, aprovações, rotinas, mobile) e portar as telas do Althius como módulos novos, em vez de trocar o app inteiro pelo front do Althius.
+- Cada tipo de sinal é um **coletor** atrás de uma interface neutra (Apify, API da Receita Federal, biblioteca de anúncios da Meta, sites de vagas). É também o que o `AGENTS.md` do Althius exige para vendors.
+- Dados do Althius saem do Supabase e passam para o Postgres e o worker do Althius; as Edge Functions viram jobs.
+- **Unipile entra por adaptador direto, não pelo Composio.** A ferramenta do Unipile no Composio é uma só (`UNIPILE_LIST_ACCOUNTS`, que só lista contas) e o formulário pede DSN e token da **v1**, enquanto contas novas do Unipile são **v2** (host `api.unipile.com`, sem retrocompatibilidade, segundo a ADR 0015 do Althius). O Althius já tem adaptador para as duas versões, webhooks, contas remetentes e reconexão; isso é portado para o worker do Althius.
 - Meta Ads entra como conector novo.
 
 ## 4. O fluxo do produto
@@ -83,9 +83,9 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 ## 6. O que existe hoje (verificado e não verificado)
 
 **Verificado nesta sessão**
-- Rakazo roda local: API, web e worker, com Postgres 16 nativo (184 migrations aplicadas), modelo `gpt-5.6-luna` via OpenAI Codex e computador do bot em `SANDBOX_PROVIDER=desktop` (só desenvolvimento, sem Docker). Um bot já renomeou uma pasta no PC do Kauê.
+- Althius roda local: API, web e worker, com Postgres 16 nativo (184 migrations aplicadas), modelo `gpt-5.6-luna` via OpenAI Codex e computador do bot em `SANDBOX_PROVIDER=desktop` (só desenvolvimento, sem Docker). Um bot já renomeou uma pasta no PC do Kauê.
 - Gmail e Outlook pelos servidores MCP do catálogo falham com "Precisa de um ID de cliente OAuth" (o provedor não aceita registro dinâmico). O Google Ads do catálogo aponta para `api.cursor.com`, e a tela mostra "Sign-in cancelled"; não investiguei a causa.
-- **Gmail via Composio funciona de ponta a ponta no Rakazo local** (2026-10-30): conectado pelo catálogo, enviou e-mail, recebeu e leu o último e-mail. Exigiu uma **Project API key** do Composio (a chave de consumidor `ck_` da tela AI Clients é recusada com 401). Plano Hobby gratuito, com teto fixo; apps gerenciados pelo Composio têm 20 mil chamadas gratuitas por mês.
+- **Gmail via Composio funciona de ponta a ponta no Althius local** (2026-10-30): conectado pelo catálogo, enviou e-mail, recebeu e leu o último e-mail. Exigiu uma **Project API key** do Composio (a chave de consumidor `ck_` da tela AI Clients é recusada com 401). Plano Hobby gratuito, com teto fixo; apps gerenciados pelo Composio têm 20 mil chamadas gratuitas por mês.
 - **Catálogo do Composio (consultado com a chave do projeto):** com OAuth gerenciado: Google Ads (78 ferramentas), Outlook (310), Google Calendar, HubSpot, WhatsApp (58), Instagram, Facebook, LinkedIn (25), Google Analytics e Search Console. **Meta Ads (91 ferramentas) existe, mas sem OAuth gerenciado:** exige app ou token próprio da Meta. Apollo (72), Apify (184) e Clay (8, mais um MCP com OAuth dinâmico) entram por chave de API. **Unipile tem só 1 ferramenta no Composio**, insuficiente para sequências: precisa de adaptador direto. Nada disso foi testado além do Gmail.
 - **Ferramentas reais por canal no Composio** (listadas pela API): WhatsApp 19 (API oficial de empresas: `send_message`, `send_template_message`, modelos; pede o **WABA ID**, o identificador da conta WhatsApp Business no Meta Business Suite); LinkedIn **4** (criar e apagar post, ler a empresa e o próprio perfil: sem mensagem nem convite); Instagram 16 (inclui `send_text_message` e listar conversas). Autenticação: Meta Ads por token (`bearer_token`) ou por app próprio (`client_id` e `client_secret`); LinkedIn Ads existe (`linkedin_ads`, OAuth, sem gerenciado); Google Ads com OAuth gerenciado.
 - Demonstração do Althius rodando em `localhost:5180` com kanban, página da conta e catálogo de sinais.
@@ -101,13 +101,13 @@ Origem: o produto nasce de um fork do Rakazo (Apache-2.0, motor de bots persiste
 
 ## 7. Restrições e riscos
 
-- **`AGENTS.md` do Rakazo** continua mandando: Postgres, vários processos concorrentes, vendors só em adaptadores opcionais, tokens de UI numa fonte única, migrations compatíveis com a versão anterior (colunas só somem em duas etapas). O fork fechado vai divergir do upstream; decidir cedo se acompanha o upstream ou congela.
+- **`AGENTS.md` do Althius** continua mandando: Postgres, vários processos concorrentes, vendors só em adaptadores opcionais, tokens de UI numa fonte única, migrations compatíveis com a versão anterior (colunas só somem em duas etapas). O fork fechado vai divergir do upstream; decidir cedo se acompanha o upstream ou congela.
 - **Computador do bot em produção.** `SANDBOX_PROVIDER=desktop` é só de desenvolvimento e roda com as permissões do usuário do servidor. Para vários clientes na nuvem é preciso um provedor remoto (E2B ou similar) ou Kubernetes, ou provar que o Revenue OS não precisa de computador nos projetos 1 e 2 (a maior parte é conector por API). **Em aberto.**
-- **Modelo de IA em produção.** Hoje o desenvolvimento usa o login pessoal do Kauê no OpenAI Codex. Isso não serve para um produto vendido a vários clientes: produção precisa de chave de API de um provedor (por exemplo OpenRouter, Anthropic ou OpenAI) configurada pela conexão genérica do Rakazo, com o custo embutido nos créditos.
-- **Memória local.** Rakazo mais Althius mais um navegador deixam a máquina de desenvolvimento no limite; já houve crash do Node por falta de memória.
+- **Modelo de IA em produção.** Hoje o desenvolvimento usa o login pessoal do Kauê no OpenAI Codex. Isso não serve para um produto vendido a vários clientes: produção precisa de chave de API de um provedor (por exemplo OpenRouter, Anthropic ou OpenAI) configurada pela conexão genérica do Althius, com o custo embutido nos créditos.
+- **Memória local.** Althius mais Althius mais um navegador deixam a máquina de desenvolvimento no limite; já houve crash do Node por falta de memória.
 - **Aprovações de terceiros** (Google para escopos do Gmail, Meta para a API de anúncios) são o maior risco de prazo.
 - **Bloqueio de contas conectadas** por excesso de envio: os tetos e o aquecimento do protótipo são requisito, não opcional.
-- **Segurança:** OAuth, segredos e envio em nome do usuário são sensíveis; testes offline e determinísticos por padrão, como no Rakazo.
+- **Segurança:** OAuth, segredos e envio em nome do usuário são sensíveis; testes offline e determinísticos por padrão, como no Althius.
 
 ## 8. O que fica para quem for construir
 

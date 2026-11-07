@@ -59,8 +59,8 @@ function conversation(turns: number, strategy: AgentRunRequest["contextStrategy"
           role: "user",
           content: item.content,
           timestamp: 0,
-          rakazoHistory: true,
-          rakazoMessageId: item.id,
+          althiusHistory: true,
+          althiusMessageId: item.id,
         } as Message)
       : ({
           role: "assistant",
@@ -78,8 +78,8 @@ function conversation(turns: number, strategy: AgentRunRequest["contextStrategy"
           },
           stopReason: "stop",
           timestamp: 0,
-          rakazoHistory: true,
-          rakazoMessageId: item.id,
+          althiusHistory: true,
+          althiusMessageId: item.id,
         } as unknown as Message),
   );
   messages.push({ role: "user", content: request.prompt, timestamp: 100 });

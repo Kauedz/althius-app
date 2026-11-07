@@ -4,7 +4,7 @@ import { mkdir, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
 import type {
-  RakazoDesktopDevice,
+  AlthiusDesktopDevice,
   UserDevicePairRequest,
   UserDevicePairResponse,
 } from "@althius/contracts";
@@ -293,7 +293,7 @@ export function createUserDeviceAccess(deps: {
     },
     /** Pairs the current server when it is not paired yet, e.g. once the person signs in. */
     pair,
-    state(origin: string): Omit<RakazoDesktopDevice, "name"> | null {
+    state(origin: string): Omit<AlthiusDesktopDevice, "name"> | null {
       if (origin !== current) return null;
       return {
         deviceId: paired.get(origin) ?? null,

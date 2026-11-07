@@ -4,7 +4,7 @@
 
 **Goal:** Fechar o que a página da conta deixou de fora e abrir os módulos Sequências, Aprovações e Sinais, copiando e adaptando o protótipo (`AppAlthius/projeto-althius-frontend/src`).
 
-**Architecture:** O Rakazo não tem a camada "fonte" do protótipo: a tela fala com `rpc.*` e os bots agem por ferramentas. Então cada peça do protótipo vira (a) uma rota oRPC com serviço em `packages/db`, (b) uma ferramenta do bot quando o protótipo pedia aos Agentes, (c) a tela copiada e ligada ao `rpc`. Onde o protótipo pede créditos, Unipile ou Monitoramentos pagos, entra o ponto de parada descrito em cada tarefa.
+**Architecture:** O Althius não tem a camada "fonte" do protótipo: a tela fala com `rpc.*` e os bots agem por ferramentas. Então cada peça do protótipo vira (a) uma rota oRPC com serviço em `packages/db`, (b) uma ferramenta do bot quando o protótipo pedia aos Agentes, (c) a tela copiada e ligada ao `rpc`. Onde o protótipo pede créditos, Unipile ou Monitoramentos pagos, entra o ponto de parada descrito em cada tarefa.
 
 **Spec:** `docs/superpowers/specs/2026-10-31-althius-pagina-da-conta-registro.md` e as decisões da memória do projeto (Unipile por trás de um adaptador; sequência inteira aprovada uma vez por humano; resposta pausa).
 

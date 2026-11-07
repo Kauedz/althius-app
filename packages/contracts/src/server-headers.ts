@@ -3,7 +3,7 @@ import { ModelHeaderRowsSchema, ModelHeadersSchema } from "./model-headers.js";
 
 /**
  * Althius names its own request headers; a configured header must not replace them. The
- * `x-rakazo-` prefix stays reserved for the headers the sandbox supervisor still reads.
+ * `x-althius-` prefix stays reserved for the headers the sandbox supervisor still reads.
  */
 function allowedServerHeaderName(name: string): boolean {
   const lower = name.trim().toLowerCase();
@@ -20,7 +20,7 @@ function allowedServerHeaderName(name: string): boolean {
       "x-forwarded-proto",
     ].includes(lower) &&
     !lower.startsWith("x-althius-") &&
-    !lower.startsWith("x-rakazo-")
+    !lower.startsWith("x-althius-")
   );
 }
 

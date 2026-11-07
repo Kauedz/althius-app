@@ -16,9 +16,9 @@ export const CLIENT_KINDS = ["web", "mobile"] as const;
 export type ClientKind = (typeof CLIENT_KINDS)[number];
 export type MinimumClientBuilds = Partial<Record<ClientKind, string>>;
 
-export const IOS_APP_STORE_URL = "https://apps.apple.com/app/rakazo/id6801531099";
+export const IOS_APP_STORE_URL = "https://apps.apple.com/app/althius/id6801531099";
 export const ANDROID_APK_URL =
-  "https://github.com/elie222/rakazo/releases/download/android/rakazo.apk";
+  "https://github.com/Kauedz/althius-app/releases/download/android/althius.apk";
 
 const BUILD_ID = /^\d{14}$/;
 
@@ -58,7 +58,7 @@ export function parseMinimumClientBuilds(value: string | undefined): MinimumClie
     const [kind, build, ...rest] = trimmed.split("=").map((part) => part.trim());
     if (rest.length || !CLIENT_KINDS.includes(kind as ClientKind) || !isBuildId(build)) {
       throw new Error(
-        `Invalid RAKAZO_MIN_CLIENT_BUILD entry "${trimmed}": use web=YYYYMMDDHHMMSS or mobile=YYYYMMDDHHMMSS`,
+        `Invalid ALTHIUS_MIN_CLIENT_BUILD entry "${trimmed}": use web=YYYYMMDDHHMMSS or mobile=YYYYMMDDHHMMSS`,
       );
     }
     minimums[kind as ClientKind] = build;

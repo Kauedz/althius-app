@@ -146,17 +146,17 @@ describe("Pi runtime attachments", () => {
           },
         ],
         timestamp: expect.any(Number),
-        rakazoHistory: true,
-        rakazoMessageId: "message-1",
-        rakazoCreatedAt: undefined,
+        althiusHistory: true,
+        althiusMessageId: "message-1",
+        althiusCreatedAt: undefined,
       },
       {
         role: "user",
         content: "Assistant: Got it.",
         timestamp: expect.any(Number),
-        rakazoHistory: true,
-        rakazoMessageId: "message-2",
-        rakazoCreatedAt: undefined,
+        althiusHistory: true,
+        althiusMessageId: "message-2",
+        althiusCreatedAt: undefined,
       },
     ]);
     expect(promptCalls.images).toBeUndefined();

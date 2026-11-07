@@ -39,7 +39,7 @@ function computer(overrides: Partial<ComputerStatus> = {}): ComputerStatus {
 describe("embeddableScreenUrl", () => {
   it("leaves a public stream URL alone", () => {
     const url = "https://sandbox.e2b.app/stream?authKey=abc&view_only=true";
-    expect(embeddableScreenUrl(url, "https://api.rakazo.test")).toBe(url);
+    expect(embeddableScreenUrl(url, "https://api.althius.test")).toBe(url);
   });
 
   it.each(["screen.example", "8.8.8.8", "172.32.0.1", "100.63.255.255", "100.128.0.1"])(
@@ -281,10 +281,10 @@ describe("readScreenUrl", () => {
 
 describe("screen page states", () => {
   it("takes only the exact state message a screen page posts", () => {
-    expect(screenPageState('{"rakazoScreen":"connected"}')).toBe("connected");
-    expect(screenPageState('{"rakazoScreen":"disconnected"}')).toBe("disconnected");
-    expect(screenPageState('{"rakazoScreen":"connected","detail":"text"}')).toBeNull();
-    expect(screenPageState('{"rakazoScreen":"reconnect"}')).toBeNull();
+    expect(screenPageState('{"althiusScreen":"connected"}')).toBe("connected");
+    expect(screenPageState('{"althiusScreen":"disconnected"}')).toBe("disconnected");
+    expect(screenPageState('{"althiusScreen":"connected","detail":"text"}')).toBeNull();
+    expect(screenPageState('{"althiusScreen":"reconnect"}')).toBeNull();
     expect(screenPageState('["connected"]')).toBeNull();
     expect(screenPageState('"connected"')).toBeNull();
     expect(screenPageState("null")).toBeNull();

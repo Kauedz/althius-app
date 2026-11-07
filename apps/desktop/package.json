@@ -37,7 +37,7 @@
     "yaml": "2.9.1"
   },
   "build": {
-    "appId": "dev.rakazo.desktop",
+    "appId": "dev.althius.desktop",
     "directories": {
       "output": "out",
       "buildResources": "assets"
@@ -61,11 +61,11 @@
       }
     ],
     "extraMetadata": {
-      "name": "rakazo",
+      "name": "althius",
       "main": "dist/main.js"
     },
     "mac": {
-      "icon": "../../packages/ui-tokens/assets/Rakazo.icon",
+      "icon": "../../packages/ui-tokens/assets/Althius.icon",
       "category": "public.app-category.productivity",
       "x64ArchFiles": "{**/node_modules/@koromix/koffi-darwin-*/darwin_*/koffi.node,**/node_modules/@oxc-parser/binding-darwin-*/parser.darwin-*.node}",
       "entitlements": "assets/entitlements.mac.plist",
@@ -76,8 +76,8 @@
       },
       "extraResources": [
         {
-          "from": "build/speech/rakazo-speech",
-          "to": "speech/rakazo-speech"
+          "from": "build/speech/althius-speech",
+          "to": "speech/althius-speech"
         }
       ],
       "target": [
@@ -115,7 +115,7 @@
       "verifyUpdateCodeSignature": true
     },
     "linux": {
-      "executableName": "rakazo",
+      "executableName": "althius",
       "icon": "assets/icon.png",
       "target": [
         "AppImage"
@@ -124,8 +124,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "elie222",
-        "repo": "rakazo"
+        "owner": "Kauedz",
+        "repo": "althius-app"
       }
     ]
   }

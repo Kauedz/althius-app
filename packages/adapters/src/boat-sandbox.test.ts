@@ -102,7 +102,7 @@ function exportAll(provider: BoatSandboxProvider, computer: ComputerRef, signal?
 
 function archivesLeft(api: FakeBoatApi, computer: ComputerRef): string[] {
   return [...api.files(computer.id).keys()].filter((path) =>
-    path.startsWith("/tmp/rakazo-workspace-archive-"),
+    path.startsWith("/tmp/althius-workspace-archive-"),
   );
 }
 
@@ -181,7 +181,7 @@ describe("BoatSandboxProvider", () => {
         createSandboxRequest: {
           ttlSeconds: 7200,
           noEnv: true,
-          env: { RAKAZO_BOT_ID: "bot-a", RAKAZO_SANDBOX: "computer" },
+          env: { ALTHIUS_BOT_ID: "bot-a", ALTHIUS_SANDBOX: "computer" },
           from: BOAT_COMPUTER_SNAPSHOT,
         },
       },
@@ -192,7 +192,7 @@ describe("BoatSandboxProvider", () => {
     expect(
       command.mock.calls.some(([request]) =>
         "commandRequest" in request
-          ? request.commandRequest.command.includes("rakazo-home/.browser-profiles")
+          ? request.commandRequest.command.includes("althius-home/.browser-profiles")
           : false,
       ),
     ).toBe(true);
@@ -216,7 +216,7 @@ describe("BoatSandboxProvider", () => {
     expect(parse(executeRequest?.command ?? "").at(-1)).toMatch(
       /; 'env' '-u' 'FAILED' '--' 'sh' '-c' '.*' 'sh' 'echo' 'hello'$/s,
     );
-    expect(executeRequest?.cwd).toBe("rakazo-home/notes");
+    expect(executeRequest?.cwd).toBe("althius-home/notes");
 
     await provider.writeFile(
       computer,
@@ -260,7 +260,7 @@ describe("BoatSandboxProvider", () => {
     expect(commands.some((text) => text.includes("mkdir -p -m 700"))).toBe(true);
     const [written] = writeFile.mock.calls.map(([request]) => request.fileWriteRequest);
     const envFile = written?.path ?? "";
-    expect(envFile).toMatch(/^\/home\/user\/\.rakazo-command-env\/[0-9a-f-]{36}$/);
+    expect(envFile).toMatch(/^\/home\/user\/\.althius-command-env\/[0-9a-f-]{36}$/);
     expect(Buffer.from(written?.content ?? "", "base64").toString("utf8")).toContain("fake-secret");
     // The same command opens, deletes, and loads the file before running argv.
     const run = parse(commands.find((text) => text.includes(envFile)) ?? "").at(-1);
@@ -309,10 +309,10 @@ describe("BoatSandboxProvider", () => {
     await expect(run()).rejects.toThrow("connection reset");
     const commands = command.mock.calls.map(([request]) => request.commandRequest.command);
     expect(commands.at(-1)).toMatch(
-      /^rm -f -- '\/home\/user\/\.rakazo-command-env\/[0-9a-f-]{36}'$/,
+      /^rm -f -- '\/home\/user\/\.althius-command-env\/[0-9a-f-]{36}'$/,
     );
     expect(
-      [...api.files(computer.id).keys()].some((file) => file.includes(".rakazo-command-env")),
+      [...api.files(computer.id).keys()].some((file) => file.includes(".althius-command-env")),
     ).toBe(false);
   });
 
@@ -1297,7 +1297,7 @@ describe("BoatSandboxProvider", () => {
     const [request, init] = fetchMock.mock.calls[0]!;
     const url = new URL(String(request));
     expect(url.pathname).toBe("/api/v1/sandboxes/bx_testbox2/artifacts");
-    expect(url.searchParams.get("path")).toBe(`/home/user/rakazo-home/${filePath}`);
+    expect(url.searchParams.get("path")).toBe(`/home/user/althius-home/${filePath}`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-key");
     expect(init?.signal).toBe(context.signal);
   });
@@ -1334,7 +1334,7 @@ describe("BoatSandboxProvider", () => {
       [".browser-profiles/chrome/Default/History", large, false],
       ["bin/a tool", large, true],
     ] as const) {
-      const restored = api.files(computer.id).get(`/home/user/rakazo-home/${path}`);
+      const restored = api.files(computer.id).get(`/home/user/althius-home/${path}`);
       expect(restored?.executable).toBe(executable);
       expect(Buffer.from(restored!.content).equals(expected)).toBe(true);
     }
@@ -1411,7 +1411,7 @@ describe("BoatSandboxProvider", () => {
       expect((error as Error).cause).toBeUndefined();
       expect((error as Error).stack).not.toContain(secret);
       expect(command).not.toHaveBeenCalled();
-      expect(api.files(computer.id).has("/home/user/rakazo-home/large.bin")).toBe(false);
+      expect(api.files(computer.id).has("/home/user/althius-home/large.bin")).toBe(false);
     },
   );
 
@@ -1444,7 +1444,7 @@ describe("BoatSandboxProvider", () => {
     const files = api.files(computer.id);
     const expected: [string, Buffer, boolean][] = [];
     const put = (path: string, content: Buffer, executable = false) => {
-      files.set(`/home/user/rakazo-home/${path}`, { content, executable });
+      files.set(`/home/user/althius-home/${path}`, { content, executable });
       expected.push([path, content, executable]);
     };
     for (let index = 0; index < 500; index++) {
@@ -1458,7 +1458,7 @@ describe("BoatSandboxProvider", () => {
     put("notes/tab\there/new\nline.txt", Buffer.from("odd"));
     put("unicode/café 日本語 🙂.txt", Buffer.from("unicode"));
     put(".browser-profiles/chrome/Default/History", Buffer.from("history"));
-    files.set("/home/user/rakazo-home/.browser-profiles/chrome/Default/Cache/data_0", {
+    files.set("/home/user/althius-home/.browser-profiles/chrome/Default/Cache/data_0", {
       content: Buffer.from("cache"),
       executable: false,
     });
@@ -1490,7 +1490,7 @@ describe("BoatSandboxProvider", () => {
     expect(artifactRaw).not.toHaveBeenCalled();
     expect(createDownloadUrl).toHaveBeenCalledOnce();
     expect(createDownloadUrl.mock.calls[0]?.[0].fileUrlRequest.path).toMatch(
-      /^\/tmp\/rakazo-workspace-archive-[0-9a-f-]+\.tar\.gz$/,
+      /^\/tmp\/althius-workspace-archive-[0-9a-f-]+\.tar\.gz$/,
     );
     expect(fetchMock).toHaveBeenCalledOnce();
     const [, init] = fetchMock.mock.calls[0]!;
@@ -1499,7 +1499,7 @@ describe("BoatSandboxProvider", () => {
     // Stopping the browsers, archiving, and removing the archive.
     expect(command).toHaveBeenCalledTimes(3);
     expect(command.mock.calls.at(-1)?.[0].commandRequest.command).toMatch(
-      /^rm -f -- '\/tmp\/rakazo-workspace-archive-/,
+      /^rm -f -- '\/tmp\/althius-workspace-archive-/,
     );
     expect(archivesLeft(api, computer)).toEqual([]);
   });
@@ -1527,7 +1527,7 @@ describe("BoatSandboxProvider", () => {
     const read = FakeBoatApi.prototype.artifactRaw;
     const artifactRaw = vi.spyOn(FakeBoatApi.prototype, "artifactRaw");
     const { api, provider, computer } = await boat();
-    api.files(computer.id).set("/home/user/rakazo-home/report.pdf", {
+    api.files(computer.id).set("/home/user/althius-home/report.pdf", {
       content: Buffer.from("slow but small"),
       executable: false,
     });
@@ -1569,7 +1569,7 @@ describe("BoatSandboxProvider", () => {
     ["exit 1", { exitCode: 1, timedOut: false }, "could not list Boat workspace (exit 1)"],
     ["timeout", { exitCode: 124, timedOut: true }, "could not list Boat workspace (timed out)"],
   ])("reports a failed directory listing by its %s, not its output", async (_, ending, message) => {
-    const output = `${Buffer.from("/home/user/rakazo-home/private.txt").toString("base64")}\tfile\t1\t0\n`;
+    const output = `${Buffer.from("/home/user/althius-home/private.txt").toString("base64")}\tfile\t1\t0\n`;
     const run = FakeBoatApi.prototype.command;
     vi.spyOn(FakeBoatApi.prototype, "command").mockImplementation(async function (
       this: FakeBoatApi,
@@ -1599,7 +1599,7 @@ describe("BoatSandboxProvider", () => {
     ["timed out", { exitCode: 124, timedOut: true }, "timed out"],
     ["met an unreadable file", { exitCode: 3, timedOut: false }, "an entry could not be read"],
   ])("reports a workspace archive that %s without its output", async (_, ending, status) => {
-    const output = "/home/user/rakazo-home/private.txt\n";
+    const output = "/home/user/althius-home/private.txt\n";
     const run = FakeBoatApi.prototype.command;
     vi.spyOn(FakeBoatApi.prototype, "command").mockImplementation(async function (
       this: FakeBoatApi,
@@ -1626,7 +1626,7 @@ describe("BoatSandboxProvider", () => {
 
   it("fails an export whose archive download was cut short and removes the archive", async () => {
     const { api, provider, computer } = await boat();
-    api.files(computer.id).set("/home/user/rakazo-home/notes.txt", {
+    api.files(computer.id).set("/home/user/althius-home/notes.txt", {
       content: Buffer.alloc(100_000, 7),
       executable: false,
     });
@@ -1641,7 +1641,7 @@ describe("BoatSandboxProvider", () => {
 
   it("stops the archive download with the caller's signal", async () => {
     const { api, provider, computer } = await boat();
-    api.files(computer.id).set("/home/user/rakazo-home/notes.txt", {
+    api.files(computer.id).set("/home/user/althius-home/notes.txt", {
       content: Buffer.from("kept"),
       executable: false,
     });
@@ -1667,7 +1667,7 @@ describe("BoatSandboxProvider", () => {
     const { api, provider, computer } = await boat();
     const files = api.files(computer.id);
     for (const name of ["a", "b", "c"]) {
-      files.set(`/home/user/rakazo-home/${name}.txt`, {
+      files.set(`/home/user/althius-home/${name}.txt`, {
         content: Buffer.alloc(10),
         executable: false,
       });
@@ -1688,7 +1688,7 @@ describe("BoatSandboxProvider", () => {
   it("refuses a capped read of a file over the artifact limit without downloading it", async () => {
     const download = vi.spyOn(FakeBoatApi.prototype, "createDownloadUrl");
     const { api, provider, computer } = await boat();
-    api.files(computer.id).set("/home/user/rakazo-home/large.bin", {
+    api.files(computer.id).set("/home/user/althius-home/large.bin", {
       content: Buffer.alloc(BOAT_ARTIFACT_MAX_BYTES + 1),
       executable: false,
     });
@@ -1714,7 +1714,7 @@ describe("BoatSandboxProvider", () => {
       return { ...(await mint.call(this, request)), ...override } as FileUrlResponse;
     });
     const { api, provider, computer } = await boat();
-    api.files(computer.id).set("/home/user/rakazo-home/large.bin", {
+    api.files(computer.id).set("/home/user/althius-home/large.bin", {
       content: Buffer.alloc(BOAT_ARTIFACT_MAX_BYTES + 1),
       executable: false,
     });
@@ -1732,7 +1732,7 @@ describe("BoatSandboxProvider", () => {
     "fails downloads without exposing signed URLs or response bodies (%s)",
     async (failure) => {
       const { api, provider, computer } = await boat();
-      api.files(computer.id).set("/home/user/rakazo-home/large.bin", {
+      api.files(computer.id).set("/home/user/althius-home/large.bin", {
         content: Buffer.alloc(BOAT_ARTIFACT_MAX_BYTES + 1),
         executable: false,
       });
@@ -1786,8 +1786,11 @@ describe("BoatSandboxProvider", () => {
   it("accepts empty files and files exactly at the download limit", async () => {
     const { api, provider, computer } = await boat();
     const files = api.files(computer.id);
-    files.set("/home/user/rakazo-home/empty.bin", { content: new Uint8Array(), executable: false });
-    files.set("/home/user/rakazo-home/exact.bin", {
+    files.set("/home/user/althius-home/empty.bin", {
+      content: new Uint8Array(),
+      executable: false,
+    });
+    files.set("/home/user/althius-home/exact.bin", {
       content: Uint8Array.from([0, 255]),
       executable: false,
     });
@@ -2016,7 +2019,7 @@ describe("Boat computer snapshot", () => {
   }
 
   it("names the snapshot after the setup it captures", () => {
-    expect(BOAT_COMPUTER_SNAPSHOT).toMatch(/^rakazo-computer-[0-9a-f]{12}$/);
+    expect(BOAT_COMPUTER_SNAPSHOT).toMatch(/^althius-computer-[0-9a-f]{12}$/);
     expect(boatComputerSnapshotName(["mkdir -p a", PREPARE_LINUX_DESKTOP])).not.toBe(
       boatComputerSnapshotName(["mkdir -p b", PREPARE_LINUX_DESKTOP]),
     );
@@ -2034,7 +2037,7 @@ describe("Boat computer snapshot", () => {
       {
         ttlSeconds: 7200,
         noEnv: true,
-        env: { RAKAZO_BOT_ID: "bot-a", RAKAZO_SANDBOX: "computer" },
+        env: { ALTHIUS_BOT_ID: "bot-a", ALTHIUS_SANDBOX: "computer" },
         from: BOAT_COMPUTER_SNAPSHOT,
       },
       expect.objectContaining({ from: BOAT_COMPUTER_SNAPSHOT }),
@@ -2058,13 +2061,13 @@ describe("Boat computer snapshot", () => {
       await vi.waitFor(() => expect(remove).toHaveBeenCalledOnce());
       const third = await provision(provider);
 
-      const computers = api.creates.filter((request) => request.env?.RAKAZO_BOT_ID);
+      const computers = api.creates.filter((request) => request.env?.ALTHIUS_BOT_ID);
       expect(computers.map((request) => request.from)).toEqual([
         undefined,
         undefined,
         BOAT_COMPUTER_SNAPSHOT,
       ]);
-      const builds = api.creates.filter((request) => !request.env?.RAKAZO_BOT_ID);
+      const builds = api.creates.filter((request) => !request.env?.ALTHIUS_BOT_ID);
       expect(builds).toEqual([{ ttlSeconds: 1800, noEnv: true }]);
       const buildId = api.savedSnapshots.get(BOAT_COMPUTER_SNAPSHOT)?.sourceSandboxId;
       expect([first.id, second.id, third.id]).not.toContain(buildId);
@@ -2097,7 +2100,7 @@ describe("Boat computer snapshot", () => {
       {
         ttlSeconds: 7200,
         noEnv: true,
-        env: { RAKAZO_BOT_ID: "bot-a", RAKAZO_SANDBOX: "computer" },
+        env: { ALTHIUS_BOT_ID: "bot-a", ALTHIUS_SANDBOX: "computer" },
       },
     ]);
     expect(computer.id).toBe("bx_fake2");
@@ -2121,7 +2124,7 @@ describe("Boat computer snapshot", () => {
     const commands = command.mock.calls.map(([request]) => request.commandRequest.command);
     expect(commands.some((line) => line.includes("apt-get install"))).toBe(true);
     expect(commands.some((line) => line.includes("xdpyinfo -display :99"))).toBe(true);
-    expect(commands.join("\n")).not.toContain("RAKAZO_BOT_ID");
+    expect(commands.join("\n")).not.toContain("ALTHIUS_BOT_ID");
 
     await expect(provider.buildComputerSnapshot()).resolves.toEqual({
       name: BOAT_COMPUTER_SNAPSHOT,

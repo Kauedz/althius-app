@@ -6,7 +6,7 @@ Convenção: **[Decisão]** foi dita ou confirmada pelo Kauê. **[Chamada minha]
 
 ## 1. O que é e por quê
 
-O app hoje se parece com o Rakazo (nome, fantasminha, cores, menu). O Althius precisa parecer **outro produto**: nome, cores, tipografia, menu e personagens próprios, com o layout do protótipo `Kauedz/Althius` (kanban de contas, página da conta com comitê, catálogo de sinais). O motor (bots, rotinas, conectores, billing) continua sendo o do Rakazo.
+O app hoje se parece com o Althius (nome, fantasminha, cores, menu). O Althius precisa parecer **outro produto**: nome, cores, tipografia, menu e personagens próprios, com o layout do protótipo `Kauedz/Althius` (kanban de contas, página da conta com comitê, catálogo de sinais). O motor (bots, rotinas, conectores, billing) continua sendo o do Althius.
 
 ## 2. Metas, não-metas e anti-metas
 
@@ -21,16 +21,16 @@ O app hoje se parece com o Rakazo (nome, fantasminha, cores, menu). O Althius pr
 - Mexer na lógica de bots, chat, aprovações, rotinas ou billing.
 
 **Anti-metas (seria fracasso mesmo funcionando)**
-- Sobrar o nome "Rakazo" ou o fantasminha em qualquer tela, e-mail ou ícone visível ao cliente.
+- Sobrar o nome "Althius" ou o fantasminha em qualquer tela, e-mail ou ícone visível ao cliente.
 - Quebrar bots existentes: um bot salvo com avatar antigo precisa continuar aparecendo.
 - Cor fixa no código, fora do gerador de tokens.
 
 ## 3. Decisões
 
 **[Decisão]**
-- **O menu lateral do Althius é o principal.** O chat dos bots do Rakazo vira o módulo "Agentes".
+- **O menu lateral do Althius é o principal.** O chat dos bots do Althius vira o módulo "Agentes".
 - **Mascote:** um astronauta chamado **Orbe**, em estilo de **massinha**, que combine com o logo e o design do Althius.
-- **Avatares dos bots:** corpos espaciais (planetas, sol, lua, e similares) **com olhinhos**; o usuário só troca a **cor**. Mantém o estilo visual do Rakazo.
+- **Avatares dos bots:** corpos espaciais (planetas, sol, lua, e similares) **com olhinhos**; o usuário só troca a **cor**. Mantém o estilo visual do Althius.
 - Nome do produto: Althius. Tema escuro como padrão do manual de marca, com tema claro.
 - **Os nomes que aparecem no navegador também viram Althius** (classes de CSS, chaves salvas, atributos e cabeçalhos), para quem inspecionar a página ver só Althius. Ficam como estão só os nomes que o navegador não mostra: nomes de pacote, variáveis de ambiente e pastas.
 - **O manual de marca v2.0 é a fonte das cores, da tipografia e do logo;** o repositório Althius é a fonte do layout (decisão do Kauê).
@@ -38,17 +38,17 @@ O app hoje se parece com o Rakazo (nome, fantasminha, cores, menu). O Althius pr
 **[Chamada minha]**
 - **Avatares em SVG**, não em imagem: precisam trocar de cor e ficar leves. O visual de massinha vem de camadas de gradiente, brilho suave e sombra de contato, calculados a partir da cor escolhida.
 - **O astronauta também em SVG**; uma versão em imagem "de massinha de verdade", gerada por modelo de imagem, é opcional para páginas de apresentação e depende de aprovação de custo.
-- Novo conjunto de avatar `althius` ao lado de `organic`; o conjunto `rakazo` (fantasminha) sai das opções do estúdio de avatar. Bots que já usam `rakazo` continuam renderizando como hoje.
+- Novo conjunto de avatar `althius` ao lado de `organic`; o conjunto `althius` (fantasminha) sai das opções do estúdio de avatar. Bots que já usam `althius` continuam renderizando como hoje.
 - (Resolvido) O mascote se chama **Orbe**, escolha do Kauê.
 - Novos bots nascem com um corpo espacial escolhido pelo nome do bot (estável), em vez dos corpos orgânicos.
 - Tradução: textos novos nascem em português do Brasil.
 
 ## 4. Identidade
 
-- **Tokens:** as cores do Althius (`--al-*` do protótipo: fundo `#131313`, superfície `#1c1c1c`, tinta `#f4f4f4`, destaque `#f7054f` para `#fd6d1f`, sucesso, atenção, erro, e o tema claro com fundo `#f4f4f4`) entram **pelo gerador de `packages/ui-tokens`** (fonte única em TypeScript que gera o `tokens.css`). Nada de hex solto, como exige o `AGENTS.md`. A regra do Rakazo de "app monocromático, só os bots têm cor" muda para a identidade do Althius.
+- **Tokens:** as cores do Althius (`--al-*` do protótipo: fundo `#131313`, superfície `#1c1c1c`, tinta `#f4f4f4`, destaque `#f7054f` para `#fd6d1f`, sucesso, atenção, erro, e o tema claro com fundo `#f4f4f4`) entram **pelo gerador de `packages/ui-tokens`** (fonte única em TypeScript que gera o `tokens.css`). Nada de hex solto, como exige o `AGENTS.md`. A regra do Althius de "app monocromático, só os bots têm cor" muda para a identidade do Althius.
 - **Fonte:** Oswald (títulos e corpo, como no protótipo) e Indie Flower só em detalhes manuscritos, via `@fontsource`.
 - **Logo:** o protótipo usa um logo **provisório** (Λ com um ponto de destaque e a palavra ALTHIUS em Oswald 600). **Precisamos do arquivo-mestre em vetor** do Kauê; até lá usamos o provisório.
-- **Nome:** trocar "Rakazo" por "Althius" em 24 arquivos de código da interface (49 ocorrências) e nos catálogos de tradução; favicons, ícones do app e o ícone do desktop gerados a partir do logo.
+- **Nome:** trocar "Althius" por "Althius" em 24 arquivos de código da interface (49 ocorrências) e nos catálogos de tradução; favicons, ícones do app e o ícone do desktop gerados a partir do logo.
 
 ## 5. Casca (menu e navegação)
 
@@ -56,14 +56,14 @@ Menu do Althius: seletor de workspace, Onboarding com porcentagem, e os módulos
 
 | Módulo | O que abre |
 | --- | --- |
-| Agentes | O chat dos bots, grupos e espaços do Rakazo, como hoje |
-| Aprovações | As aprovações do Rakazo |
+| Agentes | O chat dos bots, grupos e espaços do Althius, como hoje |
+| Aprovações | As aprovações do Althius |
 | Conexões | A tela de Integrações com o catálogo curado |
-| Configurações | As configurações do Rakazo, com a marca nova |
+| Configurações | As configurações do Althius, com a marca nova |
 | Contas e Contatos, Sinais, Sequências | Telas novas (seção 6) |
-| Onboarding | O onboarding do Rakazo adaptado ao Althius (papel, empresa, site, ICP) |
+| Onboarding | O onboarding do Althius adaptado ao Althius (papel, empresa, site, ICP) |
 
-**Conversa fora do navegador:** o Rakazo já permite falar com um bot por Telegram, WhatsApp, Slack, iMessage e SMS (Configurações, Mensagens: o usuário escolhe o bot e envia um código pelo app de chat). O operador configura as credenciais no servidor e precisa de um **endereço público** para os webhooks (o Telegram só entrega por webhook). Isso é infraestrutura do projeto 1 e não faz parte das fases visuais; no WhatsApp, o canal oficial pede o WABA ID da Meta.
+**Conversa fora do navegador:** o Althius já permite falar com um bot por Telegram, WhatsApp, Slack, iMessage e SMS (Configurações, Mensagens: o usuário escolhe o bot e envia um código pelo app de chat). O operador configura as credenciais no servidor e precisa de um **endereço público** para os webhooks (o Telegram só entrega por webhook). Isso é infraestrutura do projeto 1 e não faz parte das fases visuais; no WhatsApp, o canal oficial pede o WABA ID da Meta.
 
 ## 6. Telas novas (fatiadas, com dados simulados)
 
@@ -76,12 +76,12 @@ Cada tela vem do protótipo e fala com uma **fonte de dados simulada** (a mesma 
 
 ## 7. Mascote e avatares
 
-**Como o app faz hoje** (verificado): cada bot guarda `#COR::shape_N` (8 formas do mascote) ou uma cor, ou uma imagem; o contrato `BotAvatarSetSchema` tem `organic` e `rakazo`; o estúdio de avatar tem abas "Original" e "Rakazo" e uma grade de 8 formas com seleção de cor; os corpos são SVG e o `LogoAvatar` (o fantasminha) tem animações de atividade.
+**Como o app faz hoje** (verificado): cada bot guarda `#COR::shape_N` (8 formas do mascote) ou uma cor, ou uma imagem; o contrato `BotAvatarSetSchema` tem `organic` e `althius`; o estúdio de avatar tem abas "Original" e "Althius" e uma grade de 8 formas com seleção de cor; os corpos são SVG e o `LogoAvatar` (o fantasminha) tem animações de atividade.
 
 **Como fica o Althius** (revisado em 2026-10-30, depois que o Kauê viu o estúdio de avatar rodando):
-- **Orbe é um alien**, não um astronauta (o Kauê deixou em aberto: "pode ser um alien"). Escolha minha: o corpo recebe a cor que a pessoa escolhe, como o fantasminha faz hoje, o que um traje de astronauta com visor não permitiria. Estilo massinha 3D, olhos grandes, duas antenas e as duas mãos. Ele **substitui o fantasminha** (conjunto `rakazo`) com as mesmas animações de atividade (parado, trabalhando, erro): o desenho muda, as âncoras de olhos e mãos ficam.
+- **Orbe é um alien**, não um astronauta (o Kauê deixou em aberto: "pode ser um alien"). Escolha minha: o corpo recebe a cor que a pessoa escolhe, como o fantasminha faz hoje, o que um traje de astronauta com visor não permitiria. Estilo massinha 3D, olhos grandes, duas antenas e as duas mãos. Ele **substitui o fantasminha** (conjunto `althius`) com as mesmas animações de atividade (parado, trabalhando, erro): o desenho muda, as âncoras de olhos e mãos ficam.
 - **Corpos celestes no lugar dos personagens de "Original"**: planetas, estrelas, luas e sóis, cada um com olhinhos, e a única escolha é a cor. São **8 corpos**, uma fileira só na grade (hoje são 16: 8 orgânicos e 8 formas fixas).
-- **Sem conjunto novo no contrato.** Os identificadores gravados `organic` e `rakazo` continuam; só o desenho muda. Valores `#COR::shape_N` e bots sem forma escolhida passam a mostrar o corpo celeste de índice N ou o do id do bot, então nenhum dado guardado quebra e não há migração.
+- **Sem conjunto novo no contrato.** Os identificadores gravados `organic` e `althius` continuam; só o desenho muda. Valores `#COR::shape_N` e bots sem forma escolhida passam a mostrar o corpo celeste de índice N ou o do id do bot, então nenhum dado guardado quebra e não há migração.
 - **Estúdio de avatar:** duas abas com os nomes "Planets" e "Orbe" (traduzidas), uma fileira de 8 corpos e a linha de cores.
 - **Estilo massinha:** forma gorda e arredondada, superfície fosca, brilho suave no alto, sombra de contato embaixo, cor a partir de um gradiente da cor escolhida.
 - **Fora desta fase:** onde mais o Orbe aparece (estados vazios, carregamento, onboarding). Entra só se o Kauê pedir.
@@ -115,7 +115,7 @@ Cada fase tem plano próprio, testes e uma conferência sua no navegador antes d
 
 ## 11. Verificado e não verificado
 
-**Verificado:** estrutura do contrato e do estúdio de avatar; o `LogoAvatar` como renderer do fantasminha; o protótipo Althius roda e usa a mesma pilha (React 19, Tailwind 4, shadcn e Base UI); 49 ocorrências de "Rakazo" em 24 arquivos de código da interface.
+**Verificado:** estrutura do contrato e do estúdio de avatar; o `LogoAvatar` como renderer do fantasminha; o protótipo Althius roda e usa a mesma pilha (React 19, Tailwind 4, shadcn e Base UI); 49 ocorrências de "Althius" em 24 arquivos de código da interface.
 **Não verificado:** como ficam as 8 formas espaciais com a animação de atividade; o app mobile com o conjunto novo; o tamanho exato do trabalho de renomear ícones do desktop e do mobile.
 
 ## 12. Manual da marca v2.0 (lido em 2026-10-30)

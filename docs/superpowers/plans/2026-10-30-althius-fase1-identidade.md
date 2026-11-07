@@ -4,7 +4,7 @@
 
 **Goal:** O app abre como Althius, e quem inspecionar a página vê só Althius: cores, fonte Oswald, logo, nome, favicons e nomes técnicos visíveis no navegador, nos temas escuro e claro.
 
-**Architecture:** As cores entram só pelo gerador de `packages/ui-tokens` (paletas semânticas escura e clara, que geram o `tokens.css`), com os valores do manual de marca v2.0. A fonte entra por `@fontsource` no `ui-web`. O logo é um componente SVG novo. O nome troca nos textos visíveis, nos catálogos de tradução (por script) e no manifesto; classes de CSS, chaves salvas, atributos e cabeçalhos que o navegador mostra também trocam; dois testes de guarda impedem o "Rakazo" visível de voltar.
+**Architecture:** As cores entram só pelo gerador de `packages/ui-tokens` (paletas semânticas escura e clara, que geram o `tokens.css`), com os valores do manual de marca v2.0. A fonte entra por `@fontsource` no `ui-web`. O logo é um componente SVG novo. O nome troca nos textos visíveis, nos catálogos de tradução (por script) e no manifesto; classes de CSS, chaves salvas, atributos e cabeçalhos que o navegador mostra também trocam; dois testes de guarda impedem o "Althius" visível de voltar.
 
 **Tech Stack:** TypeScript, Tailwind 4, Lingui, `pofile-ts`, `sharp`, Vitest, pnpm.
 
@@ -19,7 +19,7 @@
 - Barra lateral **escura no tema escuro e clara no tema claro** (o Kauê pediu a lateral clara no claro depois da primeira versão, que a deixava escura nos dois).
 - Fonte: Oswald (200, 300, 400, 500, 600) para tudo; Indie Flower só em anotação manuscrita. Nenhuma terceira fonte.
 - Logo pela malha do manual (altura do Λ 6x, largura 5,1x, ponto 1,5x, folga do ponto 0,3x, folga até a palavra 4x, palavra 3,2x). **Favicon e ícone com 32 px ou menos usam só o Λ, sem ponto.**
-- **Nomes visíveis no navegador mudam para Althius:** textos, classes de CSS, chaves salvas, atributos `data-*` e cabeçalhos HTTP. **Ficam como estão** só os nomes que o navegador não mostra: pacotes `@althius/*` e seus imports, variáveis de ambiente `RAKAZO_*` e nomes de pastas.
+- **Nomes visíveis no navegador mudam para Althius:** textos, classes de CSS, chaves salvas, atributos `data-*` e cabeçalhos HTTP. **Ficam como estão** só os nomes que o navegador não mostra: pacotes `@althius/*` e seus imports, variáveis de ambiente `ALTHIUS_*` e nomes de pastas.
 - **Não haverá app desktop nem app mobile.** Site de marketing (`apps/www`) e conjunto de avatares ficam fora desta fase.
 - Textos novos em português do Brasil; `import type` no topo; sem variável de ambiente nova.
 - Raio dos botões e campos: **mantém o do protótipo** (arredondado); o manual manda raio 0, e mudar é um valor só (`RADIUS`), fica para depois.
@@ -27,8 +27,8 @@
 ## Review Focus
 
 1. Contraste: texto sobre o rosa do botão primário, texto "mutado" e texto de sucesso e erro, nos dois temas (mínimo 4,5:1).
-2. Texto com "Rakazo" dentro de plural ou marcador do Lingui: o catálogo troca só a palavra e mantém `{0}`, `<0>` e as formas plurais.
-3. Nenhuma classe, chave salva, atributo ou cabeçalho `rakazo` sobra no código que vai ao navegador, e os imports `@althius/` e as variáveis `RAKAZO_*` seguem intactos.
+2. Texto com "Althius" dentro de plural ou marcador do Lingui: o catálogo troca só a palavra e mantém `{0}`, `<0>` e as formas plurais.
+3. Nenhuma classe, chave salva, atributo ou cabeçalho `althius` sobra no código que vai ao navegador, e os imports `@althius/` e as variáveis `ALTHIUS_*` seguem intactos.
 4. Favicons com as dimensões certas, `.ico` válido, e sem ponto em 16 e 32 px.
 5. O `tokens.css` em disco igual ao que o gerador produz (o teste existente trava isso).
 
@@ -111,10 +111,10 @@
 **Interfaces:**
 - Consumes: `parsePo` e `stringifyPo` de `pofile-ts` com `{ foldLength: 0 }` (ciclo idêntico, verificado).
 
-- [ ] **Step 1: Write the failing test** `brand-name.test.ts`: `it("has no visible Rakazo in the English catalog")` (nenhum `msgid` de `locales/en/messages.po` contém "Rakazo"); `it("names the page and the app Althius")` (`index.html` não contém "Rakazo" e o `plugin.ts` contém `name: "Althius"` e `short_name: "Althius"`).
+- [ ] **Step 1: Write the failing test** `brand-name.test.ts`: `it("has no visible Althius in the English catalog")` (nenhum `msgid` de `locales/en/messages.po` contém "Althius"); `it("names the page and the app Althius")` (`index.html` não contém "Althius" e o `plugin.ts` contém `name: "Althius"` e `short_name: "Althius"`).
 - [ ] **Step 2: Run** `pnpm exec vitest run apps/web/src/lib/brand-name.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Classify and edit.** Listar com `grep -rIn "Rakazo"` em `apps/web/src` e `apps/api/src` (sem testes e sem `locales`); para cada ocorrência decidir **visível** (texto na tela, título, e-mail, manifesto) ou **não visível** (import, caminho, variável de ambiente, comentário); trocar as visíveis para "Althius"; anotar no registro as não visíveis mantidas. Em e-mails, ajustar também os testes que fixem o texto.
-- [ ] **Step 4: Rename in the catalogs.** Script que, para cada um dos 14 `.po`, troca "Rakazo" por "Althius" em `msgid` e `msgstr`, grava com `foldLength: 0`; depois `pnpm --filter @althius/web intl:extract` e `intl:compile`. Expected: o `extract` não acusa mensagens novas nem removidas além das renomeadas, e o git mostra só linhas com a palavra trocada.
+- [ ] **Step 3: Classify and edit.** Listar com `grep -rIn "Althius"` em `apps/web/src` e `apps/api/src` (sem testes e sem `locales`); para cada ocorrência decidir **visível** (texto na tela, título, e-mail, manifesto) ou **não visível** (import, caminho, variável de ambiente, comentário); trocar as visíveis para "Althius"; anotar no registro as não visíveis mantidas. Em e-mails, ajustar também os testes que fixem o texto.
+- [ ] **Step 4: Rename in the catalogs.** Script que, para cada um dos 14 `.po`, troca "Althius" por "Althius" em `msgid` e `msgstr`, grava com `foldLength: 0`; depois `pnpm --filter @althius/web intl:extract` e `intl:compile`. Expected: o `extract` não acusa mensagens novas nem removidas além das renomeadas, e o git mostra só linhas com a palavra trocada.
 - [ ] **Step 5: Run** `pnpm exec vitest run apps/web/src/lib/brand-name.test.ts apps/web/src/lib/i18n-catalog.test.ts apps/web/src/lib/ui-locale.test.ts`. Expected: PASS.
 - [ ] **Step 6: Commit** `git add apps/web apps/api && git commit -m "Name the product Althius in every visible string"`.
 
@@ -123,15 +123,15 @@
 ### Task 5: Nomes técnicos visíveis no navegador
 
 **Files:**
-- Modify: classes de CSS `rakazo-*` (50 nomes, cerca de 182 ocorrências) em `apps/web/src`, `packages/ui-web/src` (incluindo `.css`), `packages/chat-ui/src` e `packages/ui-tokens/src`; atributos `data-rakazo-*`; chaves salvas `rakazo.*` (por exemplo `rakazo.uiAppearance`, `rakazo.uiLocale`, `rakazo.showToolActivity`, `rakazo.composerDraft.`); cabeçalhos `x-rakazo-space-id` e `x-rakazo-client-ip` (cliente e servidor); `apps/web/public/theme.js`; testes e fixtures que citem esses nomes (`apps/web/e2e`, `packages/testkit`)
+- Modify: classes de CSS `althius-*` (50 nomes, cerca de 182 ocorrências) em `apps/web/src`, `packages/ui-web/src` (incluindo `.css`), `packages/chat-ui/src` e `packages/ui-tokens/src`; atributos `data-althius-*`; chaves salvas `althius.*` (por exemplo `althius.uiAppearance`, `althius.uiLocale`, `althius.showToolActivity`, `althius.composerDraft.`); cabeçalhos `x-althius-space-id` e `x-althius-client-ip` (cliente e servidor); `apps/web/public/theme.js`; testes e fixtures que citem esses nomes (`apps/web/e2e`, `packages/testkit`)
 - Create: `apps/web/src/lib/brand-identifiers.test.ts`
 
 **Interfaces:**
 - Produces: `UI_APPEARANCE_STORAGE_KEY === "althius.uiAppearance"`; todas as chaves, classes, atributos e cabeçalhos com o prefixo `althius`.
 
-- [ ] **Step 1: Write the failing test** `brand-identifiers.test.ts`: lê os arquivos de código (não de teste) de `apps/web/src`, `apps/web/public`, `packages/ui-web/src`, `packages/chat-ui/src`, `packages/ui-tokens/src`, `packages/core/src` e `apps/api/src`, e `it("leaves no rakazo name that the browser shows")` espera zero ocorrências de `rakazo-` em classe ou atributo, de `"rakazo.` em chave, de `x-rakazo` e de `data-rakazo`, ignorando linhas com `@althius/` e `RAKAZO_`. Mais `it("keeps the stored appearance key under the new name")` (`UI_APPEARANCE_STORAGE_KEY === "althius.uiAppearance"`).
+- [ ] **Step 1: Write the failing test** `brand-identifiers.test.ts`: lê os arquivos de código (não de teste) de `apps/web/src`, `apps/web/public`, `packages/ui-web/src`, `packages/chat-ui/src`, `packages/ui-tokens/src`, `packages/core/src` e `apps/api/src`, e `it("leaves no althius name that the browser shows")` espera zero ocorrências de `althius-` em classe ou atributo, de `"althius.` em chave, de `x-althius` e de `data-althius`, ignorando linhas com `@althius/` e `ALTHIUS_`. Mais `it("keeps the stored appearance key under the new name")` (`UI_APPEARANCE_STORAGE_KEY === "althius.uiAppearance"`).
 - [ ] **Step 2: Run** `pnpm exec vitest run apps/web/src/lib/brand-identifiers.test.ts`. Expected: FAIL com a lista dos nomes encontrados.
-- [ ] **Step 3: Implement** a troca mecânica por busca e substituição dos prefixos (`rakazo-` para `althius-`, `rakazo.` para `althius.`, `x-rakazo-` para `x-althius-`, `data-rakazo-` para `data-althius-`), nos dois lados de cada contrato (CSS e componente, cabeçalho no cliente e no servidor, chave na escrita e na leitura), sem tocar em `@althius/` nem em `RAKAZO_`. Registrar que as preferências salvas voltam ao padrão uma vez (não há usuários ainda).
+- [ ] **Step 3: Implement** a troca mecânica por busca e substituição dos prefixos (`althius-` para `althius-`, `althius.` para `althius.`, `x-althius-` para `x-althius-`, `data-althius-` para `data-althius-`), nos dois lados de cada contrato (CSS e componente, cabeçalho no cliente e no servidor, chave na escrita e na leitura), sem tocar em `@althius/` nem em `ALTHIUS_`. Registrar que as preferências salvas voltam ao padrão uma vez (não há usuários ainda).
 - [ ] **Step 4: Run** o teste novo, `pnpm exec vitest run packages/ui-tokens packages/ui-web apps/web/src/lib`, e `pnpm --filter @althius/web --filter @althius/api --filter @althius/ui-web check`. Expected: PASS e sem erro de tipo.
 - [ ] **Step 5: Commit** `git add -A apps packages && git commit -m "Rename the browser-visible technical names to Althius"`.
 
@@ -143,4 +143,4 @@
 - [ ] **Step 2:** `pnpm exec biome check` nos arquivos alterados. Expected: sem erros.
 - [ ] **Step 3:** `pnpm exec vitest run packages/ui-tokens packages/ui-web packages/chat-ui apps/web/src/lib apps/api/src`; falhas que já existem no Windows (symlink, `python3`, caminhos) vão para o registro, com o nome do arquivo.
 - [ ] **Step 4:** Reiniciar o stack (`pnpm dev`) e conferir `GET /internal/health` 200.
-- [ ] **Step 5:** Listar ao Kauê o que conferir no navegador: título da aba e ícone (sem ponto no pequeno), tela de entrada com o logo, cores e fonte nos dois temas, barra lateral escura, e **inspecionar um elemento** para ver que não há `rakazo` em classe, atributo, chave salva (aba Application) nem cabeçalho (aba Network). Sem push.
+- [ ] **Step 5:** Listar ao Kauê o que conferir no navegador: título da aba e ícone (sem ponto no pequeno), tela de entrada com o logo, cores e fonte nos dois temas, barra lateral escura, e **inspecionar um elemento** para ver que não há `althius` em classe, atributo, chave salva (aba Application) nem cabeçalho (aba Network). Sem push.

@@ -94,10 +94,10 @@ describe("desktop session permissions", () => {
   });
 
   it.each([
-    "rakazo-model-oauth",
-    "rakazo-mcp-oauth",
-    "rakazo-app-connect",
-    "rakazo-plugin-connect",
+    "althius-model-oauth",
+    "althius-mcp-oauth",
+    "althius-app-connect",
+    "althius-plugin-connect",
   ])("allows %s navigation without granting permissions to its popup", (name) => {
     const policy = policyFixture();
     expect(shouldOpenInAppPopup(new URL(appUrl).origin, providerUrl, name)).toBe(true);

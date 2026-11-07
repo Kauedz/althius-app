@@ -35,7 +35,7 @@ describe("user device client", () => {
   const sockets: WebSocket[] = [];
 
   beforeEach(async () => {
-    root = await realpath(await mkdtemp(path.join(tmpdir(), "rakazo-device-test-")));
+    root = await realpath(await mkdtemp(path.join(tmpdir(), "althius-device-test-")));
     upgrades = [];
     reject401 = false;
     revoked = vi.fn<() => void>();

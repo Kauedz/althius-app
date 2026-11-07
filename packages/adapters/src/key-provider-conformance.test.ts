@@ -145,7 +145,7 @@ describe("AWS KMS key provider", () => {
     kms.state.contexts.length = 0;
     await aws().wrap(randomBytes(32), { spaceId: "space-a", version: 3 });
     expect(kms.state.contexts).toEqual([
-      { "rakazo:purpose": "space-key/v1", "rakazo:space": "space-a", "rakazo:version": "3" },
+      { "althius:purpose": "space-key/v1", "althius:space": "space-a", "althius:version": "3" },
     ]);
   });
 
@@ -169,7 +169,7 @@ describe("AWS KMS key provider", () => {
     expect(() => awsKmsConfigFromEnv({ ...kmsEnv, AWS_KMS_SECRET_ACCESS_KEY: "" })).toThrow(
       "AWS_KMS_SECRET_ACCESS_KEY",
     );
-    const alias = "arn:aws:kms:eu-central-1:111122223333:alias/rakazo";
+    const alias = "arn:aws:kms:eu-central-1:111122223333:alias/althius";
     expect(() => new AwsKmsKeyProvider({ ...config, keyArn: alias })).toThrow("AWS_KMS_KEY_ARN");
   });
 });

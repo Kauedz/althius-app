@@ -6,7 +6,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: pt-BR\n"
-"Project-Id-Version: rakazo-web\n"
+"Project-Id-Version: althius-web\n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
@@ -1026,6 +1026,10 @@ msgstr "Créditos do Althius"
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr "Inteligência Althius"
+
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "althius-shared and IDs starting with bot- are reserved for Althius."
+msgstr "althius-shared e IDs que começam com bot- são reservados ao Althius."
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -6554,10 +6558,6 @@ msgstr "Na fila"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
 msgstr "De R$ 360 mil a R$ 4,8 milhões por ano"
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
-msgstr "rakazo-shared e IDs que começam com bot- são reservados ao Althius."
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Reaching out"

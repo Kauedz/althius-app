@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
-  delete window.rakazoDesktop;
+  delete window.althiusDesktop;
   vi.restoreAllMocks();
 });
 async function render(
@@ -37,7 +37,7 @@ async function render(
   mini = false,
   onSettings = vi.fn(),
 ) {
-  const email = "account@rakazo.test";
+  const email = "account@althius.test";
   await act(async () =>
     root.render(
       <DesktopUpdatesProvider>
@@ -80,7 +80,7 @@ function bridge(phase: DesktopUpdateState["phase"]) {
     checkedAt: null,
   };
   const install = vi.fn(async () => state);
-  window.rakazoDesktop = {
+  window.althiusDesktop = {
     platform: "darwin",
     window: {
       close: async () => {},
@@ -248,7 +248,7 @@ it.each(["throw", "state"] as const)(
     if (failure === "throw") install.mockRejectedValueOnce(new Error("offline"));
     else
       install.mockResolvedValueOnce({
-        ...(await window.rakazoDesktop!.update.state()),
+        ...(await window.althiusDesktop!.update.state()),
         phase: "error",
         message: "Update could not be installed",
       });

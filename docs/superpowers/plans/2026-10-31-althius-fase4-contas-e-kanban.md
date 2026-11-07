@@ -4,7 +4,7 @@
 
 **Meta:** contas, contatos e sinais reais por workspace, gravados no banco, que os **bots criam por ferramentas** e as **pessoas criam à mão**, e que a tela mostra: abas Contas e Contatos; em Contas, tabela e Kanban dos oito estágios, com selo de sinais, aderência e a pilha de avatares do comitê.
 
-**Arquitetura:** segue o molde do quadro de tickets do Rakazo, peça por peça: tabelas por workspace com segurança por linha (`Board`/`Ticket` em `packages/db`), contratos Zod e rotas oRPC (`packages/contracts/src/board.ts`, `apps/api/src/routes/boards.ts`), ferramentas dos bots (`packages/adapters/src/ticket-tools.ts`), aviso ao vivo (`board-live.ts`) e a tela (`pages/Board.tsx`). Bot e pessoa gravam nos mesmos registros pela mesma lógica; o Kanban atualiza sozinho.
+**Arquitetura:** segue o molde do quadro de tickets do Althius, peça por peça: tabelas por workspace com segurança por linha (`Board`/`Ticket` em `packages/db`), contratos Zod e rotas oRPC (`packages/contracts/src/board.ts`, `apps/api/src/routes/boards.ts`), ferramentas dos bots (`packages/adapters/src/ticket-tools.ts`), aviso ao vivo (`board-live.ts`) e a tela (`pages/Board.tsx`). Bot e pessoa gravam nos mesmos registros pela mesma lógica; o Kanban atualiza sozinho.
 
 **Stack:** Prisma 7 e Postgres 16, oRPC, Zod, React 19 com TanStack Query, shadcn sobre Base UI (`Tabs`, `Table`, `Dialog`, `Field`, `Input`, `NativeSelect` já em `@althius/ui-web`), lucide, Lingui, Vitest.
 

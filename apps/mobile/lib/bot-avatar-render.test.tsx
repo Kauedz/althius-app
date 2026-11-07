@@ -159,7 +159,7 @@ describe("BotAvatar", () => {
       botId: "bot-1",
       run: { id: "native-run", botId: "bot-1", status: "running", trigger: "user" },
     });
-    const view = render("#10B981", "rakazo");
+    const view = render("#10B981", "althius");
     // The dot plus its halo.
     expect(view.querySelectorAll("circle")).toHaveLength(2);
     act(() =>
@@ -176,7 +176,7 @@ describe("BotAvatar", () => {
   });
 
   it("gives a bot without a saved colour the brand red dot", () => {
-    const node = render("", "rakazo");
+    const node = render("", "althius");
     expect(node.querySelector("circle")?.getAttribute("data-fill")).toBe(webLightOverrides.primary);
   });
   let root: Root | undefined;
@@ -198,7 +198,7 @@ describe("BotAvatar", () => {
 
   function render(
     color: string,
-    avatarSet?: "organic" | "rakazo",
+    avatarSet?: "organic" | "althius",
     props: Partial<BotAvatarProps> = {},
     focused = true,
   ) {
@@ -226,9 +226,9 @@ describe("BotAvatar", () => {
   const bodies = (view: HTMLElement) =>
     Array.from(view.querySelectorAll("path"), (path) => path.dataset.d);
 
-  it("preserves the shared native tap reactions on the Rakazo set", () => {
+  it("preserves the shared native tap reactions on the Althius set", () => {
     nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
+    const view = render("#3EC5A8", "althius", { pokeable: true, motion: "running" });
     const button = view.querySelector("button");
     expect(button).not.toBeNull();
     expect(button!.dataset.accessible).toBe("false");
@@ -246,14 +246,14 @@ describe("BotAvatar", () => {
 
   it("settles an active tap when reduced motion becomes enabled", () => {
     nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
+    const view = render("#3EC5A8", "althius", { pokeable: true, motion: "running" });
     act(() => view.querySelector("button")!.click());
     nativeMotion.reduced = true;
     act(() =>
       root?.render(
         <BotAvatar
           color="#3EC5A8"
-          avatarSet="rakazo"
+          avatarSet="althius"
           identity="bot-1"
           size={42}
           status="running"
@@ -273,7 +273,7 @@ describe("BotAvatar", () => {
     nativeMotion.reduced = condition === "reduced";
     const view = render(
       "#3EC5A8",
-      "rakazo",
+      "althius",
       { pokeable: true, motion: condition === "static" ? "static" : "running" },
       condition !== "offscreen",
     );
@@ -306,8 +306,8 @@ describe("BotAvatar", () => {
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
     expect(view.querySelectorAll("ellipse")).toHaveLength(2);
   });
-  it("draws the explicitly selected Rakazo set as the traced astronaut without a raster image", () => {
-    const view = render("#3EC5A8", "rakazo");
+  it("draws the explicitly selected Althius set as the traced astronaut without a raster image", () => {
+    const view = render("#3EC5A8", "althius");
     expect(bodies(view)).toEqual([LOGO_AVATAR_DRAWING.md]);
     expect(view.querySelector("img, image")).toBeNull();
     expect(view.querySelectorAll("ellipse")).toHaveLength(0);
@@ -316,18 +316,18 @@ describe("BotAvatar", () => {
     expect(view.querySelector("circle")?.getAttribute("data-fill")).toBe("#3EC5A8");
   });
 
-  it("keeps a custom picture when the stored set is Rakazo", () => {
-    const view = render("data:image/png;base64,abc", "rakazo");
+  it("keeps a custom picture when the stored set is Althius", () => {
+    const view = render("data:image/png;base64,abc", "althius");
     expect(view.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,abc");
     expect(bodies(view)).toEqual([]);
   });
 
-  it("keeps an explicitly selected original shape when the stored set is Rakazo", () => {
-    const view = render("#8B5CF6::shape_3", "rakazo");
+  it("keeps an explicitly selected original shape when the stored set is Althius", () => {
+    const view = render("#8B5CF6::shape_3", "althius");
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
   });
   it("updates native SVG hosts with a finite six-value matrix and a numeric dot radius", () => {
-    render("#3EC5A8", "rakazo");
+    render("#3EC5A8", "althius");
     const updates = nativeProps.map((sample) => sample());
     const matrices = updates.flatMap((update) =>
       Array.isArray(update.matrix) ? [update.matrix] : [],
@@ -342,11 +342,11 @@ describe("BotAvatar", () => {
   });
 
   it("rings a pale dot so it does not melt into the surface", () => {
-    const pale = render("#FFFFFF", "rakazo").querySelector("circle");
+    const pale = render("#FFFFFF", "althius").querySelector("circle");
     expect(pale?.getAttribute("data-stroke")).toBe("#141414");
     act(() => root?.unmount());
     container?.remove();
-    const green = render("#10B981", "rakazo").querySelector("circle");
+    const green = render("#10B981", "althius").querySelector("circle");
     expect(green?.getAttribute("data-stroke")).toBe("none");
   });
 

@@ -1027,6 +1027,10 @@ msgstr ""
 msgid "Althius intelligence"
 msgstr ""
 
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "althius-shared and IDs starting with bot- are reserved for Althius."
+msgstr ""
+
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
 msgstr "תמיד לפעול"
@@ -6553,10 +6557,6 @@ msgstr "בתור"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
-msgstr ""
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Althius."
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx

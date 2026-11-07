@@ -1,4 +1,4 @@
-import type { RakazoDesktopDevice, UserDeviceSummary } from "@althius/contracts";
+import type { AlthiusDesktopDevice, UserDeviceSummary } from "@althius/contracts";
 import { Button, Label, Switch } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2 } from "lucide-react";
@@ -11,7 +11,7 @@ export function ComputerDeviceSettings() {
   const { t } = useLingui();
   const desktop = desktopBridge()?.device;
   const [devices, setDevices] = useState<UserDeviceSummary[]>([]);
-  const [thisComputer, setThisComputer] = useState<RakazoDesktopDevice | null>(null);
+  const [thisComputer, setThisComputer] = useState<AlthiusDesktopDevice | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const switchId = useId();

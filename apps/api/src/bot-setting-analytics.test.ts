@@ -32,7 +32,7 @@ describe("changedBotSettings", () => {
         botId: bot.id,
         instructions: "Be thorough.",
         color: "#000000",
-        avatarSet: "rakazo",
+        avatarSet: "althius",
         modelProvider: "openai",
         modelId: "gpt",
       }),

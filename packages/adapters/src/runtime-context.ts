@@ -95,9 +95,9 @@ interface SentTranscript {
   appends: number;
 }
 interface OriginalMetadata {
-  rakazoHistory?: boolean;
-  rakazoMessageId?: string;
-  rakazoCreatedAt?: string;
+  althiusHistory?: boolean;
+  althiusMessageId?: string;
+  althiusCreatedAt?: string;
 }
 function text(message: Message): string {
   if (typeof message.content === "string") return message.content;
@@ -204,8 +204,8 @@ export function createRuntimeContextPolicy(
   );
   function original(message: Message) {
     const metadata = message as Message & OriginalMetadata;
-    if (metadata.rakazoMessageId) return historyById.get(metadata.rakazoMessageId);
-    if (metadataPresent && !metadata.rakazoHistory) return undefined;
+    if (metadata.althiusMessageId) return historyById.get(metadata.althiusMessageId);
+    if (metadataPresent && !metadata.althiusHistory) return undefined;
     const content = text(message);
     return request.history.find(
       (stored) =>
@@ -287,7 +287,7 @@ export function createRuntimeContextPolicy(
         ? "cache-aware"
         : DEFAULT_CONTEXT_STRATEGY);
     metadataPresent = ctx.messages.some((message) =>
-      Boolean((message as Message & OriginalMetadata).rakazoHistory),
+      Boolean((message as Message & OriginalMetadata).althiusHistory),
     );
     const fullPrefix = providerContextPrefix(ctx.systemPrompt ?? "", ctx.tools ?? [], ctx.messages);
     const cacheRequest: CacheRequest = cache.stamp({
@@ -441,9 +441,9 @@ export function createRuntimeContextPolicy(
     }
     const summaries = ctx.messages.filter(
       (message) =>
-        (message as Message & OriginalMetadata).rakazoHistory &&
-        !(message as Message & OriginalMetadata).rakazoMessageId &&
-        (text(message).startsWith("Rakazo-owned compacted context through message sequence ") ||
+        (message as Message & OriginalMetadata).althiusHistory &&
+        !(message as Message & OriginalMetadata).althiusMessageId &&
+        (text(message).startsWith("Althius-owned compacted context through message sequence ") ||
           text(message).startsWith(
             "Memory recalled from earlier conversations that fell outside the visible history.",
           )),
@@ -551,7 +551,7 @@ export function createRuntimeContextPolicy(
     const keptMessages = new Set(selected.messages);
     const historyDropped = messages.some(
       (message) =>
-        Boolean((message as Message & OriginalMetadata).rakazoHistory) &&
+        Boolean((message as Message & OriginalMetadata).althiusHistory) &&
         !keptMessages.has(message),
     );
     if (sharesHistory && historyDropped) {
@@ -655,7 +655,7 @@ export function createRuntimeContextPolicy(
     prepareContext(ctx: Context, model: Model<Api>): Context {
       lastWindow = request.model.contextWindow ?? model.contextWindow;
       lastHistoryMessages = ctx.messages.filter((message) =>
-        Boolean((message as Message & OriginalMetadata).rakazoHistory),
+        Boolean((message as Message & OriginalMetadata).althiusHistory),
       ).length;
       let built = rebuild(ctx, model);
       const head = createHash("sha256")

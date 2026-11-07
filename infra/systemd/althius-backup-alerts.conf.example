@@ -1,0 +1,9 @@
+# Optional drop-in: /etc/systemd/system/althius-backup.service.d/alerts.conf
+[Unit]
+OnFailure=althius-backup-alert.service
+
+[Service]
+ExecStartPost=-/usr/local/sbin/althius-host-alert backup-failure ""
+ReadWritePaths=/var/lib/althius/alerts
+StateDirectory=althius/alerts
+StateDirectoryMode=0700

@@ -4,7 +4,7 @@
 
 **Meta:** trocar o fantasminha pelo Orbe (um alien recolorável) e os 16 personagens de "Original" por 8 corpos celestes com olhinhos, em que só a cor muda.
 
-**Arquitetura:** os identificadores gravados (`organic`, `rakazo`, `#COR::shape_N`) não mudam, então não há migração nem contrato novo; só o desenho muda. Um catálogo de 8 corpos em `@althius/core` diz qual corpo cada bot mostra (pelo índice `shape_N` ou pelo id do bot); um componente novo em `@althius/ui-web` os desenha. O Orbe reaproveita o motor do fantasminha (gradientes, olhos e mãos animados): muda a silhueta, a posição dos olhos e ganha duas antenas.
+**Arquitetura:** os identificadores gravados (`organic`, `althius`, `#COR::shape_N`) não mudam, então não há migração nem contrato novo; só o desenho muda. Um catálogo de 8 corpos em `@althius/core` diz qual corpo cada bot mostra (pelo índice `shape_N` ou pelo id do bot); um componente novo em `@althius/ui-web` os desenha. O Orbe reaproveita o motor do fantasminha (gradientes, olhos e mãos animados): muda a silhueta, a posição dos olhos e ganha duas antenas.
 
 **Stack:** React 19, SVG puro, Vitest com jsdom, Lingui, Tailwind 4.
 
