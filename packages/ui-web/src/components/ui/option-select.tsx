@@ -58,7 +58,16 @@ function OptionSelect<T extends string>({
         data-testid={testId}
         className={cn("w-full", className)}
       >
-        <SelectValue />
+        <SelectValue>
+          {(chosen: T | null) => (
+            <span
+              key={chosen ?? ""}
+              className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none"
+            >
+              {options.find((option) => option.value === chosen)?.label}
+            </span>
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
