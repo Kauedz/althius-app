@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
     restore: vi.fn(),
     subscribe: vi.fn(),
   },
-  contacts: { list: vi.fn(), create: vi.fn() },
+  contacts: { list: vi.fn(), create: vi.fn(), delete: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
   discovery: {
@@ -464,5 +464,161 @@ describe("AccountsPage", () => {
     await settle();
     expect(api.contacts.create).toHaveBeenCalledWith({ accountId: "a1", name: "Rita" });
     expect(document.body.querySelector("tbody tr")?.textContent).toContain("Rita");
+  });
+
+  it("filters the accounts by the values a column holds, as a spreadsheet does", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Acme", "discovery", { segment: "Logistica", fit: "fit" }),
+      account("a2", "Beta", "discovery", { segment: "Energia" }),
+      account("a3", "Cargo", "discovery", { segment: "Logistica" }),
+    ]);
+    await mount();
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(3);
+    await click(document.body.querySelector('button[aria-label="Filter Segment"]') ?? undefined);
+    await click(
+      document.body.querySelector('[role="checkbox"][aria-label="Energia"]') ?? undefined,
+    );
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(document.body.textContent).toContain("2 of 3 accounts");
+    await click(buttonByText("Clear filters"));
+    expect(document.body.querySelectorAll("tbody tr")).toHaveLength(3);
+  });
+
+  describe("the Contacts tab", () => {
+    const person = (
+      id: string,
+      name: string,
+      accountId: string,
+      accountName: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      id,
+      accountId,
+      accountName,
+      name,
+      role: null,
+      email: null,
+      phone: null,
+      linkedinUrl: null,
+      createdAt: "",
+      ...extra,
+    });
+
+    async function open(contacts: unknown[]) {
+      api.accounts.list.mockResolvedValue([account("a1", "Acme"), account("a2", "Beta")]);
+      api.contacts.list.mockResolvedValue(contacts);
+      await mount("/app/contas?tab=contacts");
+    }
+
+    const rows = () =>
+      [...document.body.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
+
+    it("filters by the values a column holds, as a spreadsheet does, and clears the filter", async () => {
+      await open([
+        person("c1", "Rita", "a1", "Acme"),
+        person("c2", "Ana", "a2", "Beta"),
+        person("c3", "Paulo", "a2", "Beta"),
+      ]);
+      expect(rows()).toHaveLength(3);
+      await click(document.body.querySelector('button[aria-label="Filter Company"]') ?? undefined);
+      // Unticking Beta leaves only the people of Acme.
+      await click(document.body.querySelector('[role="checkbox"][aria-label="Beta"]') ?? undefined);
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).toContain("Rita");
+      expect(document.body.textContent).toContain("1 of 3 contacts");
+      await click(buttonByText("Clear filters"));
+      expect(rows()).toHaveLength(3);
+    });
+
+    it("filters by the channels a contact has", async () => {
+      await open([
+        person("c1", "Rita", "a1", "Acme", { email: "rita@acme.example" }),
+        person("c2", "Ana", "a2", "Beta", { phone: "11 9" }),
+        person("c3", "Paulo", "a2", "Beta"),
+      ]);
+      await click(document.body.querySelector('button[aria-label="Filter Channels"]') ?? undefined);
+      // Only the people with an e-mail stay.
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Phone"]') ?? undefined,
+      );
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="(Blank)"]') ?? undefined,
+      );
+      expect(rows().map((row) => row.includes("Rita"))).toEqual([true]);
+    });
+
+    it("deletes the contacts that were ticked, after confirming", async () => {
+      await open([
+        person("c1", "Rita", "a1", "Acme"),
+        person("c2", "Ana", "a2", "Beta"),
+        person("c3", "Paulo", "a2", "Beta"),
+      ]);
+      api.contacts.delete.mockResolvedValue({ deleted: 2 });
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Select Ana"]') ?? undefined,
+      );
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Select Paulo"]') ?? undefined,
+      );
+      expect(document.body.textContent).toContain("2 selected");
+      await click(buttonByText("Delete"));
+      expect(api.contacts.delete).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain("Delete 2 contacts?");
+      // The confirm button is the second Delete: the first one opened the dialog.
+      const confirm = [...document.body.querySelectorAll("button")]
+        .filter((button) => button.textContent === "Delete")
+        .at(-1);
+      await click(confirm);
+      expect(api.contacts.delete).toHaveBeenCalledWith({ ids: ["c2", "c3"] });
+    });
+
+    it("deletes one contact from its row", async () => {
+      await open([person("c1", "Rita", "a1", "Acme")]);
+      api.contacts.delete.mockResolvedValue({ deleted: 1 });
+      await click(document.body.querySelector('[aria-label="Delete Rita"]') ?? undefined);
+      expect(document.body.textContent).toContain("Delete Rita?");
+      const confirm = [...document.body.querySelectorAll("button")]
+        .filter((button) => button.textContent === "Delete")
+        .at(-1);
+      await click(confirm);
+      expect(api.contacts.delete).toHaveBeenCalledWith({ ids: ["c1"] });
+    });
+
+    it("exports the contacts that are shown, each with the data of its company", async () => {
+      await open([
+        person("c1", "Rita", "a1", "Acme", { role: "Compras", email: "rita@acme.example" }),
+        person("c2", "Ana", "a2", "Beta"),
+      ]);
+      await click(buttonByText("Export CSV"));
+      const [filename, content] = csv.downloadCsv.mock.calls.at(-1) as [string, string];
+      expect(filename).toMatch(/^contacts-\d{4}-\d{2}-\d{2}\.csv$/);
+      const lines = content.split("\r\n");
+      expect(lines[0]).toBe(
+        "Company,Website,Segment,Fit,Hot signals,Last signal,Contact,Role,Email,Phone,LinkedIn",
+      );
+      // The people come in the order they are shown: by name.
+      expect(lines[1]).toBe("Beta,a2.example,,,0,,Ana,,,,");
+      expect(lines[2]).toBe("Acme,a1.example,,,0,,Rita,Compras,rita@acme.example,,");
+    });
+
+    it("exports the accounts with their contacts, a line for each", async () => {
+      api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
+      api.contacts.list.mockResolvedValue([
+        person("c1", "Rita", "a1", "Acme"),
+        person("c2", "Paulo", "a1", "Acme"),
+      ]);
+      await mount("/app/contas");
+      await click(buttonByText("Export CSV"));
+      const [, content] = csv.downloadCsv.mock.calls.at(-1) as [string, string];
+      expect(content.split("\r\n")).toHaveLength(3);
+      expect(content).toContain("Rita");
+      expect(content).toContain("Paulo");
+    });
+
+    it("imports from the Contacts tab too", async () => {
+      await open([person("c1", "Rita", "a1", "Acme")]);
+      await click(buttonByText("Import CSV"));
+      expect(document.body.querySelector('[aria-label="CSV file"]')).not.toBeNull();
+    });
   });
 });

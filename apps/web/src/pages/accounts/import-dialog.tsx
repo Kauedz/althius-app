@@ -46,6 +46,9 @@ export function ImportDialog({
     "Missing name": t`Missing name`,
     "Invalid website": t`Invalid website`,
     "Name too long": t`Name too long`,
+    "Contact name too long": t`Contact name too long`,
+    "Contact without a name": t`Contact without a name`,
+    "Invalid e-mail": t`Invalid e-mail`,
   };
 
   async function choose(file: File | undefined) {
@@ -105,6 +108,12 @@ export function ImportDialog({
             <div className="flex flex-col gap-1 text-sm">
               <p>{t`${result.created} created`}</p>
               <p>{t`${result.existing} already existed`}</p>
+              {result.contactsCreated + result.contactsExisting > 0 ? (
+                <>
+                  <p>{t`${result.contactsCreated} contacts created`}</p>
+                  <p>{t`${result.contactsExisting} contacts already existed`}</p>
+                </>
+              ) : null}
               {result.rejected.length > 0 ? <p>{t`${result.rejected.length} rejected`}</p> : null}
               {result.rejected.length > 0 ? (
                 <ul className="max-h-40 overflow-auto text-[13px] text-muted-foreground">

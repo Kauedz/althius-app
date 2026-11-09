@@ -18,6 +18,7 @@ import {
   createContact,
   createInteraction,
   decideContact,
+  deleteContacts,
   getAccountDetailRow,
   importAccounts,
   listAccountRows,
@@ -211,7 +212,9 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const result = await importAccounts(deps.prisma, context.actor.spaceId, input.rows, {
           createdByUserId: context.actor.userId,
         });
-        if (result.created > 0) await deps.accountEvents.notify(context.actor.spaceId);
+        if (result.created > 0 || result.contactsCreated > 0) {
+          await deps.accountEvents.notify(context.actor.spaceId);
+        }
         return result;
       }),
       subscribe: authed.accounts.subscribe.handler(async function* ({ context }) {
@@ -304,6 +307,11 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toContactDto(result.value);
+      }),
+      delete: authed.contacts.delete.handler(async ({ context, input }) => {
+        const result = await deleteContacts(deps.prisma, context.actor.spaceId, input.ids);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return result;
       }),
     },
   };

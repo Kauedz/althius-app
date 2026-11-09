@@ -17,6 +17,10 @@ msgstr ""
 msgid " (unread)"
 msgstr " (unread)"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "(Blank)"
+msgstr "(Blank)"
+
 #. placeholder {0}: pinned.length
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{0, plural, one {# bot has its own model:} other {# bots have their own model:}}"
@@ -102,15 +106,29 @@ msgstr "{0} already existed"
 msgid "{0} connection"
 msgstr "{0} connection"
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contact"
 msgstr "{0} contact"
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contacts"
 msgstr "{0} contacts"
+
+#. placeholder {0}: result.contactsExisting
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts already existed"
+msgstr "{0} contacts already existed"
+
+#. placeholder {0}: result.contactsCreated
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts created"
+msgstr "{0} contacts created"
 
 #. placeholder {0}: result.created
 #: src/pages/accounts/import-dialog.tsx
@@ -174,6 +192,12 @@ msgstr "{0} MB"
 msgid "{0} members"
 msgstr "{0} members"
 
+#. placeholder {0}: shownContacts.length
+#. placeholder {1}: data.contacts.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {1} contacts"
+msgstr "{0} of {1} contacts"
+
 #. placeholder {0}: data.seats.used
 #. placeholder {1}: data.seats.limit
 #: src/pages/SpaceMembersSection.tsx
@@ -208,6 +232,7 @@ msgid "{0} seats"
 msgstr "{0} seats"
 
 #. placeholder {0}: picked.size
+#. placeholder {0}: pickedList.length
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
@@ -1674,6 +1699,7 @@ msgstr "Can't read images"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -1935,10 +1961,15 @@ msgstr "Clear all"
 msgid "Clear conversation"
 msgstr "Clear conversation"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "Clear filter"
+msgstr "Clear filter"
+
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
 msgstr "Clear filter {label}"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
@@ -2419,6 +2450,14 @@ msgstr "Connector"
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
 msgstr "Contact"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact name too long"
+msgstr "Contact name too long"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact without a name"
+msgstr "Contact without a name"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -3104,6 +3143,10 @@ msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, 
 msgid "Could not verify this key"
 msgstr "Could not verify this key"
 
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Couldn't delete. Try again."
+msgstr "Couldn't delete. Try again."
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -3390,6 +3433,8 @@ msgid "Default scope"
 msgstr "Default scope"
 
 #: src/components/PasskeySettings.tsx
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -3413,15 +3458,23 @@ msgstr "Delete \"{0}\"?"
 
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
-#. placeholder {0}: group.name
+#. placeholder {0}: contact.name
+#: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
+#. placeholder {0}: contacts.length
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Delete {0} contacts?"
+msgstr "Delete {0} contacts?"
+
 #. placeholder {0}: bot.name
+#. placeholder {0}: first.name
 #. placeholder {0}: item.name
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
@@ -4044,6 +4097,10 @@ msgstr "Files or folders, one per line"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
 msgstr "Fill in the missing variables first"
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Filter {label}"
+msgstr "Filter {label}"
 
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
@@ -4679,6 +4736,10 @@ msgstr "Interval unit"
 #: src/lib/user-error.ts
 msgid "Invalid code"
 msgstr "Invalid code"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid e-mail"
+msgstr "Invalid e-mail"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Invalid website"
@@ -5954,6 +6015,10 @@ msgstr "No tickets yet"
 msgid "No trigger"
 msgstr "No trigger"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "No values"
+msgstr "No values"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No WhatsApp on this number"
 msgstr "No WhatsApp on this number"
@@ -5967,6 +6032,7 @@ msgid "Normal"
 msgstr "Normal"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr "Not a fit"
@@ -7458,6 +7524,7 @@ msgid "Screen not connected"
 msgstr "Screen not connected"
 
 #: src/components/AskCard.tsx
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -7475,6 +7542,10 @@ msgstr "Search"
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Search · {CREDITS_PER_RUN} credits"
 msgstr "Search · {CREDITS_PER_RUN} credits"
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Search {label}"
+msgstr "Search {label}"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
@@ -7597,8 +7668,10 @@ msgstr "Segment: {0}"
 
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
+#. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select {0}"
 msgstr "Select {0}"
 
@@ -7606,8 +7679,10 @@ msgstr "Select {0}"
 msgid "Select a bot"
 msgstr "Select a bot"
 
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
 msgstr "Select all"
 
@@ -8513,6 +8588,10 @@ msgstr "This call is no longer ringing."
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "This can't be undone."
 msgstr "This can't be undone."
+
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "This can't be undone. What they did stays in the company's history, and sequence steps still waiting for them are skipped."
+msgstr "This can't be undone. What they did stays in the company's history, and sequence steps still waiting for them are skipped."
 
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."

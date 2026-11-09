@@ -57,7 +57,13 @@ describePostgres("importing accounts (PostgreSQL)", () => {
       { name: "New one", domain: "new-one.example", segment: "Logistics", fit: "fit" },
       { name: "No site" },
     ]);
-    expect(result).toEqual({ created: 2, existing: 1, rejected: [] });
+    expect(result).toEqual({
+      created: 2,
+      existing: 1,
+      contactsCreated: 0,
+      contactsExisting: 0,
+      rejected: [],
+    });
     const created = await fixtures.targetAccount.findFirstOrThrow({
       where: { spaceId: spaceA, domain: "new-one.example" },
     });
@@ -67,7 +73,13 @@ describePostgres("importing accounts (PostgreSQL)", () => {
   it("is safe to run twice", async () => {
     const rows = [{ name: "Twice", domain: "twice.example" }, { name: "Twice no site" }];
     expect(await run(tenantA, rows)).toMatchObject({ created: 2, existing: 0 });
-    expect(await run(tenantA, rows)).toEqual({ created: 0, existing: 2, rejected: [] });
+    expect(await run(tenantA, rows)).toEqual({
+      created: 0,
+      existing: 2,
+      contactsCreated: 0,
+      contactsExisting: 0,
+      rejected: [],
+    });
     expect(
       await fixtures.targetAccount.count({ where: { spaceId: spaceA, name: "Twice no site" } }),
     ).toBe(1);
@@ -89,7 +101,13 @@ describePostgres("importing accounts (PostgreSQL)", () => {
   it("never touches another space", async () => {
     await run(tenantA, [{ name: "Shared", domain: "shared.example" }]);
     const result = await run(tenantB, [{ name: "Shared", domain: "shared.example" }]);
-    expect(result).toEqual({ created: 1, existing: 0, rejected: [] });
+    expect(result).toEqual({
+      created: 1,
+      existing: 0,
+      contactsCreated: 0,
+      contactsExisting: 0,
+      rejected: [],
+    });
     expect(
       await fixtures.targetAccount.count({
         where: { domain: "shared.example", spaceId: { in: [spaceA, spaceB] } },

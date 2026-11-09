@@ -33,6 +33,8 @@ export interface AccountsData {
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
   updateContact(input: UpdateContactInput): Promise<void>;
+  /** Removes the contacts for good; what they did stays on their account. */
+  deleteContacts(ids: string[]): Promise<void>;
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
   archiveAccount(id: string): Promise<void>;
   restoreAccount(id: string): Promise<void>;
@@ -243,6 +245,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async updateContact(input) {
       await rpc.contacts.update(input);
+      await reload();
+    },
+    async deleteContacts(ids) {
+      await rpc.contacts.delete({ ids });
       await reload();
     },
     async decideContact(id, status) {

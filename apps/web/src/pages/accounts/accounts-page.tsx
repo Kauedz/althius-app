@@ -15,7 +15,7 @@ import { Archive, Download, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
-import { accountsToCsv, downloadCsv } from "../../lib/accounts/csv";
+import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
   type AccountFilters,
   type AccountOrder,
@@ -27,11 +27,18 @@ import {
 } from "../../lib/accounts/filters";
 import { searchAccounts } from "../../lib/accounts/search";
 import { useAccounts } from "../../lib/accounts/use-accounts";
+import {
+  type ColumnFilters,
+  filterByColumns,
+  filteredColumns,
+  withColumnFilter,
+} from "../../lib/column-filters";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AccountsBoard } from "./accounts-board";
-import { AccountsTable } from "./accounts-table";
-import { ContactsTable } from "./contacts-table";
+import { AccountsTable, useAccountColumns } from "./accounts-table";
+import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmSendMenu } from "./crm-send-menu";
+import { DeleteContactsDialog } from "./delete-contacts-dialog";
 import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
@@ -65,6 +72,12 @@ export function AccountsPage() {
   const [importing, setImporting] = useState(false);
   const [contactQuery, setContactQuery] = useState("");
   const [contactOrder, setContactOrder] = useState<ContactOrder>("name");
+  const [contactFilters, setContactFilters] = useState<ColumnFilters>({});
+  const [pickedContacts, setPickedContacts] = useState<ReadonlySet<string>>(new Set());
+  const [deleting, setDeleting] = useState<Contact[]>([]);
+  const contactColumns = useContactColumns();
+  const [accountColumnFilters, setAccountColumnFilters] = useState<ColumnFilters>({});
+  const accountColumns = useAccountColumns();
 
   function setParam(key: "tab" | "view", value: string | null) {
     const next = new URLSearchParams(params);
@@ -77,7 +90,11 @@ export function AccountsPage() {
     setParams(writeFilters(params, next, nextOrder), { replace: true });
   }
 
-  const shown = sortAccounts(filterAccounts(searchAccounts(data.accounts, query), filters), order);
+  const shown = filterByColumns(
+    sortAccounts(filterAccounts(searchAccounts(data.accounts, query), filters), order),
+    accountColumnFilters,
+    accountColumns,
+  );
   const total = data.accounts.length;
   const narrowed = shown.length !== total;
   const countLabel = narrowed
@@ -85,7 +102,18 @@ export function AccountsPage() {
     : total === 1
       ? t`${total} account`
       : t`${total} accounts`;
-  const shownContacts = sortContacts(searchContacts(data.contacts, contactQuery), contactOrder);
+  const shownContacts = filterByColumns(
+    sortContacts(searchContacts(data.contacts, contactQuery), contactOrder),
+    contactFilters,
+    contactColumns,
+  );
+  const contactsNarrowed = shownContacts.length !== data.contacts.length;
+  const contactCountLabel = contactsNarrowed
+    ? t`${shownContacts.length} of ${data.contacts.length} contacts`
+    : data.contacts.length === 1
+      ? t`${data.contacts.length} contact`
+      : t`${data.contacts.length} contacts`;
+  const pickedList = shownContacts.filter((contact) => pickedContacts.has(contact.id));
   const loaded = !data.loading;
 
   return (
@@ -144,6 +172,11 @@ export function AccountsPage() {
               {countLabel}
             </span>
           ) : null}
+          {filteredColumns(accountColumnFilters) > 0 ? (
+            <Button variant="outline" onClick={() => setAccountColumnFilters({})}>
+              <Trans>Clear filters</Trans>
+            </Button>
+          ) : null}
           <FiltersMenu
             accounts={data.accounts}
             filters={filters}
@@ -168,7 +201,7 @@ export function AccountsPage() {
               onClick={() =>
                 downloadCsv(
                   `accounts-${new Date().toISOString().slice(0, 10)}.csv`,
-                  accountsToCsv(shown),
+                  accountsToCsv(shown, data.contacts),
                 )
               }
             >
@@ -218,6 +251,34 @@ export function AccountsPage() {
               className="pl-8"
             />
           </div>
+          {data.contacts.length > 0 ? (
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+              {contactCountLabel}
+            </span>
+          ) : null}
+          {filteredColumns(contactFilters) > 0 ? (
+            <Button variant="outline" onClick={() => setContactFilters({})}>
+              <Trans>Clear filters</Trans>
+            </Button>
+          ) : null}
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
+            <Trans>Import CSV</Trans>
+          </Button>
+          {shownContacts.length > 0 ? (
+            <Button
+              variant="outline"
+              onClick={() =>
+                downloadCsv(
+                  `contacts-${new Date().toISOString().slice(0, 10)}.csv`,
+                  contactsToCsv(shownContacts, data.accounts),
+                )
+              }
+            >
+              <Download size={16} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Export CSV</Trans>
+            </Button>
+          ) : null}
           <NativeSelect
             aria-label={t`Sort by`}
             value={contactOrder}
@@ -258,6 +319,7 @@ export function AccountsPage() {
               variant="outline"
               onClick={() => {
                 setQuery("");
+                setAccountColumnFilters({});
                 applyFilters(NO_FILTERS);
               }}
             >
@@ -284,6 +346,12 @@ export function AccountsPage() {
             ) : null}
             <AccountsTable
               accounts={shown}
+              filters={{
+                all: data.accounts,
+                ticked: accountColumnFilters,
+                onChange: (column, ticked) =>
+                  setAccountColumnFilters((current) => withColumnFilter(current, column, ticked)),
+              }}
               {...(archivedView ? {} : { selection: { ids: picked, onChange: setPicked } })}
               {...(archivedView
                 ? { onRestore: (account) => void data.restoreAccount(account.id) }
@@ -299,12 +367,47 @@ export function AccountsPage() {
             <Trans>No contacts yet</Trans>
           </p>
         ) : shownContacts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <Trans>No contacts match</Trans>
-          </p>
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">
+              <Trans>No contacts match</Trans>
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setContactQuery("");
+                setContactFilters({});
+              }}
+            >
+              <Trans>Clear search and filters</Trans>
+            </Button>
+          </div>
         ) : (
-          <div className="min-h-0 overflow-auto">
-            <ContactsTable contacts={shownContacts} onEdit={setEditingContact} />
+          <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+            {pickedList.length > 0 ? (
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <span className="text-[13px] text-muted-foreground">
+                  {t`${pickedList.length} selected`}
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setDeleting(pickedList)}>
+                  <Trans>Delete</Trans>
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setPickedContacts(new Set())}>
+                  <Trans>Clear</Trans>
+                </Button>
+              </div>
+            ) : null}
+            <ContactsTable
+              contacts={shownContacts}
+              onEdit={setEditingContact}
+              onDelete={(contact) => setDeleting([contact])}
+              selection={{ ids: pickedContacts, onChange: setPickedContacts }}
+              filters={{
+                all: data.contacts,
+                ticked: contactFilters,
+                onChange: (column, ticked) =>
+                  setContactFilters((current) => withColumnFilter(current, column, ticked)),
+              }}
+            />
           </div>
         )
       ) : null}
@@ -331,6 +434,14 @@ export function AccountsPage() {
         onOpenChange={(open) => setCreating(open ? "contacts" : null)}
         accounts={data.accounts}
         onCreate={data.createContact}
+      />
+      <DeleteContactsDialog
+        contacts={deleting}
+        onConfirm={async (ids) => {
+          await data.deleteContacts(ids);
+          setPickedContacts((current) => new Set([...current].filter((id) => !ids.includes(id))));
+        }}
+        onClose={() => setDeleting([])}
       />
       <EditContactDialog
         contact={editingContact}

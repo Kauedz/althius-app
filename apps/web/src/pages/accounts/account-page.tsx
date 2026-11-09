@@ -234,6 +234,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
               onCreate={data.createContact}
               onUpdate={data.updateContact}
+              onDelete={data.deleteContacts}
             />
           </AccountSection>
           <AccountSection

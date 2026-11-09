@@ -386,8 +386,19 @@ export const ImportRowSchema = z.object({
   domain: z.string().max(400).optional(),
   segment: z.string().max(200).optional(),
   fit: FitSchema.optional(),
+  /** A person of the company; the company is made if the file names one that is not there yet. */
+  contactName: z.string().max(200).optional(),
+  contactRole: z.string().max(120).optional(),
+  contactEmail: z.string().max(254).optional(),
+  contactPhone: z.string().max(60).optional(),
+  contactLinkedin: z.string().max(300).optional(),
 });
 export type ImportRow = z.infer<typeof ImportRowSchema>;
+
+export const DeleteContactsInput = z.object({
+  ids: z.array(Id).min(1).max(200),
+});
+export type DeleteContactsInput = z.infer<typeof DeleteContactsInput>;
 
 export const ImportAccountsInput = z.object({
   rows: z.array(ImportRowSchema).min(1).max(ACCOUNT_IMPORT_MAX_ROWS),
@@ -397,6 +408,8 @@ export type ImportAccountsInput = z.infer<typeof ImportAccountsInput>;
 export const ImportAccountsOutput = z.object({
   created: z.number().int().nonnegative(),
   existing: z.number().int().nonnegative(),
+  contactsCreated: z.number().int().nonnegative(),
+  contactsExisting: z.number().int().nonnegative(),
   rejected: z.array(z.object({ row: z.number().int().positive(), reason: z.string() })),
 });
 export type ImportAccountsOutput = z.infer<typeof ImportAccountsOutput>;

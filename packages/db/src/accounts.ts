@@ -651,6 +651,31 @@ export async function updateContact(
   return row ? { ok: true, value: row } : { ok: false, error: "Contact not found." };
 }
 
+/**
+ * Removes the contacts, for good. What they did stays on the account: their interactions lose the link to the person,
+ * and a sequence step that was still waiting for one of them is skipped, so nothing is sent to a contact that is gone.
+ */
+export async function deleteContacts(
+  prisma: Pick<PrismaClient, "targetContact" | "targetSequenceStep" | "$transaction">,
+  spaceId: string,
+  ids: string[],
+): Promise<{ deleted: number }> {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.targetContact.findMany({
+      where: { spaceId, id: { in: ids } },
+      select: { id: true },
+    });
+    const own = found.map((row) => row.id);
+    if (own.length === 0) return { deleted: 0 };
+    await tx.targetSequenceStep.updateMany({
+      where: { spaceId, contactId: { in: own }, status: "pending" },
+      data: { status: "skipped" },
+    });
+    const { count } = await tx.targetContact.deleteMany({ where: { spaceId, id: { in: own } } });
+    return { deleted: count };
+  });
+}
+
 /** Accepting or discarding is for a suggestion only; a decision already taken is not reopened here. */
 export async function decideContact(
   prisma: Pick<PrismaClient, "targetContact">,

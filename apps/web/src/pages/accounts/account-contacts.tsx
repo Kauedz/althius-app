@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { SectionEmpty } from "./account-section";
 import { ContactsTable } from "./contacts-table";
+import { DeleteContactsDialog } from "./delete-contacts-dialog";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { NewContactDialog, type NewContactValues } from "./new-contact-dialog";
 
@@ -13,14 +14,17 @@ export function AccountContacts({
   contacts,
   onCreate,
   onUpdate,
+  onDelete,
 }: {
   account: Account;
   contacts: Contact[];
   onCreate: (values: NewContactValues) => Promise<void>;
   onUpdate: (input: UpdateContactInput) => Promise<void>;
+  onDelete: (ids: string[]) => Promise<void>;
 }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
+  const [deleting, setDeleting] = useState<Contact[]>([]);
   return (
     <>
       <div>
@@ -34,7 +38,12 @@ export function AccountContacts({
         </SectionEmpty>
       ) : (
         <div className="overflow-x-auto">
-          <ContactsTable contacts={contacts} showCompany={false} onEdit={setEditing} />
+          <ContactsTable
+            contacts={contacts}
+            showCompany={false}
+            onEdit={setEditing}
+            onDelete={(contact) => setDeleting([contact])}
+          />
         </div>
       )}
       <NewContactDialog
@@ -44,6 +53,11 @@ export function AccountContacts({
         onCreate={onCreate}
       />
       <EditContactDialog contact={editing} onSave={onUpdate} onClose={() => setEditing(null)} />
+      <DeleteContactsDialog
+        contacts={deleting}
+        onConfirm={onDelete}
+        onClose={() => setDeleting([])}
+      />
     </>
   );
 }

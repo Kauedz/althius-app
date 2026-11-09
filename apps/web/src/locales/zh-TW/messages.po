@@ -18,6 +18,10 @@ msgstr ""
 msgid " (unread)"
 msgstr "（未讀）"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "(Blank)"
+msgstr ""
+
 #. placeholder {0}: pinned.length
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{0, plural, one {# bot has its own model:} other {# bots have their own model:}}"
@@ -103,14 +107,28 @@ msgstr ""
 msgid "{0} connection"
 msgstr "{0} 連線"
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contact"
 msgstr ""
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contacts"
+msgstr ""
+
+#. placeholder {0}: result.contactsExisting
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts already existed"
+msgstr ""
+
+#. placeholder {0}: result.contactsCreated
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts created"
 msgstr ""
 
 #. placeholder {0}: result.created
@@ -175,6 +193,12 @@ msgstr "{0} MB"
 msgid "{0} members"
 msgstr ""
 
+#. placeholder {0}: shownContacts.length
+#. placeholder {1}: data.contacts.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {1} contacts"
+msgstr ""
+
 #. placeholder {0}: data.seats.used
 #. placeholder {1}: data.seats.limit
 #: src/pages/SpaceMembersSection.tsx
@@ -209,6 +233,7 @@ msgid "{0} seats"
 msgstr ""
 
 #. placeholder {0}: picked.size
+#. placeholder {0}: pickedList.length
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
@@ -1675,6 +1700,7 @@ msgstr "無法讀取影像"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -1936,10 +1962,15 @@ msgstr ""
 msgid "Clear conversation"
 msgstr "清空對話"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "Clear filter"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
 msgstr "清除篩選條件 {label}"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Clear filters"
 msgstr ""
@@ -2419,6 +2450,14 @@ msgstr ""
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact name too long"
+msgstr ""
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact without a name"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -3105,6 +3144,10 @@ msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再�
 msgid "Could not verify this key"
 msgstr ""
 
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Couldn't delete. Try again."
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -3391,6 +3434,8 @@ msgid "Default scope"
 msgstr "預設範圍"
 
 #: src/components/PasskeySettings.tsx
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -3414,15 +3459,23 @@ msgstr "刪除「{0}」？"
 
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
-#. placeholder {0}: group.name
+#. placeholder {0}: contact.name
+#: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
 msgstr "刪除 {0}"
 
+#. placeholder {0}: contacts.length
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Delete {0} contacts?"
+msgstr ""
+
 #. placeholder {0}: bot.name
+#. placeholder {0}: first.name
 #. placeholder {0}: item.name
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Delete {0}?"
 msgstr "刪除 {0}？"
@@ -4044,6 +4097,10 @@ msgstr "檔案或資料夾，每行一個"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
+msgstr ""
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Filter {label}"
 msgstr ""
 
 #: src/pages/GroupPanel.tsx
@@ -4680,6 +4737,10 @@ msgstr "間隔單位"
 #: src/lib/user-error.ts
 msgid "Invalid code"
 msgstr "驗證碼無效"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid e-mail"
+msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Invalid website"
@@ -5955,6 +6016,10 @@ msgstr "尚無工作項目"
 msgid "No trigger"
 msgstr "無觸發器"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "No values"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No WhatsApp on this number"
 msgstr ""
@@ -5968,6 +6033,7 @@ msgid "Normal"
 msgstr "一般"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr ""
@@ -7459,6 +7525,7 @@ msgid "Screen not connected"
 msgstr "螢幕未連線"
 
 #: src/components/AskCard.tsx
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -7475,6 +7542,10 @@ msgstr "搜尋"
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Search · {CREDITS_PER_RUN} credits"
+msgstr ""
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Search {label}"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -7598,8 +7669,10 @@ msgstr ""
 
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
+#. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select {0}"
 msgstr ""
 
@@ -7607,8 +7680,10 @@ msgstr ""
 msgid "Select a bot"
 msgstr "選擇機器人"
 
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
 msgstr ""
 
@@ -8514,6 +8589,10 @@ msgstr "此通話已不在響鈴中。"
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "This can't be undone."
 msgstr "此操作無法復原。"
+
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "This can't be undone. What they did stays in the company's history, and sequence steps still waiting for them are skipped."
+msgstr ""
 
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."

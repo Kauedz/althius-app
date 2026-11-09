@@ -16,6 +16,7 @@ import {
   CreateContactInput,
   CreateInteractionInput,
   DecideContactInput,
+  DeleteContactsInput,
   ImportAccountsInput,
   ImportAccountsOutput,
   InteractionSchema,
@@ -1149,6 +1150,10 @@ export const appContract = {
     create: oc.input(CreateContactInput).output(ContactSchema),
     update: oc.input(UpdateContactInput).output(ContactSchema),
     decide: oc.input(DecideContactInput).output(ContactSchema),
+    /** Removes contacts for good; what they did stays on the account. */
+    delete: oc
+      .input(DeleteContactsInput)
+      .output(z.object({ deleted: z.number().int().nonnegative() })),
   },
   skills: {
     list: oc.input(botId).output(z.array(TaughtSkillSchema)),
