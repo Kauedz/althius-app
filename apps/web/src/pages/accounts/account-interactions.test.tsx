@@ -317,7 +317,7 @@ describe("AccountInteractions", () => {
       expect(rows[1]?.className).toContain("bg-card");
     });
 
-    it("names a call by its channel and uses the logo fallback when there is no brand mark", () => {
+    it("names a call with a plain glyph, not a brand mark or a plate", () => {
       render({
         interactions: [
           interaction({
@@ -327,15 +327,52 @@ describe("AccountInteractions", () => {
             occurredAt: "2026-10-20T09:00:00.000",
             note: "falamos do piloto",
           }),
+          interaction({
+            id: "meet-1",
+            kind: "meeting",
+            channel: null,
+            occurredAt: "2026-10-20T08:00:00.000",
+            note: "alinhamento",
+          }),
         ],
       });
-      const marker = container.querySelector("[role='img']");
-      expect(marker?.getAttribute("aria-label")).toBe("Phone");
-      const mark = marker?.querySelector("svg");
-      expect(mark?.getAttribute("data-connector")).toBe("missing");
-      expect(mark?.getAttribute("width")).toBe("20");
+      const markers = [...container.querySelectorAll("[role='img']")];
+      expect(markers.map((marker) => marker.getAttribute("aria-label"))).toEqual([
+        "Phone",
+        "Meeting",
+      ]);
+      for (const marker of markers) {
+        expect(marker.className).not.toContain("rounded");
+        expect(marker.className).not.toContain("bg-");
+        expect(marker.querySelector("[data-connector]")).toBeNull();
+        expect(marker.querySelector("[data-channel]")).toBeNull();
+      }
+      expect(markers[0]?.querySelector("svg")?.getAttribute("data-mark")).toBe("phone");
+      expect(markers[1]?.querySelector("svg")?.getAttribute("data-mark")).toBe("meeting");
+      expect(markers[0]?.querySelector("svg")?.getAttribute("width")).toBe("20");
       expect(container.textContent).toContain("Call");
       expect(container.textContent).toContain("falamos do piloto");
+    });
+
+    it("draws a connector source with ConnectorMark at the channel size and no plate", () => {
+      render({
+        sources: [{ name: "HubSpot", slug: "hubspot" }],
+        interactions: [
+          interaction({
+            id: "e-1",
+            kind: "email_received",
+            channel: "email",
+            occurredAt: "2026-10-20T10:00:00.000",
+          }),
+        ],
+      });
+      const source = container.querySelector('[data-testid="interaction-source"]');
+      const mark = source?.querySelector("svg");
+      expect(source?.textContent).toContain("HubSpot");
+      expect(mark?.getAttribute("data-connector")).toBe("hubspot");
+      expect(mark?.getAttribute("width")).toBe("20");
+      expect(source?.querySelector(".rounded-full, .bg-background")).toBeNull();
+      expect(container.querySelector('[data-channel="email"]')).not.toBeNull();
     });
 
     it("records the channel chosen in the form", async () => {
