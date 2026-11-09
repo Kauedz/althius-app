@@ -1,25 +1,25 @@
 import { useLingui } from "@lingui/react/macro";
+import type { Icon } from "@phosphor-icons/react";
 import {
   Brain,
-  CloudDownload,
+  ChatCircle,
+  CloudArrowDown,
   Cpu,
   CreditCard,
   Gauge,
-  KeyRound,
-  MessageCircle,
+  Gear,
+  Key,
   Monitor,
-  Settings,
   ShieldCheck,
-  Volume2,
+  SpeakerHigh,
   Wallet,
-} from "lucide-react";
-import type { ComponentType } from "react";
+} from "@phosphor-icons/react";
 import type { SettingsSection } from "./shell-overlay";
 
 export type SettingsNavItem = {
   id: SettingsSection;
   label: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: Icon;
 };
 
 /** The settings sections this deployment offers, in nav order; Space opens from its own menu. */
@@ -32,13 +32,13 @@ export function useSettingsNavItems(available: {
 }): SettingsNavItem[] {
   const { t } = useLingui();
   return [
-    { id: "general", label: t`General`, icon: Settings },
+    { id: "general", label: t`General`, icon: Gear },
     { id: "models", label: t`Models`, icon: Cpu },
-    { id: "voice", label: t`Voice`, icon: Volume2 },
+    { id: "voice", label: t`Voice`, icon: SpeakerHigh },
     { id: "confirmations", label: t`Approvals`, icon: ShieldCheck },
-    { id: "vault", label: t`Vault`, icon: KeyRound },
+    { id: "vault", label: t`Vault`, icon: Key },
     ...(available.messaging
-      ? [{ id: "messaging" as const, label: t`Messaging`, icon: MessageCircle }]
+      ? [{ id: "messaging" as const, label: t`Messaging`, icon: ChatCircle }]
       : []),
     ...(available.wallet ? [{ id: "wallet" as const, label: t`Wallet`, icon: Wallet }] : []),
     { id: "memory", label: t`Memory`, icon: Brain },
@@ -46,7 +46,7 @@ export function useSettingsNavItems(available: {
     ...(available.computer ? [{ id: "computer" as const, label: t`Computer`, icon: Monitor }] : []),
     ...(available.billing ? [{ id: "billing" as const, label: t`Billing`, icon: CreditCard }] : []),
     ...(available.updates
-      ? [{ id: "updates" as const, label: t`Updates`, icon: CloudDownload }]
+      ? [{ id: "updates" as const, label: t`Updates`, icon: CloudArrowDown }]
       : []),
   ];
 }

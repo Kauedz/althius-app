@@ -286,7 +286,12 @@ export function SettingsOverlay({
                         : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
-                    <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                    <Icon
+                      size={20}
+                      weight={active ? "fill" : "regular"}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
                     <span className="whitespace-nowrap">{item.label}</span>
                   </button>
                 );

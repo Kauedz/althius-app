@@ -3,18 +3,18 @@ import { AppMarkStack, Button, Popover, PopoverContent, PopoverTrigger } from "@
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   BookOpen,
-  Download,
+  DownloadSimple,
   FolderOpen,
   Gauge,
-  Link2,
-  LogOut,
+  Gear,
+  Kanban,
+  LinkSimple,
   Plug,
-  ScrollText,
-  Settings,
-  SquareKanban,
+  Scroll,
+  SignOut,
+  User,
   UserPlus,
-  UserRound,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
@@ -139,7 +139,7 @@ export function SidebarFooter({
           ) : initials ? (
             initials
           ) : (
-            <UserRound size={18} aria-hidden="true" />
+            <User size={18} aria-hidden="true" />
           )}
         </PopoverTrigger>
         {open ? (
@@ -166,7 +166,7 @@ export function SidebarFooter({
                 className="h-9 w-full justify-start gap-2.5 font-normal"
                 onClick={onIntegrations}
               >
-                <Plug className="text-muted-foreground" strokeWidth={1.75} />
+                <Plug className="size-5 text-muted-foreground" aria-hidden="true" />
                 <Trans>Connect apps</Trans>
               </Button>
             ) : null}
@@ -176,7 +176,7 @@ export function SidebarFooter({
               aria-label={t`Settings`}
               onClick={onSettings}
             >
-              <Settings className="text-muted-foreground" strokeWidth={1.75} />
+              <Gear className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Settings</Trans>
             </Button>
             <Button
@@ -184,7 +184,7 @@ export function SidebarFooter({
               className="h-9 w-full justify-start gap-2.5 font-normal"
               onClick={onSkills}
             >
-              <ScrollText className="text-muted-foreground" strokeWidth={1.75} />
+              <Scroll className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Skills</Trans>
             </Button>
             <Button
@@ -192,7 +192,7 @@ export function SidebarFooter({
               className="h-9 w-full justify-start gap-2.5 font-normal"
               onClick={onArtifacts}
             >
-              <FolderOpen className="text-muted-foreground" strokeWidth={1.75} />
+              <FolderOpen className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Artifacts</Trans>
             </Button>
             {onBoard ? (
@@ -201,7 +201,7 @@ export function SidebarFooter({
                 className="h-9 w-full justify-start gap-2.5 font-normal"
                 onClick={onBoard}
               >
-                <SquareKanban className="text-muted-foreground" strokeWidth={1.75} />
+                <Kanban className="size-5 text-muted-foreground" aria-hidden="true" />
                 <Trans>Board</Trans>
               </Button>
             ) : null}
@@ -212,7 +212,7 @@ export function SidebarFooter({
                 className="h-9 w-full justify-start gap-2.5 font-normal"
                 onClick={() => onLink?.(link)}
               >
-                <Link2 className="text-muted-foreground" strokeWidth={1.75} />
+                <LinkSimple className="size-5 text-muted-foreground" aria-hidden="true" />
                 {link.label}
               </Button>
             ))}
@@ -221,7 +221,7 @@ export function SidebarFooter({
               className="h-9 w-full justify-start gap-2.5 font-normal"
               onClick={onUsage}
             >
-              <Gauge className="text-muted-foreground" strokeWidth={1.75} />
+              <Gauge className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Usage</Trans>
             </Button>
             <Button
@@ -232,7 +232,7 @@ export function SidebarFooter({
                 setDocsOpen(true);
               }}
             >
-              <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+              <BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Help</Trans>
             </Button>
             <div className="my-1 border-t border-border" />
@@ -242,7 +242,7 @@ export function SidebarFooter({
                 className="h-9 w-full justify-start gap-2.5 font-normal"
                 onClick={onInvite}
               >
-                <UserPlus className="text-muted-foreground" strokeWidth={1.75} />
+                <UserPlus className="size-5 text-muted-foreground" aria-hidden="true" />
                 <Trans>Invite friends</Trans>
               </Button>
             ) : null}
@@ -253,7 +253,7 @@ export function SidebarFooter({
               disabled={signingOut}
               onClick={onLogOut}
             >
-              <LogOut className="text-muted-foreground" strokeWidth={1.75} />
+              <SignOut className="size-5 text-muted-foreground" aria-hidden="true" />
               <Trans>Log out</Trans>
             </Button>
             {logOutError ? (
@@ -287,7 +287,7 @@ export function SidebarFooter({
             disabled={update.busy}
             onClick={update.install}
           >
-            <Download aria-hidden="true" />
+            <DownloadSimple aria-hidden="true" />
           </Button>
         </IconTooltip>
       ) : null}
