@@ -56,6 +56,7 @@ function fixture({
     session: [],
     verification: [],
     passkey: [],
+    invitation: [],
   };
   const policy: {
     signupsEnabled: boolean;
@@ -130,6 +131,24 @@ function fixture({
       }),
     },
     organization: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    invitation: {
+      findFirst: vi.fn(
+        async ({
+          where,
+        }: {
+          where?: { email?: string; status?: string; expiresAt?: { gt?: Date } };
+        }) => {
+          const rows = data.invitation ?? [];
+          const found = rows.find(
+            (inv) =>
+              (!where?.email || inv.email === where.email) &&
+              (!where?.status || inv.status === where.status) &&
+              (!where?.expiresAt?.gt || (inv.expiresAt as Date) > where.expiresAt.gt),
+          );
+          return found ? { id: String(found.id) } : null;
+        },
+      ),
+    },
     spaceMember: {
       findFirst: vi.fn(async ({ where }: { where: { userId: string } }) =>
         members.has(where.userId) ? { spaceId: "space-1" } : null,
@@ -471,6 +490,72 @@ describe("identity trust through auth endpoints", () => {
     f.policy.signupsEnabled = true;
     f.policy.signupAllowlist = "someone-else@example.test";
     expect((await f.signin()).status).toBe(403);
+    expect(bootstrapUserSpace).not.toHaveBeenCalled();
+  });
+
+  it("admits a signup when registration is closed if a pending invitation exists and skips personal space", async () => {
+    const f = fixture();
+    f.policy.signupsEnabled = false;
+    f.data.invitation!.push({
+      id: "inv-1",
+      email: "invited@example.test",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const signupRes = await f.signup("invited@example.test");
+    expect(signupRes.status).toBe(200);
+    expect(await signupRes.json()).toMatchObject({ token: null, user: { emailVerified: false } });
+    expect(bootstrapUserSpace).not.toHaveBeenCalled();
+
+    // Cannot sign in without email verification
+    const unverifiedSignin = await f.signin("invited@example.test");
+    expect(unverifiedSignin.status).toBe(403);
+    expect(bootstrapUserSpace).not.toHaveBeenCalled();
+
+    // Verify email
+    const verified = await f.verify();
+    expect(verified.status).toBe(302);
+    expect(f.data.user![0]!.emailVerified).toBe(true);
+
+    // Can sign in now, but no personal workspace is provisioned
+    const signedIn = await f.signin("invited@example.test");
+    expect(signedIn.status).toBe(200);
+    expect(bootstrapUserSpace).not.toHaveBeenCalled();
+  });
+
+  it("rejects signup when registration is closed if the invitation is expired", async () => {
+    const f = fixture();
+    f.policy.signupsEnabled = false;
+    f.data.invitation!.push({
+      id: "inv-1",
+      email: "expired@example.test",
+      status: "pending",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+    const signupRes = await f.signup("expired@example.test");
+    expect(signupRes.status).toBe(400);
+    expect(await signupRes.json()).toMatchObject({
+      code: "REGISTRATION_CLOSED",
+      message: "Registration is closed",
+    });
+    expect(bootstrapUserSpace).not.toHaveBeenCalled();
+  });
+
+  it("rejects signup when registration is closed if the invitation is canceled", async () => {
+    const f = fixture();
+    f.policy.signupsEnabled = false;
+    f.data.invitation!.push({
+      id: "inv-1",
+      email: "canceled@example.test",
+      status: "canceled",
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const signupRes = await f.signup("canceled@example.test");
+    expect(signupRes.status).toBe(400);
+    expect(await signupRes.json()).toMatchObject({
+      code: "REGISTRATION_CLOSED",
+      message: "Registration is closed",
+    });
     expect(bootstrapUserSpace).not.toHaveBeenCalled();
   });
 

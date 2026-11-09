@@ -46,6 +46,10 @@ vi.mock("./SpaceSettingOverrides", () => ({
   SpaceSettingOverrides: () => <div data-testid="space-setting-overrides" />,
 }));
 
+vi.mock("./SpaceMembersSection", () => ({
+  SpaceMembersSection: () => <div data-testid="space-members-section" />,
+}));
+
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 
 let container: HTMLDivElement;

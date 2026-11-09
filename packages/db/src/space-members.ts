@@ -383,7 +383,20 @@ export async function acceptSpaceInvitation(
     throw new SpaceMembersError("Sign in with the invited email to accept.", "forbidden");
   }
 
-  const role = (invitation.role === "admin" ? "admin" : "member") as "admin" | "member";
+  const user = await prisma.user.findUnique({
+    where: { id: input.userId },
+    select: { email: true, emailVerified: true },
+  });
+  if (
+    !user?.emailVerified ||
+    user.email.trim().toLowerCase() !== invitation.email.trim().toLowerCase()
+  ) {
+    throw new SpaceMembersError("Sign in with the invited email to accept.", "forbidden");
+  }
+
+  const role = (
+    invitation.role === "owner" ? "owner" : invitation.role === "admin" ? "admin" : "member"
+  ) as ManageableSpaceRole;
   const spaces = await prisma.space.findMany({
     where: { organizationId: invitation.organizationId, deletingAt: null },
     select: { id: true },

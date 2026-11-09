@@ -70,7 +70,7 @@ function mapSpaceMembersError(error: unknown): Error {
 }
 
 export function spacesRoutes(ctx: RouterContext) {
-  const { deps, repos, groupRepos, authed } = ctx;
+  const { deps, repos, groupRepos, authed, os } = ctx;
   return {
     spaceSettings: {
       overrides: authed.spaceSettings.overrides.handler(({ context }) =>
@@ -214,7 +214,10 @@ export function spacesRoutes(ctx: RouterContext) {
               );
             }
             const { organizationId: _organizationId, ...summary } = invited;
-            return summary;
+            return {
+              ...summary,
+              ...(!deps.email ? { inviteUrl: acceptUrl } : {}),
+            };
           } catch (error) {
             throw mapSpaceMembersError(error);
           }
@@ -257,19 +260,23 @@ export function spacesRoutes(ctx: RouterContext) {
             throw mapSpaceMembersError(error);
           }
         }),
-        acceptInvitation: authed.spaces.members.acceptInvitation.handler(
-          async ({ context, input }) => {
-            try {
-              return await acceptSpaceInvitation(deps.prisma, {
-                invitationId: input.invitationId,
-                userId: context.actor.userId,
-                email: context.actor.email,
-              });
-            } catch (error) {
-              throw mapSpaceMembersError(error);
-            }
-          },
-        ),
+        acceptInvitation: os.spaces.members.acceptInvitation.handler(async ({ context, input }) => {
+          const user = context.actor
+            ? { id: context.actor.userId, email: context.actor.email }
+            : context.sessionUser
+              ? { id: context.sessionUser.id, email: context.sessionUser.email }
+              : null;
+          if (!user) throw new ORPCError("UNAUTHORIZED");
+          try {
+            return await acceptSpaceInvitation(deps.prisma, {
+              invitationId: input.invitationId,
+              userId: user.id,
+              email: user.email,
+            });
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
       },
     },
     bootstrap: authed.bootstrap.handler(async ({ context, input }) => {

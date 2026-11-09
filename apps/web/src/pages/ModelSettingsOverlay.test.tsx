@@ -184,6 +184,7 @@ function account(provider: string, modelId: string) {
     spaceId: "space-1",
     isDeploymentOwner: false,
     isAdmin: false,
+    isSpaceOwner: true,
     needsModel: false,
     defaultProvider: provider,
     defaultModel: modelId,

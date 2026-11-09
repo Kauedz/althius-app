@@ -22,6 +22,7 @@ export const SpaceInvitationSummarySchema = z.object({
   expiresAt: z.string(),
   createdAt: z.string(),
   inviterName: z.string(),
+  inviteUrl: z.string().url().optional(),
 });
 export type SpaceInvitationSummary = z.infer<typeof SpaceInvitationSummarySchema>;
 

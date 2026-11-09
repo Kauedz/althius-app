@@ -138,7 +138,8 @@ function SessionApp() {
     next === "/admin/plugins" ||
     next === "/admin/intelligence" ||
     next.startsWith(`${MCP_OAUTH_CALLBACK_PATH}?`) ||
-    next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`)
+    next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||
+    next.startsWith("/invite/")
       ? next
       : "/app";
   const ticketBoardEnabled = useSyncExternalStore(
@@ -220,7 +221,11 @@ function SessionApp() {
               <Route
                 path="/sign-up"
                 element={
-                  user ? <Navigate to="/onboarding" replace /> : <AuthPage key="up" mode="up" />
+                  user ? (
+                    <Navigate to={next.startsWith("/invite/") ? next : "/onboarding"} replace />
+                  ) : (
+                    <AuthPage key="up" mode="up" />
+                  )
                 }
               />
               <Route
@@ -287,6 +292,19 @@ function SessionApp() {
                 }
               />
               <Route
+                path="/invite/:invitationId"
+                element={
+                  user ? (
+                    <AcceptInviteRoute />
+                  ) : (
+                    <Navigate
+                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
+                      replace
+                    />
+                  )
+                }
+              />
+              <Route
                 element={
                   user ? (
                     <SubscriptionGate fallback={<PageLoading />}>
@@ -298,19 +316,6 @@ function SessionApp() {
                 }
               >
                 <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-                <Route
-                  path="/invite/:invitationId"
-                  element={
-                    user ? (
-                      <AcceptInviteRoute />
-                    ) : (
-                      <Navigate
-                        to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
-                        replace
-                      />
-                    )
-                  }
-                />
                 <Route path="/app" element={<ShellPage />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 {SHELL_MODULES.flatMap((module) =>

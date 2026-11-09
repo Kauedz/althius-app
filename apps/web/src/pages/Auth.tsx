@@ -33,6 +33,7 @@ export const submitClass = "mt-3 h-12 w-full rounded-xl text-base";
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const { t } = useLingui();
   const [searchParams, setSearchParams] = useSearchParams();
+  const next = searchParams.get("next") ?? "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -136,12 +137,16 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         setCodeSent(true);
         return;
       }
+      const callbackURL = next.startsWith("/invite/")
+        ? new URL(`/sign-in?next=${encodeURIComponent(next)}`, window.location.origin).href
+        : undefined;
       const result =
         mode === "up"
           ? await authClient.signUp.email({
               email: trimmedEmail,
               password,
               name: name || trimmedEmail.split("@")[0] || "User",
+              callbackURL,
             })
           : await authClient.signIn.email({ email: trimmedEmail, password });
       if (result.error) {
@@ -202,18 +207,25 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   async function signInWithSso() {
     setError(null);
     try {
+      const isNextAllowed = next === "/integrations/setup" || next.startsWith("/invite/");
+      const ssoDestination = isNextAllowed ? next : "/app";
+      const ssoNewUserDestination = next.startsWith("/invite/") ? next : "/onboarding";
       const result = await runSsoFlow(
         (disableRedirect, callbackURL) =>
           authClient.signIn.social({
             disableRedirect,
             provider: "oidc",
-            newUserCallbackURL: callbackURL("/onboarding"),
-            callbackURL: callbackURL(
-              searchParams.get("next") === "/integrations/setup" ? "/integrations/setup" : "/app",
-            ),
+            newUserCallbackURL: callbackURL(ssoNewUserDestination),
+            callbackURL: callbackURL(ssoDestination),
             errorCallbackURL: callbackURL("/sign-in"),
           }),
-        ["/app", "/onboarding", "/integrations/setup", "/sign-in"],
+        [
+          "/app",
+          "/onboarding",
+          "/integrations/setup",
+          "/sign-in",
+          ...(next.startsWith("/invite/") ? [next] : []),
+        ],
       );
       if (result.error) setError(authErrorText(result.error, t`Could not continue`));
     } catch {
@@ -411,19 +423,28 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   {mode === "in" ? (
                     <>
                       <Trans>Don’t have an account?</Trans>{" "}
-                      <Link to="/sign-up" className="font-medium text-foreground">
+                      <Link
+                        to={next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up"}
+                        className="font-medium text-foreground"
+                      >
                         <Trans>Sign up</Trans>
                       </Link>
                     </>
                   ) : mode === "up" ? (
                     <>
                       <Trans>Already have an account?</Trans>{" "}
-                      <Link to="/sign-in" className="font-medium text-foreground">
+                      <Link
+                        to={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}
+                        className="font-medium text-foreground"
+                      >
                         <Trans>Sign in</Trans>
                       </Link>
                     </>
                   ) : (
-                    <Link to="/sign-in" className="font-medium text-foreground">
+                    <Link
+                      to={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}
+                      className="font-medium text-foreground"
+                    >
                       <Trans>Back to sign in</Trans>
                     </Link>
                   )}

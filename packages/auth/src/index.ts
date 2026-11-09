@@ -1,7 +1,6 @@
 import type { ProductAnalytics, TransactionalEmailProvider } from "@althius/adapter-kit";
 import {
   displayName,
-  emailAllowed,
   isMessagingEmail,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -33,6 +32,7 @@ import {
   sessionForAuthHook,
   signedBearer,
 } from "./account-security.js";
+import { checkAdmission, hasPendingInvitation } from "./admission.js";
 import { breachedPasswordCheck } from "./breached-password.js";
 import { passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
@@ -42,6 +42,8 @@ import { passkeyRelyingParty } from "./passkey.js";
 import type { TokenKey } from "./token-storage.js";
 import { encryptStoredOAuthTokens, openIdToken, sealIdToken } from "./token-storage.js";
 
+export type { AdmissionResult } from "./admission.js";
+export { checkAdmission, hasPendingInvitation } from "./admission.js";
 export { passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 export type { OidcConfig } from "./oidc.js";
 export { passkeyRelyingParty } from "./passkey.js";
@@ -214,10 +216,30 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       sendVerificationEmail: env.email
         ? async ({ user, url }) => {
             const verificationUrl = new URL(url);
-            verificationUrl.searchParams.set(
-              "callbackURL",
-              new URL("/sign-in", env.webOrigin).href,
-            );
+            const callbackParam = verificationUrl.searchParams.get("callbackURL");
+            if (callbackParam?.includes("/invite/")) {
+              try {
+                const parsed = new URL(callbackParam, env.webOrigin);
+                if (parsed.origin === new URL(env.webOrigin).origin) {
+                  verificationUrl.searchParams.set("callbackURL", parsed.href);
+                } else {
+                  verificationUrl.searchParams.set(
+                    "callbackURL",
+                    new URL("/sign-in", env.webOrigin).href,
+                  );
+                }
+              } catch {
+                verificationUrl.searchParams.set(
+                  "callbackURL",
+                  new URL("/sign-in", env.webOrigin).href,
+                );
+              }
+            } else {
+              verificationUrl.searchParams.set(
+                "callbackURL",
+                new URL("/sign-in", env.webOrigin).href,
+              );
+            }
             await env.email!.send(await verificationEmail(user.email, verificationUrl.href));
           }
         : undefined,
@@ -236,12 +258,18 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           return;
         }
         if (source.action === "create-user") {
-          const policy = signupPolicyFromEnv(env);
-          if (!policy.enabled) return { error: "REGISTRATION_CLOSED" };
-          if (!env.oidc?.allowSignupBypass && !emailAllowed(email, policy.allowlist))
-            return { error: "EMAIL_NOT_ALLOWED" };
-          if (!env.oidc?.allowSignupBypass && policy.allowlist.length > 0 && !verified)
+          const admission = await checkAdmission(prisma, env, email);
+          if (!admission.admitted) {
+            if (admission.reason === "REGISTRATION_CLOSED" || !env.oidc?.allowSignupBypass) {
+              return { error: admission.reason };
+            }
+          }
+          const mustVerify =
+            admission.reason === "invitation" ||
+            (!env.oidc?.allowSignupBypass && admission.requireEmailVerification);
+          if (mustVerify && !verified) {
             return { error: "EMAIL_VERIFICATION_REQUIRED" };
+          }
           return;
         }
         if (source.action === "sign-in" && user.id) {
@@ -376,40 +404,43 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             .trim()
             .toLowerCase();
           if (!(await ctx.context.internalAdapter.findUserByEmail(email))) {
-            const admission = signupPolicyFromEnv(env);
-            if (!admission.enabled || !emailAllowed(email, admission.allowlist)) {
+            const admission = await checkAdmission(prisma, env, email);
+            if (!admission.admitted) {
               if (ctx.path === SEND_SIGN_IN_CODE_PATH) return ctx.json({ success: true });
               throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
             }
           }
         }
-        let policy =
-          ctx.path === "/sign-up/email" || ctx.path === "/sign-in/email"
-            ? signupPolicyFromEnv(env)
-            : undefined;
+        const isCredentialAuth = ctx.path === "/sign-up/email" || ctx.path === "/sign-in/email";
         let requireEmailVerification = false;
         if (ctx.path === "/sign-up/email") {
-          if (!policy?.enabled) {
+          const email = String(ctx.body?.email ?? "")
+            .trim()
+            .toLowerCase();
+          const admission = await checkAdmission(prisma, env, email);
+          if (!admission.admitted) {
             throw new APIError("BAD_REQUEST", {
-              code: "REGISTRATION_CLOSED",
-              message: "Registration is closed",
+              code: admission.reason,
+              message:
+                admission.reason === "REGISTRATION_CLOSED"
+                  ? "Registration is closed"
+                  : "Email is not allowed to register",
             });
           }
-          const email = String(ctx.body?.email ?? "");
-          if (!emailAllowed(email, policy.allowlist)) {
-            throw new APIError("BAD_REQUEST", {
-              code: "EMAIL_NOT_ALLOWED",
-              message: "Email is not allowed to register",
-            });
-          }
-          if (policy.allowlist.length > 0 && !env.email) {
+          if (admission.requireEmailVerification && !env.email) {
             throw new APIError("BAD_REQUEST", {
               message: "Registration requires email delivery",
             });
           }
-          requireEmailVerification = policy.allowlist.length > 0;
-        } else if (policy) {
-          requireEmailVerification = policy.allowlist.length > 0;
+          requireEmailVerification = admission.requireEmailVerification;
+        } else if (ctx.path === "/sign-in/email") {
+          const email = String(ctx.body?.email ?? "")
+            .trim()
+            .toLowerCase();
+          const admission = await checkAdmission(prisma, env, email);
+          requireEmailVerification = admission.admitted
+            ? admission.requireEmailVerification
+            : signupPolicyFromEnv(env).allowlist.length > 0;
         }
         const { findSession, updateUser } = ctx.context.internalAdapter;
         // Return a request-local override; mutating the shared auth options
@@ -417,7 +448,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         return {
           context: {
             context: {
-              ...(policy
+              ...(isCredentialAuth
                 ? {
                     options: {
                       emailAndPassword: { requireEmailVerification },
@@ -449,8 +480,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                     );
                     if (accounts.some((account) => account.providerId === "oidc")) return session;
                   }
-                  policy ??= signupPolicyFromEnv(env);
-                  return policy.allowlist.length === 0 ? session : null;
+                  const admission = await checkAdmission(prisma, env, session.user.email);
+                  return admission.admitted && !admission.requireEmailVerification ? session : null;
                 },
               },
             },
@@ -515,7 +546,13 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 message: "Email verification required",
               });
             }
-            if (!user.emailVerified && policy.allowlist.length > 0 && !bypassAllowlist) {
+            const admission = await checkAdmission(prisma, env, user.email);
+            if (
+              !user.emailVerified &&
+              (policy.allowlist.length > 0 ||
+                (admission.admitted && admission.requireEmailVerification)) &&
+              !bypassAllowlist
+            ) {
               throw new APIError("FORBIDDEN", {
                 code: "EMAIL_VERIFICATION_REQUIRED",
                 message: "Email verification required",
@@ -524,16 +561,21 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             // Only admitted sessions provision a workspace; never assign administration.
             const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });
             if (!membership) {
-              if (
-                !policy.enabled ||
-                (!bypassAllowlist && !emailAllowed(user.email, policy.allowlist))
-              ) {
-                throw new APIError("FORBIDDEN", {
-                  code: "REGISTRATION_CLOSED",
-                  message: "Registration is closed",
-                });
+              if (!admission.admitted) {
+                if (admission.reason === "REGISTRATION_CLOSED" || !bypassAllowlist) {
+                  throw new APIError("FORBIDDEN", {
+                    code: admission.reason,
+                    message:
+                      admission.reason === "REGISTRATION_CLOSED"
+                        ? "Registration is closed"
+                        : "Email is not allowed to register",
+                  });
+                }
               }
-              await bootstrapUserSpace(prisma, user, env);
+              const hasInvite = await hasPendingInvitation(prisma, user.email);
+              if (!hasInvite) {
+                await bootstrapUserSpace(prisma, user, env);
+              }
             }
           },
           after: async (session, ctx) => {

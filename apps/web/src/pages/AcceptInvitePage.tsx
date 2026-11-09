@@ -45,7 +45,14 @@ export function AcceptInvitePage({ invitationId }: { invitationId: string }) {
           <p role="alert" className="text-[14px] text-destructive">
             {error}
           </p>
-          <Button variant="secondary" onClick={() => window.location.assign("/sign-in")}>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              window.location.assign(
+                `/sign-in?next=${encodeURIComponent(`/invite/${invitationId}`)}`,
+              )
+            }
+          >
             <Trans>Sign in</Trans>
           </Button>
         </>
