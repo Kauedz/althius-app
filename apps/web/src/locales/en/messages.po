@@ -4227,10 +4227,6 @@ msgstr "Google Maps reviews"
 msgid "Google results"
 msgstr "Google results"
 
-#: src/pages/company-graph/company-graph.tsx
-msgid "Graph"
-msgstr "Graph"
-
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx

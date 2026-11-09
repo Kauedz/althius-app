@@ -22,6 +22,7 @@ import type { Panel } from "../../lib/right-panel-state";
 import type { ShellModuleId } from "../../lib/shell-modules";
 import { useSignOut } from "../../lib/sign-out";
 import { ActivityList } from "../ActivityList";
+import { SidebarOnboardingChip } from "../company-graph";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
 import { ModuleMenu } from "./module-menu";
@@ -255,6 +256,11 @@ export function ShellSidebar({
         </div>
         <ModuleMenu active={activeModule} mini={mini} onSelect={onSelectModule} />
         <div className={mini ? "hidden" : "contents"}>
+          <SidebarOnboardingChip
+            bots={bots}
+            navigate={navigate}
+            closeMobileSidebar={() => setMobileOpen(false)}
+          />
           <PasskeyOffer />
         </div>
         <ShellSidebarFooter

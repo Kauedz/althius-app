@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { planUpkeep, UPKEEP_CRON, UPKEEP_ROUTINE_NAME, upkeepRoutineInput } from "./upkeep-routine";
+import {
+  planUpkeep,
+  UPKEEP_CRON,
+  UPKEEP_PROMPT,
+  UPKEEP_ROUTINE_NAME,
+  upkeepRoutineInput,
+} from "./upkeep-routine";
 
 describe("planUpkeep", () => {
   it("creates the routine on the main bot the first time it is turned on", () => {
@@ -40,5 +46,10 @@ describe("the upkeep routine", () => {
     });
     expect(UPKEEP_CRON).toBe("0 9 * * 1");
     expect(input.prompt).toContain("Memory upkeep");
+  });
+
+  it("has the bot review the company profile each week, and only tell the person what it would change", () => {
+    expect(UPKEEP_PROMPT).toContain("company profile");
+    expect(UPKEEP_PROMPT).toContain("do not edit it");
   });
 });

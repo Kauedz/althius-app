@@ -5,7 +5,7 @@ export const UPKEEP_ROUTINE_NAME = "Upkeep · Memory";
 export const UPKEEP_CRON = "0 9 * * 1";
 
 export const UPKEEP_PROMPT =
-  "Do the Memory upkeep skill: condense overlapping or stale notes into summaries, leave the vault and every original note untouched, and tell me what you wrote.";
+  "Do the Memory upkeep skill: condense overlapping or stale notes into summaries, leave the vault and every original note untouched, and tell me what you wrote. Then review the company profile in vault/company.md against what this week showed: do not edit it, tell me what you would add, change or remove, and wait for my answer.";
 
 export type UpkeepPlan =
   | { kind: "none" }

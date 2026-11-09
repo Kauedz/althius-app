@@ -150,7 +150,7 @@ msgstr "{0} está em execução"
 #. placeholder {0}: items.length
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "{0} items."
-msgstr ""
+msgstr "{0} itens."
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -595,7 +595,7 @@ msgstr "@{0}"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "1 item."
-msgstr ""
+msgstr "1 item."
 
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 30 days"
@@ -687,7 +687,7 @@ msgstr "Contas e Contatos"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Accounts outside the target profile."
-msgstr ""
+msgstr "Empresas fora do perfil de cliente ideal."
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
@@ -1600,7 +1600,7 @@ msgstr "Comitê de compra"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Buying committee roles and priorities."
-msgstr ""
+msgstr "Cargos e prioridades do comitê de compra."
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Caixa de entrada"
@@ -2127,7 +2127,7 @@ msgstr "Empresa"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
-msgstr ""
+msgstr "Site da empresa."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Company WhatsApp number"
@@ -2439,7 +2439,7 @@ msgstr "Continuar com {0}"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Continue with Orb"
-msgstr ""
+msgstr "Continuar com o Orbe"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
@@ -4227,10 +4227,6 @@ msgstr "Avaliações no Google Maps"
 msgid "Google results"
 msgstr "Resultados do Google"
 
-#: src/pages/company-graph/company-graph.tsx
-msgid "Graph"
-msgstr ""
-
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx
@@ -4458,11 +4454,11 @@ msgstr "Conjunto de ícones"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
-msgstr ""
+msgstr "ICP"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal customer profile criteria."
-msgstr ""
+msgstr "Critérios do perfil de cliente ideal."
 
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
@@ -4553,7 +4549,7 @@ msgstr "Chamada recebida"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Industry and market segment."
-msgstr ""
+msgstr "Setor e segmento de mercado."
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Influencer"
@@ -6126,11 +6122,11 @@ msgstr "No mapa"
 #. placeholder {0}: progress.percent
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Onboarding {0}%"
-msgstr ""
+msgstr "Onboarding {0}%"
 
 #: src/pages/company-graph/company-graph.tsx
 msgid "Onboarding {percent}%"
-msgstr ""
+msgstr "Onboarding {percent}%"
 
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/saved-searches.tsx
@@ -6331,7 +6327,7 @@ msgstr "Fora do perfil: calor limitado a 1."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Out of target"
-msgstr ""
+msgstr "Fora do alvo"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
@@ -6361,7 +6357,7 @@ msgstr "Incidente do PagerDuty"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Pains"
-msgstr ""
+msgstr "Dores"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "para"
@@ -6622,11 +6618,11 @@ msgstr "Espaço de trabalho privado, com bots e grupos próprios."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
-msgstr ""
+msgstr "Problemas que a empresa enfrenta antes de comprar."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Product"
-msgstr ""
+msgstr "Produto"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Productivity"
@@ -7506,7 +7502,7 @@ msgstr "CNAEs secundários"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Sector"
-msgstr ""
+msgstr "Setor"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
@@ -8053,7 +8049,7 @@ msgstr "Comece com committee_find: passe o accountId {0}, o nome da empresa, {pe
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
-msgstr ""
+msgstr "Começar com o Orbe"
 
 #: src/pages/ActivityList.tsx
 msgid "Starting"
@@ -9192,7 +9188,7 @@ msgstr "O que esta rotina deve fazer a cada execução?"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "What the company sells."
-msgstr ""
+msgstr "O que a empresa vende."
 
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
@@ -9430,8 +9426,8 @@ msgstr "Seu provedor de voz recusou a chave."
 
 #: src/pages/company-graph/company-graph.tsx
 msgid "Zoom in"
-msgstr ""
+msgstr "Aumentar zoom"
 
 #: src/pages/company-graph/company-graph.tsx
 msgid "Zoom out"
-msgstr ""
+msgstr "Diminuir zoom"

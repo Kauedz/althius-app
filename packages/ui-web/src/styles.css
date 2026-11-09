@@ -78,6 +78,13 @@
   --color-warning: var(--warning);
   --color-status-working: var(--status-working);
   --color-brand-warm: var(--brand-warm);
+  --color-graph-icp: var(--graph-icp);
+  --color-graph-persona: var(--graph-persona);
+  --color-graph-sector: var(--graph-sector);
+  --color-graph-website: var(--graph-website);
+  --color-graph-product: var(--graph-product);
+  --color-graph-out: var(--graph-out);
+  --color-graph-pains: var(--graph-pains);
   --color-unread: var(--unread);
   --color-overlay: var(--overlay);
   --color-scrollbar: var(--scrollbar);

@@ -4228,10 +4228,6 @@ msgstr ""
 msgid "Google results"
 msgstr ""
 
-#: src/pages/company-graph/company-graph.tsx
-msgid "Graph"
-msgstr ""
-
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx

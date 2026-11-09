@@ -47,6 +47,13 @@
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
   --brand-warm: #fd6d1f;
+  --graph-icp: #a78bfa;
+  --graph-persona: #7dd3fc;
+  --graph-sector: #2dd4bf;
+  --graph-website: #9ca3af;
+  --graph-product: #f4f4f4;
+  --graph-out: #d1d5db;
+  --graph-pains: #fb7185;
   --radius: 0.75rem;
 }
 
@@ -96,5 +103,12 @@
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
   --brand-warm: #fd6d1f;
+  --graph-icp: #7c3aed;
+  --graph-persona: #38bdf8;
+  --graph-sector: #14b8a6;
+  --graph-website: #9ca3af;
+  --graph-product: #131313;
+  --graph-out: #4b5563;
+  --graph-pains: #9f1239;
   --radius: 0.75rem;
 }

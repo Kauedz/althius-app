@@ -158,6 +158,13 @@ export type WebColorTokens = ColorTokens & {
   primaryDisabled: string;
   /** The brand's warm end, where the primary gradient on titles ends. */
   brandWarm: string;
+  graphIcp: string;
+  graphPersona: string;
+  graphSector: string;
+  graphWebsite: string;
+  graphProduct: string;
+  graphOut: string;
+  graphPains: string;
 };
 
 /**
@@ -205,6 +212,13 @@ export const webDarkOverrides = {
   unread: "#F7054F",
   workingDot: "#3FA878",
   brandWarm: "#FD6D1F",
+  graphIcp: "#A78BFA",
+  graphPersona: "#7DD3FC",
+  graphSector: "#2DD4BF",
+  graphWebsite: "#9CA3AF",
+  graphProduct: "#F4F4F4",
+  graphOut: "#D1D5DB",
+  graphPains: "#FB7185",
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
@@ -249,6 +263,13 @@ export const webLightOverrides = {
   unread: "#F7054F",
   workingDot: "#2E7D5B",
   brandWarm: "#FD6D1F",
+  graphIcp: "#7C3AED",
+  graphPersona: "#38BDF8",
+  graphSector: "#14B8A6",
+  graphWebsite: "#9CA3AF",
+  graphProduct: "#131313",
+  graphOut: "#4B5563",
+  graphPains: "#9F1239",
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",
