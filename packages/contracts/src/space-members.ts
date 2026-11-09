@@ -16,6 +16,7 @@ export type SpaceMemberSummary = z.infer<typeof SpaceMemberSummarySchema>;
 
 export const SpaceInvitationSummarySchema = z.object({
   id: Id,
+  spaceId: Id.optional(),
   email: z.string().email(),
   role: SpaceMemberRoleSchema,
   status: z.enum(["pending", "accepted", "canceled", "rejected", "expired"]),

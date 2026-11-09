@@ -915,6 +915,10 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "Admin email"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -2110,6 +2114,10 @@ msgstr ""
 msgid "Compact"
 msgstr "緊湊"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Companies"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr ""
@@ -2123,6 +2131,10 @@ msgstr ""
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/company-graph/company-graph.tsx
 msgid "Company"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Company name"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -2457,6 +2469,7 @@ msgstr ""
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2466,6 +2479,7 @@ msgstr "已複製"
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -2632,6 +2646,10 @@ msgstr "無法繼續"
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "無法建立機器人"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not create company"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
@@ -3173,6 +3191,10 @@ msgstr "建立分組並把 {0} 移入。"
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "建立帳號"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Create company"
+msgstr ""
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
@@ -4654,6 +4676,7 @@ msgid "Invite friends"
 msgstr "邀請朋友"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "邀請連結"
@@ -5136,6 +5159,10 @@ msgstr ""
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
 msgstr "成員（{0}）"
+
+#: src/pages/SettingsOverlay.tsx
+msgid "Members and invites"
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Membro do LinkedIn"
@@ -6147,6 +6174,7 @@ msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
@@ -7498,6 +7526,10 @@ msgstr "搜尋：{0}"
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "正在搜尋…"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Seats"
+msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"

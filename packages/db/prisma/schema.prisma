@@ -433,6 +433,7 @@ model Space {
   capabilityInstallSpaces     CapabilityInstallSpace[]
   messagingInstallations      MessagingInstallation[]
   messagingInstallSessions    MessagingInstallSession[]
+  invitations                 Invitation[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -481,6 +482,8 @@ model Invitation {
   id             String       @id
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  spaceId        String?
+  space          Space?       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   email          String
   role           String?
   status         String
@@ -490,6 +493,7 @@ model Invitation {
   user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
+  @@index([spaceId])
   @@index([email])
   @@map("invitation")
 }

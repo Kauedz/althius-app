@@ -914,6 +914,10 @@ msgstr "Adjust credits"
 msgid "Admin"
 msgstr "Admin"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Admin email"
+msgstr "Admin email"
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -2109,6 +2113,10 @@ msgstr "Communication"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Companies"
+msgstr "Companies"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Companies found"
@@ -2123,6 +2131,10 @@ msgstr "Companies per run"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Company"
 msgstr "Company"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Company name"
+msgstr "Company name"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
@@ -2456,6 +2468,7 @@ msgstr "Convite com nota"
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2465,6 +2478,7 @@ msgstr "Copied"
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -2631,6 +2645,10 @@ msgstr "Could not continue"
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "Could not create bot"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not create company"
+msgstr "Could not create company"
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
@@ -3172,6 +3190,10 @@ msgstr "Create a section and move {0} into it."
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "Create account"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Create company"
+msgstr "Create company"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
@@ -4653,6 +4675,7 @@ msgid "Invite friends"
 msgstr "Invite friends"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Invite link"
@@ -5135,6 +5158,10 @@ msgstr "Members"
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
 msgstr "Members ({0})"
+
+#: src/pages/SettingsOverlay.tsx
+msgid "Members and invites"
+msgstr "Members and invites"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Membro do LinkedIn"
@@ -6146,6 +6173,7 @@ msgstr "Only when I ask"
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
@@ -7497,6 +7525,10 @@ msgstr "Search: {0}"
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "Searching…"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Seats"
+msgstr "Seats"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"

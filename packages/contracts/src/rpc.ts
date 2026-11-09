@@ -399,6 +399,7 @@ export const appContract = {
           z.object({
             email: z.string().trim().email().max(320),
             role: z.enum(["admin", "member"]).default("member"),
+            spaceId: Id.optional(),
           }),
         )
         .output(SpaceInvitationSummarySchema),

@@ -171,6 +171,7 @@ export async function provisionCompany(
     data: {
       id: newId(),
       organizationId: orgId,
+      spaceId: spaceId ?? undefined,
       email,
       role: "owner",
       status: "pending",
