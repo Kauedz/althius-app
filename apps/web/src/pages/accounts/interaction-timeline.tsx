@@ -3,7 +3,7 @@ import { Button, cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { ConnectorMark, prefetchConnectorLogos } from "../../components/scribble/connector-mark";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { replyLink } from "../../lib/accounts/contact-links";
 import type {
   TimelineDay,
@@ -11,19 +11,7 @@ import type {
   TimelineNote,
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
-
-void prefetchConnectorLogos();
-
-/**
- * Brand slug for each channel, drawn by ConnectorMark. Email uses the Gmail mark. A phone call has
- * no brand of its own, so `phone` misses the catalog and the mark draws its missing-logo scribble.
- */
-const CHANNEL_LOGO: Record<InteractionChannel, string> = {
-  email: "gmail",
-  whatsapp: "whatsapp",
-  linkedin: "linkedin",
-  phone: "phone",
-};
+import { ChannelMark } from "../sequences/channel-mark";
 
 /** What each kind of touch is called, and who it was by: the reader sees "Message received" under the person. */
 export function useKindLabel() {
@@ -90,20 +78,20 @@ function useDayLabel() {
   };
 }
 
-/** The channel's logo on the timeline rail. 32px is the scribble's detailed size; the disc behind it keeps the rail from cutting through the mark. */
+/**
+ * The same mark the sequence rows use, at that row's default size, with no plate behind it.
+ * A call is not one of those channels, so it keeps the connector mark's missing-logo scribble.
+ */
 function ChannelMarker({ channel, label }: { channel: InteractionChannel | null; label: string }) {
-  const slug = channel ? CHANNEL_LOGO[channel] : "meeting";
+  const sequence =
+    channel === "email" || channel === "whatsapp" || channel === "linkedin" ? channel : null;
   return (
-    <span
-      role="img"
-      aria-label={label}
-      className="relative z-1 grid size-9 shrink-0 place-items-center"
-    >
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-full border border-border bg-background"
-      />
-      <ConnectorMark name={slug} slug={slug} size={32} className="relative" />
+    <span role="img" aria-label={label} className="relative z-1 size-5 shrink-0">
+      {sequence ? (
+        <ChannelMark channel={sequence} />
+      ) : (
+        <ConnectorMark name={channel ?? "meeting"} slug={channel ?? "meeting"} size={20} />
+      )}
     </span>
   );
 }
@@ -182,7 +170,7 @@ function Entry({
       {last ? null : (
         <span
           aria-hidden="true"
-          className="absolute top-9 bottom-0 left-[18px] w-px -translate-x-1/2 bg-border"
+          className="absolute top-5 bottom-0 left-2.5 w-px -translate-x-1/2 bg-border"
         />
       )}
       <ChannelMarker channel={entry.channel} label={markerLabel} />
