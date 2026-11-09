@@ -8,6 +8,7 @@ import { PageLoading } from "../components/PageLoading";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 import { AdminAccess } from "./AdminAccess";
+import { AdminCompanies } from "./AdminCompanies";
 import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
 
@@ -91,6 +92,7 @@ export function AdminIntelligencePage() {
             </Button>
           </form>
         </section>
+        <AdminCompanies />
         <AdminAccess />
         <AdminCredits />
       </main>

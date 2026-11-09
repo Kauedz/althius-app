@@ -6,11 +6,7 @@ import type {
   IntegrationCatalogSurface,
   PluginMarketplaceEntry,
 } from "@althius/contracts";
-import {
-  CONNECTION_LABEL_MAX_LENGTH,
-  PluginPreviewSchema,
-  SUBMIT_PLUGIN_URL,
-} from "@althius/contracts";
+import { CONNECTION_LABEL_MAX_LENGTH, PluginPreviewSchema } from "@althius/contracts";
 import type { IntegrationTile, PluginCategory } from "@althius/core";
 import {
   buildFeaturedConnectorTiles,
@@ -56,7 +52,7 @@ import {
 } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
@@ -215,9 +211,6 @@ export function PluginsOverlay({
   const connections = integrations.data?.connections ?? NO_CONNECTIONS;
   const sources = integrations.data?.sources ?? NO_SOURCES;
   const pluginInstalls = integrations.data?.plugins ?? NO_SOURCES;
-  const pluginCatalog = useQuery(
-    queries.marketplace.catalog.queryOptions({ input: { query: "" }, staleTime: 60_000 }),
-  );
   const assignmentsQuery = useQuery(
     queries.mcp.assignments.list.queryOptions({
       input: activeBotId ? { botId: activeBotId } : skipToken,
@@ -306,7 +299,8 @@ export function PluginsOverlay({
     : visible.filter((item) => !matchesWordPrefixes(item.name, query));
   const rendered = weakMatches.slice(0, visibleCount);
 
-  const catalogEntries = pluginCatalog.data?.entries ?? NO_PLUGINS;
+  // Plugins are not listed for browsing: Althius offers its own skills, and apps come from the connectors.
+  const catalogEntries = NO_PLUGINS;
   // One row per brand: a plugin for a managed app lends that app its skills instead of being
   // listed again. Skill packs with nothing to connect belong to Skills, not here.
   const { plugins, pluginForApp } = useMemo(() => {
@@ -898,31 +892,7 @@ export function PluginsOverlay({
   }
 
   function renderPluginSections() {
-    // The managed apps are already loaded, so they show while the plugin registries still load.
-    if (pluginCatalog.isPending)
-      return (
-        <>
-          {renderPluginResults()}
-          <div className="grid place-items-center py-8">
-            <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading plugins…`} />
-          </div>
-        </>
-      );
-    const unavailable =
-      pluginCatalog.error || pluginCatalog.data?.unavailableRegistries.length ? (
-        <div role="alert" className="mt-6 flex items-center gap-3 text-sm text-muted-foreground">
-          <Trans>Some plugins could not be loaded.</Trans>
-          <Button variant="outline" size="sm" onClick={() => void pluginCatalog.refetch()}>
-            <Trans>Retry</Trans>
-          </Button>
-        </div>
-      ) : null;
-    return (
-      <>
-        {unavailable}
-        {renderPluginResults()}
-      </>
-    );
+    return renderPluginResults();
   }
 
   function renderPluginResults() {
@@ -1766,19 +1736,6 @@ export function PluginsOverlay({
                   ) : null}
                 </>
               )}
-              {catalogLoaded && !category ? (
-                <div className="mt-10 flex justify-center">
-                  <a
-                    href={SUBMIT_PLUGIN_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-                  >
-                    <Trans>Submit a plugin</Trans>
-                    <ArrowUpRight size={14} />
-                  </a>
-                </div>
-              ) : null}
             </>
           )}
         </div>

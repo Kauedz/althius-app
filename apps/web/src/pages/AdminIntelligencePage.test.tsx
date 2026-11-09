@@ -23,6 +23,7 @@ vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</d
 vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));
 vi.mock("./AdminAccess", () => ({ AdminAccess: () => null }));
+vi.mock("./AdminCompanies", () => ({ AdminCompanies: () => null }));
 vi.mock("../lib/rpc", () => ({ rpc: { enrichmentSetup: { save } } }));
 vi.mock("../lib/query", () => ({
   useSpaceQueries: () => ({
