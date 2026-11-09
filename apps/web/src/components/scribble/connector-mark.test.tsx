@@ -28,10 +28,12 @@ it("resolves curated catalog slugs to official logo keys", () => {
 it("covers every curated connector with a scribble treatment", () => {
   const catalog = peekConnectorLogoCatalog()!;
   expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(111);
-  const path = Object.values(catalog).filter((l) => l.pieces.length > 0).length;
-  const image = Object.values(catalog).filter((l) => l.pieces.length === 0 && l.imageHref).length;
-  expect(path + image).toBe(111);
-  expect(image).toBeGreaterThanOrEqual(1);
+  for (const slug of HAND_DRAWN_CONNECTOR_KEYS) {
+    const logo = catalog[slug];
+    expect(logo, slug).toBeTruthy();
+    expect(logo!.body.length, slug).toBeGreaterThan(20);
+    expect(logo!.body, slug).not.toMatch(/<script|\son[a-z]+=/i);
+  }
 });
 
 it("draws real brand geometry for the logos Kauê called out", () => {
@@ -50,8 +52,8 @@ it("draws real brand geometry for the logos Kauê called out", () => {
     expect(html).toContain("<path");
     expect(html).not.toContain("</text>");
   }
-  expect(mark("Meta Ads", "metaads")).toContain("#0081FB");
-  expect(mark("Notion", "notion")).toContain('data-theme-ink="true"');
+  expect(mark("Meta Ads", "metaads").toLowerCase()).toContain("#0081fb");
+  expect(mark("HubSpot", "hubspot", undefined, 64)).toContain("<feDisplacementMap");
   expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
 });
 
@@ -85,8 +87,13 @@ it("fills previously blank connectors", () => {
     const catalog = peekConnectorLogoCatalog()!;
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();
-    expect(logo!.pieces.length > 0 || Boolean(logo!.imageHref), slug).toBe(true);
+    expect(logo!.body.includes("<path") || logo!.body.includes("<image"), slug).toBe(true);
     const html = mark(slug, slug);
     expect(html.includes("<path") || html.includes("<image"), slug).toBe(true);
   }
+});
+
+it("namespaces the official artwork ids per instance", () => {
+  const html = mark("WhatsApp", "whatsapp", undefined, 64);
+  expect(html).not.toContain("__ID__");
 });

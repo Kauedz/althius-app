@@ -1,16 +1,18 @@
 /* eslint-disable */
 /** Lazy connector logo catalog — data lives in connector-logos.data.json (separate chunk). */
-export type LogoPiece = {
-  d: string;
-  color: string;
-  outline: ReadonlyArray<readonly [number, number]>;
-  box: readonly [number, number, number, number];
-};
+/**
+ * One connector's official logo. `body` is the brand's own SVG markup (sanitized at build time; ids
+ * prefixed with `__ID__` so each instance can namespace them). Sources per slug: brand-logo-sources.json.
+ */
 export type ConnectorLogo = {
   viewBox: readonly [number, number, number, number];
-  pieces: readonly LogoPiece[];
-  imageHref?: string | null;
+  body: string;
+  /** Monochrome-black marks (or their black parts) use currentColor so they read on dark UI. */
   themeInk?: boolean;
+  /** Dark logos that need a white app-icon tile behind them in dark mode. */
+  darkTile?: boolean;
+  /** Near-black tiles that get a faint light rim in dark mode. */
+  darkRing?: boolean;
 };
 export type ConnectorLogoCatalog = Record<string, ConnectorLogo>;
 

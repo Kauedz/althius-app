@@ -1,9 +1,9 @@
 import { cn } from "@althius/ui-web";
 import { type ReactNode, useEffect, useId, useState } from "react";
+import { BrandScribble } from "./brand-scribble";
 import {
   CONNECTOR_LOGO_SLUGS,
   type ConnectorLogo,
-  type LogoPiece,
   loadConnectorLogoCatalog,
   peekConnectorLogoCatalog,
 } from "./connector-logos";
@@ -111,96 +111,6 @@ export function matchConnectorLogoKey(...values: Array<string | null | undefined
   return null;
 }
 
-function resolveColor(color: string, themeInk: boolean | undefined): string {
-  if (color === "ink" || (themeInk && (color === "#000000" || color === "#000"))) {
-    return "currentColor";
-  }
-  return color;
-}
-
-function wobbleOutline(points: readonly Point[], seed: number, tier: Tier): string {
-  if (points.length < 2) return "";
-  return sketch(points, seed, tier === "sm" ? 1.4 : 2.2, true);
-}
-
-function PieceScribble({
-  id,
-  piece,
-  tier,
-  seed,
-  themeInk,
-}: {
-  id: string;
-  piece: LogoPiece;
-  tier: Tier;
-  seed: number;
-  themeInk?: boolean;
-}) {
-  const pen = PEN[tier];
-  const outlinePts = piece.outline as Point[];
-  const clipD = piece.d;
-  const color = resolveColor(piece.color, themeInk);
-  return (
-    <g>
-      <clipPath id={id}>
-        <path d={clipD} />
-      </clipPath>
-      <path d={clipD} fill={color} opacity={pen.tint} />
-      <path
-        d={scribble(piece.box as [number, number, number, number], (seed % 50) - 25, pen.gap, seed)}
-        clipPath={`url(#${id})`}
-        fill="none"
-        stroke={color}
-        strokeWidth={pen.hatch}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {tier === "lg" ? (
-        <path
-          d={scribble(
-            piece.box as [number, number, number, number],
-            (seed % 50) - 25 + 70,
-            pen.gap * 2,
-            seed + 101,
-          )}
-          clipPath={`url(#${id})`}
-          fill="none"
-          stroke={color}
-          strokeWidth={pen.hatch * 0.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={0.6}
-        />
-      ) : null}
-      {outlinePts.length >= 2
-        ? Array.from({ length: pen.passes }, (_, pass) => (
-            <path
-              key={pass}
-              d={wobbleOutline(outlinePts, seed * 7 + pass, tier)}
-              fill="none"
-              stroke={color}
-              strokeWidth={pass ? pen.outline * 0.55 : pen.outline}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={pass ? 0.75 : 1}
-            />
-          ))
-        : Array.from({ length: pen.passes }, (_, pass) => (
-            <path
-              key={pass}
-              d={clipD}
-              fill="none"
-              stroke={color}
-              strokeWidth={pass ? pen.outline * 0.55 : pen.outline}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={pass ? 0.75 : 1}
-            />
-          ))}
-    </g>
-  );
-}
-
 function ScribbleFrameAround({
   id,
   size,
@@ -258,45 +168,6 @@ function hashSeed(text: string): number {
   return hash || 17;
 }
 
-function OfficialLogo({ id, logo, tier }: { id: string; logo: ConnectorLogo; tier: Tier }) {
-  if (logo.imageHref) {
-    return (
-      <ScribbleFrameAround id={id} size={tier === "lg" ? 64 : 36} color="#666666">
-        <image
-          href={logo.imageHref}
-          x={10}
-          y={10}
-          width={80}
-          height={80}
-          preserveAspectRatio="xMidYMid meet"
-        />
-      </ScribbleFrameAround>
-    );
-  }
-  const [vx, vy, vw, vh] = logo.viewBox;
-  return (
-    <svg
-      x={0}
-      y={0}
-      width={100}
-      height={100}
-      viewBox={`${vx} ${vy} ${vw} ${vh}`}
-      overflow="visible"
-    >
-      {logo.pieces.map((piece, index) => (
-        <PieceScribble
-          key={`${id}-${index}`}
-          id={`${id}-${index}`}
-          piece={piece}
-          tier={tier}
-          seed={11 + index * 17}
-          themeInk={logo.themeInk}
-        />
-      ))}
-    </svg>
-  );
-}
-
 function CatalogImageLogo({
   id,
   src,
@@ -325,8 +196,9 @@ export function prefetchConnectorLogos(): Promise<unknown> {
 }
 
 /**
- * A connector's official logo, drawn as a colored-in scribble over the real brand paths.
- * Monochrome-black brands use currentColor (theme foreground) so they stay visible on dark UI.
+ * A connector's official logo — the brand's own artwork, unchanged — with a light pencil-scribble
+ * treatment on top (see BrandScribble). Monochrome-black brands use currentColor (theme foreground)
+ * so they stay visible on dark UI.
  * Unknown connectors with a catalog image get that image inside a scribble frame — never an initial.
  */
 export function ConnectorMark({
@@ -380,8 +252,8 @@ export function ConnectorMark({
       )}
       style={{ width: size, height: size }}
     >
-      {logo && (logo.pieces.length > 0 || logo.imageHref) ? (
-        <OfficialLogo id={id} logo={logo} tier={tier} />
+      {logo?.body ? (
+        <BrandScribble id={id} logo={logo} size={size} seedKey={key ?? name} />
       ) : logoUrl ? (
         <CatalogImageLogo id={id} src={logoUrl} name={name} tier={tier} />
       ) : (
