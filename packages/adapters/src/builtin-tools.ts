@@ -13,8 +13,10 @@ import {
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
+  INTERACTION_CHANNELS,
   INTERACTION_KINDS,
   INTERACTION_NOTE_MAX_LENGTH,
+  isSpaceSharedMemoryPath,
   isVaultPath,
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
@@ -1678,6 +1680,12 @@ export const builtinAgentTools: ConnectorTool[] = [
       properties: {
         accountId: { type: "string", description: "Account id." },
         kind: { type: "string", enum: INTERACTION_KINDS },
+        channel: {
+          type: "string",
+          enum: INTERACTION_CHANNELS,
+          description:
+            "Where it happened. Always give it for a message or an e-mail, so the person can answer in the same place.",
+        },
         contactId: { type: "string", description: "A contact of this account, when known." },
         note: { type: "string", maxLength: INTERACTION_NOTE_MAX_LENGTH },
         occurredAt: { type: "string", description: "ISO date-time; defaults to now." },
@@ -2197,7 +2205,7 @@ export const MAX_SHARED_MEMORY_CHARS = 4_000;
 export function sharedMemorySaveError(args: Record<string, unknown>): string | undefined {
   const path = String(args.path ?? "").trim();
   if (!path) return "path is required";
-  if (isVaultPath(path)) {
+  if (isVaultPath(path) || isSpaceSharedMemoryPath(path) || path.startsWith("proposals/")) {
     return "Documents in vault/ cannot be modified directly by bots. Propose the change to the user instead.";
   }
   const content = String(args.content ?? "");

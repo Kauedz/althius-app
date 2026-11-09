@@ -352,7 +352,12 @@ export const SPACE_KNOWLEDGE_UNVAULT_PATHS: readonly string[] = SPACE_KNOWLEDGE_
  * (vault documents, foundational knowledge base documents, and pending knowledge proposals).
  */
 export function isSpaceSharedMemoryPath(path: string): boolean {
-  return path.startsWith("vault/") || isSpaceKnowledgePath(path) || isKnowledgeProposalPath(path);
+  return (
+    path.startsWith("vault/") ||
+    path.startsWith("proposals/") ||
+    isSpaceKnowledgePath(path) ||
+    isKnowledgeProposalPath(path)
+  );
 }
 
 /**
