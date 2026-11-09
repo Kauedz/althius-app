@@ -59,11 +59,81 @@ describe("TregSignalCollector", () => {
     expect(JSON.stringify(result)).not.toContain("secret");
   });
 
-  it("sends Meta ads lookups for Brazil", () => {
+  it("asks the Meta ad library by the company's domain, or by its name, the way the service takes them", () => {
     expect(sourceCall("meta-ads", { name: "Acme", domain: "acme.com.br" })?.params).toEqual({
-      domain: "acme.com.br",
-      country: "BR",
+      company_domain: "acme.com.br",
     });
+    expect(sourceCall("meta-ads", { name: "Acme" })?.params).toEqual({ company_name: "Acme" });
+  });
+
+  it("searches LinkedIn jobs of the last month, in Brazil, by the company's name", () => {
+    expect(sourceCall("linkedin-jobs", { name: "Acme" })?.params).toEqual({
+      query: "Acme",
+      location: "Brazil",
+      posted: "month",
+      // A page holds up to 60 cards, for the same price, and most are other companies' that the filter drops.
+      limit: 60,
+    });
+  });
+
+  it("reads the answer of a provider's own endpoint, which comes without the router's output wrapper", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        meta: { elapsed_ms: 5 },
+        recipe: "linkedin-jobs",
+        rows: [
+          {
+            company: "Acme Cargas",
+            title: "Comprador",
+            location: "Santos, SP",
+            posted_on: "2026-11-04",
+            url: "https://www.linkedin.com/jobs/view/9",
+          },
+        ],
+      }),
+    );
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme Cargas" }, "linkedin-jobs", tag);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      title: "Comprador",
+      publishedAt: "2026-11-04T00:00:00.000Z",
+    });
+  });
+
+  it("keeps only the job cards of the company asked about, with their date and where they are", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        output: {
+          rows: [
+            {
+              company: "Acme Cargas Ltda",
+              title: "Analista de Compras",
+              location: "São Paulo, SP",
+              posted_on: "2026-11-02",
+              url: "https://www.linkedin.com/jobs/view/1",
+            },
+            {
+              company: "Outra Empresa S.A.",
+              title: "Analista de Compras",
+              location: "Campinas, SP",
+              posted_on: "2026-11-03",
+              url: "https://www.linkedin.com/jobs/view/2",
+            },
+          ],
+        },
+        _treg: { cost_micro: 450 },
+      }),
+    );
+    const collector = new TregSignalCollector({ credentials, fetcher: fetcher as never });
+    const result = await collector.collect({ name: "Acme Cargas" }, "linkedin-jobs", tag);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      title: "Analista de Compras",
+      url: "https://www.linkedin.com/jobs/view/1",
+      publishedAt: "2026-11-02T00:00:00.000Z",
+    });
+    expect(result.items[0]?.snippet).toContain("São Paulo, SP");
   });
 
   it("asks GET endpoints with a query string", async () => {

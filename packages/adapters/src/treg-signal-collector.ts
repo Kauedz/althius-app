@@ -53,6 +53,8 @@ export interface SignalCollectorProvider {
 export const MAX_COST_PER_SIGNAL_CALL_USD = "0.02";
 /** The most items kept from one source. */
 const MAX_ITEMS = 10;
+/** LinkedIn's job search is by keyword over every company: a page holds 60 cards, for one price. */
+const JOB_CARDS = 60;
 const SNIPPET_MAX = 500;
 
 type Call = { endpoint: string; method: "GET" | "POST"; params: Record<string, string | number> };
@@ -81,7 +83,7 @@ export function sourceCall(source: SignalSourceId, target: SignalTarget): Call |
       return {
         endpoint: "crawl4ai.linkedin.search.jobs",
         method: "POST",
-        params: { query: target.name, location: "Brazil", posted: "past_month", limit: MAX_ITEMS },
+        params: { query: target.name, location: "Brazil", posted: "month", limit: JOB_CARDS },
       };
     case "company-jobs":
       return target.domain
@@ -105,9 +107,7 @@ export function sourceCall(source: SignalSourceId, target: SignalTarget): Call |
       return {
         endpoint: "treg.meta-ads.library.advertiser",
         method: "POST",
-        params: target.domain
-          ? { domain: target.domain, country: "BR" }
-          : { company: target.name, country: "BR" },
+        params: target.domain ? { company_domain: target.domain } : { company_name: target.name },
       };
     case "google-ads":
       return target.domain
@@ -151,6 +151,7 @@ export function sourceCall(source: SignalSourceId, target: SignalTarget): Call |
 }
 
 const ROW_KEYS = [
+  "rows",
   "results",
   "items",
   "news",
@@ -181,6 +182,7 @@ const DATE_KEYS = [
   "published_at",
   "publishedAt",
   "posted_at",
+  "posted_on",
   "postedAt",
   "created_at",
   "start_date",
@@ -195,6 +197,40 @@ function first(row: Record<string, unknown>, keys: string[]): string | undefined
     if (typeof value === "number" && key !== "name") return String(value);
   }
   return undefined;
+}
+
+const LEGAL_WORDS = new Set([
+  "ltda",
+  "sa",
+  "s",
+  "a",
+  "me",
+  "epp",
+  "eireli",
+  "cia",
+  "companhia",
+  "ltd",
+  "inc",
+]);
+
+/** A company's name without accents, punctuation or legal suffixes, to tell whether two spellings are one company. */
+function nameWords(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((word) => word && !LEGAL_WORDS.has(word))
+    .join(" ");
+}
+
+/** Whether a job card's company is the one asked about: one name holds the other, word for word. */
+function sameCompanyName(card: string, target: string): boolean {
+  const left = ` ${nameWords(card)} `;
+  const right = ` ${nameWords(target)} `;
+  if (left.trim().length < 3 || right.trim().length < 3) return false;
+  return left.includes(right) || right.includes(left);
 }
 
 function rowsOf(output: unknown): Record<string, unknown>[] {
@@ -237,7 +273,12 @@ export function normalizeEvidence(source: SignalSourceId, output: unknown): Sign
   const seen = new Set<string>();
   for (const row of rowsOf(output)) {
     const url = httpUrl(first(row, URL_KEYS));
-    const text = first(row, TEXT_KEYS) ?? "";
+    // A job card has no text of its own: where it is and who posted it say what it is.
+    const text =
+      first(row, TEXT_KEYS) ??
+      [first(row, ["company"]), first(row, ["location"]), first(row, ["posted"])]
+        .filter(Boolean)
+        .join(" · ");
     const title = (first(row, TITLE_KEYS) ?? text.split("\n")[0] ?? "").slice(0, 200);
     if (!url && !title) continue;
     const publishedAt = isoDate(first(row, DATE_KEYS));
@@ -316,7 +357,9 @@ export class TregSignalCollector implements SignalCollectorProvider {
         : Number.isFinite(bodyCost)
           ? bodyCost
           : 0;
-    return { output: answer.output ?? null, costMicros: Math.max(0, Math.round(costMicros)) };
+    // The router wraps its answer in `output`; a provider's own endpoint comes back as the provider's body.
+    const output = "output" in answer ? (answer.output ?? null) : answer;
+    return { output, costMicros: Math.max(0, Math.round(costMicros)) };
   }
 
   async collect(
@@ -348,6 +391,12 @@ export class TregSignalCollector implements SignalCollectorProvider {
         );
         costMicros += reviews.costMicros;
         output = reviews.output;
+      }
+      // LinkedIn's search is by keyword over every company: only the cards of this one are evidence about it.
+      if (source === "linkedin-jobs") {
+        output = rowsOf(output).filter((row) =>
+          sameCompanyName(String(row.company ?? ""), target.name),
+        );
       }
       onCost?.(costMicros);
       return { sourceId: source, items: normalizeEvidence(source, output), costMicros };
