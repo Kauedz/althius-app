@@ -1,7 +1,7 @@
 import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
 import { Button, cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowUpRight, CalendarCheck, ChevronDown, Phone } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { replyLink } from "../../lib/accounts/contact-links";
@@ -12,6 +12,7 @@ import type {
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
 import { ChannelMark } from "../sequences/channel-mark";
+import { MeetingScribble, PhoneScribble, TIMELINE_MARK } from "./timeline-marks";
 
 /** What each kind of touch is called, and who it was by: the reader sees "Message received" under the person. */
 export function useKindLabel() {
@@ -79,8 +80,9 @@ function useDayLabel() {
 }
 
 /**
- * The same mark the sequence rows use (`<ChannelMark channel={...} />`, 20px, no plate).
- * A call or a meeting has no brand, so it is a plain ink glyph of that same size.
+ * Channel rows in Sequences pass `<ChannelMark channel={channel} />` (20px) or `size={18}` in a
+ * preview. The pencil hatch on that mark only starts at 40px, so the rail uses that size. The
+ * backing is the page surface, so the timeline line can run behind the drawing without a tile.
  */
 function ChannelMarker({
   channel,
@@ -93,23 +95,19 @@ function ChannelMarker({
 }) {
   const sequence =
     channel === "email" || channel === "whatsapp" || channel === "linkedin" ? channel : null;
-  const Neutral = channel === "phone" || kind === "call" ? Phone : CalendarCheck;
+  const call = channel === "phone" || kind === "call";
   return (
     <span
       role="img"
       aria-label={label}
-      className="relative z-1 grid size-5 shrink-0 place-items-center"
+      className="relative z-1 grid size-10 shrink-0 place-items-center bg-background"
     >
       {sequence ? (
-        <ChannelMark channel={sequence} />
+        <ChannelMark channel={sequence} size={TIMELINE_MARK} />
+      ) : call ? (
+        <PhoneScribble />
       ) : (
-        <Neutral
-          size={20}
-          strokeWidth={1.8}
-          aria-hidden="true"
-          className="text-foreground"
-          data-mark={channel === "phone" || kind === "call" ? "phone" : "meeting"}
-        />
+        <MeetingScribble />
       )}
     </span>
   );
@@ -182,14 +180,14 @@ function Entry({
   const thread = [...entry.notes].reverse();
   return (
     <li
-      className="relative flex gap-3 pb-5 pl-0 last:pb-1"
+      className="relative flex items-start gap-2 pb-5 pl-0 last:pb-1"
       data-testid="interaction-entry"
       data-voice={entry.voice}
     >
       {last ? null : (
         <span
           aria-hidden="true"
-          className="absolute top-5 bottom-0 left-2.5 w-px -translate-x-1/2 bg-border"
+          className="absolute top-0 bottom-0 left-5 w-px -translate-x-1/2 bg-border"
         />
       )}
       <ChannelMarker channel={entry.channel} kind={entry.kind} label={markerLabel} />
@@ -321,7 +319,7 @@ export function InteractionTimeline({
     <section
       aria-label={t`Interactions`}
       data-testid="interaction-timeline"
-      className="rk-scroll max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-card/40"
+      className="rk-scroll max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-background"
     >
       {sources.length > 0 ? (
         <ol className="px-4 pt-4">
@@ -329,10 +327,10 @@ export function InteractionTimeline({
             <li
               key={source.slug}
               data-testid="interaction-source"
-              className="flex items-center gap-3 pb-4"
+              className="flex items-center gap-2 pb-4"
             >
-              <span className="grid size-5 shrink-0 place-items-center">
-                <ConnectorMark name={source.name} slug={source.slug} size={20} />
+              <span className="grid size-10 shrink-0 place-items-center bg-background">
+                <ConnectorMark name={source.name} slug={source.slug} size={TIMELINE_MARK} />
               </span>
               <p className="text-sm font-medium">{source.name}</p>
             </li>

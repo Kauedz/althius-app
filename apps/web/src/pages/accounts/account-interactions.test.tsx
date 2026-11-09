@@ -245,14 +245,15 @@ describe("AccountInteractions", () => {
       const email = items[0]?.querySelector("svg");
       expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
       expect(email?.getAttribute("data-channel")).toBe("email");
-      expect(email?.getAttribute("width")).toBe("20");
+      expect(email?.getAttribute("width")).toBe("40");
+      expect(email?.innerHTML).toContain("feColorMatrix");
       expect(email?.innerHTML.toUpperCase()).toContain("#FC413D");
       expect(items[1]?.textContent).toContain("Rita Souza");
       expect(items[1]?.textContent).toContain("Message received");
       const whatsapp = items[1]?.querySelector("svg");
       expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
       expect(whatsapp?.getAttribute("data-channel")).toBe("whatsapp");
-      expect(whatsapp?.getAttribute("width")).toBe("20");
+      expect(whatsapp?.getAttribute("width")).toBe("40");
       expect(whatsapp?.innerHTML.toUpperCase()).toContain("#1FAF38");
     });
 
@@ -292,7 +293,7 @@ describe("AccountInteractions", () => {
       expect(marker?.getAttribute("aria-label")).toBe("LinkedIn");
       const linkedin = marker?.querySelector("svg");
       expect(linkedin?.getAttribute("data-channel")).toBe("linkedin");
-      expect(linkedin?.getAttribute("width")).toBe("20");
+      expect(linkedin?.getAttribute("width")).toBe("40");
       expect(linkedin?.innerHTML.toUpperCase()).toContain("#0A66C2");
       const toggle = [...container.querySelectorAll("button")].find(
         (button) => button.textContent === "Show messages",
@@ -343,13 +344,14 @@ describe("AccountInteractions", () => {
       ]);
       for (const marker of markers) {
         expect(marker.className).not.toContain("rounded");
-        expect(marker.className).not.toContain("bg-");
+        expect(marker.className).toContain("bg-background");
         expect(marker.querySelector("[data-connector]")).toBeNull();
         expect(marker.querySelector("[data-channel]")).toBeNull();
       }
       expect(markers[0]?.querySelector("svg")?.getAttribute("data-mark")).toBe("phone");
       expect(markers[1]?.querySelector("svg")?.getAttribute("data-mark")).toBe("meeting");
-      expect(markers[0]?.querySelector("svg")?.getAttribute("width")).toBe("20");
+      expect(markers[0]?.querySelector("svg")?.getAttribute("width")).toBe("40");
+      expect(markers[0]?.querySelectorAll("path").length).toBeGreaterThan(2);
       expect(container.textContent).toContain("Call");
       expect(container.textContent).toContain("falamos do piloto");
     });
@@ -370,8 +372,9 @@ describe("AccountInteractions", () => {
       const mark = source?.querySelector("svg");
       expect(source?.textContent).toContain("HubSpot");
       expect(mark?.getAttribute("data-connector")).toBe("hubspot");
-      expect(mark?.getAttribute("width")).toBe("20");
-      expect(source?.querySelector(".rounded-full, .bg-background")).toBeNull();
+      expect(mark?.getAttribute("width")).toBe("40");
+      expect(source?.querySelector(".rounded-full")).toBeNull();
+      expect(source?.querySelector("span")?.className).not.toContain("border");
       expect(container.querySelector('[data-channel="email"]')).not.toBeNull();
     });
 
