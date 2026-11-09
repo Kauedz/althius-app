@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
@@ -14,7 +14,12 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { chooseOption } from "../../lib/select-test-utils";
+import { ensureConnectorLogoCatalog } from "../../components/scribble/connector-logos";
 import { AccountInteractions } from "./account-interactions";
+
+beforeAll(async () => {
+  await ensureConnectorLogoCatalog();
+});
 
 const interaction = (overrides: Partial<Interaction>): Interaction => ({
   id: "i-1",
@@ -212,6 +217,119 @@ describe("AccountInteractions", () => {
     it("names the day and counts what happened in it", () => {
       render({ contacts: [person], interactions: chat(3) });
       expect(container.textContent).toContain("3 interactions");
+    });
+
+    it("names you on a message you sent and the person on one they sent", () => {
+      render({
+        contacts: [person],
+        interactions: [
+          interaction({
+            id: "out",
+            kind: "email_sent",
+            channel: "email",
+            contactId: "c-1",
+            note: "proposta",
+            occurredAt: "2026-10-20T15:00:00.000",
+          }),
+          interaction({
+            id: "in",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "oi",
+            occurredAt: "2026-10-20T14:00:00.000",
+          }),
+        ],
+      });
+      const items = [
+        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
+      ];
+      expect(items[0]?.textContent).toContain("You");
+      expect(items[0]?.textContent).toContain("Email sent");
+      expect(items[0]?.textContent).not.toContain("Rita Souza");
+      expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
+      expect(items[0]?.querySelector("svg")?.getAttribute("data-connector")).toBe("gmail");
+      expect(items[1]?.textContent).toContain("Rita Souza");
+      expect(items[1]?.textContent).toContain("Message received");
+      expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
+      expect(items[1]?.querySelector("svg")?.getAttribute("data-connector")).toBe("whatsapp");
+    });
+
+    it("opens one conversation and names who spoke, oldest first", async () => {
+      render({
+        contacts: [person],
+        interactions: [
+          interaction({
+            id: "a",
+            kind: "message_sent",
+            channel: "linkedin",
+            contactId: "c-1",
+            note: "segue o material",
+            occurredAt: "2026-10-20T12:20:00.000",
+          }),
+          interaction({
+            id: "b",
+            kind: "message_received",
+            channel: "linkedin",
+            contactId: "c-1",
+            note: "pode mandar",
+            occurredAt: "2026-10-20T12:10:00.000",
+          }),
+          interaction({
+            id: "c",
+            kind: "message_sent",
+            channel: "linkedin",
+            contactId: "c-1",
+            note: "oi Rita",
+            occurredAt: "2026-10-20T12:00:00.000",
+          }),
+        ],
+      });
+      expect(container.querySelectorAll('[data-testid="interaction-entry"]')).toHaveLength(1);
+      expect(container.textContent).toContain("You and Rita Souza");
+      const marker = container.querySelector("[role='img']");
+      expect(marker?.getAttribute("aria-label")).toBe("LinkedIn");
+      expect(marker?.querySelector("svg")?.getAttribute("data-connector")).toBe("linkedin");
+      const toggle = [...container.querySelectorAll("button")].find(
+        (button) => button.textContent === "Show messages",
+      );
+      await act(async () => toggle?.click());
+      const rows = [
+        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-messages"] li'),
+      ];
+      expect(rows.map((row) => row.getAttribute("data-speaker"))).toEqual([
+        "workspace",
+        "person",
+        "workspace",
+      ]);
+      expect(rows[0]?.textContent).toContain("You");
+      expect(rows[0]?.textContent).toContain("oi Rita");
+      expect(rows[1]?.textContent).toContain("Rita Souza");
+      expect(rows[1]?.textContent).toContain("pode mandar");
+      expect(rows[2]?.textContent).toContain("segue o material");
+      expect(rows[0]?.className).toContain("self-end");
+      expect(rows[0]?.className).toContain("bg-foreground");
+      expect(rows[1]?.className).toContain("self-start");
+      expect(rows[1]?.className).toContain("bg-card");
+    });
+
+    it("names a call by its channel and uses the logo fallback when there is no brand mark", () => {
+      render({
+        interactions: [
+          interaction({
+            id: "call-1",
+            kind: "call",
+            channel: "phone",
+            occurredAt: "2026-10-20T09:00:00.000",
+            note: "falamos do piloto",
+          }),
+        ],
+      });
+      const marker = container.querySelector("[role='img']");
+      expect(marker?.getAttribute("aria-label")).toBe("Phone");
+      expect(marker?.querySelector("svg")?.getAttribute("data-connector")).toBe("missing");
+      expect(container.textContent).toContain("Call");
+      expect(container.textContent).toContain("falamos do piloto");
     });
 
     it("records the channel chosen in the form", async () => {
