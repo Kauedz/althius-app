@@ -52,6 +52,7 @@ vi.mock("../../lib/accounts/csv", async (importOriginal) => ({
   downloadCsv: csv.downloadCsv,
 }));
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { AccountsPage } from "./accounts-page";
 
 const account = (
@@ -390,11 +391,7 @@ describe("AccountsPage", () => {
       return account("a1", "Acme", stage);
     });
     await mount("/app/contas?view=kanban");
-    const select = document.body.querySelector<HTMLSelectElement>('select[aria-label="Move to"]')!;
-    await act(async () => {
-      select.value = "meeting";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await chooseOption("Move to", "meeting");
     await settle();
     expect(api.accounts.move).toHaveBeenCalledWith({ id: "a1", stage: "meeting" });
     expect(document.body.querySelector('section[aria-label="Meeting, 1"]')).not.toBeNull();
@@ -421,11 +418,7 @@ describe("AccountsPage", () => {
     await mount("/app/contas?tab=contacts");
     const first = () => document.body.querySelector("tbody tr")?.textContent ?? "";
     expect(first()).toContain("Ana");
-    const sort = document.body.querySelector<HTMLSelectElement>('select[aria-label="Sort by"]')!;
-    await act(async () => {
-      sort.value = "company";
-      sort.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await chooseOption("Sort by", "company");
     expect(first()).toContain("Acme");
     await typeInto("Search contacts", "rita");
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);

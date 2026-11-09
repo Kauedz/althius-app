@@ -6,6 +6,14 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  chooseOption,
+  closeMenu,
+  openOption,
+  optionValues,
+  selectedValue,
+  selectTrigger,
+} from "../../lib/select-test-utils";
 
 const api = vi.hoisted(() => ({
   discovery: {
@@ -185,12 +193,7 @@ const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find((item) => item.textContent === label);
 const dialog = () => document.querySelector('[role="dialog"]');
 const panel = () => container.querySelector('section[aria-label="Companies found"]');
-const pick = async (label: string, value: string) =>
-  act(async () => {
-    const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, value);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+const pick = chooseOption;
 const typeInto = async (label: string, value: string) =>
   act(async () => {
     const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
@@ -635,17 +638,14 @@ describe("the filters", () => {
     await mount();
     await chooseCnae("arroz", "0111301");
     await act(async () => button("Save search")?.click());
-    expect(
-      document.querySelector('select[aria-label="Where to look"] option[value="registry"]'),
-    ).toBeNull();
+    expect(await optionValues("Where to look")).not.toContain("registry");
+    await act(async () =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+    );
     await act(async () => button("Cancel", document.body)?.click());
     await pick("State", "RS");
     await act(async () => button("Save search")?.click());
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector<HTMLSelectElement>('select[aria-label="Where to look"]')?.value,
-      ).toBe("registry"),
-    );
+    await vi.waitFor(() => expect(selectedValue("Where to look")).toBe("registry"));
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -661,7 +661,7 @@ describe("the filters", () => {
     await chooseCnae("arroz", "0111301");
     await act(async () => button("Search for companies")?.click());
     expect(document.body.textContent).toContain("Each run costs 3 credits");
-    expect(document.querySelector('select[aria-label="How often"]')).toBeNull();
+    expect(selectTrigger("How often")).toBeNull();
     expect(api.discovery.runRound).not.toHaveBeenCalled();
     await act(async () => button("Search · 3 credits", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
@@ -685,13 +685,11 @@ describe("the filters", () => {
     await mount();
     await chooseCnae("transporte rodoviario carga", "4930202");
     await act(async () => button("Save search")?.click());
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector<HTMLOptionElement>(
-          'select[aria-label="Where to look"] option[value="apify"]',
-        )?.disabled,
-      ).toBe(false),
-    );
+    await vi.waitFor(async () => {
+      await optionValues("Where to look");
+      expect(openOption("apify")?.disabled).toBe(false);
+    });
+    await closeMenu();
     await pick("Where to look", "apify");
     expect(document.body.textContent).not.toContain("Each run costs");
     await act(async () => button("Save", document.body)?.click());
@@ -708,11 +706,7 @@ describe("the filters", () => {
     await mount();
     await chooseCnae("arroz", "0111301");
     await act(async () => button("Save search")?.click());
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector<HTMLSelectElement>('select[aria-label="Where to look"]')?.value,
-      ).toBe("registry"),
-    );
+    await vi.waitFor(() => expect(selectedValue("Where to look")).toBe("registry"));
     await pick("Where to look", "data_service");
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
@@ -726,11 +720,8 @@ describe("the filters", () => {
     await mount();
     await chooseCnae("transporte rodoviario carga", "4930202");
     await act(async () => button("Save search")?.click());
-    const option = document.querySelector<HTMLOptionElement>(
-      'select[aria-label="Where to look"] option[value="apify"]',
-    )!;
-    expect(option.disabled).toBe(true);
-    expect(option.textContent).toBe("Apify (not connected)");
+    await optionValues("Where to look");
+    expect(openOption("apify")).toEqual({ label: "Apify (not connected)", disabled: true });
   });
 });
 
@@ -807,9 +798,7 @@ describe("the saved searches", () => {
     ]);
     await mount();
     await choose("Logística PE");
-    expect(document.querySelector<HTMLSelectElement>('select[aria-label="State"]')?.value).toBe(
-      "PE",
-    );
+    expect(selectedValue("State")).toBe("PE");
     expect(container.querySelector('section[aria-label="Logística PE"]')).not.toBeNull();
     expect(container.textContent).not.toContain("This search isn't saved");
     expect(panel()?.textContent).toContain("Acme Cargas");
@@ -911,9 +900,10 @@ describe("the saved searches", () => {
 describe("searching by signal", () => {
   it("lists only the signals that have a recipe to find companies today", async () => {
     await mount();
-    const options = [
-      ...document.querySelectorAll<HTMLOptionElement>('select[aria-label="Signal"] option'),
-    ].map((option) => option.textContent);
+    await optionValues("Signal");
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((option) =>
+      option.textContent?.trim(),
+    );
     expect(options).toEqual([
       "Any signal",
       "Vagas: Abertura de vagas",
@@ -935,7 +925,7 @@ describe("searching by signal", () => {
     await pick("State", "RS");
     await act(async () => button("Save search")?.click());
     await vi.waitFor(() => expect(document.body.textContent).toContain("Federal Revenue data"));
-    expect(document.querySelector('select[aria-label="Where to look"]')).toBeNull();
+    expect(selectTrigger("Where to look")).toBeNull();
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1038,9 +1028,7 @@ describe("searching by signal", () => {
 
   it("starts on the signal it came from", async () => {
     await mount("abertura-de-vagas");
-    expect(document.querySelector<HTMLSelectElement>('select[aria-label="Signal"]')?.value).toBe(
-      "abertura-de-vagas",
-    );
+    expect(selectedValue("Signal")).toBe("abertura-de-vagas");
     expect(container.textContent).toContain("Roles to look for");
   });
 });

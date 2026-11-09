@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { CommitteeSearch } from "./committee-search";
 
 const account = {
@@ -82,21 +83,11 @@ function render(over: Partial<Parameters<typeof CommitteeSearch>[0]> = {}, remem
 
 const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find((b) => b.textContent?.trim() === label);
-const select = (label: string) =>
-  container.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`);
-
 async function click(element: Element | undefined) {
   await act(async () => (element as HTMLElement | undefined)?.click());
 }
 
-async function choose(label: string, value: string) {
-  await act(async () => {
-    const element = select(label)!;
-    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
-    setter.call(element, value);
-    element.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-}
+const choose = (label: string, value: string) => chooseOption(label, value, container);
 
 describe("CommitteeSearch", () => {
   it("asks the bot for the people, with the intelligence first and the connected apps after, and what is already known", async () => {

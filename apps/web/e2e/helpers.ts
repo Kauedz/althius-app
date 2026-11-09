@@ -319,15 +319,27 @@ export async function createNamedBot(
 
 /**
  * Picks an option from one of the kit's dropdowns. They open a menu of options rather than a
- * native select, so selectOption() does not apply; options are matched by their visible name.
+ * native select, so selectOption() does not apply; options are matched by their visible name,
+ * by their position, or by the value they stand for.
  */
-export async function chooseOption(trigger: Locator, option: string | { index: number }) {
+export async function chooseOption(
+  trigger: Locator,
+  option: string | { index: number } | { value: string },
+) {
   await trigger.click();
-  const options = trigger.page().getByRole("option");
+  const page = trigger.page();
+  const options = page.getByRole("option");
   await (typeof option === "string"
-    ? trigger.page().getByRole("option", { name: option, exact: true })
-    : options.nth(option.index)
+    ? page.getByRole("option", { name: option, exact: true })
+    : "value" in option
+      ? page.locator(`[role="option"][data-value="${option.value}"]`)
+      : options.nth(option.index)
   ).click();
+}
+
+/** Expects one of the kit's dropdowns to have this value chosen; the empty string is no choice. */
+export async function expectChosen(trigger: Locator, value: string) {
+  await expect(trigger).toHaveAttribute("data-value", value);
 }
 
 /**

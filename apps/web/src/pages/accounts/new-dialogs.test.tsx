@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 
@@ -146,11 +147,7 @@ describe("NewContactDialog", () => {
 
   it("lets the person choose the account for a new contact", async () => {
     const { onCreate } = await open();
-    const select = field("Account") as HTMLSelectElement;
-    await act(async () => {
-      select.value = "a2";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await chooseOption("Account", "a2");
     await type("Name", "Rita");
     await type("Email", "rita@beta.example");
     await submit();

@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { AccountActions } from "./account-actions";
 
 const account = (overrides: Partial<AccountDetail> = {}) =>
@@ -91,12 +92,7 @@ describe("AccountActions", () => {
   it("asks the chosen bot with the account, contacts and signals", async () => {
     const { onAsk } = render();
     await act(async () => button("Send to CRM")?.click());
-    const select = container.querySelector<HTMLSelectElement>('select[aria-label="Bot"]');
-    if (!select) throw new Error("bot select missing");
-    await act(async () => {
-      select.value = "b-2";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await chooseOption("Bot", "b-2");
     await act(async () => button("Ask the bot")?.click());
     expect(onAsk).toHaveBeenCalledTimes(1);
     const [botId, text] = onAsk.mock.calls[0] as unknown as [string, string];

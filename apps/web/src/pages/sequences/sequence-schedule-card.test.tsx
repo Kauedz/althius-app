@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { selectedValue } from "../../lib/select-test-utils";
 import { SequenceScheduleCard } from "./sequence-schedule-card";
 
 let container: HTMLDivElement;
@@ -83,7 +84,7 @@ describe("SequenceScheduleCard", () => {
     expect(container.textContent).toContain("per day");
     expect(container.textContent).toContain("min between sends");
     expect(field<HTMLInputElement>("Minutes between sends")?.value).toBe("30");
-    expect(field<HTMLSelectElement>("Time zone")?.value).toBe("America/Sao_Paulo");
+    expect(selectedValue("Time zone")).toBe("America/Sao_Paulo");
   });
 
   it("keeps Save off until something changes", async () => {
@@ -154,7 +155,7 @@ describe("SequenceScheduleCard", () => {
 
   it("only shows the schedule once the sequence cannot change it any more", () => {
     show({ editable: false });
-    expect(container.querySelector("input, select")).toBeNull();
+    expect(container.querySelector("input, select, [role=combobox]")).toBeNull();
     expect(save()).toBeUndefined();
     expect(container.textContent).toContain("09:00");
     expect(container.textContent).toContain("17:00");

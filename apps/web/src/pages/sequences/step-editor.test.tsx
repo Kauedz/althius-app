@@ -12,6 +12,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption, closeMenu, optionValues } from "../../lib/select-test-utils";
 import type { StepDraft } from "./sequence-draft";
 import { StepEditor } from "./step-editor";
 
@@ -120,27 +121,21 @@ describe("StepEditor", () => {
     const linkedin = (overrides: Partial<StepDraft> = {}) =>
       step({ channel: "linkedin", ...overrides });
 
-    it("asks what the step does only there", () => {
+    it("asks what the step does only there", async () => {
       show();
       expect(field("LinkedIn type")).toBeNull();
       act(() => root.unmount());
       root = createRoot(container);
       show(linkedin());
-      const select = field<HTMLSelectElement>("LinkedIn type");
-      expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
-        "Message",
-        "Connection request",
-        "Connection request with a note",
-      ]);
+      await optionValues("LinkedIn type");
+      expect(
+        [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+      ).toEqual(["Message", "Connection request", "Connection request with a note"]);
     });
 
     it("changes what the step does", async () => {
       const { onChange } = show(linkedin());
-      const select = field<HTMLSelectElement>("LinkedIn type");
-      await act(async () => {
-        if (select) select.value = "connection";
-        select?.dispatchEvent(new Event("change", { bubbles: true }));
-      });
+      await chooseOption("LinkedIn type", "connection");
       expect(onChange).toHaveBeenCalledWith({ linkedinKind: "connection" });
     });
 
@@ -157,16 +152,12 @@ describe("StepEditor", () => {
 
   it("chooses the contact the step goes to", async () => {
     const { onChange } = show();
-    const select = field<HTMLSelectElement>("Contact");
-    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
-      "—",
-      "Marina Costa",
-      "Rui Alves",
-    ]);
-    await act(async () => {
-      if (select) select.value = "c-2";
-      select?.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await optionValues("Contact");
+    expect(
+      [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+    ).toEqual(["—", "Marina Costa", "Rui Alves"]);
+    await closeMenu();
+    await chooseOption("Contact", "c-2");
     expect(onChange).toHaveBeenCalledWith({ contactId: "c-2" });
   });
 

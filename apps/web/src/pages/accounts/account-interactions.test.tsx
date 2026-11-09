@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { AccountInteractions } from "./account-interactions";
 
 const interaction = (overrides: Partial<Interaction>): Interaction => ({
@@ -94,12 +95,7 @@ describe("AccountInteractions", () => {
   it("adds one from the form", async () => {
     const onCreate = vi.fn(async () => {});
     render({ onCreate });
-    const kind = container.querySelector<HTMLSelectElement>('select[aria-label="Type"]');
-    if (!kind) throw new Error("type select missing");
-    await act(async () => {
-      kind.value = "meeting";
-      kind.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await chooseOption("Type", "meeting", container);
     const add = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "Add",
     );
@@ -221,12 +217,7 @@ describe("AccountInteractions", () => {
     it("records the channel chosen in the form", async () => {
       const onCreate = vi.fn(async () => {});
       render({ onCreate });
-      const channel = container.querySelector<HTMLSelectElement>('select[aria-label="Channel"]');
-      if (!channel) throw new Error("channel select missing");
-      await act(async () => {
-        channel.value = "whatsapp";
-        channel.dispatchEvent(new Event("change", { bubbles: true }));
-      });
+      await chooseOption("Channel", "whatsapp", container);
       const add = [...container.querySelectorAll("button")].find(
         (button) => button.textContent === "Add",
       );
