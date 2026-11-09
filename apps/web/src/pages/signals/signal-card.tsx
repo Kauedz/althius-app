@@ -36,7 +36,8 @@ export function SignalCard({
   className,
 }: {
   type: SignalType;
-  active: number;
+  /** How many monitors of it are active; absent on a card that is not about monitoring. */
+  active?: number;
   onOpen: (type: SignalType) => void;
   className?: string;
 }) {
@@ -67,13 +68,17 @@ export function SignalCard({
             </button>
           </h3>
           <p className="line-clamp-2 text-sm text-muted-foreground">{type.description}</p>
-          <CollectorBadges collector={signalCollector(type.id)} />
+          {active === undefined ? null : <CollectorBadges collector={signalCollector(type.id)} />}
           <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
             <span className="inline-flex items-center gap-2 text-label tracking-wide uppercase">
-              {active > 0 ? (
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-              ) : null}
-              {active === 1 ? t`${active} active monitor` : t`${active} active monitors`}
+              {active === undefined ? null : (
+                <>
+                  {active > 0 ? (
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+                  ) : null}
+                  {active === 1 ? t`${active} active monitor` : t`${active} active monitors`}
+                </>
+              )}
             </span>
             <span
               aria-hidden="true"

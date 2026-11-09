@@ -249,19 +249,30 @@ describe("SignalsPage", () => {
         ) as HTMLElement
       ).click(),
     );
-    expect(container.querySelector('article[aria-label="Vagas"]')).toBeNull();
-    const text = container.textContent ?? "";
-    expect(text).toContain("Registro na Receita");
+    // The same shelves and cards as monitoring, only for the signals a search can look for.
+    expect(container.querySelector('article[aria-label="Notícias"]')).toBeNull();
+    const names = [...container.querySelectorAll("article")].map((card) =>
+      card.getAttribute("aria-label"),
+    );
+    expect(names).toEqual([
+      "Vagas",
+      "Registro na Receita",
+      "Contratos públicos",
+      "Financiamento BNDES/Finep",
+    ]);
+    expect(container.querySelector('[data-testid="collector-badges"]')).toBeNull();
+    await open(container.querySelector('article[aria-label="Registro na Receita"]'));
+    const text = dialog()?.textContent ?? "";
     expect(text).toContain("Empresa nova");
     expect(text).toContain("Federal Revenue data");
-    expect(text).toContain("Public contracts (PNCP)");
-    expect(text).toContain("BNDES financing");
     const links = [
-      ...container.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]'),
+      ...(dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]') ?? []),
     ].map((link) => link.getAttribute("href"));
-    expect(links).toContain("/app/contas?tab=discovery&signal=licitacoes");
-    expect(links).toContain("/app/contas?tab=discovery&signal=nova-empresa-aberta");
-    expect(links).toHaveLength(7);
+    expect(links).toEqual([
+      "/app/contas?tab=discovery&signal=nova-empresa-aberta",
+      "/app/contas?tab=discovery&signal=nova-filial-ou-sede",
+      "/app/contas?tab=discovery&signal=expansao-geografica",
+    ]);
   });
 
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
