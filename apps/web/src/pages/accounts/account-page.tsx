@@ -1,5 +1,5 @@
 import type { AccountDetail, SpaceMembersView } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
@@ -84,8 +84,9 @@ function Header({
               <label htmlFor="transfer-user" className="text-xs text-muted-foreground">
                 <Trans>Transfer to:</Trans>
               </label>
-              <select
+              <NativeSelect
                 id="transfer-user"
+                size="sm"
                 aria-label={t`Transfer lead to member`}
                 disabled={transferring}
                 value={account.assignedUserId ?? ""}
@@ -99,17 +100,16 @@ function Header({
                     setTransferring(false);
                   }
                 }}
-                className="h-6 rounded border border-border bg-background px-1.5 text-xs text-foreground"
               >
-                <option value="" disabled>
+                <NativeSelectOption value="" disabled>
                   {t`Select member`}
-                </option>
+                </NativeSelectOption>
                 {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
+                  <NativeSelectOption key={m.userId} value={m.userId}>
                     {m.name || m.userId}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           ) : null}
         </div>
