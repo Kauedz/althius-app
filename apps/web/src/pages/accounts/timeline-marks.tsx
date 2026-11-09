@@ -1,117 +1,165 @@
 import { type ReactNode, useId } from "react";
-import { roundedSquare, scribble, sketch } from "../../components/scribble/primitives";
+import { Colored, Ink, type Point, tierForSize } from "../../components/scribble/primitives";
 
 /**
- * Same 20px box as `<ChannelMark />` in Contas remetentes. The pencil there is a light
- * edge, so these stay open: a wash, a wide hatch, and a thin outline in the theme ink.
+ * A call and a meeting have no brand, so they are drawn in the theme's ink with the same hand,
+ * box and pen as `<ChannelMark />` in Contas remetentes: a colored-in shape and thick pen lines.
+ * The shapes follow the app's own icons (lucide `phone` and `calendar`), so they read the same
+ * as everywhere else. Cut-outs use the page color, so they stay open in light and in dark.
  */
 const MARK = 20;
-const HATCH = 2;
-const HATCH_GAP = 16;
 
-function markId(prefix: string, raw: string) {
-  return `${prefix}-${raw.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-}
-
-function Mark({ mark, children }: { mark: "phone" | "meeting"; children: ReactNode }) {
+function Mark({
+  mark,
+  size,
+  children,
+}: {
+  mark: "phone" | "meeting";
+  size: number;
+  children: ReactNode;
+}) {
   return (
     <svg
       viewBox="0 0 100 100"
-      width={MARK}
-      height={MARK}
+      width={size}
+      height={size}
       aria-hidden="true"
       data-mark={mark}
       className="shrink-0 overflow-visible text-foreground select-none"
-      style={{ width: MARK, height: MARK }}
+      style={{ width: size, height: size }}
     >
       {children}
     </svg>
   );
 }
 
-/** Hatch clipped to a white shape in the mask, so the page shows between the strokes. */
-function Hatched({ id, mask, seed }: { id: string; mask: ReactNode; seed: number }) {
-  return (
-    <>
-      <mask id={id}>
-        <rect width="100" height="100" fill="black" />
-        {mask}
-      </mask>
-      <g mask={`url(#${id})`}>
-        <rect width="100" height="100" fill="currentColor" opacity={0.16} />
-        <path
-          d={scribble([0, 0, 100, 100], 36, HATCH_GAP, seed)}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={HATCH}
-          strokeLinecap="round"
-          opacity={0.45}
-        />
-      </g>
-    </>
-  );
-}
+const markId = (prefix: string, raw: string) => `${prefix}-${raw.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
-/**
- * A handset seen from the side: a round ear, a narrower neck, a round mouth.
- * Kept as one filled outline so it still reads at 20px.
- */
-const HANDSET =
-  "M22 38C16 24 30 8 46 14C58 18 56 34 44 38L58 54C66 60 72 62 80 72C92 86 80 98 66 92C54 86 54 72 46 64L32 48C24 42 24 44 22 38Z";
+/** lucide `phone`, traced into the 0–100 box: earpiece top left, mouthpiece bottom right. */
+const HANDSET: Point[] = [
+  [57.7, 69.2],
+  [61.9, 68.8],
+  [65.7, 64.4],
+  [69.7, 62.7],
+  [84.3, 62.6],
+  [90.5, 66.2],
+  [92, 70.2],
+  [91.9, 84.9],
+  [90.2, 88.8],
+  [85.3, 91.8],
+  [72.2, 91.1],
+  [59.4, 88],
+  [47.4, 82.8],
+  [36.4, 75.5],
+  [20.7, 58.3],
+  [14.9, 48.1],
+  [10.9, 37.1],
+  [8.4, 24.2],
+  [8.3, 14],
+  [11.7, 9.4],
+  [17.3, 8],
+  [30.5, 8.1],
+  [36.3, 12.2],
+  [37.4, 16.4],
+  [37.2, 31],
+  [30.8, 38.7],
+  [30.6, 41.6],
+  [41.2, 57.2],
+];
 
-export function PhoneScribble() {
+export function PhoneScribble({ size = MARK }: { size?: number }) {
   const id = markId("phone", useId());
   return (
-    <Mark mark="phone">
-      <Hatched id={id} seed={11} mask={<path d={HANDSET} fill="white" />} />
-      <path
-        d={HANDSET}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={3.2}
-        strokeLinejoin="round"
+    <Mark mark="phone" size={size}>
+      <Colored
+        id={id}
+        shape={HANDSET}
+        color="currentColor"
+        tier={tierForSize(size)}
+        seed={51}
+        angle={-45}
       />
     </Mark>
   );
 }
 
-const PAGE = roundedSquare(16, 14);
+/** lucide `calendar`: a page with two rings on top and the header line across. */
+const PAGE: Point[] = [
+  [24, 20],
+  [76, 20],
+  [86, 23],
+  [90, 32],
+  [90, 82],
+  [86, 89],
+  [76, 92],
+  [24, 92],
+  [14, 89],
+  [10, 82],
+  [10, 32],
+  [14, 23],
+];
 
-export function MeetingScribble() {
+export function MeetingScribble({ size = MARK }: { size?: number }) {
   const id = markId("meet", useId());
-  const page = sketch(PAGE, 31, 1.3);
+  const tier = tierForSize(size);
+  const pen = tier === "sm" ? 11 : 9;
+  const cut = tier === "sm" ? 7 : 6;
   return (
-    <Mark mark="meeting">
-      <Hatched id={id} seed={31} mask={<path d={page} fill="white" />} />
-      <path
-        d={sketch(
+    <Mark mark="meeting" size={size}>
+      <Colored id={id} shape={PAGE} color="currentColor" tier={tier} seed={61} angle={35} />
+      {/* The page color, so the header line and the days stay open on either theme. */}
+      <g className="text-background">
+        <Ink
+          points={[
+            [14, 42],
+            [86, 42],
+          ]}
+          tier={tier}
+          width={cut}
+          seed={62}
+          color="currentColor"
+        />
+        {(
           [
-            [34, 6],
-            [34, 28],
-          ],
-          33,
-          0.8,
-          false,
-        )}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={6}
-        strokeLinecap="round"
+            [32, 60],
+            [50, 60],
+            [68, 60],
+            [32, 76],
+            [50, 76],
+          ] as const
+        ).map(([x, y], index) => (
+          <Ink
+            key={`${x}-${y}`}
+            points={[
+              [x, y],
+              [x + 0.5, y + 0.5],
+            ]}
+            tier={tier}
+            width={cut * 1.25}
+            seed={63 + index}
+            color="currentColor"
+          />
+        ))}
+      </g>
+      <Ink
+        points={[
+          [32, 6],
+          [32, 26],
+        ]}
+        tier={tier}
+        width={pen}
+        seed={70}
+        color="currentColor"
       />
-      <path
-        d={sketch(
-          [
-            [66, 6],
-            [66, 28],
-          ],
-          37,
-          0.8,
-          false,
-        )}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={6}
-        strokeLinecap="round"
+      <Ink
+        points={[
+          [68, 6],
+          [68, 26],
+        ]}
+        tier={tier}
+        width={pen}
+        seed={71}
+        color="currentColor"
       />
     </Mark>
   );

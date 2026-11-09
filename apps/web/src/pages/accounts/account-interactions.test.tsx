@@ -246,16 +246,16 @@ describe("AccountInteractions", () => {
       expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
       expect(email?.getAttribute("data-channel")).toBe("email");
       expect(email?.getAttribute("width")).toBe("20");
-      expect(email?.innerHTML).toContain("feDisplacementMap");
-      expect(email?.innerHTML).not.toContain("feColorMatrix");
-      expect(email?.innerHTML.toUpperCase()).toContain("#FC413D");
+      // The very drawing of Contas remetentes: hand-drawn shapes in the brand colors, no filter.
+      expect(email?.innerHTML).not.toContain("<filter");
+      expect(email?.innerHTML.toUpperCase()).toContain("#EA4335");
       expect(items[1]?.textContent).toContain("Rita Souza");
       expect(items[1]?.textContent).toContain("Message received");
       const whatsapp = items[1]?.querySelector("svg");
       expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
       expect(whatsapp?.getAttribute("data-channel")).toBe("whatsapp");
       expect(whatsapp?.getAttribute("width")).toBe("20");
-      expect(whatsapp?.innerHTML.toUpperCase()).toContain("#1FAF38");
+      expect(whatsapp?.innerHTML.toUpperCase()).toContain("#25D366");
     });
 
     it("opens one conversation and names who spoke, oldest first", async () => {
@@ -352,7 +352,14 @@ describe("AccountInteractions", () => {
       expect(markers[0]?.querySelector("svg")?.getAttribute("data-mark")).toBe("phone");
       expect(markers[1]?.querySelector("svg")?.getAttribute("data-mark")).toBe("meeting");
       expect(markers[0]?.querySelector("svg")?.getAttribute("width")).toBe("20");
-      expect(markers[0]?.querySelector("mask")).not.toBeNull();
+      for (const marker of markers) {
+        const svg = marker.querySelector("svg");
+        // Colored in with the ChannelMark pen, in the theme ink, not a grey wash.
+        expect(svg?.querySelector("clipPath")).not.toBeNull();
+        expect(svg?.getAttribute("class")).toContain("text-foreground");
+        expect(svg?.innerHTML).toContain('fill="currentColor"');
+        expect(svg?.querySelector("mask")).toBeNull();
+      }
       expect(container.textContent).toContain("Call");
       expect(container.textContent).toContain("falamos do piloto");
     });
