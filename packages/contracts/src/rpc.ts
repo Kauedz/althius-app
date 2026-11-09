@@ -1046,6 +1046,25 @@ export const appContract = {
       )
       .output(z.object({ ok: z.literal(true) })),
   },
+  /** Platform operator provisioning for tenant companies. */
+  companiesAdmin: {
+    create: oc
+      .input(
+        z.object({
+          name: z.string().trim().min(1).max(100),
+          email: z.string().trim().email(),
+          seats: z.number().int().positive().nullable().optional(),
+        }),
+      )
+      .output(
+        z.object({
+          organizationId: Id,
+          spaceId: Id,
+          invitationId: Id,
+          inviteUrl: z.string().url().optional(),
+        }),
+      ),
+  },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {
     list: oc.input(ListCandidatesInput).output(z.array(CandidateSchema)),

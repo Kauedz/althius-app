@@ -15,6 +15,7 @@ export * from "./bot-update.js";
 export * from "./cancel-runs.js";
 export * from "./client.js";
 export * from "./cnpj-base.js";
+export * from "./companies-admin.js";
 export * from "./computer-runs.js";
 export * from "./computers.js";
 export * from "./content-crypto.js";

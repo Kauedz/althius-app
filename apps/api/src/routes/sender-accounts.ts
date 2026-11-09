@@ -5,10 +5,12 @@ import {
   MatrixRequestError,
   probeMatrixUser,
 } from "@althius/adapters";
+import { teamInviteEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
 import {
   connectedMailbox,
   listSenderAccounts,
+  provisionCompany,
   removeSenderAccount,
   saveMatrixAccount,
   senderMatrixLogins,
@@ -237,6 +239,42 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       setAllowance: authed.creditsAdmin.setAllowance.handler(async ({ context, input }) => {
         await setAllowanceAsAdmin(deps, context.actor.userId, input);
         return { ok: true as const };
+      }),
+    },
+    companiesAdmin: {
+      create: authed.companiesAdmin.create.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const result = await provisionCompany(deps.prisma, {
+          companyName: input.name,
+          adminEmail: input.email,
+          seats: input.seats,
+          inviterUserId: context.actor.userId,
+        });
+        let inviteUrl: string | undefined;
+        if (result.invitationId) {
+          const acceptUrl = new URL(`/invite/${result.invitationId}`, deps.env.webOrigin).href;
+          if (deps.email) {
+            const inviter = await deps.prisma.user.findUnique({
+              where: { id: context.actor.userId },
+              select: { name: true },
+            });
+            await deps.email.send(
+              await teamInviteEmail(input.email, {
+                inviterName: inviter?.name ?? context.actor.email,
+                organizationName: input.name,
+                role: "owner",
+                acceptUrl,
+              }),
+            );
+          }
+          if (!deps.email) {
+            inviteUrl = acceptUrl;
+          }
+        }
+        return {
+          ...result,
+          ...(inviteUrl ? { inviteUrl } : {}),
+        };
       }),
     },
   };
