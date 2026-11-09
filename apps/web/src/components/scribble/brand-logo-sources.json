@@ -1,0 +1,446 @@
+{
+ "hubspot": {
+  "source": "Simple Icons",
+  "ref": "si:hubspot"
+ },
+ "salesforce": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:salesforce.svg"
+ },
+ "pipedrive": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "zoho": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "zoho_bigin": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "close": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "attio": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "copper": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "freshsales": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "kommo": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "apollo": {
+  "source": "svgl.app",
+  "ref": "svgl:apollo-io.svg"
+ },
+ "clay": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "hunter": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "zoominfo": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "lusha": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "lemlist": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "instantly": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "smartlead": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "phantombuster": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "getprospect": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "crunchbase": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "gong": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "aircall": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "dialpad": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "docusign": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "pandadoc": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "gmail": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:google-gmail.svg"
+ },
+ "outlook": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "whatsapp": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:whatsapp-icon.svg"
+ },
+ "instagram": {
+  "source": "svgl.app",
+  "ref": "svgl:instagram-icon.svg"
+ },
+ "linkedin": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:linkedin-icon.svg"
+ },
+ "telegram": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:telegram.svg"
+ },
+ "slack": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:slack-icon.svg"
+ },
+ "microsoft_teams": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:microsoft-teams.svg"
+ },
+ "zoom": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:zoom-icon.svg"
+ },
+ "googlemeet": {
+  "source": "svgl.app",
+  "ref": "svgl:google-meet.svg"
+ },
+ "intercom": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:intercom-icon.svg"
+ },
+ "semrush": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "ahrefs": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "ahrefs_mcp": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "semrush_mcp": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "moz": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "peec_ai_mcp": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "adyntel": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "googleads": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:google-ads.svg"
+ },
+ "metaads": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:meta-icon.svg"
+ },
+ "facebook": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:facebook.svg"
+ },
+ "linkedin_ads": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:linkedin-icon.svg"
+ },
+ "twitter": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:x.svg"
+ },
+ "youtube": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:youtube-icon.svg"
+ },
+ "reddit": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:reddit-icon.svg"
+ },
+ "mailchimp": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "klaviyo": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "active_campaign": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:active-campaign-icon.svg"
+ },
+ "brevo": {
+  "source": "Simple Icons",
+  "ref": "si:brevo"
+ },
+ "sendgrid": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:sendgrid-icon.svg"
+ },
+ "customerio": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "mailerlite": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "resend": {
+  "source": "Simple Icons",
+  "ref": "si:resend"
+ },
+ "rd_station_marketing": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "hashnode": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:hashnode-icon.svg"
+ },
+ "typefully": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "wordpress_com": {
+  "source": "svgl.app",
+  "ref": "svgl:wordpress.svg"
+ },
+ "webflow": {
+  "source": "svgl.app",
+  "ref": "svgl:webflow.svg"
+ },
+ "wix": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:wix.svg"
+ },
+ "contentful": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:contentful.svg"
+ },
+ "sanity": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "shopify": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:shopify.svg"
+ },
+ "apify": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:apify-icon.svg"
+ },
+ "exa": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:exa-icon.svg"
+ },
+ "firecrawl": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:firecrawl-icon.svg"
+ },
+ "serpapi": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "builtwith": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "similarweb_digitalrank_api": {
+  "source": "site oficial da marca",
+  "ref": "file:site/similarweb.png"
+ },
+ "dataforseo": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "google_analytics": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:google-analytics.svg"
+ },
+ "google_search_console": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:google-search-console.svg"
+ },
+ "mixpanel": {
+  "source": "Simple Icons",
+  "ref": "si:mixpanel"
+ },
+ "posthog": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:posthog-icon.svg"
+ },
+ "amplitude": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:amplitude-icon.svg"
+ },
+ "googlecalendar": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:google-calendar.svg"
+ },
+ "googletasks": {
+  "source": "Simple Icons",
+  "ref": "si:googletasks"
+ },
+ "calendly": {
+  "source": "Simple Icons",
+  "ref": "si:calendly"
+ },
+ "cal": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "fireflies": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "googledocs": {
+  "source": "Simple Icons",
+  "ref": "si:googledocs"
+ },
+ "googlesheets": {
+  "source": "svgl.app",
+  "ref": "svgl:google-sheets.svg"
+ },
+ "googledrive": {
+  "source": "svgl.app",
+  "ref": "svgl:drive.svg"
+ },
+ "googleslides": {
+  "source": "svgl.app",
+  "ref": "svgl:google-slides.svg"
+ },
+ "notion": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:notion-icon.svg"
+ },
+ "airtable": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:airtable.svg"
+ },
+ "monday": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:monday-icon.svg"
+ },
+ "stripe": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "quickbooks": {
+  "source": "Simple Icons",
+  "ref": "si:quickbooks"
+ },
+ "canva": {
+  "source": "svgl.app",
+  "ref": "svgl:canva.svg"
+ },
+ "framer": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:framer.svg"
+ },
+ "github": {
+  "source": "Simple Icons",
+  "ref": "si:github"
+ },
+ "vercel": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:vercel-icon.svg"
+ },
+ "cloudflare": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:cloudflare-icon.svg"
+ },
+ "juicebox": {
+  "source": "site oficial da marca",
+  "ref": "file:site/juicebox.png"
+ },
+ "amplemarket": {
+  "source": "site oficial da marca",
+  "ref": "file:site/amplemarket.png"
+ },
+ "outreach": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "highlevel": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "profound": {
+  "source": "site oficial da marca",
+  "ref": "file:site/profound.svg"
+ },
+ "similarweb": {
+  "source": "site oficial da marca",
+  "ref": "file:site/similarweb.png"
+ },
+ "meltwater": {
+  "source": "site oficial da marca",
+  "ref": "file:site/meltwater.png"
+ },
+ "tiktok-for-business": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:tiktok-icon.svg"
+ },
+ "pitchbook": {
+  "source": "vetorizado à mão a partir do favicon oficial (pitchbook.com)",
+  "ref": "site/pitchbook-v.svg"
+ },
+ "circleback": {
+  "source": "site oficial da marca",
+  "ref": "file:site/circleback.png"
+ },
+ "guru": {
+  "source": "Composio logo CDN (official app icon)",
+  "ref": "composio"
+ },
+ "ringcentral-phone": {
+  "source": "vetorizado à mão a partir do favicon oficial RingCentral 2.0 (ringcentral.com)",
+  "ref": "site/ringcentral-2.svg"
+ }
+}
