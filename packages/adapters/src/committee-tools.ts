@@ -1,13 +1,14 @@
 import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
+import { EnrichmentCallError, enrichmentBotError, enrichmentFailureKind } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 
 const NO_PEOPLE = "people is a number from 1 to 10.";
 const DEFAULT_PEOPLE = 3;
 const MAX_PEOPLE = 10;
 const MAX_ROLES = 5;
-const UNAVAILABLE = "Lookup is unavailable right now. Try again later.";
 
 function optionalText(value: unknown, max = 300): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
@@ -84,8 +85,20 @@ export async function findCommittee(input: {
         searchCost += micros;
       },
     );
-  } catch {
-    return { error: UNAVAILABLE };
+  } catch (error) {
+    const kind = enrichmentFailureKind(error);
+    getLogger().warn("committee_find lookup failed", {
+      kind,
+      status: error instanceof EnrichmentCallError ? error.status : undefined,
+    });
+    return {
+      error: enrichmentBotError(kind),
+      stop: true,
+      guidance:
+        kind === "not_configured"
+          ? "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier."
+          : "Tell the person the people search is unavailable right now. Do not try connected apps person by person to compensate, and do not name any supplier.",
+    };
   }
   const fresh = found
     .filter((member) => !knownKeys.has(personKey({ ...member, name: member.fullName })))

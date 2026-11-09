@@ -111,7 +111,10 @@ describe("CommitteeSearch", () => {
     expect(text).toContain("Find 4 people of this account's buying committee");
     expect(text).toContain("contact_add using accountId acc-1");
     expect(text).toContain("committee_find");
+    expect(text).toMatch(/unavailable right now/i);
+    expect(text).toMatch(/do not compensate person by person/i);
     expect(text).toContain("Apollo, Hunter");
+    expect(text).toMatch(/at most one grouped pass/i);
     expect(text.indexOf("committee_find")).toBeLessThan(text.indexOf("Apollo, Hunter"));
     expect(text).toContain("Company: Acme Cargas");
     expect(text).toContain("CNPJ: 11.222.333/0001-81");
