@@ -114,6 +114,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     committee: members.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
     createdByBotId: row.createdByBotId,
     createdByUserId: row.createdByUserId,
+    assignedUserId: row.assignedUserId ?? null,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -122,14 +123,16 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
 
 export function toAccountDetailDto(
   row: AccountRowWithRelations & {
-    createdByBot: { name: string } | null;
-    createdByUser: { name: string } | null;
+    createdByBot?: { name: string } | null;
+    createdByUser?: { name: string } | null;
+    assignedUser?: { name: string } | null;
   },
   now: Date,
 ): AccountDetail {
   return {
     ...toAccountDto(row, now),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
+    assignedUserName: row.assignedUser?.name ?? null,
     legalIdentifier: row.legalIdentifier ?? null,
     registry: CompanyRegistrySchema.safeParse(row.registryData).data ?? null,
     location: AccountLocationSchema.safeParse(row.location).data ?? null,
@@ -227,6 +230,7 @@ export async function getAccountDetailRow(
       ...accountInclude,
       createdByBot: { select: { name: true } },
       createdByUser: { select: { name: true } },
+      assignedUser: { select: { name: true } },
     },
   });
 }
@@ -286,6 +290,7 @@ export async function listAccountRows(
     q?: string | undefined;
     stage?: AccountStage | undefined;
     archived?: boolean | undefined;
+    assignedUserId?: string | null | undefined;
   },
   take: number,
   cursor?: { createdAt: Date; id: string },
@@ -296,6 +301,7 @@ export async function listAccountRows(
       spaceId,
       archivedAt: filter.archived ? { not: null } : null,
       ...(filter.stage ? { stage: filter.stage } : {}),
+      ...(filter.assignedUserId !== undefined ? { assignedUserId: filter.assignedUserId } : {}),
       ...(q
         ? {
             OR: [
@@ -362,7 +368,11 @@ export async function listContactRows(
   });
 }
 
-type Creator = { createdByBotId?: string | null; createdByUserId?: string | null };
+type Creator = {
+  createdByBotId?: string | null;
+  createdByUserId?: string | null;
+  assignedUserId?: string | null;
+};
 
 function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === "P2002";
@@ -381,6 +391,7 @@ export async function createAccountWithDomain(
     segment?: string | null | undefined;
     fit?: Fit | null | undefined;
     stage?: AccountStage | undefined;
+    assignedUserId?: string | null | undefined;
   } & Creator,
 ): Promise<AccountRow> {
   const domain = data.domain ?? null;
@@ -390,6 +401,8 @@ export async function createAccountWithDomain(
     });
     if (existing) return existing;
   }
+  const assignedUserId =
+    data.assignedUserId !== undefined ? data.assignedUserId : (data.createdByUserId ?? null);
   try {
     return await prisma.targetAccount.create({
       data: {
@@ -401,6 +414,7 @@ export async function createAccountWithDomain(
         stage: data.stage ?? "discovery",
         createdByBotId: data.createdByBotId ?? null,
         createdByUserId: data.createdByUserId ?? null,
+        assignedUserId,
       },
     });
   } catch (error) {
@@ -481,9 +495,59 @@ export async function createAccount(
     segment: input.segment || null,
     fit: input.fit ?? null,
     stage: input.stage,
+    assignedUserId: input.assignedUserId,
     ...creator,
   });
   const full = await getAccountRow(prisma, spaceId, row.id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+/** Transfers the account to another member in the space. Allowed by current owner or space admin/owner. */
+export async function transferAccount(
+  prisma: Pick<PrismaClient, "targetAccount" | "spaceMember">,
+  spaceId: string,
+  input: { id: string; assignedUserId: string },
+  actorUserId: string,
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const account = await prisma.targetAccount.findFirst({
+    where: { id: input.id, spaceId },
+    select: { id: true, assignedUserId: true, createdByUserId: true },
+  });
+  if (!account) return { ok: false, error: NOT_FOUND };
+
+  // Target user must belong to this space
+  const targetMember = await prisma.spaceMember.findFirst({
+    where: { spaceId, userId: input.assignedUserId },
+    select: { id: true },
+  });
+  if (!targetMember) return { ok: false, error: "Target user is not a member of this workspace." };
+
+  const currentOwner = account.assignedUserId || account.createdByUserId;
+  const isDirectOwner = currentOwner === actorUserId;
+  if (!isDirectOwner) {
+    const actorMember = await prisma.spaceMember.findFirst({
+      where: { spaceId, userId: actorUserId },
+      select: { role: true, member: { select: { role: true } } },
+    });
+    const roles = [
+      ...(actorMember?.role ? actorMember.role.split(",") : []),
+      ...(actorMember?.member?.role ? actorMember.member.role.split(",") : []),
+    ];
+    const canManage = roles.includes("owner") || roles.includes("admin");
+    if (!canManage) {
+      return {
+        ok: false,
+        error: "Apenas o responsável atual ou um administrador pode transferir a conta.",
+      };
+    }
+  }
+
+  await prisma.targetAccount.updateMany({
+    where: { id: input.id, spaceId },
+    data: { assignedUserId: input.assignedUserId },
+  });
+
+  const full = await getAccountRow(prisma, spaceId, input.id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }
 

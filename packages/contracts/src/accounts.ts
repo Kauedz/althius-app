@@ -116,6 +116,7 @@ export const AccountSchema = z.object({
   committee: z.array(z.string()),
   createdByBotId: Id.nullable(),
   createdByUserId: Id.nullable(),
+  assignedUserId: Id.nullable().optional(),
   /** Set while the account is archived: out of the lists, the board and the bots' tools. */
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -161,6 +162,7 @@ export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
 
 export const AccountDetailSchema = AccountSchema.extend({
   createdByName: z.string().nullable(),
+  assignedUserName: z.string().nullable().optional(),
   /** The CNPJ, digits only. */
   legalIdentifier: z.string().nullable(),
   registry: CompanyRegistrySchema.nullable(),
@@ -209,8 +211,15 @@ export const CreateAccountInput = z.object({
   segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).optional(),
   fit: FitSchema.optional(),
   stage: AssignableAccountStageSchema.default("discovery"),
+  assignedUserId: Id.optional(),
 });
 export type CreateAccountInput = z.infer<typeof CreateAccountInput>;
+
+export const TransferAccountInput = z.object({
+  id: Id,
+  assignedUserId: Id,
+});
+export type TransferAccountInput = z.infer<typeof TransferAccountInput>;
 
 export const UpdateAccountInput = z.object({
   id: Id,
@@ -256,6 +265,8 @@ export const ListAccountsInput = z.object({
   stage: AccountStageSchema.optional(),
   /** true lists only the archived accounts; the default lists only the others. */
   archived: z.boolean().optional(),
+  assignedUserId: Id.optional(),
+  mineOnly: z.boolean().optional(),
 });
 export type ListAccountsInput = z.infer<typeof ListAccountsInput>;
 

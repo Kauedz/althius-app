@@ -13,6 +13,12 @@ const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Amer
 export function MemoryUpkeepSwitch() {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
+  const me = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => ({ isSpaceOwner: true }) },
+  );
+  const isSpaceOwner = Boolean(me.data?.isSpaceOwner);
   const labelId = useId();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -60,7 +66,7 @@ export function MemoryUpkeepSwitch() {
         <Switch
           aria-labelledby={labelId}
           checked={Boolean(routine?.active)}
-          disabled={busy}
+          disabled={busy || !isSpaceOwner}
           onCheckedChange={(checked) => void set(checked)}
         />
       </div>

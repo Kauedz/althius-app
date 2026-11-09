@@ -23,6 +23,18 @@ export function isOwnerRole(role: string): boolean {
   return rolesOf(role).includes("owner");
 }
 
+export async function isSpaceOwner(
+  prisma: Pick<PrismaClient, "spaceMember">,
+  actor: { spaceId: string; userId: string },
+): Promise<boolean> {
+  const member = await prisma.spaceMember.findFirst({
+    where: { spaceId: actor.spaceId, userId: actor.userId },
+    select: { role: true, member: { select: { role: true } } },
+  });
+  if (!member) return false;
+  return isOwnerRole(member.role) || isOwnerRole(member.member.role);
+}
+
 export class SpaceMembersError extends Error {
   constructor(
     message: string,
@@ -45,7 +57,7 @@ async function _spaceOrganizationId(prisma: PrismaClient, spaceId: string): Prom
 export async function requireSpaceManager(
   prisma: PrismaClient,
   input: { spaceId: string; userId: string },
-): Promise<{ organizationId: string; role: string }> {
+): Promise<{ organizationId: string; role: string; isOwner: boolean }> {
   const membership = await prisma.spaceMember.findUnique({
     where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
     select: { role: true, organizationId: true, member: { select: { role: true } } },
@@ -55,7 +67,8 @@ export async function requireSpaceManager(
   if (!hasManageRole(combined)) {
     throw new SpaceMembersError("Only owners and admins can manage members.", "forbidden");
   }
-  return { organizationId: membership.organizationId, role: membership.role };
+  const isOwner = isOwnerRole(membership.role) || isOwnerRole(membership.member.role);
+  return { organizationId: membership.organizationId, role: membership.role, isOwner };
 }
 
 export async function loadSpaceMembersView(
@@ -83,23 +96,25 @@ export async function loadSpaceMembersView(
         member: { select: { user: { select: { email: true, name: true } } } },
       },
     }),
-    prisma.invitation.findMany({
-      where: {
-        organizationId,
-        status: "pending",
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        status: true,
-        expiresAt: true,
-        createdAt: true,
-        user: { select: { name: true } },
-      },
-    }),
+    canManage
+      ? prisma.invitation.findMany({
+          where: {
+            organizationId,
+            status: "pending",
+            expiresAt: { gt: new Date() },
+          },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            status: true,
+            expiresAt: true,
+            createdAt: true,
+            user: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
     prisma.billingAccount.findUnique({
       where: { organizationId },
       select: { seats: true },
@@ -234,7 +249,10 @@ export async function setSpaceMemberRole(
   prisma: PrismaClient,
   input: { spaceId: string; actorUserId: string; userId: string; role: ManageableSpaceRole },
 ) {
-  await requireSpaceManager(prisma, { spaceId: input.spaceId, userId: input.actorUserId });
+  const manager = await requireSpaceManager(prisma, {
+    spaceId: input.spaceId,
+    userId: input.actorUserId,
+  });
   if (input.userId === input.actorUserId && input.role !== "owner") {
     // demoting self checked via last owner below
   }
@@ -249,11 +267,14 @@ export async function setSpaceMemberRole(
   });
   if (!target) throw new SpaceMembersError("Member not found.", "not_found");
 
+  if ((input.role === "owner" || isOwnerRole(target.role)) && !manager.isOwner) {
+    throw new SpaceMembersError(
+      "Only owners can promote to owner or modify owner roles.",
+      "forbidden",
+    );
+  }
+
   if (isOwnerRole(target.role) && input.role !== "owner") {
-    const _owners = await prisma.spaceMember.count({
-      where: { spaceId: input.spaceId, role: { contains: "owner" } },
-    });
-    // role is exact string usually "owner"
     const ownerCount = await prisma.spaceMember.count({
       where: { spaceId: input.spaceId, OR: [{ role: "owner" }, { role: { contains: "owner" } }] },
     });
@@ -262,16 +283,35 @@ export async function setSpaceMemberRole(
     }
   }
 
-  await prisma.$transaction([
-    prisma.spaceMember.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.spaceMember.update({
       where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
       data: { role: input.role },
-    }),
-    prisma.member.update({
-      where: { id: target.member.id },
-      data: { role: input.role },
-    }),
-  ]);
+    });
+    if (manager.isOwner) {
+      if (input.role === "owner") {
+        await tx.member.update({
+          where: { id: target.member.id },
+          data: { role: "owner" },
+        });
+      } else if (isOwnerRole(target.member.role)) {
+        const otherOwnerSpaces = await tx.spaceMember.count({
+          where: {
+            organizationId: target.organizationId,
+            userId: input.userId,
+            spaceId: { not: input.spaceId },
+            role: "owner",
+          },
+        });
+        if (otherOwnerSpaces === 0) {
+          await tx.member.update({
+            where: { id: target.member.id },
+            data: { role: input.role },
+          });
+        }
+      }
+    }
+  });
 
   return {
     userId: input.userId,
@@ -287,7 +327,10 @@ export async function removeSpaceMember(
   prisma: PrismaClient,
   input: { spaceId: string; actorUserId: string; userId: string },
 ) {
-  await requireSpaceManager(prisma, { spaceId: input.spaceId, userId: input.actorUserId });
+  const manager = await requireSpaceManager(prisma, {
+    spaceId: input.spaceId,
+    userId: input.actorUserId,
+  });
   if (input.userId === input.actorUserId) {
     throw new SpaceMembersError("You cannot remove yourself.", "invalid");
   }
@@ -297,6 +340,9 @@ export async function removeSpaceMember(
   });
   if (!target) throw new SpaceMembersError("Member not found.", "not_found");
   if (isOwnerRole(target.role)) {
+    if (!manager.isOwner) {
+      throw new SpaceMembersError("Only owners can remove an owner.", "forbidden");
+    }
     const ownerCount = await prisma.spaceMember.count({
       where: { spaceId: input.spaceId, role: "owner" },
     });
@@ -345,6 +391,21 @@ export async function acceptSpaceInvitation(
   if (spaces.length === 0) throw new SpaceMembersError("Organization has no spaces.", "not_found");
 
   await prisma.$transaction(async (tx) => {
+    const existingMember = await tx.member.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId: invitation.organizationId,
+          userId: input.userId,
+        },
+      },
+      select: { role: true },
+    });
+    const finalOrgRole =
+      existingMember &&
+      (isOwnerRole(existingMember.role) || (existingMember.role === "admin" && role === "member"))
+        ? existingMember.role
+        : role;
+
     await tx.member.upsert({
       where: {
         organizationId_userId: {
@@ -356,12 +417,23 @@ export async function acceptSpaceInvitation(
         id: newId(),
         organizationId: invitation.organizationId,
         userId: input.userId,
-        role,
+        role: finalOrgRole,
         createdAt: new Date(),
       },
-      update: { role },
+      update: { role: finalOrgRole },
     });
     for (const space of spaces) {
+      const existingSpaceMember = await tx.spaceMember.findUnique({
+        where: { spaceId_userId: { spaceId: space.id, userId: input.userId } },
+        select: { role: true },
+      });
+      const finalSpaceRole =
+        existingSpaceMember &&
+        (isOwnerRole(existingSpaceMember.role) ||
+          (existingSpaceMember.role === "admin" && role === "member"))
+          ? existingSpaceMember.role
+          : role;
+
       await tx.spaceMember.upsert({
         where: { spaceId_userId: { spaceId: space.id, userId: input.userId } },
         create: {
@@ -369,10 +441,10 @@ export async function acceptSpaceInvitation(
           spaceId: space.id,
           organizationId: invitation.organizationId,
           userId: input.userId,
-          role,
+          role: finalSpaceRole,
           createdAt: new Date(),
         },
-        update: { role },
+        update: { role: finalSpaceRole },
       });
     }
     await tx.invitation.update({

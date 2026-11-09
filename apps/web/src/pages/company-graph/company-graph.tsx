@@ -409,13 +409,19 @@ export function CompanyGraphSection({
   const botsQuery = useQuery(queries.bots.list.queryOptions());
   const bots = botsQuery.data ?? NO_BOTS;
 
+  const meQuery = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => ({ isSpaceOwner: true }) },
+  );
+  const isSpaceOwner = Boolean(meQuery.data?.isSpaceOwner);
   const cachedMembers = queries.spaces?.members?.list?.queryKey
     ? queryClient.getQueryData<{
         yourRole?: "owner" | "admin" | "member";
       }>(queries.spaces.members.list.queryKey())
     : undefined;
   const effectiveRole: "owner" | "admin" | "member" =
-    viewerRole ?? cachedMembers?.yourRole ?? "owner";
+    viewerRole ?? (isSpaceOwner ? "owner" : (cachedMembers?.yourRole ?? "member"));
   const canEdit = canEditSpaceMemoryPath(COMPANY_PROFILE_PATH, effectiveRole);
   const readOnlyError = t`Only space owners and admins can edit this document`;
 
@@ -524,9 +530,15 @@ export function SidebarOnboardingChip({
 }) {
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
+  const meQuery = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => ({ isSpaceOwner: true }) },
+  );
   const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery(list);
 
+  if (meQuery.data && !meQuery.data.isSpaceOwner) return null;
   if (listQuery.isPending || listQuery.isError) return null;
   const doc = (listQuery.data ?? NO_DOCS).find((d) => d.path === COMPANY_PROFILE_PATH);
   const profile = doc ? parseCompanyProfile(doc.content) : emptyCompanyProfile();

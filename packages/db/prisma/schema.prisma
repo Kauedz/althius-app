@@ -59,6 +59,7 @@ model User {
   createdTickets              Ticket[]                        @relation("TicketCreatorUser")
   ticketComments              TicketComment[]                 @relation("TicketCommentAuthorUser")
   createdTargetAccounts       TargetAccount[]                 @relation("TargetAccountCreatorUser")
+  assignedTargetAccounts      TargetAccount[]                 @relation("TargetAccountAssignedUser")
   createdTargetContacts       TargetContact[]                 @relation("TargetContactCreatorUser")
   createdTargetSignals        TargetAccountSignal[]           @relation("TargetSignalCreatorUser")
   createdTargetInteractions   TargetInteraction[]             @relation("TargetInteractionCreatorUser")
@@ -687,7 +688,7 @@ model Bot {
   messagingInstallations   MessagingInstallation[]
   messagingInstallSessions MessagingInstallSession[]
 
-  @@unique([spaceId, spawnKey])
+  @@unique([spaceId, userId, spawnKey])
   @@index([spaceId, userId, archivedAt, pinned, updatedAt])
   @@index([sectionId])
   @@index([computerId])
@@ -2225,6 +2226,8 @@ model TargetAccount {
   createdByBot    Bot?                  @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
   createdByUser   User?                 @relation("TargetAccountCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  assignedUserId  String?
+  assignedUser    User?                 @relation("TargetAccountAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
   contacts        TargetContact[]
@@ -2237,6 +2240,7 @@ model TargetAccount {
   @@index([spaceId, stage])
   @@index([spaceId, createdAt])
   @@index([spaceId, archivedAt])
+  @@index([spaceId, assignedUserId])
   @@map("target_accounts")
 }
 

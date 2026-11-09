@@ -142,6 +142,7 @@ export const AddCandidateResultSchema = z.object({
   /** The company is already an account and the signal was added to it. */
   signalAdded: z.boolean().optional(),
   candidate: CandidateSchema.nullable(),
+  assignedUserId: Id.nullable().optional(),
 });
 export type AddCandidateResult = z.infer<typeof AddCandidateResultSchema>;
 

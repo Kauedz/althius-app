@@ -13,9 +13,11 @@ import {
   Toggle,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { SETTINGS_CONTENT_WIDTH } from "../components/SettingsRows";
+import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
 import { CompanyGraphSection } from "./company-graph";
@@ -77,6 +79,13 @@ export function MemorySettingsOverlay({
   workspaceName?: string;
 }) {
   const rpc = useSpaceRpc();
+  const queries = useSpaceQueries();
+  const me = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => ({ isSpaceOwner: true }) },
+  );
+  const isSpaceOwner = Boolean(me.data?.isSpaceOwner);
   const { t } = useLingui();
   const providerSelectId = useId();
   const defaultRegistration = defaultMemoryProviderSettings();
@@ -210,24 +219,30 @@ export function MemorySettingsOverlay({
                 <div className="mt-4">
                   <ScopePicker
                     value={defaultScope}
-                    disabled={busy}
+                    disabled={busy || !isSpaceOwner}
                     onChange={(scope) => void updateDefaultScope(scope)}
                   />
                 </div>
-                <Button
-                  variant="outline"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void disconnect()}
-                  className="mt-5"
-                >
-                  {pending === "disconnect" ? (
-                    <Trans>Disconnecting…</Trans>
-                  ) : (
-                    <Trans>Disconnect</Trans>
-                  )}
-                </Button>
+                {isSpaceOwner ? (
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void disconnect()}
+                    className="mt-5"
+                  >
+                    {pending === "disconnect" ? (
+                      <Trans>Disconnecting…</Trans>
+                    ) : (
+                      <Trans>Disconnect</Trans>
+                    )}
+                  </Button>
+                ) : null}
               </section>
+            ) : !isSpaceOwner ? (
+              <p className="text-[13px] text-muted-foreground">
+                <Trans>Only the workspace owner can configure external memory.</Trans>
+              </p>
             ) : !addingProvider ? (
               <Button
                 variant="outline"

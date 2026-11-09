@@ -501,4 +501,24 @@ describe("sequences API", () => {
     expect(calls[0]?.[0].where).toEqual({ spaceId: "space-1", status: "proposed" });
     expect(calls[1]?.[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
   });
+
+  it("refuses to create a sequence for an account assigned to another user", async () => {
+    const { client } = setup({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          archivedAt: null,
+          assignedUserId: "other-user",
+          createdByUserId: "other-user",
+        })),
+      },
+    });
+    await expect(
+      client.sequences.create({
+        accountId: "acc-1",
+        name: "Outreach",
+        steps: [{ channel: "email", title: "Step 1", body: "Hi" }],
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
 });

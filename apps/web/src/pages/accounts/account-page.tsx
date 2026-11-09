@@ -1,7 +1,9 @@
 import type { AccountDetail } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   useAccount,
@@ -11,6 +13,7 @@ import {
   useAccounts,
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
+import { useSpaceQueries } from "../../lib/query";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceCard } from "../sequences/sequence-card";
 import { AccountActions } from "./account-actions";
@@ -26,8 +29,20 @@ import { CommitteeSearch } from "./committee-search";
 
 const LIST_PATH = "/app/contas";
 
-function Header({ account }: { account: AccountDetail }) {
+function Header({
+  account,
+  members = [],
+  canTransfer = false,
+  onTransfer,
+}: {
+  account: AccountDetail;
+  members?: Array<{ userId: string; name: string }>;
+  canTransfer?: boolean;
+  onTransfer?: (userId: string) => Promise<void>;
+}) {
   const { t } = useLingui();
+  const [transferring, setTransferring] = useState(false);
+
   return (
     <header className="flex items-start gap-4 border-b border-border pb-6">
       <CompanyMark
@@ -53,9 +68,51 @@ function Header({ account }: { account: AccountDetail }) {
           <FitLabel fit={account.fit} />
         </div>
         <HeatReasons fit={account.fit} hotSignals={account.hotSignals} />
-        {account.createdByName ? (
-          <p className="text-xs text-muted-foreground">{t`Created by ${account.createdByName}`}</p>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          {account.createdByName ? <p>{t`Created by ${account.createdByName}`}</p> : null}
+          {account.assignedUserName ? (
+            <span className="rounded bg-muted px-2 py-0.5 font-medium text-foreground">
+              {t`Owner: ${account.assignedUserName}`}
+            </span>
+          ) : (
+            <span className="rounded bg-muted px-2 py-0.5 italic text-muted-foreground">
+              {t`Unassigned`}
+            </span>
+          )}
+          {canTransfer && members.length > 1 && onTransfer ? (
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="transfer-user" className="text-xs text-muted-foreground">
+                <Trans>Transfer to:</Trans>
+              </label>
+              <select
+                id="transfer-user"
+                aria-label={t`Transfer lead to member`}
+                disabled={transferring}
+                value={account.assignedUserId ?? ""}
+                onChange={async (e) => {
+                  const newUserId = e.target.value;
+                  if (!newUserId || newUserId === account.assignedUserId) return;
+                  setTransferring(true);
+                  try {
+                    await onTransfer(newUserId);
+                  } finally {
+                    setTransferring(false);
+                  }
+                }}
+                className="h-6 rounded border border-border bg-background px-1.5 text-xs text-foreground"
+              >
+                <option value="" disabled>
+                  {t`Select member`}
+                </option>
+                {members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.name || m.userId}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   );
@@ -63,6 +120,20 @@ function Header({ account }: { account: AccountDetail }) {
 
 /** One account of the workspace, on a single scroll. Sections are added below the header. */
 export function AccountPage({ accountId }: { accountId: string }) {
+  const queries = useSpaceQueries();
+  const meQuery = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => null },
+  );
+  const me = meQuery.data;
+  const membersQuery = useQuery(
+    queries.spaces?.members?.list?.queryOptions
+      ? queries.spaces.members.list.queryOptions()
+      : { queryKey: ["spaces", "members"], queryFn: async () => ({ members: [] }) },
+  );
+  const members = membersQuery.data?.members ?? [];
+
   const {
     account,
     loading,
@@ -71,6 +142,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
     clearRegistry,
     setLocation,
     lookupLocation,
+    transfer,
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
@@ -84,6 +156,13 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
 
+  const currentOwner = account?.assignedUserId || account?.createdByUserId;
+  const isDirectOwner = currentOwner === me?.userId;
+  const isOwnerOrAdmin = Boolean(isDirectOwner || me?.isSpaceOwner || me?.isAdmin);
+  const canCreateSequence = Boolean(
+    !account?.assignedUserId || account.assignedUserId === me?.userId || me?.isSpaceOwner,
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pb-6">
       <Link
@@ -96,13 +175,19 @@ export function AccountPage({ accountId }: { accountId: string }) {
       {notFound ? <NotFound /> : null}
       {!loading && account ? (
         <>
-          <Header account={account} />
+          <Header
+            account={account}
+            members={members}
+            canTransfer={isOwnerOrAdmin}
+            onTransfer={transfer}
+          />
           <AccountActions
             account={account}
             contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
             signals={signals}
             bots={actions.bots}
             hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
+            canCreateSequence={canCreateSequence}
             onAsk={async (botId, text) => {
               await actions.ask(botId, text);
               navigate(`/app/${botId}`);

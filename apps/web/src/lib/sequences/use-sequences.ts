@@ -66,11 +66,19 @@ export function useSequences(filter: ListSequencesInput = {}): {
   };
 }
 
-/** The accounts a sequence can be made for: the workspace's, archived ones left out. */
+/** The accounts a sequence can be made for: the workspace's, excluding accounts assigned to another user. */
 export function useAccountChoices(): { id: string; name: string }[] {
   const queries = useSpaceQueries();
   const query = useQuery(queries.accounts.list.queryOptions({ input: {} }));
-  return (query.data ?? []).map(({ id, name }) => ({ id, name }));
+  const me = useQuery(
+    queries.me?.queryOptions
+      ? queries.me.queryOptions()
+      : { queryKey: ["me"], queryFn: async () => null },
+  );
+  const currentUserId = me.data?.userId;
+  return (query.data ?? [])
+    .filter((a) => !a.assignedUserId || !currentUserId || a.assignedUserId === currentUserId)
+    .map(({ id, name }) => ({ id, name }));
 }
 
 /** The account a sequence is for, with its segment, and the people it can go to. */
