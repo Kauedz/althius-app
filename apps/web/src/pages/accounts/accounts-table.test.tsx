@@ -184,6 +184,44 @@ describe("AccountsTable", () => {
 });
 
 describe("ContactsTable", () => {
+  it("makes the name a link to the company page, opening scrolled to that contact", async () => {
+    await show(<ContactsTable contacts={[contact()]} />);
+    const link = container.querySelector<HTMLAnchorElement>('tbody a[href^="/app/contas/"]');
+    expect(link?.textContent).toBe("Ana Lima");
+    expect(link?.getAttribute("href")).toBe("/app/contas/a1?contact=c1");
+  });
+
+  it("leaves the name plain on the company's own page, where it already is", async () => {
+    await show(<ContactsTable contacts={[contact()]} showCompany={false} />);
+    expect(container.querySelector('tbody a[href^="/app/contas/"]')).toBeNull();
+  });
+
+  it("marks each row with its contact, so the company page can find it", async () => {
+    await show(<ContactsTable contacts={[contact()]} />);
+    expect(container.querySelector("tbody tr")?.getAttribute("data-contact-id")).toBe("c1");
+  });
+
+  it("opens the picture large when there is one, and stays the initials when there is none", async () => {
+    await show(
+      <ContactsTable
+        contacts={[
+          contact({ photo: "data:image/png;base64,AAAA" }),
+          contact({ id: "c2", name: "Rui Alves", photo: null }),
+        ]}
+      />,
+    );
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows[1]?.querySelector('button[aria-label^="View photo"]')).toBeNull();
+    const open = rows[0]?.querySelector<HTMLElement>('button[aria-label="View photo of Ana Lima"]');
+    expect(open).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => open?.click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    expect(dialog?.textContent).toContain("Ana Lima");
+    expect(dialog?.textContent).toContain("Acme Cargas");
+  });
+
   it("lists contacts with their company", async () => {
     await show(<ContactsTable contacts={[contact()]} />);
     const heads = [...container.querySelectorAll("th")].map((th) => th.textContent);
@@ -214,7 +252,9 @@ describe("ContactsTable", () => {
 
   it("opens each channel: write, call and LinkedIn", async () => {
     await show(<ContactsTable contacts={[contact({ phone: "+55 11 90000-0000" })]} />);
-    const links = [...container.querySelectorAll<HTMLAnchorElement>("tbody a")];
+    const links = [
+      ...container.querySelectorAll<HTMLAnchorElement>("tbody a:not([href^='/app/'])"),
+    ];
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "mailto:ana@acme.example",
       "tel:+5511900000000",
@@ -239,8 +279,10 @@ describe("ContactsTable", () => {
       />,
     );
     const rows = container.querySelectorAll("tbody tr");
-    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe("https://linkedin.com/in/ana");
-    expect(rows[1]?.querySelector("a")).toBeNull();
+    const channelLink = (row: Element | undefined) =>
+      row?.querySelector("a:not([href^='/app/'])") ?? null;
+    expect(channelLink(rows[0])?.getAttribute("href")).toBe("https://linkedin.com/in/ana");
+    expect(channelLink(rows[1])).toBeNull();
     expect(rows[1]?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("LinkedIn");
   });
 

@@ -15,7 +15,8 @@ import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import { webAddress } from "../../lib/accounts/contact-links";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
-import { ContactAvatar } from "./contact-avatar";
+import { ContactLink } from "./account-parts";
+import { ContactPhoto } from "./contact-photo";
 
 function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
@@ -179,7 +180,11 @@ export function ContactsTable({
       </TableHeader>
       <TableBody>
         {contacts.map((contact) => (
-          <TableRow key={contact.id} className="h-11">
+          <TableRow
+            key={contact.id}
+            data-contact-id={contact.id}
+            className="h-11 transition-colors data-[found=true]:bg-accent"
+          >
             <TableCell className={cn(FIRST_CELL, "font-medium")}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {selection ? (
@@ -189,8 +194,16 @@ export function ContactsTable({
                     onCheckedChange={(on) => toggle(contact.id, on)}
                   />
                 ) : null}
-                <ContactAvatar name={contact.name} photo={contact.photo} />
-                <span className="truncate">{contact.name}</span>
+                <ContactPhoto person={contact} />
+                {showCompany ? (
+                  <ContactLink
+                    accountId={contact.accountId}
+                    contactId={contact.id}
+                    name={contact.name}
+                  />
+                ) : (
+                  <span className="truncate">{contact.name}</span>
+                )}
               </span>
             </TableCell>
             <TableCell className="text-muted-foreground">{contact.role ?? "—"}</TableCell>

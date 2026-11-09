@@ -242,8 +242,6 @@ msgid "{0} seats"
 msgstr "{0} assentos"
 
 #. placeholder {0}: picked.size
-#. placeholder {0}: pickedList.length
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr "{0} selecionadas"
@@ -323,6 +321,10 @@ msgstr "{count} dias"
 #: src/lib/billing.ts
 msgid "{count} months"
 msgstr "{count} meses"
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "{count} selected"
+msgstr "{count} selecionados"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "{count} signals in the last 30 days"
@@ -1668,14 +1670,14 @@ msgstr "Cargos e prioridades do comitê de compra."
 msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
 
+#: src/pages/shell/chat-header.tsx
+msgid "Call"
+msgstr "Ligar"
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Call"
 msgstr "Ligação"
-
-#: src/pages/shell/chat-header.tsx
-msgid "Call"
-msgstr "Ligar"
 
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -1961,8 +1963,8 @@ msgid "Claude subscription"
 msgstr "Assinatura do Claude"
 
 #: src/components/AskCard.tsx
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/selection-bar.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Limpar"
@@ -2544,6 +2546,7 @@ msgstr "Convite com nota"
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -2577,6 +2580,10 @@ msgstr "Copiar código"
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
 msgstr "Copiar fonte do diagrama"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Copy e-mails"
+msgstr "Copiar e-mails"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Copy prompt"
@@ -3804,6 +3811,7 @@ msgid "Edit steps"
 msgstr "Editar passos"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -4032,6 +4040,10 @@ msgstr "Exportar dados"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export knowledge base"
 msgstr "Exportar base de conhecimento"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export selected"
+msgstr "Exportar selecionados"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -6636,6 +6648,7 @@ msgstr "Conta pessoal"
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -7734,6 +7747,10 @@ msgstr "Selecionar todas"
 #: src/pages/accounts/account-page.tsx
 msgid "Select member"
 msgstr "Selecionar membro"
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "Selection"
+msgstr "Seleção"
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -9244,6 +9261,11 @@ msgstr "Vista"
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr "Ver tudo"
+
+#. placeholder {0}: person.name
+#: src/pages/accounts/contact-photo.tsx
+msgid "View photo of {0}"
+msgstr "Ver a foto de {0}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"

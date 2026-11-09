@@ -3,7 +3,7 @@ import { COMMITTEE_ROLES } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { SectionEmpty } from "./account-section";
-import { ContactAvatar } from "./contact-avatar";
+import { ContactPhoto } from "./contact-photo";
 
 function useRoleLabel() {
   const { t } = useLingui();
@@ -47,10 +47,11 @@ export function AccountCommittee({
           {suggested.map((contact) => (
             <li
               key={contact.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm"
+              data-contact-id={contact.id}
+              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm transition-colors data-[found=true]:bg-accent"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <ContactAvatar name={contact.name} photo={contact.photo} />
+                <ContactPhoto person={contact} />
                 <span className="min-w-0 truncate">
                   {contact.name}
                   {contact.committeeRole ? (
@@ -84,8 +85,12 @@ export function AccountCommittee({
           </h4>
           <ul className="flex flex-col gap-0.5 text-sm">
             {people.map((contact) => (
-              <li key={contact.id} className="flex items-center gap-2">
-                <ContactAvatar name={contact.name} photo={contact.photo} />
+              <li
+                key={contact.id}
+                data-contact-id={contact.id}
+                className="flex items-center gap-2 rounded-md transition-colors data-[found=true]:bg-accent"
+              >
+                <ContactPhoto person={contact} />
                 {contact.name}
               </li>
             ))}

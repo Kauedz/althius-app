@@ -3,8 +3,8 @@ import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   useAccount,
   useAccountActions,
@@ -164,6 +164,23 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const { sequences, act: actOnSequence } = useSequences({ accountId });
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
+  const [params] = useSearchParams();
+  const focusContact = params.get("contact");
+  // Coming from a contact's name opens the page scrolled to that contact, and marks the row for a moment.
+  useEffect(() => {
+    if (!focusContact || loading || !account) return;
+    const row = document.querySelector<HTMLElement>(`[data-contact-id="${focusContact}"]`);
+    if (!row) return;
+    row.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    row.dataset.found = "true";
+    const timer = window.setTimeout(() => {
+      delete row.dataset.found;
+    }, 2800);
+    return () => {
+      window.clearTimeout(timer);
+      delete row.dataset.found;
+    };
+  }, [focusContact, loading, account, contacts.length]);
 
   const currentOwner = account?.assignedUserId || account?.createdByUserId;
   const isDirectOwner = currentOwner === me?.userId;

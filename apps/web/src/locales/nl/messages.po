@@ -242,8 +242,6 @@ msgid "{0} seats"
 msgstr ""
 
 #. placeholder {0}: picked.size
-#. placeholder {0}: pickedList.length
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr ""
@@ -323,6 +321,10 @@ msgstr "{count} dagen"
 #: src/lib/billing.ts
 msgid "{count} months"
 msgstr "{count} maanden"
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "{count} selected"
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "{count} signals in the last 30 days"
@@ -1668,14 +1670,14 @@ msgstr ""
 msgid "Caixa de entrada"
 msgstr ""
 
+#: src/pages/shell/chat-header.tsx
+msgid "Call"
+msgstr "Bellen"
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Call"
 msgstr "Gesprek"
-
-#: src/pages/shell/chat-header.tsx
-msgid "Call"
-msgstr "Bellen"
 
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -1961,8 +1963,8 @@ msgid "Claude subscription"
 msgstr ""
 
 #: src/components/AskCard.tsx
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/selection-bar.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Wissen"
@@ -2544,6 +2546,7 @@ msgstr ""
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -2577,6 +2580,10 @@ msgstr "Code kopiëren"
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
 msgstr "Diagrambron kopiëren"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Copy e-mails"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Copy prompt"
@@ -3804,6 +3811,7 @@ msgid "Edit steps"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -4031,6 +4039,10 @@ msgstr "Gegevens exporteren"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export knowledge base"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export selected"
 msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
@@ -6636,6 +6648,7 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -7733,6 +7746,10 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "Select member"
+msgstr ""
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "Selection"
 msgstr ""
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
@@ -9243,6 +9260,11 @@ msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
+msgstr ""
+
+#. placeholder {0}: person.name
+#: src/pages/accounts/contact-photo.tsx
+msgid "View photo of {0}"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx

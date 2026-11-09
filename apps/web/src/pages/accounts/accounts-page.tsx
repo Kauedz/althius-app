@@ -33,6 +33,7 @@ import {
   filteredColumns,
   withColumnFilter,
 } from "../../lib/column-filters";
+import { useCopyText } from "../../lib/copy-text";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
@@ -46,6 +47,7 @@ import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
+import { SelectionBar } from "./selection-bar";
 
 type Tab = "accounts" | "contacts" | "discovery";
 type View = "table" | "kanban";
@@ -114,6 +116,10 @@ export function AccountsPage() {
       ? t`${data.contacts.length} contact`
       : t`${data.contacts.length} contacts`;
   const pickedList = shownContacts.filter((contact) => pickedContacts.has(contact.id));
+  const pickedEmails = [
+    ...new Set(pickedList.flatMap((contact) => (contact.email ? [contact.email] : []))),
+  ];
+  const [emailsCopied, copyEmails] = useCopyText();
   const loaded = !data.loading;
 
   return (
@@ -333,17 +339,6 @@ export function AccountsPage() {
           />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
-            {picked.size > 0 && !archivedView ? (
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <span className="text-[13px] text-muted-foreground">
-                  {t`${picked.size} selected`}
-                </span>
-                <CrmSendMenu accountIds={[...picked]} onSent={() => setPicked(new Set())} />
-                <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
-                  <Trans>Clear</Trans>
-                </Button>
-              </div>
-            ) : null}
             <AccountsTable
               accounts={shown}
               filters={{
@@ -357,6 +352,11 @@ export function AccountsPage() {
                 ? { onRestore: (account) => void data.restoreAccount(account.id) }
                 : { onArchive: (account) => void data.archiveAccount(account.id) })}
             />
+            {picked.size > 0 && !archivedView ? (
+              <SelectionBar count={picked.size} onClear={() => setPicked(new Set())}>
+                <CrmSendMenu accountIds={[...picked]} onSent={() => setPicked(new Set())} />
+              </SelectionBar>
+            ) : null}
           </div>
         )
       ) : null}
@@ -383,19 +383,6 @@ export function AccountsPage() {
           </div>
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
-            {pickedList.length > 0 ? (
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <span className="text-[13px] text-muted-foreground">
-                  {t`${pickedList.length} selected`}
-                </span>
-                <Button size="sm" variant="outline" onClick={() => setDeleting(pickedList)}>
-                  <Trans>Delete</Trans>
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setPickedContacts(new Set())}>
-                  <Trans>Clear</Trans>
-                </Button>
-              </div>
-            ) : null}
             <ContactsTable
               contacts={shownContacts}
               onEdit={setEditingContact}
@@ -408,6 +395,33 @@ export function AccountsPage() {
                   setContactFilters((current) => withColumnFilter(current, column, ticked)),
               }}
             />
+            {pickedList.length > 0 ? (
+              <SelectionBar count={pickedList.length} onClear={() => setPickedContacts(new Set())}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pickedEmails.length === 0}
+                  onClick={() => copyEmails(pickedEmails.join(", "))}
+                >
+                  {emailsCopied ? <Trans>Copied</Trans> : <Trans>Copy e-mails</Trans>}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    downloadCsv(
+                      `contacts-${new Date().toISOString().slice(0, 10)}.csv`,
+                      contactsToCsv(pickedList, data.accounts),
+                    )
+                  }
+                >
+                  <Trans>Export selected</Trans>
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setDeleting(pickedList)}>
+                  <Trans>Delete</Trans>
+                </Button>
+              </SelectionBar>
+            ) : null}
           </div>
         )
       ) : null}

@@ -32,8 +32,13 @@ vi.mock("../../lib/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  const t = (parts: TemplateStringsArray | { message: string }, ...values: unknown[]) =>
+    "message" in parts
+      ? parts.message
+      : parts.reduce(
+          (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+          "",
+        );
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
@@ -70,12 +75,12 @@ async function settle() {
   });
 }
 
-async function mount(state?: unknown) {
+async function mount(state?: unknown, search = "") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[{ pathname: "/app/contas/acc-1", state }]}>
+        <MemoryRouter initialEntries={[{ pathname: "/app/contas/acc-1", search, state }]}>
           <AccountPage accountId="acc-1" />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -118,6 +123,59 @@ afterEach(async () => {
 });
 
 describe("AccountPage", () => {
+  describe("opened from a contact's name", () => {
+    const person = (id: string, name: string) => ({
+      id,
+      accountId: "acc-1",
+      accountName: "Acme Cargas",
+      name,
+      role: null,
+      email: null,
+      phone: null,
+      linkedinUrl: null,
+      createdAt: "",
+    });
+
+    it("scrolls to that contact and marks the row for a moment", async () => {
+      const scrolled: Element[] = [];
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function scroll(this: Element) {
+        scrolled.push(this);
+      };
+      try {
+        api.accounts.get.mockResolvedValue(detail());
+        api.contacts.list.mockResolvedValue([
+          person("c-1", "Rita Souza"),
+          person("c-2", "Paulo Dias"),
+        ]);
+        await mount(undefined, "?contact=c-2");
+        expect(scrolled).toHaveLength(1);
+        const row = scrolled[0] as HTMLElement;
+        expect(row.getAttribute("data-contact-id")).toBe("c-2");
+        expect(row.textContent).toContain("Paulo Dias");
+        expect(row.dataset.found).toBe("true");
+      } finally {
+        Element.prototype.scrollIntoView = original;
+      }
+    });
+
+    it("stays where it is when the page was not opened from a contact", async () => {
+      const scrolled: Element[] = [];
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function scroll(this: Element) {
+        scrolled.push(this);
+      };
+      try {
+        api.accounts.get.mockResolvedValue(detail());
+        api.contacts.list.mockResolvedValue([person("c-1", "Rita Souza")]);
+        await mount();
+        expect(scrolled).toHaveLength(0);
+      } finally {
+        Element.prototype.scrollIntoView = original;
+      }
+    });
+  });
+
   it("shows the header of the account", async () => {
     api.accounts.get.mockResolvedValue(detail());
     await mount();

@@ -565,6 +565,51 @@ describe("AccountsPage", () => {
       expect(api.contacts.delete).toHaveBeenCalledWith({ ids: ["c2", "c3"] });
     });
 
+    it("keeps the table where it is when a contact is ticked: the actions float below it", async () => {
+      await open([person("c1", "Rita", "a1", "Acme"), person("c2", "Ana", "a2", "Beta")]);
+      const table = document.body.querySelector("table")!;
+      const before = [...table.parentElement!.parentElement!.children].indexOf(
+        table.parentElement!,
+      );
+      expect(document.body.querySelector('[data-testid="selection-bar"]')).toBeNull();
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Select Ana"]') ?? undefined,
+      );
+      const bar = document.body.querySelector('[data-testid="selection-bar"]');
+      expect(bar).not.toBeNull();
+      // The bar comes after the table, so nothing above it moves.
+      expect(table.compareDocumentPosition(bar!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect([...table.parentElement!.parentElement!.children].indexOf(table.parentElement!)).toBe(
+        before,
+      );
+      expect(bar?.className).toContain("sticky");
+    });
+
+    it("does something with the ticked contacts: copy their e-mails, export them, delete them", async () => {
+      await open([
+        person("c1", "Rita", "a1", "Acme", { email: "rita@acme.example" }),
+        person("c2", "Ana", "a2", "Beta", { email: "ana@beta.example" }),
+        person("c3", "Paulo", "a2", "Beta"),
+      ]);
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Select Ana"]') ?? undefined,
+      );
+      await click(
+        document.body.querySelector('[role="checkbox"][aria-label="Select Rita"]') ?? undefined,
+      );
+      await click(buttonByText("Copy e-mails"));
+      expect(writeText).toHaveBeenCalledWith("ana@beta.example, rita@acme.example");
+      await click(buttonByText("Export selected"));
+      const [, content] = csv.downloadCsv.mock.calls.at(-1) as [string, string];
+      expect(content.split("\r\n")).toHaveLength(3);
+      expect(content).not.toContain("Paulo");
+      expect(buttonByText("Delete")).toBeDefined();
+      await click(buttonByText("Clear"));
+      expect(document.body.querySelector('[data-testid="selection-bar"]')).toBeNull();
+    });
+
     it("deletes one contact from its row", async () => {
       await open([person("c1", "Rita", "a1", "Acme")]);
       api.contacts.delete.mockResolvedValue({ deleted: 1 });
