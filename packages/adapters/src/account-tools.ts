@@ -184,6 +184,12 @@ export async function discoveryPropose(
   if ("error" in result) return { error: result.error };
   return {
     result: result.result,
+    ...(result.result === "in_accounts"
+      ? {
+          message:
+            "Esta empresa já é uma conta ativa no workspace associada a um membro da equipe. Não foi criada uma duplicata.",
+        }
+      : {}),
     ...(result.candidate ? { candidateId: result.candidate.id } : {}),
   };
 }

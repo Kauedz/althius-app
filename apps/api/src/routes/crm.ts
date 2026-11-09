@@ -14,6 +14,7 @@ export function crmRoutes(ctx: RouterContext) {
         const rows = await deps.prisma.connection.findMany({
           where: {
             spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
             connectorId: "composio",
             provider: { in: Object.keys(CRM_APPS) },
             status: "connected",
@@ -33,6 +34,7 @@ export function crmRoutes(ctx: RouterContext) {
           where: {
             id: input.connectionId,
             spaceId,
+            userId,
             connectorId: "composio",
             provider: { in: Object.keys(CRM_APPS) },
             status: "connected",

@@ -61,6 +61,7 @@ export function AccountActions({
   signals,
   bots,
   hasSequence,
+  canCreateSequence = true,
   onAsk,
   onMarkInCrm,
 }: {
@@ -70,6 +71,7 @@ export function AccountActions({
   bots: ActionBot[];
   /** The account already has a proposed, active or paused sequence. */
   hasSequence: boolean;
+  canCreateSequence?: boolean;
   onAsk: (botId: string, text: string) => Promise<void>;
   onMarkInCrm: (input: Omit<MarkInCrmInput, "id">) => Promise<void>;
 }) {
@@ -145,7 +147,12 @@ export function AccountActions({
           <Button
             variant="outline"
             size="sm"
-            disabled={busy}
+            disabled={busy || !canCreateSequence}
+            title={
+              !canCreateSequence
+                ? t`Assigned to ${account.assignedUserName || "another user"}. Only the assigned owner can start sequences.`
+                : undefined
+            }
             onClick={() => void ask(texts.sequence(account, contacts, signals))}
           >
             <ListOrdered strokeWidth={1.8} aria-hidden="true" />

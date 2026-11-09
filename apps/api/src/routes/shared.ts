@@ -9,6 +9,7 @@ import {
 } from "@althius/adapters";
 import type { Actor, Me } from "@althius/contracts";
 import { attachmentMaxBytes, attachmentMaxCount, canonicalPiProviderId } from "@althius/contracts";
+import { isSpaceOwner } from "@althius/db";
 import { isAdmin } from "../admins.js";
 import type { RouterDeps } from "../router.js";
 
@@ -21,7 +22,7 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin] = await Promise.all([
+  const [user, setup, admin, spaceOwner] = await Promise.all([
     deps.prisma.user.findUniqueOrThrow({
       where: { id: actor.userId },
       select: {
@@ -33,6 +34,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     }),
     modelSetup(deps, actor),
     isAdmin(deps, actor.userId),
+    isSpaceOwner(deps.prisma, actor),
   ]);
   return {
     ticketBoardEnabled: deps.env.ticketBoardEnabled === true,
@@ -46,6 +48,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
+    isSpaceOwner: spaceOwner,
     needsModel: setup.needsModel,
     defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,

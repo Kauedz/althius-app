@@ -7,7 +7,7 @@ import {
   SPACE_KNOWLEDGE_UNVAULT_PATHS,
   withVaultPath,
 } from "@althius/contracts";
-import { findSpaceMemoryConfig, IsolationError } from "@althius/db";
+import { findSpaceMemoryConfig, IsolationError, isSpaceOwner } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import {
   disconnectMemoryProvider,
@@ -295,15 +295,30 @@ export function memoryRoutes(ctx: RouterContext) {
         const config = await findSpaceMemoryConfig(deps.prisma, context.actor.spaceId);
         return config ? serializeSpaceMemoryConfig(config) : null;
       }),
-      connectProvider: authed.memory.connectProvider.handler(async ({ context, input }) =>
-        persistMemoryProviderConfig(deps, context.actor, input),
-      ),
-      setDefaultScope: authed.memory.setDefaultScope.handler(async ({ context, input }) =>
-        updateMemoryProviderDefaultScope(deps, context.actor, input.defaultMemoryScope),
-      ),
-      disconnectProvider: authed.memory.disconnectProvider.handler(async ({ context }) =>
-        disconnectMemoryProvider(deps, context.actor),
-      ),
+      connectProvider: authed.memory.connectProvider.handler(async ({ context, input }) => {
+        if (!(await isSpaceOwner(deps.prisma, context.actor))) {
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only the workspace owner can configure shared memory.",
+          });
+        }
+        return persistMemoryProviderConfig(deps, context.actor, input);
+      }),
+      setDefaultScope: authed.memory.setDefaultScope.handler(async ({ context, input }) => {
+        if (!(await isSpaceOwner(deps.prisma, context.actor))) {
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only the workspace owner can configure shared memory.",
+          });
+        }
+        return updateMemoryProviderDefaultScope(deps, context.actor, input.defaultMemoryScope);
+      }),
+      disconnectProvider: authed.memory.disconnectProvider.handler(async ({ context }) => {
+        if (!(await isSpaceOwner(deps.prisma, context.actor))) {
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only the workspace owner can configure shared memory.",
+          });
+        }
+        return disconnectMemoryProvider(deps, context.actor);
+      }),
     },
     scratchpad: {
       list: authed.scratchpad.list.handler(async ({ context, input }) => {

@@ -137,14 +137,19 @@ export async function addCandidate(
           ...(cnpjRoot ? [{ legalIdentifier: { startsWith: cnpjRoot } }] : []),
         ],
       },
-      select: { id: true },
+      select: { id: true, assignedUserId: true },
     });
     if (account) {
       // The company is already an account: what a search found about it is a new signal on that account.
       const signalAdded = input.evidence
         ? await addEvidenceSignal(prisma, spaceId, account.id, input.evidence, creator)
         : false;
-      return { result: "in_accounts", candidate: null, ...(input.evidence ? { signalAdded } : {}) };
+      return {
+        result: "in_accounts",
+        candidate: null,
+        assignedUserId: account.assignedUserId,
+        ...(input.evidence ? { signalAdded } : {}),
+      };
     }
 
     const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
@@ -264,6 +269,7 @@ export async function sendCandidateToAccounts(
       domain: row.domain,
       segment: row.segment,
       createdByUserId: userId,
+      assignedUserId: userId,
     });
     // What the candidate knows about the company is kept on the account, and nothing already there is overwritten.
     const found = AccountLocationSchema.safeParse(row.location).data;

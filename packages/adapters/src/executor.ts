@@ -708,7 +708,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             ? Promise.resolve("")
             : Promise.all([
                 loadAgentMemoryContext(deps.memory, bot.id, context),
-                onboardingContextOf({ memory: deps.memory, bot, context }),
+                onboardingContextOf({ memory: deps.memory, bot, context, prisma: deps.prisma }),
               ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
           messagingChannelRun
             ? Promise.resolve("")

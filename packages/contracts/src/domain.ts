@@ -1778,6 +1778,8 @@ export const MeSchema = z.object({
   spaceId: Id,
   /** Deprecated: app accounts never have server administrator privileges. Always false. */
   isDeploymentOwner: z.boolean(),
+  /** Whether the user is an owner of the active space. */
+  isSpaceOwner: z.boolean().default(false),
   /** Listed in ALTHIUS_ADMIN_EMAILS with a verified email: reviews plugin submissions, adds stdio MCP servers. */
   isAdmin: z.boolean().default(false),
   needsModel: z.boolean(),

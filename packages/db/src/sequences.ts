@@ -170,10 +170,18 @@ export async function createSequence(
   const parsed = CreateSequenceInput.parse(input);
   const account = await prisma.targetAccount.findFirst({
     where: { id: parsed.accountId, spaceId },
-    select: { id: true, archivedAt: true },
+    select: { id: true, archivedAt: true, assignedUserId: true, createdByUserId: true },
   });
   if (!account) return { ok: false, error: "Account not found." };
   if (account.archivedAt) return { ok: false, error: "Account is archived." };
+  const owner = account.assignedUserId || account.createdByUserId;
+  if (owner && creator.createdByUserId && owner !== creator.createdByUserId) {
+    return {
+      ok: false,
+      error:
+        "Esta conta está atribuída a outro usuário. Apenas o responsável pode criar sequências para ela.",
+    };
+  }
   if (!(await contactsBelong(prisma, spaceId, parsed.accountId, parsed.steps))) {
     return { ok: false, error: "Contact not found on this account." };
   }

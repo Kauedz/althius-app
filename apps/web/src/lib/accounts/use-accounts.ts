@@ -47,6 +47,7 @@ export function useAccount(id: string): {
   refreshRegistry(cnpj: string | undefined): Promise<void>;
   clearRegistry(): Promise<void>;
   setLocation(input: Omit<SetLocationInput, "id">): Promise<void>;
+  transfer(assignedUserId: string): Promise<void>;
   /** What a CEP says, to check before saving; null when it is unknown. */
   lookupLocation(postalCode: string): Promise<AccountLocation | null>;
 } {
@@ -57,6 +58,11 @@ export function useAccount(id: string): {
     account: query.data,
     loading: query.isPending,
     notFound: query.isError,
+    async transfer(assignedUserId: string) {
+      await rpc.accounts.transfer({ id, assignedUserId });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+    },
     async clearRegistry() {
       await rpc.accounts.clearRegistry({ id });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });

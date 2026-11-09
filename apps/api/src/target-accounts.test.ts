@@ -699,4 +699,46 @@ describe("accounts API", () => {
     expect(contact.id).toBe("c-1");
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("transfers an account to another workspace member", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirstAccount = vi
+      .fn()
+      .mockResolvedValueOnce({ id: "acc-1", assignedUserId: "user-1", createdByUserId: "user-1" })
+      .mockResolvedValue(accountRow({ assignedUserId: "user-2" }));
+    const findFirstMember = vi.fn(async () => ({ id: "sm-2" }));
+    const { client, notify } = setup({
+      targetAccount: { findFirst: findFirstAccount, updateMany },
+      spaceMember: { findFirst: findFirstMember },
+    });
+    const transferred = await client.accounts.transfer({
+      id: "acc-1",
+      assignedUserId: "user-2",
+    });
+    expect(transferred.assignedUserId).toBe("user-2");
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "acc-1", spaceId: "space-1" },
+      data: { assignedUserId: "user-2" },
+    });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("refuses to transfer an account if actor is not the owner or an admin", async () => {
+    const findFirstAccount = vi.fn(async () => ({
+      id: "acc-1",
+      assignedUserId: "other-user",
+      createdByUserId: "other-user",
+    }));
+    const findFirstMember = vi
+      .fn()
+      .mockResolvedValueOnce({ id: "sm-target" })
+      .mockResolvedValueOnce({ role: "member" });
+    const { client } = setup({
+      targetAccount: { findFirst: findFirstAccount, updateMany: vi.fn() },
+      spaceMember: { findFirst: findFirstMember },
+    });
+    await expect(
+      client.accounts.transfer({ id: "acc-1", assignedUserId: "user-3" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
 });

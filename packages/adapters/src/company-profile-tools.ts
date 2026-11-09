@@ -13,6 +13,7 @@ import {
 } from "@althius/contracts";
 import { onboardingBriefing } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
+import { isOwnerRole } from "@althius/db";
 
 const NODES = ["website", "sector", ...COMPANY_LIST_NODES] as const;
 const MAX_ITEMS = 8;
@@ -54,12 +55,17 @@ export async function companyProfileSet(input: {
   if (!isPrimaryBot(input.bot)) return { error: "Only the main bot sets up the company profile." };
   const member = await input.prisma.spaceMember.findFirst({
     where: { spaceId: input.spaceId, userId: input.userId },
-    select: { role: true },
+    select: { role: true, member: { select: { role: true } } },
   });
   const role = member?.role;
+  const isOwner =
+    (role && isOwnerRole(role)) || (member?.member?.role && isOwnerRole(member.member.role));
   if (
-    (role !== "owner" && role !== "admin") ||
-    !canEditSpaceMemoryPath(COMPANY_PROFILE_PATH, role)
+    !isOwner ||
+    !canEditSpaceMemoryPath(
+      COMPANY_PROFILE_PATH,
+      (role as "owner" | "admin" | "member") ?? "member",
+    )
   ) {
     return { error: "Only space owners and admins can edit the company profile." };
   }
@@ -132,8 +138,19 @@ export async function onboardingContextOf(input: {
   memory: Pick<MemoryStore, "read">;
   bot: { spawnKey?: string | null };
   context: AdapterContext;
+  prisma?: Pick<PrismaClient, "spaceMember"> | undefined;
 }): Promise<string | undefined> {
   if (!isPrimaryBot(input.bot)) return undefined;
+  if (input.prisma) {
+    const member = await input.prisma.spaceMember.findFirst({
+      where: { spaceId: input.context.spaceId, userId: input.context.userId },
+      select: { role: true, member: { select: { role: true } } },
+    });
+    const isOwner =
+      (member?.role && isOwnerRole(member.role)) ||
+      (member?.member?.role && isOwnerRole(member.member.role));
+    if (!isOwner) return undefined;
+  }
   const snapshot = await input.memory.read(
     { scope: "user", path: COMPANY_PROFILE_PATH },
     input.context,

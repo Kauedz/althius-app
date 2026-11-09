@@ -29,6 +29,7 @@ import {
   RefreshRegistryInput,
   SetLocationInput,
   SignalSchema,
+  TransferAccountInput,
   UpdateAccountInput,
   UpdateContactInput,
 } from "./accounts.js";
@@ -960,6 +961,7 @@ export const appContract = {
     lookupLocation: oc.input(LookupLocationInput).output(AccountLocationSchema.nullable()),
     markInCrm: oc.input(MarkInCrmInput).output(AccountDetailSchema),
     create: oc.input(CreateAccountInput).output(AccountSchema),
+    transfer: oc.input(TransferAccountInput).output(AccountDetailSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),
     import: oc.input(ImportAccountsInput).output(ImportAccountsOutput),

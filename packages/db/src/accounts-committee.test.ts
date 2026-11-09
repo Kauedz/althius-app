@@ -14,6 +14,7 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     stage: "discovery",
     createdByBotId: null,
     createdByUserId: null,
+    assignedUserId: null,
     archivedAt: null,
     legalIdentifier: null,
     registryData: null,

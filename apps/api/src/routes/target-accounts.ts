@@ -33,6 +33,7 @@ import {
   toContactDto,
   toInteractionDto,
   toSignalDto,
+  transferAccount,
   updateAccount,
   updateContact,
 } from "@althius/db";
@@ -52,10 +53,14 @@ export function targetAccountsRoutes(ctx: RouterContext) {
   return {
     accounts: {
       list: authed.accounts.list.handler(async ({ context, input }) => {
+        const filter = {
+          ...input,
+          assignedUserId: input.mineOnly ? context.actor.userId : input.assignedUserId,
+        };
         const rows = await listAccountRows(
           deps.prisma,
           context.actor.spaceId,
-          input,
+          filter,
           ACCOUNT_LIST_LIMIT,
         );
         const now = new Date();
@@ -152,10 +157,23 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       create: authed.accounts.create.handler(async ({ context, input }) => {
         const result = await createAccount(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
+          assignedUserId: input.assignedUserId ?? context.actor.userId,
         });
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
+      }),
+      transfer: authed.accounts.transfer.handler(async ({ context, input }) => {
+        const result = await transferAccount(
+          deps.prisma,
+          context.actor.spaceId,
+          input,
+          context.actor.userId,
+        );
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
+        return toAccountDetailDto(row ?? (result.value as never), new Date());
       }),
       update: authed.accounts.update.handler(async ({ context, input }) => {
         const result = await updateAccount(deps.prisma, context.actor.spaceId, input);
