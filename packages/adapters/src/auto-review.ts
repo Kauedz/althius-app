@@ -44,11 +44,14 @@ export type AutoReviewChecker = {
 
 export type AutoReviewJudgeResult = AutoReviewResult;
 
-export type AutoReviewProviderKind = "llm" | "jev" | "scripted";
+export type AutoReviewProviderKind = "llm" | "jev" | "laya" | "scripted";
 
 export const JEV_AUTO_REVIEW_PROVIDER = "jev";
+export const LAYA_AUTO_REVIEW_PROVIDER = "laya";
 export const SCRIPTED_AUTO_REVIEW_PROVIDER = "scripted";
 export const DEFAULT_JEV_MODEL = "jev-latest";
+export const DEFAULT_LAYA_MODEL = "convaiinnovations/laya-multilingual";
+export const DEFAULT_LAYA_URL = "http://127.0.0.1:8000/v1/decisions";
 export const DEFAULT_AUTO_REVIEW_MIN_CONFIDENCE = 0.5;
 
 function localModelIds(env: NodeJS.ProcessEnv): string[] {
@@ -72,6 +75,16 @@ export function typesafeApiKey(env: NodeJS.ProcessEnv = process.env): string | u
   return value || undefined;
 }
 
+/** Local or self-hosted Laya endpoint URL. */
+export function layaUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return env.ALTHIUS_LAYA_URL?.trim() || DEFAULT_LAYA_URL;
+}
+
+/** Optional API key for a secured Laya gateway. */
+export function layaApiKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return env.ALTHIUS_LAYA_API_KEY?.trim() || undefined;
+}
+
 export function autoReviewMinConfidence(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.ALTHIUS_AUTO_REVIEW_MIN_CONFIDENCE?.trim();
   if (!raw) return DEFAULT_AUTO_REVIEW_MIN_CONFIDENCE;
@@ -80,20 +93,21 @@ export function autoReviewMinConfidence(env: NodeJS.ProcessEnv = process.env): n
   return value;
 }
 
-function isVerifierKind(value: string | undefined): value is "jev" | "scripted" {
+function isVerifierKind(value: string | undefined): value is "jev" | "laya" | "scripted" {
   const normalized = value?.trim().toLowerCase();
-  return normalized === "jev" || normalized === "scripted";
+  return normalized === "jev" || normalized === "laya" || normalized === "scripted";
 }
 
 /**
  * `ALTHIUS_AUTO_REVIEW_PROVIDER=jev` selects TypeSafe Jev when a key is present;
- * otherwise the existing LLM checker. `scripted` is the offline test adapter.
+ * `laya` selects open-source Laya (ModernBERT-based); `scripted` is the offline test adapter.
  * Any other value remains the LLM provider id (openrouter, anthropic, …).
  */
 export function resolveAutoReviewProviderKind(
   env: NodeJS.ProcessEnv = process.env,
 ): AutoReviewProviderKind {
   const requested = env.ALTHIUS_AUTO_REVIEW_PROVIDER?.trim().toLowerCase();
+  if (requested === "laya") return "laya";
   if (requested === "jev") return typesafeApiKey(env) ? "jev" : "llm";
   if (requested === "scripted" && env.AGENT_RUNTIME === "scripted") return "scripted";
   return "llm";
