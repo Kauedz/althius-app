@@ -1,7 +1,7 @@
 import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { findCommittee } from "./committee-tools.js";
-import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
+import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
 
 const PRICE = PLATFORM_ACTION_CREDITS["enrich.committee_member"];
 
@@ -239,7 +239,54 @@ describe("committee_find", () => {
         }),
       },
     );
-    expect(result).toEqual({ error: "Lookup is unavailable right now. Try again later." });
+    expect(result).toMatchObject({
+      error: "Lookup is unavailable right now. Try again later.",
+      stop: true,
+    });
+    expect((result as { guidance?: string }).guidance).toMatch(/unavailable/i);
+    expect((result as { guidance?: string }).guidance).toMatch(/do not try connected apps/i);
+    expect(JSON.stringify(result)).not.toMatch(/vendor|treg|apify|composio/i);
+    expect(meter.spend).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes a missing key from an HTTP failure, without charging", async () => {
+    const meter = credits();
+    const missing = await run(
+      { people: 1 },
+      {
+        credits: meter,
+        provider: provider({
+          people: vi.fn(async () => {
+            throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
+          }),
+        }),
+      },
+    );
+    expect(missing).toMatchObject({
+      error: "Lookup is not set up.",
+      stop: true,
+    });
+    expect((missing as { guidance?: string }).guidance).toMatch(/not set up/i);
+
+    const http = await run(
+      { people: 1 },
+      {
+        credits: meter,
+        provider: provider({
+          people: vi.fn(async () => {
+            throw new EnrichmentCallError(
+              "unavailable",
+              "The enrichment service answered 401.",
+              401,
+            );
+          }),
+        }),
+      },
+    );
+    expect(http).toMatchObject({
+      error: "Lookup is unavailable right now. Try again later.",
+      stop: true,
+    });
     expect(meter.spend).not.toHaveBeenCalled();
   });
 });

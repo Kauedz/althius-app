@@ -8044,8 +8044,8 @@ msgstr "Começar a gravar"
 
 #. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
-msgstr "Comece com committee_find: passe o accountId {0}, o nome da empresa, {people} em people e, em roles, os cargos de quem compraria o que vendemos. Ele me pede para confirmar o custo em um cartão; chame-o direto."
+msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier."
+msgstr "Comece com committee_find: passe o accountId {0}, o nome da empresa, {people} em people e, em roles, os cargos de quem compraria o que vendemos. Ele me pede para confirmar o custo em um cartão; chame-o direto. Se committee_find falhar ou disser que a busca está indisponível, pare e me avise em linguagem natural que a busca de pessoas está indisponível no momento — não tente compensar pessoa a pessoa com apps conectados e não cite fornecedores."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -8389,8 +8389,8 @@ msgstr "Depois chame probe_candidates e, dentro do que resta no mês, rascunhe u
 
 #. placeholder {0}: apps.join(", ")
 #: src/pages/accounts/committee-search.tsx
-msgid "Then use these connected apps only for what is still missing from each person: {0}."
-msgstr "Depois use estes apps conectados só para o que ainda faltar de cada pessoa: {0}."
+msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
+msgstr "Só se committee_find trouxe pessoas, use estes apps conectados em no máximo uma passagem agrupada para o que ainda faltar — nunca uma chamada de app por pessoa: {0}."
 
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."

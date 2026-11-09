@@ -1,4 +1,5 @@
 import type { PlatformAction } from "@althius/contracts";
+import { getLogger } from "@althius/logging";
 
 export type EnrichedPerson = {
   fullName: string;
@@ -61,6 +62,33 @@ export interface EnrichmentProvider {
 
 export type CostReport = (costMicros: number) => void;
 
+export type EnrichmentFailureKind = "not_configured" | "unavailable";
+
+/** Thrown by lookups so callers can tell a missing key from a failed call without reading vendor words. */
+export class EnrichmentCallError extends Error {
+  readonly kind: EnrichmentFailureKind;
+  readonly status?: number;
+  constructor(kind: EnrichmentFailureKind, message: string, status?: number) {
+    super(message);
+    this.name = "EnrichmentCallError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+export function enrichmentFailureKind(error: unknown): EnrichmentFailureKind {
+  if (error instanceof EnrichmentCallError) return error.kind;
+  if (error instanceof Error && error.message === "Enrichment is not set up")
+    return "not_configured";
+  return "unavailable";
+}
+
+export function enrichmentBotError(kind: EnrichmentFailureKind): string {
+  return kind === "not_configured"
+    ? "Lookup is not set up."
+    : "Lookup is unavailable right now. Try again later.";
+}
+
 /** One lookup may spend at most this much, in US dollars, however many sources it tries. */
 const MAX_COST_PER_LOOKUP_USD = "0.25";
 
@@ -95,10 +123,13 @@ export class RoutedEnrichment implements EnrichmentProvider {
     onCost: CostReport | undefined,
   ) {
     const credentials = await this.credentials();
-    if (!credentials) throw new Error("Enrichment is not set up");
-    const response = await this.fetcher(
-      `${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`,
-      {
+    if (!credentials) {
+      getLogger().warn("enrichment lookup skipped: not configured", { endpoint });
+      throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
+    }
+    let response: Response;
+    try {
+      response = await this.fetcher(`${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -107,13 +138,25 @@ export class RoutedEnrichment implements EnrichmentProvider {
           "X-Treg-Route-Max-Cost": MAX_COST_PER_LOOKUP_USD,
         },
         body: JSON.stringify(defined(body)),
-      },
-    );
+      });
+    } catch (error) {
+      getLogger().warn("enrichment lookup network error", {
+        endpoint,
+        name: error instanceof Error ? error.name : "unknown",
+      });
+      throw new EnrichmentCallError(
+        "unavailable",
+        error instanceof Error ? error.message : "Enrichment network error",
+      );
+    }
     // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.
     if (!response.ok) {
-      throw Object.assign(new Error(`The enrichment service answered ${response.status}.`), {
-        status: response.status,
-      });
+      getLogger().warn("enrichment lookup failed", { endpoint, status: response.status });
+      throw new EnrichmentCallError(
+        "unavailable",
+        `The enrichment service answered ${response.status}.`,
+        response.status,
+      );
     }
     const answer = (await response.json()) as {
       output?: Record<string, unknown> | null;
@@ -193,18 +236,31 @@ export class RoutedEnrichment implements EnrichmentProvider {
 
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
     const found = new Map<string, EnrichedMember>();
+    const roles = lookup.roles.length > 0 ? lookup.roles : [undefined];
+    let lastError: unknown;
     // No role: one search of everyone listed there. Otherwise each role in turn, until there are enough people.
-    for (const role of lookup.roles.length > 0 ? lookup.roles : [undefined]) {
-      const output = await this.call(
-        "treg.people.search",
-        lookup.domain
-          ? { company_domain: lookup.domain, title: role, limit: lookup.limit }
-          : {
-              q: [role, lookup.company].filter(Boolean).join(" at "),
-              limit: lookup.limit,
-            },
-        onCost,
-      );
+    // A failed role is skipped so one bad title does not abort the whole committee search.
+    for (const role of roles) {
+      let output: Record<string, unknown>;
+      try {
+        output = await this.call(
+          "treg.people.search",
+          lookup.domain
+            ? { company_domain: lookup.domain, title: role, limit: lookup.limit }
+            : {
+                q: [role, lookup.company].filter(Boolean).join(" at "),
+                limit: lookup.limit,
+              },
+          onCost,
+        );
+      } catch (error) {
+        lastError = error;
+        getLogger().warn("enrichment people role failed", {
+          status: error instanceof EnrichmentCallError ? error.status : undefined,
+          kind: enrichmentFailureKind(error),
+        });
+        continue;
+      }
       const rows = Array.isArray(output.people) ? output.people : [];
       for (const row of rows) {
         const member = memberOf(row);
@@ -212,6 +268,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
       }
       if (found.size >= lookup.limit) break;
     }
+    if (found.size === 0 && lastError) throw lastError;
     return [...found.values()].slice(0, lookup.limit);
   }
 
@@ -313,8 +370,13 @@ export async function runEnrichment(
   try {
     const data = await plan.run(provider, onCost);
     return data ? { found: true, data } : { found: false };
-  } catch {
+  } catch (error) {
+    const kind = enrichmentFailureKind(error);
+    getLogger().warn("enrichment tool failed", {
+      kind,
+      status: error instanceof EnrichmentCallError ? error.status : undefined,
+    });
     // The service's own words can carry the key or its name; neither goes to the bot.
-    return { error: "Lookup is unavailable right now. Try again later." };
+    return { error: enrichmentBotError(kind) };
   }
 }
