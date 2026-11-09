@@ -2331,6 +2331,8 @@ model TargetInteraction {
   contactId       String?
   contact         TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
   kind            String
+  /// Where it happened: email | whatsapp | linkedin | phone; null when it was not recorded.
+  channel         String?
   occurredAt      DateTime       @default(now())
   note            String?
   createdByBotId  String?

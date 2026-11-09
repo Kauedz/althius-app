@@ -485,6 +485,7 @@ export const taskTools: ToolHandlers = {
         createdByUserId: run.userId,
         accountId: String(args.accountId ?? ""),
         kind: String(args.kind ?? ""),
+        channel: args.channel !== undefined ? String(args.channel) : undefined,
         contactId: args.contactId !== undefined ? String(args.contactId) : undefined,
         note: args.note !== undefined ? String(args.note) : undefined,
         occurredAt: args.occurredAt !== undefined ? String(args.occurredAt) : undefined,

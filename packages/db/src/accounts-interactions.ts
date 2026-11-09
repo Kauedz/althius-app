@@ -1,4 +1,5 @@
 import type { CreateInteractionInput, Interaction, InteractionKind } from "@althius/contracts";
+import { INTERACTION_CHANNELS } from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
 import type { TargetInteraction as InteractionRow, PrismaClient } from "./client.js";
 
@@ -13,6 +14,7 @@ export function toInteractionDto(row: InteractionRow): Interaction {
     accountId: row.accountId,
     contactId: row.contactId,
     kind: row.kind as InteractionKind,
+    channel: INTERACTION_CHANNELS.find((channel) => channel === row.channel) ?? null,
     occurredAt: row.occurredAt.toISOString(),
     note: row.note,
   };
@@ -60,6 +62,7 @@ export async function createInteraction(
       accountId: input.accountId,
       contactId: input.contactId ?? null,
       kind: input.kind,
+      channel: input.channel ?? null,
       occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date(),
       note: input.note || null,
       createdByBotId: creator.createdByBotId ?? null,

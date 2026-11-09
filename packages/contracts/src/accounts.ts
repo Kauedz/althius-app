@@ -353,6 +353,11 @@ export const INTERACTION_KINDS = [
 ] as const;
 export const InteractionKindSchema = z.enum(INTERACTION_KINDS);
 export type InteractionKind = z.infer<typeof InteractionKindSchema>;
+
+/** Where a touch happened, so the screen can offer the way to answer in the same place. */
+export const INTERACTION_CHANNELS = ["email", "whatsapp", "linkedin", "phone"] as const;
+export const InteractionChannelSchema = z.enum(INTERACTION_CHANNELS);
+export type InteractionChannel = z.infer<typeof InteractionChannelSchema>;
 export const INTERACTION_NOTE_MAX_LENGTH = 1000;
 
 export const InteractionSchema = z.object({
@@ -360,6 +365,8 @@ export const InteractionSchema = z.object({
   accountId: Id,
   contactId: Id.nullable(),
   kind: InteractionKindSchema,
+  /** Null for a touch recorded without one, such as the ones from before channels were kept. */
+  channel: InteractionChannelSchema.nullable(),
   occurredAt: z.string(),
   note: z.string().nullable(),
 });
@@ -372,6 +379,7 @@ export const CreateInteractionInput = z.object({
   accountId: Id,
   contactId: Id.optional(),
   kind: InteractionKindSchema,
+  channel: InteractionChannelSchema.optional(),
   occurredAt: z.string().datetime().optional(),
   note: z.string().trim().max(INTERACTION_NOTE_MAX_LENGTH).optional(),
 });

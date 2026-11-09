@@ -454,6 +454,7 @@ export async function interactionAdd(
     spaceId: string;
     accountId: string;
     kind: string;
+    channel?: string | undefined;
     contactId?: string | undefined;
     note?: string | undefined;
     occurredAt?: string | undefined;
@@ -462,6 +463,7 @@ export async function interactionAdd(
   const parsed = CreateInteractionInput.safeParse({
     accountId: input.accountId,
     kind: input.kind,
+    channel: input.channel,
     contactId: input.contactId,
     note: input.note,
     occurredAt: input.occurredAt,

@@ -126,6 +126,7 @@ export async function messageSend(
         accountId: contact.accountId,
         contactId: contact.id,
         kind: "message_sent",
+        channel,
         note: (isPlainConnection ? "LinkedIn connection request" : body).slice(
           0,
           HISTORY_NOTE_LENGTH,
