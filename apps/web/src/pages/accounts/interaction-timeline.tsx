@@ -22,7 +22,7 @@ export function useKindLabel() {
     email_received: t`Email received`,
     message_received: t`Message received`,
     message_sent: t`Message sent`,
-    call: t`Call`,
+    call: t({ message: "Call", context: "interaction kind" }),
     meeting: t`Meeting`,
   };
   return (kind: InteractionKind) => labels[kind];

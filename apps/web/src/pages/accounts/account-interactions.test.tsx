@@ -8,8 +8,13 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  const t = (parts: TemplateStringsArray | { message: string }, ...values: unknown[]) =>
+    "message" in parts
+      ? parts.message
+      : parts.reduce(
+          (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+          "",
+        );
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 

@@ -1669,6 +1669,10 @@ msgid "Caixa de entrada"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+msgctxt "interaction kind"
+msgid "Call"
+msgstr "Gesprek"
+
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "Bellen"
