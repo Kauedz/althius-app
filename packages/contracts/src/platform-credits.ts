@@ -8,6 +8,8 @@ export const PLATFORM_ACTION_CREDITS = {
   "enrich.person": 3,
   "enrich.company": 3,
   "enrich.email": 6,
+  /** One person found for an account's buying committee: the search, then their e-mail and phone. */
+  "enrich.committee_member": 10,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
   "signal.source": 1,
   /** One run of a discovery round: the search and the companies it keeps, up to the round's cap. */

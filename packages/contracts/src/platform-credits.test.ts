@@ -132,4 +132,11 @@ describe("the price of an action", () => {
       PLATFORM_ACTION_CREDITS["enrich.person"],
     );
   });
+
+  it("prices a person found for a buying committee above any single lookup, since it holds three of them", () => {
+    expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBe(10);
+    expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBeGreaterThan(
+      PLATFORM_ACTION_CREDITS["enrich.email"],
+    );
+  });
 });

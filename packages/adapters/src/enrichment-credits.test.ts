@@ -16,6 +16,8 @@ function setup(options: { balance?: boolean; found?: boolean; fails?: boolean } 
     }),
     company: vi.fn(async () => ({ name: "Acme" })),
     workEmail: vi.fn(async () => ({ email: "a@b.test" })),
+    people: vi.fn(async () => []),
+    phone: vi.fn(async () => null),
   };
   const credits = {
     organizationOf: vi.fn(async () => "org-1"),

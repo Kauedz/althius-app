@@ -147,6 +147,11 @@ msgstr "{0} is not working"
 msgid "{0} is running"
 msgstr "{0} is running"
 
+#. placeholder {0}: items.length
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "{0} items."
+msgstr "{0} items."
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} KB"
@@ -588,6 +593,10 @@ msgstr "{used} of {0} used this month"
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "1 item."
+msgstr "1 item."
+
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 30 days"
 msgstr "1 signal in the last 30 days"
@@ -676,6 +685,10 @@ msgstr "Accounts"
 msgid "Accounts and Contacts"
 msgstr "Accounts and Contacts"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Accounts outside the target profile."
+msgstr "Accounts outside the target profile."
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr "Aceitar"
@@ -727,6 +740,7 @@ msgstr "Activity or CNAE code"
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1018,11 +1032,16 @@ msgstr "Already connected"
 msgid "Already have an account?"
 msgstr "Already have an account?"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Already in the committee:"
+msgstr "Already in the committee:"
+
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
 msgstr "Althius credits"
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr "Althius intelligence"
@@ -1414,6 +1433,10 @@ msgstr "Bearer token"
 msgid "Before it becomes an account"
 msgstr "Before it becomes an account"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Before searching for people"
+msgstr "Before searching for people"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Beta"
 msgstr "Beta"
@@ -1459,6 +1482,7 @@ msgstr "bot"
 
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -1540,6 +1564,11 @@ msgstr "Branch"
 msgid "Branches only"
 msgstr "Branches only"
 
+#. placeholder {0}: block.searchRun.people
+#: src/components/AskCard.tsx
+msgid "Brings up to {0} people."
+msgstr "Brings up to {0} people."
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Browse"
 msgstr "Browse"
@@ -1568,6 +1597,10 @@ msgstr "business days after the step before"
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
 msgstr "Buying committee"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Buying committee roles and priorities."
+msgstr "Buying committee roles and priorities."
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Caixa de entrada"
@@ -1626,6 +1659,7 @@ msgstr "Can't read images"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -1998,6 +2032,11 @@ msgstr "CNPJ"
 msgid "CNPJ {0} and branches"
 msgstr "CNPJ {0} and branches"
 
+#. placeholder {0}: formatCnpj(account.legalIdentifier)
+#: src/pages/accounts/committee-search.tsx
+msgid "CNPJ: {0}"
+msgstr "CNPJ: {0}"
+
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -2082,8 +2121,13 @@ msgstr "Companies per run"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/company-graph/company-graph.tsx
 msgid "Company"
 msgstr "Company"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Company website."
+msgstr "Company website."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Company WhatsApp number"
@@ -2091,6 +2135,7 @@ msgstr "Company WhatsApp number"
 
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
 msgid "Company: {0}"
 msgstr "Company: {0}"
 
@@ -2392,6 +2437,10 @@ msgstr "Continue to checkout"
 msgid "Continue with {0}"
 msgstr "Continue with {0}"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Continue with Orb"
+msgstr "Continue with Orb"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
 msgstr "Conversations"
@@ -2454,6 +2503,11 @@ msgstr "Cost"
 #: src/components/AskCard.tsx
 msgid "Costs {0} credits, given back if nothing is found."
 msgstr "Costs {0} credits, given back if nothing is found."
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Costs up to {0} credits, given back for anyone not found."
+msgstr "Costs up to {0} credits, given back for anyone not found."
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
@@ -2856,6 +2910,7 @@ msgstr "Could not run routine"
 
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
+#: src/pages/company-graph/company-graph.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -3009,6 +3064,7 @@ msgid "Could not verify this key"
 msgstr "Could not verify this key"
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sender-accounts.tsx
@@ -3291,6 +3347,7 @@ msgstr "Default scope"
 #: src/components/PasskeySettings.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
@@ -3516,6 +3573,7 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 
+#: src/pages/company-graph/company-graph.tsx
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Document changed. Reopen to edit the latest version."
@@ -3595,6 +3653,7 @@ msgstr "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
@@ -3963,9 +4022,18 @@ msgstr "Finance"
 msgid "Find"
 msgstr "Find"
 
+#. placeholder {0}: account.id
+#: src/pages/accounts/committee-search.tsx
+msgid "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
+msgstr "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
+
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
 msgstr "Find by CNPJ"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Find committee"
+msgstr "Find committee"
 
 #: src/pages/signals/prospecting-signals.tsx
 msgid "Find companies"
@@ -3979,6 +4047,11 @@ msgstr "Find models"
 #: src/pages/signals/signal-dialog.tsx
 msgid "Find new companies with this signal"
 msgstr "Find new companies with this signal"
+
+#. placeholder {0}: block.searchRun.name
+#: src/components/AskCard.tsx
+msgid "Find the buying committee of “{0}”?"
+msgstr "Find the buying committee of “{0}”?"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4153,6 +4226,10 @@ msgstr "Google Maps reviews"
 #: src/pages/signals/signal-collector.tsx
 msgid "Google results"
 msgstr "Google results"
+
+#: src/pages/company-graph/company-graph.tsx
+msgid "Graph"
+msgstr "Graph"
 
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
@@ -4379,6 +4456,14 @@ msgstr "I’m done"
 msgid "Icon set"
 msgstr "Icon set"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "ICP"
+msgstr "ICP"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Ideal customer profile criteria."
+msgstr "Ideal customer profile criteria."
+
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
 msgstr "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
@@ -4465,6 +4550,10 @@ msgstr "Include API keys"
 #: src/components/call/VoiceChatCard.tsx
 msgid "Incoming call"
 msgstr "Incoming call"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Industry and market segment."
+msgstr "Industry and market segment."
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Influencer"
@@ -4837,6 +4926,10 @@ msgstr "Local development"
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
 msgstr "Location"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Location: {place}"
+msgstr "Location: {place}"
 
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
@@ -5868,6 +5961,10 @@ msgstr "Not checked yet"
 msgid "Not configured"
 msgstr "Not configured"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Not connected"
+msgstr "Not connected"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr "Not enough credits."
@@ -6026,6 +6123,15 @@ msgstr "on the 1st at {0}"
 msgid "On the map"
 msgstr "On the map"
 
+#. placeholder {0}: progress.percent
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Onboarding {0}%"
+msgstr "Onboarding {0}%"
+
+#: src/pages/company-graph/company-graph.tsx
+msgid "Onboarding {percent}%"
+msgstr "Onboarding {percent}%"
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/saved-searches.tsx
 msgid "Once a day"
@@ -6043,6 +6149,7 @@ msgstr "One-time purchase. Credits do not expire."
 msgid "online"
 msgstr "online"
 
+#: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
 msgstr "Only space owners and admins can edit this document"
@@ -6222,6 +6329,10 @@ msgstr "Out of credits"
 msgid "Out of profile: heat capped at 1."
 msgstr "Out of profile: heat capped at 1."
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Out of target"
+msgstr "Out of target"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Output"
@@ -6247,6 +6358,10 @@ msgstr "Page not found"
 #: src/pages/RoutineEditor.tsx
 msgid "PagerDuty incident"
 msgstr "PagerDuty incident"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Pains"
+msgstr "Pains"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "para"
@@ -6351,6 +6466,10 @@ msgstr "Pending invitations"
 msgid "Pending suggestions"
 msgstr "Pending suggestions"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "People"
+msgstr "People"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "People who can work in this space. Owners and admins manage the roster."
 msgstr "People who can work in this space. Owners and admins manage the roster."
@@ -6363,6 +6482,7 @@ msgstr "per day"
 msgid "Permissions"
 msgstr "Permissions"
 
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Persona"
 msgstr "Persona"
@@ -6499,6 +6619,14 @@ msgstr "Private to you: other people in this space and other spaces cannot see y
 #: src/pages/shell/bot-picker.tsx
 msgid "Private workspace with its own bots and groups."
 msgstr "Private workspace with its own bots and groups."
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Problems faced before buying."
+msgstr "Problems faced before buying."
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Product"
+msgstr "Product"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Productivity"
@@ -7162,6 +7290,7 @@ msgstr "Saturday"
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -7274,6 +7403,7 @@ msgstr "Scored"
 msgid "Screen not connected"
 msgstr "Screen not connected"
 
+#: src/components/AskCard.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -7374,6 +7504,10 @@ msgstr "Searching…"
 msgid "Secondary CNAEs"
 msgstr "Secondary CNAEs"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Sector"
+msgstr "Sector"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
 msgstr "Security"
@@ -7403,6 +7537,7 @@ msgstr "Segment"
 
 #. placeholder {0}: account.segment
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
 msgid "Segment: {0}"
 msgstr "Segment: {0}"
 
@@ -7744,6 +7879,11 @@ msgstr "Size"
 msgid "Size and revenue band"
 msgstr "Size and revenue band"
 
+#. placeholder {0}: account.registry.size
+#: src/pages/accounts/committee-search.tsx
+msgid "Size: {0}"
+msgstr "Size: {0}"
+
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
 msgid "Skill {0}"
@@ -7905,6 +8045,15 @@ msgstr "Start {trialDays}-day free trial"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Start recording"
+
+#. placeholder {0}: account.id
+#: src/pages/accounts/committee-search.tsx
+msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
+msgstr "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Start with Orb"
+msgstr "Start with Orb"
 
 #: src/pages/ActivityList.tsx
 msgid "Starting"
@@ -8202,6 +8351,10 @@ msgstr "The model returned an unusable response. Try again."
 msgid "The month's tests are used up."
 msgstr "The month's tests are used up."
 
+#: src/pages/accounts/committee-search.tsx
+msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
+msgstr "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
+
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "The provider is rate-limiting requests."
@@ -8237,6 +8390,11 @@ msgstr "Their own model is cleared. You can pick one again in each bot."
 #: src/pages/signals/signals-page.tsx
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
+
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "Then use these connected apps only for what is still missing from each person: {0}."
+msgstr "Then use these connected apps only for what is still missing from each person: {0}."
 
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
@@ -8677,6 +8835,11 @@ msgstr "Unsupported file type: {0}"
 msgid "Until"
 msgstr "Until"
 
+#. placeholder {0}: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]
+#: src/pages/accounts/committee-search.tsx
+msgid "Up to {0} credits"
+msgstr "Up to {0} credits"
+
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
 msgstr "Up to date"
@@ -8818,6 +8981,11 @@ msgstr "Use Protected input for passwords."
 msgid "Use space default"
 msgstr "Use space default"
 
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "Use these connected apps to find them: {0}."
+msgstr "Use these connected apps to find them: {0}."
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Use up to 512 letters, digits, _ or -."
@@ -8958,6 +9126,7 @@ msgid "Webhook"
 msgstr "Webhook"
 
 #: src/pages/accounts/new-account-dialog.tsx
+#: src/pages/company-graph/company-graph-panel.tsx
 msgid "Website"
 msgstr "Website"
 
@@ -8967,6 +9136,7 @@ msgstr "Website login"
 
 #. placeholder {0}: account.domain
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
 msgid "Website: {0}"
 msgstr "Website: {0}"
 
@@ -9019,6 +9189,10 @@ msgstr "What result will you demonstrate?"
 #: src/pages/RoutineEditor.tsx
 msgid "What should this routine do each time it runs?"
 msgstr "What should this routine do each time it runs?"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "What the company sells."
+msgstr "What the company sells."
 
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
@@ -9073,6 +9247,7 @@ msgstr "Where"
 msgid "Where should bots run?"
 msgstr "Where should bots run?"
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr "Where to look"
@@ -9252,3 +9427,11 @@ msgstr "Your voice provider is out of credit."
 #: src/lib/user-error.ts
 msgid "Your voice provider key was rejected."
 msgstr "Your voice provider key was rejected."
+
+#: src/pages/company-graph/company-graph.tsx
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/pages/company-graph/company-graph.tsx
+msgid "Zoom out"
+msgstr "Zoom out"

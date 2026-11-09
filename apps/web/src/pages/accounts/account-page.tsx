@@ -10,6 +10,7 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceCard } from "../sequences/sequence-card";
 import { AccountActions } from "./account-actions";
@@ -21,6 +22,7 @@ import { CompanyMark, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSignals } from "./account-signals";
+import { CommitteeSearch } from "./committee-search";
 
 const LIST_PATH = "/app/contas";
 
@@ -77,6 +79,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const actions = useAccountActions(accountId);
+  const committeeSources = useCommitteeSources();
   const { sequences, act: actOnSequence } = useSequences({ accountId });
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
@@ -164,6 +167,19 @@ export function AccountPage({ accountId }: { accountId: string }) {
             )}
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
+            {archived ? null : (
+              <CommitteeSearch
+                account={account}
+                contacts={contacts}
+                bots={actions.bots}
+                connectors={committeeSources.connectors}
+                lgpd={committeeSources.lgpd}
+                onAsk={async (botId, text) => {
+                  await actions.ask(botId, text);
+                  navigate(`/app/${botId}`);
+                }}
+              />
+            )}
             <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
           </AccountSection>
           <AccountSection id="location" title={<Trans>Location</Trans>}>

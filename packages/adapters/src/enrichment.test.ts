@@ -237,3 +237,124 @@ describe("planning and running a lookup", () => {
     expect(result).toEqual({ error: "Lookup is unavailable right now. Try again later." });
   });
 });
+
+describe("RoutedEnrichment, the people of a buying committee", () => {
+  const bodyOf = (fetcher: { mock: { calls: unknown[][] } }, call = 0) =>
+    JSON.parse((fetcher.mock.calls[call] as [string, { body: string }])[1].body);
+
+  it("asks for each role at the company's domain and reads the people it finds", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        people: [
+          {
+            full_name: "Rita Souza",
+            title: "Diretora de Compras",
+            linkedin_url: "https://linkedin.com/in/rita",
+            email: "rita@acme.test",
+            phone: "+5511999990000",
+          },
+          { name: "Caio Lima", headline: "Gerente de Suprimentos" },
+        ],
+      }),
+    );
+    const found = await provider(fetcher as never).people({
+      domain: "acme.test",
+      roles: ["Compras"],
+      limit: 2,
+    });
+    expect(found).toEqual([
+      {
+        fullName: "Rita Souza",
+        title: "Diretora de Compras",
+        linkedinUrl: "https://linkedin.com/in/rita",
+        email: "rita@acme.test",
+        phone: "+5511999990000",
+      },
+      { fullName: "Caio Lima", title: "Gerente de Suprimentos" },
+    ]);
+    const [url] = fetcher.mock.calls[0] as unknown as [string];
+    expect(url).toBe("https://enrich.example/call/treg.people.search");
+    expect(bodyOf(fetcher)).toEqual({ company_domain: "acme.test", title: "Compras", limit: 2 });
+  });
+
+  it("describes the person in words when the company has no domain", async () => {
+    const fetcher = vi.fn(async () => answer({ people: [] }));
+    await provider(fetcher as never).people({
+      company: "Acme Cargas",
+      roles: ["Diretor de Compras"],
+      limit: 3,
+    });
+    expect(bodyOf(fetcher)).toEqual({ q: "Diretor de Compras at Acme Cargas", limit: 3 });
+  });
+
+  it("goes on to the next role until it has enough, never repeating a person", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        answer({
+          people: [{ full_name: "Rita Souza", linkedin_url: "https://linkedin.com/in/rita" }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        answer({
+          people: [
+            { full_name: "Rita Souza", linkedin_url: "https://linkedin.com/in/rita" },
+            { full_name: "Caio Lima" },
+          ],
+        }),
+      );
+    const found = await provider(fetcher as never).people({
+      domain: "acme.test",
+      roles: ["Compras", "Suprimentos", "Logística"],
+      limit: 2,
+    });
+    expect(found.map((person) => person.fullName)).toEqual(["Rita Souza", "Caio Lima"]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves out a row with no name, and asks once with no role at all", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({ people: [{ title: "Diretor" }, { full_name: "Ana" }] }),
+    );
+    const found = await provider(fetcher as never).people({
+      domain: "acme.test",
+      roles: [],
+      limit: 5,
+    });
+    expect(found).toEqual([{ fullName: "Ana" }]);
+    expect(bodyOf(fetcher)).toEqual({ company_domain: "acme.test", limit: 5 });
+  });
+
+  it("reports what the searches cost, together", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ output: { people: [] }, _treg: { cost_micro: 1500 } })),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ output: { people: [] }, _treg: { cost_micro: 2500 } })),
+      );
+    const onCost = vi.fn();
+    await provider(fetcher as never).people(
+      { domain: "acme.test", roles: ["A", "B"], limit: 2 },
+      onCost,
+    );
+    expect(onCost.mock.calls.reduce((sum, [micros]) => sum + micros, 0)).toBe(4000);
+  });
+
+  it("finds a phone from the profile, and answers null when there is none", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(answer({ phone: "+5511999990000" }))
+      .mockResolvedValueOnce(answer({ phone: null }));
+    const lookup = provider(fetcher as never);
+    expect(await lookup.phone({ linkedinUrl: "https://linkedin.com/in/rita" })).toBe(
+      "+5511999990000",
+    );
+    expect(await lookup.phone({ fullName: "Caio Lima", domain: "acme.test" })).toBeNull();
+    const [url] = fetcher.mock.calls[0] as unknown as [string];
+    expect(url).toBe("https://enrich.example/call/treg.people.phone.find");
+    expect(bodyOf(fetcher, 0)).toEqual({ linkedin_url: "https://linkedin.com/in/rita" });
+    expect(bodyOf(fetcher, 1)).toEqual({ full_name: "Caio Lima", domain: "acme.test" });
+  });
+});

@@ -81,6 +81,7 @@ export const BUILTIN_TOOL_NAMES = [
   "account_update",
   "contact_list",
   "contact_add",
+  "committee_find",
   "signal_add",
   "signal_collect",
   "probe_candidates",

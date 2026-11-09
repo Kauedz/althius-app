@@ -398,6 +398,33 @@ it("asks to confirm a company search in the reader's words, with its cost and si
   expect(container.textContent).toContain("Cancelled");
 });
 
+it("asks to confirm a buying committee search with the most it costs and how many people it brings", async () => {
+  const block: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "effect-1",
+    text: "Review before looking for the buying committee of “Acme Cargas”",
+    detail: "Costs up to 30 credits, given back for anyone not found.\nBrings up to 3 people.",
+    searchRun: { name: "Acme Cargas", credits: 30, maxCompanies: 0, people: 3 },
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await render(block);
+  expect(container.textContent).toContain("Find the buying committee of “Acme Cargas”?");
+  expect(container.textContent).toContain(
+    "Costs up to 30 credits, given back for anyone not found.",
+  );
+  expect(container.textContent).toContain("Brings up to 3 people.");
+  expect(container.textContent).not.toContain("companies");
+  expect(button("Search")).toBeTruthy();
+  expect(button("Cancel")).toBeTruthy();
+  expect(button("Run search")).toBeUndefined();
+  await render({ ...block, status: "answered", answer: "allow" });
+  expect(container.textContent).toContain("Confirmed");
+});
+
 it("says a user's-computer approval allows the rest of the chat", async () => {
   const block: AskBlock = {
     kind: "ask",

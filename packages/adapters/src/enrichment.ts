@@ -21,6 +21,15 @@ export type EnrichedCompany = {
 
 export type EnrichedEmail = { email: string; confidence?: number; verified?: boolean };
 
+/** One person of a company, as the lookups found them: every contact detail is only there when it was found. */
+export type EnrichedMember = {
+  fullName: string;
+  title?: string;
+  linkedinUrl?: string;
+  email?: string;
+  phone?: string;
+};
+
 export type PersonLookup = {
   email?: string;
   linkedinUrl?: string;
@@ -29,6 +38,14 @@ export type PersonLookup = {
 };
 export type CompanyLookup = { domain?: string; name?: string; linkedinUrl?: string };
 export type EmailLookup = { linkedinUrl?: string; fullName?: string; domain?: string };
+export type PhoneLookup = {
+  linkedinUrl?: string;
+  fullName?: string;
+  domain?: string;
+  email?: string;
+};
+/** The people to look for at a company: its domain, or else its name, and the roles to try one after the other. */
+export type CommitteeLookup = { domain?: string; company?: string; roles: string[]; limit: number };
 
 /** The product's own lookups of people and companies. Each answers null on a miss; failures throw. */
 export interface EnrichmentProvider {
@@ -36,6 +53,10 @@ export interface EnrichmentProvider {
   person(lookup: PersonLookup, onCost?: CostReport): Promise<EnrichedPerson | null>;
   company(lookup: CompanyLookup, onCost?: CostReport): Promise<EnrichedCompany | null>;
   workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null>;
+  /** People of a company by role, at most `limit`, never the same person twice. */
+  people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]>;
+  /** A person's phone, or null when none is known. */
+  phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null>;
 }
 
 export type CostReport = (costMicros: number) => void;
@@ -70,7 +91,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
 
   private async call(
     endpoint: string,
-    body: Record<string, string | undefined>,
+    body: Record<string, string | number | undefined>,
     onCost: CostReport | undefined,
   ) {
     const credentials = await this.credentials();
@@ -169,6 +190,67 @@ export class RoutedEnrichment implements EnrichmentProvider {
       verified: typeof output.verified === "boolean" ? output.verified : undefined,
     });
   }
+
+  async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
+    const found = new Map<string, EnrichedMember>();
+    // No role: one search of everyone listed there. Otherwise each role in turn, until there are enough people.
+    for (const role of lookup.roles.length > 0 ? lookup.roles : [undefined]) {
+      const output = await this.call(
+        "treg.people.search",
+        lookup.domain
+          ? { company_domain: lookup.domain, title: role, limit: lookup.limit }
+          : {
+              q: [role, lookup.company].filter(Boolean).join(" at "),
+              limit: lookup.limit,
+            },
+        onCost,
+      );
+      const rows = Array.isArray(output.people) ? output.people : [];
+      for (const row of rows) {
+        const member = memberOf(row);
+        if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
+      }
+      if (found.size >= lookup.limit) break;
+    }
+    return [...found.values()].slice(0, lookup.limit);
+  }
+
+  async phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null> {
+    const output = await this.call(
+      "treg.people.phone.find",
+      {
+        linkedin_url: lookup.linkedinUrl,
+        email: lookup.email,
+        full_name: lookup.fullName,
+        domain: lookup.domain,
+      },
+      onCost,
+    );
+    return text(output.phone) ?? null;
+  }
+}
+
+function memberOf(row: unknown): EnrichedMember | undefined {
+  if (!row || typeof row !== "object") return undefined;
+  const fields = row as Record<string, unknown>;
+  const fullName = text(fields.full_name) ?? text(fields.name);
+  if (!fullName) return undefined;
+  return defined({
+    fullName,
+    title: text(fields.title) ?? text(fields.headline),
+    linkedinUrl: text(fields.linkedin_url),
+    email: text(fields.email),
+    phone: text(fields.phone),
+  });
+}
+
+/** The same person however the lookups spell them: by profile, else by e-mail, else by name. */
+function memberKey(member: EnrichedMember): string {
+  return (
+    member.linkedinUrl?.toLowerCase().replace(/\/+$/, "") ??
+    member.email?.toLowerCase() ??
+    member.fullName.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+  );
 }
 
 export type EnrichmentToolResult =

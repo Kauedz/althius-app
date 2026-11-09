@@ -1,6 +1,6 @@
 import type { ToolBatch } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@althius/contracts";
+import { BOT_INSTRUCTIONS_MAX_LENGTH, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
@@ -140,6 +140,7 @@ export function buildApprovalAskBlock(
     ...(fetchSite ? { site: fetchSite } : {}),
     // The numbers themselves, so each app writes the card in its reader's language.
     ...(toolName === "discovery_round_run" ? { searchRun: searchRunOf(args) } : {}),
+    ...(toolName === "committee_find" ? { searchRun: committeeRunOf(args) } : {}),
     status: "pending",
     actions:
       toolName === "create_space"
@@ -160,6 +161,23 @@ export function buildApprovalAskBlock(
               },
               { id: "deny", label: "Deny" },
             ],
+  };
+}
+
+/** How many people a committee search asks for: what the bot said when it is a whole number from 1 to 10, else three. */
+function committeePeople(args: Record<string, unknown>): number {
+  const people = Number(args.people);
+  return Number.isInteger(people) && people >= 1 && people <= 10 ? people : 3;
+}
+
+/** The most a committee search can cost, from the price list and not from what the bot typed. */
+function committeeRunOf(args: Record<string, unknown>) {
+  const people = committeePeople(args);
+  return {
+    name: String(args.company ?? "").slice(0, 200),
+    credits: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"],
+    maxCompanies: 0,
+    people,
   };
 }
 
@@ -205,6 +223,9 @@ function describeApprovalAction(
   if (toolName === "discovery_round_run") {
     return `running the search “${String(args.name ?? "")}”`;
   }
+  if (toolName === "committee_find") {
+    return `looking for the buying committee of “${String(args.company ?? "")}”`;
+  }
   if (toolName === "create_space") {
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
@@ -228,6 +249,13 @@ function formatApprovalDetail(
     return [
       `Costs ${String(args.credits ?? "?")} credits, given back if nothing is found.`,
       `Keeps up to ${String(args.maxCompanies ?? "?")} companies.`,
+    ].join("\n");
+  }
+  if (toolName === "committee_find") {
+    const run = committeeRunOf(args);
+    return [
+      `Costs up to ${run.credits} credits, given back for anyone not found.`,
+      `Brings up to ${run.people} people.`,
     ].join("\n");
   }
   if (toolName === "create_space") {

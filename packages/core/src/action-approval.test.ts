@@ -81,6 +81,8 @@ describe("toolRequiresApproval", () => {
     expect(toolConfirmsSpend("discovery_round_run")).toBe(true);
     expect(toolRequiresExplicitApproval("discovery_round_run")).toBe(true);
     expect(toolConfirmsSpend("discovery_round_list")).toBe(false);
+    expect(toolConfirmsSpend("committee_find")).toBe(true);
+    expect(toolRequiresExplicitApproval("committee_find")).toBe(true);
   });
 
   it("never asks before reading the bots it manages or organizing the sidebar", () => {

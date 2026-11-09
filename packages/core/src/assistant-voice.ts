@@ -27,6 +27,7 @@ const STEP_RULES: readonly (readonly [ToolStepKind, readonly string[]])[] = [
     "contacts",
     [
       "enrich",
+      "committee",
       "contact",
       "email",
       "phone",
@@ -118,6 +119,7 @@ const KNOWN_TOOL_NAMES = [
   "web_search",
   "web_fetch",
   "signal_collect",
+  "committee_find",
   "signal_record",
   "probe_send",
   "message_send",

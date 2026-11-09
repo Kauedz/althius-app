@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 /**
  * The data-responsibility term shown before a company becomes an account. Agreeing is recorded each time; the box
@@ -16,10 +16,13 @@ import { useId, useState } from "react";
  */
 export function LgpdDialog({
   open,
+  title,
   onAgree,
   onCancel,
 }: {
   open: boolean;
+  /** What the term is for; the one that turns a company into an account when none is given. */
+  title?: ReactNode;
   onAgree: (remember: boolean) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -45,9 +48,7 @@ export function LgpdDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            <Trans>Before it becomes an account</Trans>
-          </DialogTitle>
+          <DialogTitle>{title ?? <Trans>Before it becomes an account</Trans>}</DialogTitle>
         </DialogHeader>
         <p className="text-sm">
           <Trans>

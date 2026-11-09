@@ -20,6 +20,7 @@ describe("toolStepKind", () => {
     ["Anúncios do Google", "ads"],
     ["reclame_aqui_reviews", "reviews"],
     ["signal_collect", "signals"],
+    ["committee_find", "contacts"],
     ["probe_send", "message"],
     ["Message send", "message"],
     ["Search history", "memory"],

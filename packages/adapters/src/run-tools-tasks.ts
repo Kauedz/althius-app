@@ -13,6 +13,7 @@ import {
   interactionList,
   signalAdd,
 } from "./account-tools.js";
+import { findCommittee } from "./committee-tools.js";
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
@@ -320,6 +321,21 @@ export const taskTools: ToolHandlers = {
         phone: args.phone !== undefined ? String(args.phone) : undefined,
         linkedinUrl: args.linkedinUrl !== undefined ? String(args.linkedinUrl) : undefined,
         committeeRole: args.committeeRole !== undefined ? String(args.committeeRole) : undefined,
+      }),
+    );
+  },
+  async committee_find(ctx, call) {
+    if (!ctx.providers.enrichment) return call.finish({ error: "Lookup is not set up." });
+    return call.finish(
+      await findCommittee({
+        prisma: ctx.deps.prisma,
+        provider: ctx.providers.enrichment,
+        credits: platformCreditsOf(ctx.deps.prisma),
+        context: ctx.context,
+        botId: ctx.bot.id,
+        runId: ctx.runId,
+        effectKey: call.effectKey,
+        args: call.args,
       }),
     );
   },

@@ -18,6 +18,7 @@ const WRITE = [
   "discovery_round_run",
   "account_update",
   "contact_add",
+  "committee_find",
   "signal_add",
   "interaction_add",
   "account_mark_in_crm",

@@ -53,13 +53,15 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "update_group",
   // A search spends credits: each run is confirmed on a card, and cannot be allowed for good.
   "discovery_round_run",
+  // Finding the people of a buying committee spends credits too, on a card of its own.
+  "committee_find",
   "set_child_instructions",
   "set_child_bot_model",
   "create_child_routine",
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
-const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set(["discovery_round_run"]);
+const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set(["discovery_round_run", "committee_find"]);
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
   "browser_snapshot",

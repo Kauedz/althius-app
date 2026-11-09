@@ -156,6 +156,7 @@ export function describeToolActivity(toolName: string, args: unknown): string {
   if (toolName === "save_shared_memory") return `Saving shared memory: ${detail(record.path)}`;
   if (toolName === "enrich") return "Looking up data";
   if (toolName === "signal_collect") return "Checking signal sources";
+  if (toolName === "committee_find") return `Looking for people at ${detail(record.company)}`;
   if (toolName === "probe_candidates" || toolName === "probe_pending")
     return "Checking hidden-customer tests";
   if (toolName === "probe_propose") return "Drafting a hidden-customer test";

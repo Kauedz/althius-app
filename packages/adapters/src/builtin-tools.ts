@@ -1374,6 +1374,31 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "committee_find",
+    description:
+      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not; it records nothing, so add each person who fits with contact_add, using committeeRole, and fill what is still missing with the person's connected apps. People already in the committee are left out.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        company: { type: "string", description: "The account's name, shown on the card." },
+        people: {
+          type: "integer",
+          minimum: 1,
+          maximum: 10,
+          description: "How many people to find (default 3).",
+        },
+        roles: {
+          type: "array",
+          items: { type: "string", maxLength: 80 },
+          maxItems: 5,
+          description: "Job titles to look for, in order of priority.",
+        },
+      },
+      required: ["accountId", "company"],
+    },
+  },
+  {
     name: "signal_add",
     description:
       "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot.",

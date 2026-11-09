@@ -253,6 +253,8 @@ export function AskCard({
       <div className="text-[15.5px] leading-[1.5] text-foreground">
         {block.instructionUpdate ? (
           <Trans>Update instructions?</Trans>
+        ) : block.searchRun?.people !== undefined ? (
+          t`Find the buying committee of “${block.searchRun.name}”?`
         ) : block.searchRun ? (
           t`Run the search “${block.searchRun.name}”?`
         ) : (
@@ -279,10 +281,21 @@ export function AskCard({
           data-testid="ask-detail"
           className="mt-2 flex flex-col gap-0.5 text-[14px] leading-[1.5] text-muted-foreground"
         >
-          <span>
-            {t`Costs ${block.searchRun.credits} credits, given back if nothing is found.`}
-          </span>
-          <span>{t`Keeps up to ${block.searchRun.maxCompanies} companies.`}</span>
+          {block.searchRun.people !== undefined ? (
+            <>
+              <span>
+                {t`Costs up to ${block.searchRun.credits} credits, given back for anyone not found.`}
+              </span>
+              <span>{t`Brings up to ${block.searchRun.people} people.`}</span>
+            </>
+          ) : (
+            <>
+              <span>
+                {t`Costs ${block.searchRun.credits} credits, given back if nothing is found.`}
+              </span>
+              <span>{t`Keeps up to ${block.searchRun.maxCompanies} companies.`}</span>
+            </>
+          )}
         </div>
       ) : block.detail && !secretInput ? (
         <pre
@@ -396,7 +409,11 @@ export function AskCard({
                 )
               ) : block.searchRun && (action.id === "allow" || action.id === "deny") ? (
                 action.id === "allow" ? (
-                  t`Run search`
+                  block.searchRun.people !== undefined ? (
+                    t`Search`
+                  ) : (
+                    t`Run search`
+                  )
                 ) : (
                   t`Cancel`
                 )

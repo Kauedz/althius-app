@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   bots: { list: vi.fn() },
   sequences: { list: vi.fn(), approve: vi.fn() },
   threads: { send: vi.fn() },
+  connections: { list: vi.fn(async () => []) },
+  lgpd: { status: vi.fn(async () => ({ accepted: false })), accept: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -196,6 +198,31 @@ describe("AccountPage", () => {
     const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("Acme Cargas");
+  });
+
+  it("asks the bot to find the buying committee once the data term is accepted, and opens its conversation", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
+    api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
+    api.lgpd.status.mockResolvedValue({ accepted: true });
+    await mount();
+    const find = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Find committee",
+    );
+    expect(find).toBeTruthy();
+    await act(async () => find?.click());
+    const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
+    expect(sent[0].botId).toBe("b-1");
+    expect(sent[0].text).toContain("buying committee");
+    expect(sent[0].text).toContain("committee_find");
+    expect(sent[0].text).toContain("Acme Cargas");
+  });
+
+  it("offers no committee search on an archived account", async () => {
+    api.accounts.get.mockResolvedValue(detail({ archivedAt: "2026-11-01T00:00:00.000Z" }));
+    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
+    await mount();
+    expect(container.textContent).not.toContain("Find committee");
   });
 
   it("shows the sequence of this account and lets the person approve it", async () => {

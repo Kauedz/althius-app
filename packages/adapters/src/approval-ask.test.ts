@@ -250,6 +250,30 @@ describe("the card of a one-off message", () => {
   });
 });
 
+describe("the card of a buying committee search", () => {
+  it("shows the most it can cost and how many people it brings, computed here and not from what the bot typed", () => {
+    const block = buildApprovalAskBlock(
+      "effect-committee",
+      "committee_find",
+      { accountId: "a1", company: "Acme Cargas", people: 3, credits: 1 },
+      [],
+    );
+    expect(block).toMatchObject({
+      kind: "ask",
+      text: "Review before looking for the buying committee of “Acme Cargas”",
+      detail: "Costs up to 30 credits, given back for anyone not found.\nBrings up to 3 people.",
+      searchRun: { name: "Acme Cargas", credits: 30, maxCompanies: 0, people: 3 },
+    });
+    expect(JSON.stringify(block)).not.toContain("always");
+  });
+
+  it("asks for three people when the bot does not say how many", () => {
+    expect(
+      buildApprovalAskBlock("effect-committee", "committee_find", { accountId: "a1" }, []),
+    ).toMatchObject({ searchRun: { credits: 30, people: 3 } });
+  });
+});
+
 describe("the card of a company search", () => {
   it("shows what the run costs and keeps, and offers only to allow it once", () => {
     const block = buildApprovalAskBlock(
