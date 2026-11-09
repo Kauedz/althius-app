@@ -233,8 +233,7 @@ export function InteractionTimeline({
   const days = useMemo(() => buildTimeline(interactions, contacts), [interactions, contacts]);
   const byId = useMemo(() => new Map(contacts.map((contact) => [contact.id, contact])), [contacts]);
   return (
-    <div
-      role="region"
+    <section
       aria-label={t`Interactions`}
       data-testid="interaction-timeline"
       className="rk-scroll max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-card/40"
@@ -259,6 +258,6 @@ export function InteractionTimeline({
           </ol>
         </section>
       ))}
-    </div>
+    </section>
   );
 }
