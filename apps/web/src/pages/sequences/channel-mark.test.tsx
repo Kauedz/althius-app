@@ -14,24 +14,25 @@ it("has a decorative mark for every channel, each different", () => {
   for (const html of marks) expect(html).toContain('aria-hidden="true"');
 });
 
-it("draws each channel in its own brand colors", () => {
-  expect(mark("whatsapp")).toContain("#25D366");
-  expect(mark("linkedin")).toContain("#0A66C2");
-  const gmail = mark("email");
-  for (const color of ["#4285F4", "#34A853", "#FBBC04", "#EA4335"]) {
+it("draws each channel from its official artwork in its own brand colors", () => {
+  expect(mark("whatsapp").toUpperCase()).toContain("#1FAF38");
+  expect(mark("linkedin").toUpperCase()).toContain("#0A66C2");
+  const gmail = mark("email").toUpperCase();
+  for (const color of ["#3186FF", "#FC413D", "#FEC700", "#0EBC5F"]) {
     expect(gmail).toContain(color);
   }
+  for (const channel of SEQUENCE_CHANNELS) expect(mark(channel)).not.toContain("__ID__");
 });
 
 it("draws the same scribble on every render", () => {
   for (const channel of SEQUENCE_CHANNELS) expect(mark(channel)).toBe(mark(channel));
 });
 
-it("keeps small marks to fewer strokes and adds pen passes when large", () => {
+it("keeps small marks light and adds pencil hatching when large", () => {
   for (const channel of SEQUENCE_CHANNELS) {
-    const small = mark(channel).match(/<path/g)?.length ?? 0;
-    const large = mark(channel, 64).match(/<path/g)?.length ?? 0;
-    expect(large).toBeGreaterThan(small);
+    expect(mark(channel)).toContain("<feDisplacementMap");
+    expect(mark(channel)).not.toContain("<feColorMatrix");
+    expect(mark(channel, 64)).toContain("<feColorMatrix");
     expect(mark(channel, 64)).toContain('width="64"');
   }
 });
