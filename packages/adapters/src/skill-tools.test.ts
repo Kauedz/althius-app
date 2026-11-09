@@ -257,7 +257,14 @@ describe("skill tools", () => {
   });
 
   it("ships builtin skills as valid, readable, read-only SKILL.md records", async () => {
-    expect(BUILTIN_AGENT_SKILLS.map((skill) => skill.name)).toContain("Interrogate");
+    expect(BUILTIN_AGENT_SKILLS.map((skill) => skill.name)).toEqual(
+      expect.arrayContaining([
+        "Interrogate",
+        "Proposta comercial",
+        "Ata de reunião",
+        "Previsão de pipeline",
+      ]),
+    );
     for (const skill of BUILTIN_AGENT_SKILLS) {
       const parsed = parseSkillMd(skill.content);
       expect(parsed).toMatchObject({ name: skill.name, description: skill.description });
