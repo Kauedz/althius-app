@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createInteraction } from "./accounts-interactions.js";
+import { createInteraction, toInteractionDto } from "./accounts-interactions.js";
 
 const NOW = new Date("2026-10-31T12:00:00.000Z");
 
@@ -62,5 +62,34 @@ describe("what an interaction does to the account's sequence", () => {
     const result = await createInteraction(prisma, "ws", record("email_received"), {});
     expect(result.ok).toBe(false);
     expect(sequenceUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("where an interaction happened", () => {
+  it("keeps the channel it was recorded with", async () => {
+    const { prisma } = prismaWith();
+    const result = await createInteraction(
+      prisma,
+      "ws",
+      { accountId: "acc-1", kind: "message_received", channel: "whatsapp" },
+      {},
+    );
+    expect(result.ok && result.value.channel).toBe("whatsapp");
+  });
+
+  it("answers null for one recorded without a channel or with one it does not know", () => {
+    const row = {
+      id: "i-1",
+      accountId: "acc-1",
+      contactId: null,
+      kind: "message_received",
+      occurredAt: NOW,
+      note: null,
+    } as never;
+    expect(toInteractionDto({ ...(row as object), channel: null } as never).channel).toBeNull();
+    expect(toInteractionDto({ ...(row as object), channel: "pigeon" } as never).channel).toBeNull();
+    expect(toInteractionDto({ ...(row as object), channel: "linkedin" } as never).channel).toBe(
+      "linkedin",
+    );
   });
 });

@@ -142,6 +142,7 @@ describe("messageSend", () => {
         accountId: "acc-1",
         contactId: "c-1",
         kind: "message_sent",
+        channel: expect.any(String),
         createdByBotId: "bot-1",
         createdByUserId: "u1",
       }),
