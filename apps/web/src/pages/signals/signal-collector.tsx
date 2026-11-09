@@ -27,7 +27,6 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
     web: t`Web`,
     serp: t`Google results`,
     "linkedin-jobs": t`LinkedIn jobs`,
-    "company-jobs": t`Careers page`,
     "linkedin-posts": t`LinkedIn posts`,
     "meta-ads": t`Meta ads`,
     "google-ads": t`Google ads`,

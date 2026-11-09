@@ -982,7 +982,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     const actor = await actorFromMembership(
       requireMembership(prisma, session.user.id, request.headers.get("x-althius-space-id")),
     );
-    return actor && { actor, sessionId: session.session.id };
+    return {
+      actor,
+      sessionUser: {
+        id: session.user.id,
+        email: session.user.email,
+        emailVerified: session.user.emailVerified,
+      },
+      sessionId: session.session.id,
+    };
   };
   const sessionActor = async (request: Request) => (await requestSession(request))?.actor ?? null;
   if (userDeviceHub && userDevices) {
@@ -1021,6 +1029,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       prefix: "/rpc",
       context: {
         actor,
+        sessionUser: session?.sessionUser ?? null,
         sessionId: session?.sessionId,
         signal: c.req.raw.signal,
         // Same user in the same space, so leaving the space also ends a stream.

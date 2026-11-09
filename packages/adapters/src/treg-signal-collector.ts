@@ -85,14 +85,6 @@ export function sourceCall(source: SignalSourceId, target: SignalTarget): Call |
         method: "POST",
         params: { query: target.name, location: "Brazil", posted: "month", limit: JOB_CARDS },
       };
-    case "company-jobs":
-      return target.domain
-        ? {
-            endpoint: "treg.companies.jobs.search",
-            method: "POST",
-            params: { domain: target.domain },
-          }
-        : null;
     case "linkedin-posts": {
       const name = linkedinName(target.linkedin);
       return name

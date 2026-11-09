@@ -1,4 +1,4 @@
-import type { ProbeSendError, SignalProbe } from "@althius/contracts";
+import type { ProbeSendError, ProbeVerdict, SignalProbe } from "@althius/contracts";
 import { Badge, Button, Input, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TriangleAlert } from "lucide-react";
@@ -212,8 +212,35 @@ function ProbeOutcome({ score }: { score: NonNullable<SignalProbe["score"]> }) {
   return <>{parts.join(" · ")}</>;
 }
 
+/** Good, average or poor service, from the quality of the answer. */
+function useVerdictLabels(): Record<ProbeVerdict, string> {
+  const { t } = useLingui();
+  return { good: t`Good service`, average: t`Average service`, poor: t`Poor service` };
+}
+
+/** What the company wrote back, each message with how long it took and whether a bot or a person sent it. */
+function ProbeReplies({ replies }: { replies: SignalProbe["replies"] }) {
+  const { t } = useLingui();
+  const wait = useWait();
+  return (
+    <ul aria-label={t`Replies`} className="flex flex-col gap-1.5">
+      {replies.slice(0, 3).map((reply) => (
+        <li key={reply.at} className="rounded-md bg-muted/40 px-2.5 py-1.5 text-[13px]">
+          <span className="mr-2 text-xs text-muted-foreground tabular-nums">
+            {reply.secondsAfter === null ? "" : `${wait(reply.secondsAfter)} · `}
+            {reply.automatic ? t`Bot` : t`Person`}
+          </span>
+          <span className="line-clamp-3 whitespace-pre-line">{reply.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ProbeResult({ probe }: { probe: SignalProbe }) {
   const status = useStatusLabels();
+  const verdicts = useVerdictLabels();
+  const { t } = useLingui();
   const score = probe.score;
   return (
     <li className="flex flex-col gap-1 rounded-lg border border-border p-3 text-sm">
@@ -225,6 +252,11 @@ function ProbeResult({ probe }: { probe: SignalProbe }) {
               <Trans>Automated service</Trans>
             </Badge>
           ) : null}
+          {score?.verdict ? (
+            <Badge variant={score.verdict === "good" ? "secondary" : "outline"}>
+              {verdicts[score.verdict]}
+            </Badge>
+          ) : null}
           <span className="text-[13px] text-muted-foreground">{status[probe.status]}</span>
         </span>
       </div>
@@ -233,6 +265,14 @@ function ProbeResult({ probe }: { probe: SignalProbe }) {
           <ProbeOutcome score={score} />
         </p>
       ) : null}
+      {score && score.replies > 0 && score.conversive !== undefined ? (
+        <p className="text-[13px] text-muted-foreground" data-testid="probe-conversion">
+          {score.conversive
+            ? t`Conversive: asked about the need or offered a next step`
+            : t`Simple: informs and does not move the lead toward a sale`}
+        </p>
+      ) : null}
+      {probe.replies.length > 0 ? <ProbeReplies replies={probe.replies} /> : null}
       {score?.automated && score.automationEvidence ? (
         <p className="text-[13px] text-muted-foreground">
           <Trans>Gave it away: {score.automationEvidence}</Trans>

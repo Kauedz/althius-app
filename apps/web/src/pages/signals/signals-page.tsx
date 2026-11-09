@@ -1,19 +1,10 @@
 import type { SignalType } from "@althius/core/signal-catalog";
 import {
   SIGNAL_FAMILIES,
-  SIGNAL_NICHES,
   signalCollector,
   signalTypesToFollow,
 } from "@althius/core/signal-catalog";
-import {
-  buttonVariants,
-  cn,
-  NativeSelect,
-  NativeSelectOption,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@althius/ui-web";
+import { buttonVariants, cn, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -25,32 +16,31 @@ import { MySignals } from "./my-signals";
 import { ProspectingSignals } from "./prospecting-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
-import { SignalOfTheWeek } from "./signal-of-the-week";
 import { SignalShelf } from "./signal-shelf";
-import { forYourNiche, mostActive, signalOfTheWeek } from "./signal-shelves";
 import { WhenNear } from "./when-near";
 
 /**
  * What the bot is asked to do each time the monitor runs. A signal with its own collector is read through
- * signal_collect, so the bot only judges the evidence; the hidden customer drafts tests a person approves; the rest
- * is searched for on the web.
+ * signal_collect, once for each kind picked (or for the whole signal), so the bot only judges the evidence; the
+ * hidden customer drafts tests a person approves; the rest is searched for on the web.
  */
 function useMonitorPrompt() {
   const { t } = useLingui();
-  return (type: SignalType) => {
+  return (type: SignalType, kindIds: readonly string[]) => {
     const intro = t`Monitor this buying signal for the accounts in my account list: ${type.name}. ${type.description}`;
     const collector = signalCollector(type.id);
     if (collector.kind === "active-probe") {
       return [
         intro,
-        t`First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a "digite 1" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary.`,
+        t`First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a "digite 1" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary.`,
         t`Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp.`,
       ].join("\n\n");
     }
     if (collector.sources.length > 0) {
+      const typeIds = (kindIds.length > 0 ? kindIds : [type.id]).map((id) => `"${id}"`).join(", ");
       return [
         intro,
-        t`Go through the accounts with account_list. For each one, call signal_collect with typeId "${type.id}" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded.`,
+        t`Go through the accounts with account_list. For each one, call signal_collect once for each typeId in ${typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded.`,
       ].join("\n\n");
     }
     return [
@@ -64,10 +54,9 @@ function useMonitorPrompt() {
 export function SignalsPage() {
   const { t } = useLingui();
   const { bots, monitors, add, setActive } = useSignalMonitors();
-  const { detections, hotAccounts, activeSequences } = useSignalOverview();
+  const { hotAccounts, activeSequences } = useSignalOverview();
   const monitorPrompt = useMonitorPrompt();
   const connections = useSignalConnections();
-  const [niche, setNiche] = useState("");
   // Monitoring watches the accounts the workspace has; prospecting finds companies it does not have yet.
   const [view, setView] = useState<"monitoring" | "prospecting">("monitoring");
   const [opened, setOpened] = useState<SignalType | null>(null);
@@ -78,9 +67,6 @@ export function SignalsPage() {
   const monitorOf = (type: SignalType) => monitors.find((monitor) => monitor.name === type.name);
   const openedMonitor = opened ? monitorOf(opened) : undefined;
   const followed = signalTypesToFollow();
-  const week = signalOfTheWeek(followed, monitoredNames, new Date());
-  const active = mostActive(followed, monitors);
-  const narrowed = followed.filter((type) => !niche || type.nicheIds.includes(niche));
 
   const cards = (types: SignalType[]) =>
     types.map((type) => (
@@ -102,14 +88,6 @@ export function SignalsPage() {
         </TabsList>
       </Tabs>
       {view === "prospecting" ? <ProspectingSignals /> : null}
-      {view === "monitoring" && week ? (
-        <SignalOfTheWeek
-          type={week}
-          active={activeOf(week)}
-          detections={detections}
-          onOpen={setOpened}
-        />
-      ) : null}
       {view === "monitoring" ? (
         <>
           <MySignals
@@ -118,38 +96,18 @@ export function SignalsPage() {
             activeSequences={activeSequences}
             onToggle={setActive}
           />
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <NativeSelect
-              aria-label={t`Niche`}
-              value={niche}
-              onChange={(event) => setNiche(event.target.value)}
-            >
-              <NativeSelectOption value="">{t`All niches`}</NativeSelectOption>
-              {SIGNAL_NICHES.map((item) => (
-                <NativeSelectOption key={item.id} value={item.id}>
-                  {item.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            {bots[0] ? (
+          {bots[0] ? (
+            <div className="flex justify-end">
               <Link
                 to={`/app/${bots[0].id}`}
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
               >
                 {t`Describe a signal`}
               </Link>
-            ) : null}
-          </div>
-          <SignalShelf id="niche" title={t`For your niche`}>
-            {cards(forYourNiche(followed, niche))}
-          </SignalShelf>
-          {active.length > 0 ? (
-            <SignalShelf id="most-active" title={t`Most active`}>
-              {cards(active)}
-            </SignalShelf>
+            </div>
           ) : null}
           {SIGNAL_FAMILIES.map((family) => {
-            const inFamily = narrowed.filter((type) => type.familyId === family.id);
+            const inFamily = followed.filter((type) => type.familyId === family.id);
             return inFamily.length > 0 ? (
               <WhenNear key={family.id}>
                 <SignalShelf id={`family-${family.id}`} title={family.name}>
@@ -167,8 +125,8 @@ export function SignalsPage() {
         connected={connections.connected}
         canManage={connections.canManage}
         apifyAvailable={connections.apifyAvailable}
-        onAdd={(botId, selected, schedule) =>
-          add({ botId, name: selected.name, prompt: monitorPrompt(selected), schedule })
+        onAdd={(botId, selected, schedule, kindIds) =>
+          add({ botId, name: selected.name, prompt: monitorPrompt(selected, kindIds), schedule })
         }
         onConnectApify={connections.connectApify}
         onDraftNow={

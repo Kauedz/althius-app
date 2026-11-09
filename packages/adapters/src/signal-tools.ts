@@ -1,6 +1,6 @@
 import { PLATFORM_ACTION_CREDITS, PROBE_MESSAGE_MAX_LENGTH } from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
-import { SIGNAL_SOURCES, signalCollector } from "@althius/core/signal-catalog";
+import { SIGNAL_SOURCES, signalCollector, signalTopic } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   knownSignalKeys,
@@ -68,7 +68,10 @@ export async function collectSignal(input: {
       ? { instagram: optionalText(input.args.instagram, 60) }
       : {}),
     ...(optionalText(input.args.facebook) ? { facebook: optionalText(input.args.facebook) } : {}),
-    ...(optionalText(input.args.topic, 120) ? { topic: optionalText(input.args.topic, 120) } : {}),
+    // The words the person's chosen kind adds to the search, unless the bot gives its own.
+    ...((optionalText(input.args.topic, 120) ?? signalTopic(typeId))
+      ? { topic: optionalText(input.args.topic, 120) ?? signalTopic(typeId) }
+      : {}),
   };
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
   const sources: Array<{
@@ -241,6 +244,7 @@ export async function probeScoreTool(
     id: optionalText(args.probeId, 80) ?? "",
     quality: Number.isFinite(quality) && quality > 0 ? quality : null,
     followedUp: args.followedUp === true,
+    conversive: typeof args.conversive === "boolean" ? args.conversive : undefined,
     summary: optionalText(args.summary, 500) ?? "",
     automaticReplies,
     personalized: typeof args.personalized === "boolean" ? args.personalized : undefined,

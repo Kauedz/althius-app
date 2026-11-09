@@ -153,6 +153,12 @@ describe("space-members authorization and isolation", () => {
     const memberUpsert = vi.fn();
     const spaceMemberUpsert = vi.fn();
     const prisma = {
+      user: {
+        findUnique: vi.fn(async () => ({
+          email: "owner@example.com",
+          emailVerified: true,
+        })),
+      },
       invitation: {
         findUnique: vi.fn(async () => ({
           id: "inv-1",
@@ -204,5 +210,87 @@ describe("space-members authorization and isolation", () => {
         update: { role: "owner" },
       }),
     );
+  });
+
+  it("acceptSpaceInvitation rejects unverified users", async () => {
+    const expiresAt = new Date(Date.now() + 100000);
+    const prisma = {
+      user: {
+        findUnique: vi.fn(async () => ({
+          email: "unverified@example.com",
+          emailVerified: false,
+        })),
+      },
+      invitation: {
+        findUnique: vi.fn(async () => ({
+          id: "inv-1",
+          status: "pending",
+          expiresAt,
+          email: "unverified@example.com",
+          role: "member",
+          organizationId: "org-1",
+        })),
+      },
+    } as unknown as PrismaClient;
+
+    await expect(
+      acceptSpaceInvitation(prisma, {
+        invitationId: "inv-1",
+        userId: "user-unverified",
+        email: "unverified@example.com",
+      }),
+    ).rejects.toThrow("Sign in with the invited email to accept.");
+  });
+
+  it("acceptSpaceInvitation compares emails case-insensitively", async () => {
+    const expiresAt = new Date(Date.now() + 100000);
+    const memberUpsert = vi.fn();
+    const spaceMemberUpsert = vi.fn();
+    const prisma = {
+      user: {
+        findUnique: vi.fn(async () => ({
+          email: "member@example.com",
+          emailVerified: true,
+        })),
+      },
+      invitation: {
+        findUnique: vi.fn(async () => ({
+          id: "inv-1",
+          status: "pending",
+          expiresAt,
+          email: "MEMBER@EXAMPLE.COM",
+          role: "member",
+          organizationId: "org-1",
+        })),
+        update: vi.fn(),
+      },
+      space: {
+        findMany: vi.fn(async () => [{ id: "space-1" }]),
+      },
+      $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => {
+        const tx = {
+          member: {
+            findUnique: vi.fn(async () => null),
+            upsert: memberUpsert,
+          },
+          spaceMember: {
+            findUnique: vi.fn(async () => null),
+            upsert: spaceMemberUpsert,
+          },
+          invitation: {
+            update: vi.fn(),
+          },
+        };
+        return await cb(tx);
+      }),
+    } as unknown as PrismaClient;
+
+    const result = await acceptSpaceInvitation(prisma, {
+      invitationId: "inv-1",
+      userId: "user-member",
+      email: "Member@Example.Com",
+    });
+
+    expect(result.ok).toBe(true);
   });
 });

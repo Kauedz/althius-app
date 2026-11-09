@@ -22,6 +22,15 @@ export const SignalProbeStatusSchema = z.enum([
 ]);
 export type SignalProbeStatus = z.infer<typeof SignalProbeStatusSchema>;
 
+/** How good the service was, from the quality: 4 and 5 good, 3 average, 1 and 2 poor. */
+export const ProbeVerdictSchema = z.enum(["good", "average", "poor"]);
+export type ProbeVerdict = z.infer<typeof ProbeVerdictSchema>;
+
+export function probeVerdict(quality: number | null): ProbeVerdict | null {
+  if (quality === null) return null;
+  return quality >= 4 ? "good" : quality === 3 ? "average" : "poor";
+}
+
 /** The company's answer, as measured once the test is scored. */
 export const ProbeScoreSchema = z.object({
   /** Minutes from the message to the first answer; null when nobody answered in the window. */
@@ -41,8 +50,25 @@ export const ProbeScoreSchema = z.object({
   personalized: z.boolean().optional(),
   /** Why the answer looked automatic, in a few words. */
   automationEvidence: z.string().nullable().optional(),
+  /** Positions (from 0) of the replies a bot or auto-responder sent. */
+  automaticReplies: z.array(z.number().int()).optional(),
+  /** Good, average or poor, from the quality; null when nobody answered. */
+  verdict: ProbeVerdictSchema.nullable().optional(),
+  /** The answer moved the lead toward a sale: it asked about the need or offered a quote, a visit or a next step. False is a simple answer that only informs. */
+  conversive: z.boolean().optional(),
 });
 export type ProbeScore = z.infer<typeof ProbeScoreSchema>;
+
+/** One message the company sent back. */
+export const ProbeReplySchema = z.object({
+  at: z.string(),
+  text: z.string(),
+  /** Seconds after the test went out. */
+  secondsAfter: z.number().nullable(),
+  /** A bot or auto-responder wrote it; false for a person or while the test is not scored. */
+  automatic: z.boolean(),
+});
+export type ProbeReply = z.infer<typeof ProbeReplySchema>;
 
 export const SignalProbeSchema = z.object({
   id: z.string(),
@@ -54,6 +80,7 @@ export const SignalProbeSchema = z.object({
   createdAt: z.string(),
   sentAt: z.string().nullable(),
   firstReplyAt: z.string().nullable(),
+  replies: z.array(ProbeReplySchema),
   score: ProbeScoreSchema.nullable(),
   summary: z.string().nullable(),
 });

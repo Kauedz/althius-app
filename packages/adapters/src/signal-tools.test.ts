@@ -63,7 +63,7 @@ describe("signal_collect", () => {
     expect(meter.recordCost).toHaveBeenCalledWith("e1", 800n);
     expect(meter.refund).not.toHaveBeenCalled();
     expect(collector.collect).toHaveBeenCalledWith(
-      { name: "Acme", domain: "acme.com.br" },
+      { name: "Acme", domain: "acme.com.br", topic: "rodada de investimento captação" },
       "news",
       { organizationId: "org_1", spaceId: "ws_1" },
     );
@@ -71,6 +71,56 @@ describe("signal_collect", () => {
       creditsSpent: 1,
       sources: [{ items: [{ dedupeKey: "news:b" }] }],
     });
+  });
+
+  it("searches with the words of the kind the person chose, and every source of the signal for a plain one", async () => {
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({
+        sourceId: "news" as const,
+        items: [],
+        costMicros: 0,
+      })),
+    };
+    await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector,
+      credits: credits(),
+      args: { typeId: "rodadas", accountId: "acc-1" },
+    });
+    expect(collector.collect).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Acme", topic: "rodada de investimento captação" }),
+      "news",
+      expect.anything(),
+    );
+    const ads: SignalCollectorProvider = {
+      collect: vi.fn(async (_target, sourceId) => ({ sourceId, items: [], costMicros: 0 })),
+    };
+    await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector: ads,
+      credits: credits(),
+      args: { typeId: "anuncios", accountId: "acc-1" },
+    });
+    expect((ads.collect as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[1])).toEqual([
+      "meta-ads",
+      "google-ads",
+      "linkedin-ads",
+    ]);
+    const meta: SignalCollectorProvider = {
+      collect: vi.fn(async (_target, sourceId) => ({ sourceId, items: [], costMicros: 0 })),
+    };
+    await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector: meta,
+      credits: credits(),
+      args: { typeId: "anuncios-meta", accountId: "acc-1" },
+    });
+    expect((meta.collect as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[1])).toEqual([
+      "meta-ads",
+    ]);
   });
 
   it("gives the credit back when a source fails", async () => {

@@ -273,7 +273,7 @@ describe("skill tools", () => {
       readOnly: true,
     });
     expect(formatSkillsCatalogInstruction(records)).toContain("- Interrogate:");
-    expect(formatSkillsCatalogInstruction(records)).toContain("Review only");
+    expect(formatSkillsCatalogInstruction(records)).toContain("Só revisa");
 
     const read = await skillReadFromTool(prisma as never, owner, { name: "interrogate" });
     expect(read).toMatchObject({ name: "Interrogate", source: "builtin", readOnly: true });

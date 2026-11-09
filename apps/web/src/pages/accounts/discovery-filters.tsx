@@ -1,7 +1,7 @@
 import type { CompanySize } from "@althius/contracts";
 import { BRAZIL_STATES, COMPANY_SIZES, segmentById } from "@althius/contracts";
 import type { CnaeSubclass } from "@althius/contracts/cnae-catalog";
-import { findSignalType, SIGNAL_NICHES, signalTypesToDiscover } from "@althius/core/signal-catalog";
+import { discoveryChoices, SIGNAL_NICHES } from "@althius/core/signal-catalog";
 import {
   Button,
   Checkbox,
@@ -371,7 +371,6 @@ export function DiscoveryFiltersPanel({
   const revenueBand = useRevenueBand();
   const cities = useCities(filters.state);
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
-  const signalType = findSignalType(filters.signal);
   const segment = segmentById(filters.segment);
 
   return (
@@ -394,13 +393,13 @@ export function DiscoveryFiltersPanel({
           onChange={(event) => set({ signal: event.target.value, roles: [] })}
         >
           <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
-          {signalTypesToDiscover().map((item) => (
+          {discoveryChoices().map((item) => (
             <NativeSelectOption key={item.id} value={item.id}>
               {item.name}
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {signalType && recipeOf(signalType.id)?.source === "jobs" ? (
+        {recipeOf(filters.signal)?.source === "jobs" ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-xs text-muted-foreground">{t`Roles to look for`}</legend>
             {SIGNAL_NICHES.map((niche) => (

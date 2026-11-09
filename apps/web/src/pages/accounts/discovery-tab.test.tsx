@@ -916,14 +916,13 @@ describe("searching by signal", () => {
     ].map((option) => option.textContent);
     expect(options).toEqual([
       "Any signal",
-      "Abertura de vagas",
-      "Crescimento ou redução de equipes",
-      "Expansão geográfica",
-      "Licitações e contratos públicos",
-      "Nova empresa aberta",
-      "Nova filial ou mudança de sede",
+      "Vagas: Abertura de vagas",
+      "Vagas: Crescimento de equipe",
+      "Registro na Receita: Empresa nova",
+      "Registro na Receita: Nova filial ou mudança de sede",
+      "Registro na Receita: Expansão para outro estado",
+      "Contratos públicos",
       "Financiamento BNDES/Finep",
-      "Consumidor Grupo A e CNAE eletrointensivo",
     ]);
   });
 
@@ -987,7 +986,7 @@ describe("searching by signal", () => {
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: "Abertura de vagas",
+        name: "Vagas: Abertura de vagas",
         criteria: expect.objectContaining({
           signal: "abertura-de-vagas",
           jobRoles: ["Analista de comércio exterior"],

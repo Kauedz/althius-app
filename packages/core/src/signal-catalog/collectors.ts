@@ -2,7 +2,8 @@ import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 
 // How each signal of the catalog is collected: by which collector, through which Treg endpoints or connectors, at
 // what estimated price in platform credits, and whether it can be turned on today. The signals page reads this to
-// show what a signal uses and to gate its activation; the collector tool reads it to know what to call.
+// show what a signal uses and to gate its activation; the collector tool reads it to know what to call. A kind of a
+// signal may read fewer of its sources: `signalCollector` in the catalog index gives the one that applies.
 
 /** Where a signal's evidence comes from. */
 export type SignalCollectorKind =
@@ -26,7 +27,6 @@ export const SIGNAL_SOURCES = {
   web: { via: "treg", endpoints: ["treg.web.search"], credits: SOURCE },
   serp: { via: "treg", endpoints: ["treg.google.serp.organic"], credits: SOURCE },
   "linkedin-jobs": { via: "treg", endpoints: ["crawl4ai.linkedin.search.jobs"], credits: SOURCE },
-  "company-jobs": { via: "treg", endpoints: ["treg.companies.jobs.search"], credits: SOURCE },
   "linkedin-posts": {
     via: "treg",
     endpoints: ["harvestapi.linkedin.company.posts"],
@@ -77,6 +77,23 @@ export interface SignalCollector {
 /** The credits one test of the hidden-customer probe costs. */
 export const PROBE_TEST_CREDITS = PLATFORM_ACTION_CREDITS["signal.probe"];
 
+/** A collector over some sources: its endpoints and its price follow from them. */
+export function collectorOver(
+  base: Pick<SignalCollector, "kind" | "requiredConnectors" | "optionalConnectors">,
+  sources: SignalSourceId[],
+  extra: Partial<SignalCollector> = {},
+): SignalCollector {
+  return {
+    ...base,
+    sources,
+    tregEndpoints: sources.flatMap((source) => [...SIGNAL_SOURCES[source].endpoints]),
+    creditsPerCheck: sources.reduce((sum, source) => sum + SIGNAL_SOURCES[source].credits, 0),
+    requiresApproval: false,
+    availability: "ready",
+    ...extra,
+  };
+}
+
 function collector(
   kind: SignalCollectorKind,
   sources: SignalSourceId[],
@@ -88,117 +105,43 @@ function collector(
     approval?: boolean;
   } = {},
 ): SignalCollector {
-  return {
-    kind,
+  return collectorOver(
+    {
+      kind,
+      requiredConnectors: options.required ?? [],
+      optionalConnectors: options.optional ?? [],
+    },
     sources,
-    tregEndpoints: sources.flatMap((source) => [...SIGNAL_SOURCES[source].endpoints]),
-    requiredConnectors: options.required ?? [],
-    optionalConnectors: options.optional ?? [],
-    creditsPerCheck:
-      options.credits ?? sources.reduce((sum, source) => sum + SIGNAL_SOURCES[source].credits, 0),
-    requiresApproval: options.approval ?? false,
-    availability: options.availability ?? "ready",
-  };
+    {
+      ...(options.credits !== undefined ? { creditsPerCheck: options.credits } : {}),
+      requiresApproval: options.approval ?? false,
+      availability: options.availability ?? "ready",
+    },
+  );
 }
 
-const JOBS: SignalSourceId[] = ["linkedin-jobs", "company-jobs"];
-const NEWS: SignalSourceId[] = ["news"];
 const beta = { availability: "beta" } as const;
-const soon = { availability: "soon" } as const;
 
+/** The collector of each signal, over every source it can read; a kind may read fewer. */
 export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
-  "abertura-de-vagas": collector("treg", JOBS, { optional: ["apify"] }),
-  "vagas-no-indeed": collector("treg", ["serp"], beta),
-  "primeira-contratacao": collector("treg", JOBS, beta),
-  "contratacao-gtm-revops": collector("treg", JOBS),
-  "crescimento-de-equipes": collector("treg", ["web"], beta),
-  "dores-em-vagas": collector("treg", JOBS),
-  "nova-lideranca": collector("treg", ["web"], beta),
-  "novas-contratacoes": collector("treg", ["web"], beta),
-  promocoes: collector("treg", ["web"], beta),
-  "anuncio-de-movimentacao": collector("treg", ["web"], beta),
-  "antigos-compradores": collector("treg", ["web"], beta),
-  rodadas: collector("treg", NEWS),
-  "fusoes-aquisicoes": collector("treg", NEWS),
-  "investimentos-anunciados": collector("treg", NEWS),
-  "situacao-financeira": collector("public-free", [], beta),
-  reestruturacao: collector("treg", NEWS),
-  "novo-escritorio": collector("treg", ["news", "linkedin-jobs"], beta),
-  "expansao-geografica": collector("treg", ["news", "linkedin-jobs"], beta),
-  "terrenos-imoveis": collector("treg", NEWS, beta),
-  "alvaras-de-obras": collector("public-free", [], beta),
-  "registros-empresariais": collector("public-free", [], beta),
+  vagas: collector("treg", ["linkedin-jobs"], { optional: ["apify"] }),
+  movimentacao: collector("treg", ["web"], beta),
+  noticias: collector("treg", ["news"]),
+  anuncios: collector("treg", ["meta-ads", "google-ads", "linkedin-ads"]),
+  publicacoes: collector("treg", ["linkedin-posts", "instagram", "facebook", "youtube", "spotify"]),
+  reputacao: collector("treg", ["maps-reviews", "reclame-aqui"], { optional: ["apify"] }),
+  mencoes: collector("treg", ["serp", "web"], beta),
+  tecnologia: collector("treg", ["web", "news", "linkedin-jobs"], beta),
+  registro: collector("public-free", [], beta),
   licitacoes: collector("public-free", [], beta),
-  "mudanca-de-ferramenta": collector("public-free", [], beta),
-  "tecnologia-identificada": collector("public-free", [], beta),
-  migracoes: collector("treg", ["linkedin-jobs", "news"], beta),
-  certificacoes: collector("treg", ["web"]),
-  incidentes: collector("treg", NEWS),
-  "noticias-relevantes": collector("treg", NEWS),
-  lancamentos: collector("treg", NEWS),
-  "novos-projetos": collector("treg", NEWS),
-  parcerias: collector("treg", NEWS),
-  "mencao-de-parceiro": collector("treg", ["web"], beta),
-  conferencias: collector("treg", ["web"], beta),
-  "podcasts-entrevistas": collector("treg", ["youtube", "spotify"]),
-  publicacoes: collector("treg", ["linkedin-posts"]),
-  "anuncios-linkedin": collector("treg", ["linkedin-ads"]),
-  "anuncios-meta": collector("treg", ["meta-ads"]),
-  avaliacoes: collector("connector", ["reclame-aqui"], { required: ["apify"] }),
-  "avaliacoes-google-maps": collector("treg", ["maps-reviews"]),
-  "mencoes-a-concorrentes": collector("treg", ["serp"], beta),
-  "relatos-de-problemas": collector("connector", ["reclame-aqui", "maps-reviews"], {
-    required: ["apify"],
-  }),
-  "saida-de-fornecedor": collector("treg", ["web"], beta),
-  discussoes: collector("treg", ["serp"], beta),
-  repositorios: collector("public-free", [], beta),
-  "pesquisa-de-temas": collector("connector", [], soon),
-  "interesse-em-concorrentes": collector("treg", ["serp"], beta),
-  "visitas-ao-site": collector("connector", [], soon),
-  "pagina-de-precos": collector("connector", [], soon),
-  "paginas-especificas": collector("connector", [], soon),
-  "negociacao-parada": collector("internal", [], beta),
-  "sem-resposta": collector("internal", [], beta),
-  "proposta-recusada": collector("internal", [], { ...beta, optional: ["crm"] }),
+  "financiamento-bndes-finep": collector("public-free", [], beta),
+  reengajamento: collector("internal", [], beta),
   "lead-oculto": collector("active-probe", [], {
     required: ["whatsapp-probe"],
     credits: PROBE_TEST_CREDITS,
     approval: true,
   }),
-  "erros-no-site": collector("public-free", [], beta),
-  formularios: collector("active-probe", [], { ...soon, approval: true, credits: 3 }),
-  "outras-verificacoes": collector("internal", [], beta),
-  "anuncios-google": collector("treg", ["google-ads"]),
-  "publicacoes-da-empresa": collector("treg", ["linkedin-posts", "instagram", "facebook"]),
-  "nova-empresa-aberta": collector("public-free", [], beta),
-  "nova-cooperativa": collector("public-free", [], beta),
-  "entrada-de-socio": collector("public-free", [], beta),
-  "mudanca-de-porte-ou-regime": collector("public-free", [], beta),
-  "nova-filial-ou-sede": collector("public-free", [], beta),
-  "financiamento-bndes-finep": collector("public-free", [], beta),
-  "nova-mercadoria-importada": collector("connector", [], soon),
-  "mudanca-regulatoria-e-licenca": collector("public-free", [], beta),
-  "processos-e-recuperacao": collector("treg", NEWS),
-  "meta-esg-publicada": collector("treg", ["web"]),
-  "grupo-a-e-cnae-eletrointensivo": collector("internal", [], beta),
-  "calendario-e-plano-safra": collector("internal", [], beta),
 };
 
-const UNKNOWN: SignalCollector = collector("internal", [], beta);
-
-/** How a signal is collected; a signal the catalog does not know is searched for by the bot. */
-export function signalCollector(typeId: string): SignalCollector {
-  return SIGNAL_COLLECTORS[typeId] ?? UNKNOWN;
-}
-
-/** Why a signal cannot be turned on for a workspace, or null when it can. */
-export function signalActivationBlock(
-  typeId: string,
-  connected: ReadonlySet<SignalConnectorId>,
-): { reason: "soon" } | { reason: "connector"; connector: SignalConnectorId } | null {
-  const found = signalCollector(typeId);
-  if (found.availability === "soon") return { reason: "soon" };
-  const missing = found.requiredConnectors.find((connector) => !connected.has(connector));
-  return missing ? { reason: "connector", connector: missing } : null;
-}
+/** What a signal the catalog does not know is searched for with: the bot looks on the web. */
+export const UNKNOWN_COLLECTOR: SignalCollector = collector("internal", [], beta);

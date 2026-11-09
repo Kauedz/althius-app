@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import type { SignalType } from "@althius/core/signal-catalog";
-import { SIGNAL_NICHES } from "@althius/core/signal-catalog";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -18,11 +17,12 @@ import { SignalCard } from "./signal-card";
 import { coverOf } from "./signal-cover";
 
 const type = (overrides: Partial<SignalType> = {}): SignalType => ({
-  id: "abertura-de-vagas",
-  familyId: "vagas-e-equipes",
-  name: "Abertura de vagas",
+  id: "vagas",
+  familyId: "pessoas-e-equipes",
+  name: "Vagas",
   description: "Watches the roles a company opens.",
-  nicheIds: SIGNAL_NICHES.map((niche) => niche.id),
+  nicheIds: [],
+  kinds: [],
   use: "ambos",
   ...overrides,
 });
@@ -45,29 +45,11 @@ afterEach(() => {
 const show = (node: ReactNode) => act(async () => root.render(<ul>{node}</ul>));
 
 describe("SignalCard", () => {
-  it("shows the name, the description and that it fits every niche", async () => {
+  it("shows the name and the description", async () => {
     await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
-    const card = container.querySelector('article[aria-label="Abertura de vagas"]');
-    expect(card?.querySelector("h3")?.textContent).toBe("Abertura de vagas");
+    const card = container.querySelector('article[aria-label="Vagas"]');
+    expect(card?.querySelector("h3")?.textContent).toBe("Vagas");
     expect(card?.textContent).toContain("Watches the roles a company opens.");
-    expect(card?.textContent).toContain("All niches");
-  });
-
-  it("names the first two niches and counts the rest", async () => {
-    const [first, second, third] = SIGNAL_NICHES;
-    if (!first || !second || !third) throw new Error("niches missing");
-    await show(
-      <SignalCard
-        type={type({ nicheIds: [first.id, second.id, third.id] })}
-        active={0}
-        onOpen={vi.fn()}
-      />,
-    );
-    const text = container.textContent ?? "";
-    expect(text).toContain(first.name);
-    expect(text).toContain(second.name);
-    expect(text).not.toContain(third.name);
-    expect(text).toContain("+1");
   });
 
   it.each([
@@ -88,7 +70,7 @@ describe("SignalCard", () => {
   });
 
   it("gives every signal the same cover, drawn from the four of the brand", () => {
-    expect(coverOf("abertura-de-vagas")).toEqual(coverOf("abertura-de-vagas"));
+    expect(coverOf("vagas")).toEqual(coverOf("vagas"));
     const images = new Set(
       ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map((id) => coverOf(id).image),
     );

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  discoveryChoices,
   findSignalType,
+  resolveSignal,
+  SIGNAL_ALIASES,
   SIGNAL_DISCOVERY_RECIPES,
   SIGNAL_FAMILIES,
   SIGNAL_NICHES,
@@ -14,69 +17,79 @@ import {
 import type { SignalFamily, SignalNiche, SignalType } from "./types.js";
 
 describe("Signal Catalog", () => {
-  it("garante ids únicos em cada lista", () => {
+  it("garante ids únicos, e que o id de um tipo não repete o de um sinal", () => {
     const familyIds = SIGNAL_FAMILIES.map((f: SignalFamily) => f.id);
-    const uniqueFamilyIds = new Set(familyIds);
-    expect(uniqueFamilyIds.size).toBe(familyIds.length);
-
+    expect(new Set(familyIds).size).toBe(familyIds.length);
     const nicheIds = SIGNAL_NICHES.map((n: SignalNiche) => n.id);
-    const uniqueNicheIds = new Set(nicheIds);
-    expect(uniqueNicheIds.size).toBe(nicheIds.length);
-
+    expect(new Set(nicheIds).size).toBe(nicheIds.length);
     const typeIds = SIGNAL_TYPES.map((t: SignalType) => t.id);
-    const uniqueTypeIds = new Set(typeIds);
-    expect(uniqueTypeIds.size).toBe(typeIds.length);
+    expect(new Set(typeIds).size).toBe(typeIds.length);
+    const kindIds = SIGNAL_TYPES.flatMap((type) => type.kinds.map((kind) => kind.id));
+    expect(new Set(kindIds).size).toBe(kindIds.length);
+    for (const id of kindIds) expect(typeIds, `${id} repete um sinal`).not.toContain(id);
   });
 
-  it("garante que todo SignalType aponta para uma família existente", () => {
+  it("garante que todo sinal aponta para uma família e para nichos que existem", () => {
     const familyIds = new Set(SIGNAL_FAMILIES.map((f: SignalFamily) => f.id));
-    for (const signalType of SIGNAL_TYPES) {
-      expect(familyIds.has(signalType.familyId)).toBe(true);
-    }
-  });
-
-  it("garante que todo nicheId citado em SignalType existe", () => {
     const nicheIds = new Set(SIGNAL_NICHES.map((n: SignalNiche) => n.id));
     for (const signalType of SIGNAL_TYPES) {
+      expect(familyIds.has(signalType.familyId)).toBe(true);
       expect(signalType.nicheIds.length).toBeGreaterThan(0);
-      for (const nicheId of signalType.nicheIds) {
-        expect(nicheIds.has(nicheId)).toBe(true);
-      }
+      for (const nicheId of signalType.nicheIds) expect(nicheIds.has(nicheId)).toBe(true);
     }
   });
 
-  it("garante que toda família tem pelo menos um tipo", () => {
+  it("garante que toda família tem pelo menos um sinal", () => {
     for (const family of SIGNAL_FAMILIES) {
-      const types = signalTypesByFamily(family.id);
-      expect(types.length).toBeGreaterThanOrEqual(1);
+      expect(signalTypesByFamily(family.id).length).toBeGreaterThanOrEqual(1);
     }
   });
 
   it("garante que as funções de busca funcionam", () => {
-    // signalTypesByFamily
-    const vagasTypes = signalTypesByFamily("vagas-e-equipes");
-    expect(vagasTypes.length).toBeGreaterThan(0);
-    expect(vagasTypes.every((t: SignalType) => t.familyId === "vagas-e-equipes")).toBe(true);
+    const pessoas = signalTypesByFamily("pessoas-e-equipes");
+    expect(pessoas.map((t) => t.id)).toEqual(["vagas", "movimentacao"]);
     expect(signalTypesByFamily("inexistente")).toEqual([]);
-
-    // signalTypesByNiche
-    const agroTypes = signalTypesByNiche("agro-b2b");
-    expect(agroTypes.length).toBeGreaterThan(0);
-    expect(agroTypes.every((t: SignalType) => t.nicheIds.includes("agro-b2b"))).toBe(true);
+    expect(signalTypesByNiche("agro-b2b").length).toBe(SIGNAL_TYPES.length);
     expect(signalTypesByNiche("nicho-inexistente")).toEqual([]);
-
-    // findSignalType
-    const abertura = findSignalType("abertura-de-vagas");
-    expect(abertura).toBeDefined();
-    expect(abertura?.id).toBe("abertura-de-vagas");
-    expect(abertura?.familyId).toBe("vagas-e-equipes");
+    expect(findSignalType("vagas")?.familyId).toBe("pessoas-e-equipes");
     expect(findSignalType("tipo-inexistente")).toBeUndefined();
   });
 
-  it("garante que as contagens batem com o protótipo", () => {
-    expect(SIGNAL_FAMILIES).toHaveLength(18);
+  it("mantém o catálogo enxuto: 13 sinais, e cada tipo pertence a um deles", () => {
+    expect(SIGNAL_FAMILIES).toHaveLength(5);
     expect(SIGNAL_NICHES).toHaveLength(8);
-    expect(SIGNAL_TYPES).toHaveLength(70);
+    expect(SIGNAL_TYPES).toHaveLength(13);
+    expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
+    expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
+      "anuncios-meta",
+      "anuncios-google",
+      "anuncios-linkedin",
+    ]);
+  });
+
+  it("acha um sinal por um tipo dele e por um id do catálogo antigo", () => {
+    expect(resolveSignal("rodadas")?.type.id).toBe("noticias");
+    expect(resolveSignal("rodadas")?.kind?.name).toBe("Captação de investimento");
+    expect(resolveSignal("noticias")?.kind).toBeUndefined();
+    expect(resolveSignal("novo-escritorio")).toMatchObject({
+      type: { id: "noticias" },
+      kind: { id: "terrenos-imoveis" },
+    });
+    // O id de um tipo antigo vale mais que o apelido: a expansão está na Receita, não nas notícias.
+    expect(resolveSignal("expansao-geografica")?.type.id).toBe("registro");
+    expect(resolveSignal("visitas-ao-site")).toBeUndefined();
+  });
+
+  it("só tem apelido que leva a um sinal e a um tipo que existem", () => {
+    for (const [oldId, alias] of Object.entries(SIGNAL_ALIASES)) {
+      const type = SIGNAL_TYPES.find((item) => item.id === alias.signal);
+      expect(type, `${oldId} → ${alias.signal}`).toBeDefined();
+      if (alias.kind)
+        expect(
+          type?.kinds.some((kind) => kind.id === alias.kind),
+          oldId,
+        ).toBe(true);
+    }
   });
 
   it("diz para que serve cada sinal, e nenhum fica sem uso declarado", () => {
@@ -92,8 +105,8 @@ describe("Signal Catalog", () => {
     expect(uses).toEqual(new Set(["acompanhar", "descobrir", "ambos"]));
   });
 
-  it("deixa o cliente oculto e o comportamento no site só para acompanhar", () => {
-    for (const id of ["lead-oculto", "visitas-ao-site", "negociacao-parada"]) {
+  it("deixa o teste de atendimento e o reengajamento só para acompanhar", () => {
+    for (const id of ["lead-oculto", "reengajamento"]) {
       expect(findSignalType(id)?.use).toBe("acompanhar");
     }
   });
@@ -101,18 +114,16 @@ describe("Signal Catalog", () => {
   it("mostra em acompanhar tudo que não é só de descoberta, e na descoberta só o que já tem receita", () => {
     expect(signalTypesToFollow().some((type) => type.use === "descobrir")).toBe(false);
     expect(signalTypesToFollow().length).toBeGreaterThan(0);
-    const discover = signalTypesToDiscover();
-    expect(discover.length).toBeGreaterThan(0);
-    for (const type of discover) {
-      expect(type.use).not.toBe("acompanhar");
-      expect(SIGNAL_DISCOVERY_RECIPES[type.id]).toBeDefined();
+    for (const choice of discoveryChoices()) {
+      expect(choice.signal.use).not.toBe("acompanhar");
+      expect(SIGNAL_DISCOVERY_RECIPES[choice.id]).toBeDefined();
     }
   });
 
-  it("busca na prospecção os sinais que têm fonte de verdade: vagas, Receita, PNCP e BNDES", () => {
+  it("busca na prospecção o que tem fonte de verdade: vagas, Receita, PNCP e BNDES", () => {
     expect(
-      signalTypesToDiscover()
-        .map((type) => type.id)
+      discoveryChoices()
+        .map((choice) => choice.id)
         .sort(),
     ).toEqual(
       [
@@ -121,10 +132,17 @@ describe("Signal Catalog", () => {
         "nova-empresa-aberta",
         "nova-filial-ou-sede",
         "expansao-geografica",
-        "grupo-a-e-cnae-eletrointensivo",
         "licitacoes",
         "financiamento-bndes-finep",
       ].sort(),
+    );
+    expect(
+      signalTypesToDiscover()
+        .map((type) => type.id)
+        .sort(),
+    ).toEqual(["financiamento-bndes-finep", "licitacoes", "registro", "vagas"]);
+    expect(discoveryChoices().find((choice) => choice.id === "nova-empresa-aberta")?.name).toBe(
+      "Registro na Receita: Empresa nova",
     );
     expect(SIGNAL_DISCOVERY_RECIPES["crescimento-de-equipes"]).toEqual({
       source: "jobs",
@@ -143,18 +161,11 @@ describe("Signal Catalog", () => {
     });
   });
 
-  it("separa os sinais em monitoramento e prospecção, e todo sinal está em pelo menos um", () => {
-    const followed = new Set(signalTypesToFollow().map((type) => type.id));
-    const discovered = new Set(signalTypesToDiscover().map((type) => type.id));
-    for (const type of SIGNAL_TYPES) {
-      if (type.use !== "descobrir") expect(followed.has(type.id)).toBe(true);
-    }
-    for (const id of discovered) expect(findSignalType(id)).toBeDefined();
-  });
-
-  it("só tem receita de descoberta para sinal que existe e que serve para descobrir", () => {
+  it("só tem receita de descoberta para um sinal ou tipo que existe e que serve para descobrir", () => {
     for (const id of Object.keys(SIGNAL_DISCOVERY_RECIPES)) {
-      expect(findSignalType(id)?.use).not.toBe("acompanhar");
+      const found = resolveSignal(id);
+      expect(found, id).toBeDefined();
+      expect(found?.type.use).not.toBe("acompanhar");
     }
   });
 });

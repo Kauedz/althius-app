@@ -1,4 +1,4 @@
-import type { AccountDetail } from "@althius/contracts";
+import type { AccountDetail, SpaceMembersView } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -130,7 +130,16 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const membersQuery = useQuery(
     queries.spaces?.members?.list?.queryOptions
       ? queries.spaces.members.list.queryOptions()
-      : { queryKey: ["spaces", "members"], queryFn: async () => ({ members: [] }) },
+      : {
+          queryKey: ["spaces", "members"],
+          queryFn: async (): Promise<SpaceMembersView> => ({
+            members: [],
+            invitations: [],
+            seats: { used: 0, limit: null },
+            canManage: false,
+            yourRole: "member",
+          }),
+        },
   );
   const members = membersQuery.data?.members ?? [];
 

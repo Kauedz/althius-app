@@ -9,8 +9,10 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Copy } from "lucide-react";
 import { useId, useState } from "react";
 import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
+import { useCopyText } from "../lib/copy-text";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
@@ -36,6 +38,8 @@ export function SpaceMembersSection() {
   const [role, setRole] = useState<"admin" | "member">("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const [copied, copy] = useCopyText();
   const emailId = useId();
   const roleId = useId();
 
@@ -48,8 +52,9 @@ export function SpaceMembersSection() {
     setBusy(true);
     setError(null);
     try {
-      await rpc.spaces.members.invite({ email: email.trim(), role });
+      const created = await rpc.spaces.members.invite({ email: email.trim(), role });
       setEmail("");
+      setLastInviteUrl(created.inviteUrl ?? null);
       await refresh();
     } catch (err) {
       setError(errorText(err, t`Could not send invitation`));
@@ -286,6 +291,24 @@ export function SpaceMembersSection() {
               {busy ? <Spinner className="size-4" /> : <Trans>Send invite</Trans>}
             </Button>
           </div>
+          {lastInviteUrl ? (
+            <div className="mt-3 flex items-center gap-2" data-testid="space-invite-link">
+              <Input
+                readOnly
+                aria-label={t`Invite link`}
+                value={lastInviteUrl}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => copy(lastInviteUrl)}>
+                {copied ? (
+                  <Check className="size-4" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-4" aria-hidden="true" />
+                )}
+                {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <p className="text-[12.5px] text-muted-foreground">
