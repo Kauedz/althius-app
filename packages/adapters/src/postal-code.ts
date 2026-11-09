@@ -2,8 +2,14 @@ import type { AccountLocation } from "@althius/contracts";
 
 /** Looks a Brazilian postal code (CEP) up in a public service. */
 export interface PostalCodeProvider {
-  /** The address of the CEP, or null when the service knows none. Network and server failures throw. */
-  lookup(postalCode: string): Promise<Partial<AccountLocation> | null>;
+  /**
+   * The address of the CEP, or null when the service knows none. Network and server failures throw. `hint` is what the
+   * caller already knows of the place, such as the street number, for a lookup that finds the point.
+   */
+  lookup(
+    postalCode: string,
+    hint?: { number?: string | undefined },
+  ): Promise<Partial<AccountLocation> | null>;
 }
 
 const BRASIL_API = "https://brasilapi.com.br/api/cep/v2/";
@@ -89,7 +95,10 @@ export class FallbackPostalCode implements PostalCodeProvider {
     private readonly second: PostalCodeProvider,
   ) {}
 
-  lookup(postalCode: string): Promise<Partial<AccountLocation> | null> {
-    return this.first.lookup(postalCode).catch(() => this.second.lookup(postalCode));
+  lookup(
+    postalCode: string,
+    hint?: { number?: string | undefined },
+  ): Promise<Partial<AccountLocation> | null> {
+    return this.first.lookup(postalCode, hint).catch(() => this.second.lookup(postalCode, hint));
   }
 }

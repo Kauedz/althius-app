@@ -1,11 +1,9 @@
 import {
-  BrasilApiPostalCode,
   BrasilApiRegistry,
   candidateOfRegistry,
-  FallbackPostalCode,
+  defaultPostalCodes,
   FallbackRegistry,
   ReceitaWsRegistry,
-  ViaCepPostalCode,
 } from "@althius/adapters";
 import {
   CreateRoundInput,
@@ -44,8 +42,7 @@ import type { RouterContext } from "./context.js";
 export function discoveryRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
   const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
-  const postalCodes = () =>
-    deps.postalCodes ?? new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode());
+  const postalCodes = () => deps.postalCodes ?? defaultPostalCodes();
 
   return {
     discovery: {

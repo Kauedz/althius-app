@@ -1,10 +1,8 @@
 import {
-  BrasilApiPostalCode,
   BrasilApiRegistry,
-  FallbackPostalCode,
+  defaultPostalCodes,
   FallbackRegistry,
   ReceitaWsRegistry,
-  ViaCepPostalCode,
 } from "@althius/adapters";
 import type { AccountEvent } from "@althius/contracts";
 import {
@@ -127,16 +125,11 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!row) throw refuse("Account not found.");
         const code = normalizePostalCode(input.postalCode);
         if (!code) throw refuse("Enter a valid CEP with 8 digits.");
-        const found = await (
-          deps.postalCodes ??
-          new FallbackPostalCode(new BrasilApiPostalCode(), new ViaCepPostalCode())
-        )
-          .lookup(code)
-          .catch(() => {
-            throw new ORPCError("SERVICE_UNAVAILABLE", {
-              message: "The postal code service is unavailable. Try again.",
-            });
+        const found = await (deps.postalCodes ?? defaultPostalCodes()).lookup(code).catch(() => {
+          throw new ORPCError("SERVICE_UNAVAILABLE", {
+            message: "The postal code service is unavailable. Try again.",
           });
+        });
         if (!found) return null;
         // What is already on the account stays; the CEP only fills what is empty.
         const kept = AccountLocationSchema.safeParse(row.location).data ?? null;

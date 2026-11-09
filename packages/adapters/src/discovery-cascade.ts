@@ -223,7 +223,7 @@ async function placeByPostalCode(
   if ((location.latitude !== undefined && location.longitude !== undefined) || cep.length !== 8) {
     return company;
   }
-  const found = await postalCodes.lookup(cep).catch(() => null);
+  const found = await postalCodes.lookup(cep, { number: location.number }).catch(() => null);
   if (found?.latitude === undefined || found.longitude === undefined) return company;
   return {
     ...company,

@@ -167,7 +167,8 @@ describe("the second step of a search", () => {
       })),
     };
     const placed = await enrichFromRegistry(alfa, { ...deps(VALID, registry()), postalCodes });
-    expect(postalCodes.lookup).toHaveBeenCalledWith("13015002");
+    // The street number goes along, so the point can be the building's and not only the street's.
+    expect(postalCodes.lookup).toHaveBeenCalledWith("13015002", expect.any(Object));
     expect(placed.location).toMatchObject({ latitude: -22.9, longitude: -47.06 });
     const onMap = { ...alfa, location: { ...alfa.location, latitude: -1, longitude: -2 } };
     postalCodes.lookup.mockClear();
