@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
@@ -14,12 +14,7 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { chooseOption } from "../../lib/select-test-utils";
-import { ensureConnectorLogoCatalog } from "../../components/scribble/connector-logos";
 import { AccountInteractions } from "./account-interactions";
-
-beforeAll(async () => {
-  await ensureConnectorLogoCatalog();
-});
 
 const interaction = (overrides: Partial<Interaction>): Interaction => ({
   id: "i-1",
@@ -247,12 +242,18 @@ describe("AccountInteractions", () => {
       expect(items[0]?.textContent).toContain("You");
       expect(items[0]?.textContent).toContain("Email sent");
       expect(items[0]?.textContent).not.toContain("Rita Souza");
+      const email = items[0]?.querySelector("svg");
       expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
-      expect(items[0]?.querySelector("svg")?.getAttribute("data-connector")).toBe("gmail");
+      expect(email?.getAttribute("data-channel")).toBe("email");
+      expect(email?.getAttribute("width")).toBe("20");
+      expect(email?.innerHTML.toUpperCase()).toContain("#FC413D");
       expect(items[1]?.textContent).toContain("Rita Souza");
       expect(items[1]?.textContent).toContain("Message received");
+      const whatsapp = items[1]?.querySelector("svg");
       expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
-      expect(items[1]?.querySelector("svg")?.getAttribute("data-connector")).toBe("whatsapp");
+      expect(whatsapp?.getAttribute("data-channel")).toBe("whatsapp");
+      expect(whatsapp?.getAttribute("width")).toBe("20");
+      expect(whatsapp?.innerHTML.toUpperCase()).toContain("#1FAF38");
     });
 
     it("opens one conversation and names who spoke, oldest first", async () => {
@@ -289,7 +290,10 @@ describe("AccountInteractions", () => {
       expect(container.textContent).toContain("You and Rita Souza");
       const marker = container.querySelector("[role='img']");
       expect(marker?.getAttribute("aria-label")).toBe("LinkedIn");
-      expect(marker?.querySelector("svg")?.getAttribute("data-connector")).toBe("linkedin");
+      const linkedin = marker?.querySelector("svg");
+      expect(linkedin?.getAttribute("data-channel")).toBe("linkedin");
+      expect(linkedin?.getAttribute("width")).toBe("20");
+      expect(linkedin?.innerHTML.toUpperCase()).toContain("#0A66C2");
       const toggle = [...container.querySelectorAll("button")].find(
         (button) => button.textContent === "Show messages",
       );
@@ -327,7 +331,9 @@ describe("AccountInteractions", () => {
       });
       const marker = container.querySelector("[role='img']");
       expect(marker?.getAttribute("aria-label")).toBe("Phone");
-      expect(marker?.querySelector("svg")?.getAttribute("data-connector")).toBe("missing");
+      const mark = marker?.querySelector("svg");
+      expect(mark?.getAttribute("data-connector")).toBe("missing");
+      expect(mark?.getAttribute("width")).toBe("20");
       expect(container.textContent).toContain("Call");
       expect(container.textContent).toContain("falamos do piloto");
     });
