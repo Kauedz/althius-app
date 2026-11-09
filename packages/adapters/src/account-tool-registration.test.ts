@@ -19,6 +19,7 @@ const WRITE = [
   "account_update",
   "contact_add",
   "committee_find",
+  "company_profile_set",
   "signal_add",
   "interaction_add",
   "account_mark_in_crm",

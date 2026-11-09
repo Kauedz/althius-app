@@ -14,6 +14,7 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { findCommittee } from "./committee-tools.js";
+import { companyProfileSet } from "./company-profile-tools.js";
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
@@ -321,6 +322,21 @@ export const taskTools: ToolHandlers = {
         phone: args.phone !== undefined ? String(args.phone) : undefined,
         linkedinUrl: args.linkedinUrl !== undefined ? String(args.linkedinUrl) : undefined,
         committeeRole: args.committeeRole !== undefined ? String(args.committeeRole) : undefined,
+      }),
+    );
+  },
+  async company_profile_set(ctx, call) {
+    return call.finish(
+      await companyProfileSet({
+        memory: ctx.deps.memory,
+        prisma: ctx.deps.prisma,
+        context: ctx.context,
+        spaceId: ctx.run.spaceId,
+        userId: ctx.run.userId,
+        bot: ctx.bot,
+        runId: ctx.runId,
+        threadId: ctx.thread.id,
+        args: call.args,
       }),
     );
   },

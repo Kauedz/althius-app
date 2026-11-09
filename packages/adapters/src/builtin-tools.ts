@@ -1374,6 +1374,36 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "company_profile_set",
+    description:
+      "Write what the person just confirmed in the onboarding into the company profile (vault/company.md): one group per call. Only the main bot, for a space owner or admin. node website and sector take a value; icp, persona, product, pains and out_of_target take items (up to 8, each a short text with an optional label such as Segmento, Porte, Cargo). New items are added to the group without repeating one already there; mode replace swaps the whole group, to correct it. Answers the percent of the onboarding done and what is still missing. Never use it for anything the person did not confirm.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        node: {
+          type: "string",
+          enum: ["website", "sector", "icp", "persona", "product", "pains", "out_of_target"],
+        },
+        value: { type: "string", maxLength: 300, description: "For website and sector." },
+        items: {
+          type: "array",
+          maxItems: 8,
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string", maxLength: 30 },
+              text: { type: "string", maxLength: 300 },
+            },
+            required: ["text"],
+          },
+          description: "For the other groups.",
+        },
+        mode: { type: "string", enum: ["add", "replace"], description: "Default add." },
+      },
+      required: ["node"],
+    },
+  },
+  {
     name: "committee_find",
     description:
       "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not; it records nothing, so add each person who fits with contact_add, using committeeRole, and fill what is still missing with the person's connected apps. People already in the committee are left out.",

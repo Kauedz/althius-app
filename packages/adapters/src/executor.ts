@@ -59,6 +59,7 @@ import {
 import { createBrowserProvider } from "./browser-provider-factory.js";
 import { agentConnectionTools, builtinAgentTools } from "./builtin-tools.js";
 import { cloudAgentsEnabled } from "./cloud-agent-factory.js";
+import { onboardingContextOf } from "./company-profile-tools.js";
 import { mergeConnectedPlugins, needsLivePluginSync } from "./composio-connector.js";
 import { scheduleComputerSleep } from "./computer-idle.js";
 import type { ComputerExecutionLease } from "./computer-lifecycle.js";
@@ -705,7 +706,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           loadCurrentTurnImages(deps, turnBlocks, context),
           messagingChannelRun
             ? Promise.resolve("")
-            : loadAgentMemoryContext(deps.memory, bot.id, context),
+            : Promise.all([
+                loadAgentMemoryContext(deps.memory, bot.id, context),
+                onboardingContextOf({ memory: deps.memory, bot, context }),
+              ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
           messagingChannelRun
             ? Promise.resolve("")
             : loadAgentScratchpadContext(deps, {
