@@ -1,103 +1,118 @@
-import { useId } from "react";
-import type { Point } from "../../components/scribble/primitives";
-import { Colored, Ink, roundedSquare, tierForSize } from "../../components/scribble/primitives";
+import { type ReactNode, useId } from "react";
+import { roundedSquare, scribble, sketch } from "../../components/scribble/primitives";
 
 /**
- * Channel marks pick up the pencil hatch only once they are drawn at 40px (see BrandScribble).
- * A call and a meeting use the same pen, in the theme ink, at that size.
+ * Same 20px box as `<ChannelMark />` in Contas remetentes. The pencil there is a light
+ * edge, so these stay open: a wash, a wide hatch, and a thin outline in the theme ink.
  */
-export const TIMELINE_MARK = 40;
+const MARK = 20;
+const HATCH = 2;
+const HATCH_GAP = 16;
 
 function markId(prefix: string, raw: string) {
   return `${prefix}-${raw.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 }
 
-/** One handset, ear to mouth, hatched in the theme ink. */
-const HANDSET: Point[] = [
-  [16, 30],
-  [30, 14],
-  [48, 16],
-  [54, 30],
-  [46, 40],
-  [54, 52],
-  [68, 56],
-  [84, 68],
-  [78, 86],
-  [60, 84],
-  [50, 70],
-  [38, 66],
-  [30, 74],
-  [16, 64],
-  [12, 46],
-];
-
-export function PhoneScribble({ size = TIMELINE_MARK }: { size?: number }) {
-  const id = markId("phone", useId());
-  const tier = tierForSize(size);
+function Mark({ mark, children }: { mark: "phone" | "meeting"; children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 100 100"
-      width={size}
-      height={size}
+      width={MARK}
+      height={MARK}
       aria-hidden="true"
-      data-mark="phone"
+      data-mark={mark}
       className="shrink-0 overflow-visible text-foreground select-none"
-      style={{ width: size, height: size }}
+      style={{ width: MARK, height: MARK }}
     >
-      <Colored
-        id={`${id}-handset`}
-        shape={HANDSET}
-        color="currentColor"
-        tier={tier}
-        seed={11}
-        angle={42}
-      />
+      {children}
     </svg>
   );
 }
 
-/** A calendar page with its two bindings, hatched in the theme ink. */
-export function MeetingScribble({ size = TIMELINE_MARK }: { size?: number }) {
-  const id = markId("meet", useId());
-  const tier = tierForSize(size);
+/** Hatch clipped to a white shape in the mask, so the page shows between the strokes. */
+function Hatched({ id, mask, seed }: { id: string; mask: ReactNode; seed: number }) {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      aria-hidden="true"
-      data-mark="meeting"
-      className="shrink-0 overflow-visible text-foreground select-none"
-      style={{ width: size, height: size }}
-    >
-      <Colored
-        id={`${id}-page`}
-        shape={roundedSquare(18, 14)}
-        color="currentColor"
-        tier={tier}
-        seed={31}
-        angle={-28}
+    <>
+      <mask id={id}>
+        <rect width="100" height="100" fill="black" />
+        {mask}
+      </mask>
+      <g mask={`url(#${id})`}>
+        <rect width="100" height="100" fill="currentColor" opacity={0.16} />
+        <path
+          d={scribble([0, 0, 100, 100], 36, HATCH_GAP, seed)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={HATCH}
+          strokeLinecap="round"
+          opacity={0.45}
+        />
+      </g>
+    </>
+  );
+}
+
+/**
+ * A handset seen from the side: a round ear, a narrower neck, a round mouth.
+ * Kept as one filled outline so it still reads at 20px.
+ */
+const HANDSET =
+  "M22 38C16 24 30 8 46 14C58 18 56 34 44 38L58 54C66 60 72 62 80 72C92 86 80 98 66 92C54 86 54 72 46 64L32 48C24 42 24 44 22 38Z";
+
+export function PhoneScribble() {
+  const id = markId("phone", useId());
+  return (
+    <Mark mark="phone">
+      <Hatched id={id} seed={11} mask={<path d={HANDSET} fill="white" />} />
+      <path
+        d={HANDSET}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={3.2}
+        strokeLinejoin="round"
       />
-      <Ink
-        points={[
-          [34, 8],
-          [34, 30],
-        ]}
-        tier={tier}
-        width={7}
-        seed={33}
-        color="currentColor"
+    </Mark>
+  );
+}
+
+const PAGE = roundedSquare(16, 14);
+
+export function MeetingScribble() {
+  const id = markId("meet", useId());
+  const page = sketch(PAGE, 31, 1.3);
+  return (
+    <Mark mark="meeting">
+      <Hatched id={id} seed={31} mask={<path d={page} fill="white" />} />
+      <path
+        d={sketch(
+          [
+            [34, 6],
+            [34, 28],
+          ],
+          33,
+          0.8,
+          false,
+        )}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={6}
+        strokeLinecap="round"
       />
-      <Ink
-        points={[
-          [66, 8],
-          [66, 30],
-        ]}
-        tier={tier}
-        width={7}
-        seed={37}
-        color="currentColor"
+      <path
+        d={sketch(
+          [
+            [66, 6],
+            [66, 28],
+          ],
+          37,
+          0.8,
+          false,
+        )}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={6}
+        strokeLinecap="round"
       />
-    </svg>
+    </Mark>
   );
 }
