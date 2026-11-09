@@ -152,6 +152,7 @@ export function sourceCall(source: SignalSourceId, target: SignalTarget): Call |
 
 const ROW_KEYS = [
   "rows",
+  "elements",
   "results",
   "items",
   "news",
@@ -165,8 +166,27 @@ const ROW_KEYS = [
   "shows",
   "data",
 ];
-const URL_KEYS = ["url", "link", "href", "post_url", "job_url", "ad_url", "video_url", "permalink"];
-const TITLE_KEYS = ["title", "headline", "name", "job_title", "page_name", "advertiser"];
+const URL_KEYS = [
+  "url",
+  "link",
+  "href",
+  "post_url",
+  "job_url",
+  "ad_url",
+  "adUrl",
+  "linkedinUrl",
+  "video_url",
+  "permalink",
+];
+const TITLE_KEYS = [
+  "title",
+  "headline",
+  "name",
+  "job_title",
+  "page_name",
+  "advertiser",
+  "advertiserName",
+];
 const TEXT_KEYS = [
   "snippet",
   "description",
@@ -186,6 +206,7 @@ const DATE_KEYS = [
   "postedAt",
   "created_at",
   "start_date",
+  "firstShown",
   "timestamp",
   "time",
 ];
@@ -195,6 +216,11 @@ function first(row: Record<string, unknown>, keys: string[]): string | undefined
     const value = row[key];
     if (typeof value === "string" && value.trim()) return value.trim();
     if (typeof value === "number" && key !== "name") return String(value);
+    // A date can come as an object: LinkedIn gives `{ timestamp, date, postedAgoText }`.
+    if (value && typeof value === "object") {
+      const inner = (value as Record<string, unknown>).date;
+      if (typeof inner === "string" && inner.trim()) return inner.trim();
+    }
   }
   return undefined;
 }

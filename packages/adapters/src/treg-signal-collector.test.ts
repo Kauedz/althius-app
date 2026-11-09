@@ -101,6 +101,48 @@ describe("TregSignalCollector", () => {
     });
   });
 
+  it("reads LinkedIn posts, whose list is `elements`, whose link is `linkedinUrl` and whose date is an object", () => {
+    const items = normalizeEvidence("linkedin-posts", {
+      elements: [
+        {
+          linkedinUrl: "https://www.linkedin.com/posts/acme_novo-1",
+          content: "Abrimos a nova unidade de Santos.",
+          postedAt: {
+            timestamp: 1793990280804,
+            date: "2026-11-06T18:38:00.804Z",
+            postedAgoText: "2 days ago",
+          },
+        },
+      ],
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      url: "https://www.linkedin.com/posts/acme_novo-1",
+      snippet: "Abrimos a nova unidade de Santos.",
+      publishedAt: "2026-11-06T18:38:00.804Z",
+    });
+  });
+
+  it("reads Google ads, which name the advertiser and give an ad link and the dates it was shown", () => {
+    const items = normalizeEvidence("google-ads", {
+      ads: [
+        {
+          advertiserName: "Acme Cargas Ltda",
+          adUrl: "https://adstransparency.google.com/advertiser/AR1/creative/CR1",
+          format: "text",
+          firstShown: "2026-10-01",
+          lastShown: "2026-11-05",
+        },
+      ],
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      title: "Acme Cargas Ltda",
+      url: "https://adstransparency.google.com/advertiser/AR1/creative/CR1",
+      publishedAt: "2026-10-01T00:00:00.000Z",
+    });
+  });
+
   it("keeps only the job cards of the company asked about, with their date and where they are", async () => {
     const fetcher = vi.fn(async () =>
       answer({
