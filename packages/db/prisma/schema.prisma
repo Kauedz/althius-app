@@ -433,6 +433,7 @@ model Space {
   capabilityInstallSpaces     CapabilityInstallSpace[]
   messagingInstallations      MessagingInstallation[]
   messagingInstallSessions    MessagingInstallSession[]
+  invitations                 Invitation[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
