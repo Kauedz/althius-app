@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
 
-import {
-  SIGNAL_TYPES,
-  signalTypesByNiche,
-  signalTypesToFollow,
-} from "@althius/core/signal-catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -123,7 +118,7 @@ beforeEach(() => {
   api.routines.listForMentions.mockResolvedValue([
     {
       botId: "b-1",
-      routines: [routine("r-1", "Signal · Vagas no Indeed"), routine("r-2", "Daily news", true)],
+      routines: [routine("r-1", "Signal · Vagas"), routine("r-2", "Daily news", true)],
     },
   ]);
   api.routines.create.mockResolvedValue(routine("r-3", "x"));
@@ -142,6 +137,7 @@ beforeEach(() => {
 
 const probe = {
   id: "p-1",
+  replies: [],
   accountId: "a-1",
   accountName: "Acme",
   toPhone: "5511999990000",
@@ -205,7 +201,7 @@ describe("SignalsPage", () => {
   it("lists my signals and leaves out routines that are not signal monitors", async () => {
     await mount();
     const mine = container.querySelector("#my-signals")?.textContent ?? "";
-    expect(mine).toContain("Vagas no Indeed");
+    expect(mine).toContain("Vagas");
     expect(mine).not.toContain("Daily news");
   });
 
@@ -231,51 +227,21 @@ describe("SignalsPage", () => {
     expect(api.sequences.list).toHaveBeenCalledWith({ status: "active" }, expect.anything());
   });
 
-  it("shows the companies a signal detected last, newest first", async () => {
-    api.accounts.list.mockResolvedValue([
-      account("a", "Acme", "2026-10-20T00:00:00.000Z"),
-      account("b", "Beta", "2026-10-30T00:00:00.000Z"),
-      account("c", "Cargo", null),
-    ]);
-    await mount();
-    const list = container.querySelector('ul[aria-label="Latest companies detected"]');
-    const names = [...(list?.querySelectorAll("li") ?? [])].map((li) => li.textContent ?? "");
-    expect(names).toHaveLength(2);
-    expect(names[0]).toContain("Beta");
-    expect(names[0]).toContain("Opened a role at Beta");
-    expect(names[1]).toContain("Acme");
-  });
-
-  it("says nothing was detected yet instead of an empty list", async () => {
-    await mount();
-    expect(container.querySelector('ul[aria-label="Latest companies detected"]')).toBeNull();
-    expect(container.textContent).toContain("No company detected yet");
-  });
-
-  it("features a signal of the week from the catalog and opens it", async () => {
-    await mount();
-    const hero = container.querySelector('section[aria-label^="Signal of the week:"]');
-    const name = hero?.querySelector("h2")?.textContent;
-    expect(SIGNAL_TYPES.some((type) => type.name === name)).toBe(true);
-    await act(async () => button(hero!, "See the signal")?.click());
-    expect(dialog()?.textContent).toContain(name);
-  });
-
   it("offers to find new companies with a signal that can discover them, and not with one that cannot", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Abertura de vagas"]'));
+    await open(container.querySelector('article[aria-label="Vagas"]'));
     const link = dialog()?.querySelector<HTMLAnchorElement>('a[href*="tab=discovery"]');
     expect(link?.getAttribute("href")).toBe("/app/contas?tab=discovery&signal=abertura-de-vagas");
     expect(link?.textContent).toBe("Find new companies with this signal");
     await act(async () => button(dialog()!, "Close")?.click());
-    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    await open(container.querySelector('article[aria-label="Notícias"]'));
     expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
   });
 
-  it("splits monitoring the accounts from prospecting new companies, each prospecting signal with its source", async () => {
+  it("splits monitoring the accounts from prospecting new companies, each prospecting kind with its source", async () => {
     await mount();
-    expect(container.querySelector('article[aria-label="Vagas no Indeed"]')).not.toBeNull();
+    expect(container.querySelector('article[aria-label="Vagas"]')).not.toBeNull();
     await act(async () =>
       (
         [...container.querySelectorAll('[role="tab"]')].find(
@@ -283,9 +249,10 @@ describe("SignalsPage", () => {
         ) as HTMLElement
       ).click(),
     );
-    expect(container.querySelector('article[aria-label="Vagas no Indeed"]')).toBeNull();
+    expect(container.querySelector('article[aria-label="Vagas"]')).toBeNull();
     const text = container.textContent ?? "";
-    expect(text).toContain("Nova empresa aberta");
+    expect(text).toContain("Registro na Receita");
+    expect(text).toContain("Empresa nova");
     expect(text).toContain("Federal Revenue data");
     expect(text).toContain("Public contracts (PNCP)");
     expect(text).toContain("BNDES financing");
@@ -293,13 +260,14 @@ describe("SignalsPage", () => {
       ...container.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]'),
     ].map((link) => link.getAttribute("href"));
     expect(links).toContain("/app/contas?tab=discovery&signal=licitacoes");
-    expect(links).toHaveLength(8);
+    expect(links).toContain("/app/contas?tab=discovery&signal=nova-empresa-aberta");
+    expect(links).toHaveLength(7);
   });
 
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    await open(container.querySelector('article[aria-label="Vagas"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
     await act(async () => button(opened, "Monitor")?.click());
@@ -313,51 +281,47 @@ describe("SignalsPage", () => {
     };
     expect(sent).toMatchObject({
       botId: "b-1",
-      name: "Signal · Vagas no Indeed",
+      name: "Signal · Vagas",
       crons: ["0 9 * * 1-5"],
       active: true,
     });
     expect(sent.prompt).toContain("signal_add");
+    expect(sent.prompt).toContain('"vagas"');
+  });
+
+  it("watches only the kinds that stay ticked", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Notícias"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    const boxes = [...opened.querySelectorAll<HTMLElement>('[role="checkbox"]')];
+    expect(boxes.length).toBeGreaterThan(5);
+    await act(async () => boxes[0]?.click());
+    await act(async () => button(opened, "Monitor")?.click());
+    const sent = api.routines.create.mock.calls[0]?.[0] as { prompt: string };
+    expect(sent.prompt).not.toContain('"noticias"');
+    expect(sent.prompt.match(/"[a-z-]+"/g)?.length).toBeGreaterThan(3);
+  });
+
+  it("does not let every kind be unticked into a monitor with nothing to watch", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Anúncios"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    for (const box of opened.querySelectorAll<HTMLElement>('[role="checkbox"]')) {
+      await act(async () => box.click());
+    }
+    expect(button(opened, "Monitor")?.disabled).toBe(true);
   });
 
   it("does not offer to monitor a signal that is already monitored", async () => {
     await mount();
-    await open(container.querySelector('article[aria-label="Vagas no Indeed"]'));
+    await open(container.querySelector('article[aria-label="Vagas"]'));
     const opened = dialog();
     expect(opened?.textContent).toContain("Monitoring");
     expect(button(opened!, "Monitor")).toBeUndefined();
-  });
-
-  it("ranks the signals with active monitors on their own shelf", async () => {
-    await mount();
-    const shelf = container.querySelector("#shelf-most-active");
-    expect(shelf?.querySelector('article[aria-label="Vagas no Indeed"]')).not.toBeNull();
-  });
-
-  it("leaves that shelf out while no monitor is active", async () => {
-    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
-    await mount();
-    expect(container.querySelector("#shelf-most-active")).toBeNull();
-  });
-
-  it("narrows the shelves by niche", async () => {
-    await mount();
-    const inFamilies = () =>
-      container.querySelectorAll('section[id^="shelf-family-"] article').length;
-    // The page shows the signals worth following on an account; the ones only for discovery are not here.
-    expect(inFamilies()).toBe(signalTypesToFollow().length);
-    expect(inFamilies()).toBeLessThan(SIGNAL_TYPES.length);
-    const select = container.querySelector<HTMLSelectElement>('select[aria-label="Niche"]');
-    if (!select) throw new Error("niche select missing");
-    await act(async () => {
-      select.value = "logistica-e-transporte";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(inFamilies()).toBe(
-      signalTypesByNiche("logistica-e-transporte").filter((type) => type.use !== "descobrir")
-        .length,
-    );
-    expect(inFamilies()).toBeLessThan(signalTypesToFollow().length);
   });
 
   it("points to the bot's chat for a signal the catalog lacks", async () => {
@@ -367,13 +331,13 @@ describe("SignalsPage", () => {
 
   it("shows what a signal uses on its card", async () => {
     await mount();
-    const card = container.querySelector('article[aria-label="Vagas no Indeed"]');
+    const card = container.querySelector('article[aria-label="Vagas"]');
     expect(card?.querySelector('[data-testid="collector-badges"]')?.textContent).toContain(
       "Althius intelligence",
     );
   });
 
-  it("connects Apify through Composio before a signal that needs it can be monitored", async () => {
+  it("connects Apify through Composio for a signal that reads more with it", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     api.connections.begin.mockResolvedValue({
       connectionId: "c-1",
@@ -382,12 +346,9 @@ describe("SignalsPage", () => {
     api.connections.complete.mockResolvedValue({ status: "connected" });
     const popup = vi.spyOn(window, "open").mockReturnValue(null);
     await mount();
-    await open(
-      container.querySelector('article[aria-label="Avaliações no G2 e outras plataformas"]'),
-    );
+    await open(container.querySelector('article[aria-label="Reputação"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
-    expect(button(opened, "Monitor")).toBeUndefined();
     expect(opened.querySelector("input[type=password]")).toBeNull();
     api.signalConnectors.get.mockResolvedValue({
       apify: true,
@@ -423,21 +384,10 @@ describe("SignalsPage", () => {
       canManage: false,
     });
     await mount();
-    await open(
-      container.querySelector('article[aria-label="Avaliações no G2 e outras plataformas"]'),
-    );
+    await open(container.querySelector('article[aria-label="Reputação"]'));
     const opened = dialog();
     expect(button(opened!, "Connect Apify")).toBeUndefined();
     expect(opened?.textContent).toContain("Ask a workspace owner or admin to connect Apify.");
-  });
-
-  it("keeps a signal with no source yet off", async () => {
-    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
-    await mount();
-    await open(container.querySelector('article[aria-label="Visitas ao site"]'));
-    const opened = dialog();
-    expect(opened?.textContent).toContain("Coming soon");
-    expect(button(opened!, "Monitor")).toBeUndefined();
   });
 
   it("warns about the test WhatsApp and asks to connect it for the hidden customer", async () => {
@@ -551,5 +501,90 @@ describe("SignalsPage", () => {
     );
     expect(opened.textContent).toContain("Automated service");
     expect(opened.textContent).toContain("menu digite 1 em 3 s");
+  });
+
+  it("shows what the company wrote, who wrote it, whether the service was good and whether it converts", async () => {
+    const opened = await openProbe([
+      {
+        ...probe,
+        status: "scored",
+        replies: [
+          {
+            at: "2026-11-05T12:00:03.000Z",
+            text: "Olá! Digite 1 para vendas.",
+            secondsAfter: 3,
+            automatic: true,
+          },
+          {
+            at: "2026-11-05T12:10:00.000Z",
+            text: "Posso te passar um orçamento?",
+            secondsAfter: 600,
+            automatic: false,
+          },
+        ],
+        score: {
+          firstReplyMinutes: 0,
+          replies: 2,
+          quality: 4,
+          followedUp: false,
+          firstAutoReplySeconds: 3,
+          firstHumanReplySeconds: 600,
+          automated: true,
+          personalized: true,
+          automationEvidence: "menu digite 1",
+          automaticReplies: [0],
+          verdict: "good",
+          conversive: true,
+        },
+        summary: "Menu primeiro, depois ofereceu orçamento.",
+      },
+    ]);
+    const replies = [...opened.querySelectorAll('ul[aria-label="Replies"] li')].map(
+      (li) => li.textContent,
+    );
+    expect(replies).toEqual([
+      "3 s · BotOlá! Digite 1 para vendas.",
+      "10 min · PersonPosso te passar um orçamento?",
+    ]);
+    expect(opened.textContent).toContain("Good service");
+    expect(opened.querySelector('[data-testid="probe-conversion"]')?.textContent).toContain(
+      "Conversive",
+    );
+  });
+
+  it("calls a service that only informs simple, not conversive", async () => {
+    const opened = await openProbe([
+      {
+        ...probe,
+        status: "scored",
+        replies: [
+          {
+            at: "2026-11-05T12:20:00.000Z",
+            text: "Temos sim.",
+            secondsAfter: 1200,
+            automatic: false,
+          },
+        ],
+        score: {
+          firstReplyMinutes: 20,
+          replies: 1,
+          quality: 2,
+          followedUp: false,
+          firstAutoReplySeconds: null,
+          firstHumanReplySeconds: 1200,
+          automated: false,
+          personalized: false,
+          automationEvidence: null,
+          automaticReplies: [],
+          verdict: "poor",
+          conversive: false,
+        },
+        summary: "Respondeu seco, sem perguntar nada.",
+      },
+    ]);
+    expect(opened.textContent).toContain("Poor service");
+    expect(opened.querySelector('[data-testid="probe-conversion"]')?.textContent).toContain(
+      "Simple",
+    );
   });
 });

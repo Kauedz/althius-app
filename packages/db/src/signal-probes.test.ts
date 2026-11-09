@@ -8,6 +8,7 @@ import {
   probeMetrics,
   proposeProbe,
   scoreProbe,
+  toProbeDto,
 } from "./signal-probes.js";
 
 const NOW = new Date("2026-11-05T15:00:00.000Z");
@@ -178,6 +179,9 @@ describe("scoring a test", () => {
         firstAutoReplySeconds: null,
         firstHumanReplySeconds: 42 * 60,
         automated: false,
+        automaticReplies: [],
+        verdict: "good",
+        conversive: true,
         personalized: true,
         automationEvidence: null,
       },
@@ -227,6 +231,9 @@ describe("scoring a test", () => {
         firstAutoReplySeconds: null,
         firstHumanReplySeconds: null,
         automated: false,
+        automaticReplies: [],
+        verdict: null,
+        conversive: false,
         personalized: false,
         automationEvidence: null,
       },
@@ -282,7 +289,7 @@ describe("scoring a test", () => {
       expect(create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           phrase:
-            "Atendimento automatizado: bot respondeu em 3 s · humano em 2 h 10 min · sem personalização",
+            "Atendimento automatizado: bot respondeu em 3 s · humano em 2 h 10 min · sem personalização · regular · simples, sem conversão",
         }),
       });
     });
@@ -324,9 +331,59 @@ describe("scoring a test", () => {
       expect(create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           phrase:
-            "Atendimento automatizado: bot respondeu em 3 s · nenhum humano em 24 h · sem personalização",
+            "Atendimento automatizado: bot respondeu em 3 s · nenhum humano em 24 h · sem personalização · ruim · simples, sem conversão",
         }),
       });
+    });
+
+    it("says whether the answer converts apart from whether they wrote again, and keeps which replies were the bot's", async () => {
+      const { prisma, create } = prismaWith(botRow);
+      const result = await scoreProbe(prisma, {
+        spaceId: "ws",
+        id: "pr-1",
+        quality: 5,
+        followedUp: false,
+        conversive: true,
+        summary: "Menu e depois ofereceu orçamento.",
+        automaticReplies: [0],
+        personalized: true,
+      });
+      expect(result.ok && result.score).toMatchObject({
+        automaticReplies: [0],
+        verdict: "good",
+        conversive: true,
+        followedUp: false,
+      });
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ phrase: expect.stringContaining("bom · conversivo") }),
+      });
+    });
+  });
+
+  describe("the test as the screen reads it", () => {
+    it("lists the company's replies with how long each took and which ones were the bot's", () => {
+      const sent = new Date("2026-11-05T12:00:00.000Z");
+      const dto = toProbeDto({
+        id: "pr-1",
+        accountId: "acc-1",
+        toPhone: "5511999990000",
+        message: "Oi",
+        status: "scored",
+        createdAt: sent,
+        sentAt: sent,
+        firstReplyAt: new Date(sent.getTime() + 3_000),
+        replies: [
+          { at: new Date(sent.getTime() + 3_000).toISOString(), text: "Menu" },
+          { at: new Date(sent.getTime() + 600_000).toISOString(), text: "Posso ajudar?" },
+        ],
+        score: { replies: 2, automaticReplies: [0] },
+        summary: null,
+        account: { name: "Acme" },
+      } as never);
+      expect(dto.replies).toEqual([
+        { at: expect.any(String), text: "Menu", secondsAfter: 3, automatic: true },
+        { at: expect.any(String), text: "Posso ajudar?", secondsAfter: 600, automatic: false },
+      ]);
     });
   });
 

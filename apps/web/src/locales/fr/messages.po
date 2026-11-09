@@ -222,12 +222,10 @@ msgid "{0} will still respond to direct mentions."
 msgstr "{0} répondra toujours aux mentions directes."
 
 #: src/pages/signals/signal-card.tsx
-#: src/pages/signals/signal-of-the-week.tsx
 msgid "{active} active monitor"
 msgstr ""
 
 #: src/pages/signals/signal-card.tsx
-#: src/pages/signals/signal-of-the-week.tsx
 msgid "{active} active monitors"
 msgstr ""
 
@@ -962,11 +960,6 @@ msgstr "La totalité des {credit} sert à l’utilisation des modèles."
 msgid "All bots"
 msgstr "Tous les bots"
 
-#: src/pages/signals/signal-card.tsx
-#: src/pages/signals/signals-page.tsx
-msgid "All niches"
-msgstr ""
-
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr ""
@@ -1301,6 +1294,11 @@ msgstr ""
 msgid "Asleep"
 msgstr ""
 
+#. placeholder {0}: account.assignedUserName || "another user"
+#: src/pages/accounts/account-actions.tsx
+msgid "Assigned to {0}. Only the assigned owner can start sequences."
+msgstr ""
+
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
 msgid "at {0}"
@@ -1387,6 +1385,10 @@ msgstr "Disponible pour les commandes shell sous le nom {commandVariable}"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Avatar Studio"
 msgstr "Studio d'avatars"
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Average service"
+msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
@@ -1489,6 +1491,7 @@ msgstr "bot"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Bot"
@@ -1712,10 +1715,6 @@ msgstr "Règle proposée"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Vue en cartes"
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Careers page"
-msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
@@ -2443,6 +2442,10 @@ msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Conversive: asked about the need or offered a next step"
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
@@ -4084,7 +4087,7 @@ msgid "Finishing MCP connection…"
 msgstr "Finalisation de la connexion MCP…"
 
 #: src/pages/signals/signals-page.tsx
-msgid "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
+msgid "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
 msgstr ""
 
 #. placeholder {0}: score.firstReplyMinutes
@@ -4113,10 +4116,6 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "followed up"
-msgstr ""
-
-#: src/pages/signals/signals-page.tsx
-msgid "For your niche"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -4194,9 +4193,8 @@ msgstr "Retour à l’accueil"
 msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
-#. placeholder {0}: type.id
 #: src/pages/signals/signals-page.tsx
-msgid "Go through the accounts with account_list. For each one, call signal_collect with typeId \"{0}\" and the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
+msgid "Go through the accounts with account_list. For each one, call signal_collect once for each typeId in {typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -4209,6 +4207,10 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Goes to the CRM: the company, its contacts and a note with the signals."
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Good service"
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -4753,10 +4755,6 @@ msgstr ""
 msgid "Later"
 msgstr "Plus tard"
 
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "Latest companies detected"
-msgstr ""
-
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
 msgstr ""
@@ -4843,10 +4841,6 @@ msgstr "Écoute"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "À l’écoute…"
-
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "Live"
-msgstr ""
 
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
@@ -5424,10 +5418,6 @@ msgstr "Plus"
 msgid "More computer actions"
 msgstr "Plus d'actions pour l'ordinateur"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Most active"
-msgstr ""
-
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -5680,10 +5670,6 @@ msgstr ""
 msgid "Next: step {0} {1}"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
-msgid "Niche"
-msgstr ""
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "No"
 msgstr ""
@@ -5743,10 +5729,6 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
-msgstr ""
-
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "No company detected yet"
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -6154,6 +6136,10 @@ msgstr ""
 msgid "Only the first organizations are shown."
 msgstr ""
 
+#: src/pages/MemorySettingsOverlay.tsx
+msgid "Only the workspace owner can configure external memory."
+msgstr ""
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/saved-searches.tsx
 msgid "Only when I ask"
@@ -6343,6 +6329,11 @@ msgstr ""
 msgid "Owner"
 msgstr "Propriétaire"
 
+#. placeholder {0}: account.assignedUserName
+#: src/pages/accounts/account-page.tsx
+msgid "Owner: {0}"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Page {page} of {count}"
 msgstr "Page {page} sur {count}"
@@ -6478,6 +6469,10 @@ msgstr ""
 msgid "Permissions"
 msgstr "Autorisations"
 
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Person"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Persona"
@@ -6556,6 +6551,10 @@ msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Poor service"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -7021,6 +7020,10 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Replies"
 msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
@@ -7516,10 +7519,6 @@ msgstr ""
 msgid "See details"
 msgstr ""
 
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "See the signal"
-msgstr ""
-
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Seed template"
 msgstr ""
@@ -7551,6 +7550,10 @@ msgstr "Sélectionnez un bot"
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "Select all"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Select member"
 msgstr ""
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
@@ -7832,15 +7835,6 @@ msgstr ""
 msgid "Signal"
 msgstr ""
 
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "Signal of the week"
-msgstr ""
-
-#. placeholder {0}: type.name
-#: src/pages/signals/signal-of-the-week.tsx
-msgid "Signal of the week: {0}"
-msgstr ""
-
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
@@ -7850,6 +7844,10 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
+msgstr ""
+
+#: src/pages/signals/hidden-customer-panel.tsx
+msgid "Simple: informs and does not move the lead toward a sale"
 msgstr ""
 
 #: src/lib/discovery/tax-regime.ts
@@ -8737,6 +8735,14 @@ msgstr ""
 msgid "Transcription response is too large."
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
+msgid "Transfer lead to member"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Transfer to:"
+msgstr ""
+
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Treat like a person"
 msgstr "Traiter comme une personne"
@@ -8797,6 +8803,11 @@ msgstr ""
 msgid "Type your answer"
 msgstr "Saisissez votre réponse"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Types"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/Shell.tsx
 msgid "Unassigned"

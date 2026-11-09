@@ -1,6 +1,6 @@
 import type { CreateRoundInput, Round, RoundFrequency } from "@althius/contracts";
 import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
-import { findSignalType } from "@althius/core/signal-catalog";
+import { discoveryChoices } from "@althius/core/signal-catalog";
 import {
   Button,
   Dialog,
@@ -32,7 +32,7 @@ export function suggestedName(filters: DiscoveryFilters, catalog: CnaeCatalog | 
   const subject =
     (firstCnae ? catalog?.cnaeByCode(firstCnae)?.description : undefined) ??
     segmentById(filters.segment)?.pt ??
-    findSignalType(filters.signal)?.name;
+    discoveryChoices().find((choice) => choice.id === filters.signal)?.name;
   const place = filters.cities.length > 0 ? filters.cities.join(", ") : filters.state;
   return subject ? [subject, place].filter(Boolean).join(" · ") : "";
 }

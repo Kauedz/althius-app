@@ -74,10 +74,10 @@ export const DATA_SOURCE_CATALOG: readonly DataSourceCatalogEntry[] = [
       description: "Extração direta de vagas abertas na Gupy por empresa, modalidade e local.",
     },
     reserveSource: {
-      name: "LinkedIn Jobs / Página de Carreiras",
-      tool: "signal_collect (fontes 'linkedin-jobs' e 'company-jobs')",
+      name: "LinkedIn Jobs",
+      tool: "signal_collect (fonte 'linkedin-jobs')",
       cost: "1 crédito por fonte",
-      description: "Vagas no LinkedIn e página de carreiras da empresa.",
+      description: "Vagas abertas no LinkedIn, só as da empresa pedida.",
     },
   },
   {

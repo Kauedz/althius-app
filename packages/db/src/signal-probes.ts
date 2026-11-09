@@ -8,6 +8,7 @@ import {
   PROBE_REPLY_MAX_LENGTH,
   PROBE_REPLY_WINDOW_HOURS,
   probeTimings,
+  probeVerdict,
 } from "@althius/contracts";
 import { createSignal } from "./accounts.js";
 import type { PrismaClient } from "./client.js";
@@ -29,6 +30,9 @@ function repliesOf(row: Pick<ProbeRow, "replies">): Reply[] {
 }
 
 export function toProbeDto(row: ProbeRow & { account?: { name: string } | null }): SignalProbe {
+  const score = (row.score as ProbeScore | null) ?? null;
+  const automatic = new Set(score?.automaticReplies ?? []);
+  const sent = row.sentAt?.getTime() ?? null;
   return {
     id: row.id,
     accountId: row.accountId,
@@ -39,7 +43,16 @@ export function toProbeDto(row: ProbeRow & { account?: { name: string } | null }
     createdAt: row.createdAt.toISOString(),
     sentAt: row.sentAt?.toISOString() ?? null,
     firstReplyAt: row.firstReplyAt?.toISOString() ?? null,
-    score: (row.score as ProbeScore | null) ?? null,
+    replies: repliesOf(row).map((reply, index) => ({
+      at: reply.at,
+      text: reply.text,
+      secondsAfter:
+        sent === null
+          ? null
+          : Math.max(0, Math.round((new Date(reply.at).getTime() - sent) / 1000)),
+      automatic: automatic.has(index),
+    })),
+    score,
     summary: row.summary,
   };
 }
@@ -270,6 +283,25 @@ export function probePhrase(score: ProbeScore): string {
       ? `nenhum humano em ${PROBE_REPLY_WINDOW_HOURS} h`
       : `humano em ${formatProbeWait(score.firstHumanReplySeconds)}`;
   const generic = score.personalized === false ? " · sem personalização" : "";
+  const verdict =
+    score.verdict === "good"
+      ? "bom"
+      : score.verdict === "average"
+        ? "regular"
+        : score.verdict === "poor"
+          ? "ruim"
+          : "";
+  const judged = [
+    verdict,
+    score.conversive === true
+      ? "conversivo"
+      : score.conversive === false
+        ? "simples, sem conversão"
+        : "",
+  ]
+    .filter(Boolean)
+    .map((part) => ` · ${part}`)
+    .join("");
   if (score.replies === 0)
     return `Teste de atendimento: sem resposta em ${PROBE_REPLY_WINDOW_HOURS} h`;
   if (score.automated) {
@@ -277,9 +309,9 @@ export function probePhrase(score: ProbeScore): string {
       score.firstAutoReplySeconds === null || score.firstAutoReplySeconds === undefined
         ? "bot respondeu"
         : `bot respondeu em ${formatProbeWait(score.firstAutoReplySeconds)}`;
-    return `Atendimento automatizado: ${bot} · ${human}${generic}`;
+    return `Atendimento automatizado: ${bot} · ${human}${generic}${judged}`;
   }
-  return `Teste de atendimento: ${human}, nota ${score.quality ?? "-"}/5${generic}`;
+  return `Teste de atendimento: ${human}, nota ${score.quality ?? "-"}/5${generic}${judged}`;
 }
 
 /**
@@ -295,6 +327,8 @@ export async function scoreProbe(
     id: string;
     quality: number | null;
     followedUp: boolean;
+    /** The answer asked about the need or offered a quote, a visit or a next step; follows `followedUp` when absent. */
+    conversive?: boolean | undefined;
     summary: string;
     /** Positions (from 0) of the replies a bot or auto-responder sent; the hints decide when absent. */
     automaticReplies?: number[] | undefined;
@@ -347,6 +381,9 @@ export async function scoreProbe(
     followedUp: answered && input.followedUp,
     ...timings,
     automated,
+    automaticReplies: [...automatic].sort((a, b) => a - b),
+    verdict: probeVerdict(quality),
+    conversive: answered && (input.conversive ?? input.followedUp),
     personalized,
     automationEvidence: automated
       ? input.automationEvidence?.trim().slice(0, 200) || reasons.join(", ") || null

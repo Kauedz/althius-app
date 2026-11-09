@@ -118,39 +118,6 @@ body,
   );
 }
 
-/* The glow of the signal of the week: the brand gradient drifts slowly over the cover. */
-.signal-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    radial-gradient(
-      45% 60% at 25% 25%,
-      color-mix(in srgb, var(--primary) 70%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      40% 55% at 75% 65%,
-      color-mix(in srgb, var(--brand-warm) 65%, transparent),
-      transparent 70%
-    );
-  background-size: 200% 200%;
-  mix-blend-mode: screen;
-  opacity: 0.55;
-  animation: signal-drift 16s ease-in-out infinite alternate;
-}
-@keyframes signal-drift {
-  0% {
-    background-position: 0% 0%;
-  }
-  50% {
-    background-position: 60% 40%;
-  }
-  100% {
-    background-position: 100% 100%;
-  }
-}
-
 /* A shelf in 3D cover flow: the cards stack in one grid cell and the shelf poses each one (the centre facing front,
    its neighbours turned in perspective). The height is the tallest card's; what passes the edge is cut. */
 .signal-shelf {
@@ -173,8 +140,5 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .signal-shelf > li {
     transition: none;
-  }
-  .signal-glow {
-    animation: none;
   }
 }

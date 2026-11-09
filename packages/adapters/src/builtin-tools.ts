@@ -1521,7 +1521,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "probe_score",
     description:
-      "Score a hidden-customer test from its replies: which replies a bot or auto-responder sent (instant generic greeting, 'digite 1' menu, canned text, nothing about what was asked, repeated templates), whether the answers used what was asked, the quality of the answer (1 to 5), whether they followed up, and a one-line summary. Automation counts against the score; the time to the first human reply is measured apart. Records it as a signal on the account.",
+      "Score a hidden-customer test from its replies: which replies a bot or auto-responder sent (instant generic greeting, 'digite 1' menu, canned text, nothing about what was asked, repeated templates), whether the answers used what was asked, the quality of the answer (1 to 5), whether the answer was conversive (asked about the need or offered a quote, a visit or a next step) or only simple and informative, whether they followed up, and a one-line summary. Automation counts against the score; the time to the first reply and to the first human reply are measured apart, and the verdict (good, average or poor) comes from the quality. Records it as a signal on the account.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1534,6 +1534,11 @@ export const builtinAgentTools: ConnectorTool[] = [
             "5: fast, clear, helpful and selling; 1: unhelpful. Omit when nobody answered.",
         },
         followedUp: { type: "boolean", description: "They wrote again without being asked." },
+        conversive: {
+          type: "boolean",
+          description:
+            "The answer moved the lead toward a sale: it asked about the need or offered a quote, a visit, a demo or a next step. False when it only informed and left the lead to push.",
+        },
         automaticReplies: {
           type: "array",
           items: { type: "integer", minimum: 0 },

@@ -1,11 +1,12 @@
 import type { SignalConnectorId, SignalType } from "@althius/core/signal-catalog";
 import {
+  discoveryChoices,
   signalActivationBlock,
   signalCollector,
-  signalTypesToDiscover,
 } from "@althius/core/signal-catalog";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -30,7 +31,7 @@ function useScheduleLabels(): Record<SignalScheduleId, string> {
   return { "business-days": t`Every business day`, weekly: t`Every week` };
 }
 
-/** The schedule and the bot to watch a signal with. Remounted for each signal, so it starts clean. */
+/** The schedule, the bot and, for a signal with kinds, which of them to watch. Remounted for each signal, so it starts clean. */
 function MonitorForm({
   type,
   bots,
@@ -39,24 +40,36 @@ function MonitorForm({
 }: {
   type: SignalType;
   bots: Bot[];
-  onAdd: (botId: string, type: SignalType, schedule: SignalScheduleId) => Promise<void>;
+  onAdd: (
+    botId: string,
+    type: SignalType,
+    schedule: SignalScheduleId,
+    kindIds: string[],
+  ) => Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const scheduleLabels = useScheduleLabels();
   const [botId, setBotId] = useState("");
+  // Every kind starts picked; unticking narrows the signal. All picked is the whole signal.
+  const [picked, setPicked] = useState(() => new Set(type.kinds.map((kind) => kind.id)));
   const [schedule, setSchedule] = useState<SignalScheduleId>("business-days");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const chosen = botId || bots[0]?.id;
   if (!chosen) return null;
+  const hasKinds = type.kinds.length > 0;
+  const kindIds =
+    picked.size === type.kinds.length
+      ? []
+      : type.kinds.flatMap((kind) => (picked.has(kind.id) ? [kind.id] : []));
 
   async function add() {
     if (!chosen || busy) return;
     setBusy(true);
     setFailed(false);
     try {
-      await onAdd(chosen, type, schedule);
+      await onAdd(chosen, type, schedule, kindIds);
       onClose();
     } catch {
       setFailed(true);
@@ -67,6 +80,32 @@ function MonitorForm({
 
   return (
     <>
+      {hasKinds ? (
+        <fieldset className="flex max-h-48 flex-col gap-2 overflow-y-auto">
+          <legend className="mb-1 text-xs text-muted-foreground">{t`Types`}</legend>
+          {type.kinds.map((kind) => (
+            <label
+              key={kind.id}
+              htmlFor={`kind-${kind.id}`}
+              className="flex cursor-pointer items-center gap-2 text-sm"
+            >
+              <Checkbox
+                id={`kind-${kind.id}`}
+                checked={picked.has(kind.id)}
+                onCheckedChange={(on) =>
+                  setPicked((current) => {
+                    const next = new Set(current);
+                    if (on) next.add(kind.id);
+                    else next.delete(kind.id);
+                    return next;
+                  })
+                }
+              />
+              {kind.name}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect
           aria-label={t`Schedule`}
@@ -102,7 +141,7 @@ function MonitorForm({
         <Button variant="outline" onClick={onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button disabled={busy} onClick={() => void add()}>
+        <Button disabled={busy || (hasKinds && picked.size === 0)} onClick={() => void add()}>
           <Trans>Monitor</Trans>
         </Button>
       </DialogFooter>
@@ -173,7 +212,12 @@ export function SignalDialog({
   canManage: boolean;
   /** Composio is set up here, so Apify can be connected. */
   apifyAvailable: boolean;
-  onAdd: (botId: string, type: SignalType, schedule: SignalScheduleId) => Promise<void>;
+  onAdd: (
+    botId: string,
+    type: SignalType,
+    schedule: SignalScheduleId,
+    kindIds: string[],
+  ) => Promise<void>;
   onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
   onDraftNow?: (() => Promise<void>) | undefined;
@@ -181,6 +225,9 @@ export function SignalDialog({
 }) {
   const collector = type ? signalCollector(type.id) : null;
   const block = type ? signalActivationBlock(type.id, connected) : null;
+  const discovery = type
+    ? discoveryChoices().find((item) => item.signal.id === type.id)
+    : undefined;
   const probe = collector?.kind === "active-probe" && collector.availability !== "soon";
   const usesApify =
     collector?.availability !== "soon" &&
@@ -223,9 +270,9 @@ export function SignalDialog({
           ) : (
             <MonitorForm key={type.id} type={type} bots={bots} onAdd={onAdd} onClose={onClose} />
           )}
-          {signalTypesToDiscover().some((item) => item.id === type.id) ? (
+          {discovery ? (
             <Link
-              to={`/app/contas?tab=discovery&signal=${type.id}`}
+              to={`/app/contas?tab=discovery&signal=${discovery.id}`}
               onClick={onClose}
               className="self-start text-sm underline underline-offset-3 hover:text-foreground"
             >
