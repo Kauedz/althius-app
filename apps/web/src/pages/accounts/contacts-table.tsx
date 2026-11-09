@@ -12,19 +12,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
 import { Link2, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
+import { webAddress } from "../../lib/accounts/contact-links";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import { ContactAvatar } from "./contact-avatar";
-
-/** A LinkedIn address that is a web address, with https added when it was typed without; anything else is not a link. */
-function webAddress(value: string): string | null {
-  try {
-    const url = new URL(value.includes("://") ? value : `https://${value}`);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (

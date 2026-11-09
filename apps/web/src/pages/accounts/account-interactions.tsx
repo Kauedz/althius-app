@@ -2,26 +2,15 @@ import type {
   Contact,
   CreateInteractionInput,
   Interaction,
+  InteractionChannel,
   InteractionKind,
 } from "@althius/contracts";
-import { INTERACTION_KINDS } from "@althius/contracts";
+import { INTERACTION_CHANNELS, INTERACTION_KINDS } from "@althius/contracts";
 import { Button, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { SectionEmpty } from "./account-section";
-
-function useKindLabel() {
-  const { t } = useLingui();
-  const labels: Record<InteractionKind, string> = {
-    email_sent: t`Email sent`,
-    email_received: t`Email received`,
-    message_received: t`Message received`,
-    message_sent: t`Message sent`,
-    call: t`Call`,
-    meeting: t`Meeting`,
-  };
-  return (kind: InteractionKind) => labels[kind];
-}
+import { InteractionTimeline, useChannelLabel, useKindLabel } from "./interaction-timeline";
 
 function InteractionForm({
   accountId,
@@ -34,7 +23,9 @@ function InteractionForm({
 }) {
   const { t } = useLingui();
   const kindLabel = useKindLabel();
+  const channelLabel = useChannelLabel();
   const [kind, setKind] = useState<InteractionKind>("call");
+  const [channel, setChannel] = useState<InteractionChannel | "">("");
   const [contactId, setContactId] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -49,6 +40,7 @@ function InteractionForm({
       await onCreate({
         accountId,
         kind,
+        ...(channel ? { channel } : {}),
         ...(contactId ? { contactId } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
@@ -70,6 +62,18 @@ function InteractionForm({
         {INTERACTION_KINDS.map((value) => (
           <NativeSelectOption key={value} value={value}>
             {kindLabel(value)}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <NativeSelect
+        aria-label={t`Channel`}
+        value={channel}
+        onChange={(event) => setChannel(event.target.value as InteractionChannel | "")}
+      >
+        <NativeSelectOption value="">—</NativeSelectOption>
+        {INTERACTION_CHANNELS.map((value) => (
+          <NativeSelectOption key={value} value={value}>
+            {channelLabel(value)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -106,7 +110,7 @@ function InteractionForm({
   );
 }
 
-/** The touches with this account, newest first, and a form to record one (not on an archived account). */
+/** The touches with this account as a timeline, and a form to record one (not on an archived account). */
 export function AccountInteractions({
   accountId,
   interactions,
@@ -120,8 +124,6 @@ export function AccountInteractions({
   archived: boolean;
   onCreate: (input: CreateInteractionInput) => Promise<void>;
 }) {
-  const kindLabel = useKindLabel();
-  const names = new Map(contacts.map((contact) => [contact.id, contact.name]));
   return (
     <>
       {archived ? null : (
@@ -132,25 +134,7 @@ export function AccountInteractions({
           <Trans>No interactions</Trans>
         </SectionEmpty>
       ) : (
-        <ol className="flex flex-col gap-3 border-l border-border pl-4">
-          {interactions.map((interaction) => {
-            const contactName = interaction.contactId ? names.get(interaction.contactId) : null;
-            return (
-              <li key={interaction.id} className="flex flex-col gap-0.5">
-                <p className="text-sm">
-                  {kindLabel(interaction.kind)}
-                  {contactName ? ` · ${contactName}` : ""}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <time dateTime={interaction.occurredAt}>
-                    {new Date(interaction.occurredAt).toLocaleDateString()}
-                  </time>
-                  {interaction.note ? ` · ${interaction.note}` : ""}
-                </p>
-              </li>
-            );
-          })}
-        </ol>
+        <InteractionTimeline interactions={interactions} contacts={contacts} />
       )}
     </>
   );
