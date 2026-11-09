@@ -1,7 +1,7 @@
 import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
 import { Button, cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, ChevronDown, Phone } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { replyLink } from "../../lib/accounts/contact-links";
@@ -79,18 +79,37 @@ function useDayLabel() {
 }
 
 /**
- * The same mark the sequence rows use, at that row's default size, with no plate behind it.
- * A call is not one of those channels, so it keeps the connector mark's missing-logo scribble.
+ * The same mark the sequence rows use (`<ChannelMark channel={...} />`, 20px, no plate).
+ * A call or a meeting has no brand, so it is a plain ink glyph of that same size.
  */
-function ChannelMarker({ channel, label }: { channel: InteractionChannel | null; label: string }) {
+function ChannelMarker({
+  channel,
+  kind,
+  label,
+}: {
+  channel: InteractionChannel | null;
+  kind: InteractionKind;
+  label: string;
+}) {
   const sequence =
     channel === "email" || channel === "whatsapp" || channel === "linkedin" ? channel : null;
+  const Neutral = channel === "phone" || kind === "call" ? Phone : CalendarCheck;
   return (
-    <span role="img" aria-label={label} className="relative z-1 size-5 shrink-0">
+    <span
+      role="img"
+      aria-label={label}
+      className="relative z-1 grid size-5 shrink-0 place-items-center"
+    >
       {sequence ? (
         <ChannelMark channel={sequence} />
       ) : (
-        <ConnectorMark name={channel ?? "meeting"} slug={channel ?? "meeting"} size={20} />
+        <Neutral
+          size={20}
+          strokeWidth={1.8}
+          aria-hidden="true"
+          className="text-foreground"
+          data-mark={channel === "phone" || kind === "call" ? "phone" : "meeting"}
+        />
       )}
     </span>
   );
@@ -173,7 +192,7 @@ function Entry({
           className="absolute top-5 bottom-0 left-2.5 w-px -translate-x-1/2 bg-border"
         />
       )}
-      <ChannelMarker channel={entry.channel} label={markerLabel} />
+      <ChannelMarker channel={entry.channel} kind={entry.kind} label={markerLabel} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <div className="min-w-0">
@@ -287,9 +306,12 @@ function Entry({
 export function InteractionTimeline({
   interactions,
   contacts,
+  sources = [],
 }: {
   interactions: Interaction[];
   contacts: Contact[];
+  /** A connector that a record came from. Drawn with ConnectorMark, same size as a channel, no plate. */
+  sources?: readonly { name: string; slug: string }[];
 }) {
   const { t } = useLingui();
   const dayLabel = useDayLabel();
@@ -301,6 +323,22 @@ export function InteractionTimeline({
       data-testid="interaction-timeline"
       className="rk-scroll max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-card/40"
     >
+      {sources.length > 0 ? (
+        <ol className="px-4 pt-4">
+          {sources.map((source) => (
+            <li
+              key={source.slug}
+              data-testid="interaction-source"
+              className="flex items-center gap-3 pb-4"
+            >
+              <span className="grid size-5 shrink-0 place-items-center">
+                <ConnectorMark name={source.name} slug={source.slug} size={20} />
+              </span>
+              <p className="text-sm font-medium">{source.name}</p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {days.map((day) => (
         <section key={day.day} aria-label={dayLabel(day)}>
           <h3 className="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur-sm">

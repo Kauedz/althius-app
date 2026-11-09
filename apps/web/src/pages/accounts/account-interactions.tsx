@@ -117,24 +117,27 @@ export function AccountInteractions({
   contacts,
   archived,
   onCreate,
+  sources,
 }: {
   accountId: string;
   interactions: Interaction[];
   contacts: Contact[];
   archived: boolean;
   onCreate: (input: CreateInteractionInput) => Promise<void>;
+  /** Connectors a record came from, drawn beside the timeline. */
+  sources?: readonly { name: string; slug: string }[];
 }) {
   return (
     <>
       {archived ? null : (
         <InteractionForm accountId={accountId} contacts={contacts} onCreate={onCreate} />
       )}
-      {interactions.length === 0 ? (
+      {interactions.length === 0 && !sources?.length ? (
         <SectionEmpty>
           <Trans>No interactions</Trans>
         </SectionEmpty>
       ) : (
-        <InteractionTimeline interactions={interactions} contacts={contacts} />
+        <InteractionTimeline interactions={interactions} contacts={contacts} sources={sources} />
       )}
     </>
   );
