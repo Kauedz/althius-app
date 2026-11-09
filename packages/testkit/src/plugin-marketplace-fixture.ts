@@ -1,11 +1,10 @@
-import type { PluginRepoFetcher, PluginTextReader } from "@althius/adapters";
+import type { PluginRepoFetcher } from "@althius/adapters";
 
 export const MARKETPLACE_FIXTURE_SOURCE = "https://github.com/example/plugin-marketplace-fixture";
 export const MARKETPLACE_FIXTURE_ENDPOINT = "https://marketplace-tools.example.test/mcp";
 export const MARKETPLACE_FIXTURE_AUTH = "https://marketplace-auth.example.test";
 
 const CURSOR_REPO = "https://github.com/cursor/plugins";
-const CURSOR_RAW = "https://raw.githubusercontent.com/cursor/plugins/HEAD/";
 const fixtureMcp = JSON.stringify({
   mcpServers: { notes: { type: "http", url: MARKETPLACE_FIXTURE_ENDPOINT } },
 });
@@ -55,35 +54,6 @@ export class PluginMarketplaceFixture {
         { path: "hooks/hooks.json", content: "{}" },
       ],
     };
-  };
-  readonly index: PluginTextReader = async (url) => {
-    if (url === `${CURSOR_RAW}.cursor-plugin/marketplace.json`)
-      return JSON.stringify({
-        name: "cursor-fixture",
-        plugins: [
-          {
-            name: "planning-notes",
-            source: "planning-notes",
-            description: "Plan work and write notes",
-            keywords: ["planning"],
-            category: "productivity",
-          },
-          { name: "review-kit", source: "review-kit", description: "Review drafts" },
-        ],
-      });
-    if (url.startsWith("https://api.github.com/repos/cursor/plugins/git/trees/"))
-      return JSON.stringify({
-        tree: Object.keys(CURSOR_FILES).map((path) => ({ path, type: "blob" })),
-      });
-    if (url.startsWith(CURSOR_RAW)) {
-      const content = CURSOR_FILES[url.slice(CURSOR_RAW.length)];
-      if (content !== undefined) return content;
-    }
-    if (url.includes("/xai-org/plugin-marketplace/")) {
-      if (url.endsWith("plugin-index.json")) return JSON.stringify({ version: 1, plugins: {} });
-      return JSON.stringify({ name: "xai-fixture", plugins: [] });
-    }
-    throw new Error("Unknown fixture registry");
   };
   constructor(private readonly fallback: typeof globalThis.fetch) {}
   readonly fetch: typeof globalThis.fetch = async (input, init) => {

@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
 import { runContinueJob } from "@althius/adapter-kit";
 import {
-  createPluginMarketplace,
-  isTransientFetchError,
   McpOAuthClientRequiredError,
   persistPreparedSecret,
   pluginPreviewDto,
@@ -80,9 +78,6 @@ export function mcpRoutes(ctx: RouterContext) {
     announceMcpServer,
     authed,
   } = ctx;
-  const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead, {
-    registries: deps.env?.pluginMarketplaces,
-  });
   const requireAdmin = async (actor: Actor) => {
     if (!(await isAdmin(deps, actor.userId)))
       throw new ORPCError("FORBIDDEN", { message: "Admins only" });
@@ -125,18 +120,14 @@ export function mcpRoutes(ctx: RouterContext) {
   return {
     marketplace: {
       catalog: authed.marketplace.catalog.handler(async ({ input }) => {
-        const [catalog, approved] = await Promise.all([
-          pluginMarketplace.catalog(input.query),
-          approvedPluginEntries(deps.prisma),
-        ]);
-        // A plugin also listed by another registry shows once, as the version we reviewed.
-        const reviewed = new Set(approved.map((entry) => entry.installedSource));
+        // Only plugins an admin reviewed are listed; there is no public registry behind this.
+        const approved = await approvedPluginEntries(deps.prisma);
         return {
-          ...catalog,
-          entries: [
-            ...approved.filter((entry) => matchesPluginQuery(entry, input.query)),
-            ...catalog.entries.filter((entry) => !reviewed.has(entry.installedSource)),
-          ].sort(comparePlugins),
+          entries: approved
+            .filter((entry) => matchesPluginQuery(entry, input.query))
+            .sort(comparePlugins),
+          unavailableRegistries: [],
+          skippedEntries: 0,
         };
       }),
       submissions: authed.marketplace.submissions.handler(async ({ context, input }) => {
@@ -334,18 +325,12 @@ export function mcpRoutes(ctx: RouterContext) {
           for (const server of preview.mcpServers) {
             await assertMcpRemoteEndpoint(server.endpoint, deps);
           }
-          // Browse lists only plugins that install completely; one that turns out partial leaves it.
-          if (preview.skipped.some((part) => part.kind !== "unsupported_field"))
-            pluginMarketplace.markUnreadable(input.source);
-          else pluginMarketplace.clearUnreadable(input.source);
           return {
             ...pluginPreviewDto(preview),
             pinnedSource: `${preview.source.gitUrl}@${preview.resolvedSha}${preview.source.subdir ? `#${preview.source.subdir}` : ""}`,
             installedSource: `${preview.source.gitUrl}${preview.source.subdir ? `#${preview.source.subdir}` : ""}`,
           };
-        } catch (error) {
-          // Only content we can't support leaves browse; a slow or failing GitHub is retried.
-          if (!isTransientFetchError(error)) pluginMarketplace.markUnreadable(input.source);
+        } catch {
           throw new ORPCError("BAD_REQUEST", {
             message: "Could not preview a supported plugin from this repository",
           });

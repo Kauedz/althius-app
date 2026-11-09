@@ -25,7 +25,6 @@ import type {
   MessagingInstallations,
   PiOAuthLogins,
   PluginRepoFetcher,
-  PluginTextReader,
   PostalCodeProvider,
   ProfilePhotoProvider,
   ProviderCatalogCache,
@@ -128,7 +127,6 @@ export interface RouterDeps {
   connectors: ConnectorRegistry;
   remoteConnectors?: RemoteConnectorDependencies;
   pluginRepoFetcher?: PluginRepoFetcher;
-  pluginMarketplaceRead?: PluginTextReader;
   artifacts: ArtifactStore;
   dataDir: string;
   messagingInstallations?: MessagingInstallations;
