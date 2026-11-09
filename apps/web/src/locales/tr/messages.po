@@ -9512,6 +9512,7 @@ msgstr ""
 msgid "Yesterday"
 msgstr "Dün"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -9521,6 +9522,10 @@ msgstr "Dün"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "Sen"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "You and {person}"
+msgstr ""
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."

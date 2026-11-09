@@ -4,16 +4,32 @@ import { inferredChannel } from "./contact-links";
 /** A run of messages with the same person, on the same channel, close together, shown as one conversation. */
 const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
+/** Who spoke. A call or a meeting is an event, not one side of a conversation. */
+export type TimelineVoice = "workspace" | "person" | "both" | "event";
+
+export interface TimelineNote {
+  id: string;
+  at: string;
+  note: string;
+  /** The side that wrote this note. */
+  voice: Exclude<TimelineVoice, "both">;
+}
+
 export interface TimelineEntry {
   /** The newest touch of the entry, so the entry has a stable id while it grows. */
   id: string;
+  /** The newest touch's kind. A conversation may hold both sides; `voice` says so. */
   kind: InteractionKind;
   channel: InteractionChannel | null;
   contactId: string | null;
   /** When the newest touch happened. */
   at: string;
+  /** When the oldest touch in the entry happened, so a session stays inside its gap. */
+  earliestAt: string;
+  /** Workspace (you or a bot), the person, both sides of a conversation, or an event. */
+  voice: TimelineVoice;
   /** Every touch the entry holds with a note, newest first. */
-  notes: { id: string; at: string; note: string }[];
+  notes: TimelineNote[];
   /** How many touches the entry stands for. */
   count: number;
 }
@@ -31,13 +47,27 @@ export interface TimelineDay {
 const dayOf = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-/** Messages of a conversation merge; an e-mail, a call or a meeting is an event of its own. */
+/** Chat messages merge across both directions; an e-mail, a call or a meeting is an event of its own. */
 const isMessage = (kind: InteractionKind) => kind === "message_received" || kind === "message_sent";
+
+function voiceOf(kind: InteractionKind): Exclude<TimelineVoice, "both"> {
+  if (kind === "email_sent" || kind === "message_sent") return "workspace";
+  if (kind === "email_received" || kind === "message_received") return "person";
+  return "event";
+}
+
+function mergeVoice(current: TimelineVoice, next: Exclude<TimelineVoice, "both">): TimelineVoice {
+  if (current === "both" || current === next) return current;
+  if (current === "event") return next;
+  if (next === "event") return current;
+  return "both";
+}
 
 /**
  * The touches as a timeline: days newest first, and inside each day the entries newest first. A back and forth that
  * took a hundred touches reads as a few entries, each opening to its messages, so the history stays the size of the
- * relationship and not of the chat.
+ * relationship and not of the chat. Messages you sent and messages the person sent share one entry when they are the
+ * same conversation.
  */
 export function buildTimeline(
   interactions: readonly Interaction[],
@@ -67,16 +97,20 @@ export function buildTimeline(
     group.count += 1;
     const previous = group.entries.at(-1);
     const note = interaction.note?.trim();
+    const voice = voiceOf(interaction.kind);
     const joins =
       previous &&
       isMessage(interaction.kind) &&
-      previous.kind === interaction.kind &&
+      isMessage(previous.kind) &&
       previous.contactId === interaction.contactId &&
       previous.channel === channel &&
-      Date.parse(previous.notes.at(-1)?.at ?? previous.at) - at.getTime() <= SESSION_GAP_MS;
+      Date.parse(previous.earliestAt) - at.getTime() <= SESSION_GAP_MS;
     if (joins && previous) {
       previous.count += 1;
-      if (note) previous.notes.push({ id: interaction.id, at: interaction.occurredAt, note });
+      previous.earliestAt = interaction.occurredAt;
+      previous.voice = mergeVoice(previous.voice, voice);
+      if (note)
+        previous.notes.push({ id: interaction.id, at: interaction.occurredAt, note, voice });
     } else {
       group.entries.push({
         id: interaction.id,
@@ -84,7 +118,9 @@ export function buildTimeline(
         channel,
         contactId: interaction.contactId,
         at: interaction.occurredAt,
-        notes: note ? [{ id: interaction.id, at: interaction.occurredAt, note }] : [],
+        earliestAt: interaction.occurredAt,
+        voice,
+        notes: note ? [{ id: interaction.id, at: interaction.occurredAt, note, voice }] : [],
         count: 1,
       });
     }

@@ -104,7 +104,7 @@ describe("buildTimeline", () => {
     expect(entry?.notes.at(-1)?.note).toBe("mensagem 0");
   });
 
-  it("starts another entry after a long silence, for another person, for another channel or kind", () => {
+  it("starts another entry after a long silence, for another person, or on another channel", () => {
     const entries = buildTimeline(
       [
         touch({ occurredAt: "2026-11-09T20:00:00.000", note: "noite" }),
@@ -121,6 +121,34 @@ describe("buildTimeline", () => {
       ["outro"],
       ["outro canal"],
       ["enviada"],
+    ]);
+  });
+
+  it("joins a back-and-forth on one channel into one conversation, oldest note last", () => {
+    const [day] = buildTimeline(
+      [
+        touch({
+          kind: "message_sent",
+          occurredAt: "2026-11-09T12:20:00.000",
+          note: "mando o material",
+        }),
+        touch({
+          kind: "message_received",
+          occurredAt: "2026-11-09T12:10:00.000",
+          note: "pode mandar",
+        }),
+        touch({ kind: "message_sent", occurredAt: "2026-11-09T12:00:00.000", note: "oi" }),
+      ],
+      [contact()],
+    );
+    expect(day?.entries).toHaveLength(1);
+    const [entry] = day?.entries ?? [];
+    expect(entry?.voice).toBe("both");
+    expect(entry?.count).toBe(3);
+    expect(entry?.notes.map((note) => [note.note, note.voice])).toEqual([
+      ["mando o material", "workspace"],
+      ["pode mandar", "person"],
+      ["oi", "workspace"],
     ]);
   });
 
