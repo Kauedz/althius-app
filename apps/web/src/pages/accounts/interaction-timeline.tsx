@@ -12,7 +12,7 @@ import type {
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
 import { ChannelMark } from "../sequences/channel-mark";
-import { MeetingScribble, PhoneScribble, TIMELINE_MARK } from "./timeline-marks";
+import { MeetingScribble, PhoneScribble } from "./timeline-marks";
 
 /** What each kind of touch is called, and who it was by: the reader sees "Message received" under the person. */
 export function useKindLabel() {
@@ -80,9 +80,8 @@ function useDayLabel() {
 }
 
 /**
- * Channel rows in Sequences pass `<ChannelMark channel={channel} />` (20px) or `size={18}` in a
- * preview. The pencil hatch on that mark only starts at 40px, so the rail uses that size. The
- * backing is the page surface, so the timeline line can run behind the drawing without a tile.
+ * The same call Contas remetentes makes: `<ChannelMark channel={channel} />` at its default 20px,
+ * sitting in an items-center row with gap-2. The page-colored backing lets the rail run behind it.
  */
 function ChannelMarker({
   channel,
@@ -100,10 +99,10 @@ function ChannelMarker({
     <span
       role="img"
       aria-label={label}
-      className="relative z-1 grid size-10 shrink-0 place-items-center bg-background"
+      className="relative z-1 flex size-5 shrink-0 items-center bg-background"
     >
       {sequence ? (
-        <ChannelMark channel={sequence} size={TIMELINE_MARK} />
+        <ChannelMark channel={sequence} />
       ) : call ? (
         <PhoneScribble />
       ) : (
@@ -187,7 +186,7 @@ function Entry({
       {last ? null : (
         <span
           aria-hidden="true"
-          className="absolute top-0 bottom-0 left-5 w-px -translate-x-1/2 bg-border"
+          className="absolute top-0 bottom-0 left-2.5 w-px -translate-x-1/2 bg-border"
         />
       )}
       <ChannelMarker channel={entry.channel} kind={entry.kind} label={markerLabel} />
@@ -329,8 +328,8 @@ export function InteractionTimeline({
               data-testid="interaction-source"
               className="flex items-center gap-2 pb-4"
             >
-              <span className="grid size-10 shrink-0 place-items-center bg-background">
-                <ConnectorMark name={source.name} slug={source.slug} size={TIMELINE_MARK} />
+              <span className="flex size-5 shrink-0 items-center bg-background">
+                <ConnectorMark name={source.name} slug={source.slug} size={20} />
               </span>
               <p className="text-sm font-medium">{source.name}</p>
             </li>
