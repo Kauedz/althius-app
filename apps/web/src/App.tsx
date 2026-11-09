@@ -1,7 +1,7 @@
 import type { LinkFavicons } from "@althius/chat-ui/web";
 import { LinkFaviconsContext, RemoteImagesContext } from "@althius/chat-ui/web";
 import { analyticsScreen } from "@althius/core";
-import { Button } from "@althius/ui-web";
+import { AlthiusLogo, Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Suspense,
@@ -333,6 +333,24 @@ function SessionApp() {
   );
 }
 
+/** The frame of the sign-in screens for a state the app is stuck in: the logo, then what is happening. */
+function StatusFrame({
+  children,
+  ...props
+}: { children: React.ReactNode } & React.ComponentPropsWithoutRef<"div">) {
+  return (
+    <div
+      className="flex min-h-full items-center justify-center bg-background px-6 py-16 text-center text-foreground"
+      {...props}
+    >
+      <div className="flex w-[460px] max-w-full flex-col items-center">
+        <AlthiusLogo className="mb-9 h-10" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
  * A session lookup that never reached the server is not a sign-out, so the app
  * waits and retries here instead of routing to sign-in and stranding a signed-in
@@ -362,46 +380,40 @@ function SessionUnavailable({ refetch }: { refetch: () => Promise<void> }) {
   }, [attempt, retryKey]);
 
   return (
-    <div className="grid h-full place-items-center bg-background px-6 text-center">
-      <div className="flex flex-col items-center">
-        <LoadingState label={t`Reconnecting`} />
-        <p className="mt-3 text-[13.5px] text-muted-foreground/80">
-          <Trans>Can&apos;t reach the server.</Trans>
-        </p>
-        <div className="mt-4">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              retryImmediately.current = true;
-              setAttempt(0);
-              setRetryKey((key) => key + 1);
-            }}
-          >
-            <Trans>Retry now</Trans>
-          </Button>
-        </div>
-      </div>
-    </div>
+    <StatusFrame>
+      <LoadingState label={t`Reconnecting`} />
+      <p className="mt-3 text-sm text-muted-foreground">
+        <Trans>Can&apos;t reach the server.</Trans>
+      </p>
+      <Button
+        size="lg"
+        className="mt-9 h-12 w-full rounded-xl text-base"
+        onClick={() => {
+          retryImmediately.current = true;
+          setAttempt(0);
+          setRetryKey((key) => key + 1);
+        }}
+      >
+        <Trans>Retry now</Trans>
+      </Button>
+    </StatusFrame>
   );
 }
 
 /** Last resort for a render failure no inner boundary caught: offer a reload instead of a blank page. */
 function AppFailed() {
   return (
-    <div
-      className="grid h-full place-items-center bg-background px-6 text-center"
-      data-althius-app-state="failed"
-    >
-      <div className="flex flex-col items-center">
-        <p className="text-[13.5px] text-muted-foreground/80">
-          <Trans>Something went wrong. Try again.</Trans>
-        </p>
-        <div className="mt-4">
-          <Button variant="secondary" onClick={() => window.location.reload()}>
-            <Trans>Refresh</Trans>
-          </Button>
-        </div>
-      </div>
-    </div>
+    <StatusFrame data-althius-app-state="failed">
+      <p className="text-sm text-muted-foreground">
+        <Trans>Something went wrong. Try again.</Trans>
+      </p>
+      <Button
+        size="lg"
+        className="mt-9 h-12 w-full rounded-xl text-base"
+        onClick={() => window.location.reload()}
+      >
+        <Trans>Refresh</Trans>
+      </Button>
+    </StatusFrame>
   );
 }

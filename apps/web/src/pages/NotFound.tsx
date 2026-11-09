@@ -1,30 +1,34 @@
+import { AlthiusLogo, buttonVariants, cn } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "react-router-dom";
 import { WindowChrome } from "./WindowChrome";
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-full flex-col bg-background" data-althius-surface="not-found">
+    <div
+      className="flex min-h-full flex-col bg-background text-foreground"
+      data-althius-surface="not-found"
+    >
       <div className="app-drag flex gap-2 px-5 py-[18px]">
         <WindowChrome />
       </div>
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 px-5 pb-[90px] text-center">
-        <div className="flex size-20 items-center justify-center gap-3 rounded-full bg-primary sm:size-24">
-          <span className="h-5 w-2.5 translate-x-1.5 -translate-y-1 rounded-full bg-primary-foreground sm:h-6 sm:w-[11px]" />
-          <span className="h-5 w-2.5 translate-x-1.5 -translate-y-1 rounded-full bg-primary-foreground sm:h-6 sm:w-[11px]" />
-        </div>
-        <div className="flex flex-col items-center gap-3">
-          <p className="text-[15px] tracking-[0.2em] text-muted-foreground">404</p>
-          <h1 className="text-[40px] leading-tight tracking-[-0.03em] text-foreground sm:text-[52px]">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-[90px] text-center">
+        <div className="flex w-[460px] max-w-full flex-col items-center">
+          <AlthiusLogo className="h-10" />
+          <p className="mt-9 text-sm tracking-[0.2em] text-muted-foreground">404</p>
+          <h1 className="mt-3 text-4xl font-medium tracking-tight">
             <Trans>Page not found</Trans>
           </h1>
+          <Link
+            to="/"
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "app-no-drag mt-9 h-12 w-full rounded-xl text-base",
+            )}
+          >
+            <Trans>Go home</Trans>
+          </Link>
         </div>
-        <Link
-          to="/"
-          className="app-no-drag rounded-full bg-accent px-[30px] py-[13px] text-[17px] text-foreground transition hover:scale-[1.04]"
-        >
-          <Trans>Go home</Trans>
-        </Link>
       </main>
     </div>
   );
