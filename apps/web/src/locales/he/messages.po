@@ -2459,6 +2459,7 @@ msgstr ""
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Copied"
 msgstr "הועתק"
 
@@ -2467,6 +2468,7 @@ msgstr "הועתק"
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Copy"
 msgstr "העתקה"
 
@@ -4651,6 +4653,7 @@ msgid "Invite friends"
 msgstr "הזמנת חברים"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "קישור הזמנה"
 
@@ -4874,10 +4877,6 @@ msgstr "טוען הגדרות זיכרון…"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Loading model catalog…"
 msgstr "טוען קטלוג מודלים…"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Loading plugins…"
-msgstr ""
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Loading preview…"
@@ -7937,7 +7936,6 @@ msgid "Small (EPP)"
 msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
-#: src/pages/PluginsOverlay.tsx
 msgid "Some plugins could not be loaded."
 msgstr ""
 
@@ -8138,10 +8136,6 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Submit"
 msgstr "שליחה"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Submit a plugin"
-msgstr ""
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Paywall.tsx
