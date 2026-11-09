@@ -31,8 +31,7 @@ it("covers every curated connector with a scribble treatment", () => {
   for (const slug of HAND_DRAWN_CONNECTOR_KEYS) {
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();
-    expect(logo!.body.length, slug).toBeGreaterThan(20);
-    expect(logo!.body, slug).not.toMatch(/<script|\son[a-z]+=/i);
+    expect(logo!.layers.length, slug).toBeGreaterThan(0);
   }
 });
 
@@ -52,8 +51,9 @@ it("draws real brand geometry for the logos Kauê called out", () => {
     expect(html).toContain("<path");
     expect(html).not.toContain("</text>");
   }
-  expect(mark("Meta Ads", "metaads").toLowerCase()).toContain("#0081fb");
-  expect(mark("HubSpot", "hubspot", undefined, 64)).toContain("<feDisplacementMap");
+  expect(mark("Meta Ads", "metaads").toUpperCase()).toMatch(/#00(81|73|64)[A-F0-9]{2}/);
+  expect(mark("HubSpot", "hubspot").toUpperCase()).toContain("#FF7A59");
+  expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
   expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
 });
 
@@ -87,13 +87,32 @@ it("fills previously blank connectors", () => {
     const catalog = peekConnectorLogoCatalog()!;
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();
-    expect(logo!.body.includes("<path") || logo!.body.includes("<image"), slug).toBe(true);
+    expect(logo!.layers.length, slug).toBeGreaterThan(0);
     const html = mark(slug, slug);
     expect(html.includes("<path") || html.includes("<image"), slug).toBe(true);
   }
 });
 
-it("namespaces the official artwork ids per instance", () => {
-  const html = mark("WhatsApp", "whatsapp", undefined, 64);
-  expect(html).not.toContain("__ID__");
+it("draws in the ChannelMark hand: a scribble clipped to each shape plus pen outlines", () => {
+  const small = mark("Slack", "slack", undefined, 24);
+  const large = mark("Slack", "slack", undefined, 64);
+  expect(small).toContain("<clipPath");
+  expect(small).toContain('stroke-linecap="round"');
+  expect(large.match(/<path/g)!.length).toBeGreaterThan(small.match(/<path/g)!.length);
+});
+
+it("draws Gmail, LinkedIn and WhatsApp exactly like the sequence channel marks", async () => {
+  const { ChannelMark } = await import("../../pages/sequences/channel-mark");
+  const inner = (html: string) => html.slice(html.indexOf(">") + 1);
+  const pairs = [
+    ["gmail", "email"],
+    ["linkedin", "linkedin"],
+    ["whatsapp", "whatsapp"],
+  ] as const;
+  for (const [slug, channel] of pairs) {
+    const connector = renderToStaticMarkup(<ConnectorMark name={slug} slug={slug} size={20} />);
+    const channelMark = renderToStaticMarkup(<ChannelMark channel={channel} size={20} />);
+    const strip = (html: string) => inner(html).replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
+    expect(strip(connector), slug).toBe(strip(channelMark));
+  }
 });

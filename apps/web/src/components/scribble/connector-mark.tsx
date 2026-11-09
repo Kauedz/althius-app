@@ -1,12 +1,12 @@
 import { cn } from "@althius/ui-web";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { BrandScribble } from "./brand-scribble";
 import {
   CONNECTOR_LOGO_SLUGS,
   type ConnectorLogo,
   loadConnectorLogoCatalog,
   peekConnectorLogoCatalog,
 } from "./connector-logos";
+import { ConnectorScribble } from "./connector-scribble";
 import {
   curve,
   densify,
@@ -196,9 +196,9 @@ export function prefetchConnectorLogos(): Promise<unknown> {
 }
 
 /**
- * A connector's official logo — the brand's own artwork, unchanged — with a light pencil-scribble
- * treatment on top (see BrandScribble). Monochrome-black brands use currentColor (theme foreground)
- * so they stay visible on dark UI.
+ * A connector's logo drawn in the same hand as the sequence channel marks: the official logo's shape
+ * and colors, colored in with a wash, a scribble and a pen outline (see ConnectorScribble).
+ * Black parts use currentColor (theme foreground) so they stay visible on dark UI.
  * Unknown connectors with a catalog image get that image inside a scribble frame — never an initial.
  */
 export function ConnectorMark({
@@ -234,7 +234,8 @@ export function ConnectorMark({
   }, [key]);
 
   const tier = tierForSize(size);
-  const themeAware = Boolean(logo?.themeInk);
+  // Black parts drawn in "ink" follow the theme foreground so they stay visible on dark UI.
+  const themeAware = Boolean(logo?.layers.some((layer) => "c" in layer && layer.c === "ink"));
 
   return (
     <svg
@@ -252,8 +253,8 @@ export function ConnectorMark({
       )}
       style={{ width: size, height: size }}
     >
-      {logo?.body ? (
-        <BrandScribble id={id} logo={logo} size={size} seedKey={key ?? name} />
+      {logo && logo.layers.length > 0 ? (
+        <ConnectorScribble id={id} spec={logo} tier={tier} />
       ) : logoUrl ? (
         <CatalogImageLogo id={id} src={logoUrl} name={name} tier={tier} />
       ) : (

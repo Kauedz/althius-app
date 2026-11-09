@@ -104,24 +104,24 @@
   "ref": "composio"
  },
  "gmail": {
-  "source": "gilbarbara/logos (SVG Porn)",
-  "ref": "gil:google-gmail.svg"
+  "source": "mesmo desenho do ChannelMark (Sequências)",
+  "ref": "apps/web/src/pages/sequences/channel-mark.tsx"
  },
  "outlook": {
   "source": "Composio logo CDN (official app icon)",
   "ref": "composio"
  },
  "whatsapp": {
-  "source": "gilbarbara/logos (SVG Porn)",
-  "ref": "gil:whatsapp-icon.svg"
+  "source": "mesmo desenho do ChannelMark (Sequências)",
+  "ref": "apps/web/src/pages/sequences/channel-mark.tsx"
  },
  "instagram": {
   "source": "svgl.app",
   "ref": "svgl:instagram-icon.svg"
  },
  "linkedin": {
-  "source": "gilbarbara/logos (SVG Porn)",
-  "ref": "gil:linkedin-icon.svg"
+  "source": "mesmo desenho do ChannelMark (Sequências)",
+  "ref": "apps/web/src/pages/sequences/channel-mark.tsx"
  },
  "telegram": {
   "source": "gilbarbara/logos (SVG Porn)",
@@ -292,7 +292,7 @@
   "ref": "composio"
  },
  "similarweb_digitalrank_api": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/similarweb.png"
  },
  "dataforseo": {
@@ -396,11 +396,11 @@
   "ref": "gil:cloudflare-icon.svg"
  },
  "juicebox": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/juicebox.png"
  },
  "amplemarket": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/amplemarket.png"
  },
  "outreach": {
@@ -416,11 +416,11 @@
   "ref": "file:site/profound.svg"
  },
  "similarweb": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/similarweb.png"
  },
  "meltwater": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/meltwater.png"
  },
  "tiktok-for-business": {
@@ -432,7 +432,7 @@
   "ref": "site/pitchbook-v.svg"
  },
  "circleback": {
-  "source": "site oficial da marca",
+  "source": "traçado (potrace) do ícone oficial do site da marca",
   "ref": "file:site/circleback.png"
  },
  "guru": {
@@ -442,5 +442,6 @@
  "ringcentral-phone": {
   "source": "vetorizado à mão a partir do favicon oficial RingCentral 2.0 (ringcentral.com)",
   "ref": "site/ringcentral-2.svg"
- }
+ },
+ "_how": "Geometria traçada do logo oficial (ref) normalizada para 0–100 e desenhada no traço do ChannelMark; gerado por tools/scribble-logos."
 }

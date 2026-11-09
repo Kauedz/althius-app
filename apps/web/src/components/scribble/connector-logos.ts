@@ -1,19 +1,12 @@
 /* eslint-disable */
 /** Lazy connector logo catalog — data lives in connector-logos.data.json (separate chunk). */
+import type { ScribbleSpec } from "./connector-scribble";
+
 /**
- * One connector's official logo. `body` is the brand's own SVG markup (sanitized at build time; ids
- * prefixed with `__ID__` so each instance can namespace them). Sources per slug: brand-logo-sources.json.
+ * One connector's logo, as drawing instructions for ConnectorScribble: the official logo's colored
+ * regions and white parts, traced into the 0–100 box. Sources per slug: brand-logo-sources.json.
  */
-export type ConnectorLogo = {
-  viewBox: readonly [number, number, number, number];
-  body: string;
-  /** Monochrome-black marks (or their black parts) use currentColor so they read on dark UI. */
-  themeInk?: boolean;
-  /** Dark logos that need a white app-icon tile behind them in dark mode. */
-  darkTile?: boolean;
-  /** Near-black tiles that get a faint light rim in dark mode. */
-  darkRing?: boolean;
-};
+export type ConnectorLogo = ScribbleSpec;
 export type ConnectorLogoCatalog = Record<string, ConnectorLogo>;
 
 let catalogPromise: Promise<ConnectorLogoCatalog> | null = null;
