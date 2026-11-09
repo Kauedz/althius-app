@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ create: vi.fn() }));
+const api = vi.hoisted(() => ({ create: vi.fn(), list: vi.fn(), update: vi.fn() }));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -35,9 +35,12 @@ const root = createRoot(host);
 afterEach(() => {
   act(() => root.render(null));
   api.create.mockReset();
+  api.list.mockReset();
+  api.update.mockReset();
 });
 
-async function show() {
+async function show(companies: unknown[] = []) {
+  api.list.mockResolvedValue(companies);
   await act(async () => root.render(<AdminCompanies />));
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
@@ -99,4 +102,61 @@ it("shows invite link when returned from creation without email delivery", async
   const inviteLink = host.querySelector('[data-testid="company-invite-link"]');
   expect(inviteLink).not.toBeNull();
   expect(inviteLink?.querySelector("input")?.value).toBe("https://althius.test/invite/inv-1");
+});
+
+const personal = {
+  organizationId: "org-2",
+  name: "Personal",
+  kind: "personal" as const,
+  ownerEmails: ["solo@example.test"],
+  members: 1,
+  pendingInvitations: 0,
+  seats: null,
+  createdAt: "2026-11-01T10:00:00.000Z",
+};
+const company = {
+  organizationId: "org-1",
+  name: "Acme",
+  kind: "company" as const,
+  ownerEmails: ["boss@acme.test"],
+  members: 3,
+  pendingInvitations: 2,
+  seats: 5,
+  createdAt: "2026-11-02T10:00:00.000Z",
+};
+
+it("lists companies and personal accounts, marking the ones that signed up alone", async () => {
+  await show([company, personal]);
+  const rows = [...host.querySelectorAll('[data-testid="company-row"]')].map(
+    (row) => row.textContent,
+  );
+  expect(rows[0]).toContain("Acme");
+  expect(rows[0]).toContain("boss@acme.test");
+  expect(rows[0]).toContain("3 members");
+  expect(rows[0]).toContain("5 seats");
+  expect(rows[0]).not.toContain("Personal account");
+  expect(rows[1]).toContain("Personal account");
+  expect(rows[1]).toContain("1 member");
+  expect(rows[1]).toContain("No seat limit");
+});
+
+it("turns a personal account into a company by renaming it and giving it seats", async () => {
+  api.update.mockResolvedValueOnce({ ok: true });
+  await show([personal]);
+  const edit = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Edit",
+  )!;
+  await act(async () => edit.click());
+  const [name, seats] = host.querySelectorAll<HTMLInputElement>(
+    '[data-testid="company-row"] input',
+  );
+  await type(name!, "Beta Ltda");
+  await type(seats!, "8");
+  await act(async () => {
+    host
+      .querySelector('[data-testid="company-row"] form')!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(api.update).toHaveBeenCalledWith({ organizationId: "org-2", name: "Beta Ltda", seats: 8 });
 });

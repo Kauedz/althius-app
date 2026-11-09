@@ -1065,6 +1065,31 @@ export const appContract = {
           inviteUrl: z.string().url().optional(),
         }),
       ),
+    /** Every organization with its owners, members and seat limit; companies and personal accounts together. */
+    list: oc.output(
+      z.array(
+        z.object({
+          organizationId: Id,
+          name: z.string(),
+          kind: z.enum(["company", "personal"]),
+          ownerEmails: z.array(z.string()),
+          members: z.number().int(),
+          pendingInvitations: z.number().int(),
+          seats: z.number().int().nullable(),
+          createdAt: z.string(),
+        }),
+      ),
+    ),
+    /** Renames an organization and sets its seat limit. */
+    update: oc
+      .input(
+        z.object({
+          organizationId: Id,
+          name: z.string().trim().min(1).max(100).optional(),
+          seats: z.number().int().positive().nullable().optional(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
   },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {

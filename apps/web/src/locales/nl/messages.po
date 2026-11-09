@@ -132,6 +132,11 @@ msgstr "{0} GB"
 msgid "{0} handling"
 msgstr "{0} afhandeling"
 
+#. placeholder {0}: company.pendingInvitations
+#: src/pages/AdminCompanies.tsx
+msgid "{0} invitations pending"
+msgstr ""
+
 #. placeholder {0}: bot.name
 #: src/components/call/IncomingCall.tsx
 msgid "{0} is calling you"
@@ -162,7 +167,9 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: company.members
 #. placeholder {0}: data.seats.used
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} members"
 msgstr ""
@@ -194,6 +201,11 @@ msgstr ""
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
 msgstr "{0} rollup-uren"
+
+#. placeholder {0}: company.seats
+#: src/pages/AdminCompanies.tsx
+msgid "{0} seats"
+msgstr ""
 
 #. placeholder {0}: picked.size
 #: src/pages/accounts/accounts-page.tsx
@@ -593,6 +605,10 @@ msgstr "@{0}"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "1 item."
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "1 member"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -1665,6 +1681,7 @@ msgstr "Kan afbeeldingen niet lezen"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2932,6 +2949,7 @@ msgid "Could not run routine"
 msgstr "Routine uitvoeren mislukt"
 
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -3680,6 +3698,7 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -5891,6 +5910,10 @@ msgstr ""
 msgid "No score yet"
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "No seat limit"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr ""
@@ -6507,6 +6530,10 @@ msgstr "Persona"
 
 #: src/components/SignupSurvey.tsx
 msgid "Personal"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Personal account"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
@@ -7314,6 +7341,7 @@ msgstr "zaterdag"
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
