@@ -142,7 +142,9 @@ export function routeDiscovery(providers: {
   dataService: DiscoveryProvider;
   apify: DiscoveryProvider;
   /** The Federal Revenue's own data imported into the database, when this deployment has it. */
-  registryBase?: DiscoveryProvider | undefined;
+  registryBase?:
+    | (DiscoveryProvider & { covers(criteria: DiscoveryCriteria): Promise<boolean> })
+    | undefined;
   /** Public contracts of the national procurement portal. */
   tenders?: DiscoveryProvider | undefined;
   /** Financing BNDES contracted, from its open data. */
@@ -163,6 +165,12 @@ export function routeDiscovery(providers: {
               : null;
       if (bySource !== null) {
         return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
+      }
+      // A search by CNAE that chose no source (a bot's, or one saved before the base held its state) is answered by
+      // the base wherever it can be: the map finds only the companies that happen to be on it.
+      const base = providers.registryBase;
+      if (criteria.via === undefined && base && (await base.covers(criteria))) {
+        return base.search(criteria, limit, onCost, onStats, scope);
       }
       const provider = criteria.via === "apify" ? providers.apify : providers.dataService;
       return provider.search(criteria, limit, onCost, onStats, scope);

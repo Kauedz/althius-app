@@ -76,6 +76,9 @@ export function SaveSearchDialog({
   const [chosen, setVia] = useState<Via | null>(null);
   const via: Via =
     chosen && (chosen !== "registry" || covered) ? chosen : covered ? "registry" : "data_service";
+  // The map is written down only when the person picked it: one it fell back to because the data was not imported
+  // yet leaves the search free to use that data once it is.
+  const written = via === chosen || via === "registry" ? via : undefined;
   const [frequency, setFrequency] = useState<RoundFrequency>("manual");
   const [maxResults, setMaxResults] = useState(10);
   const [saving, setSaving] = useState(false);
@@ -92,7 +95,7 @@ export function SaveSearchDialog({
     try {
       const round = await onCreate({
         name: name.trim() || suggestion,
-        criteria: criteriaOf(filters, recipe ? "data_service" : via),
+        criteria: criteriaOf(filters, recipe ? undefined : written),
         frequency: running ? "manual" : frequency,
         maxResults,
         // A search the person saves here starts on: they asked for it.

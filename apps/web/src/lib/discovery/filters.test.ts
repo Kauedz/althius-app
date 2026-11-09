@@ -98,6 +98,13 @@ describe("the choices as a search", () => {
     expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
   });
 
+  it("writes down the source the person chose, the map included, and none for a signal", () => {
+    const cnae = choose({ cnaes: ["4299599"], state: "SP" });
+    expect(criteriaOf(cnae, "data_service")).toMatchObject({ via: "data_service" });
+    expect(criteriaOf(cnae, "registry")).toMatchObject({ via: "registry" });
+    expect(criteriaOf(choose({ signal: "licitacoes" }))).not.toHaveProperty("via");
+  });
+
   it("knows when nothing was picked", () => {
     expect(anyFilter(NO_FILTERS)).toBe(false);
     expect(anyFilter(choose({ hasPhone: true }))).toBe(true);

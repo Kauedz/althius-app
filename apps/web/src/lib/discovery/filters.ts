@@ -90,10 +90,13 @@ const choiceOf = (value: boolean | undefined): Choice =>
   value === true ? "yes" : value === false ? "no" : "";
 const list = <T>(key: string, values: T[]) => (values.length > 0 ? { [key]: values } : {});
 
-/** The choices as the criteria of a search. */
+/**
+ * The choices as the criteria of a search. The source the person chose is written down, the map included, so a search
+ * that chose none (a signal's goes where its recipe says) can be sent to the best source there is when it runs.
+ */
 export function criteriaOf(
   filters: DiscoveryFilters,
-  via: "data_service" | "apify" | "registry" = "data_service",
+  via?: "data_service" | "apify" | "registry",
 ): CreateRoundInput["criteria"] {
   const segment = segmentById(filters.segment);
   const simples = choice(filters.simples);
@@ -119,7 +122,7 @@ export function criteriaOf(
     ...(filters.minRating !== undefined ? { minRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
-    ...(via === "data_service" ? {} : { via }),
+    ...(via ? { via } : {}),
     country: "BR",
   } as CreateRoundInput["criteria"];
 }

@@ -702,6 +702,26 @@ describe("the filters", () => {
     );
   });
 
+  it("keep a search on Google Maps when the person picks it over the Federal Revenue's data", async () => {
+    api.discovery.registryBase.mockResolvedValue({ states: ["*"] });
+    api.discovery.createRound.mockResolvedValue({});
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await act(async () => button("Save search")?.click());
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector<HTMLSelectElement>('select[aria-label="Where to look"]')?.value,
+      ).toBe("registry"),
+    );
+    await pick("Where to look", "data_service");
+    await act(async () => button("Save", document.body)?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        criteria: expect.objectContaining({ via: "data_service" }),
+      }),
+    );
+  });
+
   it("do not let a search go to Apify while it is not connected", async () => {
     await mount();
     await chooseCnae("transporte rodoviario carga", "4930202");
