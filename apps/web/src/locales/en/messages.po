@@ -150,6 +150,11 @@ msgstr "{0} GB"
 msgid "{0} handling"
 msgstr "{0} handling"
 
+#. placeholder {0}: day.count
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "{0} interactions"
+msgstr "{0} interactions"
+
 #. placeholder {0}: company.pendingInvitations
 #: src/pages/AdminCompanies.tsx
 msgid "{0} invitations pending"
@@ -191,6 +196,11 @@ msgstr "{0} MB"
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} members"
 msgstr "{0} members"
+
+#. placeholder {0}: entry.count
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "{0} messages"
+msgstr "{0} messages"
 
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
@@ -627,6 +637,10 @@ msgstr "{used} of {0} used this month"
 #: src/pages/shell/composer.tsx
 msgid "@{0}"
 msgstr "@{0}"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "1 interaction"
+msgstr "1 interaction"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "1 item."
@@ -1654,12 +1668,13 @@ msgstr "Buying committee roles and priorities."
 msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "Call"
 
 #: src/components/call/VoiceChatCard.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Call back"
 msgstr "Call back"
 
@@ -1801,6 +1816,7 @@ msgstr "Change password"
 msgid "Changing…"
 msgstr "Changing…"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
 msgstr "Channel"
@@ -3786,6 +3802,7 @@ msgstr "Edit steps"
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3805,11 +3822,11 @@ msgstr "Email me a code"
 msgid "Email or @domain"
 msgstr "Email or @domain"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Email received"
 msgstr "Email received"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Email sent"
 msgstr "Email sent"
 
@@ -4441,6 +4458,10 @@ msgstr "Hidden customer"
 msgid "Hide"
 msgstr "Hide"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Hide messages"
+msgstr "Hide messages"
+
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "Hide password"
@@ -4717,6 +4738,7 @@ msgid "Integrations"
 msgstr "Integrations"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Interactions"
 msgstr "Interactions"
 
@@ -4909,6 +4931,7 @@ msgstr "Link SSO"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
@@ -5203,8 +5226,8 @@ msgstr "Medium"
 msgid "Medium"
 msgstr "Medium"
 
-#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Meeting"
 msgstr "Meeting"
 
@@ -5321,11 +5344,11 @@ msgstr "Message from {peer}"
 msgid "Message from another agent"
 msgstr "Message from another agent"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Message received"
 msgstr "Message received"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Message sent"
 msgstr "Message sent"
 
@@ -6242,6 +6265,11 @@ msgstr "One-time purchase. Credits do not expire."
 msgid "online"
 msgstr "online"
 
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
+msgstr "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -6606,6 +6634,7 @@ msgstr "Personal account"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Phone"
 msgstr "Phone"
@@ -7151,9 +7180,21 @@ msgstr "Replies"
 msgid "Reply"
 msgstr "Reply"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply by email"
+msgstr "Reply by email"
+
 #: src/pages/shell/composer.tsx
 msgid "Reply cancelled"
 msgstr "Reply cancelled"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply on LinkedIn"
+msgstr "Reply on LinkedIn"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply on WhatsApp"
+msgstr "Reply on WhatsApp"
 
 #. placeholder {0}: replyNameRef.current
 #: src/pages/shell/composer.tsx
@@ -7888,6 +7929,10 @@ msgstr "Show bots"
 msgid "Show list"
 msgstr "Show list"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show messages"
+msgstr "Show messages"
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -8514,11 +8559,6 @@ msgstr "Their own model is cleared. You can pick one again in each bot."
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
-msgstr "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
-
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr "There is no separate desktop or browser screen to watch."
@@ -8797,6 +8837,7 @@ msgstr "To:"
 msgid "today"
 msgstr "today"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "Today"
@@ -9346,6 +9387,7 @@ msgstr "What to return"
 msgid "What to watch"
 msgstr "What to watch"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr "WhatsApp"
@@ -9464,6 +9506,7 @@ msgstr "Yes"
 msgid "yesterday"
 msgstr "yesterday"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Yesterday"
