@@ -1124,10 +1124,6 @@ msgstr "Déjà connecté"
 msgid "Already have an account?"
 msgstr "Vous avez déjà un compte ?"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Already in the committee:"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -2153,11 +2149,6 @@ msgstr ""
 msgid "CNPJ {0} and branches"
 msgstr ""
 
-#. placeholder {0}: formatCnpj(account.legalIdentifier)
-#: src/pages/accounts/committee-search.tsx
-msgid "CNPJ: {0}"
-msgstr ""
-
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -2264,7 +2255,6 @@ msgstr ""
 
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Company: {0}"
 msgstr ""
 
@@ -3803,9 +3793,8 @@ msgstr "Télécharger le CSV"
 msgid "Downloading…"
 msgstr "Téléchargement en cours…"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
+msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
@@ -4227,9 +4216,8 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
+msgid "Find about {people} people in the buying committee of {label}."
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -4287,10 +4275,6 @@ msgstr "Terminé."
 #: src/pages/McpOAuthCallback.tsx
 msgid "Finishing MCP connection…"
 msgstr "Finalisation de la connexion MCP…"
-
-#: src/pages/signals/signals-page.tsx
-msgid "First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
-msgstr ""
 
 #. placeholder {0}: score.firstReplyMinutes
 #. placeholder {1}: score.quality ?? "-"
@@ -4391,11 +4375,11 @@ msgid "Go home"
 msgstr "Retour à l’accueil"
 
 #: src/pages/signals/signals-page.tsx
-msgid "Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded."
+msgid "Go through the accounts in my list, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
-msgid "Go through the accounts with account_list. For each one, call signal_collect once for each typeId in {typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded."
+msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -5137,19 +5121,14 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Location: {place}"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "Se déconnecter"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
+msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
@@ -6395,11 +6374,6 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "online"
-msgstr ""
-
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
 msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
@@ -7718,6 +7692,10 @@ msgstr ""
 msgid "Scopes (optional)"
 msgstr "Portées (facultatif)"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Score the pending WhatsApp tests: mark replies that look like a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Scored"
 msgstr ""
@@ -7861,7 +7839,6 @@ msgstr ""
 
 #. placeholder {0}: account.segment
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Segment: {0}"
 msgstr ""
 
@@ -7902,6 +7879,10 @@ msgstr "Auto-hébergé"
 msgid "Send"
 msgstr "Envoyer"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send {label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
 msgstr ""
@@ -7941,10 +7922,6 @@ msgstr "Envoyer l’enregistrement"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Envoyer le lien de réinitialisation"
-
-#: src/pages/accounts/account-actions.tsx
-msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
-msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
@@ -8229,11 +8206,6 @@ msgstr ""
 msgid "Size and revenue band"
 msgstr ""
 
-#. placeholder {0}: account.registry.size
-#: src/pages/accounts/committee-search.tsx
-msgid "Size: {0}"
-msgstr ""
-
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
 msgid "Skill {0}"
@@ -8390,11 +8362,6 @@ msgstr "Commencer l’essai gratuit de {trialDays} jours"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Démarrer l'enregistrement"
-
-#. placeholder {0}: account.id
-#: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier."
-msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -8700,10 +8667,6 @@ msgstr ""
 msgid "the person"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
-msgstr ""
-
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "Le fournisseur limite le débit des requêtes."
@@ -8737,7 +8700,7 @@ msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr ""
 
 #: src/pages/signals/signals-page.tsx
-msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
+msgid "Then, within what is left this month, draft one short natural WhatsApp test per account in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -8767,6 +8730,11 @@ msgstr "Réflexion"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "Réflexion : {0}"
+
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "this account"
+msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
@@ -9204,7 +9172,7 @@ msgstr "Type de fichier non pris en charge : {0}"
 msgid "Until"
 msgstr ""
 
-#. placeholder {0}: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]
+#. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/committee-search.tsx
 msgid "Up to {0} credits"
 msgstr ""
@@ -9348,11 +9316,6 @@ msgstr ""
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Use space default"
-msgstr ""
-
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Use these connected apps to find them: {0}."
 msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
@@ -9514,7 +9477,6 @@ msgstr ""
 
 #. placeholder {0}: account.domain
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Website: {0}"
 msgstr ""
 
@@ -9620,11 +9582,6 @@ msgstr "Quand le bot a terminé ou attend une réponse"
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
 msgstr "Quand quelque chose change"
-
-#. placeholder {0}: account.id
-#: src/pages/accounts/account-actions.tsx
-msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
-msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"

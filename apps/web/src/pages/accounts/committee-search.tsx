@@ -1,9 +1,9 @@
 import type { AccountDetail, Contact } from "@althius/contracts";
-import { formatCnpj, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ActionBot } from "./account-actions";
+import { type ActionBot, accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
 
 /** An app the person may search with, and whether this workspace has it connected. */
@@ -19,7 +19,7 @@ const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
 
 /** What the bot needs to find the people: the order to look in, what to bring, and what the account already has. */
-function useRequestText() {
+function useRequestParts() {
   const { t } = useLingui();
   return (input: {
     account: AccountDetail;
@@ -29,39 +29,50 @@ function useRequestText() {
     apps: string[];
   }) => {
     const { account, contacts, people, intelligence, apps } = input;
+    const label = accountDisplayName(account, t`this account`);
     const known = contacts.map((contact) =>
       [contact.name, contact.role, contact.email, contact.phone, contact.linkedinUrl]
         .filter(Boolean)
         .join(", "),
     );
     const place = [account.registry?.city, account.registry?.state].filter(Boolean).join(", ");
-    return [
-      t`Find ${people} people of this account's buying committee and add each one with contact_add using accountId ${account.id}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company.`,
-      t`The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below.`,
+    const facts = [
+      `Company: ${account.name}`,
+      account.legalIdentifier ? `CNPJ: ${formatCnpj(account.legalIdentifier)}` : null,
+      account.domain ? `Website: ${account.domain}` : null,
+      account.segment ? `Segment: ${account.segment}` : null,
+      place ? `Location: ${place}` : null,
+      account.registry?.size ? `Size: ${account.registry.size}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const text = t`Find about ${people} people in the buying committee of ${label}.`;
+
+    const agentContext = [
+      `Account id for every tool call about this account: ${account.id}.`,
+      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. Add each person with contact_add using that account id so they arrive as suggestions for the user to accept or discard.",
+      facts,
+      known.length > 0
+        ? [
+            "Already in the committee, do not add them again:",
+            ...known.map((line) => `- ${line}`),
+          ].join("\n")
+        : null,
       intelligence
-        ? t`Start with committee_find: pass accountId ${account.id}, the company name, ${people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier.`
+        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. If it returns people, add each one with contact_add. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
         : null,
       apps.length > 0
         ? intelligence
-          ? t`Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${apps.join(", ")}.`
-          : t`Use these connected apps to find them: ${apps.join(", ")}.`
+          ? `Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${apps.join(", ")}.`
+          : `Use these connected apps to find them: ${apps.join(", ")}.`
         : null,
-      [
-        t`Company: ${account.name}`,
-        account.legalIdentifier ? t`CNPJ: ${formatCnpj(account.legalIdentifier)}` : null,
-        account.domain ? t`Website: ${account.domain}` : null,
-        account.segment ? t`Segment: ${account.segment}` : null,
-        place ? t`Location: ${place}` : null,
-        account.registry?.size ? t`Size: ${account.registry.size}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      known.length > 0
-        ? [t`Already in the committee:`, ...known.map((line) => `- ${line}`)].join("\n")
-        : null,
+      "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]
       .filter(Boolean)
-      .join("\n\n");
+      .join("\n");
+
+    return { text, agentContext };
   };
 }
 
@@ -83,10 +94,10 @@ export function CommitteeSearch({
   bots: ActionBot[];
   connectors: CommitteeConnector[];
   lgpd: { remembered: boolean; accept(remember: boolean): Promise<void> };
-  onAsk: (botId: string, text: string) => Promise<void>;
+  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
 }) {
   const { t } = useLingui();
-  const requestText = useRequestText();
+  const requestParts = useRequestParts();
   const [chosen, setChosen] = useState<string[]>([INTELLIGENCE]);
   const [people, setPeople] = useState(DEFAULT_PEOPLE);
   const [botId, setBotId] = useState("");
@@ -107,16 +118,14 @@ export function CommitteeSearch({
     setBusy(true);
     setFailed(false);
     try {
-      await onAsk(
-        bot as string,
-        requestText({
-          account,
-          contacts,
-          people,
-          intelligence,
-          apps: apps.map((app) => app.name),
-        }),
-      );
+      const { text, agentContext } = requestParts({
+        account,
+        contacts,
+        people,
+        intelligence,
+        apps: apps.map((app) => app.name),
+      });
+      await onAsk(bot as string, text, agentContext);
     } catch {
       setFailed(true);
     } finally {
@@ -192,7 +201,7 @@ export function CommitteeSearch({
         </Button>
         {intelligence ? (
           <span className="text-xs text-muted-foreground">
-            {t`Up to ${people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]} credits`}
+            {t`Up to ${committeeCreditsCeiling(people)} credits`}
           </span>
         ) : null}
       </div>

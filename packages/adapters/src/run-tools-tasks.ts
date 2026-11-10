@@ -450,6 +450,7 @@ export const taskTools: ToolHandlers = {
         accountId: String(args.accountId ?? ""),
         name: String(args.name ?? ""),
         steps: args.steps,
+        shortOnPurpose: args.shortOnPurpose === true,
       }),
     );
   },

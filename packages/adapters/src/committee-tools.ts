@@ -1,8 +1,9 @@
-import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
-import { EnrichmentCallError, enrichmentBotError, enrichmentFailureKind } from "./enrichment.js";
+import { findCommitteeCandidates } from "./committee-fallback.js";
+import type { EnrichmentProvider } from "./enrichment.js";
+import { enrichmentBotError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 
 const NO_PEOPLE = "people is a number from 1 to 10.";
@@ -71,41 +72,27 @@ export async function findCommittee(input: {
   const knownKeys = new Set(known.map(personKey));
 
   let searchCost = 0;
-  let found: EnrichedMember[];
-  try {
-    found = await input.provider.people(
-      {
-        ...(account.domain ? { domain: account.domain } : {}),
-        company: account.name,
-        roles,
-        // The people already in the committee come back too, so ask for as many more.
-        limit: wanted + known.length,
-      },
-      (micros) => {
-        searchCost += micros;
-      },
-    );
-  } catch (error) {
-    const kind = enrichmentFailureKind(error);
+  const candidatesResult = await findCommitteeCandidates({
+    provider: input.provider,
+    account: { name: account.name, domain: account.domain },
+    roles,
+    wanted,
+    knownCount: known.length,
+    onCost: (micros) => {
+      searchCost += micros;
+    },
+  });
+
+  if (candidatesResult.failure) {
     getLogger().warn("committee_find lookup failed", {
-      kind,
-      status: error instanceof EnrichmentCallError ? error.status : undefined,
+      kind: candidatesResult.failure,
     });
-    return {
-      error: enrichmentBotError(kind),
-      stop: true,
-      guidance:
-        kind === "not_configured"
-          ? "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier."
-          : "Tell the person the people search is unavailable right now. Do not try connected apps person by person to compensate, and do not name any supplier.",
-    };
   }
-  const fresh = found
+
+  const fresh = candidatesResult.members
     .filter((member) => !knownKeys.has(personKey({ ...member, name: member.fullName })))
     .slice(0, wanted);
 
-  const organizationId = await input.credits.organizationOf(input.context.spaceId);
-  const price = PLATFORM_ACTION_CREDITS["enrich.committee_member"];
   const people: Array<{
     name: string;
     title?: string;
@@ -115,62 +102,174 @@ export async function findCommittee(input: {
   }> = [];
   let creditsSpent = 0;
   let noCredits = false;
-  for (const [index, member] of fresh.entries()) {
-    const spent = await input.credits.spend({
-      organizationId,
-      credits: price,
-      action: "enrich.committee_member",
-      spaceId: input.context.spaceId,
-      userId: input.context.userId,
-      botId: input.botId,
-      runId: input.runId,
-      source: `spend:${input.effectKey}:${index}`,
-    });
-    if (!spent.ok) {
-      noCredits = true;
-      break;
+
+  if (fresh.length > 0) {
+    const organizationId = await input.credits.organizationOf(input.context.spaceId);
+    const BATCH_SIZE = 4;
+    for (let i = 0; i < fresh.length; i += BATCH_SIZE) {
+      const batch = fresh.slice(i, i + BATCH_SIZE);
+      const lookups = await Promise.all(
+        batch.map(async (member, batchIdx) => {
+          const index = i + batchIdx;
+          let cost = index === 0 ? searchCost : 0;
+          const onCost = (micros: number) => {
+            cost += micros;
+          };
+          const domain = account.domain ?? undefined;
+          const lookupBase = {
+            ...(member.linkedinUrl ? { linkedinUrl: member.linkedinUrl } : {}),
+            fullName: member.fullName,
+            ...(domain ? { domain } : {}),
+          };
+          const canAsk = Boolean(member.linkedinUrl || domain);
+
+          const emailPromise =
+            member.email !== undefined
+              ? Promise.resolve(member.email)
+              : canAsk
+                ? attempt(async () => {
+                    const res = await input.provider.workEmail(lookupBase, onCost);
+                    return res?.email;
+                  })
+                : Promise.resolve(undefined);
+
+          const phonePromise =
+            member.phone !== undefined
+              ? Promise.resolve(member.phone)
+              : canAsk
+                ? attempt(async () => {
+                    const res = await input.provider.phone(
+                      { ...lookupBase, ...(member.email ? { email: member.email } : {}) },
+                      onCost,
+                    );
+                    return res ?? undefined;
+                  })
+                : Promise.resolve(undefined);
+
+          const [email, phone] = await Promise.all([emailPromise, phonePromise]);
+          return { member, index, email, phone, cost };
+        }),
+      );
+
+      for (const item of lookups) {
+        if (!item.member.linkedinUrl && !item.email && !item.phone) {
+          continue;
+        }
+
+        const profileSpend = await input.credits.spend({
+          organizationId,
+          credits: COMMITTEE_MEMBER_CREDITS.profile,
+          action: "enrich.committee_member",
+          spaceId: input.context.spaceId,
+          userId: input.context.userId,
+          botId: input.botId,
+          runId: input.runId,
+          source: `spend:${input.effectKey}:${item.index}:profile`,
+        });
+
+        if (!profileSpend.ok) {
+          noCredits = true;
+          break;
+        }
+        creditsSpent += COMMITTEE_MEMBER_CREDITS.profile;
+        if (profileSpend.entryId) {
+          await input.credits.recordCost(profileSpend.entryId, BigInt(item.cost));
+        }
+
+        let paidEmail = false;
+        if (item.email) {
+          const emailSpend = await input.credits.spend({
+            organizationId,
+            credits: COMMITTEE_MEMBER_CREDITS.email,
+            action: "enrich.committee_member",
+            spaceId: input.context.spaceId,
+            userId: input.context.userId,
+            botId: input.botId,
+            runId: input.runId,
+            source: `spend:${input.effectKey}:${item.index}:email`,
+          });
+          if (!emailSpend.ok) {
+            noCredits = true;
+          } else {
+            paidEmail = true;
+            creditsSpent += COMMITTEE_MEMBER_CREDITS.email;
+          }
+        }
+
+        let paidPhone = false;
+        if (!noCredits && item.phone) {
+          const phoneSpend = await input.credits.spend({
+            organizationId,
+            credits: COMMITTEE_MEMBER_CREDITS.phone,
+            action: "enrich.committee_member",
+            spaceId: input.context.spaceId,
+            userId: input.context.userId,
+            botId: input.botId,
+            runId: input.runId,
+            source: `spend:${input.effectKey}:${item.index}:phone`,
+          });
+          if (!phoneSpend.ok) {
+            noCredits = true;
+          } else {
+            paidPhone = true;
+            creditsSpent += COMMITTEE_MEMBER_CREDITS.phone;
+          }
+        }
+
+        people.push({
+          name: item.member.fullName,
+          ...(item.member.title ? { title: item.member.title } : {}),
+          ...(item.member.linkedinUrl ? { linkedinUrl: item.member.linkedinUrl } : {}),
+          ...(paidEmail && item.email ? { email: item.email } : {}),
+          ...(paidPhone && item.phone ? { phone: item.phone } : {}),
+        });
+
+        if (noCredits) {
+          break;
+        }
+      }
+
+      if (noCredits) {
+        break;
+      }
     }
-    let cost = index === 0 ? searchCost : 0;
-    const onCost = (micros: number) => {
-      cost += micros;
-    };
-    const domain = account.domain ?? undefined;
-    const lookupBase = {
-      ...(member.linkedinUrl ? { linkedinUrl: member.linkedinUrl } : {}),
-      fullName: member.fullName,
-      ...(domain ? { domain } : {}),
-    };
-    const canAsk = Boolean(member.linkedinUrl || domain);
-    const email =
-      member.email ??
-      (canAsk
-        ? (await attempt(() => input.provider.workEmail(lookupBase, onCost)))?.email
-        : undefined);
-    const phone =
-      member.phone ??
-      (canAsk
-        ? ((await attempt(() =>
-            input.provider.phone({ ...lookupBase, ...(email ? { email } : {}) }, onCost),
-          )) ?? undefined)
-        : undefined);
-    if (spent.entryId) {
-      await input.credits.recordCost(spent.entryId, BigInt(cost));
-      if (!email && !phone) await input.credits.refund(spent.entryId);
-    }
-    if (!email && !phone) continue;
-    creditsSpent += price;
-    people.push({
-      name: member.fullName,
-      ...(member.title ? { title: member.title } : {}),
-      ...(member.linkedinUrl ? { linkedinUrl: member.linkedinUrl } : {}),
-      ...(email ? { email } : {}),
-      ...(phone ? { phone } : {}),
-    });
   }
+
+  if (people.length === 0) {
+    if (candidatesResult.failure === "not_configured") {
+      return {
+        error: enrichmentBotError("not_configured"),
+        stop: true,
+        guidance:
+          "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
+      };
+    }
+    return {
+      people: [],
+      notFound: wanted,
+      creditsSpent: 0,
+      ...(candidatesResult.companyLinkedinUrl
+        ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }
+        : {}),
+      ...(candidatesResult.source && candidatesResult.source !== "none"
+        ? { source: candidatesResult.source }
+        : {}),
+      ...(noCredits ? { noCredits: true } : {}),
+      guidance:
+        "No people could be found with contact details right now. Tell the person in natural language what was tried (the company's public profile and its listed people), say nothing was charged, and if companyLinkedinUrl is present give it as the place to look by hand. Do not name any supplier and do not retry with connected apps person by person.",
+    };
+  }
+
   return {
     people,
     notFound: wanted - people.length,
     creditsSpent,
+    ...(candidatesResult.companyLinkedinUrl
+      ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }
+      : {}),
+    ...(candidatesResult.source && candidatesResult.source !== "none"
+      ? { source: candidatesResult.source }
+      : {}),
     ...(noCredits ? { noCredits: true } : {}),
   };
 }

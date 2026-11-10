@@ -8,6 +8,83 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@lingui/react/macro", () => {
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
+});
+vi.mock("@lingui/react", () => {
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
+});
+
 const api = vi.hoisted(() => ({
   accounts: {
     get: vi.fn(),
@@ -32,16 +109,6 @@ vi.mock("../../lib/rpc", () => ({
   createSpaceRpc: () => api,
   selectedSpaceId: () => null,
 }));
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray | { message: string }, ...values: unknown[]) =>
-    "message" in parts
-      ? parts.message
-      : parts.reduce(
-          (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
-          "",
-        );
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
-});
 
 import { AccountPage } from "./account-page";
 
@@ -279,11 +346,15 @@ describe("AccountPage", () => {
     );
     expect(find).toBeTruthy();
     await act(async () => find?.click());
-    const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
+    const sent = api.threads.send.mock.calls[0] as unknown as [
+      { botId: string; text: string; agentContext?: string },
+    ];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("buying committee");
-    expect(sent[0].text).toContain("committee_find");
     expect(sent[0].text).toContain("Acme Cargas");
+    expect(sent[0].text).not.toContain("committee_find");
+    expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
+    expect(sent[0].agentContext).toContain("committee_find");
   });
 
   it("offers no committee search on an archived account", async () => {

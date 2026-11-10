@@ -1,5 +1,5 @@
 import type { Actor, MessageBlock, SearchHit } from "@althius/contracts";
-import { GROUP_MEMBER_MIN } from "@althius/contracts";
+import { GROUP_MEMBER_MIN, unpackRoutinePrompt } from "@althius/contracts";
 import {
   displayName,
   escapeJsonSearchWildcards,
@@ -285,7 +285,7 @@ export async function querySpaceSearch(
         botId: routine.botId,
         botName: routine.bot.name,
         title: routine.name,
-        snippet: snippetAroundMatch(routine.prompt, query),
+        snippet: snippetAroundMatch(unpackRoutinePrompt(routine.prompt).text, query),
         routineId: routine.id,
       },
       contentBudget,

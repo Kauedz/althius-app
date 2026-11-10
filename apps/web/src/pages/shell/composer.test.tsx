@@ -668,6 +668,16 @@ describe("Composer", () => {
     expect(textarea.value).toBe("");
   });
 
+  it("allows typing and sending with enter while running is true", async () => {
+    const onSend = vi.fn().mockResolvedValue(true);
+    const textarea = renderComposer(onSend, { running: true });
+    type(textarea, "switch to new task");
+    pressEnter(textarea);
+    await act(async () => {});
+    expect(onSend).toHaveBeenCalledWith("switch to new task", [], expect.any(String));
+    expect(textarea.value).toBe("");
+  });
+
   it("keeps the draft cleared when the send callback rejects", async () => {
     const onSend = vi
       .fn()
