@@ -17,6 +17,7 @@ import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import { ContactLink } from "./account-parts";
 import { ContactPhoto } from "./contact-photo";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
 function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
@@ -92,11 +93,6 @@ export function useContactColumns(): Record<ContactColumn, ColumnValues<Contact>
     ],
   };
 }
-
-// The header stays put on vertical scroll and the name column on horizontal scroll, as in the accounts table.
-const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-foreground";
-const FIRST_HEAD = cn(HEAD, "left-0 z-3");
-const FIRST_CELL = "sticky left-0 z-1 bg-background";
 
 export function ContactsTable({
   contacts,

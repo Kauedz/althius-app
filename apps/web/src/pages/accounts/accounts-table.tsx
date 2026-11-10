@@ -1,5 +1,5 @@
 import type { Account } from "@althius/contracts";
-import { Button, Checkbox, cn } from "@althius/ui-web";
+import { Button, Checkbox } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -14,6 +14,7 @@ import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import { AccountLink, CommitteeStack, CompanyMark, FitLabel, HeatBadge } from "./account-parts";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
 export type AccountColumn = "company" | "fit" | "segment";
 
@@ -27,11 +28,6 @@ export function useAccountColumns(): Record<AccountColumn, ColumnValues<Account>
     segment: (account) => account.segment ?? "",
   };
 }
-
-// The header stays put on vertical scroll and the company column on horizontal scroll.
-const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-foreground";
-const FIRST_HEAD = cn(HEAD, "left-0 z-3");
-const FIRST_CELL = "sticky left-0 z-1 bg-background";
 
 /** With `onArchive` each row offers Archive; with `onRestore` (the archived view) it offers Restore. */
 export function AccountsTable({

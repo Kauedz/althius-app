@@ -183,6 +183,17 @@ describe("AccountsTable", () => {
   });
 });
 
+describe("the highlight of a row", () => {
+  it("reaches the first column too, which stays put on scroll and so has a background of its own", async () => {
+    await show(<ContactsTable contacts={[contact()]} />);
+    const row = container.querySelector("tbody tr");
+    expect(row?.classList.contains("group/row")).toBe(true);
+    const first = row?.querySelector("td");
+    expect(first?.className).toContain("sticky");
+    expect(first?.className).toContain("group-hover/row:before:opacity-100");
+  });
+});
+
 describe("ContactsTable", () => {
   it("makes the name a link to the company page, opening scrolled to that contact", async () => {
     await show(<ContactsTable contacts={[contact()]} />);
