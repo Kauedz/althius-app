@@ -448,10 +448,26 @@ msgstr "{name} terminó"
 msgid "{name} options"
 msgstr "Opciones de {name}"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name} sent it"
+msgstr "{name} lo envió"
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} se detuvo"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s e-mail"
+msgstr "Correo de {name}"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s LinkedIn profile"
+msgstr "Perfil de LinkedIn de {name}"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s number"
+msgstr "Número de {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -646,6 +662,18 @@ msgid "@{0}"
 msgstr "@{0}"
 
 #: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
+msgstr "<0>{kind}</0><1> sobre </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> with </1><2>{person}</2>"
+msgstr "<0>{kind}</0><1> con </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>You</0><1> to </1><2>{person}</2>"
+msgstr "<0>Tú</0><1> a </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr ""
 
@@ -796,7 +824,7 @@ msgid "Activity or CNAE code"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -1164,6 +1192,18 @@ msgstr "Otro agente"
 #: src/pages/shell/agent-import.tsx
 msgid "Another assistant"
 msgstr "Otro asistente"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another e-mail…"
+msgstr "Otro correo…"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another number…"
+msgstr "Otro número…"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another profile…"
+msgstr "Otro perfil…"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Another WhatsApp number for this company"
@@ -1675,10 +1715,12 @@ msgstr ""
 msgid "Caixa de entrada"
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "Llamar"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Call"
@@ -1724,6 +1766,7 @@ msgstr "No puede leer imágenes"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -3426,6 +3469,10 @@ msgstr ""
 msgid "day"
 msgstr "día"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Day"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Day-to-day work"
 msgstr "Trabajo del día a día"
@@ -3773,6 +3820,10 @@ msgstr "Arrastra, suelta o pega una imagen"
 msgid "Duplicate"
 msgstr "Duplicar"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "E-mail"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Cada nombre solo se puede usar una vez."
@@ -3991,11 +4042,19 @@ msgstr "Cada lunes"
 msgid "Every month"
 msgstr "Cada mes"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Every number opens calls and WhatsApp."
+msgstr "Cada número sirve para llamadas y WhatsApp."
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "Cada semana"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Everyone"
+msgstr "Todos"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
@@ -4261,6 +4320,10 @@ msgstr ""
 msgid "followed up"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
+msgstr "Para lo que pasó fuera de Althius: una llamada, una reunión, un mensaje desde tu teléfono."
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "¿Olvidaste la contraseña?"
@@ -4488,10 +4551,6 @@ msgstr "Ocultar"
 msgid "Hide message"
 msgstr ""
 
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Hide messages"
-msgstr ""
-
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "Ocultar contraseña"
@@ -4588,6 +4647,10 @@ msgstr ""
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Human replied in {human}"
 msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "I sent it"
+msgstr "Lo envié yo"
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "I understand, connect"
@@ -4825,6 +4888,10 @@ msgstr "Aislado"
 msgid "Isolated preview — no access to your account"
 msgstr "Vista previa aislada: sin acceso a tu cuenta"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "It is saved on {name}'s contact."
+msgstr "Se guarda en el contacto de {name}."
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Sus bots y grupos se conservan y salen de la sección."
@@ -4869,6 +4936,10 @@ msgstr "Clave"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key"
 msgstr ""
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Kind of address"
+msgstr "Tipo de contacto"
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -5123,6 +5194,10 @@ msgstr ""
 msgid "Lucro real"
 msgstr ""
 
+#: src/pages/accounts/reply-action.tsx
+msgid "Main"
+msgstr "Principal"
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Main activity"
 msgstr ""
@@ -5256,6 +5331,7 @@ msgstr "Medio"
 msgid "Medium"
 msgstr "Medio"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Meeting"
@@ -5339,6 +5415,7 @@ msgstr "Menciona funciones de OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
@@ -5470,6 +5547,10 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 msgid "Missing: {lost}."
 msgstr ""
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Mobile, Work, Personal…"
+msgstr "Móvil, Trabajo, Personal…"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
@@ -5746,6 +5827,10 @@ msgstr "Nuevo bot"
 msgid "New contact"
 msgstr ""
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New e-mail"
+msgstr "Nuevo correo"
+
 #: src/pages/GroupPanel.tsx
 msgid "New group"
 msgstr "Nuevo grupo"
@@ -5755,9 +5840,17 @@ msgstr "Nuevo grupo"
 msgid "New group chat"
 msgstr "Nuevo chat grupal"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New LinkedIn profile"
+msgstr "Nuevo perfil de LinkedIn"
+
 #: src/pages/shell/chat-context.tsx
 msgid "New messages"
 msgstr "Mensajes nuevos"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New number"
+msgstr "Nuevo número"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "New open-work item"
@@ -5906,6 +5999,10 @@ msgstr ""
 #: src/components/ComputerModeCard.tsx
 msgid "No computer"
 msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No contact"
+msgstr "Sin contacto"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
@@ -6178,8 +6275,10 @@ msgid "Nota no convite:"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
+msgctxt "interaction kind"
 msgid "Note"
-msgstr ""
+msgstr "Nota"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {inPlace} in the place, none matched the registry filters"
@@ -6389,6 +6488,14 @@ msgstr ""
 msgid "Open navigation"
 msgstr "Abrir navegación"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on LinkedIn"
+msgstr "Abrir en LinkedIn"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on WhatsApp"
+msgstr "Abrir en WhatsApp"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr ""
@@ -6477,6 +6584,10 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Other model…"
 msgstr "Otro modelo…"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Other numbers, e-mails and profiles"
+msgstr "Otros números, correos y perfiles"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
@@ -6587,6 +6698,10 @@ msgstr "Pago vencido"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste a replacement key"
 msgstr "Pega una clave de reemplazo"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Paste the address of the LinkedIn profile."
+msgstr "Pega la dirección del perfil de LinkedIn."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 msgid "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
@@ -6943,6 +7058,18 @@ msgstr "Reconectar OAuth"
 msgid "Reconnecting"
 msgstr "Reconectando"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record"
+msgstr "Registrar"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record an interaction"
+msgstr "Registrar una interacción"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Recorded by hand"
+msgstr "Registro manual"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording may have started, but the view could not refresh"
 msgstr "Es posible que la grabación haya comenzado, pero la vista no se pudo actualizar"
@@ -7105,6 +7232,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "¿Quitar {secretName}? Los bots ya no podrán usarlo."
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Remove {shown}"
+msgstr "Quitar {shown}"
 
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Remove {site}"
@@ -7971,16 +8102,16 @@ msgstr "Mostrar todos"
 msgid "Show bots"
 msgstr "Mostrar bots"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Show interactions with"
+msgstr "Mostrar interacciones con"
+
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "Mostrar lista"
 
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Show message"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show messages"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -7996,6 +8127,15 @@ msgstr "Mostrar contraseña"
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
 msgstr "Mostrar seleccionados"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the latest only"
+msgstr "Ver solo lo último"
+
+#. placeholder {0}: entry.notes.length
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the whole conversation ({0})"
+msgstr "Ver toda la conversación ({0})"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -8490,6 +8630,10 @@ msgstr "Pruebas"
 msgid "Testing…"
 msgstr "Probando…"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "That does not look like an e-mail address."
+msgstr "Eso no parece una dirección de correo."
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
@@ -8568,6 +8712,10 @@ msgstr "El modelo devolvió una respuesta inutilizable. Inténtalo de nuevo."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The month's tests are used up."
 msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "the person"
+msgstr "la persona"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
@@ -8840,6 +8988,10 @@ msgstr "Esta semana"
 msgid "Thursday"
 msgstr "jueves"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Time"
+msgstr ""
+
 #: src/pages/RoutineSchedule.tsx
 msgid "Time of day"
 msgstr "Hora del día"
@@ -9015,9 +9167,12 @@ msgid "Twice a day"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
-#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "Tipo"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Type the number with the area code."
+msgstr "Escribe el número con el código de área."
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
@@ -9221,6 +9376,10 @@ msgstr ""
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Usa hasta 512 letras, dígitos, _ o -."
 
+#: src/pages/accounts/reply-action.tsx
+msgid "used in this conversation"
+msgstr "usado en esta conversación"
+
 #. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
 msgid "Used this month by {0}"
@@ -9418,6 +9577,10 @@ msgstr "¿Con qué quieres que Althius te ayude más?"
 msgid "What do you want me on first?"
 msgstr "¿En qué quieres que me enfoque primero?"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "What it is"
+msgstr "Qué es"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"
 msgstr "¿Qué resultado demostrarás?"
@@ -9441,6 +9604,18 @@ msgstr "Qué devolver"
 #: src/pages/RoutineEditor.tsx
 msgid "What to watch"
 msgstr "Qué observar"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was it"
+msgstr "Qué fue"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was said"
+msgstr "Qué se habló"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was written"
+msgstr "Qué se escribió"
 
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -9494,8 +9669,36 @@ msgstr ""
 msgid "Which bot runs “{0}”?"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which e-mail"
+msgstr "Qué correo"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which e-mail?"
+msgstr "¿Qué correo?"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which number"
+msgstr "Qué número"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which number?"
+msgstr "¿Qué número?"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which profile"
+msgstr "Qué perfil"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which profile?"
+msgstr "¿Qué perfil?"
+
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Who wrote"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -9544,6 +9747,10 @@ msgstr "Funciona con tu plan de ChatGPT o Claude."
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Workspace"
 msgstr "Espacio de trabajo"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Write an e-mail"
+msgstr "Escribir un correo"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"

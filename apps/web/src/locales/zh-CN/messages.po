@@ -448,10 +448,26 @@ msgstr "{name} 已完成"
 msgid "{name} options"
 msgstr "{name} 选项"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name} sent it"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} 已停止"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s e-mail"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s LinkedIn profile"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s number"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -646,6 +662,18 @@ msgid "@{0}"
 msgstr "@{0}"
 
 #: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> with </1><2>{person}</2>"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>You</0><1> to </1><2>{person}</2>"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr ""
 
@@ -796,7 +824,7 @@ msgid "Activity or CNAE code"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -1164,6 +1192,18 @@ msgstr "其他 Agent"
 #: src/pages/shell/agent-import.tsx
 msgid "Another assistant"
 msgstr "其他助手"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another e-mail…"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another number…"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another profile…"
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Another WhatsApp number for this company"
@@ -1675,10 +1715,12 @@ msgstr ""
 msgid "Caixa de entrada"
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "通话"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Call"
@@ -1724,6 +1766,7 @@ msgstr "无法读取图像"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -3426,6 +3469,10 @@ msgstr ""
 msgid "day"
 msgstr "天"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Day"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Day-to-day work"
 msgstr "日常工作"
@@ -3773,6 +3820,10 @@ msgstr "拖放或粘贴图片"
 msgid "Duplicate"
 msgstr "复制"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "E-mail"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "每个名称只能使用一次。"
@@ -3991,11 +4042,19 @@ msgstr "每周一"
 msgid "Every month"
 msgstr "每月"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Every number opens calls and WhatsApp."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "每周"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Everyone"
+msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
@@ -4261,6 +4320,10 @@ msgstr ""
 msgid "followed up"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "忘记密码？"
@@ -4488,10 +4551,6 @@ msgstr "隐藏"
 msgid "Hide message"
 msgstr ""
 
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Hide messages"
-msgstr ""
-
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "隐藏密码"
@@ -4587,6 +4646,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Human replied in {human}"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "I sent it"
 msgstr ""
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -4825,6 +4888,10 @@ msgstr "隔离"
 msgid "Isolated preview — no access to your account"
 msgstr "隔离预览，访问不了你的账户"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "It is saved on {name}'s contact."
+msgstr ""
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "其中的 Bot 和群组会保留，并移出该分组。"
@@ -4868,6 +4935,10 @@ msgstr "密钥"
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key"
+msgstr ""
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Kind of address"
 msgstr ""
 
 #: src/components/LoginFields.tsx
@@ -5123,6 +5194,10 @@ msgstr ""
 msgid "Lucro real"
 msgstr ""
 
+#: src/pages/accounts/reply-action.tsx
+msgid "Main"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Main activity"
 msgstr ""
@@ -5256,6 +5331,7 @@ msgstr "中"
 msgid "Medium"
 msgstr "中"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Meeting"
@@ -5339,6 +5415,7 @@ msgstr "提到了 OpenClaw 功能"
 msgid "Mentions: {mentions}"
 msgstr "提到：{mentions}"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
@@ -5469,6 +5546,10 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Missing: {lost}."
+msgstr ""
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Mobile, Work, Personal…"
 msgstr ""
 
 #: src/components/ApprovalRulesSettings.tsx
@@ -5746,6 +5827,10 @@ msgstr "新建 Bot"
 msgid "New contact"
 msgstr ""
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New e-mail"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 msgid "New group"
 msgstr "新建群组"
@@ -5755,9 +5840,17 @@ msgstr "新建群组"
 msgid "New group chat"
 msgstr "新建群聊"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New LinkedIn profile"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 msgid "New messages"
 msgstr "新消息"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New number"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "New open-work item"
@@ -5905,6 +5998,10 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "No computer"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No contact"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -6178,6 +6275,8 @@ msgid "Nota no convite:"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
+msgctxt "interaction kind"
 msgid "Note"
 msgstr ""
 
@@ -6389,6 +6488,14 @@ msgstr ""
 msgid "Open navigation"
 msgstr "打开导航"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on LinkedIn"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on WhatsApp"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr ""
@@ -6477,6 +6584,10 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Other model…"
 msgstr "其他模型…"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Other numbers, e-mails and profiles"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
@@ -6587,6 +6698,10 @@ msgstr "逾期未付"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste a replacement key"
 msgstr "粘贴替换密钥"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Paste the address of the LinkedIn profile."
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 msgid "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
@@ -6943,6 +7058,18 @@ msgstr "重新连接 OAuth"
 msgid "Reconnecting"
 msgstr "正在重新连接"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record an interaction"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Recorded by hand"
+msgstr ""
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording may have started, but the view could not refresh"
 msgstr "录制可能已经开始，但画面没有刷新"
@@ -7105,6 +7232,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "要移除 {secretName} 吗？机器人将无法再使用它。"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Remove {shown}"
+msgstr ""
 
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Remove {site}"
@@ -7971,16 +8102,16 @@ msgstr "显示全部"
 msgid "Show bots"
 msgstr "显示 Bot"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Show interactions with"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "显示列表"
 
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Show message"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show messages"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -7996,6 +8127,15 @@ msgstr "显示密码"
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
 msgstr "显示已选"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the latest only"
+msgstr ""
+
+#. placeholder {0}: entry.notes.length
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the whole conversation ({0})"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -8490,6 +8630,10 @@ msgstr "测试"
 msgid "Testing…"
 msgstr "正在测试…"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "That does not look like an e-mail address."
+msgstr ""
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
@@ -8567,6 +8711,10 @@ msgstr "模型返回了无法使用的回复。请重试。"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The month's tests are used up."
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "the person"
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
@@ -8840,6 +8988,10 @@ msgstr "本周"
 msgid "Thursday"
 msgstr "周四"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Time"
+msgstr ""
+
 #: src/pages/RoutineSchedule.tsx
 msgid "Time of day"
 msgstr "时间"
@@ -9015,9 +9167,12 @@ msgid "Twice a day"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
-#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "类型"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Type the number with the area code."
+msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
@@ -9221,6 +9376,10 @@ msgstr ""
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "最多 512 个字母、数字、_ 或 -。"
 
+#: src/pages/accounts/reply-action.tsx
+msgid "used in this conversation"
+msgstr ""
+
 #. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
 msgid "Used this month by {0}"
@@ -9418,6 +9577,10 @@ msgstr "你最希望 Althius 帮你做什么？"
 msgid "What do you want me on first?"
 msgstr "你想让我先做什么？"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "What it is"
+msgstr ""
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"
 msgstr "你要示范什么结果？"
@@ -9441,6 +9604,18 @@ msgstr "返回什么"
 #: src/pages/RoutineEditor.tsx
 msgid "What to watch"
 msgstr "监视内容"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was it"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was said"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was written"
+msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -9494,8 +9669,36 @@ msgstr ""
 msgid "Which bot runs “{0}”?"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which e-mail"
+msgstr ""
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which e-mail?"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which number"
+msgstr ""
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which number?"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which profile"
+msgstr ""
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which profile?"
+msgstr ""
+
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
+msgstr ""
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Who wrote"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -9544,6 +9747,10 @@ msgstr "可使用你的 ChatGPT 或 Claude 套餐。"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Workspace"
 msgstr "工作区"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Write an e-mail"
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
