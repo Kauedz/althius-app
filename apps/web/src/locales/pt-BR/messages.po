@@ -1502,7 +1502,6 @@ msgid "Average service"
 msgstr "Atendimento regular"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
@@ -1682,10 +1681,6 @@ msgstr "Só filiais"
 #: src/components/AskCard.tsx
 msgid "Brings up to {0} people."
 msgstr "Traz até {0} pessoas."
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Browse"
-msgstr "Explorar"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
@@ -4360,7 +4355,6 @@ msgstr "De"
 msgid "From {0}"
 msgstr "De {0}"
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "From GitHub"
 msgstr "Do GitHub"
@@ -5119,7 +5113,6 @@ msgid "Loading voice providers…"
 msgstr "Carregando provedores de voz..."
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PageLoading.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
@@ -6849,7 +6842,6 @@ msgstr "Reproduzindo"
 msgid "Plugin"
 msgstr "Plugin"
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Plugin GitHub URL"
 msgstr "URL do GitHub do plugin"
@@ -6884,7 +6876,6 @@ msgstr "Preparando a mensagem…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
@@ -7473,7 +7464,6 @@ msgstr "Retomar"
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/Auth.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -7832,10 +7822,6 @@ msgstr "Buscar execuções"
 #: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
 msgstr "Serviço de busca não configurado"
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Search skills"
-msgstr "Pesquisar habilidades"
 
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
@@ -8314,10 +8300,6 @@ msgstr "Deslize para cima para travar"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Small (EPP)"
 msgstr "Pequeno porte (EPP)"
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Some plugins could not be loaded."
-msgstr "Alguns plugins não puderam ser carregados."
 
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"

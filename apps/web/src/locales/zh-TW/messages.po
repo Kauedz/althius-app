@@ -1503,7 +1503,6 @@ msgid "Average service"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
@@ -1682,10 +1681,6 @@ msgstr ""
 #. placeholder {0}: block.searchRun.people
 #: src/components/AskCard.tsx
 msgid "Brings up to {0} people."
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Browse"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -4361,7 +4356,6 @@ msgstr "從"
 msgid "From {0}"
 msgstr "自 {0} 起"
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "From GitHub"
 msgstr ""
@@ -5120,7 +5114,6 @@ msgid "Loading voice providers…"
 msgstr "正在載入語音供應商…"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PageLoading.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
@@ -6850,7 +6843,6 @@ msgstr "播放中…"
 msgid "Plugin"
 msgstr "外掛程式"
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Plugin GitHub URL"
 msgstr ""
@@ -6885,7 +6877,6 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
@@ -7474,7 +7465,6 @@ msgstr ""
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/Auth.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -7832,10 +7822,6 @@ msgstr "搜尋執行紀錄"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Search skills"
 msgstr ""
 
 #. placeholder {0}: filters.query.trim()
@@ -8314,10 +8300,6 @@ msgstr "向上滑動以鎖定"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Small (EPP)"
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Some plugins could not be loaded."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx

@@ -1502,7 +1502,6 @@ msgid "Average service"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
@@ -1681,10 +1680,6 @@ msgstr ""
 #. placeholder {0}: block.searchRun.people
 #: src/components/AskCard.tsx
 msgid "Brings up to {0} people."
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Browse"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -4360,7 +4355,6 @@ msgstr ""
 msgid "From {0}"
 msgstr ""
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "From GitHub"
 msgstr ""
@@ -5119,7 +5113,6 @@ msgid "Loading voice providers…"
 msgstr "Загрузка поставщиков голосовой связи…"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PageLoading.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
@@ -6849,7 +6842,6 @@ msgstr "Воспроизведение…"
 msgid "Plugin"
 msgstr "Плагин"
 
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Plugin GitHub URL"
 msgstr ""
@@ -6884,7 +6876,6 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
@@ -7473,7 +7464,6 @@ msgstr ""
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/Auth.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -7831,10 +7821,6 @@ msgstr "Поиск запусков"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Search skills"
 msgstr ""
 
 #. placeholder {0}: filters.query.trim()
@@ -8313,10 +8299,6 @@ msgstr "Проведите вверх, чтобы закрепить"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Small (EPP)"
-msgstr ""
-
-#: src/components/integrations/skills-dialog.tsx
-msgid "Some plugins could not be loaded."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
