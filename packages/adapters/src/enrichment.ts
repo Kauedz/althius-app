@@ -108,8 +108,36 @@ const MAX_PARALLEL_ROLES = 3;
 /** Timeout in milliseconds for an enrichment call. */
 export const CALL_TIMEOUT_MS = 20_000;
 
-/** One lookup may spend at most this much, in US dollars, however many sources it tries. */
-const MAX_COST_PER_LOOKUP_USD = "0.25";
+/** Lookups that try many sources one after the other need longer than the rest; measured on 2026-11-10. */
+const CALL_TIMEOUT_MS_BY_ENDPOINT: Record<string, number> = {
+  "treg.people.email.find": 45_000,
+  "treg.people.phone.find": 30_000,
+};
+
+/** How long one call to an endpoint may take before it is dropped. */
+export function callTimeoutMs(endpoint: string): number {
+  return CALL_TIMEOUT_MS_BY_ENDPOINT[endpoint] ?? CALL_TIMEOUT_MS;
+}
+
+/** The most one lookup may spend, in US dollars, by endpoint. Starting values: change them here and nowhere else. */
+const MAX_COST_USD_BY_ENDPOINT: Record<string, string> = {
+  "treg.people.search": "0.01",
+  "treg.people.email.find": "0.015",
+  "treg.people.phone.find": "0.03",
+  "blitzapi.companies.domain-to-linkedin": "0.002",
+};
+
+/** Endpoints with no ceiling of their own keep the one every lookup had before. */
+const DEFAULT_MAX_COST_PER_LOOKUP_USD = "0.25";
+
+/**
+ * Sources that bill a search that finds nothing, left out of the routed lookups so a miss costs nothing. Names are the
+ * part of a source id before its first dot, as the service expects them. Checked against its public plan on 2026-11-10.
+ */
+const EXCLUDED_SOURCES_BY_ENDPOINT: Record<string, string> = {
+  "treg.people.search": "parallel,exa,harvestapi,companyenrich,findymail",
+  "treg.people.email.find": "harvestapi,orbisearch",
+};
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -140,6 +168,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
     endpoint: string,
     body: Record<string, unknown>,
     onCost: CostReport | undefined,
+    onMeta?: (meta: Record<string, unknown>) => void,
   ) {
     const credentials = await this.credentials();
     if (!credentials) {
@@ -148,7 +177,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
     }
     let response: Response;
     try {
-      const signal = AbortSignal.timeout(CALL_TIMEOUT_MS);
+      const signal = AbortSignal.timeout(callTimeoutMs(endpoint));
       const fetchPromise = this.fetcher(
         `${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`,
         {
@@ -157,7 +186,11 @@ export class RoutedEnrichment implements EnrichmentProvider {
             accept: "application/json",
             "content-type": "application/json",
             "X-Treg-Token": credentials.token,
-            "X-Treg-Route-Max-Cost": MAX_COST_PER_LOOKUP_USD,
+            "X-Treg-Route-Max-Cost":
+              MAX_COST_USD_BY_ENDPOINT[endpoint] ?? DEFAULT_MAX_COST_PER_LOOKUP_USD,
+            ...(EXCLUDED_SOURCES_BY_ENDPOINT[endpoint]
+              ? { "X-Treg-Route-Exclude": EXCLUDED_SOURCES_BY_ENDPOINT[endpoint] }
+              : {}),
           },
           body: JSON.stringify(defined(body)),
           signal,
@@ -186,6 +219,15 @@ export class RoutedEnrichment implements EnrichmentProvider {
     // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.
     if (!response.ok) {
       if (response.status === 402) {
+        const refusal = (await response.json().catch(() => null)) as {
+          detail?: { error?: unknown } | null;
+          error?: unknown;
+        } | null;
+        if ((refusal?.detail?.error ?? refusal?.error) === "route_max_cost") {
+          // Nothing was charged: no source could answer under this lookup's ceiling. A miss, not an unpaid account.
+          getLogger().warn("enrichment lookup over its cost ceiling", { endpoint });
+          return {};
+        }
         // Not a passing fault: every lookup fails until the operator's account has credit again.
         getLogger().error(
           "enrichment account is out of balance: add credit to the operator's service account",
@@ -209,12 +251,18 @@ export class RoutedEnrichment implements EnrichmentProvider {
     }
     const answer = (await response.json()) as {
       output?: Record<string, unknown> | null;
-      _treg?: { cost_micro?: unknown } | null;
+      _treg?: Record<string, unknown> | null;
     };
-    const cost = Number(answer._treg?.cost_micro);
-    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
+    // The header is what was charged; the body carries the same, and older answers named it differently.
+    const reported =
+      response.headers.get("X-Treg-Cost-Micro") ??
+      answer._treg?.charged_micro ??
+      answer._treg?.cost_micro;
+    const cost = Number(reported);
+    if (reported != null && reported !== "" && Number.isFinite(cost) && cost >= 0) {
       onCost?.(Math.round(cost));
     }
+    if (answer._treg) onMeta?.(answer._treg);
     return answer.output ?? {};
   }
 
@@ -265,6 +313,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
   }
 
   async workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
+    let domainMatch: unknown;
     const output = await this.call(
       "treg.people.email.find",
       {
@@ -273,7 +322,12 @@ export class RoutedEnrichment implements EnrichmentProvider {
         domain: lookup.domain,
       },
       onCost,
+      (meta) => {
+        domainMatch = meta.domain_match;
+      },
     );
+    // An address at another domain is most often a former employer's: it is not how to reach them here.
+    if (domainMatch === false) return null;
     const email = text(output.email);
     if (!email) return null;
     return defined({

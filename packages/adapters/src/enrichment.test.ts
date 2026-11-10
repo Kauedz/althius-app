@@ -2,6 +2,7 @@ import { isRetryableError } from "@althius/core";
 import { describe, expect, it, vi } from "vitest";
 import {
   CALL_TIMEOUT_MS,
+  callTimeoutMs,
   EnrichmentCallError,
   type EnrichmentProvider,
   planEnrichment,
@@ -563,5 +564,221 @@ describe("RoutedEnrichment, company LinkedIn and employees", () => {
       page: 1,
       job_level: ["C-Team", "VP", "Director", "Manager"],
     });
+  });
+});
+
+describe("RoutedEnrichment cost ceilings", () => {
+  it("workEmail sends X-Treg-Route-Max-Cost 0.015 and X-Treg-Route-Exclude harvestapi,orbisearch", async () => {
+    const fetcher = vi.fn(async () => answer({ email: "ana.souza@exemplo.com.br" }));
+    await provider(fetcher as never).workEmail({
+      fullName: "Ana Souza",
+      domain: "exemplo.com.br",
+    });
+    const [, init] = fetcher.mock.calls[0] as unknown as [
+      string,
+      { method: string; headers: Record<string, string>; body: string },
+    ];
+    expect(init.headers["X-Treg-Route-Max-Cost"]).toBe("0.015");
+    expect(init.headers["X-Treg-Route-Exclude"]).toBe("harvestapi,orbisearch");
+  });
+
+  it("phone sends X-Treg-Route-Max-Cost 0.03 and does not send X-Treg-Route-Exclude", async () => {
+    const fetcher = vi.fn(async () => answer({ phone: "+5511999990000" }));
+    await provider(fetcher as never).phone({
+      fullName: "Ana Souza",
+      domain: "exemplo.com.br",
+    });
+    const [, init] = fetcher.mock.calls[0] as unknown as [
+      string,
+      { method: string; headers: Record<string, string>; body: string },
+    ];
+    expect(init.headers["X-Treg-Route-Max-Cost"]).toBe("0.03");
+    expect(init.headers).not.toHaveProperty("X-Treg-Route-Exclude");
+  });
+
+  it("people with domain sends 0.01 and excluded sources on every call", async () => {
+    const fetcher = vi.fn(async () => answer({ people: [] }));
+    await provider(fetcher as never).people({
+      domain: "exemplo.com.br",
+      roles: ["Compras", "Suprimentos"],
+      limit: 2,
+    });
+    expect(fetcher).toHaveBeenCalled();
+    for (const call of fetcher.mock.calls) {
+      const [, init] = call as unknown as [
+        string,
+        { method: string; headers: Record<string, string>; body: string },
+      ];
+      expect(init.headers["X-Treg-Route-Max-Cost"]).toBe("0.01");
+      expect(init.headers["X-Treg-Route-Exclude"]).toBe(
+        "parallel,exa,harvestapi,companyenrich,findymail",
+      );
+    }
+  });
+
+  it("person keeps 0.25", async () => {
+    const fetcher = vi.fn(async () => answer({ full_name: "Ana Souza" }));
+    await provider(fetcher as never).person({ email: "ana@exemplo.com.br" });
+    const [, init] = fetcher.mock.calls[0] as unknown as [
+      string,
+      { method: string; headers: Record<string, string>; body: string },
+    ];
+    expect(init.headers["X-Treg-Route-Max-Cost"]).toBe("0.25");
+  });
+
+  it("a 402 with route_max_cost resolves with null for workEmail and [] for people without throwing", async () => {
+    const fetcherWorkEmail = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ detail: { error: "route_max_cost" } }), { status: 402 }),
+    );
+    const emailResult = await provider(fetcherWorkEmail as never).workEmail({
+      fullName: "Ana Souza",
+      domain: "exemplo.com.br",
+    });
+    expect(emailResult).toBeNull();
+
+    const fetcherPeople = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ detail: { error: "route_max_cost" } }), { status: 402 }),
+    );
+    const peopleResult = await provider(fetcherPeople as never).people({
+      domain: "exemplo.com.br",
+      roles: ["Compras"],
+      limit: 2,
+    });
+    expect(peopleResult).toEqual([]);
+  });
+
+  it("a 402 with insufficient_balance throws EnrichmentCallError with out_of_balance", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ detail: { error: "insufficient_balance" } }), {
+          status: 402,
+        }),
+    );
+    await expect(
+      provider(fetcher as never).workEmail({
+        fullName: "Ana Souza",
+        domain: "exemplo.com.br",
+      }),
+    ).rejects.toMatchObject({
+      name: "EnrichmentCallError",
+      kind: "out_of_balance",
+      status: 402,
+    });
+  });
+
+  it("reads cost from response header before body, and falls back to charged_micro", async () => {
+    const withHeader = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            output: { full_name: "Ana Souza" },
+            _treg: { charged_micro: 999 },
+          }),
+          { status: 200, headers: { "X-Treg-Cost-Micro": "700" } },
+        ),
+    );
+    const costsHeader: number[] = [];
+    await provider(withHeader as never).person({ email: "ana@exemplo.com.br" }, (micros) =>
+      costsHeader.push(micros),
+    );
+    expect(costsHeader).toEqual([700]);
+
+    const withoutHeader = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            output: { full_name: "Ana Souza" },
+            _treg: { charged_micro: 450 },
+          }),
+          { status: 200 },
+        ),
+    );
+    const costsBody: number[] = [];
+    await provider(withoutHeader as never).person({ email: "ana@exemplo.com.br" }, (micros) =>
+      costsBody.push(micros),
+    );
+    expect(costsBody).toEqual([450]);
+  });
+
+  it("workEmail with domain_match false returns null, and with domain_match true returns the email", async () => {
+    const fetcherMismatch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            output: { email: "ana@outra.com.br" },
+            _treg: { domain_match: false },
+          }),
+          { status: 200 },
+        ),
+    );
+    const mismatchResult = await provider(fetcherMismatch as never).workEmail({
+      fullName: "Ana Souza",
+      domain: "exemplo.com.br",
+    });
+    expect(mismatchResult).toBeNull();
+
+    const fetcherMatch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            output: { email: "ana@exemplo.com.br", confidence: 0.9, verified: true },
+            _treg: { domain_match: true },
+          }),
+          { status: 200 },
+        ),
+    );
+    const matchResult = await provider(fetcherMatch as never).workEmail({
+      fullName: "Ana Souza",
+      domain: "exemplo.com.br",
+    });
+    expect(matchResult).toEqual({
+      email: "ana@exemplo.com.br",
+      confidence: 0.9,
+      verified: true,
+    });
+  });
+
+  it("a 200 miss with ceiling in real format returns null, does not throw, and reports cost 0", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            output: {
+              email: null,
+              confidence: null,
+              first_name: null,
+              last_name: null,
+              verified: null,
+            },
+            raw: null,
+            _treg: {
+              served_by: null,
+              outcome: "miss",
+              tried: [],
+              charged_micro: 0,
+              capped: true,
+            },
+          }),
+          {
+            status: 200,
+            headers: { "X-Treg-Cost-Micro": "0" },
+          },
+        ),
+    );
+    const costs: number[] = [];
+    const result = await provider(fetcher as never).workEmail(
+      { fullName: "Ana Souza", domain: "exemplo.com.br" },
+      (micros) => costs.push(micros),
+    );
+    expect(result).toBeNull();
+    expect(costs).toEqual([0]);
+  });
+
+  it("callTimeoutMs returns 45s for email, 30s for phone, and CALL_TIMEOUT_MS for enrich", () => {
+    expect(callTimeoutMs("treg.people.email.find")).toBe(45_000);
+    expect(callTimeoutMs("treg.people.phone.find")).toBe(30_000);
+    expect(callTimeoutMs("treg.people.enrich")).toBe(CALL_TIMEOUT_MS);
   });
 });
