@@ -1,0 +1,269 @@
+import type { Candidate } from "@althius/contracts";
+import { ROUND_MAX_RESULTS } from "@althius/contracts";
+import { cn, Skeleton } from "@althius/ui-web";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@althius/ui-web/components/ui/table";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
+import { useSpaceQueries } from "../../lib/query";
+import { AccountLink, CompanyMark } from "../accounts/account-parts";
+import { CandidateWhy } from "../accounts/candidate-evidence";
+import type { CandidateActions } from "../accounts/company-panel";
+import { DecisionButtons, SiteLink } from "../accounts/company-panel";
+import { LgpdDialog } from "../accounts/lgpd-dialog";
+import { useRoundLabels } from "../accounts/saved-searches";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "../accounts/table-style";
+
+const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
+
+export function DiscoveryResultsCard({ roundId, since }: { roundId: string; since: string }) {
+  const { t } = useLingui();
+  const rounds = useRounds();
+  const round = rounds.rounds.find((r) => r.id === roundId);
+  const discovery = useDiscovery();
+  const lgpd = useLgpd("discovery_send");
+  const roundLabels = useRoundLabels();
+
+  const queries = useSpaceQueries();
+  const candidatesQuery = useQuery(queries.discovery.list.queryOptions({ input: {} }));
+
+  const waiting = Boolean(round?.runRequested);
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (wasWaiting.current && !waiting) void discovery.reload();
+    wasWaiting.current = waiting;
+  }, [waiting, discovery.reload]);
+
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+
+  async function act(ids: string[], action: (id: string) => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    setFailed(new Set());
+    const bad = new Set<string>();
+    for (const id of ids) {
+      try {
+        await action(id);
+      } catch (error) {
+        if ((error as { message?: string }).message === TERM_REQUIRED) {
+          setAsking(ids.slice(ids.indexOf(id)));
+          break;
+        }
+        bad.add(id);
+      }
+    }
+    setFailed(bad);
+    setBusy(false);
+  }
+
+  const send = (ids: string[]) =>
+    act(ids, async (id) => {
+      await discovery.send(id);
+    });
+
+  function ask(ids: string[]) {
+    if (lgpd.remembered) void send(ids);
+    else setAsking(ids);
+  }
+
+  const actionsOf = (candidate: Candidate): CandidateActions => ({
+    busy,
+    failed: failed.has(candidate.id),
+    onSend: () => ask([candidate.id]),
+    onDismiss: () => void act([candidate.id], (id) => discovery.dismiss(id)),
+    onExclude: () => void act([candidate.id], (id) => discovery.exclude(id)),
+  });
+
+  if (rounds.loading || candidatesQuery.isLoading) {
+    return (
+      <div className="flex w-full flex-col gap-2" data-testid="discovery-results">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    );
+  }
+
+  if (!round) {
+    return (
+      <p className="text-[13px] text-muted-foreground" data-testid="discovery-results">
+        <Trans>This search was removed.</Trans>
+      </p>
+    );
+  }
+
+  if (round.runRequested) {
+    return (
+      <div
+        className="flex items-center gap-2 text-[13px] text-muted-foreground"
+        data-testid="discovery-results"
+      >
+        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+        <span>
+          <Trans>Searching for companies…</Trans>
+        </span>
+      </div>
+    );
+  }
+
+  if (candidatesQuery.isError) {
+    return (
+      <p role="alert" className="text-[13px] text-destructive" data-testid="discovery-results">
+        {t`Couldn't load the companies`}
+      </p>
+    );
+  }
+
+  const allCandidates = candidatesQuery.data ?? [];
+  const roundCandidates = allCandidates
+    .filter((c) => {
+      if (c.roundId != null) {
+        return c.roundId === roundId;
+      }
+      return c.source === "round" && round && c.reason === round.name && c.createdAt >= since;
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, ROUND_MAX_RESULTS);
+
+  if (roundCandidates.length === 0) {
+    const roundStatus = roundLabels.status(round);
+    if (roundStatus) {
+      return (
+        <p
+          className={cn(
+            "text-[13px]",
+            roundStatus.problem ? "text-destructive" : "text-muted-foreground",
+          )}
+          data-testid="discovery-results"
+        >
+          {roundStatus.text}
+        </p>
+      );
+    }
+    return (
+      <p className="text-[13px] text-muted-foreground" data-testid="discovery-results">
+        <Trans>No companies found.</Trans>
+      </p>
+    );
+  }
+
+  function renderStatus(candidate: Candidate) {
+    switch (candidate.status) {
+      case "new":
+        return t`To review`;
+      case "dismissed":
+        return t`Dismissed`;
+      case "excluded":
+        return t`Excluded`;
+      case "sent":
+        return candidate.accountId ? (
+          <AccountLink id={candidate.accountId} name={t`In Accounts`} />
+        ) : (
+          t`In Accounts`
+        );
+      default:
+        return null;
+    }
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-2" data-testid="discovery-results">
+      {/* The sticky header and first column take the card's background, so no seam shows inside it. */}
+      <div className="max-w-full overflow-x-auto rounded-xl border border-border bg-card">
+        <Table className="min-w-[40rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className={cn(FIRST_HEAD, "bg-card")}>{t`Company`}</TableHead>
+              <TableHead className={cn(HEAD, "bg-card")}>{t`Location`}</TableHead>
+              <TableHead className={cn(HEAD, "bg-card")}>{t`Why`}</TableHead>
+              <TableHead className={cn(HEAD, "bg-card")}>{t`Status`}</TableHead>
+              <TableHead className={cn(HEAD, "bg-card")}>
+                <span className="sr-only">
+                  <Trans>Actions</Trans>
+                </span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {roundCandidates.map((candidate) => (
+              <TableRow
+                key={candidate.id}
+                data-testid={`discovery-result-${candidate.id}`}
+                className="group/row"
+              >
+                <TableCell className={cn(FIRST_CELL, "bg-card")}>
+                  <div className="flex items-center gap-2">
+                    <CompanyMark name={candidate.name} domain={candidate.domain} />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium">{candidate.name}</span>
+                      {candidate.domain ? (
+                        <SiteLink
+                          domain={candidate.domain}
+                          className="text-xs text-muted-foreground"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {[candidate.location?.city, candidate.location?.state]
+                    .filter(Boolean)
+                    .join(" – ") || "—"}
+                </TableCell>
+                <TableCell className="max-w-[16rem]">
+                  <div className="flex flex-col gap-0.5">
+                    <CandidateWhy candidate={candidate} />
+                    {candidate.profile?.sizeUnconfirmed ? (
+                      <span className="text-[12px] text-muted-foreground">
+                        {t`Size not confirmed`}
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {renderStatus(candidate)}
+                </TableCell>
+                <TableCell className="text-right">
+                  {candidate.status === "new" ? (
+                    <DecisionButtons size="sm" {...actionsOf(candidate)} />
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex justify-end px-1">
+        <Link
+          to="/app/contas?tab=discovery"
+          className="text-[13px] text-muted-foreground hover:underline"
+        >
+          <Trans>Open in Discovery</Trans>
+        </Link>
+      </div>
+      <LgpdDialog
+        open={asking !== null}
+        onCancel={() => setAsking(null)}
+        onAgree={async (remember) => {
+          const ids = asking;
+          if (!ids) return;
+          await lgpd.accept(remember);
+          setAsking(null);
+          await send(ids);
+        }}
+      />
+    </div>
+  );
+}

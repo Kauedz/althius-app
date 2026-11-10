@@ -234,6 +234,6 @@ describe("Gupy jobs helpers", () => {
       { spaceId: "ws-1" },
     );
     expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("Empresa Exemplo");
+    expect(found[0]?.name).toBe("Empresa Exemplo");
   });
 });

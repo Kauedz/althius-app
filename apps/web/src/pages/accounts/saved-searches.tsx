@@ -24,7 +24,7 @@ function summaryOf(round: Round): string {
   return [what, places, state].filter(Boolean).join(" · ");
 }
 
-function useRoundLabels() {
+export function useRoundLabels() {
   const { t } = useLingui();
   const frequency = (round: Round) =>
     round.frequency === "daily"

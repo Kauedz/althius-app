@@ -722,7 +722,12 @@ describe("running a company search from a bot", () => {
       credits: 3,
       maxCompanies: 10,
     });
-    expect(result).toMatchObject({ queued: true, view: "/app/contas?tab=discovery" });
+    expect(result).toMatchObject({
+      queued: true,
+      roundId: "round-1",
+      since: expect.any(String),
+      view: "/app/contas?tab=discovery",
+    });
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "round-1", spaceId: "ws" },

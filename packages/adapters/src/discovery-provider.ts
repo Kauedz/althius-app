@@ -137,8 +137,8 @@ export function jobRowsOf(answer: unknown): unknown[] {
   if (!item) return [];
   const nested = record(item.output) ?? record(item.raw);
   return (
-    rowsOf(item.output) ??
-    rowsOf(item.raw) ??
+    rowsOf(record(item.output)) ??
+    rowsOf(record(item.raw)) ??
     (Array.isArray(item.results) ? item.results : undefined) ??
     (Array.isArray(item.rows) ? item.rows : undefined) ??
     (Array.isArray(nested?.results) ? nested.results : undefined) ??
