@@ -914,6 +914,10 @@ msgstr "Adjust credits"
 msgid "Admin"
 msgstr "Admin"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Admin email"
+msgstr "Admin email"
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -2109,6 +2113,10 @@ msgstr "Communication"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Companies"
+msgstr "Companies"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Companies found"
@@ -2123,6 +2131,10 @@ msgstr "Companies per run"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Company"
 msgstr "Company"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Company name"
+msgstr "Company name"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
@@ -2456,6 +2468,7 @@ msgstr "Convite com nota"
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2465,6 +2478,7 @@ msgstr "Copied"
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -2631,6 +2645,10 @@ msgstr "Could not continue"
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "Could not create bot"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not create company"
+msgstr "Could not create company"
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
@@ -3173,6 +3191,10 @@ msgstr "Create a section and move {0} into it."
 msgid "Create account"
 msgstr "Create account"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Create company"
+msgstr "Create company"
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
 msgstr "Create document"
@@ -3626,10 +3648,9 @@ msgstr "Download CSV"
 msgid "Downloading…"
 msgstr "Downloading…"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
-msgstr "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
+msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
+msgstr "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
@@ -4027,10 +4048,9 @@ msgstr "Finance"
 msgid "Find"
 msgstr "Find"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
-msgstr "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
+msgid "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
+msgstr "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
@@ -4653,6 +4673,7 @@ msgid "Invite friends"
 msgstr "Invite friends"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Invite link"
@@ -4926,10 +4947,9 @@ msgstr "Location: {place}"
 msgid "Log out"
 msgstr "Log out"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
-msgstr "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
+msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
+msgstr "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -6564,6 +6584,10 @@ msgstr "Post \"No changes\" in chat"
 msgid "POST to"
 msgstr "POST to"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
+msgstr "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "Preferences"
@@ -7498,6 +7522,10 @@ msgstr "Search: {0}"
 msgid "Searching…"
 msgstr "Searching…"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Seats"
+msgstr "Seats"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr "Secondary CNAEs"
@@ -7564,6 +7592,10 @@ msgstr "Self-hosted"
 msgid "Send"
 msgstr "Send"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send {label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop."
+msgstr "Send {label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
 msgstr "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
@@ -7603,10 +7635,6 @@ msgstr "Send recording"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Send reset link"
-
-#: src/pages/accounts/account-actions.tsx
-msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
-msgstr "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
@@ -8038,11 +8066,6 @@ msgstr "Start {trialDays}-day free trial"
 msgid "Start recording"
 msgstr "Start recording"
 
-#. placeholder {0}: account.id
-#: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
-msgstr "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
 msgstr "Start with Orb"
@@ -8339,10 +8362,6 @@ msgstr "The model returned an unusable response. Try again."
 msgid "The month's tests are used up."
 msgstr "The month's tests are used up."
 
-#: src/pages/accounts/committee-search.tsx
-msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
-msgstr "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
-
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "The provider is rate-limiting requests."
@@ -8379,11 +8398,6 @@ msgstr "Their own model is cleared. You can pick one again in each bot."
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Then use these connected apps only for what is still missing from each person: {0}."
-msgstr "Then use these connected apps only for what is still missing from each person: {0}."
-
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr "There is no separate desktop or browser screen to watch."
@@ -8411,6 +8425,11 @@ msgstr "Thinking"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "Thinking: {0}"
+
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "this account"
+msgstr "this account"
 
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
@@ -9227,11 +9246,6 @@ msgstr "When it finishes or needs input"
 msgid "When something changes"
 msgstr "When something changes"
 
-#. placeholder {0}: account.id
-#: src/pages/accounts/account-actions.tsx
-msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
-msgstr "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
-
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"
 msgstr "When to run"
@@ -9343,6 +9357,11 @@ msgstr "You"
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
 msgstr "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
+
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "You can also use these connected apps for anything still missing: {0}."
+msgstr "You can also use these connected apps for anything still missing: {0}."
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."

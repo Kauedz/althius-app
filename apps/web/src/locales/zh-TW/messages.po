@@ -915,6 +915,10 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "Admin email"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -2110,6 +2114,10 @@ msgstr ""
 msgid "Compact"
 msgstr "緊湊"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Companies"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr ""
@@ -2123,6 +2131,10 @@ msgstr ""
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/company-graph/company-graph.tsx
 msgid "Company"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Company name"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -2457,6 +2469,7 @@ msgstr ""
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2466,6 +2479,7 @@ msgstr "已複製"
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -2632,6 +2646,10 @@ msgstr "無法繼續"
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "無法建立機器人"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not create company"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
@@ -3174,6 +3192,10 @@ msgstr "建立分組並把 {0} 移入。"
 msgid "Create account"
 msgstr "建立帳號"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Create company"
+msgstr ""
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
 msgstr ""
@@ -3627,9 +3649,8 @@ msgstr "下載 CSV"
 msgid "Downloading…"
 msgstr "下載中…"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
+msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
@@ -4028,9 +4049,8 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
+msgid "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -4654,6 +4674,7 @@ msgid "Invite friends"
 msgstr "邀請朋友"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "邀請連結"
@@ -4927,9 +4948,8 @@ msgstr ""
 msgid "Log out"
 msgstr "登出"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
+msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
@@ -6565,6 +6585,10 @@ msgstr "在聊天室中傳送「沒有變更」"
 msgid "POST to"
 msgstr "POST 到"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "偏好設定"
@@ -7499,6 +7523,10 @@ msgstr "搜尋：{0}"
 msgid "Searching…"
 msgstr "正在搜尋…"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Seats"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr ""
@@ -7565,6 +7593,10 @@ msgstr "自行託管"
 msgid "Send"
 msgstr "傳送"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send {label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop."
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
 msgstr "請在 10 分鐘內從 {linkApp} 傳送 <0>{linkCode}</0>。"
@@ -7604,10 +7636,6 @@ msgstr "傳送錄製內容"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "傳送重設連結"
-
-#: src/pages/accounts/account-actions.tsx
-msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
-msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
@@ -8039,11 +8067,6 @@ msgstr "開始 {trialDays} 天免費試用"
 msgid "Start recording"
 msgstr "開始錄製"
 
-#. placeholder {0}: account.id
-#: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
-msgstr ""
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
 msgstr ""
@@ -8340,10 +8363,6 @@ msgstr "模型回傳了無法使用的回覆，請再試一次。"
 msgid "The month's tests are used up."
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
-msgstr ""
-
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "供應商正在限制請求頻率。"
@@ -8380,11 +8399,6 @@ msgstr "已清除機器人的個別模型設定。你可以隨時為各機器人
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr ""
 
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Then use these connected apps only for what is still missing from each person: {0}."
-msgstr ""
-
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr ""
@@ -8412,6 +8426,11 @@ msgstr "思考"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "思考：{0}"
+
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "this account"
+msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
@@ -9228,11 +9247,6 @@ msgstr "完成任務或需要輸入時"
 msgid "When something changes"
 msgstr "發生變化時"
 
-#. placeholder {0}: account.id
-#: src/pages/accounts/account-actions.tsx
-msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"
 msgstr "何時執行"
@@ -9343,6 +9357,11 @@ msgstr "你"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
+msgstr ""
+
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "You can also use these connected apps for anything still missing: {0}."
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
