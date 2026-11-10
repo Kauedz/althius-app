@@ -1,3 +1,4 @@
+import { INTERACTION_CHANNELS, type InteractionChannel } from "@althius/contracts";
 import { createInteraction } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
 import { recordProbeReply } from "./signal-probes.js";
@@ -28,13 +29,25 @@ export async function rememberMatrixChat(
     roomId: string;
     /** Set for a hidden-customer test: its replies go to the test. */
     probeId?: string | null;
+    /** The channel the room talks on and the person's address there, so a reply is recorded with them. */
+    channel?: InteractionChannel | null;
+    address?: string | null;
   },
 ): Promise<void> {
   const probeId = chat.probeId ?? null;
+  const channel = chat.channel ?? null;
+  const address = chat.address ?? null;
   await prisma.matrixChat.upsert({
     where: { roomId: chat.roomId },
-    create: { ...chat, probeId },
-    update: { userId: chat.userId, accountId: chat.accountId, contactId: chat.contactId, probeId },
+    create: { ...chat, probeId, channel, address },
+    update: {
+      userId: chat.userId,
+      accountId: chat.accountId,
+      contactId: chat.contactId,
+      probeId,
+      channel,
+      address,
+    },
   });
 }
 
@@ -62,6 +75,7 @@ export async function recordMatrixReply(
       ? "probe"
       : "ignored";
   }
+  const channel = INTERACTION_CHANNELS.find((known) => known === chat.channel);
   const result = await createInteraction(
     prisma,
     chat.spaceId,
@@ -69,9 +83,11 @@ export async function recordMatrixReply(
       accountId: chat.accountId,
       ...(chat.contactId ? { contactId: chat.contactId } : {}),
       kind: "message_received",
+      ...(channel ? { channel } : {}),
+      ...(chat.contactId && chat.address ? { address: chat.address } : {}),
       note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH),
     },
-    {},
+    { origin: "bridge", trustAddress: true },
   );
   return result.ok ? "recorded" : "ignored";
 }

@@ -13,6 +13,7 @@ import {
   normalizePostalCode,
 } from "@althius/contracts";
 import {
+  addContactHandle,
   clearAccountRegistry,
   createAccount,
   createContact,
@@ -26,6 +27,7 @@ import {
   listInteractionRows,
   listSignalRows,
   markAccountInCrm,
+  removeContactHandle,
   setAccountArchived,
   setAccountLocation,
   setAccountRegistry,
@@ -268,6 +270,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       create: authed.interactions.create.handler(async ({ context, input }) => {
         const result = await createInteraction(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
+          origin: "manual",
         });
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
@@ -304,6 +307,18 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       }),
       decide: authed.contacts.decide.handler(async ({ context, input }) => {
         const result = await decideContact(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      addHandle: authed.contacts.addHandle.handler(async ({ context, input }) => {
+        const result = await addContactHandle(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      removeHandle: authed.contacts.removeHandle.handler(async ({ context, input }) => {
+        const result = await removeContactHandle(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toContactDto(result.value);

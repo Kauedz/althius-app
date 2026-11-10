@@ -347,6 +347,29 @@ describe("interactionAdd", () => {
     expect(onAccountChange).toHaveBeenCalledTimes(1);
   });
 
+  it("writes a note down as the bot's, and a note pauses no sequence", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-1",
+      occurredAt: new Date(),
+      ...data,
+    }));
+    const updateMany = vi.fn();
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetInteraction: { create },
+      targetSequence: { updateMany },
+    });
+    const result = (await interactionAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      kind: "note",
+      note: "Heard at the event they are hiring",
+      ...creator,
+    })) as { interaction: { kind: string; origin: string } };
+    expect(result.interaction).toMatchObject({ kind: "note", origin: "bot" });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
   it("refuses a contact that belongs to another account", async () => {
     const create = vi.fn();
     const { deps: d } = deps({

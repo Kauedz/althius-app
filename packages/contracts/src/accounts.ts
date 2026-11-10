@@ -182,6 +182,19 @@ export type CommitteeRole = z.infer<typeof CommitteeRoleSchema>;
 export const CommitteeStatusSchema = z.enum(["suggested", "accepted", "discarded"]);
 export type CommitteeStatus = z.infer<typeof CommitteeStatusSchema>;
 
+/** Where a person can be reached besides their primary e-mail, phone and LinkedIn. A phone serves calls and WhatsApp. */
+export const CONTACT_HANDLE_KINDS = ["phone", "email", "linkedin"] as const;
+export const ContactHandleKindSchema = z.enum(CONTACT_HANDLE_KINDS);
+export type ContactHandleKind = z.infer<typeof ContactHandleKindSchema>;
+export const ContactHandleSchema = z.object({
+  id: Id,
+  kind: ContactHandleKindSchema,
+  value: z.string(),
+  /** What the person calls it: Celular, Comercial, Pessoal. */
+  label: z.string().nullable(),
+});
+export type ContactHandle = z.infer<typeof ContactHandleSchema>;
+
 export const ContactSchema = z.object({
   id: Id,
   accountId: Id,
@@ -191,6 +204,8 @@ export const ContactSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   linkedinUrl: z.string().nullable(),
+  /** More phones, e-mails or profiles than the primary ones above, in the order the person set. */
+  handles: z.array(ContactHandleSchema).optional(),
   /** The person's picture as a data URL, when one was found from their profile. */
   photo: z.string().nullable().optional(),
   /** The place suggested or chosen in the buying committee. */
@@ -293,6 +308,18 @@ export const UpdateContactInput = z.object({
 });
 export type UpdateContactInput = z.infer<typeof UpdateContactInput>;
 
+/** One more phone, e-mail or LinkedIn profile for a contact; the one it already has is not added twice. */
+export const AddContactHandleInput = z.object({
+  contactId: Id,
+  kind: ContactHandleKindSchema,
+  value: z.string().trim().min(1).max(300),
+  label: z.string().trim().max(60).optional(),
+});
+export type AddContactHandleInput = z.infer<typeof AddContactHandleInput>;
+
+export const RemoveContactHandleInput = z.object({ id: Id });
+export type RemoveContactHandleInput = z.infer<typeof RemoveContactHandleInput>;
+
 export const DecideContactInput = z.object({
   id: Id,
   status: z.enum(["accepted", "discarded"]),
@@ -350,6 +377,8 @@ export const INTERACTION_KINDS = [
   "message_received",
   "call",
   "meeting",
+  /** Something written down about the account that was no touch, such as what was heard at an event. */
+  "note",
 ] as const;
 export const InteractionKindSchema = z.enum(INTERACTION_KINDS);
 export type InteractionKind = z.infer<typeof InteractionKindSchema>;
@@ -360,6 +389,11 @@ export const InteractionChannelSchema = z.enum(INTERACTION_CHANNELS);
 export type InteractionChannel = z.infer<typeof InteractionChannelSchema>;
 export const INTERACTION_NOTE_MAX_LENGTH = 1000;
 
+/** Who wrote a touch down: a person by hand, a bot, a sequence step, or a reply that came in through a bridge. */
+export const INTERACTION_ORIGINS = ["manual", "bot", "sequence", "bridge"] as const;
+export const InteractionOriginSchema = z.enum(INTERACTION_ORIGINS);
+export type InteractionOrigin = z.infer<typeof InteractionOriginSchema>;
+
 export const InteractionSchema = z.object({
   id: Id,
   accountId: Id,
@@ -369,6 +403,10 @@ export const InteractionSchema = z.object({
   channel: InteractionChannelSchema.nullable(),
   occurredAt: z.string(),
   note: z.string().nullable(),
+  /** The phone, e-mail or profile the touch went to or came from, so "open" opens that conversation. */
+  address: z.string().nullable().optional(),
+  /** Null for the touches from before it was kept. */
+  origin: InteractionOriginSchema.nullable().optional(),
 });
 export type Interaction = z.infer<typeof InteractionSchema>;
 
@@ -382,6 +420,10 @@ export const CreateInteractionInput = z.object({
   channel: InteractionChannelSchema.optional(),
   occurredAt: z.string().datetime().optional(),
   note: z.string().trim().max(INTERACTION_NOTE_MAX_LENGTH).optional(),
+  /** One of the contact's own addresses; the server refuses one the contact does not have. */
+  address: z.string().trim().max(300).optional(),
+  /** Keep an address the contact does not have yet as one more of theirs, instead of refusing it. */
+  rememberAddress: z.boolean().optional(),
 });
 export type CreateInteractionInput = z.infer<typeof CreateInteractionInput>;
 

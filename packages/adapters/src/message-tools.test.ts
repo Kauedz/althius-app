@@ -143,6 +143,9 @@ describe("messageSend", () => {
         contactId: "c-1",
         kind: "message_sent",
         channel: expect.any(String),
+        // Where it really went, even before the contact lists that number.
+        address: "+5511900000002",
+        origin: "bot",
         createdByBotId: "bot-1",
         createdByUserId: "u1",
       }),

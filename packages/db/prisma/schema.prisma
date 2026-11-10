@@ -419,6 +419,7 @@ model Space {
   targetContacts              TargetContact[]
   targetAccountSignals        TargetAccountSignal[]
   targetInteractions          TargetInteraction[]
+  targetContactHandles        TargetContactHandle[]
   targetSequences             TargetSequence[]
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
@@ -2273,6 +2274,8 @@ model TargetContact {
   createdByUser   User?                @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
   interactions    TargetInteraction[]
   sequenceSteps   TargetSequenceStep[]
+  /// More phones, e-mails or LinkedIn profiles than the primary columns above.
+  handles         TargetContactHandle[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -2321,6 +2324,26 @@ model TargetAccountSignal {
   @@map("target_account_signals")
 }
 
+/// Another phone, e-mail or LinkedIn profile of a contact, besides the primary ones on the contact.
+model TargetContactHandle {
+  id        String        @id @default(cuid())
+  spaceId   String
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   TargetContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  /// phone | email | linkedin. A phone serves both calls and WhatsApp.
+  kind      String
+  value     String
+  /// What the person calls it: Celular, Comercial, Pessoal.
+  label     String?
+  position  Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  @@unique([contactId, kind, value])
+  @@index([spaceId])
+  @@map("target_contact_handles")
+}
+
 /// A touch with an account: a call, a meeting, a message. The newest one is the account's last contact.
 model TargetInteraction {
   id              String         @id @default(cuid())
@@ -2335,6 +2358,10 @@ model TargetInteraction {
   channel         String?
   occurredAt      DateTime       @default(now())
   note            String?
+  /// The phone, e-mail or profile URL the touch went to or came from, when known.
+  address         String?
+  /// manual | bot | sequence | bridge; null for the ones from before it was kept.
+  origin          String?
   createdByBotId  String?
   createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
@@ -2430,6 +2457,9 @@ model MatrixChat {
   createdAt DateTime @default(now())
   /// Set when the room is a hidden-customer test: a reply in it is the test's, never a prospect's.
   probeId   String?
+  /// The channel and address the room talks on (whatsapp + phone, linkedin + profile), so a reply is recorded with them.
+  channel   String?
+  address   String?
 
   @@index([spaceId])
   @@map("matrix_chats")

@@ -1674,7 +1674,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "interaction_add",
     description:
-      "Record a touch with an account: an e-mail, a message, a call or a meeting. It becomes the account's last contact.",
+      "Record a touch with an account: an e-mail, a message, a call or a meeting. It becomes the account's last contact. Use kind note for something written down that was no touch (what was heard at an event, a reminder); a note pauses no sequence.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1689,6 +1689,11 @@ export const builtinAgentTools: ConnectorTool[] = [
         contactId: { type: "string", description: "A contact of this account, when known." },
         note: { type: "string", maxLength: INTERACTION_NOTE_MAX_LENGTH },
         occurredAt: { type: "string", description: "ISO date-time; defaults to now." },
+        address: {
+          type: "string",
+          description:
+            "The contact's phone, e-mail or LinkedIn profile the touch used, when the contact has more than one. Must be one the contact already has; needs contactId.",
+        },
       },
       required: ["accountId", "kind"],
     },

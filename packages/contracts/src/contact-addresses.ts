@@ -1,0 +1,41 @@
+import type { ContactHandleKind, InteractionChannel, InteractionKind } from "./accounts.js";
+
+/** The kind of address a channel talks on. A phone serves both calls and WhatsApp. */
+export function handleKindForChannel(channel: InteractionChannel): ContactHandleKind {
+  return channel === "email" ? "email" : channel === "linkedin" ? "linkedin" : "phone";
+}
+
+/** The channel a touch went over when it said none and its kind tells: an e-mail by e-mail, a call by phone. */
+export function channelOfKind(kind: InteractionKind): InteractionChannel | null {
+  if (kind === "email_sent" || kind === "email_received") return "email";
+  if (kind === "call") return "phone";
+  return null;
+}
+
+/**
+ * The comparable form of an address, so +55 11 98765-4321 and 11987654321 are one number, an e-mail ignores case, and
+ * linkedin.com/in/ana/ is https://www.linkedin.com/in/ana. Not for display: what the person typed is what is kept.
+ */
+export function addressKey(kind: ContactHandleKind, value: string): string {
+  const trimmed = value.trim();
+  if (kind === "email") return trimmed.toLowerCase();
+  if (kind === "linkedin") {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/[?#].*$/, "")
+      .replace(/\/+$/, "");
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  // A Brazilian number written without the country code is the same number with it.
+  return digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
+}
+
+/** Whether an address typed for a channel is a usable one: an e-mail with @, a phone with enough digits, a profile. */
+export function isUsableAddress(kind: ContactHandleKind, value: string): boolean {
+  const trimmed = value.trim();
+  if (kind === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  if (kind === "phone") return trimmed.replace(/\D/g, "").length >= 10;
+  return /linkedin\.com\//i.test(trimmed);
+}
