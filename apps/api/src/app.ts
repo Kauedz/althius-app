@@ -28,7 +28,10 @@ import type {
   UserDeviceGateway,
 } from "@althius/adapters";
 import {
+  ApifyPeopleSource,
+  ApifySettings,
   applyMessagingOutboundStatus,
+  ChainedEnrichment,
   ChatSdkMessagingSurface,
   CodexCatalogCache,
   ComposioConnector,
@@ -81,6 +84,7 @@ import {
   PrismaPushTokenStore,
   pipedreamConfigFromEnv,
   piSessionsRoot,
+  platformProviderBudget,
   RoutedEnrichment,
   RunJobPublisher,
   RunStarter,
@@ -507,6 +511,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   ]);
   integrationSettings.warmDirectories();
   const enrichment = new EnrichmentSettings(prisma, secrets);
+  const apifySettings = new ApifySettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
   const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
   const matrix =
@@ -711,7 +716,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
-    enrichment: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
+    enrichment: new ChainedEnrichment({
+      primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
+      apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
+      budget: platformProviderBudget(prisma),
+    }),
     signals: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,
@@ -803,6 +812,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     boardEvents,
     accountEvents,
     enrichment,
+    secondEnrichment: apifySettings,
     signupAllowlist,
     senderAvailability: senderAvailability(senderRoutes),
     profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),

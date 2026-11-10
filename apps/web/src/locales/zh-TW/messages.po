@@ -7807,6 +7807,10 @@ msgstr "正在搜尋…"
 msgid "Seats"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr ""

@@ -58,6 +58,8 @@ export interface EnrichmentProvider {
   people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]>;
   /** A person's phone, or null when none is known. */
   phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null>;
+  /** The provider bound to one workspace, so the monthly cost ceiling applies and what each call costs is kept. */
+  scoped?(scope: { organizationId: string }): EnrichmentProvider;
   /** The LinkedIn page of a company, from its domain or else its name; null when none is known. */
   companyLinkedin?(
     lookup: { domain?: string; name?: string },

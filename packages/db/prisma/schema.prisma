@@ -236,6 +236,7 @@ model Organization {
   modelCredits          ModelCreditAccount?
   platformCredits       PlatformCreditAccount?
   platformCreditEntries PlatformCreditEntry[]
+  platformProviderCosts PlatformProviderCost[]
   referralCode          ReferralCode?
   referredBy            Referral?              @relation("ReferredOrganization")
   referrals             Referral[]             @relation("ReferrerOrganization")
@@ -2587,6 +2588,24 @@ model PlatformCreditEntry {
 
   @@index([organizationId, createdAt])
   @@map("platform_credit_entries")
+}
+
+/// What one call to a data service really cost us, per workspace, so a monthly ceiling can be kept across instances.
+/// Only ever added to; the month's cost is the sum of its rows.
+model PlatformProviderCost {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// The service that billed it: treg | apify.
+  provider       String
+  /// Millionths of a US dollar.
+  costMicros     BigInt
+  /// Makes recording the same call twice safe.
+  source         String       @unique
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("platform_provider_costs")
 }
 
 /// A company found by a bot or typed in, waiting for a person to send it to Accounts, dismiss it or exclude it. It holds

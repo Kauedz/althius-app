@@ -191,6 +191,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       get: authed.enrichmentSetup.get.handler(async ({ context }) => ({
         canConfigure: await isAdmin(deps, context.actor.userId),
         configured: (await deps.enrichment?.configured()) ?? false,
+        secondConfigured: (await deps.secondEnrichment?.configured()) ?? false,
       })),
       save: authed.enrichmentSetup.save.handler(async ({ context, input }) => {
         if (!deps.enrichment || !(await isAdmin(deps, context.actor.userId))) {
@@ -206,6 +207,23 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           });
         } catch (error) {
           // The message is ours ("Could not verify this key"); the service's never reaches the person.
+          throw refuse(error instanceof Error ? error.message : "Could not save this key");
+        }
+        return { ok: true as const };
+      }),
+      saveSecond: authed.enrichmentSetup.saveSecond.handler(async ({ context, input }) => {
+        if (!deps.secondEnrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        try {
+          await deps.secondEnrichment.save(input, {
+            operationId: "enrichmentSetup.saveSecond",
+            traceId: "enrichmentSetup.saveSecond",
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            signal: context.signal ?? new AbortController().signal,
+          });
+        } catch (error) {
           throw refuse(error instanceof Error ? error.message : "Could not save this key");
         }
         return { ok: true as const };

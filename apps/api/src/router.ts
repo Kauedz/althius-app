@@ -10,6 +10,7 @@ import type {
   TransactionalEmailProvider,
 } from "@althius/adapter-kit";
 import type {
+  ApifySettings,
   CloudAgentConnection,
   CodexLiveCatalog,
   CompanyRegistryProvider,
@@ -93,6 +94,8 @@ export interface RouterDeps {
   signupAllowlist?: Pick<SignupAllowlist, "entries" | "add" | "remove">;
   /** The operator's enrichment key, saved by an admin from the app. */
   enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
+  /** The operator's key for the second data service, saved the same way. */
+  secondEnrichment?: Pick<ApifySettings, "configured" | "save">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   ticketChanges: TicketChangeNotifier;

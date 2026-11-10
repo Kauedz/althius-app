@@ -2,7 +2,7 @@ import { Button, buttonVariants, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { useSpaceQueries } from "../lib/query";
@@ -12,19 +12,22 @@ import { AdminCompanies } from "./AdminCompanies";
 import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
 
-/** Where an admin sets the key behind the product's own data lookups. It is saved, never shown again. */
-export function AdminIntelligencePage() {
+/** One saved key: its state, a field to set it, and what happens when the service does not accept it. Never shown again. */
+function KeySection({
+  title,
+  description,
+  active,
+  onSave,
+}: {
+  title: string;
+  description?: ReactNode;
+  active: boolean;
+  onSave: (token: string) => Promise<void>;
+}) {
   const { t } = useLingui();
-  const queries = useSpaceQueries();
-  const queryClient = useQueryClient();
-  const me = useQuery(queries.me.queryOptions());
-  const setup = useQuery(queries.enrichmentSetup.get.queryOptions());
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  if (me.isPending || setup.isPending) return <PageLoading />;
-  if (!me.data?.isAdmin) return <Navigate to="/app" replace />;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -32,15 +35,59 @@ export function AdminIntelligencePage() {
     setBusy(true);
     setFailed(false);
     try {
-      await rpc.enrichmentSetup.save({ token: token.trim() });
+      await onSave(token.trim());
       setToken("");
-      await queryClient.invalidateQueries({ queryKey: queries.enrichmentSetup.get.key() });
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
     }
   }
+
+  return (
+    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-6 pb-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-medium">{title}</h2>
+        <span className="text-sm text-muted-foreground">
+          {active ? <Trans>Active</Trans> : <Trans>Not set</Trans>}
+        </span>
+      </div>
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      <form onSubmit={save} className="flex flex-col gap-3">
+        <Input
+          type="password"
+          autoComplete="off"
+          aria-label={t`Key`}
+          placeholder={t`Key`}
+          value={token}
+          onChange={(event) => setToken(event.target.value)}
+        />
+        {failed ? (
+          <p role="alert" className="text-sm text-destructive">
+            <Trans>Could not verify this key</Trans>
+          </p>
+        ) : null}
+        <Button type="submit" disabled={busy || !token.trim()} className="self-start">
+          <Trans>Save</Trans>
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+/** Where an admin sets the keys behind the product's own data lookups. Each is saved, never shown again. */
+export function AdminIntelligencePage() {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const me = useQuery(queries.me.queryOptions());
+  const setup = useQuery(queries.enrichmentSetup.get.queryOptions());
+
+  if (me.isPending || setup.isPending) return <PageLoading />;
+  if (!me.data?.isAdmin) return <Navigate to="/app" replace />;
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: queries.enrichmentSetup.get.key() });
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden bg-background text-foreground">
@@ -58,40 +105,28 @@ export function AdminIntelligencePage() {
         </h1>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-6 pb-8">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-medium">
-              <Trans>Data key</Trans>
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {setup.data?.configured ? <Trans>Active</Trans> : <Trans>Not set</Trans>}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground">
+        <KeySection
+          title={t`Data key`}
+          description={
             <Trans>
               The key behind the product's searches and lookups. It is saved once and never shown
               again.
             </Trans>
-          </p>
-          <form onSubmit={save} className="flex flex-col gap-3">
-            <Input
-              type="password"
-              autoComplete="off"
-              aria-label={t`Key`}
-              placeholder={t`Key`}
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-            />
-            {failed ? (
-              <p role="alert" className="text-sm text-destructive">
-                <Trans>Could not verify this key</Trans>
-              </p>
-            ) : null}
-            <Button type="submit" disabled={busy || !token.trim()} className="self-start">
-              <Trans>Save</Trans>
-            </Button>
-          </form>
-        </section>
+          }
+          active={Boolean(setup.data?.configured)}
+          onSave={async (token) => {
+            await rpc.enrichmentSetup.save({ token });
+            await refresh();
+          }}
+        />
+        <KeySection
+          title={t`Second data key`}
+          active={Boolean(setup.data?.secondConfigured)}
+          onSave={async (token) => {
+            await rpc.enrichmentSetup.saveSecond({ token });
+            await refresh();
+          }}
+        />
         <AdminCompanies />
         <AdminAccess />
         <AdminCredits />

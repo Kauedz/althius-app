@@ -1008,8 +1008,18 @@ export const appContract = {
   },
   /** The operator's enrichment key: saved by an admin, never read back. */
   enrichmentSetup: {
-    get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+    get: oc.output(
+      z.object({
+        canConfigure: z.boolean(),
+        configured: z.boolean(),
+        /** Whether the key of the second data service is saved. */
+        secondConfigured: z.boolean(),
+      }),
+    ),
     save: oc
+      .input(z.object({ token: z.string().trim().min(1).max(500) }))
+      .output(z.object({ ok: z.literal(true) })),
+    saveSecond: oc
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
   },
