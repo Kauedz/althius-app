@@ -1,26 +1,27 @@
 /**
  * Platform credits: what the product's own services cost a workspace (data lookups), apart from AI usage. A
  * workspace gets a monthly allowance that resets, and may hold top-ups that do not expire. A spend draws on the
- * month first and then on top-ups. One credit is worth R$ 0,10; each price below is the typical cost of the
- * lookup plus the margin, rounded up to whole credits. Change a price here and nowhere else.
+ * month first and then on top-ups. One credit is worth R$ 0,10; the monthly allowance (~R$ 30) is sized to the
+ * real cost budget per workspace. Monitoring (`signal.source`) is free so routines do not burn the allowance;
+ * paid prices cover enrichment and discovery. Change a price here and nowhere else.
  */
 export const PLATFORM_ACTION_CREDITS = {
-  "enrich.person": 3,
-  "enrich.company": 3,
-  "enrich.email": 6,
+  "enrich.person": 2,
+  "enrich.company": 2,
+  "enrich.email": 3,
   /** One person found for an account's buying committee: the search, then their e-mail and phone. */
-  "enrich.committee_member": 10,
+  "enrich.committee_member": 4,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
-  "signal.source": 1,
+  "signal.source": 0,
   /** One run of a discovery round: the search and the companies it keeps, up to the round's cap. */
   "discovery.search": 3,
   /** One hidden-customer test: the message, the wait for the answer and its scoring. */
-  "signal.probe": 5,
+  "signal.probe": 3,
 } as const;
 export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 
 /** What every workspace gets each month unless its own allowance says otherwise. */
-export const PLATFORM_MONTHLY_ALLOWANCE = 100;
+export const PLATFORM_MONTHLY_ALLOWANCE = 300;
 
 /**
  * The credit month is the calendar month in this zone, so it turns at midnight in Brasília for everyone and every

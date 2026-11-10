@@ -136,9 +136,17 @@ describe("platform credits", () => {
   it("starts every workspace with the monthly allowance", async () => {
     const { prisma } = fakePrisma();
     const state = await getPlatformCredits(prisma, ORG, NOW);
-    expect(state.balance).toEqual({ monthlyRemaining: 100, topup: 0, total: 100 });
-    expect(state.monthlyAllowance).toBe(100);
+    expect(state.balance).toEqual({ monthlyRemaining: 300, topup: 0, total: 300 });
+    expect(state.monthlyAllowance).toBe(300);
     expect(state.resetsAt.toISOString()).toBe("2026-12-01T03:00:00.000Z");
+  });
+
+  it("lets a free action through without journaling or touching the balance", async () => {
+    const { prisma, entries } = fakePrisma();
+    const result = await spend(prisma, 0);
+    expect(result).toEqual({ ok: true, entryId: null });
+    expect(entries).toHaveLength(0);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(300);
   });
 
   it("uses an organization's own allowance when it has one", async () => {
@@ -157,7 +165,7 @@ describe("platform credits", () => {
       topupCredits: 0,
       action: "enrich.person",
     });
-    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(97);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(297);
   });
 
   it("refuses a spend the balance cannot cover and records nothing", async () => {
@@ -229,12 +237,12 @@ describe("platform credits", () => {
     );
     const november = new Date("2026-11-01T03:10:00.000Z");
     expect((await getPlatformCredits(prisma, ORG, november)).balance).toEqual({
-      monthlyRemaining: 100,
+      monthlyRemaining: 300,
       topup: 0,
-      total: 100,
+      total: 300,
     });
     const october = new Date("2026-11-01T02:59:59.500Z");
-    expect((await getPlatformCredits(prisma, ORG, october)).balance.total).toBe(100);
+    expect((await getPlatformCredits(prisma, ORG, october)).balance.total).toBe(300);
   });
 
   it("charges a spend with the same source once, and hands back the first entry the second time", async () => {
@@ -250,7 +258,7 @@ describe("platform credits", () => {
     if (!first.ok || !second.ok) throw new Error("spend failed");
     expect(second.entryId).toBe(first.entryId);
     expect(entries.filter((entry) => entry.kind === "spend")).toHaveLength(1);
-    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(97);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(297);
   });
 
   it("does not need the balance again to answer a repeated spend", async () => {
@@ -270,9 +278,9 @@ describe("platform credits", () => {
     const all = await listPlatformCredits(prisma, ["a", "b", "c"], NOW);
 
     expect(calls.groupBy).toBe(2);
-    expect(all.get("a")?.balance).toEqual({ monthlyRemaining: 90, topup: 0, total: 90 });
-    expect(all.get("b")?.balance).toEqual({ monthlyRemaining: 100, topup: 7, total: 107 });
-    expect(all.get("c")?.balance.total).toBe(100);
+    expect(all.get("a")?.balance).toEqual({ monthlyRemaining: 290, topup: 0, total: 290 });
+    expect(all.get("b")?.balance).toEqual({ monthlyRemaining: 300, topup: 7, total: 307 });
+    expect(all.get("c")?.balance.total).toBe(300);
   });
 
   it("uses an organization's own allowance in the list, and the default otherwise", async () => {
@@ -280,7 +288,7 @@ describe("platform credits", () => {
     accounts.set("a", 30);
     const all = await listPlatformCredits(prisma, ["a", "b"], NOW);
     expect(all.get("a")?.monthlyAllowance).toBe(30);
-    expect(all.get("b")?.monthlyAllowance).toBe(100);
+    expect(all.get("b")?.monthlyAllowance).toBe(300);
   });
 
   it("records who topped up", async () => {
@@ -310,7 +318,7 @@ describe("platform credits", () => {
       { kind: "allowance", credits: 0, action: "allowance.default", userId: "admin-2" },
     ]);
     // The journal line is a record, not money: the balance is the allowance alone.
-    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(100);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(300);
   });
 
   it("records what a spend really cost on its own entry", async () => {

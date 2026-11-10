@@ -156,7 +156,7 @@ function probeSetup(overrides: Record<string, unknown> = {}) {
     connectedAt: null,
     usedThisMonth: 2,
     monthlyLimit: 10,
-    creditsPerTest: 5,
+    creditsPerTest: 3,
     probes: [],
     ...overrides,
   };
