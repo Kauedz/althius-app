@@ -2788,6 +2788,10 @@ msgstr ""
 msgid "Could not create your bot"
 msgstr "Dein Bot konnte nicht erstellt werden"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "Bot konnte nicht gelöscht werden"
@@ -3514,6 +3518,7 @@ msgstr "Standardbereich"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8855,6 +8860,10 @@ msgstr "Diese Unterhaltung ist zu lang für das Modell. Ein erneuter Versuch hil
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr ""
@@ -9137,6 +9146,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Type"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx

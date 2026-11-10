@@ -21,6 +21,10 @@ import {
 import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../admins.js";
 import { grantCreditsAsAdmin, listCreditsAsAdmin, setAllowanceAsAdmin } from "../credits-admin.js";
+import {
+  deleteOrganizationWithAccounts,
+  OrganizationDeletionError,
+} from "../organization-deletion.js";
 import type { RouterContext } from "./context.js";
 
 async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: string) {
@@ -326,6 +330,30 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           throw error;
         }
         return { ok: true as const };
+      }),
+      remove: authed.companiesAdmin.remove.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const { deleteAccount } = deps;
+        if (!deleteAccount) throw refuse("Deleting a workspace is not available here.");
+        try {
+          const { deletedAccounts } = await deleteOrganizationWithAccounts(
+            { prisma: deps.prisma, deleteAccount },
+            {
+              organizationId: input.organizationId,
+              name: input.name,
+              operatorUserId: context.actor.userId,
+            },
+          );
+          return { ok: true as const, deletedAccounts };
+        } catch (error) {
+          if (error instanceof OrganizationDeletionError) {
+            if (error.failure === "not_found") {
+              throw new ORPCError("NOT_FOUND", { message: error.message });
+            }
+            throw refuse(error.message);
+          }
+          throw error;
+        }
       }),
     },
   };

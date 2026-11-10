@@ -155,7 +155,7 @@ import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { deleteAccountContent } from "./account-deletion.js";
+import { deleteAccountContent, removeAccountRecords } from "./account-deletion.js";
 import { mountAccountExportRoute } from "./account-export.js";
 import { mountAccountImportRoute } from "./account-import.js";
 import { mountAppAssociation, nativePasskeys } from "./app-association.js";
@@ -567,6 +567,28 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const signupAllowlist = new SignupAllowlist(prisma, env.signupAllowlist);
   await signupAllowlist.refresh();
   signupAllowlist.start();
+  // What happens to an account's content before its records go: the same for a person deleting their own account and
+  // for an operator deleting a workspace.
+  const tearDownAccount = async (userId: string) => {
+    // First, so a provider failure aborts deletion before anything is destroyed.
+    await billing?.cancelForDeletedUser(userId);
+    await deleteAccountContent(
+      {
+        prisma,
+        sandbox,
+        home,
+        jobs,
+        artifacts,
+        dataDir: env.dataDir,
+        messagingInstallations,
+      },
+      userId,
+    );
+    await removePiUserSessions(env.dataDir, userId);
+    await pushTokens
+      .remove(userId)
+      .catch((error) => getLogger().error("push token removal failed", error));
+  };
   const auth = createAuth(prisma, {
     analytics,
     passwordAuth: env.passwordAuth,
@@ -605,26 +627,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         : undefined,
     extraOrigins: MOBILE_AUTH_ORIGINS,
     androidAppCertFingerprints: env.passkeyAndroidCertFingerprints,
-    beforeDeleteUser: async (userId) => {
-      // First, so a provider failure aborts deletion before anything is destroyed.
-      await billing?.cancelForDeletedUser(userId);
-      await deleteAccountContent(
-        {
-          prisma,
-          sandbox,
-          home,
-          jobs,
-          artifacts,
-          dataDir: env.dataDir,
-          messagingInstallations,
-        },
-        userId,
-      );
-      await removePiUserSessions(env.dataDir, userId);
-      await pushTokens
-        .remove(userId)
-        .catch((error) => getLogger().error("push token removal failed", error));
-    },
+    beforeDeleteUser: tearDownAccount,
     // The session change already happened, so a registration cleanup failure must not fail sign-out.
     afterDeleteSession: async (session) => {
       await pushTokens
@@ -813,6 +816,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     accountEvents,
     enrichment,
     secondEnrichment: apifySettings,
+    deleteAccount: async (userId) => {
+      await tearDownAccount(userId);
+      await removeAccountRecords(prisma, userId);
+    },
     signupAllowlist,
     senderAvailability: senderAvailability(senderRoutes),
     profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),

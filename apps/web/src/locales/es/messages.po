@@ -2788,6 +2788,10 @@ msgstr "No se pudo crear el space"
 msgid "Could not create your bot"
 msgstr "No se pudo crear tu bot"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr "No se pudo eliminar"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "No se pudo eliminar el bot"
@@ -3514,6 +3518,7 @@ msgstr "Alcance predeterminado"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8855,6 +8860,10 @@ msgstr "Esta conversación es demasiado larga para el modelo. Volver a intentarl
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "Esto elimina las {0} versiones de este artefacto. No se puede deshacer."
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr "Esto elimina el espacio de trabajo, sus bots y archivos, y las cuentas que solo existen en él. No se puede deshacer."
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "Este archivo no es texto UTF-8 válido."
@@ -9138,6 +9147,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Tipo"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr "Escribe el nombre de la empresa para confirmar"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."

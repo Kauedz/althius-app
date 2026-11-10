@@ -1112,6 +1112,13 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+    /**
+     * Deletes a workspace with its bots, files and the accounts that exist only in it. The name must be typed as the
+     * workspace has it; it refuses when an account also belongs to another workspace.
+     */
+    remove: oc
+      .input(z.object({ organizationId: Id, name: z.string().trim().min(1).max(100) }))
+      .output(z.object({ ok: z.literal(true), deletedAccounts: z.number().int() })),
   },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {

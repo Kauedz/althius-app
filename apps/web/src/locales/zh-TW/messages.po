@@ -2789,6 +2789,10 @@ msgstr "無法建立空間"
 msgid "Could not create your bot"
 msgstr "無法建立你的機器人"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "無法刪除機器人"
@@ -3515,6 +3519,7 @@ msgstr "預設範圍"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8856,6 +8861,10 @@ msgstr "此對話對模型來說太長了。重試無濟於事。請開始新的
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "這將刪除此成品的全部 {0} 個版本，且無法復原。"
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "此檔案不是有效的 UTF-8 文字。"
@@ -9139,6 +9148,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "類型"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."
