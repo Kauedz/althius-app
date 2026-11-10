@@ -788,6 +788,7 @@ msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Actions"
 msgstr ""
 
@@ -2239,6 +2240,7 @@ msgstr ""
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr ""
 
@@ -3261,6 +3263,7 @@ msgid "Couldn't load the approvals"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Couldn't load the companies"
 msgstr ""
 
@@ -3736,6 +3739,7 @@ msgid "Dismiss error"
 msgstr "关闭错误"
 
 #: src/components/AskCard.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Dismissed"
 msgstr "已忽略"
 
@@ -4057,6 +4061,10 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
+msgstr ""
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Excluded"
 msgstr ""
 
 #: src/pages/accounts/exclusions-sheet.tsx
@@ -4712,6 +4720,10 @@ msgstr ""
 msgid "Import data"
 msgstr "导入数据"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "In Accounts"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
 msgstr ""
@@ -5128,6 +5140,7 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Location"
 msgstr ""
 
@@ -5971,6 +5984,10 @@ msgstr "没有匹配的 Bot"
 msgid "No CNAE found"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "No companies found."
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr ""
@@ -6444,6 +6461,10 @@ msgstr "打开电脑设置"
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
 msgstr "打开外部链接？"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Open in Discovery"
+msgstr ""
 
 #: src/pages/shell/computer-panel.tsx
 msgid "Open in full window"
@@ -7816,6 +7837,10 @@ msgstr ""
 msgid "Search: {0}"
 msgstr "搜索：{0}"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Searching for companies…"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
@@ -8229,6 +8254,10 @@ msgstr ""
 msgid "Size and revenue band"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Size not confirmed"
+msgstr ""
+
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
 msgid "Skill {0}"
@@ -8409,6 +8438,7 @@ msgstr ""
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
 msgstr "状态"
 
@@ -8922,6 +8952,10 @@ msgstr "此重置链接无效或已过期"
 msgid "This search isn't saved"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "This search was removed."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
 msgstr "没有 Bot 就无法分配此服务器。"
@@ -9008,6 +9042,10 @@ msgstr ""
 #: src/lib/ticket-status.ts
 msgid "To do"
 msgstr "待办"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "To review"
+msgstr ""
 
 #: src/pages/shell/bot-picker.tsx
 msgid "To:"
@@ -9673,6 +9711,7 @@ msgid "Who wrote"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Why"
 msgstr ""
 

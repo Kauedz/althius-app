@@ -788,6 +788,7 @@ msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Actions"
 msgstr ""
 
@@ -2239,6 +2240,7 @@ msgstr ""
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr ""
 
@@ -3261,6 +3263,7 @@ msgid "Couldn't load the approvals"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Couldn't load the companies"
 msgstr ""
 
@@ -3736,6 +3739,7 @@ msgid "Dismiss error"
 msgstr "Descartar error"
 
 #: src/components/AskCard.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Dismissed"
 msgstr "Descartado"
 
@@ -4058,6 +4062,10 @@ msgstr "Todos"
 #: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
 msgstr ""
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Excluded"
+msgstr "Excluida"
 
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Excluded · {count}"
@@ -4712,6 +4720,10 @@ msgstr ""
 msgid "Import data"
 msgstr "Importar datos"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "In Accounts"
+msgstr "En Cuentas"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
 msgstr ""
@@ -5128,6 +5140,7 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Location"
 msgstr ""
 
@@ -5971,6 +5984,10 @@ msgstr "Ningún bot coincide"
 msgid "No CNAE found"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "No companies found."
+msgstr "No se encontraron empresas."
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr ""
@@ -6444,6 +6461,10 @@ msgstr "Abrir la configuración de computadoras"
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
 msgstr "¿Abrir enlace externo?"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Open in Discovery"
+msgstr "Abrir en Descubrimiento"
 
 #: src/pages/shell/computer-panel.tsx
 msgid "Open in full window"
@@ -7816,6 +7837,10 @@ msgstr ""
 msgid "Search: {0}"
 msgstr "Búsqueda: {0}"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Searching for companies…"
+msgstr "Buscando empresas…"
+
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
@@ -8229,6 +8254,10 @@ msgstr ""
 msgid "Size and revenue band"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Size not confirmed"
+msgstr "Tamaño no confirmado"
+
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
 msgid "Skill {0}"
@@ -8409,6 +8438,7 @@ msgstr ""
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
 msgstr "Estado"
 
@@ -8922,6 +8952,10 @@ msgstr "Este enlace de restablecimiento no es válido o expiró"
 msgid "This search isn't saved"
 msgstr ""
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "This search was removed."
+msgstr "Esta búsqueda fue eliminada."
+
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
 msgstr "Este servidor no se puede asignar sin un bot."
@@ -9008,6 +9042,10 @@ msgstr ""
 #: src/lib/ticket-status.ts
 msgid "To do"
 msgstr "Por hacer"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "To review"
+msgstr "Por revisar"
 
 #: src/pages/shell/bot-picker.tsx
 msgid "To:"
@@ -9673,6 +9711,7 @@ msgid "Who wrote"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Why"
 msgstr ""
 

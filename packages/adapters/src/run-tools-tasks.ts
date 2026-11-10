@@ -21,6 +21,7 @@ import {
 } from "./desktop-command-guard.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import { messageSend } from "./message-tools.js";
+import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 import {
   cancelScheduleFromTool,
@@ -277,14 +278,20 @@ export const taskTools: ToolHandlers = {
   async discovery_round_run(ctx, call) {
     const { deps, run } = ctx;
     const { args } = call;
-    return call.finish(
-      await discoveryRoundRun(deps, {
-        spaceId: run.spaceId,
-        roundId: String(args.roundId ?? ""),
-        credits: Number(args.credits),
-        maxCompanies: Number(args.maxCompanies),
-      }),
-    );
+    const result = await discoveryRoundRun(deps, {
+      spaceId: run.spaceId,
+      roundId: String(args.roundId ?? ""),
+      credits: Number(args.credits),
+      maxCompanies: Number(args.maxCompanies),
+    });
+    if ("queued" in result && result.queued) {
+      try {
+        await publishMessage(deps, run, "bot", [
+          { kind: "discovery_results", roundId: result.roundId, since: result.since },
+        ]);
+      } catch {}
+    }
+    return call.finish(result);
   },
   async account_update(ctx, call) {
     const { deps, run } = ctx;

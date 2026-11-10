@@ -307,11 +307,14 @@ export async function discoveryRoundRun(
     };
   }
   if (row.runRequestedAt) return { error: "This search is already waiting to run." };
+  const since = new Date(Date.now() - 5_000).toISOString();
   await requestRoundRun(deps.prisma, input.spaceId, input.roundId);
   return {
     queued: true,
+    roundId: input.roundId,
+    since,
     view: DISCOVERY_VIEW,
-    note: `The search runs within about a minute. Give the person a markdown link to ${DISCOVERY_VIEW}, labeled in their language (such as "See the companies"), where the companies it finds appear; do not open it for them.`,
+    note: `The search runs within about a minute. Its companies appear in this chat in a table, where the person can send each one to Accounts, dismiss it or exclude it, and also in Discovery. Say in one short sentence that the search started; do not list companies and do not repeat the link.`,
   };
 }
 

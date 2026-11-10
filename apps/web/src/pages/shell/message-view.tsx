@@ -37,6 +37,7 @@ import {
 } from "../../lib/tool-activity-view";
 import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
+import { DiscoveryResultsCard } from "./discovery-results-card";
 import type { ImportSetupTarget } from "./import-setup-card";
 import { ImportSetupCard } from "./import-setup-card";
 import {
@@ -413,6 +414,13 @@ export const MessageView = memo(function MessageView({
             return (
               <div key={i} className="flex justify-start">
                 <ChartBlockView name={block.name} spec={block.spec} data={block.data} />
+              </div>
+            );
+          }
+          if (block.kind === "discovery_results") {
+            return (
+              <div key={i} className="flex w-full justify-start">
+                <DiscoveryResultsCard roundId={block.roundId} since={block.since} />
               </div>
             );
           }
