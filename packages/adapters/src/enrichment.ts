@@ -72,7 +72,8 @@ export interface EnrichmentProvider {
 
 export type CostReport = (costMicros: number) => void;
 
-export type EnrichmentFailureKind = "not_configured" | "unavailable";
+/** `out_of_balance` is the service refusing for payment: the operator's account needs credit, and retrying cannot help. */
+export type EnrichmentFailureKind = "not_configured" | "out_of_balance" | "unavailable";
 
 /** Thrown by lookups so callers can tell a missing key from a failed call without reading vendor words. */
 export class EnrichmentCallError extends Error {
@@ -94,9 +95,9 @@ export function enrichmentFailureKind(error: unknown): EnrichmentFailureKind {
 }
 
 export function enrichmentBotError(kind: EnrichmentFailureKind): string {
-  return kind === "not_configured"
-    ? "Lookup is not set up."
-    : "Lookup is unavailable right now. Try again later.";
+  if (kind === "not_configured") return "Lookup is not set up.";
+  if (kind === "out_of_balance") return "Lookup is paused on our side. Try again later.";
+  return "Lookup is unavailable right now. Try again later.";
 }
 
 /** Timeout in milliseconds for an enrichment call. */
@@ -179,6 +180,21 @@ export class RoutedEnrichment implements EnrichmentProvider {
     }
     // `status` is what the shared retry policy reads: 5xx and 429 are worth asking again.
     if (!response.ok) {
+      if (response.status === 402) {
+        // Not a passing fault: every lookup fails until the operator's account has credit again.
+        getLogger().error(
+          "enrichment account is out of balance: add credit to the operator's service account",
+          {
+            endpoint,
+            status: response.status,
+          },
+        );
+        throw new EnrichmentCallError(
+          "out_of_balance",
+          "The enrichment service refused for payment.",
+          response.status,
+        );
+      }
       getLogger().warn("enrichment lookup failed", { endpoint, status: response.status });
       throw new EnrichmentCallError(
         "unavailable",
@@ -289,6 +305,8 @@ export class RoutedEnrichment implements EnrichmentProvider {
           status: error instanceof EnrichmentCallError ? error.status : undefined,
           kind: enrichmentFailureKind(error),
         });
+        // Every other title would be refused the same way.
+        if (enrichmentFailureKind(error) === "out_of_balance") throw error;
         continue;
       }
       const rows = Array.isArray(output.people) ? output.people : [];
