@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   type ActorPeopleLookup,
   COMPANY_LINKEDIN_ACTOR,
+  CONTACT_ACTORS,
+  emailForPerson,
   PEOPLE_ACTORS,
   sameCompany,
 } from "./apify-actors.js";
@@ -106,5 +108,149 @@ describe("the company page search", () => {
       ]),
     ).toBe("https://br.linkedin.com/company/acme-cargas");
     expect(COMPANY_LINKEDIN_ACTOR.url([{ organicResults: [] }])).toBeUndefined();
+  });
+});
+
+describe("contact actors", () => {
+  it("CONTACT_ACTORS[0].input builds the expected input", () => {
+    expect(CONTACT_ACTORS[0]!.input("exemplo.com.br")).toEqual({
+      websites: ["exemplo.com.br"],
+      maxItems: 1,
+      maxPagesPerSite: 6,
+      includePeople: true,
+      outputMode: "company",
+      outputFormat: "full",
+    });
+  });
+
+  it("CONTACT_ACTORS[0].contacts reads people with name, title, email, linkedin and ignores without name", () => {
+    const contacts = CONTACT_ACTORS[0]!.contacts([
+      {
+        people: [
+          {
+            name: "Ana Souza",
+            title: "Diretora",
+            email: "ana@exemplo.com.br",
+            linkedin: "https://linkedin.com/in/ana",
+          },
+          { title: "Sem Nome", email: "anon@exemplo.com.br" },
+        ],
+      },
+    ]);
+    expect(contacts).toEqual({
+      people: [
+        {
+          fullName: "Ana Souza",
+          title: "Diretora",
+          email: "ana@exemplo.com.br",
+          linkedinUrl: "https://linkedin.com/in/ana",
+        },
+      ],
+      personalEmails: [],
+    });
+  });
+
+  it("CONTACT_ACTORS[1].contacts keeps only emails with type personal and ignores role and generic", () => {
+    const contacts = CONTACT_ACTORS[1]!.contacts([
+      {
+        emails: [
+          { address: "ana.souza@exemplo.com.br", type: "personal" },
+          { address: "contato@exemplo.com.br", type: "generic" },
+          { address: "vendas@exemplo.com.br", type: "role" },
+        ],
+      },
+    ]);
+    expect(contacts).toEqual({
+      people: [],
+      personalEmails: ["ana.souza@exemplo.com.br"],
+    });
+  });
+
+  describe("emailForPerson", () => {
+    const domain = "exemplo.com.br";
+
+    it("matches by published name", () => {
+      const contacts = {
+        people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
+        personalEmails: [],
+      };
+      expect(emailForPerson(contacts, { fullName: "Ana Souza" }, domain)).toBe(
+        "ana@exemplo.com.br",
+      );
+    });
+
+    it("matches by shape: ana.souza@, asouza@ and a.souza@exemplo.com.br", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["ana.souza@exemplo.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBe("ana.souza@exemplo.com.br");
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["asouza@exemplo.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBe("asouza@exemplo.com.br");
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["a.souza@exemplo.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBe("a.souza@exemplo.com.br");
+    });
+
+    it("matches accented name: João Conceição with joao.conceicao@exemplo.com.br", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["joao.conceicao@exemplo.com.br"] },
+          { fullName: "João Conceição" },
+          domain,
+        ),
+      ).toBe("joao.conceicao@exemplo.com.br");
+    });
+
+    it("does not match an email from another domain", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["ana.souza@outra.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBeUndefined();
+    });
+
+    it("does not match a single-word name", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["ana.souza@exemplo.com.br"] },
+          { fullName: "Ana" },
+          domain,
+        ),
+      ).toBeUndefined();
+    });
+
+    it("does not match another person", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["bruno.lima@exemplo.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBeUndefined();
+    });
+
+    it("accepts subdomain: ana.souza@mail.exemplo.com.br", () => {
+      expect(
+        emailForPerson(
+          { people: [], personalEmails: ["ana.souza@mail.exemplo.com.br"] },
+          { fullName: "Ana Souza" },
+          domain,
+        ),
+      ).toBe("ana.souza@mail.exemplo.com.br");
+    });
   });
 });

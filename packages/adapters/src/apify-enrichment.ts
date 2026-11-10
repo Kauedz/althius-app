@@ -2,8 +2,11 @@ import { getLogger } from "@althius/logging";
 import {
   type ActorPeopleLookup,
   COMPANY_LINKEDIN_ACTOR,
+  CONTACT_ACTORS,
+  type ContactActor,
   PEOPLE_ACTORS,
   type PeopleActor,
+  type SiteContacts,
 } from "./apify-actors.js";
 import { runApifyActor } from "./apify-client.js";
 import {
@@ -34,15 +37,18 @@ export class ApifyPeopleSource {
   private readonly fetcher: typeof fetch | undefined;
   private readonly token: () => Promise<string | undefined>;
   private readonly actors: PeopleActor[];
+  private readonly contactActors: ContactActor[];
 
   constructor(options: {
     token: () => Promise<string | undefined>;
     fetcher?: typeof fetch;
     actors?: PeopleActor[];
+    contactActors?: ContactActor[];
   }) {
     this.token = options.token;
     this.fetcher = options.fetcher;
     this.actors = options.actors ?? PEOPLE_ACTORS;
+    this.contactActors = options.contactActors ?? CONTACT_ACTORS;
   }
 
   async configured(): Promise<boolean> {
@@ -121,5 +127,50 @@ export class ApifyPeopleSource {
     }
     if (answered === 0 && lastError) throw lastError;
     return [];
+  }
+
+  /**
+   * What a company's website publishes about its people, from the first contact actor that finds anything; null when
+   * none does. A run that fails costs the next actor a turn; an account with no credit or a rejected key ends it.
+   */
+  async siteContacts(
+    lookup: { domain: string },
+    onCost?: CostReport,
+  ): Promise<SiteContacts | null> {
+    const token = await this.token();
+    if (!token) throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
+    let lastError: unknown;
+    let answered = 0;
+    for (const actor of this.contactActors) {
+      let rows: unknown[];
+      try {
+        rows = await runApifyActor({
+          token,
+          actorId: actor.id,
+          input: actor.input(lookup.domain),
+          timeoutSeconds: actor.timeoutSeconds,
+          maxChargeUsd: actor.maxChargeUsd,
+          ...(this.fetcher ? { fetcher: this.fetcher } : {}),
+        });
+      } catch (error) {
+        lastError = error;
+        getLogger().warn("contact actor failed", {
+          actor: actor.id,
+          kind: enrichmentFailureKind(error),
+        });
+        if (enrichmentFailureKind(error) !== "unavailable") throw error;
+        continue;
+      }
+      answered += 1;
+      const found = actor.contacts(rows);
+      const useful =
+        found.people.some((person) => Boolean(person.email)) || found.personalEmails.length > 0;
+      if (rows.length > 0) {
+        onCost?.(Math.round((actor.costPerRunUsd + actor.costPerSiteUsd) * MICROS_PER_USD));
+      }
+      if (useful) return found;
+    }
+    if (answered === 0 && lastError) throw lastError;
+    return null;
   }
 }

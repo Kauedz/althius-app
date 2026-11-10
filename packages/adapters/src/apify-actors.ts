@@ -193,3 +193,137 @@ export const COMPANY_LINKEDIN_ACTOR = {
     return undefined;
   },
 };
+
+/** What a company's own website publishes about its people, as a contact actor read it. */
+export type SiteContacts = {
+  /** People named on the site, with the address or profile the page itself links. */
+  people: Array<{ fullName: string; title?: string; email?: string; linkedinUrl?: string }>;
+  /** Addresses on the site shaped like a person's (first.last@), with no name attached. */
+  personalEmails: string[];
+};
+
+/** One store actor that reads a company's website for contacts. Costs are estimates from its public price page. */
+export type ContactActor = {
+  id: string;
+  costPerRunUsd: number;
+  /** Charged only when the site had a contact. */
+  costPerSiteUsd: number;
+  maxChargeUsd: number;
+  timeoutSeconds: number;
+  input(domain: string): Record<string, unknown>;
+  contacts(rows: unknown[]): SiteContacts;
+};
+
+/** Named people from a company's team and about pages, with the address the page links to each, when it does. */
+const teamPageContacts: ContactActor = {
+  id: "lukehunter~company-contact-scraper",
+  costPerRunUsd: 0,
+  costPerSiteUsd: 0.008,
+  maxChargeUsd: 0.05,
+  timeoutSeconds: 60,
+  input(domain) {
+    return {
+      websites: [domain],
+      maxItems: 1,
+      maxPagesPerSite: 6,
+      includePeople: true,
+      outputMode: "company",
+      outputFormat: "full",
+    };
+  },
+  contacts(rows) {
+    const people: SiteContacts["people"] = [];
+    for (const row of objects(rows)) {
+      const listed = Array.isArray(row.people) ? row.people : [];
+      for (const person of objects(listed)) {
+        const fullName = text(person.name);
+        if (!fullName) continue;
+        people.push(
+          defined({
+            fullName,
+            title: text(person.title),
+            email: text(person.email),
+            linkedinUrl: text(person.linkedin),
+          }),
+        );
+      }
+    }
+    return { people, personalEmails: [] };
+  },
+};
+
+/** Addresses on a company's website that look like a person's, for when no page names them. */
+const sitePersonalEmails: ContactActor = {
+  id: "insight.solutions~website-contact-extractor",
+  costPerRunUsd: 0.0005,
+  costPerSiteUsd: 0.004,
+  maxChargeUsd: 0.05,
+  timeoutSeconds: 40,
+  input(domain) {
+    return {
+      domains: [domain],
+      maxPagesPerDomain: 4,
+      includePersonalEmails: true,
+      extractPhones: false,
+      extractSocials: false,
+      maxRunSecs: 30,
+    };
+  },
+  contacts(rows) {
+    const personalEmails: string[] = [];
+    for (const row of objects(rows)) {
+      const emails = Array.isArray(row.emails) ? row.emails : [];
+      for (const email of objects(emails)) {
+        const address = text(email.address);
+        if (address && email.type === "personal") personalEmails.push(address.toLowerCase());
+      }
+    }
+    return { people: [], personalEmails };
+  },
+};
+
+/** In the order they are tried: named people first, person-shaped addresses after. */
+export const CONTACT_ACTORS: ContactActor[] = [teamPageContacts, sitePersonalEmails];
+
+/**
+ * The address a site publishes for one person: the one linked to their name on the site, else a person-shaped address
+ * at the company's domain whose name part is theirs (ana.souza@, ana_souza@, ana-souza@, anasouza@, asouza@, a.souza@).
+ * Never a guess: an address that is not on the site is never built here, and a name of one word matches nothing.
+ */
+export function emailForPerson(
+  contacts: SiteContacts,
+  person: { fullName: string },
+  domain: string,
+): string | undefined {
+  const site = domain.toLowerCase();
+  const atCompany = (email: string) => {
+    const host = email.toLowerCase().split("@")[1] ?? "";
+    return host === site || host.endsWith(`.${site}`);
+  };
+  const words = fold(person.fullName).split(" ").filter(Boolean);
+  const first = words[0];
+  const last = words[words.length - 1];
+  if (!first || !last || words.length < 2) return undefined;
+  const sameName = (name: string) => {
+    const other = fold(name).split(" ").filter(Boolean);
+    return other[0] === first && other[other.length - 1] === last;
+  };
+  for (const listed of contacts.people) {
+    if (listed.email && atCompany(listed.email) && sameName(listed.fullName)) {
+      return listed.email.toLowerCase();
+    }
+  }
+  const shapes = new Set([
+    `${first}.${last}`,
+    `${first}_${last}`,
+    `${first}-${last}`,
+    `${first}${last}`,
+    `${first[0]}${last}`,
+    `${first[0]}.${last}`,
+  ]);
+  for (const email of contacts.personalEmails) {
+    const local = (email.split("@")[0] ?? "").normalize("NFD").replace(/\p{M}/gu, "");
+    if (atCompany(email) && shapes.has(local)) return email.toLowerCase();
+  }
+  return undefined;
+}

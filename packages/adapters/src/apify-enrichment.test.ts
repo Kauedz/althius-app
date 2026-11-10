@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PeopleActor } from "./apify-actors.js";
+import type { ContactActor, PeopleActor } from "./apify-actors.js";
 import { ApifyPeopleSource } from "./apify-enrichment.js";
 import { EnrichmentCallError } from "./enrichment.js";
 
@@ -110,5 +110,143 @@ describe("ApifyPeopleSource", () => {
     await expect(none.people(lookup)).rejects.toMatchObject({ kind: "not_configured" });
     expect(await none.configured()).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+function fakeContactActor(id: string, over: Partial<ContactActor> = {}): ContactActor {
+  return {
+    id,
+    costPerRunUsd: 0.001,
+    costPerSiteUsd: 0.005,
+    maxChargeUsd: 0.05,
+    timeoutSeconds: 5,
+    input: (domain) => ({ domain }),
+    contacts: (items) => ({
+      people: items.map((item) => ({
+        fullName: "Ana Souza",
+        email: String((item as { email?: string }).email ?? ""),
+      })),
+      personalEmails: [],
+    }),
+    ...over,
+  };
+}
+
+const contactSource = (
+  fetcher: ReturnType<typeof runs>,
+  contactActors: ContactActor[],
+  token = "tok",
+) =>
+  new ApifyPeopleSource({
+    token: async () => token,
+    fetcher: fetcher as never,
+    contactActors,
+  });
+
+describe("ApifyPeopleSource.siteContacts", () => {
+  it("stops at the first actor that brings useful contacts, does not call the second, and reports cost", async () => {
+    const fetcher = runs({
+      c1: () => rows([{ email: "ana@exemplo.com.br" }]),
+      c2: () => rows([]),
+    });
+    const onCost = vi.fn();
+    const actor1 = fakeContactActor("c1", { costPerRunUsd: 0.001, costPerSiteUsd: 0.005 });
+    const actor2 = fakeContactActor("c2");
+    const found = await contactSource(fetcher, [actor1, actor2]).siteContacts(
+      { domain: "exemplo.com.br" },
+      onCost,
+    );
+    expect(found).toEqual({
+      people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
+      personalEmails: [],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(onCost).toHaveBeenCalledWith(Math.round((0.001 + 0.005) * 1_000_000));
+  });
+
+  it("first actor returns empty, second finds, and cost of first is not reported", async () => {
+    const fetcher = runs({
+      c1: () => rows([]),
+      c2: () => rows([{ email: "ana@exemplo.com.br" }]),
+    });
+    const onCost = vi.fn();
+    const actor1 = fakeContactActor("c1", {
+      costPerRunUsd: 0.002,
+      costPerSiteUsd: 0.003,
+      contacts: () => ({ people: [], personalEmails: [] }),
+    });
+    const actor2 = fakeContactActor("c2", {
+      costPerRunUsd: 0.001,
+      costPerSiteUsd: 0.004,
+    });
+    const found = await contactSource(fetcher, [actor1, actor2]).siteContacts(
+      { domain: "exemplo.com.br" },
+      onCost,
+    );
+    expect(found).toEqual({
+      people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
+      personalEmails: [],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(onCost).toHaveBeenCalledTimes(1);
+    expect(onCost).toHaveBeenCalledWith(Math.round((0.001 + 0.004) * 1_000_000));
+  });
+
+  it("first actor fails with 500, second finds", async () => {
+    const fetcher = runs({
+      c1: () => refused(500),
+      c2: () => rows([{ email: "ana@exemplo.com.br" }]),
+    });
+    const actor1 = fakeContactActor("c1");
+    const actor2 = fakeContactActor("c2");
+    const found = await contactSource(fetcher, [actor1, actor2]).siteContacts({
+      domain: "exemplo.com.br",
+    });
+    expect(found).toEqual({
+      people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
+      personalEmails: [],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("a 402 throws out_of_balance and does not call the second actor", async () => {
+    const fetcher = runs({
+      c1: () => refused(402),
+      c2: () => rows([{ email: "ana@exemplo.com.br" }]),
+    });
+    const actor1 = fakeContactActor("c1");
+    const actor2 = fakeContactActor("c2");
+    const error = await contactSource(fetcher, [actor1, actor2])
+      .siteContacts({ domain: "exemplo.com.br" })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(EnrichmentCallError);
+    expect(error).toMatchObject({ kind: "out_of_balance" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws not_configured when there is no token", async () => {
+    const fetcher = runs({});
+    const none = new ApifyPeopleSource({
+      token: async () => undefined,
+      fetcher: fetcher as never,
+      contactActors: [fakeContactActor("c1")],
+    });
+    await expect(none.siteContacts({ domain: "exemplo.com.br" })).rejects.toMatchObject({
+      kind: "not_configured",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("resolves null when none finds anything", async () => {
+    const fetcher = runs({
+      c1: () => rows([]),
+      c2: () => rows([]),
+    });
+    const actor1 = fakeContactActor("c1", { contacts: () => ({ people: [], personalEmails: [] }) });
+    const actor2 = fakeContactActor("c2", { contacts: () => ({ people: [], personalEmails: [] }) });
+    const result = await contactSource(fetcher, [actor1, actor2]).siteContacts({
+      domain: "exemplo.com.br",
+    });
+    expect(result).toBeNull();
   });
 });
