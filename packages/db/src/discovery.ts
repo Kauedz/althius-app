@@ -128,7 +128,10 @@ export async function addCandidate(
     const excluded = await prisma.discoveryExclusion.findFirst({
       where: { spaceId, OR: keys },
     });
-    if (excluded) return { result: "excluded", candidate: null };
+    if (excluded) {
+      const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
+      return { result: "excluded", candidate: null, ...(inRound ? { inRound } : {}) };
+    }
 
     const account = await prisma.targetAccount.findFirst({
       where: {
@@ -145,16 +148,27 @@ export async function addCandidate(
       const signalAdded = input.evidence
         ? await addEvidenceSignal(prisma, spaceId, account.id, input.evidence, creator)
         : false;
+      const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
       return {
         result: "in_accounts",
         candidate: null,
         assignedUserId: account.assignedUserId,
         ...(input.evidence ? { signalAdded } : {}),
+        ...(inRound ? { inRound } : {}),
       };
     }
 
     const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
-    if (existing) return { result: "exists", candidate: toCandidateDto(existing) };
+    if (existing) {
+      const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
+      return {
+        result: "exists",
+        candidate: toCandidateDto(
+          inRound ? { ...existing, roundId: input.roundId ?? null } : existing,
+        ),
+        ...(inRound ? { inRound } : {}),
+      };
+    }
   }
 
   const location = input.location
@@ -192,9 +206,32 @@ export async function addCandidate(
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     // Two proposals at once for the same company: the second reads the first.
+    const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
     const winner = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
-    return { result: "exists", candidate: winner ? toCandidateDto(winner) : null };
+    return {
+      result: "exists",
+      candidate: winner ? toCandidateDto(winner) : null,
+      ...(inRound ? { inRound } : {}),
+    };
   }
+}
+
+/**
+ * A search that finds a company the workspace already has moves that company's row to the search, so the run shows it
+ * once, with the status it already had. No new row is made, and the status is not touched.
+ */
+async function tagRound(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  keys: ReturnType<typeof either>,
+  roundId: string | undefined,
+): Promise<boolean> {
+  if (!roundId || keys.length === 0) return false;
+  const { count } = await prisma.discoveryCandidate.updateMany({
+    where: { spaceId, OR: keys },
+    data: { roundId },
+  });
+  return count > 0;
 }
 
 /** The signal of an account, from what a search found. The same evidence on the same account is one signal. */

@@ -33,6 +33,7 @@ function database(rounds: unknown[] = [roundRow()]) {
     targetAccount: { findFirst: vi.fn(async () => null) },
     discoveryCandidate: {
       findFirst: vi.fn(async (): Promise<unknown> => null),
+      updateMany: vi.fn(async (_args: unknown) => ({ count: 0 })),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         created.push(data);
         return { id: `cand-${created.length}`, createdAt: NOW, status: "new", ...data };
@@ -143,6 +144,27 @@ describe("running a round", () => {
     const [run] = await createDiscoveryRunner(deps(db, provider([acme]), c))();
     expect(run).toEqual({ roundId: "round-1", status: "ok", found: 0 });
     expect(c.refund).not.toHaveBeenCalled();
+  });
+
+  it("moves a company the workspace already had to this run, without a new row, and counts it as known", async () => {
+    const db = database();
+    db.candidate.findFirst = vi.fn(async () => ({
+      id: "known",
+      createdAt: NOW,
+      status: "dismissed",
+      roundId: "round-old",
+    }));
+    db.candidate.updateMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
+    const onChange = vi.fn(async () => {});
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme])), onChange })();
+    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 0, known: 1 });
+    expect(db.created).toHaveLength(0);
+    expect(db.candidate.updateMany).toHaveBeenCalledWith({
+      where: { spaceId: "ws", OR: [{ domain: "acme.example" }] },
+      data: { roundId: "round-1" },
+    });
+    expect(db.finished[0]?.lastRunStats).toMatchObject({ added: 0, known: 1 });
+    expect(onChange).toHaveBeenCalledWith("ws");
   });
 
   it("does not search at all when the workspace is out of credits", async () => {

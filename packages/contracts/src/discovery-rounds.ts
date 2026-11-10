@@ -114,6 +114,8 @@ export const RoundStatsSchema = z.object({
   /** How many of those the registry confirmed against the round's filters, when the cascade ran. */
   confirmed: z.number().int().nonnegative().optional(),
   added: z.number().int().nonnegative(),
+  /** Companies the workspace already had that this run found again: they show in the run, with their own status. */
+  known: z.number().int().nonnegative().optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 

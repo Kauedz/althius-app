@@ -3232,6 +3232,7 @@ msgstr ""
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/saved-searches.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Couldn't do that. Try again."
 msgstr ""
 
@@ -3734,6 +3735,7 @@ msgstr ""
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -4065,6 +4067,7 @@ msgid "Everyone"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Exclude"
 msgstr ""
 
@@ -7985,6 +7988,7 @@ msgid "Send reset link"
 msgstr "傳送重設連結"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Send to Accounts"
 msgstr ""
 

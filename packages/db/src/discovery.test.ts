@@ -188,6 +188,83 @@ describe("proposing a company", () => {
     ).toMatchObject({ result: "exists" });
   });
 
+  it("moves a company it already had to the search that found it again, once, keeping its status", async () => {
+    const { prisma, discoveryCandidate } = setup();
+    const round = { source: "round" as const, createdByBotId: "bot-1" };
+    await addCandidate(
+      prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", roundId: "round-old" },
+      round,
+    );
+    discoveryCandidate.rows[0]!.status = "dismissed";
+    const again = await addCandidate(
+      prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", roundId: "round-new" },
+      round,
+    );
+    expect(again).toMatchObject({
+      result: "exists",
+      inRound: true,
+      candidate: { roundId: "round-new", status: "dismissed" },
+    });
+    expect(discoveryCandidate.rows).toHaveLength(1);
+    expect(discoveryCandidate.rows[0]).toMatchObject({ roundId: "round-new", status: "dismissed" });
+    // A proposal outside a search leaves the row where it is.
+    expect(
+      await addCandidate(prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot),
+    ).not.toHaveProperty("inRound");
+    expect(discoveryCandidate.rows[0]?.roundId).toBe("round-new");
+  });
+
+  it("moves a sent or excluded company's row to the search too, without changing its status", async () => {
+    const { prisma, discoveryCandidate, discoveryExclusion, targetAccount } = setup();
+    await discoveryCandidate.create({
+      data: {
+        spaceId: SPACE,
+        name: "Acme",
+        domain: "acme.example",
+        status: "sent",
+        accountId: "acc-1",
+        roundId: null,
+      },
+    });
+    await targetAccount.create({ data: { spaceId: SPACE, name: "Acme", domain: "acme.example" } });
+    expect(
+      await addCandidate(
+        prisma,
+        SPACE,
+        { name: "Acme", domain: "acme.example", roundId: "round-1" },
+        bot,
+      ),
+    ).toMatchObject({ result: "in_accounts", inRound: true });
+    expect(discoveryCandidate.rows[0]).toMatchObject({ roundId: "round-1", status: "sent" });
+
+    await discoveryCandidate.create({
+      data: {
+        spaceId: SPACE,
+        name: "Beta",
+        domain: "beta.example",
+        status: "excluded",
+        roundId: null,
+      },
+    });
+    await discoveryExclusion.create({
+      data: { spaceId: SPACE, name: "Beta", domain: "beta.example" },
+    });
+    expect(
+      await addCandidate(
+        prisma,
+        SPACE,
+        { name: "Beta", domain: "beta.example", roundId: "round-1" },
+        bot,
+      ),
+    ).toMatchObject({ result: "excluded", inRound: true });
+    expect(discoveryCandidate.rows[1]).toMatchObject({ roundId: "round-1", status: "excluded" });
+    expect(discoveryCandidate.rows).toHaveLength(2);
+  });
+
   it("does not propose a company that is already an account", async () => {
     const { prisma, targetAccount } = setup();
     await targetAccount.create({ data: { spaceId: SPACE, name: "Acme", domain: "acme.example" } });
