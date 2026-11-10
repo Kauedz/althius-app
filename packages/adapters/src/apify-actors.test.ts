@@ -34,45 +34,19 @@ describe("sameCompany", () => {
 });
 
 describe("the people actors", () => {
-  it("asks the leads finder by company and country, and keeps only that company's people with their contacts", () => {
-    const leads = actor("devon_gtme~leads-finder");
-    expect(leads.input(lookup)).toEqual({
-      jobTitles: ["compras", "suprimentos"],
-      locationCountries: ["Brazil"],
-      companyKeywords: ["acme.com.br"],
-      maxResults: 5,
-    });
-    expect(
-      leads.members(
-        [
-          {
-            fullName: "Rita Souza",
-            jobTitle: "Diretora de Compras",
-            email: "rita@acme.com.br",
-            mobileNumber: "+5511999990000",
-            companyName: "Acme Cargas",
-            linkedin: "https://linkedin.com/in/rita",
-          },
-          { fullName: "Pedro Alves", jobTitle: "Comprador", companyName: "Beta Transportes" },
-          { jobTitle: "no name", companyName: "Acme" },
-        ],
-        lookup,
-      ),
-    ).toEqual([
-      {
-        fullName: "Rita Souza",
-        title: "Diretora de Compras",
-        email: "rita@acme.com.br",
-        phone: "+5511999990000",
-        linkedinUrl: "https://linkedin.com/in/rita",
-      },
+  it("has only actors that look a company up by its name, its website or its page", () => {
+    expect(PEOPLE_ACTORS.map((item) => item.id)).toEqual([
+      "evascrape~b2b-leads-finder",
+      "steadyfetch~linkedin-company-employees-scraper",
     ]);
   });
 
   it("does not ask the website actor without a website", () => {
     const b2b = actor("evascrape~b2b-leads-finder");
     expect(b2b.input({ ...lookup, domain: undefined })).toBeNull();
-    expect(b2b.input(lookup)).toMatchObject({ companyDomains: ["acme.com.br"], maxResults: 5 });
+    // The actor refuses fewer than ten, so a small search still asks for ten.
+    expect(b2b.input(lookup)).toMatchObject({ companyDomains: ["acme.com.br"], maxResults: 10 });
+    expect(b2b.input({ ...lookup, limit: 25 })).toMatchObject({ maxResults: 25 });
     expect(
       b2b.members(
         [{ firstName: "Caio", lastName: "Lima", jobTitle: "Gerente", email: "c@acme.com.br" }],
@@ -81,26 +55,36 @@ describe("the people actors", () => {
     ).toEqual([{ fullName: "Caio Lima", title: "Gerente", email: "c@acme.com.br" }]);
   });
 
-  it("asks the LinkedIn actor only once the company's page is known", () => {
+  it("asks the LinkedIn actor only once the company's page is known, for more people than wanted", () => {
     const employees = actor("steadyfetch~linkedin-company-employees-scraper");
     expect(employees.input(lookup)).toBeNull();
     expect(
       employees.input({ ...lookup, companyLinkedinUrl: "https://www.linkedin.com/company/acme" }),
     ).toEqual({
       companies: ["https://www.linkedin.com/company/acme"],
-      maxEmployees: 5,
-      jobTitle: "compras",
+      maxEmployees: 15,
+      includeKnownEmployees: true,
     });
+  });
+
+  it("reads the people of a company page and puts the ones whose title fits the roles first", () => {
+    const employees = actor("steadyfetch~linkedin-company-employees-scraper");
     expect(
       employees.members(
         [
-          { name: "Ana", headline: "Compradora", profileUrl: "https://linkedin.com/in/ana" },
-          { status: "not found" },
+          { name: "Ana", headline: "Designer", profileUrl: "https://linkedin.com/in/ana" },
+          {
+            name: "Bia",
+            headline: "Gerente de Compras",
+            profileUrl: "https://linkedin.com/in/bia",
+          },
+          { status: "input_note", statusReason: "matched nobody" },
         ],
         lookup,
       ),
     ).toEqual([
-      { fullName: "Ana", title: "Compradora", linkedinUrl: "https://linkedin.com/in/ana" },
+      { fullName: "Bia", title: "Gerente de Compras", linkedinUrl: "https://linkedin.com/in/bia" },
+      { fullName: "Ana", title: "Designer", linkedinUrl: "https://linkedin.com/in/ana" },
     ]);
   });
 });

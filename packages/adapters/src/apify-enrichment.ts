@@ -61,6 +61,7 @@ export class ApifyPeopleSource {
       actorId: COMPANY_LINKEDIN_ACTOR.id,
       input: COMPANY_LINKEDIN_ACTOR.input(lookup),
       timeoutSeconds: COMPANY_LINKEDIN_ACTOR.timeoutSeconds,
+      maxChargeUsd: COMPANY_LINKEDIN_ACTOR.maxChargeUsd,
       ...(this.fetcher ? { fetcher: this.fetcher } : {}),
     });
     onCost?.(Math.round(COMPANY_LINKEDIN_ACTOR.costPerRunUsd * MICROS_PER_USD));

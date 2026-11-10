@@ -102,6 +102,9 @@ export function enrichmentBotError(kind: EnrichmentFailureKind): string {
   return "Lookup is unavailable right now. Try again later.";
 }
 
+/** The most job titles searched at once. */
+const MAX_PARALLEL_ROLES = 3;
+
 /** Timeout in milliseconds for an enrichment call. */
 export const CALL_TIMEOUT_MS = 20_000;
 
@@ -281,63 +284,37 @@ export class RoutedEnrichment implements EnrichmentProvider {
   }
 
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
+    // Each of the first roles is searched, and everyone listed there too, all at once: the service answers in ten
+    // seconds or so, and asking one after the other would make the person wait for the sum. A search refused for
+    // payment does not end the others: the service answers some from sources that cost nothing.
+    const searches: Array<string | undefined> = [
+      ...lookup.roles.slice(0, MAX_PARALLEL_ROLES),
+      undefined,
+    ];
+    const body = (role: string | undefined) =>
+      lookup.domain
+        ? { company_domain: lookup.domain, ...(role ? { title: role } : {}), limit: lookup.limit }
+        : { q: [role, lookup.company].filter(Boolean).join(" at "), limit: lookup.limit };
+    const answers = await Promise.allSettled(
+      searches.map((role) => this.call("treg.people.search", body(role), onCost)),
+    );
     const found = new Map<string, EnrichedMember>();
-    const roles = lookup.roles.length > 0 ? lookup.roles : [undefined];
     let lastError: unknown;
     let successfulCalls = 0;
-    // No role: one search of everyone listed there. Otherwise each role in turn, until there are enough people.
-    // A failed role is skipped so one bad title does not abort the whole committee search.
-    for (const role of roles) {
-      let output: Record<string, unknown>;
-      try {
-        output = await this.call(
-          "treg.people.search",
-          lookup.domain
-            ? { company_domain: lookup.domain, title: role, limit: lookup.limit }
-            : {
-                q: [role, lookup.company].filter(Boolean).join(" at "),
-                limit: lookup.limit,
-              },
-          onCost,
-        );
-        successfulCalls += 1;
-      } catch (error) {
-        lastError = error;
-        getLogger().warn("enrichment people role failed", {
-          status: error instanceof EnrichmentCallError ? error.status : undefined,
-          kind: enrichmentFailureKind(error),
+    for (const answer of answers) {
+      if (answer.status === "rejected") {
+        lastError = answer.reason;
+        getLogger().warn("enrichment people search failed", {
+          status: answer.reason instanceof EnrichmentCallError ? answer.reason.status : undefined,
+          kind: enrichmentFailureKind(answer.reason),
         });
-        // Every other title would be refused the same way.
-        if (enrichmentFailureKind(error) === "out_of_balance") throw error;
         continue;
       }
-      const rows = Array.isArray(output.people) ? output.people : [];
+      successfulCalls += 1;
+      const rows = Array.isArray(answer.value.people) ? answer.value.people : [];
       for (const row of rows) {
         const member = memberOf(row);
         if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
-      }
-      if (found.size >= lookup.limit) break;
-    }
-    if (lookup.roles.length > 0 && found.size === 0 && !lastError) {
-      try {
-        const output = await this.call(
-          "treg.people.search",
-          lookup.domain
-            ? { company_domain: lookup.domain, limit: lookup.limit }
-            : {
-                q: lookup.company,
-                limit: lookup.limit,
-              },
-          onCost,
-        );
-        successfulCalls += 1;
-        const rows = Array.isArray(output.people) ? output.people : [];
-        for (const row of rows) {
-          const member = memberOf(row);
-          if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
-        }
-      } catch (error) {
-        lastError = error;
       }
     }
     if (found.size === 0 && successfulCalls === 0 && lastError) throw lastError;
