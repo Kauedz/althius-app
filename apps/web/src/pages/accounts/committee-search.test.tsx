@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { AccountDetail, Contact } from "@althius/contracts";
+import { committeeCreditsCeiling } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -169,8 +170,15 @@ describe("CommitteeSearch", () => {
     expect(intelligence?.querySelector("svg.lucide-sparkles")).toBeNull();
   });
 
-  it("asks the bot for the people, with the intelligence first and the connected apps after, and what is already known", async () => {
-    const { onAsk } = render();
+  it("asks the bot for the people with a short user-visible text, keeping details in agentContext", async () => {
+    const { onAsk } = render({
+      contacts: [
+        contact({
+          phone: "+55 11 99999-9999",
+          linkedinUrl: "https://linkedin.com/in/ritasouza",
+        }),
+      ],
+    });
     await click(button("Apollo"));
     await click(button("Hunter"));
     await choose("People", "4");
@@ -178,28 +186,48 @@ describe("CommitteeSearch", () => {
     expect(onAsk).toHaveBeenCalledOnce();
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("bot-1");
-    expect(text).toContain("buying committee of Acme Cargas");
-    expect(text).toContain("Find about 4 people");
-    expect(text).toContain("Apollo, Hunter");
-    expect(text).toMatch(/unavailable right now/i);
-    expect(text).toMatch(/do not compensate person by person/i);
-    expect(text).toMatch(/at most one grouped pass/i);
-    expect(text).toContain("Company: Acme Cargas");
-    expect(text).toContain("CNPJ: 11.222.333/0001-81");
-    expect(text).toContain("Website: acme.com.br");
-    expect(text).toContain("Santos, SP");
-    expect(text).toContain("Rita Souza, Diretora de Compras, rita@acme.com.br");
+
+    // 1. Text is short (< 140 chars) and contains company name and number of people
+    expect(text).toBe("Find about 4 people in the buying committee of Acme Cargas.");
+    expect(text.length).toBeLessThan(140);
+
+    // 2. Text does NOT contain sensitive details, contact info, or tool names
     expect(text).not.toContain("acc-1");
-    expect(text).not.toContain("accountId");
-    expect(text).not.toContain("contact_add");
+    expect(text).not.toContain("11222333000181");
+    expect(text).not.toContain("11.222.333/0001-81");
+    expect(text).not.toContain("acme.com.br");
+    expect(text).not.toContain("Rita Souza");
+    expect(text).not.toContain("rita@acme.com.br");
+    expect(text).not.toContain("+55 11 99999-9999");
+    expect(text).not.toContain("https://linkedin.com/in/ritasouza");
     expect(text).not.toContain("committee_find");
+    expect(text).not.toContain("contact_add");
+    expect(text).not.toContain("tool");
+
+    // 3. agentContext contains operational and account details
     expect(agentContext).toContain("acc-1");
-    expect(agentContext).toContain("contact_add");
-    expect(agentContext).toContain("committee_find");
-    expect(agentContext).toMatch(/unavailable right now/i);
+    expect(agentContext).toContain("11.222.333/0001-81");
+    expect(agentContext).toContain("acme.com.br");
+    expect(agentContext).toContain("Rita Souza");
+    expect(agentContext).toContain("rita@acme.com.br");
+    expect(agentContext).toContain("do not add them again");
+
+    // 4. agentContext contains new guidance
+    expect(agentContext).toContain("Follow the guidance in the committee_find result");
+    expect(agentContext).toContain("in the language the user writes in");
+
+    // 5. agentContext does not contain old "stop and tell" about unavailable lookup
+    expect(agentContext).not.toMatch(/stop and tell/i);
+    expect(agentContext).not.toMatch(/unavailable right now/i);
+
+    // Ordering and connected apps
+    expect(agentContext).toContain("Apollo, Hunter");
     expect(agentContext).toMatch(/at most one grouped pass/i);
     expect(agentContext.indexOf("committee_find")).toBeLessThan(
       agentContext.indexOf("Apollo, Hunter"),
+    );
+    expect(agentContext).toContain(
+      "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     );
   });
 
@@ -217,19 +245,23 @@ describe("CommitteeSearch", () => {
     await click(button("Apollo"));
     await click(button("Find committee"));
     const [, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
+    expect(text).toBe("Find about 3 people in the buying committee of Acme Cargas.");
     expect(text).not.toContain("committee_find");
-    expect(text).toContain("Apollo");
+    expect(text).not.toContain("Apollo");
     expect(text).not.toContain("acc-1");
     expect(agentContext).not.toContain("committee_find");
     expect(agentContext).toContain("acc-1");
     expect(agentContext).toContain("Apollo");
+    expect(agentContext).toContain("Use these connected apps to find them: Apollo.");
   });
 
   it("shows the most it can cost, and only while the intelligence is chosen", async () => {
     render();
-    expect(container.textContent).toContain("Up to 30 credits");
+    expect(container.textContent).toContain(`Up to ${committeeCreditsCeiling(3)} credits`);
+    expect(container.textContent).toContain("Up to 12 credits");
     await choose("People", "5");
-    expect(container.textContent).toContain("Up to 50 credits");
+    expect(container.textContent).toContain(`Up to ${committeeCreditsCeiling(5)} credits`);
+    expect(container.textContent).toContain("Up to 20 credits");
     await click(button("Althius intelligence"));
     expect(container.textContent).not.toContain("credits");
   });

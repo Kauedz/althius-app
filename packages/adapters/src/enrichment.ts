@@ -58,6 +58,16 @@ export interface EnrichmentProvider {
   people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]>;
   /** A person's phone, or null when none is known. */
   phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null>;
+  /** The LinkedIn page of a company, from its domain or else its name; null when none is known. */
+  companyLinkedin?(
+    lookup: { domain?: string; name?: string },
+    onCost?: CostReport,
+  ): Promise<string | null>;
+  /** People listed on a company's LinkedIn page, at most `limit`, with no contact details. */
+  linkedinEmployees?(
+    lookup: { companyLinkedinUrl: string; limit: number },
+    onCost?: CostReport,
+  ): Promise<EnrichedMember[]>;
 }
 
 export type CostReport = (costMicros: number) => void;
@@ -89,6 +99,9 @@ export function enrichmentBotError(kind: EnrichmentFailureKind): string {
     : "Lookup is unavailable right now. Try again later.";
 }
 
+/** Timeout in milliseconds for an enrichment call. */
+export const CALL_TIMEOUT_MS = 20_000;
+
 /** One lookup may spend at most this much, in US dollars, however many sources it tries. */
 const MAX_COST_PER_LOOKUP_USD = "0.25";
 
@@ -119,7 +132,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
 
   private async call(
     endpoint: string,
-    body: Record<string, string | number | undefined>,
+    body: Record<string, unknown>,
     onCost: CostReport | undefined,
   ) {
     const credentials = await this.credentials();
@@ -129,16 +142,31 @@ export class RoutedEnrichment implements EnrichmentProvider {
     }
     let response: Response;
     try {
-      response = await this.fetcher(`${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`, {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          "content-type": "application/json",
-          "X-Treg-Token": credentials.token,
-          "X-Treg-Route-Max-Cost": MAX_COST_PER_LOOKUP_USD,
+      const signal = AbortSignal.timeout(CALL_TIMEOUT_MS);
+      const fetchPromise = this.fetcher(
+        `${credentials.baseUrl.replace(/\/+$/, "")}/call/${endpoint}`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/json",
+            "X-Treg-Token": credentials.token,
+            "X-Treg-Route-Max-Cost": MAX_COST_PER_LOOKUP_USD,
+          },
+          body: JSON.stringify(defined(body)),
+          signal,
         },
-        body: JSON.stringify(defined(body)),
-      });
+      );
+      response = await Promise.race([
+        fetchPromise,
+        new Promise<never>((_, reject) => {
+          if (signal.aborted) {
+            reject(signal.reason);
+          } else {
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+          }
+        }),
+      ]);
     } catch (error) {
       getLogger().warn("enrichment lookup network error", {
         endpoint,
@@ -238,6 +266,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
     const found = new Map<string, EnrichedMember>();
     const roles = lookup.roles.length > 0 ? lookup.roles : [undefined];
     let lastError: unknown;
+    let successfulCalls = 0;
     // No role: one search of everyone listed there. Otherwise each role in turn, until there are enough people.
     // A failed role is skipped so one bad title does not abort the whole committee search.
     for (const role of roles) {
@@ -253,6 +282,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
               },
           onCost,
         );
+        successfulCalls += 1;
       } catch (error) {
         lastError = error;
         getLogger().warn("enrichment people role failed", {
@@ -268,7 +298,29 @@ export class RoutedEnrichment implements EnrichmentProvider {
       }
       if (found.size >= lookup.limit) break;
     }
-    if (found.size === 0 && lastError) throw lastError;
+    if (lookup.roles.length > 0 && found.size === 0 && !lastError) {
+      try {
+        const output = await this.call(
+          "treg.people.search",
+          lookup.domain
+            ? { company_domain: lookup.domain, limit: lookup.limit }
+            : {
+                q: lookup.company,
+                limit: lookup.limit,
+              },
+          onCost,
+        );
+        successfulCalls += 1;
+        const rows = Array.isArray(output.people) ? output.people : [];
+        for (const row of rows) {
+          const member = memberOf(row);
+          if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
+        }
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (found.size === 0 && successfulCalls === 0 && lastError) throw lastError;
     return [...found.values()].slice(0, lookup.limit);
   }
 
@@ -285,6 +337,102 @@ export class RoutedEnrichment implements EnrichmentProvider {
     );
     return text(output.phone) ?? null;
   }
+
+  async companyLinkedin(
+    lookup: { domain?: string; name?: string },
+    onCost?: CostReport,
+  ): Promise<string | null> {
+    const domain = cleanDomain(lookup.domain);
+    if (domain) {
+      const output = await this.call("blitzapi.companies.domain-to-linkedin", { domain }, onCost);
+      if (output.found === false) return null;
+      return text(output.company_linkedin_url) ?? null;
+    }
+    const name = text(lookup.name);
+    if (name) {
+      const output = await this.call("treg.companies.enrich", { name }, onCost);
+      return text(output.linkedin_url) ?? null;
+    }
+    return null;
+  }
+
+  async linkedinEmployees(
+    lookup: { companyLinkedinUrl: string; limit: number },
+    onCost?: CostReport,
+  ): Promise<EnrichedMember[]> {
+    const maxResults = Math.max(1, Math.min(50, lookup.limit));
+    const found = new Map<string, EnrichedMember>();
+    const output = await this.call(
+      "blitzapi.people.employee-finder",
+      {
+        company_linkedin_url: lookup.companyLinkedinUrl,
+        max_results: maxResults,
+        page: 1,
+      },
+      onCost,
+    );
+    const rows = Array.isArray(output.results) ? output.results : [];
+    for (const row of rows) {
+      const member = employeeOf(row);
+      if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
+    }
+    if (found.size === 0) {
+      try {
+        const filteredOutput = await this.call(
+          "blitzapi.people.employee-finder",
+          {
+            company_linkedin_url: lookup.companyLinkedinUrl,
+            max_results: maxResults,
+            page: 1,
+            job_level: ["C-Team", "VP", "Director", "Manager"],
+          },
+          onCost,
+        );
+        const filteredRows = Array.isArray(filteredOutput.results) ? filteredOutput.results : [];
+        for (const row of filteredRows) {
+          const member = employeeOf(row);
+          if (member && !found.has(memberKey(member))) found.set(memberKey(member), member);
+        }
+      } catch (error) {
+        getLogger().warn("enrichment employee-finder filtered attempt failed", {
+          status: error instanceof EnrichmentCallError ? error.status : undefined,
+        });
+      }
+    }
+    return [...found.values()].slice(0, lookup.limit);
+  }
+}
+
+function cleanDomain(value: unknown): string | undefined {
+  const raw = text(value);
+  if (!raw) return undefined;
+  return (
+    raw
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./i, "")
+      .split("/")[0]
+      ?.trim() || undefined
+  );
+}
+
+function employeeOf(row: unknown): EnrichedMember | undefined {
+  if (!row || typeof row !== "object") return undefined;
+  const fields = row as Record<string, unknown>;
+  const fullName = text(fields.full_name) ?? text(fields.name);
+  if (!fullName) return undefined;
+  let title = text(fields.headline);
+  if (!title && Array.isArray(fields.experiences)) {
+    const current = fields.experiences.find(
+      (exp) =>
+        exp && typeof exp === "object" && (exp as Record<string, unknown>).job_is_current === true,
+    ) as Record<string, unknown> | undefined;
+    title = current ? text(current.job_title) : undefined;
+  }
+  return defined({
+    fullName,
+    title,
+    linkedinUrl: text(fields.linkedin_url),
+  });
 }
 
 function memberOf(row: unknown): EnrichedMember | undefined {

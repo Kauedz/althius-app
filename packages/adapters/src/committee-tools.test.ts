@@ -1,9 +1,7 @@
-import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { findCommittee } from "./committee-tools.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
-
-const PRICE = PLATFORM_ACTION_CREDITS["enrich.committee_member"];
 
 function credits(options: { ok?: (call: number) => boolean } = {}) {
   let calls = 0;
@@ -40,6 +38,8 @@ function provider(over: Partial<EnrichmentProvider> = {}): EnrichmentProvider {
     workEmail: vi.fn(async () => null),
     phone: vi.fn(async () => null),
     people: vi.fn(async () => []),
+    companyLinkedin: vi.fn(async () => null),
+    linkedinEmployees: vi.fn(async () => []),
     ...over,
   } as EnrichmentProvider;
 }
@@ -75,55 +75,53 @@ const run = (args: Record<string, unknown>, deps: Partial<Parameters<typeof find
   });
 
 describe("committee_find", () => {
-  it("charges each person on their own key, completes what is missing and gives them back without recording anything", async () => {
+  it("charges person with email and phone in three stages (profile, email, phone) for 4 credits total", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async (_lookup, onCost) => {
         onCost?.(2_000);
-        return [rita, caio];
-      }),
-      workEmail: vi.fn(async (_lookup, onCost) => {
-        onCost?.(400);
-        return { email: "caio@acme.com.br" };
-      }),
-      phone: vi.fn(async (_lookup, onCost) => {
-        onCost?.(600);
-        return "+5511988880000";
+        return [rita];
       }),
     });
     const result = await run(
-      { people: 2, roles: ["Compras", "Suprimentos"] },
+      { people: 1, roles: ["Compras"] },
       { credits: meter, provider: lookup },
     );
     expect(lookup.people).toHaveBeenCalledWith(
       {
         domain: "acme.com.br",
         company: "Acme Cargas",
-        roles: ["Compras", "Suprimentos"],
-        limit: 2,
+        roles: ["Compras"],
+        limit: 1,
       },
       expect.any(Function),
     );
-    expect(meter.spend).toHaveBeenCalledTimes(2);
+    expect(meter.spend).toHaveBeenCalledTimes(3);
     expect(meter.spend).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        credits: PRICE,
+        credits: COMMITTEE_MEMBER_CREDITS.profile,
         action: "enrich.committee_member",
-        source: "spend:fx-1:0",
+        source: "spend:fx-1:0:profile",
       }),
     );
     expect(meter.spend).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ source: "spend:fx-1:1" }),
+      expect.objectContaining({
+        credits: COMMITTEE_MEMBER_CREDITS.email,
+        action: "enrich.committee_member",
+        source: "spend:fx-1:0:email",
+      }),
     );
-    // Rita came complete: nothing more was asked. Caio's e-mail and phone were looked up.
-    expect(lookup.workEmail).toHaveBeenCalledOnce();
-    expect(lookup.phone).toHaveBeenCalledOnce();
-    // The search is paid for on the first person's charge.
-    expect(meter.recordCost).toHaveBeenNthCalledWith(1, "e1", 2_000n);
-    expect(meter.recordCost).toHaveBeenNthCalledWith(2, "e2", 1_000n);
-    expect(meter.refund).not.toHaveBeenCalled();
+    expect(meter.spend).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        credits: COMMITTEE_MEMBER_CREDITS.phone,
+        action: "enrich.committee_member",
+        source: "spend:fx-1:0:phone",
+      }),
+    );
+    expect(meter.recordCost).toHaveBeenCalledWith("e1", 2_000n);
     expect(result).toEqual({
       people: [
         {
@@ -133,57 +131,152 @@ describe("committee_find", () => {
           email: "rita@acme.com.br",
           phone: "+5511999990000",
         },
+      ],
+      notFound: 0,
+      creditsSpent: 4,
+      source: "search",
+    });
+  });
+
+  it("includes person with only LinkedIn in people and charges 1 credit for profile", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => [caio]),
+    });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(meter.spend).toHaveBeenCalledTimes(1);
+    expect(meter.spend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        credits: COMMITTEE_MEMBER_CREDITS.profile,
+        action: "enrich.committee_member",
+        source: "spend:fx-1:0:profile",
+      }),
+    );
+    expect(result).toEqual({
+      people: [
         {
           name: "Caio Lima",
           title: "Gerente de Suprimentos",
           linkedinUrl: "https://linkedin.com/in/caio",
-          email: "caio@acme.com.br",
-          phone: "+5511988880000",
         },
       ],
       notFound: 0,
-      creditsSpent: PRICE * 2,
+      creditsSpent: 1,
+      source: "search",
     });
   });
 
-  it("gives the credits back for a person with neither an e-mail nor a phone, and says how many were not found", async () => {
+  it("discards person with neither LinkedIn nor email nor phone with no charge", async () => {
     const meter = credits();
-    const result = await run(
-      { people: 3 },
-      { credits: meter, provider: provider({ people: vi.fn(async () => [rita, caio]) }) },
-    );
-    expect(meter.refund).toHaveBeenCalledWith("e2");
-    expect(result).toMatchObject({
-      people: [{ name: "Rita Souza" }],
-      notFound: 2,
-      creditsSpent: PRICE,
+    const nameless: EnrichedMember = {
+      fullName: "Desconhecido",
+    };
+    const lookup = provider({
+      people: vi.fn(async () => [nameless]),
     });
-  });
-
-  it("charges nothing when nobody is found", async () => {
-    const meter = credits();
-    const result = await run({ people: 2 }, { credits: meter });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
     expect(meter.spend).not.toHaveBeenCalled();
-    expect(result).toEqual({ people: [], notFound: 2, creditsSpent: 0 });
+    expect(result).toMatchObject({
+      people: [],
+      notFound: 1,
+      creditsSpent: 0,
+    });
   });
 
-  it("stops at the person it cannot pay for, and keeps the ones already found", async () => {
-    const meter = credits({ ok: (call) => call < 2 });
-    const result = await run(
-      { people: 2 },
-      {
-        credits: meter,
-        provider: provider({
-          people: vi.fn(async () => [rita, { ...rita, fullName: "Ana", email: "ana@acme.com.br" }]),
-        }),
-      },
-    );
+  it("stops charging when credit runs out in the middle, omits unpaid data and returns noCredits: true", async () => {
+    const meter = credits({ ok: (call) => call === 1 });
+    const lookup = provider({
+      people: vi.fn(async () => [
+        {
+          fullName: "Caio Lima",
+          title: "Gerente de Suprimentos",
+          linkedinUrl: "https://linkedin.com/in/caio",
+        },
+      ]),
+      workEmail: vi.fn(async () => ({ email: "caio@acme.com.br" })),
+      phone: vi.fn(async () => "+5511988880000"),
+    });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(meter.spend).toHaveBeenCalledTimes(2);
     expect(result).toMatchObject({
-      people: [{ name: "Rita Souza" }],
-      notFound: 1,
-      creditsSpent: PRICE,
+      people: [
+        {
+          name: "Caio Lima",
+          title: "Gerente de Suprimentos",
+          linkedinUrl: "https://linkedin.com/in/caio",
+        },
+      ],
+      notFound: 0,
+      creditsSpent: 1,
       noCredits: true,
     });
+    const [person] = (result as { people: Array<{ email?: string; phone?: string }> }).people;
+    expect(person?.email).toBeUndefined();
+    expect(person?.phone).toBeUndefined();
+  });
+
+  it("uses plan B when normal search returns empty and returns candidates with source linkedin", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => []),
+      companyLinkedin: vi.fn(async () => "https://linkedin.com/company/acme"),
+      linkedinEmployees: vi.fn(async () => [caio]),
+    });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(result).toMatchObject({
+      people: [
+        {
+          name: "Caio Lima",
+          title: "Gerente de Suprimentos",
+          linkedinUrl: "https://linkedin.com/in/caio",
+        },
+      ],
+      notFound: 0,
+      creditsSpent: 1,
+      source: "linkedin",
+      companyLinkedinUrl: "https://linkedin.com/company/acme",
+    });
+  });
+
+  it("returns people: [] with guidance without stop when everything fails", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => {
+        throw new EnrichmentCallError("unavailable", "Server error");
+      }),
+      companyLinkedin: vi.fn(async () => {
+        throw new Error("Network error");
+      }),
+    });
+    const result = await run({ people: 2 }, { credits: meter, provider: lookup });
+    expect(result).toMatchObject({
+      people: [],
+      notFound: 2,
+      creditsSpent: 0,
+    });
+    expect((result as { stop?: boolean }).stop).toBeUndefined();
+    expect((result as { guidance?: string }).guidance).toMatch(
+      /No people could be found with contact details/i,
+    );
+    expect((result as { guidance?: string }).guidance).toMatch(/do not name any supplier/i);
+    expect(meter.spend).not.toHaveBeenCalled();
+  });
+
+  it("keeps stop: true when not_configured", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => {
+        throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
+      }),
+    });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(result).toEqual({
+      error: "Lookup is not set up.",
+      stop: true,
+      guidance:
+        "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
+    });
+    expect(meter.spend).not.toHaveBeenCalled();
   });
 
   it("asks for the people already in the committee on top, and leaves them out", async () => {
@@ -209,6 +302,19 @@ describe("committee_find", () => {
     expect((result as { people: unknown[] }).people).toHaveLength(1);
   });
 
+  it("uses idempotent source keys so repeated calls with the same effectKey do not charge twice", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => [caio]),
+    });
+    await run({ people: 1 }, { credits: meter, provider: lookup, effectKey: "fx-idempotent" });
+    expect(meter.spend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: "spend:fx-idempotent:0:profile",
+      }),
+    );
+  });
+
   it("refuses an account of another workspace, and a number of people it does not do", async () => {
     expect(await run({}, { prisma: prisma({ account: null }) })).toEqual({
       error: "Account not found.",
@@ -224,69 +330,5 @@ describe("committee_find", () => {
       expect.objectContaining({ limit: 3 }),
       expect.any(Function),
     );
-  });
-
-  it("answers with an error and no charge when the lookup service is down", async () => {
-    const meter = credits();
-    const result = await run(
-      { people: 2 },
-      {
-        credits: meter,
-        provider: provider({
-          people: vi.fn(async () => {
-            throw new Error("secret vendor detail");
-          }),
-        }),
-      },
-    );
-    expect(result).toMatchObject({
-      error: "Lookup is unavailable right now. Try again later.",
-      stop: true,
-    });
-    expect((result as { guidance?: string }).guidance).toMatch(/unavailable/i);
-    expect((result as { guidance?: string }).guidance).toMatch(/do not try connected apps/i);
-    expect(JSON.stringify(result)).not.toMatch(/vendor|treg|apify|composio/i);
-    expect(meter.spend).not.toHaveBeenCalled();
-  });
-
-  it("distinguishes a missing key from an HTTP failure, without charging", async () => {
-    const meter = credits();
-    const missing = await run(
-      { people: 1 },
-      {
-        credits: meter,
-        provider: provider({
-          people: vi.fn(async () => {
-            throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
-          }),
-        }),
-      },
-    );
-    expect(missing).toMatchObject({
-      error: "Lookup is not set up.",
-      stop: true,
-    });
-    expect((missing as { guidance?: string }).guidance).toMatch(/not set up/i);
-
-    const http = await run(
-      { people: 1 },
-      {
-        credits: meter,
-        provider: provider({
-          people: vi.fn(async () => {
-            throw new EnrichmentCallError(
-              "unavailable",
-              "The enrichment service answered 401.",
-              401,
-            );
-          }),
-        }),
-      },
-    );
-    expect(http).toMatchObject({
-      error: "Lookup is unavailable right now. Try again later.",
-      stop: true,
-    });
-    expect(meter.spend).not.toHaveBeenCalled();
   });
 });

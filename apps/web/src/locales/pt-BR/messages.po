@@ -1124,10 +1124,6 @@ msgstr "Já conectado"
 msgid "Already have an account?"
 msgstr "Você já tem cadastro?"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Already in the committee:"
-msgstr "Já estão no comitê:"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -2153,11 +2149,6 @@ msgstr "CNPJ"
 msgid "CNPJ {0} and branches"
 msgstr "CNPJ {0} e filiais"
 
-#. placeholder {0}: formatCnpj(account.legalIdentifier)
-#: src/pages/accounts/committee-search.tsx
-msgid "CNPJ: {0}"
-msgstr "CNPJ: {0}"
-
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -2264,7 +2255,6 @@ msgstr "WhatsApp da empresa"
 
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Company: {0}"
 msgstr "Empresa: {0}"
 
@@ -4227,8 +4217,8 @@ msgid "Find"
 msgstr "Buscar"
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
-msgstr "Ache cerca de {people} pessoas no comitê de compra de {label} e adicione cada uma como sugestão para eu aceitar ou descartar. Procure quem decide, quem influencia e quem defenderia a compra dentro da empresa."
+msgid "Find about {people} people in the buying committee of {label}."
+msgstr "Buscar cerca de {people} pessoas do comitê de compra de {label}."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
@@ -4668,10 +4658,6 @@ msgstr "Critérios do perfil de cliente ideal."
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
 msgstr "Se algo der errado, abra o computador e use Mais ações do computador para parar, redefinir ou recuperar."
-
-#: src/pages/accounts/committee-search.tsx
-msgid "If the people search is unavailable right now, stop and tell me in natural language — do not compensate person by person with connected apps and do not name any supplier."
-msgstr "Se a busca de pessoas estiver indisponível agora, pare e me diga em linguagem natural — não compense pessoa a pessoa com apps conectados e não nomeie nenhum fornecedor."
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
@@ -5134,10 +5120,6 @@ msgstr "Desenvolvimento local"
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
 msgstr "Localização"
-
-#: src/pages/accounts/committee-search.tsx
-msgid "Location: {place}"
-msgstr "Local: {place}"
 
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
@@ -6394,11 +6376,6 @@ msgstr "Compra única. Os créditos não expiram."
 msgid "online"
 msgstr "online"
 
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Only if people were found, you can also use these connected apps in at most one grouped pass for anything still missing — never one call per person: {0}."
-msgstr "Só se pessoas forem encontradas, você também pode usar estes apps conectados em no máximo uma passagem agrupada para o que ainda faltar — nunca uma chamada por pessoa: {0}."
-
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -6854,10 +6831,6 @@ msgstr "Publicar “Sem alterações” no chat"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST para"
-
-#: src/pages/accounts/committee-search.tsx
-msgid "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
-msgstr "Priorize telefone e e-mail de cada pessoa, depois o LinkedIn. Não adicione ninguém que já esteja listado abaixo."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
@@ -7866,7 +7839,6 @@ msgstr "Segmento"
 
 #. placeholder {0}: account.segment
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Segment: {0}"
 msgstr "Segmento: {0}"
 
@@ -8233,11 +8205,6 @@ msgstr "Porte"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Size and revenue band"
 msgstr "Porte e faixa de faturamento"
-
-#. placeholder {0}: account.registry.size
-#: src/pages/accounts/committee-search.tsx
-msgid "Size: {0}"
-msgstr "Porte: {0}"
 
 #. placeholder {0}: skill.name
 #: src/pages/shell/composer.tsx
@@ -9205,7 +9172,7 @@ msgstr "Tipo de arquivo não suportado: {0}"
 msgid "Until"
 msgstr "Até"
 
-#. placeholder {0}: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]
+#. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/committee-search.tsx
 msgid "Up to {0} credits"
 msgstr "Até {0} créditos"
@@ -9350,11 +9317,6 @@ msgstr "Use a Entrada protegida para senhas."
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Use space default"
 msgstr "Usar o padrão do espaço"
-
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Use these connected apps to find them: {0}."
-msgstr "Use estes apps conectados para achá-las: {0}."
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
@@ -9515,7 +9477,6 @@ msgstr "Login de site"
 
 #. placeholder {0}: account.domain
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Website: {0}"
 msgstr "Site: {0}"
 

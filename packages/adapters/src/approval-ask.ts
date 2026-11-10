@@ -1,6 +1,6 @@
 import type { ToolBatch } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { BOT_INSTRUCTIONS_MAX_LENGTH, committeeCreditsCeiling } from "@althius/contracts";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
@@ -175,7 +175,7 @@ function committeeRunOf(args: Record<string, unknown>) {
   const people = committeePeople(args);
   return {
     name: String(args.company ?? "").slice(0, 200),
-    credits: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"],
+    credits: committeeCreditsCeiling(people),
     maxCompanies: 0,
     people,
   };

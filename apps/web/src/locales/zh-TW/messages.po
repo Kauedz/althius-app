@@ -1125,10 +1125,6 @@ msgstr "已連結"
 msgid "Already have an account?"
 msgstr "已有帳號？"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Already in the committee:"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -2154,11 +2150,6 @@ msgstr ""
 msgid "CNPJ {0} and branches"
 msgstr ""
 
-#. placeholder {0}: formatCnpj(account.legalIdentifier)
-#: src/pages/accounts/committee-search.tsx
-msgid "CNPJ: {0}"
-msgstr ""
-
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 msgid "Code"
@@ -2265,7 +2256,6 @@ msgstr ""
 
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Company: {0}"
 msgstr ""
 
@@ -4228,7 +4218,7 @@ msgid "Find"
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
+msgid "Find about {people} people in the buying committee of {label}."
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -4668,10 +4658,6 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
-msgstr ""
-
-#: src/pages/accounts/committee-search.tsx
-msgid "If the people search is unavailable right now, stop and tell me in natural language — do not compensate person by person with connected apps and do not name any supplier."
 msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -5134,10 +5120,6 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
 msgid "Location"
-msgstr ""
-
-#: src/pages/accounts/committee-search.tsx
-msgid "Location: {place}"
 msgstr ""
 
 #: src/components/ModelCredits.tsx
@@ -6395,11 +6377,6 @@ msgstr "單次購買，額度不會到期。"
 msgid "online"
 msgstr ""
 
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Only if people were found, you can also use these connected apps in at most one grouped pass for anything still missing — never one call per person: {0}."
-msgstr ""
-
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -6855,10 +6832,6 @@ msgstr "在聊天室中傳送「沒有變更」"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST 到"
-
-#: src/pages/accounts/committee-search.tsx
-msgid "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
-msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
@@ -7867,7 +7840,6 @@ msgstr ""
 
 #. placeholder {0}: account.segment
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Segment: {0}"
 msgstr ""
 
@@ -8233,11 +8205,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Size and revenue band"
-msgstr ""
-
-#. placeholder {0}: account.registry.size
-#: src/pages/accounts/committee-search.tsx
-msgid "Size: {0}"
 msgstr ""
 
 #. placeholder {0}: skill.name
@@ -9206,7 +9173,7 @@ msgstr "不支援的檔案類型：{0}"
 msgid "Until"
 msgstr ""
 
-#. placeholder {0}: people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]
+#. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/committee-search.tsx
 msgid "Up to {0} credits"
 msgstr ""
@@ -9351,11 +9318,6 @@ msgstr "輸入密碼時，請使用受保護的輸入。"
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Use space default"
 msgstr "使用空間預設模型"
-
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Use these connected apps to find them: {0}."
-msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
@@ -9516,7 +9478,6 @@ msgstr "網站登入"
 
 #. placeholder {0}: account.domain
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Website: {0}"
 msgstr ""
 

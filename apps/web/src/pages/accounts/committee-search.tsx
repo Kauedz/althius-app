@@ -1,5 +1,5 @@
 import type { AccountDetail, Contact } from "@althius/contracts";
-import { formatCnpj, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
@@ -37,46 +37,37 @@ function useRequestParts() {
     );
     const place = [account.registry?.city, account.registry?.state].filter(Boolean).join(", ");
     const facts = [
-      t`Company: ${account.name}`,
-      account.legalIdentifier ? t`CNPJ: ${formatCnpj(account.legalIdentifier)}` : null,
-      account.domain ? t`Website: ${account.domain}` : null,
-      account.segment ? t`Segment: ${account.segment}` : null,
-      place ? t`Location: ${place}` : null,
-      account.registry?.size ? t`Size: ${account.registry.size}` : null,
+      `Company: ${account.name}`,
+      account.legalIdentifier ? `CNPJ: ${formatCnpj(account.legalIdentifier)}` : null,
+      account.domain ? `Website: ${account.domain}` : null,
+      account.segment ? `Segment: ${account.segment}` : null,
+      place ? `Location: ${place}` : null,
+      account.registry?.size ? `Size: ${account.registry.size}` : null,
     ]
       .filter(Boolean)
       .join("\n");
 
-    const text = [
-      t`Find about ${people} people in the buying committee of ${label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company.`,
-      t`Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below.`,
-      intelligence
-        ? t`If the people search is unavailable right now, stop and tell me in natural language — do not compensate person by person with connected apps and do not name any supplier.`
-        : null,
-      apps.length > 0
-        ? intelligence
-          ? t`Only if people were found, you can also use these connected apps in at most one grouped pass for anything still missing — never one call per person: ${apps.join(", ")}.`
-          : t`Use these connected apps to find them: ${apps.join(", ")}.`
-        : null,
-      facts,
-      known.length > 0
-        ? [t`Already in the committee:`, ...known.map((line) => `- ${line}`)].join("\n")
-        : null,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
+    const text = t`Find about ${people} people in the buying committee of ${label}.`;
 
     const agentContext = [
       `Account id for every tool call about this account: ${account.id}.`,
-      "Add each person with contact_add using that account id so they arrive as suggestions.",
+      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. Add each person with contact_add using that account id so they arrive as suggestions for the user to accept or discard.",
+      facts,
+      known.length > 0
+        ? [
+            "Already in the committee, do not add them again:",
+            ...known.map((line) => `- ${line}`),
+          ].join("\n")
+        : null,
       intelligence
-        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell the user in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier.`
+        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. If it returns people, add each one with contact_add. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
         : null,
       apps.length > 0
         ? intelligence
           ? `Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${apps.join(", ")}.`
           : `Use these connected apps to find them: ${apps.join(", ")}.`
         : null,
+      "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -210,7 +201,7 @@ export function CommitteeSearch({
         </Button>
         {intelligence ? (
           <span className="text-xs text-muted-foreground">
-            {t`Up to ${people * PLATFORM_ACTION_CREDITS["enrich.committee_member"]} credits`}
+            {t`Up to ${committeeCreditsCeiling(people)} credits`}
           </span>
         ) : null}
       </div>

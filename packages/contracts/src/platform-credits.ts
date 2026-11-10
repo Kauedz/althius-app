@@ -5,12 +5,24 @@
  * real cost budget per workspace. Monitoring (`signal.source`) is free so routines do not burn the allowance;
  * paid prices cover enrichment and discovery. Change a price here and nowhere else.
  */
+/** What one person of a buying committee costs, by what was found about them. Only what is found is charged. */
+export const COMMITTEE_MEMBER_CREDITS = { profile: 1, email: 1, phone: 2 } as const;
+
+/** The most one person can cost: their profile, their e-mail and their phone. */
+export const COMMITTEE_MEMBER_MAX_CREDITS =
+  COMMITTEE_MEMBER_CREDITS.profile +
+  COMMITTEE_MEMBER_CREDITS.email +
+  COMMITTEE_MEMBER_CREDITS.phone;
+
 export const PLATFORM_ACTION_CREDITS = {
   "enrich.person": 2,
   "enrich.company": 2,
   "enrich.email": 3,
-  /** One person found for an account's buying committee: the search, then their e-mail and phone. */
-  "enrich.committee_member": 4,
+  /**
+   * The ceiling for one person found for an account's buying committee; actual charges come from
+   * `committeeMemberCredits` based on what was found.
+   */
+  "enrich.committee_member": COMMITTEE_MEMBER_MAX_CREDITS,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
   "signal.source": 0,
   /** One run of a discovery round: the search and the companies it keeps, up to the round's cap. */
@@ -18,6 +30,21 @@ export const PLATFORM_ACTION_CREDITS = {
   /** One hidden-customer test: the message, the wait for the answer and its scoring. */
   "signal.probe": 3,
 } as const;
+
+/** Credits for one person given what was found: the profile always, the e-mail and the phone when found. */
+export function committeeMemberCredits(found: { email?: boolean; phone?: boolean }): number {
+  return (
+    COMMITTEE_MEMBER_CREDITS.profile +
+    (found.email ? COMMITTEE_MEMBER_CREDITS.email : 0) +
+    (found.phone ? COMMITTEE_MEMBER_CREDITS.phone : 0)
+  );
+}
+
+/** The most a search for this many people can cost, to show before it runs. */
+export function committeeCreditsCeiling(people: number): number {
+  return people * COMMITTEE_MEMBER_MAX_CREDITS;
+}
+
 export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 
 /** What every workspace gets each month unless its own allowance says otherwise. */
