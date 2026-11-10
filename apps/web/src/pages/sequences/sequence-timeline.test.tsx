@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { LinkFaviconsContext } from "@althius/chat-ui/web";
 import type { Contact, Sequence } from "@althius/contracts";
 import { DEFAULT_SCHEDULE } from "@althius/contracts";
 import type { ReactNode } from "react";
@@ -86,14 +85,12 @@ const show = (value: Sequence, contacts: Contact[] = [rita]) =>
   act(async () =>
     root.render(
       <MemoryRouter>
-        <LinkFaviconsContext.Provider value={false}>
-          <SequenceTimeline
-            sequence={value}
-            contacts={contacts}
-            senderName="Kauê"
-            onAction={vi.fn(async () => {})}
-          />
-        </LinkFaviconsContext.Provider>
+        <SequenceTimeline
+          sequence={value}
+          contacts={contacts}
+          senderName="Kauê"
+          onAction={vi.fn(async () => {})}
+        />
       </MemoryRouter>,
     ),
   );
