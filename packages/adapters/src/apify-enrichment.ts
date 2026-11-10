@@ -165,7 +165,15 @@ export class ApifyPeopleSource {
       const found = actor.contacts(rows);
       const useful =
         found.people.some((person) => Boolean(person.email)) || found.personalEmails.length > 0;
-      if (rows.length > 0) {
+      if (
+        rows.some(
+          (row) =>
+            Boolean(row) &&
+            typeof row === "object" &&
+            ((row as Record<string, unknown>).found === true ||
+              (row as Record<string, unknown>).status === "ok"),
+        )
+      ) {
         onCost?.(Math.round((actor.costPerRunUsd + actor.costPerSiteUsd) * MICROS_PER_USD));
       }
       if (useful) return found;
