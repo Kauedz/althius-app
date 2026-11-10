@@ -98,6 +98,7 @@ describe("running a round", () => {
       domain: "acme.example",
       segment: "Logística",
       reason: "Logística PE",
+      roundId: "round-1",
       source: "round",
       location: expect.objectContaining({ city: "Recife", state: "PE" }),
     });
@@ -275,6 +276,26 @@ describe("running a round", () => {
         size: "me",
         cnae: expect.objectContaining({ code: "4930202" }),
       }),
+    });
+  });
+
+  it("keeps a company without CNPJ in a search with sizes and marks sizeUnconfirmed: true in profile", async () => {
+    const db = database([
+      roundRow({
+        criteria: { query: "transportadoras", state: "PE", country: "BR", sizes: ["epp"] },
+      }),
+    ]);
+    const cascade = {
+      cnpj: { find: vi.fn(async () => null) },
+      registry: { lookup: vi.fn(async () => null) },
+    };
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme])), cascade })();
+    expect(run).toMatchObject({ status: "ok", found: 1 });
+    expect(db.created).toHaveLength(1);
+    expect(db.created[0]).toMatchObject({
+      name: "Acme Cargas",
+      roundId: "round-1",
+      profile: expect.objectContaining({ sizeUnconfirmed: true }),
     });
   });
 });

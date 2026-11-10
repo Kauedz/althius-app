@@ -37,6 +37,7 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -1282,7 +1283,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_create",
     description:
-      "Draft a search for new companies for the person to review in Discovery. It is saved off and manual: nothing is searched or charged until the person runs it. Describe the companies in `query` (a sentence, such as 'refrigerated freight carriers'), or give an industry or a technology, and narrow by state and city. Brazil is the default country. Use this when the person says what kind of companies they want to find.",
+      "Draft a search for new companies for the person to review in Discovery. It is saved off and manual: nothing is searched or charged until the person runs it. Describe the companies in `query` (a sentence, such as 'refrigerated freight carriers'), or give an industry or a technology, and narrow by state and city. Brazil is the default country. Use this when the person says what kind of companies they want to find. To find companies by a buying signal, pass signal (and jobRoles for job postings).",
     inputSchema: {
       type: "object",
       properties: {
@@ -1294,6 +1295,19 @@ export const builtinAgentTools: ConnectorTool[] = [
         city: { type: "string" },
         country: { type: "string", description: "Two-letter country code. Defaults to BR." },
         maxResults: { type: "integer", minimum: 1, maximum: 25, description: "Companies per run." },
+        signal: {
+          type: "string",
+          enum: Object.keys(SIGNAL_DISCOVERY_RECIPES),
+          description:
+            "A buying signal to find companies by, when the person asks for companies showing one (for example hiring for a role).",
+        },
+        jobRoles: {
+          type: "array",
+          items: { type: "string", maxLength: 80 },
+          maxItems: 6,
+          description:
+            "Job titles to look for, in the language the postings use, when the signal is about job postings. Give two or three variants (for example in Portuguese and English).",
+        },
       },
       required: ["name"],
     },

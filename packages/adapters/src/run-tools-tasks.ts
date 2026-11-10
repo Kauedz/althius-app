@@ -263,6 +263,10 @@ export const taskTools: ToolHandlers = {
         city: text(args.city),
         country: text(args.country),
         maxResults: args.maxResults !== undefined ? Number(args.maxResults) : undefined,
+        signal: text(args.signal),
+        jobRoles: Array.isArray(args.jobRoles)
+          ? args.jobRoles.map(String).filter(Boolean).slice(0, 6)
+          : undefined,
       }),
     );
   },

@@ -1,13 +1,17 @@
-import { DiscoveryCriteriaSchema } from "@althius/contracts";
+import { BRAZIL_STATES, DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   brazilAddress,
   companyOf,
   companyOfJob,
+  companyOfJobCard,
   companyOfPlace,
+  costMicrosOf,
   fitsProfile,
   fitsRegistry,
   inPlace,
+  isSizeUnconfirmed,
+  jobRowsOf,
   RoutedDiscovery,
 } from "./discovery-provider.js";
 
@@ -16,11 +20,44 @@ const criteria = (over: Record<string, unknown> = {}) =>
 
 const credentials = async () => ({ baseUrl: "https://data.example/", token: "tok" });
 
-function answering(body: unknown, status = 200) {
+function answering(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return vi.fn(
-    async () => new Response(JSON.stringify(body), { status }),
+    async () => new Response(JSON.stringify(body), { status, headers }),
   ) as unknown as typeof fetch;
 }
+
+describe("costMicrosOf", () => {
+  it("header wins over charged_micro and cost_micro", () => {
+    const response = new Response("{}", { headers: { "X-Treg-Cost-Micro": "1200" } });
+    expect(costMicrosOf(response, { _treg: { charged_micro: 50, cost_micro: 7 } })).toBe(1200);
+  });
+
+  it("without header, charged_micro wins over cost_micro", () => {
+    const response = new Response("{}");
+    expect(costMicrosOf(response, { _treg: { charged_micro: 50, cost_micro: 7 } })).toBe(50);
+  });
+
+  it("without header or charged_micro, cost_micro is used", () => {
+    const response = new Response("{}");
+    expect(costMicrosOf(response, { _treg: { cost_micro: 7 } })).toBe(7);
+  });
+
+  it("returns undefined when none says, and ignores invalid string", () => {
+    const response = new Response("{}");
+    expect(costMicrosOf(response, {})).toBeUndefined();
+    const badResponse = new Response("{}", { headers: { "X-Treg-Cost-Micro": "abc" } });
+    expect(costMicrosOf(badResponse, {})).toBeUndefined();
+  });
+});
+
+describe("jobRowsOf", () => {
+  it("reads rows from results, rows, output.results, and empty object", () => {
+    expect(jobRowsOf({ results: [{ title: "X" }] })).toEqual([{ title: "X" }]);
+    expect(jobRowsOf({ rows: [{ title: "Y" }] })).toEqual([{ title: "Y" }]);
+    expect(jobRowsOf({ output: { results: [{ title: "Z" }] } })).toEqual([{ title: "Z" }]);
+    expect(jobRowsOf({})).toEqual([]);
+  });
+});
 
 describe("companyOf", () => {
   it("reads the common names a source gives a company's fields", () => {
@@ -245,6 +282,30 @@ describe("a search by the signal of job postings", () => {
     expect(odd?.evidence).not.toHaveProperty("url");
   });
 
+  it("reads job postings in real format with company_name and location.city", () => {
+    const row = {
+      title: "Engenheiro de processos",
+      company_name: "Empresa Exemplo",
+      url: "https://jobs.exemplo.com.br/1",
+      date_posted: "2026-11-10 11:10:53+01",
+      location: { city: "Indaiatuba", country_code: "BR" },
+    };
+    const company = companyOfJob(row, "abertura-de-vagas");
+    expect(company).toEqual({
+      name: "Empresa Exemplo",
+      city: "Indaiatuba",
+      country: "BR",
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Engenheiro de processos",
+        source: "vagas",
+        url: "https://jobs.exemplo.com.br/1",
+        publishedAt: "2026-11-10T10:10:53.000Z",
+      },
+    });
+    expect(companyOfJob({ title: "Engenheiro" }, "abertura-de-vagas")).toBeNull();
+  });
+
   it("asks the job search for the roles, reads more postings than companies wanted and ceilings the spend", async () => {
     const fetcher = answering({ output: { results: [posting()] } });
     await new RoutedDiscovery({ credentials, fetcher }).search(jobs(), 5);
@@ -252,10 +313,230 @@ describe("a search by the signal of job postings", () => {
       .calls[0]!;
     expect(url).toBe("https://data.example/call/blitzapi.jobs.search");
     expect(JSON.parse(String(init.body))).toEqual({
-      job: { title: { include: ["Analista de comércio exterior"] } },
+      job: {
+        title: { include: ["Analista de comércio exterior"] },
+        location: { country_code: { include: ["BR"] } },
+      },
       max_results: 15,
     });
     expect(init.headers).toMatchObject({ "X-Treg-Route-Max-Cost": "0.04" });
+  });
+
+  it("returns companies from first source in real format (results array at top) with BR location", async () => {
+    const fetcher = answering({
+      results: [
+        {
+          title: "Engenheiro de processos",
+          company_name: "Empresa Exemplo",
+          url: "https://jobs.exemplo.com.br/1",
+          location: { city: "Indaiatuba", country_code: "BR" },
+        },
+      ],
+    });
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(
+      jobs({ jobRoles: ["Engenheiro de processos"] }),
+      5,
+    );
+    expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
+    const [url, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[0]!;
+    expect(url).toBe("https://data.example/call/blitzapi.jobs.search");
+    expect(JSON.parse(String(init.body)).job.location.country_code.include).toEqual(["BR"]);
+  });
+
+  it("falls back to second source when first has no company, calling crawl4ai with month and Brazil", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ output: { results: [] } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rows: [
+              {
+                title: "Analista de comércio exterior",
+                company: "Empresa Exemplo",
+                location: "Campinas, São Paulo, Brazil",
+                posted_on: "2026-11-01",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    const found = await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(jobs(), 5);
+    expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const [url, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[1]!;
+    expect(url).toBe("https://data.example/call/crawl4ai.linkedin.search.jobs");
+    expect(JSON.parse(String(init.body))).toEqual({
+      query: "Analista de comércio exterior",
+      location: "Brazil",
+      posted: "month",
+      limit: 50,
+    });
+  });
+
+  it("sends state name in second source when state is specified without city", async () => {
+    const stateName = BRAZIL_STATES.find((s) => s.code === "SP")!.name;
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [] }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rows: [
+              {
+                title: "Analista de comércio exterior",
+                company: "Empresa Exemplo",
+                location: "Campinas, São Paulo, Brazil",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(jobs({ state: "SP" }), 5);
+    const [, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[1]!;
+    expect(JSON.parse(String(init.body)).location).toBe(stateName);
+  });
+
+  it("does not call second source when first source has matching company", async () => {
+    const fetcher = answering({ output: { results: [posting()] } });
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(jobs(), 5);
+    expect(found.length).toBe(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not throw when first source responds 402 but second source finds companies", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Payment required" }), { status: 402 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rows: [
+              {
+                title: "Analista de comércio exterior",
+                company: "Empresa Exemplo",
+                location: "Campinas, São Paulo, Brazil",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    const found = await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(jobs(), 5);
+    expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
+  });
+
+  it("returns companies and does not throw when first source is 402, second source ok on 1st role and 402 on 2nd", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Payment required" }), { status: 402 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rows: [
+              {
+                title: "Analista de comércio exterior",
+                company: "Empresa Exemplo",
+                location: "Campinas, São Paulo, Brazil",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Payment required" }), { status: 402 }),
+      );
+    const found = await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(
+      DiscoveryCriteriaSchema.parse({
+        ...jobs(),
+        jobRoles: ["Analista de comércio exterior", "Comprador internacional"],
+      }),
+      5,
+    );
+    expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
+  });
+
+  it("throws with status 402 when both sources respond 402", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Payment required" }), { status: 402 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Payment required" }), { status: 402 }),
+      );
+    await expect(
+      new RoutedDiscovery({
+        credentials,
+        fetcher: fetcher as unknown as typeof fetch,
+      }).search(jobs(), 5),
+    ).rejects.toMatchObject({ status: 402 });
+  });
+
+  it("calls second source at most 3 times for 3 or 4 roles", async () => {
+    const fetcher = vi
+      .fn()
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ results: [], rows: [] }), { status: 200 }),
+      );
+    await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(jobs({ jobRoles: ["R1", "R2", "R3", "R4"] }), 5);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
+  it("onStats sums returned rows across both sources and is called once", async () => {
+    const onStats = vi.fn();
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ results: [{ title: "R1" }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rows: [
+              {
+                title: "Analista de comércio exterior",
+                company: "Empresa Exemplo",
+                location: "Campinas, São Paulo, Brazil",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    await new RoutedDiscovery({
+      credentials,
+      fetcher: fetcher as unknown as typeof fetch,
+    }).search(jobs(), 5, undefined, onStats);
+    expect(onStats).toHaveBeenCalledTimes(1);
+    expect(onStats).toHaveBeenCalledWith({ returned: 2, named: 1, inPlace: 1 });
   });
 
   it("makes one company of many postings, drops those placed elsewhere and says what each step kept", async () => {
@@ -555,16 +836,27 @@ describe("the ICP filters", () => {
   it("keeps only companies the registry confirmed once a registry filter is set, and any when none is", () => {
     const unknown = { name: "Sem registro", location: { city: "Campinas", state: "SP" } };
     expect(fitsRegistry(unknown, criteria({}))).toBe(true);
+    expect(fitsRegistry(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
+    expect(isSizeUnconfirmed(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
+    const withCnpjNoSize = {
+      name: "Com CNPJ sem porte",
+      cnpj: "11222333000181",
+      location: { city: "Campinas", state: "SP" },
+      profile: {},
+    };
+    expect(isSizeUnconfirmed(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(true);
+    expect(isSizeUnconfirmed(confirmed, criteria({ sizes: ["epp"] }))).toBe(false);
     for (const filter of [
-      { sizes: ["me"] },
       { cnaes: ["41"] },
       { branch: "matriz" },
       { openedFrom: "2015-01-01" },
       { simples: true },
       { mei: false },
+      { sizes: ["epp"], cnaes: ["41"] },
     ]) {
       expect(fitsRegistry(unknown, criteria(filter))).toBe(false);
     }
+    expect(fitsRegistry(confirmed, criteria({ sizes: ["demais"] }))).toBe(false);
   });
 
   it("keeps a company the registry placed in another state or city out, once the cascade read where it is", () => {
@@ -584,5 +876,33 @@ describe("the ICP filters", () => {
     expect(fitsRegistry(confirmed, criteria({ excludeCities: ["campinas"] }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Centro"] }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Cambuí"] }))).toBe(true);
+  });
+});
+
+describe("companyOfJobCard", () => {
+  it("reads job card row into company with location and evidence", () => {
+    const row = {
+      title: "Engenheiro de processos",
+      company: "Empresa Exemplo",
+      location: "Campinas, São Paulo, Brazil",
+      url: "https://jobs.exemplo.com.br/1",
+      posted_on: "2026-11-01",
+    };
+    const company = companyOfJobCard(row, "abertura-de-vagas");
+    expect(company).toEqual({
+      name: "Empresa Exemplo",
+      city: "Campinas",
+      country: "BR",
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Engenheiro de processos",
+        source: "vagas",
+        url: "https://jobs.exemplo.com.br/1",
+        publishedAt: "2026-11-01T00:00:00.000Z",
+      },
+    });
+    expect(company?.state).toBeUndefined();
+    expect(companyOfJobCard({ title: "X" }, "abertura-de-vagas")).toBeNull();
+    expect(companyOfJobCard({ company: "Y" }, "abertura-de-vagas")).toBeNull();
   });
 });

@@ -7,15 +7,24 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { segmentById } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
-import { APIFY_RUN_ACTOR_TOOL, APIFY_TIMEOUT_SECONDS } from "./composio-apify-collector.js";
+import {
+  APIFY_RUN_ACTOR_TOOL,
+  APIFY_TIMEOUT_SECONDS,
+  DEFAULT_APIFY_ACTOR_GUPY,
+} from "./composio-apify-collector.js";
 import type { MailConnection } from "./composio-email-sender.js";
 import {
   companyOf,
   type DiscoveryProvider,
   type FoundCompany,
+  first,
   fitsProfile,
   inPlace,
+  isoOf,
+  record,
   type SearchStats,
+  text,
+  withValue,
 } from "./discovery-provider.js";
 
 /** The Apify store actor that lists businesses from a map search, with their site, address and category. */
@@ -137,10 +146,154 @@ export function createComposioApifyDiscovery(deps: {
   };
 }
 
+export function gupyDiscoveryInput(role: string, limit: number): Record<string, unknown> {
+  const q = role.trim();
+  return {
+    searchTerm: q,
+    searchTerms: [q],
+    query: q,
+    sortBy: "newest",
+    maxResults: limit,
+    maxItems: limit,
+    pageSize: limit,
+    includeDescription: false,
+  };
+}
+
+export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const name =
+    first(item.companyName, item.empresa) ??
+    (typeof item.company === "string" ? first(item.company) : undefined);
+  const title = first(item.title, item.name, item.cargo);
+  if (!name || !title) return null;
+
+  const city = first(item.city, item.local);
+  const rawState = first(item.state);
+  const state = rawState && rawState.length <= 2 ? rawState.toUpperCase() : undefined;
+
+  const urls = [item.jobUrl, item.link, item.url, item.applicationUrl];
+  const url = urls.map(text).find((u) => u && /^https?:\/\//i.test(u));
+  const rawDate =
+    item.publishedDate ?? item.publicationDate ?? item.publicadoEm ?? item.createdAt ?? item.date;
+  const publishedAt = isoOf(rawDate);
+
+  return {
+    name,
+    ...withValue("city", city),
+    ...withValue("state", state),
+    evidence: {
+      typeId: signalId,
+      phrase: title.slice(0, 300),
+      source: "vagas",
+      ...(url ? { url } : {}),
+      ...(publishedAt ? { publishedAt } : {}),
+    },
+  };
+}
+
+export function createComposioApifyJobsDiscovery(deps: {
+  /** The Composio provider, or undefined while it is not set up. */
+  resolve: () => Promise<Pick<ConnectorProvider, "execute"> | undefined>;
+  connections: ApifyDiscoveryConnections;
+  actorId?: string;
+}): DiscoveryProvider {
+  const actorId = deps.actorId ?? DEFAULT_APIFY_ACTOR_GUPY;
+  return {
+    async search(
+      criteria: DiscoveryCriteria,
+      limit: number,
+      _onCost?: (micros: number) => void,
+      onStats?: (stats: SearchStats) => void,
+      scope?: { spaceId: string },
+    ): Promise<FoundCompany[]> {
+      if (!scope) throw new Error(APIFY_DISCOVERY_NOT_CONNECTED);
+      const found = await deps.connections.forSpace(scope.spaceId);
+      const composio = await deps.resolve();
+      if (!found || !composio) throw new Error(APIFY_DISCOVERY_NOT_CONNECTED);
+      const { userId, connection } = found;
+      const roles = (criteria.jobRoles ?? []).slice(0, 3);
+      if (roles.length === 0) {
+        onStats?.({ returned: 0, named: 0, inPlace: 0 });
+        return [];
+      }
+      const share = Math.max(1, Math.ceil(limit / roles.length));
+
+      const rows: unknown[] = [];
+      for (const role of roles) {
+        const context: AdapterContext = {
+          operationId: "discovery.apify.jobs",
+          traceId: "discovery.apify.jobs",
+          spaceId: scope.spaceId,
+          userId,
+          signal: AbortSignal.timeout((APIFY_TIMEOUT_SECONDS + 30) * 1000),
+          connectedConnections: [
+            {
+              id: connection.id,
+              connectorId: "composio",
+              externalId: connection.provider,
+              displayName: connection.displayName,
+              ...(connection.providerRef ? { providerRef: connection.providerRef } : {}),
+            },
+          ],
+          connectedProviders: [connection.provider],
+        };
+        for await (const event of composio.execute(
+          {
+            tool: APIFY_RUN_ACTOR_TOOL,
+            args: {
+              actorId,
+              input: gupyDiscoveryInput(role, share),
+              limit: share,
+              maxItems: share,
+              timeout: APIFY_TIMEOUT_SECONDS,
+              format: "json",
+            },
+            executionId: randomUUID(),
+          },
+          context,
+        )) {
+          if (event.type === "error") throw new Error(event.message);
+          if (event.type === "result") {
+            const data = (event.data as { data?: unknown } | null)?.data ?? event.data;
+            if (Array.isArray(data)) rows.push(...data);
+            break;
+          }
+        }
+      }
+
+      const named = rows
+        .map((row) => companyOfGupyJob(row, criteria.signal ?? "abertura-de-vagas"))
+        .filter((company): company is FoundCompany => company !== null);
+      const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+      const minPostings = recipe?.source === "jobs" ? (recipe.minPostings ?? 1) : 1;
+      const postings = new Map<string, number>();
+      for (const company of named) {
+        const key = company.name.toLowerCase();
+        postings.set(key, (postings.get(key) ?? 0) + 1);
+      }
+      const seen = new Set<string>();
+      const unique = named.filter((company) => {
+        const key = company.name.toLowerCase();
+        if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
+        seen.add(key);
+        return true;
+      });
+      const placed = unique.filter(
+        (company) => inPlace(company, criteria) && fitsProfile(company, criteria),
+      );
+      onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
+      return placed.slice(0, limit);
+    },
+  };
+}
+
 /** Sends a search to the Apify provider when the round asks for it, and to the data service otherwise. */
 export function routeDiscovery(providers: {
   dataService: DiscoveryProvider;
   apify: DiscoveryProvider;
+  apifyJobs?: DiscoveryProvider;
   /** The Federal Revenue's own data imported into the database, when this deployment has it. */
   registryBase?:
     | (DiscoveryProvider & { covers(criteria: DiscoveryCriteria): Promise<boolean> })
@@ -155,6 +308,21 @@ export function routeDiscovery(providers: {
       // A signal goes where its recipe looks; a source this deployment lacks finds nothing, instead of searching
       // somewhere the person did not choose.
       const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+      if (recipe?.source === "jobs") {
+        const found = await providers.dataService.search(criteria, limit, onCost, onStats, scope);
+        if (found.length > 0) return found;
+        if (providers.apifyJobs) {
+          try {
+            return await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
+          } catch (error) {
+            if ((error as Error).message === APIFY_DISCOVERY_NOT_CONNECTED) {
+              return found;
+            }
+            throw error;
+          }
+        }
+        return found;
+      }
       const bySource =
         recipe?.source === "registry" || criteria.via === "registry"
           ? providers.registryBase

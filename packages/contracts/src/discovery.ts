@@ -57,6 +57,8 @@ export const CandidateProfileSchema = z.object({
   instagram: z.string().max(200).optional(),
   cnae: z.object({ code: z.string().max(10), description: z.string().max(300) }).optional(),
   size: CompanySizeSchema.optional(),
+  /** The search asked for company size and the public registry did not confirm it. */
+  sizeUnconfirmed: z.boolean().optional(),
   simples: z.boolean().optional(),
   mei: z.boolean().optional(),
   /** Share capital, in reais. */
@@ -94,6 +96,7 @@ export const CandidateSchema = z.object({
   taxRegime: TaxRegimeSchema.nullable().optional(),
   profile: CandidateProfileSchema.nullable().optional(),
   source: z.enum(CANDIDATE_SOURCES),
+  roundId: Id.nullable().optional(),
   status: CandidateStatusSchema,
   /** The account it became, once sent. */
   accountId: Id.nullable(),
@@ -123,6 +126,7 @@ export const AddCandidateInput = z.object({
   cnpj: z.string().trim().max(40).optional(),
   segment: z.string().trim().max(120).optional(),
   reason: z.string().trim().max(CANDIDATE_REASON_MAX_LENGTH).optional(),
+  roundId: Id.optional(),
   description: z.string().trim().max(1000).optional(),
   employees: z.number().int().nonnegative().optional(),
   taxRegime: TaxRegimeSchema.optional(),

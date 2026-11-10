@@ -2,6 +2,7 @@ import type { CandidateProfile, CompanyRegistry, CompanySize } from "@althius/co
 import { normalizeCnpj } from "@althius/contracts";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
+import { costMicrosOf } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
@@ -73,12 +74,10 @@ export class WebSearchCnpjFinder implements CnpjFinder {
     }
     const answer = (await response.json()) as {
       output?: unknown;
-      _treg?: { cost_micro?: unknown } | null;
+      _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null;
     };
-    const cost = Number(answer._treg?.cost_micro);
-    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
-      onCost?.(Math.round(cost));
-    }
+    const cost = costMicrosOf(response, answer);
+    if (cost !== undefined) onCost?.(cost);
     // Titles, snippets and links of every result, read as text: wherever the CNPJ is written, it is found.
     return cnpjsIn(JSON.stringify(answer.output ?? {}))[0] ?? null;
   }

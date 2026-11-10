@@ -1,6 +1,12 @@
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { routeDiscovery } from "./composio-apify-discovery.js";
+import {
+  APIFY_DISCOVERY_NOT_CONNECTED,
+  companyOfGupyJob,
+  createComposioApifyJobsDiscovery,
+  gupyDiscoveryInput,
+  routeDiscovery,
+} from "./composio-apify-discovery.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
 
 const provider = (): DiscoveryProvider => ({ search: vi.fn(async () => []) });
@@ -79,5 +85,155 @@ describe("where a search goes", () => {
         5,
       ),
     ).toEqual([]);
+  });
+
+  it("abertura-de-vagas with cnaes, sizes and state calls dataService and never calls registryBase, even if covers() is true", async () => {
+    const dataService = provider();
+    const registryBase = base(true);
+    const router = routeDiscovery({ dataService, apify: provider(), registryBase });
+    await router.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Engenheiro de processos"],
+        cnaes: ["4120400"],
+        sizes: ["epp"],
+        state: "SP",
+      }),
+      5,
+    );
+    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(registryBase.search).not.toHaveBeenCalled();
+    expect(registryBase.covers).not.toHaveBeenCalled();
+  });
+
+  it("abertura-de-vagas calls apifyJobs once when dataService returns empty", async () => {
+    const dataService = provider();
+    const apifyJobs: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa Exemplo",
+          city: "Campinas",
+          evidence: { typeId: "abertura-de-vagas", phrase: "Vaga", source: "vagas" },
+        },
+      ]),
+    };
+    const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
+    const found = await router.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Engenheiro de processos"],
+      }),
+      5,
+    );
+    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(apifyJobs.search).toHaveBeenCalledOnce();
+    expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
+  });
+
+  it("does not call apifyJobs when dataService finds companies", async () => {
+    const dataService: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Acme",
+          evidence: { typeId: "abertura-de-vagas", phrase: "Vaga", source: "vagas" },
+        },
+      ]),
+    };
+    const apifyJobs: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
+    const found = await router.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Engenheiro de processos"],
+      }),
+      5,
+    );
+    expect(found.map((c) => c.name)).toEqual(["Acme"]);
+    expect(apifyJobs.search).not.toHaveBeenCalled();
+  });
+
+  it("returns empty list without throwing when apifyJobs throws APIFY_DISCOVERY_NOT_CONNECTED", async () => {
+    const dataService = provider();
+    const apifyJobs: DiscoveryProvider = {
+      search: vi.fn(async () => {
+        throw new Error(APIFY_DISCOVERY_NOT_CONNECTED);
+      }),
+    };
+    const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
+    const found = await router.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Engenheiro de processos"],
+      }),
+      5,
+    );
+    expect(found).toEqual([]);
+    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(apifyJobs.search).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Gupy jobs helpers", () => {
+  it("gupyDiscoveryInput sets searchTerm and query to role and has no companies", () => {
+    const input = gupyDiscoveryInput("Engenheiro de processos", 10);
+    expect(input.searchTerm).toBe("Engenheiro de processos");
+    expect(input.query).toBe("Engenheiro de processos");
+    expect(input).not.toHaveProperty("companies");
+    expect(input.maxResults).toBe(10);
+  });
+
+  it("companyOfGupyJob parses company row with evidence", () => {
+    const company = companyOfGupyJob(
+      {
+        companyName: "Empresa Exemplo",
+        title: "Engenheiro de processos",
+        jobUrl: "https://vagas.exemplo.com.br/1",
+        city: "Campinas",
+      },
+      "abertura-de-vagas",
+    );
+    expect(company).toEqual({
+      name: "Empresa Exemplo",
+      city: "Campinas",
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Engenheiro de processos",
+        source: "vagas",
+        url: "https://vagas.exemplo.com.br/1",
+      },
+    });
+  });
+
+  it("deduplicates multiple postings with the same companyName into 1 company", async () => {
+    async function* execute() {
+      yield {
+        type: "result",
+        data: [
+          { companyName: "Empresa Exemplo", title: "Dev Backend", city: "Campinas" },
+          { companyName: "Empresa Exemplo", title: "Dev Frontend", city: "Campinas" },
+        ],
+      };
+    }
+    const jobsDiscovery = createComposioApifyJobsDiscovery({
+      resolve: async () => ({ execute: execute as never }),
+      connections: {
+        forSpace: vi.fn(async () => ({
+          userId: "user-1",
+          connection: { id: "conn-1", provider: "apify", displayName: "Apify" } as never,
+        })),
+      },
+    });
+    const found = await jobsDiscovery.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Dev Backend"],
+      }),
+      5,
+      undefined,
+      undefined,
+      { spaceId: "ws-1" },
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0].name).toBe("Empresa Exemplo");
   });
 });

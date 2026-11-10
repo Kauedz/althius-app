@@ -14,6 +14,7 @@ import {
   ComposioConnector,
   createComposioApifyCollector,
   createComposioApifyDiscovery,
+  createComposioApifyJobsDiscovery,
   createDiscoveryRunner,
   createMatrixClient,
   createOutboundSender,
@@ -467,6 +468,10 @@ async function main() {
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
       }),
       apify: createComposioApifyDiscovery({
+        resolve: () => integrationSettings.resolve("composio"),
+        connections: apifyConnections,
+      }),
+      apifyJobs: createComposioApifyJobsDiscovery({
         resolve: () => integrationSettings.resolve("composio"),
         connections: apifyConnections,
       }),
