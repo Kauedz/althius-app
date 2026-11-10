@@ -720,6 +720,8 @@ export async function sendThreadMessage(
   target: ThreadTarget,
   input: {
     text?: string;
+    /** Private model instructions; never shown in the chat bubble. */
+    agentContext?: string;
     artifactIds?: string[];
     imageHandling?: "confirm" | "file";
     mentions?: MentionTargetInput[];
@@ -947,7 +949,7 @@ export async function sendThreadMessage(
             botId: target.botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames),
+            prompt: buildSendPrompt(input.text, artifacts, connectorNames, input.agentContext),
             status: "queued",
           },
         });
@@ -1120,7 +1122,7 @@ export async function sendThreadMessage(
             botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames),
+            prompt: buildSendPrompt(input.text, artifacts, connectorNames, input.agentContext),
             status: "queued",
           },
         });

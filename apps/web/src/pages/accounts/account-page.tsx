@@ -218,8 +218,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
             bots={actions.bots}
             hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
             canCreateSequence={canCreateSequence}
-            onAsk={async (botId, text) => {
-              await actions.ask(botId, text);
+            onAsk={async (botId, text, agentContext) => {
+              await actions.ask(botId, text, agentContext);
               navigate(`/app/${botId}`);
             }}
             onMarkInCrm={actions.markInCrm}
@@ -268,8 +268,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
                 bots={actions.bots}
                 connectors={committeeSources.connectors}
                 lgpd={committeeSources.lgpd}
-                onAsk={async (botId, text) => {
-                  await actions.ask(botId, text);
+                onAsk={async (botId, text, agentContext) => {
+                  await actions.ask(botId, text, agentContext);
                   navigate(`/app/${botId}`);
                 }}
               />
