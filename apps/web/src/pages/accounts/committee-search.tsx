@@ -1,8 +1,7 @@
 import type { AccountDetail, Contact } from "@althius/contracts";
 import { formatCnpj, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
-import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { type ActionBot, accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
@@ -19,7 +18,7 @@ const MAX_PEOPLE = 10;
 const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
 
-/** Visible chat text uses the account name; tool ids stay in agentContext for the model only. */
+/** What the bot needs to find the people: the order to look in, what to bring, and what the account already has. */
 function useRequestParts() {
   const { t } = useLingui();
   return (input: {
@@ -155,7 +154,12 @@ export function CommitteeSearch({
           aria-pressed={intelligence}
           onClick={() => toggle(INTELLIGENCE)}
         >
-          <Sparkles strokeWidth={1.8} aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="grid size-5 place-items-center rounded-md bg-background text-foreground"
+          >
+            <AlthiusMark className="h-3.5" />
+          </span>
           <Trans>Althius intelligence</Trans>
         </Button>
         {connectors.map((app) => (

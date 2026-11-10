@@ -109,6 +109,7 @@ vi.mock("../../lib/rpc", () => ({
   createSpaceRpc: () => api,
   selectedSpaceId: () => null,
 }));
+
 import { AccountPage } from "./account-page";
 
 const detail = (overrides: Record<string, unknown> = {}) => ({
