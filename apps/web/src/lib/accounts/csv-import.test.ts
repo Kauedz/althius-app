@@ -54,4 +54,45 @@ describe("parseAccountsCsv", () => {
   it("reports an empty file", () => {
     expect(parseAccountsCsv("").problems).toEqual(["empty-file"]);
   });
+
+  it("reads the people under each company and the file an export made", () => {
+    const { rows, problems } = parseAccountsCsv(
+      [
+        "Company,Website,Segment,Fit,Hot signals,Last signal,Contact,Role,Email,Phone,LinkedIn",
+        "Acme,acme.example,,fit,0,,Maria,Compras,maria@acme.example,'+55 11 9,linkedin.com/in/maria",
+        "Acme,acme.example,,fit,0,,João,,,,",
+        "Beta,,,,0,,,,,,",
+      ].join("\r\n"),
+    );
+    expect(problems).toEqual([]);
+    expect(rows).toEqual([
+      {
+        name: "Acme",
+        domain: "acme.example",
+        fit: "fit",
+        contactName: "Maria",
+        contactRole: "Compras",
+        contactEmail: "maria@acme.example",
+        contactPhone: "+55 11 9",
+        contactLinkedin: "linkedin.com/in/maria",
+      },
+      { name: "Acme", domain: "acme.example", fit: "fit", contactName: "João" },
+      { name: "Beta" },
+    ]);
+  });
+
+  it("reads the people columns in Portuguese", () => {
+    const { rows } = parseAccountsCsv(
+      "Empresa;Contato;Cargo;E-mail;Telefone\nAcme;Maria;Compras;m@a.test;11 9",
+    );
+    expect(rows).toEqual([
+      {
+        name: "Acme",
+        contactName: "Maria",
+        contactRole: "Compras",
+        contactEmail: "m@a.test",
+        contactPhone: "11 9",
+      },
+    ]);
+  });
 });

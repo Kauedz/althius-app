@@ -102,10 +102,12 @@ export async function loadSpaceMembersView(
             organizationId,
             status: "pending",
             expiresAt: { gt: new Date() },
+            OR: [{ spaceId: input.spaceId }, { spaceId: null }],
           },
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
+            spaceId: true,
             email: true,
             role: true,
             status: true,
@@ -133,6 +135,7 @@ export async function loadSpaceMembersView(
     })),
     invitations: invitations.map((row) => ({
       id: row.id,
+      spaceId: row.spaceId ?? undefined,
       email: row.email,
       role: ((row.role && rolesOf(row.role)[0]) || "member") as ManageableSpaceRole,
       status: "pending" as const,
@@ -153,17 +156,26 @@ export async function inviteSpaceMember(
   prisma: PrismaClient,
   input: {
     spaceId: string;
+    targetSpaceId?: string;
     inviterUserId: string;
     email: string;
     role: "admin" | "member";
   },
 ) {
+  // The inviter must manage the space the invitation is for, not only the one they are working in.
+  const targetSpaceId = input.targetSpaceId ?? input.spaceId;
   const { organizationId } = await requireSpaceManager(prisma, {
-    spaceId: input.spaceId,
+    spaceId: targetSpaceId,
     userId: input.inviterUserId,
   });
   const email = input.email.trim().toLowerCase();
   if (!email) throw new SpaceMembersError("Email is required.", "invalid");
+
+  const targetSpace = await prisma.space.findFirst({
+    where: { id: targetSpaceId, organizationId, deletingAt: null },
+    select: { id: true },
+  });
+  if (!targetSpace) throw new SpaceMembersError("Space not found.", "not_found");
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
@@ -171,14 +183,14 @@ export async function inviteSpaceMember(
   });
   if (existingUser) {
     const already = await prisma.spaceMember.findUnique({
-      where: { spaceId_userId: { spaceId: input.spaceId, userId: existingUser.id } },
+      where: { spaceId_userId: { spaceId: targetSpace.id, userId: existingUser.id } },
       select: { id: true },
     });
     if (already) throw new SpaceMembersError("That person is already a member.", "conflict");
   }
 
   const view = await loadSpaceMembersView(prisma, {
-    spaceId: input.spaceId,
+    spaceId: targetSpace.id,
     userId: input.inviterUserId,
   });
   if (view.seats.limit != null && view.seats.used >= view.seats.limit) {
@@ -186,7 +198,13 @@ export async function inviteSpaceMember(
   }
 
   const pending = await prisma.invitation.findFirst({
-    where: { organizationId, email, status: "pending", expiresAt: { gt: new Date() } },
+    where: {
+      organizationId,
+      email,
+      status: "pending",
+      expiresAt: { gt: new Date() },
+      OR: [{ spaceId: targetSpace.id }, { spaceId: null }],
+    },
   });
   if (pending)
     throw new SpaceMembersError("An invitation is already pending for that email.", "conflict");
@@ -196,6 +214,7 @@ export async function inviteSpaceMember(
     data: {
       id: newId(),
       organizationId,
+      spaceId: targetSpace.id,
       email,
       role: input.role,
       status: "pending",
@@ -205,6 +224,7 @@ export async function inviteSpaceMember(
     },
     select: {
       id: true,
+      spaceId: true,
       email: true,
       role: true,
       status: true,
@@ -214,15 +234,9 @@ export async function inviteSpaceMember(
     },
   });
 
-  // Remember which space the invite is for (metadata via role string stays simple; store space in invitation by convention: role may be "admin" and we also create a companion approach)
-  // Store spaceId in a durable way: use invitation id mapping table? Additive: encode in role as `admin@space:<id>` is hacky.
-  // Better: use Invitation as org-level and on accept add to ALL spaces? Phase 1: accept adds to the space that matches organization default OR we store spaceId in invitation.role suffix.
-  // Clean additive approach without migration: keep a Memory-like side table? No - use existing invitation and on accept join the default space + if spaceId === organizationId that's the personal/default. For additional spaces, invite still adds SpaceMember for the inviting spaceId by looking up pending invites and a new SpaceInvitationIntent...
-  // Simplest additive without schema: create invitation, and also write a row in... we don't have one.
-  // Use invitation.role field as `${role}` and pass spaceId through accept by requiring the invite link to include spaceId. Accept RPC takes invitationId; we find org from invitation; we add SpaceMember to EVERY space in the org the inviter can manage? Too broad.
-  // Decision: on accept, add Member + SpaceMember for every space in the organization where inviter is owner/admin. For typical 1-space orgs this is fine. For multi-space, invite grants all spaces. Document as open decision.
   return {
     id: created.id,
+    spaceId: created.spaceId ?? targetSpace.id,
     email: created.email,
     role: (created.role as "admin" | "member") || "member",
     status: "pending" as const,
@@ -397,11 +411,23 @@ export async function acceptSpaceInvitation(
   const role = (
     invitation.role === "owner" ? "owner" : invitation.role === "admin" ? "admin" : "member"
   ) as ManageableSpaceRole;
+
+  // An invitation made for one space joins that space only; an older one, made before invitations
+  // named a space, joins every space of the organization.
   const spaces = await prisma.space.findMany({
-    where: { organizationId: invitation.organizationId, deletingAt: null },
+    where: {
+      organizationId: invitation.organizationId,
+      deletingAt: null,
+      ...(invitation.spaceId ? { id: invitation.spaceId } : {}),
+    },
     select: { id: true },
   });
-  if (spaces.length === 0) throw new SpaceMembersError("Organization has no spaces.", "not_found");
+  if (spaces.length === 0) {
+    throw new SpaceMembersError(
+      invitation.spaceId ? "Space not found." : "Organization has no spaces.",
+      "not_found",
+    );
+  }
 
   await prisma.$transaction(async (tx) => {
     const existingMember = await tx.member.findUnique({

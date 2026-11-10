@@ -20,6 +20,7 @@ import type {
 import {
   AccountLocationSchema,
   COMMITTEE_ROLES,
+  CONTACT_HANDLE_KINDS,
   CompanyRegistrySchema,
   CRM_STAGE,
   isSignalValid,
@@ -30,6 +31,7 @@ import {
 import type {
   TargetAccount as AccountRow,
   TargetContact as ContactRow,
+  TargetContactHandle as HandleRow,
   TargetInteraction as InteractionRow,
   PrismaClient,
   TargetAccountSignal as SignalRow,
@@ -235,7 +237,15 @@ export async function getAccountDetailRow(
   });
 }
 
-export function toContactDto(row: ContactRow & { account: { name: string } }): Contact {
+/** What a contact is loaded with: its account's name and its other phones, e-mails and profiles, in order. */
+export const contactInclude = {
+  account: { select: { name: true } },
+  handles: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
+} as const satisfies Prisma.TargetContactInclude;
+
+export type ContactWithAccount = ContactRow & { account: { name: string }; handles?: HandleRow[] };
+
+export function toContactDto(row: ContactWithAccount): Contact {
   return {
     id: row.id,
     accountId: row.accountId,
@@ -249,6 +259,14 @@ export function toContactDto(row: ContactRow & { account: { name: string } }): C
     committeeRole: coerceCommitteeRole(row.committeeRole),
     committeeStatus: coerceCommitteeStatus(row.committeeStatus),
     createdAt: row.createdAt.toISOString(),
+    ...(row.handles
+      ? {
+          handles: row.handles.flatMap((handle) => {
+            const kind = CONTACT_HANDLE_KINDS.find((known) => known === handle.kind);
+            return kind ? [{ id: handle.id, kind, value: handle.value, label: handle.label }] : [];
+          }),
+        }
+      : {}),
   };
 }
 
@@ -362,7 +380,7 @@ export async function listContactRows(
           }
         : {}),
     },
-    include: { account: { select: { name: true } } },
+    include: contactInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
   });
@@ -436,9 +454,9 @@ export async function addContactToAccount(
     linkedinUrl?: string | undefined;
     committeeRole?: CommitteeRole | undefined;
   } & Creator,
-): Promise<ContactRow & { account: { name: string } }> {
+): Promise<ContactWithAccount> {
   const email = data.email?.trim().toLowerCase() || null;
-  const include = { account: { select: { name: true } } } as const;
+  const include = contactInclude;
   if (email) {
     const existing = await prisma.targetContact.findFirst({
       where: { accountId: data.accountId, spaceId: data.spaceId, email },
@@ -598,7 +616,7 @@ export async function createContact(
   spaceId: string,
   input: CreateContactInput,
   creator: Creator,
-): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+): Promise<AccountOpResult<ContactWithAccount>> {
   const account = await prisma.targetAccount.findFirst({
     where: { id: input.accountId, spaceId },
     select: { id: true },
@@ -613,7 +631,7 @@ export async function updateContact(
   prisma: Pick<PrismaClient, "targetContact">,
   spaceId: string,
   input: UpdateContactInput,
-): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+): Promise<AccountOpResult<ContactWithAccount>> {
   const data: {
     name?: string;
     role?: string | null;
@@ -646,9 +664,34 @@ export async function updateContact(
   }
   const row = await prisma.targetContact.findFirst({
     where: { id: input.id, spaceId },
-    include: { account: { select: { name: true } } },
+    include: contactInclude,
   });
   return row ? { ok: true, value: row } : { ok: false, error: "Contact not found." };
+}
+
+/**
+ * Removes the contacts, for good. What they did stays on the account: their interactions lose the link to the person,
+ * and a sequence step that was still waiting for one of them is skipped, so nothing is sent to a contact that is gone.
+ */
+export async function deleteContacts(
+  prisma: Pick<PrismaClient, "targetContact" | "targetSequenceStep" | "$transaction">,
+  spaceId: string,
+  ids: string[],
+): Promise<{ deleted: number }> {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.targetContact.findMany({
+      where: { spaceId, id: { in: ids } },
+      select: { id: true },
+    });
+    const own = found.map((row) => row.id);
+    if (own.length === 0) return { deleted: 0 };
+    await tx.targetSequenceStep.updateMany({
+      where: { spaceId, contactId: { in: own }, status: "pending" },
+      data: { status: "skipped" },
+    });
+    const { count } = await tx.targetContact.deleteMany({ where: { spaceId, id: { in: own } } });
+    return { deleted: count };
+  });
 }
 
 /** Accepting or discarding is for a suggestion only; a decision already taken is not reopened here. */
@@ -656,7 +699,7 @@ export async function decideContact(
   prisma: Pick<PrismaClient, "targetContact">,
   spaceId: string,
   input: DecideContactInput,
-): Promise<AccountOpResult<ContactRow & { account: { name: string } }>> {
+): Promise<AccountOpResult<ContactWithAccount>> {
   const { count } = await prisma.targetContact.updateMany({
     where: { id: input.id, spaceId, committeeStatus: "suggested" },
     data: { committeeStatus: input.status },
@@ -664,7 +707,7 @@ export async function decideContact(
   if (count === 0) return { ok: false, error: "Suggested contact not found." };
   const row = await prisma.targetContact.findFirst({
     where: { id: input.id, spaceId },
-    include: { account: { select: { name: true } } },
+    include: contactInclude,
   });
   return row ? { ok: true, value: row } : { ok: false, error: "Suggested contact not found." };
 }

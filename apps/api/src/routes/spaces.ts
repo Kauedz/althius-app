@@ -190,6 +190,7 @@ export function spacesRoutes(ctx: RouterContext) {
           try {
             const invited = await inviteSpaceMember(deps.prisma, {
               spaceId: context.actor.spaceId,
+              targetSpaceId: input.spaceId,
               inviterUserId: context.actor.userId,
               email: input.email,
               role: input.role,

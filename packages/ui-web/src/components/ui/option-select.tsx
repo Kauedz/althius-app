@@ -28,6 +28,7 @@ function OptionSelect<T extends string>({
   size = "default",
   className,
   "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
   "data-testid": testId,
 }: {
   id?: string;
@@ -39,6 +40,7 @@ function OptionSelect<T extends string>({
   size?: "sm" | "default";
   className?: string;
   "aria-label"?: string;
+  "aria-describedby"?: string;
   "data-testid"?: string;
 }) {
   return (
@@ -55,15 +57,31 @@ function OptionSelect<T extends string>({
         id={id}
         size={size}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         data-testid={testId}
+        data-value={value ?? ""}
         className={cn("w-full", className)}
       >
-        <SelectValue />
+        <SelectValue>
+          {(chosen: T | null) => (
+            <span
+              key={chosen ?? ""}
+              className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none"
+            >
+              {options.find((option) => option.value === chosen)?.label}
+            </span>
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+              data-value={option.value}
+            >
               {option.label}
             </SelectItem>
           ))}

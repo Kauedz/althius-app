@@ -180,6 +180,22 @@ it("lists no spaces when there is only one", async () => {
   }
 });
 
+it("offers Members and invites under General even with a single space", async () => {
+  const onOpenSpace = vi.fn();
+  const { container, cleanup } = await render({
+    space: acme,
+    spaces: [acme],
+    onOpenSpace,
+  });
+  try {
+    expect(container.querySelector('[data-testid="settings-spaces"]')).toBeNull();
+    await act(async () => button(container, "Members and invites").click());
+    expect(onOpenSpace).toHaveBeenCalledWith("space-a");
+  } finally {
+    await cleanup();
+  }
+});
+
 it("titles a space's page with its name and leads back to General", async () => {
   const onDeleteSpace = vi.fn(async () => undefined);
   const onSectionChange = vi.fn();

@@ -1,5 +1,5 @@
 import type { Contact } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, Checkbox, cn } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -10,18 +10,14 @@ import {
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
-import { Link2, Mail, Pencil, Phone } from "lucide-react";
-import { ContactAvatar } from "./contact-avatar";
-
-/** A LinkedIn address that is a web address, with https added when it was typed without; anything else is not a link. */
-function webAddress(value: string): string | null {
-  try {
-    const url = new URL(value.includes("://") ? value : `https://${value}`);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+import { Link2, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
+import { webAddress } from "../../lib/accounts/contact-links";
+import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
+import { distinctValues } from "../../lib/column-filters";
+import { ContactLink } from "./account-parts";
+import { ContactPhoto } from "./contact-photo";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
 function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
@@ -81,37 +77,96 @@ function Channels({ contact }: { contact: Contact }) {
   );
 }
 
+export type ContactColumn = "name" | "role" | "company" | "channels";
+
+/** What each column holds for a contact, in the reader's words, so a filter can list it and apply it. */
+export function useContactColumns(): Record<ContactColumn, ColumnValues<Contact>> {
+  const { t } = useLingui();
+  return {
+    name: (contact) => contact.name,
+    role: (contact) => contact.role ?? "",
+    company: (contact) => contact.accountName,
+    channels: (contact) => [
+      ...(contact.email ? [t`Email`] : []),
+      ...(contact.phone ? [t`Phone`] : []),
+      ...(contact.linkedinUrl ? [t`LinkedIn`] : []),
+    ],
+  };
+}
+
 export function ContactsTable({
   contacts,
   showCompany = true,
   onEdit,
+  onDelete,
+  selection,
+  filters,
 }: {
   contacts: Contact[];
   showCompany?: boolean;
   /** With it, each row offers Edit. */
   onEdit?: (contact: Contact) => void;
+  /** With it, each row offers Delete. */
+  onDelete?: (contact: Contact) => void;
+  /** With it each row can be ticked, to act on several contacts at once. */
+  selection?: { ids: ReadonlySet<string>; onChange: (ids: Set<string>) => void };
+  /** With it each column title opens a filter over the values the column holds in `contacts`. */
+  filters?: {
+    /** Every contact the table could show, so a filter keeps listing the values it has hidden. */
+    all: readonly Contact[];
+    ticked: ColumnFilters;
+    onChange: (column: ContactColumn, ticked: Set<string> | null) => void;
+  };
 }) {
   const { t } = useLingui();
+  const columns = useContactColumns();
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(selection?.ids);
+    if (on) next.add(id);
+    else next.delete(id);
+    selection?.onChange(next);
+  };
+  const everyone =
+    contacts.length > 0 && contacts.every((contact) => selection?.ids.has(contact.id));
+  const actions = Boolean(onEdit ?? onDelete);
+  const title = (column: ContactColumn, label: string) =>
+    filters ? (
+      <ColumnFilterHeader
+        label={label}
+        values={distinctValues(filters.all, columns[column])}
+        ticked={filters.ticked[column]}
+        onChange={(ticked) => filters.onChange(column, ticked)}
+      />
+    ) : (
+      label
+    );
   return (
     <Table className="min-w-[36rem]">
       <TableHeader>
         <TableRow>
-          <TableHead>
-            <Trans>Name</Trans>
+          <TableHead className={FIRST_HEAD}>
+            <span className="flex items-center gap-2.5">
+              {selection ? (
+                <Checkbox
+                  aria-label={t`Select all`}
+                  checked={everyone}
+                  onCheckedChange={(on) =>
+                    selection.onChange(
+                      on ? new Set(contacts.map((contact) => contact.id)) : new Set(),
+                    )
+                  }
+                />
+              ) : null}
+              {title("name", t`Name`)}
+            </span>
           </TableHead>
-          <TableHead>
-            <Trans>Role</Trans>
-          </TableHead>
+          <TableHead className={HEAD}>{title("role", t`Role`)}</TableHead>
           {showCompany ? (
-            <TableHead>
-              <Trans>Company</Trans>
-            </TableHead>
+            <TableHead className={HEAD}>{title("company", t`Company`)}</TableHead>
           ) : null}
-          <TableHead>
-            <Trans>Channels</Trans>
-          </TableHead>
-          {onEdit ? (
-            <TableHead>
+          <TableHead className={HEAD}>{title("channels", t`Channels`)}</TableHead>
+          {actions ? (
+            <TableHead className={HEAD}>
               <span className="sr-only">
                 <Trans>Actions</Trans>
               </span>
@@ -121,11 +176,30 @@ export function ContactsTable({
       </TableHeader>
       <TableBody>
         {contacts.map((contact) => (
-          <TableRow key={contact.id}>
-            <TableCell className="font-medium">
-              <span className="flex items-center gap-2">
-                <ContactAvatar name={contact.name} photo={contact.photo} />
-                {contact.name}
+          <TableRow
+            key={contact.id}
+            data-contact-id={contact.id}
+            className="h-11 transition-colors data-[found=true]:bg-accent"
+          >
+            <TableCell className={cn(FIRST_CELL, "font-medium")}>
+              <span className="flex min-w-0 items-center gap-2.5">
+                {selection ? (
+                  <Checkbox
+                    aria-label={t`Select ${contact.name}`}
+                    checked={selection.ids.has(contact.id)}
+                    onCheckedChange={(on) => toggle(contact.id, on)}
+                  />
+                ) : null}
+                <ContactPhoto person={contact} />
+                {showCompany ? (
+                  <ContactLink
+                    accountId={contact.accountId}
+                    contactId={contact.id}
+                    name={contact.name}
+                  />
+                ) : (
+                  <span className="truncate">{contact.name}</span>
+                )}
               </span>
             </TableCell>
             <TableCell className="text-muted-foreground">{contact.role ?? "—"}</TableCell>
@@ -133,16 +207,30 @@ export function ContactsTable({
             <TableCell>
               <Channels contact={contact} />
             </TableCell>
-            {onEdit ? (
+            {actions ? (
               <TableCell>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t`Edit ${contact.name}`}
-                  onClick={() => onEdit(contact)}
-                >
-                  <Pencil aria-hidden="true" />
-                </Button>
+                <span className="flex items-center gap-1">
+                  {onEdit ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t`Edit ${contact.name}`}
+                      onClick={() => onEdit(contact)}
+                    >
+                      <Pencil aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                  {onDelete ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t`Delete ${contact.name}`}
+                      onClick={() => onDelete(contact)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </span>
               </TableCell>
             ) : null}
           </TableRow>

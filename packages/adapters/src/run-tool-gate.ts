@@ -234,15 +234,19 @@ export async function gateToolCall(
   // ones its runs may fetch. Once outside content entered this run, a routine naming a
   // site this run was not given needs a person: a reviewer would judge it on this run's
   // context, and passing it would trust the site for every later run.
+  const tainted = await isRunTainted(ctx);
   const scheduleNamesNewSite =
     (name === "schedule_create" || (name === "schedule_update" && Boolean(args.prompt))) &&
-    (await isRunTainted(ctx)) &&
+    tainted &&
     (await ctx.trust.routineNamesNewSite(String(args.prompt ?? "")));
+  const taintedMutatingAction =
+    tainted && approvalToolNames.some((toolName) => !READ_ONLY_AGENT_TOOLS.has(toolName));
   const requiresApprovalByDefault =
     commandWatch ||
     requiresUnattendedApproval ||
     siteGate === "new" ||
     unidentifiedAction ||
+    taintedMutatingAction ||
     approvalToolNames.some((toolName) =>
       toolRequiresApproval(toolName, viaConnector, declaredReadOnlyFor(toolName)),
     );

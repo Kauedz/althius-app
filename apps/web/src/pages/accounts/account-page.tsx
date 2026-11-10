@@ -1,10 +1,10 @@
 import type { AccountDetail, SpaceMembersView } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   useAccount,
   useAccountActions,
@@ -13,9 +13,11 @@ import {
   useAccounts,
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
+import { authClient } from "../../lib/auth";
 import { useSpaceQueries } from "../../lib/query";
+import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
-import { SequenceCard } from "../sequences/sequence-card";
+import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
@@ -84,8 +86,9 @@ function Header({
               <label htmlFor="transfer-user" className="text-xs text-muted-foreground">
                 <Trans>Transfer to:</Trans>
               </label>
-              <select
+              <NativeSelect
                 id="transfer-user"
+                size="sm"
                 aria-label={t`Transfer lead to member`}
                 disabled={transferring}
                 value={account.assignedUserId ?? ""}
@@ -99,17 +102,16 @@ function Header({
                     setTransferring(false);
                   }
                 }}
-                className="h-6 rounded border border-border bg-background px-1.5 text-xs text-foreground"
               >
-                <option value="" disabled>
+                <NativeSelectOption value="" disabled>
                   {t`Select member`}
-                </option>
+                </NativeSelectOption>
                 {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
+                  <NativeSelectOption key={m.userId} value={m.userId}>
                     {m.name || m.userId}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           ) : null}
         </div>
@@ -156,14 +158,33 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
+  const gmail = useGmailConnected();
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const location = useLocation();
   const navigate = useNavigate();
   const actions = useAccountActions(accountId);
   const committeeSources = useCommitteeSources();
   const { sequences, act: actOnSequence } = useSequences({ accountId });
+  const session = authClient.useSession();
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
+  const [params] = useSearchParams();
+  const focusContact = params.get("contact");
+  // Coming from a contact's name opens the page scrolled to that contact, and marks the row for a moment.
+  useEffect(() => {
+    if (!focusContact || loading || !account) return;
+    const row = document.querySelector<HTMLElement>(`[data-contact-id="${focusContact}"]`);
+    if (!row) return;
+    row.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    row.dataset.found = "true";
+    const timer = window.setTimeout(() => {
+      delete row.dataset.found;
+    }, 2800);
+    return () => {
+      window.clearTimeout(timer);
+      delete row.dataset.found;
+    };
+  }, [focusContact, loading, account, contacts.length]);
 
   const currentOwner = account?.assignedUserId || account?.createdByUserId;
   const isDirectOwner = currentOwner === me?.userId;
@@ -234,31 +255,10 @@ export function AccountPage({ accountId }: { accountId: string }) {
               contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
               onCreate={data.createContact}
               onUpdate={data.updateContact}
+              onDelete={data.deleteContacts}
+              onAddHandle={data.addContactHandle}
+              onRemoveHandle={data.removeContactHandle}
             />
-          </AccountSection>
-          <AccountSection
-            id="interactions"
-            title={<Trans>Interactions</Trans>}
-            count={interactions.length || undefined}
-          >
-            <AccountInteractions
-              accountId={account.id}
-              interactions={interactions}
-              contacts={contacts}
-              archived={archived}
-              onCreate={createInteraction}
-            />
-          </AccountSection>
-          <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>
-            {sequences.length === 0 ? (
-              <SectionEmpty>
-                <Trans>No sequence</Trans>
-              </SectionEmpty>
-            ) : (
-              sequences.map((sequence) => (
-                <SequenceCard key={sequence.id} sequence={sequence} onAction={actOnSequence} />
-              ))
-            )}
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
             {archived ? null : (
@@ -275,6 +275,37 @@ export function AccountPage({ accountId }: { accountId: string }) {
               />
             )}
             <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+          </AccountSection>
+          <AccountSection
+            id="interactions"
+            title={<Trans>Interactions</Trans>}
+            count={interactions.length || undefined}
+          >
+            <AccountInteractions
+              accountId={account.id}
+              interactions={interactions}
+              contacts={contacts}
+              archived={archived}
+              onCreate={createInteraction}
+              gmail={gmail}
+            />
+          </AccountSection>
+          <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>
+            {sequences.length === 0 ? (
+              <SectionEmpty>
+                <Trans>No sequence</Trans>
+              </SectionEmpty>
+            ) : (
+              sequences.map((sequence) => (
+                <SequenceTimeline
+                  key={sequence.id}
+                  sequence={sequence}
+                  contacts={contacts}
+                  senderName={session.data?.user.name}
+                  onAction={actOnSequence}
+                />
+              ))
+            )}
           </AccountSection>
           <AccountSection id="location" title={<Trans>Location</Trans>}>
             <AccountLocationSection

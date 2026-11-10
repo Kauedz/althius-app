@@ -6,11 +6,7 @@ import type {
   PluginMarketplaceEntry,
   RpcOutput,
 } from "@althius/contracts";
-import {
-  CONNECTION_LABEL_MAX_LENGTH,
-  MCP_OAUTH_CLIENT_REQUIRED,
-  SUBMIT_PLUGIN_URL,
-} from "@althius/contracts";
+import { CONNECTION_LABEL_MAX_LENGTH, MCP_OAUTH_CLIENT_REQUIRED } from "@althius/contracts";
 import type { PluginCategory } from "@althius/core";
 import {
   buildFeaturedConnectorTiles,
@@ -86,6 +82,7 @@ type ConnectionTool = RpcOutput<"connections/tools">[number];
 const LOGO_SIZE = 32;
 const SECTION_SIZE = 4;
 const PLUGIN_PAGE_SIZE = 20;
+const NO_PLUGIN_ENTRIES: PluginMarketplaceEntry[] = [];
 
 export default function Integrations() {
   const sideInsets = useSideInsets();
@@ -119,8 +116,8 @@ export default function Integrations() {
   const [mcpError, setMcpError] = useState<string | null>(null);
   const [sources, setSources] = useState<CapabilityInstall[]>([]);
   const [pluginInstalls, setPluginInstalls] = useState<CapabilityInstall[]>([]);
-  const [pluginEntries, setPluginEntries] = useState<PluginMarketplaceEntry[]>([]);
-  const [pluginsState, setPluginsState] = useState<"loading" | "ready" | "partial">("loading");
+  // Plugins are not listed for browsing: Althius offers its own skills, and apps come from the connectors.
+  const pluginEntries: PluginMarketplaceEntry[] = NO_PLUGIN_ENTRIES;
   const [category, setCategory] = useState("");
   const [pluginCount, setPluginCount] = useState(PLUGIN_PAGE_SIZE);
   const [gitUrl, setGitUrl] = useState("");
@@ -350,21 +347,6 @@ export default function Integrations() {
         }
       })
       .catch(() => undefined);
-    void rpc("marketplace/catalog", { query: "" })
-      .then((result) => {
-        if (
-          mounted.current &&
-          isIntegrationsScopeCurrent(scope) &&
-          sourceGeneration === sourcesGeneration.current
-        ) {
-          setPluginEntries(result.entries);
-          setPluginsState(result.unavailableRegistries.length ? "partial" : "ready");
-        }
-      })
-      .catch(() => {
-        if (mounted.current && sourceGeneration === sourcesGeneration.current)
-          setPluginsState("partial");
-      });
     setCatalogError(null);
     let next: IntegrationsSnapshot;
     try {
@@ -647,30 +629,9 @@ export default function Integrations() {
   }
 
   function renderPlugins() {
-    if (pluginsState === "loading") {
-      return catalogReady ? (
-        <ActivityIndicator color={native.secondaryLabel} accessibilityLabel={t("Loading…")} />
-      ) : null;
-    }
-    const failed =
-      pluginsState === "partial" ? (
-        <View style={styles.catalogStack}>
-          <Text style={styles.secondary}>{t("Some plugins could not be loaded.")}</Text>
-          <NativeActionButton
-            label={t("Retry")}
-            fill={false}
-            onPress={() => {
-              setPluginsState("loading");
-              void retryRefresh();
-            }}
-            prominence="secondary"
-          />
-        </View>
-      ) : null;
     if (filtering) {
       return (
         <>
-          {failed}
           {pluginMatches.length || brandMatches.length ? (
             <View
               testID="plugin-results"
@@ -702,7 +663,6 @@ export default function Integrations() {
     ].filter(([, entries]) => entries.length);
     return (
       <>
-        {failed}
         {sections.map(([name, entries]) => (
           <View key={name} testID="plugin-section" style={styles.catalogStack}>
             <View style={styles.sectionHeader}>
@@ -1493,7 +1453,6 @@ export default function Integrations() {
                 pluginMatches.length === 0 &&
                 brandMatches.length === 0 &&
                 savedServerMatches.length === 0 &&
-                pluginsState !== "loading" &&
                 filtering ? (
                   <Text style={styles.secondary}>{t("No apps match your search.")}</Text>
                 ) : null}
@@ -1507,16 +1466,6 @@ export default function Integrations() {
                 ) : null}
 
                 {renderPlugins()}
-                {pluginsState !== "loading" ? (
-                  <NativeActionButton
-                    fill={false}
-                    label={t("Submit a plugin")}
-                    onPress={() => void Linking.openURL(SUBMIT_PLUGIN_URL)}
-                    prominence="quiet"
-                    size="compact"
-                    variant="text"
-                  />
-                ) : null}
               </>
             )}
           </>

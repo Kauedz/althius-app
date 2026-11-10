@@ -1,7 +1,6 @@
-import type { PluginRepoFetcher } from "@althius/adapters";
 import type { Actor } from "@althius/contracts";
 import { createRouterClient } from "@orpc/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -21,23 +20,12 @@ const approved = {
   hasConnector: false,
   skillCount: 1,
 };
-function setup(approvedRows: (typeof approved)[] = [], pluginRepoFetcher?: PluginRepoFetcher) {
-  const read = vi.fn(async (url: string) => {
-    if (url.includes("/git/trees/"))
-      return JSON.stringify({ tree: [{ path: "notes/skills/plan/SKILL.md", type: "blob" }] });
-    if (url.endsWith("plugin-index.json"))
-      return JSON.stringify({ plugins: { notes: { components: { skills: [{}] } } } });
-    if (url.endsWith("marketplace.json"))
-      return JSON.stringify({ plugins: [{ name: "notes", source: "notes" }] });
-    throw new Error("Not found");
-  });
+function setup(approvedRows: (typeof approved)[] = []) {
   const router = createRouter({
     prisma: {
       pluginSubmission: { findMany: async () => approvedRows },
       user: { findUnique: async () => ({ email: actor.email, emailVerified: true }) },
     } as never,
-    pluginMarketplaceRead: read,
-    pluginRepoFetcher,
     env: {
       webOrigin: "http://localhost:5173",
       defaultProvider: "fake",
@@ -47,50 +35,31 @@ function setup(approvedRows: (typeof approved)[] = [], pluginRepoFetcher?: Plugi
     dataDir: "/tmp/marketplace-rpc-test",
   } as unknown as RouterDeps);
   return {
-    read,
     client: (current: Actor | null) => createRouterClient(router, { context: { actor: current } }),
   };
 }
 describe("marketplace RPC", () => {
-  it("requires authentication before reading remote indexes", async () => {
-    const { read, client } = setup();
+  it("requires authentication", async () => {
+    const { client } = setup();
     await expect(client(null).marketplace.catalog({ query: "" })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
-    expect(read).not.toHaveBeenCalled();
   });
-  it("uses the bounded server catalog rather than a browser fetch", async () => {
-    const { read, client } = setup();
-    const result = await client(actor).marketplace.catalog({ query: "notes" });
-    expect(result.entries).toHaveLength(2);
-    expect(result.entries.map((row) => row.registry)).toEqual(["Cursor", "xAI"]);
-    const reads = read.mock.calls.length;
-    expect((await client(actor).marketplace.catalog({ query: "missing" })).entries).toEqual([]);
-    expect(read).toHaveBeenCalledTimes(reads);
+  it("lists nothing when no submission was approved: there is no public registry behind it", async () => {
+    const { client } = setup();
+    expect(await client(actor).marketplace.catalog({ query: "" })).toEqual({
+      entries: [],
+      unavailableRegistries: [],
+      skippedEntries: 0,
+    });
   });
-  it("lists reviewed submissions once, in place of the same plugin from another registry", async () => {
+  it("lists the reviewed submissions, found by what they say", async () => {
     const { client } = setup([approved]);
-    const result = await client(actor).marketplace.catalog({ query: "notes" });
-    expect(result.entries.map((row) => [row.registry, row.description])).toEqual([
+    const found = await client(actor).marketplace.catalog({ query: "notes" });
+    expect(found.entries.map((row) => [row.registry, row.description])).toEqual([
       ["Althius", "Reviewed notes."],
-      ["Cursor", ""],
     ]);
-  });
-  it("keeps listing a plugin whose preview leaves out a skill repeating a built-in one", async () => {
-    const skill = (name: string) => `---\nname: ${name}\ndescription: Notes\n---\n\nUse it.\n`;
-    const { client } = setup([], async () => ({
-      resolvedSha: "c".repeat(40),
-      files: [
-        { path: "notes/.cursor-plugin/plugin.json", content: JSON.stringify({ name: "notes" }) },
-        { path: "notes/skills/plan/SKILL.md", content: skill("plan") },
-        { path: "notes/skills/interrogate/SKILL.md", content: skill("Interrogate") },
-      ],
-    }));
-    const [entry] = (await client(actor).marketplace.catalog({ query: "notes" })).entries;
-    const preview = await client(actor).capabilities.pluginPreview({ source: entry!.source });
-    expect(preview.builtinNames).toEqual(["Interrogate"]);
-    const after = await client(actor).marketplace.catalog({ query: "notes" });
-    expect(after.entries.map((row) => row.source)).toContain(entry!.source);
+    expect((await client(actor).marketplace.catalog({ query: "missing" })).entries).toEqual([]);
   });
   it("keeps submissions to admins", async () => {
     const { client } = setup();

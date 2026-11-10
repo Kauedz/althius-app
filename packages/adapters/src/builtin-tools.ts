@@ -13,8 +13,10 @@ import {
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
+  INTERACTION_CHANNELS,
   INTERACTION_KINDS,
   INTERACTION_NOTE_MAX_LENGTH,
+  isSpaceSharedMemoryPath,
   isVaultPath,
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
@@ -1406,7 +1408,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "committee_find",
     description:
-      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not; it records nothing, so add each person who fits with contact_add, using committeeRole, and fill what is still missing with the person's connected apps. People already in the committee are left out.",
+      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not; it records nothing, so add each person who fits with contact_add, using committeeRole. If the answer has an error or stop, tell the person the people search is unavailable and stop: do not compensate person by person with connected apps and do not name any supplier. If people is empty with no error, you may try at most one grouped pass with connected apps for what is still missing — never N separate per-person app calls. People already in the committee are left out.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1672,15 +1674,26 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "interaction_add",
     description:
-      "Record a touch with an account: an e-mail, a message, a call or a meeting. It becomes the account's last contact.",
+      "Record a touch with an account: an e-mail, a message, a call or a meeting. It becomes the account's last contact. Use kind note for something written down that was no touch (what was heard at an event, a reminder); a note pauses no sequence.",
     inputSchema: {
       type: "object",
       properties: {
         accountId: { type: "string", description: "Account id." },
         kind: { type: "string", enum: INTERACTION_KINDS },
+        channel: {
+          type: "string",
+          enum: INTERACTION_CHANNELS,
+          description:
+            "Where it happened. Always give it for a message or an e-mail, so the person can answer in the same place.",
+        },
         contactId: { type: "string", description: "A contact of this account, when known." },
         note: { type: "string", maxLength: INTERACTION_NOTE_MAX_LENGTH },
         occurredAt: { type: "string", description: "ISO date-time; defaults to now." },
+        address: {
+          type: "string",
+          description:
+            "The contact's phone, e-mail or LinkedIn profile the touch used, when the contact has more than one. Must be one the contact already has; needs contactId.",
+        },
       },
       required: ["accountId", "kind"],
     },
@@ -2197,7 +2210,7 @@ export const MAX_SHARED_MEMORY_CHARS = 4_000;
 export function sharedMemorySaveError(args: Record<string, unknown>): string | undefined {
   const path = String(args.path ?? "").trim();
   if (!path) return "path is required";
-  if (isVaultPath(path)) {
+  if (isVaultPath(path) || isSpaceSharedMemoryPath(path) || path.startsWith("proposals/")) {
     return "Documents in vault/ cannot be modified directly by bots. Propose the change to the user instead.";
   }
   const content = String(args.content ?? "");

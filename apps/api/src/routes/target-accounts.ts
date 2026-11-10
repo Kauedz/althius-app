@@ -13,11 +13,13 @@ import {
   normalizePostalCode,
 } from "@althius/contracts";
 import {
+  addContactHandle,
   clearAccountRegistry,
   createAccount,
   createContact,
   createInteraction,
   decideContact,
+  deleteContacts,
   getAccountDetailRow,
   importAccounts,
   listAccountRows,
@@ -25,6 +27,7 @@ import {
   listInteractionRows,
   listSignalRows,
   markAccountInCrm,
+  removeContactHandle,
   setAccountArchived,
   setAccountLocation,
   setAccountRegistry,
@@ -211,7 +214,9 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const result = await importAccounts(deps.prisma, context.actor.spaceId, input.rows, {
           createdByUserId: context.actor.userId,
         });
-        if (result.created > 0) await deps.accountEvents.notify(context.actor.spaceId);
+        if (result.created > 0 || result.contactsCreated > 0) {
+          await deps.accountEvents.notify(context.actor.spaceId);
+        }
         return result;
       }),
       subscribe: authed.accounts.subscribe.handler(async function* ({ context }) {
@@ -265,6 +270,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       create: authed.interactions.create.handler(async ({ context, input }) => {
         const result = await createInteraction(deps.prisma, context.actor.spaceId, input, {
           createdByUserId: context.actor.userId,
+          origin: "manual",
         });
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
@@ -304,6 +310,23 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toContactDto(result.value);
+      }),
+      addHandle: authed.contacts.addHandle.handler(async ({ context, input }) => {
+        const result = await addContactHandle(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      removeHandle: authed.contacts.removeHandle.handler(async ({ context, input }) => {
+        const result = await removeContactHandle(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toContactDto(result.value);
+      }),
+      delete: authed.contacts.delete.handler(async ({ context, input }) => {
+        const result = await deleteContacts(deps.prisma, context.actor.spaceId, input.ids);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return result;
       }),
     },
   };

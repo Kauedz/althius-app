@@ -61,6 +61,7 @@ describe("AccountContacts", () => {
           contacts={[contact({})]}
           onCreate={vi.fn()}
           onUpdate={vi.fn()}
+          onDelete={vi.fn()}
         />,
       ),
     );
@@ -77,6 +78,7 @@ describe("AccountContacts", () => {
           contacts={[contact({})]}
           onCreate={vi.fn()}
           onUpdate={onUpdate}
+          onDelete={vi.fn()}
         />,
       ),
     );
@@ -96,7 +98,13 @@ describe("AccountContacts", () => {
   it("shows the empty state for no contacts", () => {
     act(() =>
       root.render(
-        <AccountContacts account={account} contacts={[]} onCreate={vi.fn()} onUpdate={vi.fn()} />,
+        <AccountContacts
+          account={account}
+          contacts={[]}
+          onCreate={vi.fn()}
+          onUpdate={vi.fn()}
+          onDelete={vi.fn()}
+        />,
       ),
     );
     expect(container.textContent).toContain("No contacts yet");
@@ -106,7 +114,13 @@ describe("AccountContacts", () => {
     const onCreate = vi.fn(async () => {});
     act(() =>
       root.render(
-        <AccountContacts account={account} contacts={[]} onCreate={onCreate} onUpdate={vi.fn()} />,
+        <AccountContacts
+          account={account}
+          contacts={[]}
+          onCreate={onCreate}
+          onUpdate={vi.fn()}
+          onDelete={vi.fn()}
+        />,
       ),
     );
     const open = [...container.querySelectorAll("button")].find((button) =>
@@ -121,5 +135,53 @@ describe("AccountContacts", () => {
     );
     await act(async () => submit?.click());
     expect(onCreate).toHaveBeenCalledWith({ accountId: "acc-1", name: "Paulo" });
+  });
+
+  it("deletes a contact of the account only after the person confirms", async () => {
+    const onDelete = vi.fn(async () => {});
+    act(() =>
+      root.render(
+        <AccountContacts
+          account={account}
+          contacts={[contact({}), contact({ id: "c-2", name: "Paulo Dias" })]}
+          onCreate={vi.fn()}
+          onUpdate={vi.fn()}
+          onDelete={onDelete}
+        />,
+      ),
+    );
+    await act(async () =>
+      container.querySelector<HTMLElement>('[aria-label="Delete Rita Souza"]')?.click(),
+    );
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Delete Rita Souza?");
+    const confirm = [...document.body.querySelectorAll("button")].find(
+      (button) => button.textContent === "Delete",
+    );
+    await act(async () => confirm?.click());
+    expect(onDelete).toHaveBeenCalledWith(["c-1"]);
+  });
+
+  it("keeps the contact when the person cancels", async () => {
+    const onDelete = vi.fn(async () => {});
+    act(() =>
+      root.render(
+        <AccountContacts
+          account={account}
+          contacts={[contact({})]}
+          onCreate={vi.fn()}
+          onUpdate={vi.fn()}
+          onDelete={onDelete}
+        />,
+      ),
+    );
+    await act(async () =>
+      container.querySelector<HTMLElement>('[aria-label="Delete Rita Souza"]')?.click(),
+    );
+    const cancel = [...document.body.querySelectorAll("button")].find(
+      (button) => button.textContent === "Cancel",
+    );
+    await act(async () => cancel?.click());
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });

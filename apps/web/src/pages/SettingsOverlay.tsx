@@ -286,7 +286,12 @@ export function SettingsOverlay({
                         : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
-                    <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                    <Icon
+                      size={20}
+                      weight={active ? "fill" : "regular"}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
                     <span className="whitespace-nowrap">{item.label}</span>
                   </button>
                 );
@@ -365,6 +370,25 @@ export function SettingsOverlay({
                         onAccountImported={onAccountImported}
                         onImportAgent={onImportAgent}
                       />
+                      {/* Even with one space, inviting people must be easy to find. */}
+                      {space && onOpenSpace ? (
+                        <SettingsGroup data-testid="settings-members">
+                          <SettingsRow
+                            label={<p>{t`Members and invites`}</p>}
+                            control={
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="rounded-full"
+                                aria-label={t`Members and invites`}
+                                onClick={() => onOpenSpace(space.id)}
+                              >
+                                {t`Open`}
+                              </Button>
+                            }
+                          />
+                        </SettingsGroup>
+                      ) : null}
                       {/* One space is just the app, so there is nothing to tell apart or manage. */}
                       {spaces.length > 1 && onOpenSpace ? (
                         <SettingsGroup title={t`Spaces`} data-testid="settings-spaces">

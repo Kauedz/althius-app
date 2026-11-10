@@ -8,7 +8,17 @@ const HEADERS = {
   domain: ["site", "dominio", "domain", "website"],
   segment: ["segmento", "segment"],
   fit: ["fit", "aderencia"],
+  contactName: ["contato", "contact", "nome do contato", "contact name"],
+  contactRole: ["cargo", "role", "contact role"],
+  contactEmail: ["email", "e-mail", "contact email"],
+  contactPhone: ["telefone", "phone", "celular", "contact phone"],
+  contactLinkedin: ["linkedin", "contact linkedin"],
 } as const;
+
+/** The apostrophe an export puts before a cell that starts like a formula is not part of the value. */
+function unquoted(value: string): string {
+  return /^'[=+\-@]/.test(value) ? value.slice(1) : value;
+}
 
 function fold(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
@@ -58,7 +68,10 @@ function fitOf(value: string): ImportRow["fit"] {
   return undefined;
 }
 
-/** Reads an accounts file: Company, Website, Segment and Fit columns, in English or Portuguese. */
+/**
+ * Reads an accounts file: Company, Website, Segment and Fit columns and, for the people under each company, Contact,
+ * Role, Email, Phone and LinkedIn, in English or Portuguese. A company that repeats on several lines is one account.
+ */
 export function parseAccountsCsv(input: string): { rows: ImportRow[]; problems: ImportProblem[] } {
   const text = input.replace(/^﻿/, "");
   if (text.trim() === "") return { rows: [], problems: ["empty-file"] };
@@ -72,14 +85,26 @@ export function parseAccountsCsv(input: string): { rows: ImportRow[]; problems: 
   const domainAt = at(HEADERS.domain);
   const segmentAt = at(HEADERS.segment);
   const fitAt = at(HEADERS.fit);
+  const contactAt = {
+    contactName: at(HEADERS.contactName),
+    contactRole: at(HEADERS.contactRole),
+    contactEmail: at(HEADERS.contactEmail),
+    contactPhone: at(HEADERS.contactPhone),
+    contactLinkedin: at(HEADERS.contactLinkedin),
+  } as const;
   const rows = lines.map((line) => {
-    const get = (index: number) => (index < 0 ? "" : (line[index] ?? "").trim());
+    const get = (index: number) => (index < 0 ? "" : unquoted((line[index] ?? "").trim()));
     const fit = fitOf(get(fitAt));
+    const people = (Object.keys(contactAt) as (keyof typeof contactAt)[]).flatMap((key) => {
+      const value = get(contactAt[key]);
+      return value ? [[key, value] as const] : [];
+    });
     return {
       name: get(nameAt),
       ...(get(domainAt) ? { domain: get(domainAt) } : {}),
       ...(get(segmentAt) ? { segment: get(segmentAt) } : {}),
       ...(fit ? { fit } : {}),
+      ...Object.fromEntries(people),
     };
   });
   return { rows, problems: [] };

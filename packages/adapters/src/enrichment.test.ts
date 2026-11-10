@@ -1,6 +1,7 @@
 import { isRetryableError } from "@althius/core";
 import { describe, expect, it, vi } from "vitest";
 import {
+  EnrichmentCallError,
   type EnrichmentProvider,
   planEnrichment,
   RoutedEnrichment,
@@ -155,6 +156,18 @@ describe("RoutedEnrichment", () => {
     expect(costs).toEqual([]);
   });
 
+  it("throws EnrichmentCallError with status on HTTP failure", async () => {
+    const err = await provider(vi.fn(async () => answer({}, 401)) as never)
+      .person({ email: "a@b.test" })
+      .then(
+        () => null,
+        (error) => error,
+      );
+    expect(err).toBeInstanceOf(EnrichmentCallError);
+    expect(err).toMatchObject({ kind: "unavailable", status: 401 });
+    expect(String(err)).not.toMatch(/tok|treg/i);
+  });
+
   it("looks nothing up before an admin has saved a key", async () => {
     const fetcher = vi.fn();
     const none = new RoutedEnrichment({
@@ -235,6 +248,17 @@ describe("planning and running a lookup", () => {
     p.person.mockRejectedValue(new Error("vendor said: key tok123 expired") as never);
     const result = await enrichmentFromTool(p as never, { kind: "person", email: "a@b.test" });
     expect(result).toEqual({ error: "Lookup is unavailable right now. Try again later." });
+    expect(JSON.stringify(result)).not.toMatch(/tok123|vendor/i);
+  });
+
+  it("reports a missing key as not set up, distinct from unavailable", async () => {
+    const p = make();
+    p.person.mockRejectedValue(
+      new EnrichmentCallError("not_configured", "Enrichment is not set up") as never,
+    );
+    expect(await enrichmentFromTool(p as never, { kind: "person", email: "a@b.test" })).toEqual({
+      error: "Lookup is not set up.",
+    });
   });
 });
 

@@ -10,12 +10,14 @@ import {
   AccountDetailSchema,
   AccountEventSchema,
   AccountSchema,
+  AddContactHandleInput,
   ArchiveAccountInput,
   ContactSchema,
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
   DecideContactInput,
+  DeleteContactsInput,
   ImportAccountsInput,
   ImportAccountsOutput,
   InteractionSchema,
@@ -27,6 +29,7 @@ import {
   MarkInCrmInput,
   MoveAccountInput,
   RefreshRegistryInput,
+  RemoveContactHandleInput,
   SetLocationInput,
   SignalSchema,
   TransferAccountInput,
@@ -399,6 +402,7 @@ export const appContract = {
           z.object({
             email: z.string().trim().email().max(320),
             role: z.enum(["admin", "member"]).default("member"),
+            spaceId: Id.optional(),
           }),
         )
         .output(SpaceInvitationSummarySchema),
@@ -1064,6 +1068,31 @@ export const appContract = {
           inviteUrl: z.string().url().optional(),
         }),
       ),
+    /** Every organization with its owners, members and seat limit; companies and personal accounts together. */
+    list: oc.output(
+      z.array(
+        z.object({
+          organizationId: Id,
+          name: z.string(),
+          kind: z.enum(["company", "personal"]),
+          ownerEmails: z.array(z.string()),
+          members: z.number().int(),
+          pendingInvitations: z.number().int(),
+          seats: z.number().int().nullable(),
+          createdAt: z.string(),
+        }),
+      ),
+    ),
+    /** Renames an organization and sets its seat limit. */
+    update: oc
+      .input(
+        z.object({
+          organizationId: Id,
+          name: z.string().trim().min(1).max(100).optional(),
+          seats: z.number().int().positive().nullable().optional(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
   },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {
@@ -1123,6 +1152,13 @@ export const appContract = {
     create: oc.input(CreateContactInput).output(ContactSchema),
     update: oc.input(UpdateContactInput).output(ContactSchema),
     decide: oc.input(DecideContactInput).output(ContactSchema),
+    /** One more phone, e-mail or profile; the contact comes back with all of them. */
+    addHandle: oc.input(AddContactHandleInput).output(ContactSchema),
+    removeHandle: oc.input(RemoveContactHandleInput).output(ContactSchema),
+    /** Removes contacts for good; what they did stays on the account. */
+    delete: oc
+      .input(DeleteContactsInput)
+      .output(z.object({ deleted: z.number().int().nonnegative() })),
   },
   skills: {
     list: oc.input(botId).output(z.array(TaughtSkillSchema)),

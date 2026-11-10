@@ -50,9 +50,28 @@ describe("rememberMatrixChat", () => {
     await rememberMatrixChat(prisma, data);
     expect(matrixChat.upsert).toHaveBeenCalledWith({
       where: { roomId: "!r:althius.local" },
-      create: { ...data, probeId: null },
-      update: { userId: "u1", accountId: "acc-1", contactId: "c-1", probeId: null },
+      create: { ...data, probeId: null, channel: null, address: null },
+      update: {
+        userId: "u1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        probeId: null,
+        channel: null,
+        address: null,
+      },
     });
+  });
+
+  it("keeps the channel and the address the chat talks on", async () => {
+    const { prisma, matrixChat } = setup();
+    const { id: _id, ...data } = chat;
+    await rememberMatrixChat(prisma, { ...data, channel: "whatsapp", address: "(11) 98765-4321" });
+    expect(matrixChat.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ channel: "whatsapp", address: "(11) 98765-4321" }),
+        update: expect.objectContaining({ channel: "whatsapp", address: "(11) 98765-4321" }),
+      }),
+    );
   });
 });
 
@@ -74,6 +93,31 @@ describe("recordMatrixReply", () => {
     expect(targetSequence.updateMany).toHaveBeenCalledWith({
       where: { accountId: "acc-1", spaceId: "ws", status: "active" },
       data: { status: "paused", pauseReason: "replied" },
+    });
+  });
+
+  it("records a reply on the chat's channel and address, as one that came in through the bridge", async () => {
+    const { prisma, targetInteraction } = setup();
+    const matrixChat = {
+      findUnique: vi.fn(async () => ({ ...chat, channel: "whatsapp", address: "+5511987654321" })),
+    };
+    const withChannel = { ...(prisma as object), matrixChat } as never;
+    expect(await recordMatrixReply(withChannel, reply)).toBe("recorded");
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        kind: "message_received",
+        channel: "whatsapp",
+        address: "+5511987654321",
+        origin: "bridge",
+      }),
+    });
+  });
+
+  it("records a reply from a chat saved before the channel was kept without one", async () => {
+    const { prisma, targetInteraction } = setup();
+    await recordMatrixReply(prisma, reply);
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ channel: null, address: null, origin: "bridge" }),
     });
   });
 

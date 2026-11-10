@@ -454,22 +454,27 @@ export async function interactionAdd(
     spaceId: string;
     accountId: string;
     kind: string;
+    channel?: string | undefined;
     contactId?: string | undefined;
     note?: string | undefined;
     occurredAt?: string | undefined;
+    address?: string | undefined;
   } & Creator,
 ) {
   const parsed = CreateInteractionInput.safeParse({
     accountId: input.accountId,
     kind: input.kind,
+    channel: input.channel,
     contactId: input.contactId,
     note: input.note,
+    address: input.address,
     occurredAt: input.occurredAt,
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
   const result = await createInteraction(deps.prisma, input.spaceId, parsed.data, {
     createdByBotId: input.createdByBotId ?? null,
     createdByUserId: input.createdByUserId,
+    origin: "bot",
   });
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);

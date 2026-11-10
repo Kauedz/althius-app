@@ -1,17 +1,12 @@
 /* eslint-disable */
 /** Lazy connector logo catalog — data lives in connector-logos.data.json (separate chunk). */
-export type LogoPiece = {
-  d: string;
-  color: string;
-  outline: ReadonlyArray<readonly [number, number]>;
-  box: readonly [number, number, number, number];
-};
-export type ConnectorLogo = {
-  viewBox: readonly [number, number, number, number];
-  pieces: readonly LogoPiece[];
-  imageHref?: string | null;
-  themeInk?: boolean;
-};
+import type { ScribbleSpec } from "./connector-scribble";
+
+/**
+ * One connector's logo, as drawing instructions for ConnectorScribble: the official logo's colored
+ * regions and white parts, traced into the 0–100 box. Sources per slug: brand-logo-sources.json.
+ */
+export type ConnectorLogo = ScribbleSpec;
 export type ConnectorLogoCatalog = Record<string, ConnectorLogo>;
 
 let catalogPromise: Promise<ConnectorLogoCatalog> | null = null;

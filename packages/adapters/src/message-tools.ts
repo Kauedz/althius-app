@@ -126,12 +126,20 @@ export async function messageSend(
         accountId: contact.accountId,
         contactId: contact.id,
         kind: "message_sent",
+        channel,
+        address: to,
         note: (isPlainConnection ? "LinkedIn connection request" : body).slice(
           0,
           HISTORY_NOTE_LENGTH,
         ),
       },
-      { createdByBotId: input.botId ?? null, createdByUserId: input.userId },
+      {
+        createdByBotId: input.botId ?? null,
+        createdByUserId: input.userId,
+        origin: "bot",
+        // Where it really went, even when the contact does not list that address yet.
+        trustAddress: true,
+      },
     )
       .then(() => deps.onAccountChange?.(input.spaceId))
       .catch(() => undefined);

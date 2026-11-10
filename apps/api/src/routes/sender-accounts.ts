@@ -8,12 +8,15 @@ import {
 import { teamInviteEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
 import {
+  CompanyNotFoundError,
   connectedMailbox,
+  listCompanies,
   listSenderAccounts,
   provisionCompany,
   removeSenderAccount,
   saveMatrixAccount,
   senderMatrixLogins,
+  updateCompany,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../admins.js";
@@ -275,6 +278,22 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           ...result,
           ...(inviteUrl ? { inviteUrl } : {}),
         };
+      }),
+      list: authed.companiesAdmin.list.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        return listCompanies(deps.prisma);
+      }),
+      update: authed.companiesAdmin.update.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        try {
+          await updateCompany(deps.prisma, input);
+        } catch (error) {
+          if (error instanceof CompanyNotFoundError) {
+            throw new ORPCError("NOT_FOUND", { message: error.message });
+          }
+          throw error;
+        }
+        return { ok: true as const };
       }),
     },
   };

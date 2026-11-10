@@ -18,6 +18,7 @@ export * from "./cnpj-base.js";
 export * from "./companies-admin.js";
 export * from "./computer-runs.js";
 export * from "./computers.js";
+export * from "./contact-handles.js";
 export * from "./content-crypto.js";
 export * from "./content-encryption.js";
 export * from "./content-export.js";

@@ -1,6 +1,6 @@
-import type { CapabilityInstall, PluginMarketplaceEntry } from "@althius/contracts";
+import type { CapabilityInstall } from "@althius/contracts";
 import { PluginPreviewSchema } from "@althius/contracts";
-import { installedPluginParts, matchesPluginQuery } from "@althius/core";
+import { installedPluginParts } from "@althius/core";
 import {
   Button,
   Dialog,
@@ -8,27 +8,16 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldLabel,
-  Input,
-  Spinner,
 } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query";
 import { AgentSkills } from "../../pages/KnowledgeSection";
 import type { PluginSelection } from "./plugin-marketplace";
-import {
-  PluginDetail,
-  PluginLogo,
-  PluginRow,
-  pluginSelection,
-  ROW_HOVER,
-} from "./plugin-marketplace";
+import { PluginDetail, PluginLogo, ROW_HOVER } from "./plugin-marketplace";
 
-const NO_ENTRIES: PluginMarketplaceEntry[] = [];
 const NO_SERVERS: never[] = [];
 const NOT_ASSIGNED = new Set<string>();
 
@@ -37,54 +26,26 @@ function skillCount(install: CapabilityInstall) {
   return parsed.success ? parsed.data.skills.length : 0;
 }
 
-/** Your skills in this space, the skills plugins added, and skill packs to browse. */
+/**
+ * Your skills in this space, and the ones a plugin installed earlier added. Skills are made here, so there is nothing to
+ * browse or import: the plugins section only shows when one was already installed.
+ */
 export function SkillsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<PluginSelection | null>(null);
-  const [importing, setImporting] = useState(false);
-  const [gitSource, setGitSource] = useState("");
-  const catalog = useQuery(
-    queries.marketplace.catalog.queryOptions({ input: { query: "" }, staleTime: 60_000 }),
-  );
   const installs = useQuery(queries.capabilities.list.queryOptions());
-  const packs = (catalog.data?.entries ?? NO_ENTRIES).filter(
-    (entry) => !entry.hasConnector && matchesPluginQuery(entry, query),
-  );
   const pluginInstalls = (installs.data ?? []).filter((row) => row.kind === "plugin");
   const skillSets = pluginInstalls.filter(
     (row) => installedPluginParts(row.config).includes("skills") && skillCount(row) > 0,
   );
-  const catalogEntries = catalog.data?.entries ?? NO_ENTRIES;
-  function installedSelection(install: CapabilityInstall): PluginSelection {
-    const entry = catalogEntries.find((row) => row.installedSource === install.source);
-    return entry
-      ? pluginSelection(entry)
-      : { source: install.source, installedSource: install.source, name: install.name };
-  }
 
   async function refresh() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queries.capabilities.key() }),
       queryClient.invalidateQueries({ queryKey: queries.agentSkills.key() }),
     ]);
-  }
-
-  function back(onBack: () => void) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        className="-ms-2 text-muted-foreground"
-        aria-label={t`Back`}
-        onClick={onBack}
-      >
-        <ChevronLeft />
-      </Button>
-    );
   }
 
   function content() {
@@ -100,47 +61,6 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
           onBack={() => setSelection(null)}
           onChanged={refresh}
         />
-      );
-    if (importing)
-      return (
-        <div data-testid="skills-git-import" className="max-w-xl space-y-6">
-          <div className="flex items-center gap-2">
-            {back(() => setImporting(false))}
-            <h2 className="text-[17px] font-medium text-foreground">
-              <Trans>From GitHub</Trans>
-            </h2>
-          </div>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const source = gitSource.trim().replace(/\/$/, "");
-              if (!source) return;
-              setSelection({
-                source,
-                installedSource: source,
-                name: source.split("/").pop() ?? source,
-              });
-            }}
-          >
-            <Field>
-              <FieldLabel htmlFor="skills-git-url">
-                <Trans>Plugin GitHub URL</Trans>
-              </FieldLabel>
-              <Input
-                id="skills-git-url"
-                value={gitSource}
-                onChange={(event) => setGitSource(event.target.value)}
-                placeholder="https://github.com/owner/plugin"
-                maxLength={2048}
-                autoFocus
-              />
-            </Field>
-            <Button type="submit" disabled={!gitSource.trim()}>
-              <Trans>Preview</Trans>
-            </Button>
-          </form>
-        </div>
       );
     return (
       <div className="space-y-8">
@@ -159,7 +79,11 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
             </h3>
             <div className="grid grid-cols-2 gap-2">
               {skillSets.map((install) => {
-                const set = installedSelection(install);
+                const set: PluginSelection = {
+                  source: install.source,
+                  installedSource: install.source,
+                  name: install.name,
+                };
                 return (
                   <button
                     key={install.id}
@@ -181,51 +105,6 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
             </div>
           </section>
         ) : null}
-        <section data-testid="skill-packs-section">
-          <h3 className="mb-2 px-2.5 text-[14px] font-medium text-muted-foreground">
-            <Trans>Browse</Trans>
-          </h3>
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label={t`Search skills`}
-            placeholder={t`Search skills`}
-            maxLength={200}
-            className="mb-5 h-11 rounded-xl"
-          />
-          {catalog.isPending ? (
-            <div className="grid place-items-center py-10">
-              <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading…`} />
-            </div>
-          ) : null}
-          {catalog.error || catalog.data?.unavailableRegistries.length ? (
-            <div
-              role="alert"
-              className="mb-4 flex items-center gap-3 text-sm text-muted-foreground"
-            >
-              <Trans>Some plugins could not be loaded.</Trans>
-              <Button variant="outline" size="sm" onClick={() => void catalog.refetch()}>
-                <Trans>Retry</Trans>
-              </Button>
-            </div>
-          ) : null}
-          <div data-testid="skill-packs" className="grid grid-cols-2 gap-2">
-            {packs.map((entry) => {
-              const pack = pluginSelection(entry);
-              return (
-                <PluginRow
-                  key={entry.id}
-                  name={entry.displayName}
-                  description={entry.description}
-                  logo={entry.logo}
-                  site={pack.site}
-                  installed={pluginInstalls.some((row) => row.source === entry.installedSource)}
-                  onOpen={() => setSelection(pack)}
-                />
-              );
-            })}
-          </div>
-        </section>
       </div>
     );
   }
@@ -245,18 +124,11 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle className="text-heading2 text-foreground">
             <Trans>Skills</Trans>
           </DialogTitle>
-          <div className="flex items-center gap-2">
-            {!selection && !importing ? (
-              <Button variant="ghost" size="sm" onClick={() => setImporting(true)}>
-                <Trans>From GitHub</Trans>
-              </Button>
-            ) : null}
-            <DialogClose
-              render={<Button variant="ghost" size="icon-sm" aria-label={t`Close skills`} />}
-            >
-              <X />
-            </DialogClose>
-          </div>
+          <DialogClose
+            render={<Button variant="ghost" size="icon-sm" aria-label={t`Close skills`} />}
+          >
+            <X />
+          </DialogClose>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-8">{content()}</div>
       </DialogContent>

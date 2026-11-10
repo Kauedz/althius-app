@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, signup } from "./helpers";
+import { captureScreenshot, chooseOption, completeOnboarding, signup } from "./helpers";
 
 /** Activity rows sit above `[data-sidebar-group]` bots; match their aria-label. */
 function activityRow(page: Page, botName: string) {
@@ -105,7 +105,7 @@ test("sidebar Now and Recent surface active and terminal runs", async ({ page },
   await filtersButton.focus();
   await page.keyboard.press("Enter");
   await expect(filtersButton).toHaveAttribute("aria-expanded", "true");
-  await page.getByTestId("activity-status-filter").selectOption("running");
+  await chooseOption(page.getByTestId("activity-status-filter"), { value: "running" });
   await expect(aside.getByTestId("activity-filter-indicator")).toBeVisible();
   await captureActivitySidebar(page, testInfo, "58b-activity-now-filters");
   await filtersButton.click();
@@ -161,7 +161,7 @@ test("sidebar Now and Recent surface active and terminal runs", async ({ page },
   await expect(activityRow(page, "Chief")).toBeVisible();
 
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByTestId("activity-status-filter").selectOption("failed");
+  await chooseOption(page.getByTestId("activity-status-filter"), { value: "failed" });
   await expect(aside.getByText("No runs match these filters.")).toBeVisible();
   await expect(activityRow(page, "Chief")).toHaveCount(0);
   await page.getByTestId("activity-reset-filters").click();

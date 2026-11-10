@@ -64,8 +64,6 @@ export interface AppEnv {
   /** Verified accounts that review plugin submissions and add stdio MCP servers
    * (ALTHIUS_ADMIN_EMAILS), lowercased. */
   adminEmails: string[];
-  /** The public plugin registries to list, by name (cursor, xai). None unless set. */
-  pluginMarketplaces: string[];
   phoneCallsEnabled: boolean;
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
@@ -244,7 +242,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",
     navLinks: parseNavLinks(source.ALTHIUS_NAV_LINKS),
     adminEmails: list(source.ALTHIUS_ADMIN_EMAILS).map((email) => email.toLowerCase()),
-    pluginMarketplaces: list(source.PLUGIN_MARKETPLACES),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),

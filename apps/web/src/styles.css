@@ -60,22 +60,35 @@ body,
   }
 }
 
-.rk-scroll::-webkit-scrollbar {
-  width: 6px;
+/* Scrollbars everywhere are thin and quiet: a slim pill that is only a little visible until the pointer is over it.
+   The WebKit pieces draw it in Chromium and Safari; Firefox, which has no such pieces, gets its thin bar. They are not set
+   together because Chromium ignores the pieces when scrollbar-width or scrollbar-color is set. */
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
 }
-.rk-scroll {
-  scrollbar-color: var(--scrollbar) transparent;
-  scrollbar-width: thin;
-}
-.rk-scroll::-webkit-scrollbar-track {
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
   background: transparent;
 }
-.rk-scroll::-webkit-scrollbar-thumb {
-  background: var(--scrollbar);
-  border-radius: 3px;
+*::-webkit-scrollbar-button {
+  display: none;
 }
-.rk-scroll::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-hover);
+  background-clip: padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
 }
 
 .app-drag {

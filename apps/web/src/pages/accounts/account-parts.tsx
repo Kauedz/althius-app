@@ -81,6 +81,30 @@ export function AccountLink({
   );
 }
 
+/** A contact's name as a link to their company's page, which opens scrolled to where that contact is. */
+export function ContactLink({
+  accountId,
+  contactId,
+  name,
+  className,
+}: {
+  accountId: string;
+  contactId: string;
+  name: string;
+  className?: string;
+}) {
+  const location = useLocation();
+  return (
+    <Link
+      to={`/app/contas/${accountId}?contact=${contactId}`}
+      state={{ from: `${location.pathname}${location.search}` }}
+      className={cn("truncate hover:underline", className)}
+    >
+      {name}
+    </Link>
+  );
+}
+
 /**
  * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover: what it has and what it
  * lacks. It never says hot or cold in words, and shows nothing while there is nothing to judge.

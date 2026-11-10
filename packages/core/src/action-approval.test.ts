@@ -934,8 +934,8 @@ describe("repeatsDeniedAction", () => {
 });
 
 describe("message_send", () => {
-  it("does not require approval by default", () => {
-    expect(toolRequiresExplicitApproval("message_send")).toBe(false);
-    expect(toolRequiresApproval("message_send", false)).toBe(false);
+  it("requires explicit approval to send outbound messages", () => {
+    expect(toolRequiresExplicitApproval("message_send")).toBe(true);
+    expect(toolRequiresApproval("message_send", false)).toBe(true);
   });
 });

@@ -681,66 +681,6 @@ const plugin = {
   skillCount: 1,
 };
 
-it("lists plugins by category, hides ones named like a managed app, and opens one", async () => {
-  state.marketplace.mockResolvedValue({
-    entries: [
-      plugin,
-      { ...plugin, id: "dup", displayName: "Example app", installedSource: "dup" },
-      { ...plugin, id: "sentry", displayName: "Sentry", category: "ops" },
-    ],
-    unavailableRegistries: [],
-    skippedEntries: 0,
-  });
-  await render();
-  await act(async () => resolveCatalog([item]));
-  const sections = container.querySelectorAll('[data-testid="plugin-section"]');
-  expect([...sections].map((section) => section.textContent)).toEqual([
-    "ProductivityCCalcomScheduling",
-    "Security & OpsSSentryScheduling",
-  ]);
-  const calcom = [...container.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes("Calcom"),
-  );
-  await act(async () => calcom?.click());
-  expect(state.push).toHaveBeenCalledWith({
-    pathname: "/plugin",
-    params: {
-      source: plugin.source,
-      installedSource: plugin.installedSource,
-      name: "Calcom",
-      description: "Scheduling",
-      site: "https://cal.com",
-    },
-  });
-});
-
-it("opens a managed app's brand plugin as one page and keeps skill packs out", async () => {
-  state.marketplace.mockResolvedValue({
-    entries: [
-      { ...plugin, id: "brand", name: "example-app", displayName: "Example app", skillCount: 3 },
-      { ...plugin, id: "pack", displayName: "Teaching", hasConnector: false, skillCount: 2 },
-    ],
-    unavailableRegistries: [],
-    skippedEntries: 0,
-  });
-  await render();
-  await act(async () => resolveCatalog([{ ...item, connected: false }]));
-  expect(container.textContent).not.toContain("Teaching");
-  expect(container.querySelectorAll('[data-testid="plugin-section"]')).toHaveLength(0);
-  const tile = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.includes("Example app") && button.textContent !== "Add",
-  );
-  await act(async () => tile?.click());
-  expect(state.push).toHaveBeenCalledWith({
-    pathname: "/plugin",
-    params: expect.objectContaining({
-      name: "Example app",
-      managedConnectorId: item.connectorId,
-      managedSlug: item.slug,
-    }),
-  });
-});
-
 it("lists a plugin connector under Apps, with its servers kept under the plugin", async () => {
   state.marketplace.mockResolvedValue({
     entries: [plugin],
@@ -795,7 +735,7 @@ it("lists a plugin connector under Apps, with its servers kept under the plugin"
   await act(async () => resolveCatalog([item]));
   // An install from before parts could be chosen has both; its skills are listed in Skills.
   expect(container.querySelector('[data-testid="connected-apps"]')?.textContent).toBe(
-    "AppsCCalcom1 connectorSign in",
+    "Appsccalcom1 connectorSign in",
   );
   expect(container.querySelector('[data-testid="connected-skills"]')).toBeNull();
   expect(container.querySelectorAll('[data-testid="registered-mcp-server"]')).toHaveLength(0);

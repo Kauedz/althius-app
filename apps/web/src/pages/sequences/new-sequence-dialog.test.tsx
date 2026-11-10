@@ -12,6 +12,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption, closeMenu, optionValues } from "../../lib/select-test-utils";
 import { NewSequenceDialog } from "./new-sequence-dialog";
 
 const accounts = [
@@ -64,22 +65,17 @@ async function type(label: string, value: string) {
   });
 }
 
-async function choose(label: string, value: string) {
-  const select = field<HTMLSelectElement>(label);
-  if (!select) throw new Error(`${label} select missing`);
-  await act(async () => {
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-}
+const choose = (label: string, value: string) => chooseOption(label, value);
 
 describe("NewSequenceDialog", () => {
-  it("asks for the account, a name and the first message", () => {
+  it("asks for the account, a name and the first message", async () => {
     show();
-    const options = [...(field<HTMLSelectElement>("Account")?.options ?? [])].map(
+    await optionValues("Account");
+    const options = [...document.querySelectorAll('[role="option"]')].map(
       (option) => option.textContent,
     );
     expect(options).toEqual(["Acme Cargas", "Beta Logística"]);
+    await closeMenu();
     for (const label of ["Name", "Channel", "Title", "Subject", "Message"]) {
       expect(field(label), label).not.toBeNull();
     }

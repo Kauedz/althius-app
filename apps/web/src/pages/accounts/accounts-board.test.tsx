@@ -14,6 +14,13 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import {
+  chooseOption,
+  closeMenu,
+  openOption,
+  selectedValue,
+  selectTrigger,
+} from "../../lib/select-test-utils";
 import { AccountsBoard } from "./accounts-board";
 
 let container: HTMLDivElement;
@@ -125,12 +132,8 @@ describe("AccountsBoard", () => {
 
   it("moves a card from its stage menu", async () => {
     const onMove = await show([account("a", "hot")]);
-    const select = container.querySelector<HTMLSelectElement>('select[aria-label="Move to"]');
-    expect(select?.value).toBe("hot");
-    await act(async () => {
-      select!.value = "fit";
-      select!.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    expect(selectedValue("Move to")).toBe("hot");
+    await chooseOption("Move to", "fit");
     expect(onMove).toHaveBeenCalledWith("a", "fit");
   });
 
@@ -160,11 +163,14 @@ describe("AccountsBoard", () => {
 
   it("keeps In CRM out of reach", async () => {
     const onMove = await show([account("a", "hot"), account("b", "in_crm")]);
-    const options = [...container.querySelectorAll<HTMLOptionElement>("select option")].filter(
-      (option) => option.value === "in_crm",
-    );
     // The card in Hot cannot be sent to In CRM; the card already there keeps its own value.
-    expect(options.map((option) => option.disabled)).toEqual([true, false]);
+    const disabled: (boolean | undefined)[] = [];
+    for (const index of [0, 1]) {
+      await act(async () => selectTrigger("Move to", container, index)?.click());
+      disabled.push(openOption("in_crm")?.disabled);
+      await closeMenu();
+    }
+    expect(disabled).toEqual([true, false]);
     const store = new Map<string, string>();
     await act(async () => {
       container.querySelector("article")!.dispatchEvent(dragEvent("dragstart", store));

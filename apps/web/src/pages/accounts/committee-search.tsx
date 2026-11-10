@@ -1,8 +1,7 @@
 import type { AccountDetail, Contact } from "@althius/contracts";
 import { formatCnpj, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
-import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { ActionBot } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
@@ -40,11 +39,11 @@ function useRequestText() {
       t`Find ${people} people of this account's buying committee and add each one with contact_add using accountId ${account.id}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company.`,
       t`The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below.`,
       intelligence
-        ? t`Start with committee_find: pass accountId ${account.id}, the company name, ${people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away.`
+        ? t`Start with committee_find: pass accountId ${account.id}, the company name, ${people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier.`
         : null,
       apps.length > 0
         ? intelligence
-          ? t`Then use these connected apps only for what is still missing from each person: ${apps.join(", ")}.`
+          ? t`Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${apps.join(", ")}.`
           : t`Use these connected apps to find them: ${apps.join(", ")}.`
         : null,
       [
@@ -137,7 +136,12 @@ export function CommitteeSearch({
           aria-pressed={intelligence}
           onClick={() => toggle(INTELLIGENCE)}
         >
-          <Sparkles strokeWidth={1.8} aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="grid size-5 place-items-center rounded-md bg-background text-foreground"
+          >
+            <AlthiusMark className="h-3.5" />
+          </span>
           <Trans>Althius intelligence</Trans>
         </Button>
         {connectors.map((app) => (

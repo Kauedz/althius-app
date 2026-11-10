@@ -82,9 +82,12 @@ describe("ChatModelPicker", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
-  it("keeps the native select for a short list", () => {
+  it("uses a plain menu for a short list, without the search a long one has", () => {
     render(choices(9), "");
-    expect(container.querySelector("select")?.options).toHaveLength(10);
+    const trigger = container.querySelector<HTMLButtonElement>("button#model")!;
+    act(() => trigger.click());
+    expect(options()).toHaveLength(10);
+    expect(document.querySelector('input[aria-label="Search models"]')).toBeNull();
   });
 
   it("marks a short list's selected model when it cannot read images", () => {
@@ -92,14 +95,14 @@ describe("ChatModelPicker", () => {
       index === 1 ? { ...choice, images: false } : { ...choice, images: true },
     );
     render(list, "openrouter::vendor/model-1");
-    const select = container.querySelector("select")!;
-    const hint = () => document.getElementById(select.getAttribute("aria-describedby") ?? "");
+    const select = () => container.querySelector<HTMLButtonElement>("button#model")!;
+    const hint = () => document.getElementById(select().getAttribute("aria-describedby") ?? "");
     expect(container.querySelector('[title="Can\'t read images"]')).not.toBeNull();
     expect(hint()?.textContent).toBe("Can't read images");
 
     render(list, "openrouter::vendor/model-2");
     expect(container.querySelector('[title="Can\'t read images"]')).toBeNull();
-    expect(select.hasAttribute("aria-describedby")).toBe(false);
+    expect(select().hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("marks text-only rows and the selected model in a long list", () => {

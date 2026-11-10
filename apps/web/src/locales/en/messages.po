@@ -17,6 +17,10 @@ msgstr ""
 msgid " (unread)"
 msgstr " (unread)"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "(Blank)"
+msgstr "(Blank)"
+
 #. placeholder {0}: pinned.length
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "{0, plural, one {# bot has its own model:} other {# bots have their own model:}}"
@@ -102,15 +106,29 @@ msgstr "{0} already existed"
 msgid "{0} connection"
 msgstr "{0} connection"
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contact"
 msgstr "{0} contact"
 
+#. placeholder {0}: data.contacts.length
 #. placeholder {0}: people.length
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} contacts"
 msgstr "{0} contacts"
+
+#. placeholder {0}: result.contactsExisting
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts already existed"
+msgstr "{0} contacts already existed"
+
+#. placeholder {0}: result.contactsCreated
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts created"
+msgstr "{0} contacts created"
 
 #. placeholder {0}: result.created
 #: src/pages/accounts/import-dialog.tsx
@@ -131,6 +149,16 @@ msgstr "{0} GB"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} handling"
 msgstr "{0} handling"
+
+#. placeholder {0}: day.count
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "{0} interactions"
+msgstr "{0} interactions"
+
+#. placeholder {0}: company.pendingInvitations
+#: src/pages/AdminCompanies.tsx
+msgid "{0} invitations pending"
+msgstr "{0} invitations pending"
 
 #. placeholder {0}: bot.name
 #: src/components/call/IncomingCall.tsx
@@ -162,10 +190,23 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: company.members
 #. placeholder {0}: data.seats.used
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} members"
 msgstr "{0} members"
+
+#. placeholder {0}: entry.count
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "{0} messages"
+msgstr "{0} messages"
+
+#. placeholder {0}: shownContacts.length
+#. placeholder {1}: data.contacts.length
+#: src/pages/accounts/accounts-page.tsx
+msgid "{0} of {1} contacts"
+msgstr "{0} of {1} contacts"
 
 #. placeholder {0}: data.seats.used
 #. placeholder {1}: data.seats.limit
@@ -195,8 +236,12 @@ msgstr "{0} rejected"
 msgid "{0} rollup hours"
 msgstr "{0} rollup hours"
 
+#. placeholder {0}: company.seats
+#: src/pages/AdminCompanies.tsx
+msgid "{0} seats"
+msgstr "{0} seats"
+
 #. placeholder {0}: picked.size
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr "{0} selected"
@@ -207,6 +252,7 @@ msgid "{0} step"
 msgstr "{0} step"
 
 #. placeholder {0}: steps.length
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} steps"
 msgstr "{0} steps"
@@ -276,6 +322,10 @@ msgstr "{count} days"
 #: src/lib/billing.ts
 msgid "{count} months"
 msgstr "{count} months"
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "{count} selected"
+msgstr "{count} selected"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "{count} signals in the last 30 days"
@@ -399,10 +449,26 @@ msgstr "{name} finished"
 msgid "{name} options"
 msgstr "{name} options"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name} sent it"
+msgstr "{name} sent it"
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} stopped"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s e-mail"
+msgstr "{name}'s e-mail"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s LinkedIn profile"
+msgstr "{name}'s LinkedIn profile"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "{name}'s number"
+msgstr "{name}'s number"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -515,6 +581,11 @@ msgstr "{seats, plural, one {# seat} other {# seats}}"
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "{sent} of {0} sent"
+msgstr "{sent} of {0} sent"
+
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "{sent} sent to {label}"
 msgstr "{sent} sent to {label}"
@@ -591,9 +662,29 @@ msgstr "{used} of {0} used this month"
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
+msgstr "<0>{kind}</0><1> about </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{kind}</0><1> with </1><2>{person}</2>"
+msgstr "<0>{kind}</0><1> with </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>You</0><1> to </1><2>{person}</2>"
+msgstr "<0>You</0><1> to </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "1 interaction"
+msgstr "1 interaction"
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "1 item."
 msgstr "1 item."
+
+#: src/pages/AdminCompanies.tsx
+msgid "1 member"
+msgstr "1 member"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 30 days"
@@ -602,6 +693,10 @@ msgstr "1 signal in the last 30 days"
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
 msgstr "1 space"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "1 step"
+msgstr "1 step"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
@@ -734,7 +829,7 @@ msgid "Activity or CNAE code"
 msgstr "Activity or CNAE code"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
@@ -913,6 +1008,10 @@ msgstr "Adjust credits"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Admin"
 msgstr "Admin"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Admin email"
+msgstr "Admin email"
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -1098,6 +1197,18 @@ msgstr "Another agent"
 #: src/pages/shell/agent-import.tsx
 msgid "Another assistant"
 msgstr "Another assistant"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another e-mail…"
+msgstr "Another e-mail…"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another number…"
+msgstr "Another number…"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Another profile…"
+msgstr "Another profile…"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Another WhatsApp number for this company"
@@ -1391,7 +1502,6 @@ msgid "Average service"
 msgstr "Average service"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
@@ -1572,10 +1682,6 @@ msgstr "Branches only"
 msgid "Brings up to {0} people."
 msgstr "Brings up to {0} people."
 
-#: src/components/integrations/skills-dialog.tsx
-msgid "Browse"
-msgstr "Browse"
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
 msgstr "Browse MCP servers"
@@ -1609,12 +1715,19 @@ msgstr "Buying committee roles and priorities."
 msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
 msgstr "Call"
 
+#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
+msgctxt "interaction kind"
+msgid "Call"
+msgstr "Call"
+
 #: src/components/call/VoiceChatCard.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Call back"
 msgstr "Call back"
 
@@ -1653,7 +1766,9 @@ msgstr "Can't read images"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -1661,6 +1776,7 @@ msgstr "Can't read images"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -1754,6 +1870,7 @@ msgstr "Change password"
 msgid "Changing…"
 msgstr "Changing…"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
 msgstr "Channel"
@@ -1894,8 +2011,8 @@ msgid "Claude subscription"
 msgstr "Claude subscription"
 
 #: src/components/AskCard.tsx
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/selection-bar.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Clear"
@@ -1914,10 +2031,15 @@ msgstr "Clear all"
 msgid "Clear conversation"
 msgstr "Clear conversation"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "Clear filter"
+msgstr "Clear filter"
+
 #: src/pages/ActivityList.tsx
 msgid "Clear filter {label}"
 msgstr "Clear filter {label}"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
@@ -2109,6 +2231,10 @@ msgstr "Communication"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Companies"
+msgstr "Companies"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Companies found"
@@ -2123,6 +2249,10 @@ msgstr "Companies per run"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Company"
 msgstr "Company"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Company name"
+msgstr "Company name"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
@@ -2391,6 +2521,14 @@ msgstr "Connector"
 msgid "Contact"
 msgstr "Contact"
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact name too long"
+msgstr "Contact name too long"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Contact without a name"
+msgstr "Contact without a name"
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -2456,6 +2594,8 @@ msgstr "Convite com nota"
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/agent-import.tsx
@@ -2465,6 +2605,7 @@ msgstr "Copied"
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -2487,6 +2628,10 @@ msgstr "Copy code"
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
 msgstr "Copy diagram source"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Copy e-mails"
+msgstr "Copy e-mails"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Copy prompt"
@@ -2631,6 +2776,10 @@ msgstr "Could not continue"
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "Could not create bot"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not create company"
+msgstr "Could not create company"
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
@@ -2914,6 +3063,7 @@ msgid "Could not run routine"
 msgstr "Could not run routine"
 
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -3068,6 +3218,10 @@ msgstr "Could not verify computer setup ({failureMessage}). Fix the connection, 
 msgid "Could not verify this key"
 msgstr "Could not verify this key"
 
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Couldn't delete. Try again."
+msgstr "Couldn't delete. Try again."
+
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -3172,6 +3326,10 @@ msgstr "Create a section and move {0} into it."
 #: src/pages/Auth.tsx
 msgid "Create account"
 msgstr "Create account"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Create company"
+msgstr "Create company"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
@@ -3280,6 +3438,11 @@ msgstr "Customize {label}"
 msgid "Customize bot avatar"
 msgstr "Customize bot avatar"
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "D+{0}"
+msgstr "D+{0}"
+
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
@@ -3305,6 +3468,10 @@ msgstr "Data key"
 #: src/lib/cron.ts
 msgid "day"
 msgstr "day"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Day"
+msgstr "Day"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Day-to-day work"
@@ -3350,6 +3517,8 @@ msgid "Default scope"
 msgstr "Default scope"
 
 #: src/components/PasskeySettings.tsx
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -3373,15 +3542,23 @@ msgstr "Delete \"{0}\"?"
 
 #. placeholder {0}: artifact.name
 #. placeholder {0}: bot.name
-#. placeholder {0}: group.name
+#. placeholder {0}: contact.name
+#: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
+#. placeholder {0}: contacts.length
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "Delete {0} contacts?"
+msgstr "Delete {0} contacts?"
+
 #. placeholder {0}: bot.name
+#. placeholder {0}: first.name
 #. placeholder {0}: item.name
+#: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
@@ -3643,6 +3820,10 @@ msgstr "Drag, drop, or paste an image"
 msgid "Duplicate"
 msgstr "Duplicate"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "E-mail"
+msgstr "E-mail"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Each name can be used once."
@@ -3658,6 +3839,7 @@ msgstr "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -3690,8 +3872,10 @@ msgid "Edit steps"
 msgstr "Edit steps"
 
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3711,11 +3895,11 @@ msgstr "Email me a code"
 msgid "Email or @domain"
 msgstr "Email or @domain"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Email received"
 msgstr "Email received"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Email sent"
 msgstr "Email sent"
 
@@ -3858,11 +4042,19 @@ msgstr "Every Monday"
 msgid "Every month"
 msgstr "Every month"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Every number opens calls and WhatsApp."
+msgstr "Every number opens calls and WhatsApp."
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every week"
 msgstr "Every week"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Everyone"
+msgstr "Everyone"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Exclude"
@@ -3917,6 +4109,10 @@ msgstr "Export data"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export knowledge base"
 msgstr "Export knowledge base"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Export selected"
+msgstr "Export selected"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
@@ -4003,6 +4199,10 @@ msgstr "Files or folders, one per line"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
 msgstr "Fill in the missing variables first"
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Filter {label}"
+msgstr "Filter {label}"
 
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
@@ -4120,6 +4320,10 @@ msgstr "Fit not evaluated"
 msgid "followed up"
 msgstr "followed up"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
+msgstr "For what happened outside Althius: a call, a meeting, a message from your phone."
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Forgot password?"
@@ -4150,11 +4354,6 @@ msgstr "From"
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
 msgstr "From {0}"
-
-#: src/components/integrations/skills-dialog.tsx
-#: src/pages/PluginsOverlay.tsx
-msgid "From GitHub"
-msgstr "From GitHub"
 
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
@@ -4343,6 +4542,10 @@ msgstr "Hidden customer"
 msgid "Hide"
 msgstr "Hide"
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Hide message"
+msgstr "Hide message"
+
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "Hide password"
@@ -4439,6 +4642,10 @@ msgstr "human in {human}"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Human replied in {human}"
 msgstr "Human replied in {human}"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "I sent it"
+msgstr "I sent it"
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "I understand, connect"
@@ -4619,6 +4826,7 @@ msgid "Integrations"
 msgstr "Integrations"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Interactions"
 msgstr "Interactions"
 
@@ -4640,6 +4848,10 @@ msgid "Invalid code"
 msgstr "Invalid code"
 
 #: src/pages/accounts/import-dialog.tsx
+msgid "Invalid e-mail"
+msgstr "Invalid e-mail"
+
+#: src/pages/accounts/import-dialog.tsx
 msgid "Invalid website"
 msgstr "Invalid website"
 
@@ -4653,6 +4865,7 @@ msgid "Invite friends"
 msgstr "Invite friends"
 
 #: src/components/InviteDialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Invite link"
@@ -4669,6 +4882,10 @@ msgstr "Isolated"
 #: src/pages/Artifacts.tsx
 msgid "Isolated preview — no access to your account"
 msgstr "Isolated preview — no access to your account"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "It is saved on {name}'s contact."
+msgstr "It is saved on {name}'s contact."
 
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
@@ -4714,6 +4931,10 @@ msgstr "key"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key"
 msgstr "Key"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Kind of address"
+msgstr "Kind of address"
 
 #: src/components/LoginFields.tsx
 msgid "Label"
@@ -4806,6 +5027,7 @@ msgstr "Link SSO"
 
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
@@ -4887,7 +5109,6 @@ msgid "Loading voice providers…"
 msgstr "Loading voice providers…"
 
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PageLoading.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
@@ -4966,6 +5187,10 @@ msgstr "Lucro presumido"
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro real"
 msgstr "Lucro real"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Main"
+msgstr "Main"
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Main activity"
@@ -5102,6 +5327,7 @@ msgstr "Medium"
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Meeting"
 msgstr "Meeting"
 
@@ -5135,6 +5361,10 @@ msgstr "Members"
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
 msgstr "Members ({0})"
+
+#: src/pages/SettingsOverlay.tsx
+msgid "Members and invites"
+msgstr "Members and invites"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Membro do LinkedIn"
@@ -5179,6 +5409,7 @@ msgstr "Mentions OpenClaw features"
 msgid "Mentions: {mentions}"
 msgstr "Mentions: {mentions}"
 
+#: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
@@ -5214,11 +5445,11 @@ msgstr "Message from {peer}"
 msgid "Message from another agent"
 msgstr "Message from another agent"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Message received"
 msgstr "Message received"
 
-#: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "Message sent"
 msgstr "Message sent"
 
@@ -5310,6 +5541,10 @@ msgstr "Missing name"
 #: src/pages/accounts/account-parts.tsx
 msgid "Missing: {lost}."
 msgstr "Missing: {lost}."
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Mobile, Work, Personal…"
+msgstr "Mobile, Work, Personal…"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Mode"
@@ -5586,6 +5821,10 @@ msgstr "New bot"
 msgid "New contact"
 msgstr "New contact"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New e-mail"
+msgstr "New e-mail"
+
 #: src/pages/GroupPanel.tsx
 msgid "New group"
 msgstr "New group"
@@ -5595,9 +5834,17 @@ msgstr "New group"
 msgid "New group chat"
 msgstr "New group chat"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New LinkedIn profile"
+msgstr "New LinkedIn profile"
+
 #: src/pages/shell/chat-context.tsx
 msgid "New messages"
 msgstr "New messages"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "New number"
+msgstr "New number"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "New open-work item"
@@ -5643,6 +5890,10 @@ msgstr "New ticket"
 msgid "News"
 msgstr "News"
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next"
+msgstr "Next"
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Next page"
@@ -5650,6 +5901,11 @@ msgstr "Next page"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Next settings sections"
+
+#. placeholder {0}: next.title
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next: {0}"
+msgstr "Next: {0}"
 
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
@@ -5737,6 +5993,10 @@ msgstr "No company found for this CNPJ."
 #: src/components/ComputerModeCard.tsx
 msgid "No computer"
 msgstr "No computer"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "No contact"
+msgstr "No contact"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"
@@ -5864,6 +6124,10 @@ msgstr "No saved searches"
 msgid "No score yet"
 msgstr "No score yet"
 
+#: src/pages/AdminCompanies.tsx
+msgid "No seat limit"
+msgstr "No seat limit"
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr "No sequence"
@@ -5904,6 +6168,10 @@ msgstr "No tickets yet"
 msgid "No trigger"
 msgstr "No trigger"
 
+#: src/components/ColumnFilterHeader.tsx
+msgid "No values"
+msgstr "No values"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No WhatsApp on this number"
 msgstr "No WhatsApp on this number"
@@ -5917,6 +6185,7 @@ msgid "Normal"
 msgstr "Normal"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Not a fit"
 msgstr "Not a fit"
@@ -6000,6 +6269,8 @@ msgid "Nota no convite:"
 msgstr "Nota no convite:"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interaction-timeline.tsx
+msgctxt "interaction kind"
 msgid "Note"
 msgstr "Note"
 
@@ -6126,6 +6397,11 @@ msgstr "One-time purchase. Credits do not expire."
 msgid "online"
 msgstr "online"
 
+#. placeholder {0}: apps.join(", ")
+#: src/pages/accounts/committee-search.tsx
+msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
+msgstr "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -6146,6 +6422,7 @@ msgstr "Only when I ask"
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
@@ -6204,6 +6481,14 @@ msgstr "Open LinkedIn"
 #: src/pages/shell/module-page.tsx
 msgid "Open navigation"
 msgstr "Open navigation"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on LinkedIn"
+msgstr "Open on LinkedIn"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Open on WhatsApp"
+msgstr "Open on WhatsApp"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -6293,6 +6578,10 @@ msgstr "Other"
 #: src/pages/Onboarding.tsx
 msgid "Other model…"
 msgstr "Other model…"
+
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Other numbers, e-mails and profiles"
+msgstr "Other numbers, e-mails and profiles"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
@@ -6404,6 +6693,10 @@ msgstr "Past due"
 msgid "Paste a replacement key"
 msgstr "Paste a replacement key"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Paste the address of the LinkedIn profile."
+msgstr "Paste the address of the LinkedIn profile."
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 msgid "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
 msgstr "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
@@ -6481,10 +6774,16 @@ msgstr "Persona"
 msgid "Personal"
 msgstr "Personal"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Personal account"
+msgstr "Personal account"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Phone"
 msgstr "Phone"
@@ -6539,11 +6838,6 @@ msgstr "Playing…"
 msgid "Plugin"
 msgstr "Plugin"
 
-#: src/components/integrations/skills-dialog.tsx
-#: src/pages/PluginsOverlay.tsx
-msgid "Plugin GitHub URL"
-msgstr "Plugin GitHub URL"
-
 #: src/pages/AdminPluginsPage.tsx
 msgid "Plugin submissions"
 msgstr "Plugin submissions"
@@ -6574,8 +6868,6 @@ msgstr "Preparing the message…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/components/integrations/skills-dialog.tsx
-#: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Preview"
@@ -6637,6 +6929,11 @@ msgstr "Propose a sequence"
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr "Proposed"
+
+#. placeholder {0}: sequence.createdByName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed by {0}"
+msgstr "Proposed by {0}"
 
 #: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
@@ -6752,6 +7049,18 @@ msgstr "Reconnect OAuth"
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Reconnecting"
 msgstr "Reconnecting"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record"
+msgstr "Record"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Record an interaction"
+msgstr "Record an interaction"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Recorded by hand"
+msgstr "Recorded by hand"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording may have started, but the view could not refresh"
@@ -6916,6 +7225,10 @@ msgstr "Remove {item}"
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "Remove {secretName}? Bots will no longer be able to use it."
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "Remove {shown}"
+msgstr "Remove {shown}"
+
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Remove {site}"
 msgstr "Remove {site}"
@@ -7030,9 +7343,21 @@ msgstr "Replies"
 msgid "Reply"
 msgstr "Reply"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply by email"
+msgstr "Reply by email"
+
 #: src/pages/shell/composer.tsx
 msgid "Reply cancelled"
 msgstr "Reply cancelled"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply on LinkedIn"
+msgstr "Reply on LinkedIn"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Reply on WhatsApp"
+msgstr "Reply on WhatsApp"
 
 #. placeholder {0}: replyNameRef.current
 #: src/pages/shell/composer.tsx
@@ -7130,7 +7455,6 @@ msgstr "Resume"
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/components/integrations/skills-dialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/Auth.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -7286,6 +7610,7 @@ msgstr "Saturday"
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7402,6 +7727,7 @@ msgid "Screen not connected"
 msgstr "Screen not connected"
 
 #: src/components/AskCard.tsx
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -7419,6 +7745,10 @@ msgstr "Search"
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Search · {CREDITS_PER_RUN} credits"
 msgstr "Search · {CREDITS_PER_RUN} credits"
+
+#: src/components/ColumnFilterHeader.tsx
+msgid "Search {label}"
+msgstr "Search {label}"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
@@ -7484,10 +7814,6 @@ msgstr "Search runs"
 msgid "Search service not set up"
 msgstr "Search service not set up"
 
-#: src/components/integrations/skills-dialog.tsx
-msgid "Search skills"
-msgstr "Search skills"
-
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
@@ -7497,6 +7823,10 @@ msgstr "Search: {0}"
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "Searching…"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Seats"
+msgstr "Seats"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
@@ -7537,8 +7867,10 @@ msgstr "Segment: {0}"
 
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
+#. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select {0}"
 msgstr "Select {0}"
 
@@ -7546,14 +7878,20 @@ msgstr "Select {0}"
 msgid "Select a bot"
 msgstr "Select a bot"
 
+#: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
 msgstr "Select all"
 
 #: src/pages/accounts/account-page.tsx
 msgid "Select member"
 msgstr "Select member"
+
+#: src/pages/accounts/selection-bar.tsx
+msgid "Selection"
+msgstr "Selection"
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -7639,6 +7977,8 @@ msgid "Sent"
 msgstr "Sent"
 
 #. placeholder {0}: when(planned.sentAt)
+#. placeholder {0}: when(step.sentAt)
+#: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent {0}"
 msgstr "Sent {0}"
@@ -7749,9 +8089,17 @@ msgstr "Show all"
 msgid "Show bots"
 msgstr "Show bots"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Show interactions with"
+msgstr "Show interactions with"
+
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "Show list"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Show message"
+msgstr "Show message"
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7766,6 +8114,15 @@ msgstr "Show password"
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
 msgstr "Show selected"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the latest only"
+msgstr "Show the latest only"
+
+#. placeholder {0}: entry.notes.length
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Show the whole conversation ({0})"
+msgstr "Show the whole conversation ({0})"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -7935,10 +8292,6 @@ msgstr "Slide up to lock"
 msgid "Small (EPP)"
 msgstr "Small (EPP)"
 
-#: src/components/integrations/skills-dialog.tsx
-msgid "Some plugins could not be loaded."
-msgstr "Some plugins could not be loaded."
-
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
 msgstr "Some settings are not imported"
@@ -8040,8 +8393,8 @@ msgstr "Start recording"
 
 #. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
-msgstr "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away."
+msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier."
+msgstr "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -8260,6 +8613,10 @@ msgstr "Testing"
 msgid "Testing…"
 msgstr "Testing…"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "That does not look like an e-mail address."
+msgstr "That does not look like an e-mail address."
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr "The account is archived"
@@ -8339,6 +8696,10 @@ msgstr "The model returned an unusable response. Try again."
 msgid "The month's tests are used up."
 msgstr "The month's tests are used up."
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "the person"
+msgstr "the person"
+
 #: src/pages/accounts/committee-search.tsx
 msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
 msgstr "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
@@ -8378,11 +8739,6 @@ msgstr "Their own model is cleared. You can pick one again in each bot."
 #: src/pages/signals/signals-page.tsx
 msgid "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr "Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
-
-#. placeholder {0}: apps.join(", ")
-#: src/pages/accounts/committee-search.tsx
-msgid "Then use these connected apps only for what is still missing from each person: {0}."
-msgstr "Then use these connected apps only for what is still missing from each person: {0}."
 
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
@@ -8453,6 +8809,10 @@ msgstr "This call is no longer ringing."
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "This can't be undone."
 msgstr "This can't be undone."
+
+#: src/pages/accounts/delete-contacts-dialog.tsx
+msgid "This can't be undone. What they did stays in the company's history, and sequence steps still waiting for them are skipped."
+msgstr "This can't be undone. What they did stays in the company's history, and sequence steps still waiting for them are skipped."
 
 #: src/pages/shell/dialogs.tsx
 msgid "This cannot be undone."
@@ -8611,6 +8971,10 @@ msgstr "This week"
 msgid "Thursday"
 msgstr "Thursday"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Time"
+msgstr "Time"
+
 #: src/pages/RoutineSchedule.tsx
 msgid "Time of day"
 msgstr "Time of day"
@@ -8658,6 +9022,7 @@ msgstr "To:"
 msgid "today"
 msgstr "today"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "Today"
@@ -8785,9 +9150,12 @@ msgid "Twice a day"
 msgstr "Twice a day"
 
 #: src/components/VaultSettings.tsx
-#: src/pages/accounts/account-interactions.tsx
 msgid "Type"
 msgstr "Type"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Type the number with the area code."
+msgstr "Type the number with the area code."
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
@@ -8991,6 +9359,10 @@ msgstr "Use these connected apps to find them: {0}."
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Use up to 512 letters, digits, _ or -."
 
+#: src/pages/accounts/reply-action.tsx
+msgid "used in this conversation"
+msgstr "used in this conversation"
+
 #. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
 msgid "Used this month by {0}"
@@ -9060,6 +9432,11 @@ msgstr "View"
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr "View all"
+
+#. placeholder {0}: person.name
+#: src/pages/accounts/contact-photo.tsx
+msgid "View photo of {0}"
+msgstr "View photo of {0}"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -9183,6 +9560,10 @@ msgstr "What do you most want Althius to help with?"
 msgid "What do you want me on first?"
 msgstr "What do you want me on first?"
 
+#: src/pages/accounts/edit-contact-dialog.tsx
+msgid "What it is"
+msgstr "What it is"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"
 msgstr "What result will you demonstrate?"
@@ -9207,6 +9588,19 @@ msgstr "What to return"
 msgid "What to watch"
 msgstr "What to watch"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was it"
+msgstr "What was it"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was said"
+msgstr "What was said"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "What was written"
+msgstr "What was written"
+
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr "WhatsApp"
@@ -9258,9 +9652,37 @@ msgstr "Where to look"
 msgid "Which bot runs “{0}”?"
 msgstr "Which bot runs “{0}”?"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which e-mail"
+msgstr "Which e-mail"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which e-mail?"
+msgstr "Which e-mail?"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which number"
+msgstr "Which number"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which number?"
+msgstr "Which number?"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Which profile"
+msgstr "Which profile"
+
+#: src/pages/accounts/reply-action.tsx
+msgid "Which profile?"
+msgstr "Which profile?"
+
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
 msgstr "Who can sign up"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Who wrote"
+msgstr "Who wrote"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Why"
@@ -9309,6 +9731,10 @@ msgstr "Works with your ChatGPT or Claude plan."
 msgid "Workspace"
 msgstr "Workspace"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Write an e-mail"
+msgstr "Write an e-mail"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
 msgstr "Write drafts now"
@@ -9325,11 +9751,13 @@ msgstr "Yes"
 msgid "yesterday"
 msgstr "yesterday"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Yesterday"
 msgstr "Yesterday"
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -9339,6 +9767,10 @@ msgstr "Yesterday"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "You"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "You and {person}"
+msgstr "You and {person}"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."

@@ -204,7 +204,6 @@ async function main() {
         resolveHostname: thirdParties.resolveHostname,
       },
       pluginRepoFetcher: marketplace.repo,
-      pluginMarketplaceRead: marketplace.index,
       integrationsCatalogUrl: "https://catalog.example.test/",
       userDevices,
     });

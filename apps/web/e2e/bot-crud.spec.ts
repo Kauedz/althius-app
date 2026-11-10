@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
+  chooseOption,
   completeOnboarding,
   createBotFromPicker,
   openBotPanelTab,
@@ -141,7 +142,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await expect(openWork).toHaveCount(0);
   const disabledTools = settings.getByLabel("Disable a tool");
   await expect(disabledTools).toBeVisible();
-  await disabledTools.selectOption("web_search");
+  await chooseOption(disabledTools, { value: "web_search" });
   await expect(settings.getByRole("button", { name: "Enable Web search" })).toBeVisible();
   await captureScreenshot(page, testInfo, "27c-disabled-builtin-tools");
   await expect(teamComputer).toBeVisible();

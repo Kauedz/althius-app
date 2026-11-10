@@ -100,7 +100,7 @@ function ConnectorIcon({
 }
 
 type SourceKind = "treg" | "executor" | "mcp" | "api" | "graphql";
-type OverlayView = "browse" | "manage" | "github" | "source" | "browseMcp" | "domain";
+type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain";
 
 const NO_CATALOG: ConnectionCatalogItem[] = [];
 const NO_CONNECTIONS: Connection[] = [];
@@ -169,7 +169,6 @@ export function PluginsOverlay({
   const [plugin, setPlugin] = useState<PluginSelection | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [pluginCount, setPluginCount] = useState(PLUGIN_PAGE_SIZE);
-  const [gitSource, setGitSource] = useState("");
   const [detailKey, setDetailKey] = useState<{
     connectorId: string;
     slug: string;
@@ -991,10 +990,6 @@ export function PluginsOverlay({
           <Plus />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={() => openAddView("github")}>
-            <Trans>From GitHub</Trans>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => beginSource("mcp")}>
             <Trans>MCP server</Trans>
           </DropdownMenuItem>
@@ -1035,44 +1030,6 @@ export function PluginsOverlay({
           <ChevronLeft />
         </Button>
         <h2 className="text-[17px] font-medium text-foreground">{title}</h2>
-      </div>
-    );
-  }
-
-  function renderGithubImport() {
-    return (
-      <div data-testid="plugin-git-import" className="max-w-xl space-y-6">
-        {renderViewTitle(<Trans>From GitHub</Trans>, () => setView("browse"))}
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const source = gitSource.trim();
-            if (!source) return;
-            openPlugin({
-              source,
-              installedSource: source.replace(/\/$/, ""),
-              name: source.replace(/\/$/, "").split("/").pop() ?? source,
-            });
-          }}
-        >
-          <Field>
-            <FieldLabel htmlFor="plugin-git-url">
-              <Trans>Plugin GitHub URL</Trans>
-            </FieldLabel>
-            <Input
-              id="plugin-git-url"
-              value={gitSource}
-              onChange={(event) => setGitSource(event.target.value)}
-              placeholder="https://github.com/owner/plugin"
-              maxLength={2048}
-              autoFocus
-            />
-          </Field>
-          <Button type="submit" disabled={!gitSource.trim()}>
-            <Trans>Preview</Trans>
-          </Button>
-        </form>
       </div>
     );
   }
@@ -1633,8 +1590,6 @@ export function PluginsOverlay({
             renderDetail(detailItem)
           ) : view === "manage" ? (
             renderManage()
-          ) : view === "github" ? (
-            renderGithubImport()
           ) : view === "source" ? (
             renderSourceForm()
           ) : view === "domain" ? (

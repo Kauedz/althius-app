@@ -171,6 +171,7 @@ export async function provisionCompany(
     data: {
       id: newId(),
       organizationId: orgId,
+      spaceId: spaceId ?? undefined,
       email,
       role: "owner",
       status: "pending",
@@ -186,4 +187,92 @@ export async function provisionCompany(
     spaceId,
     invitationId: newInvite.id,
   };
+}
+
+/** One organization as the operator sees it: a company they provisioned, or a personal account that signed up alone. */
+export interface CompanySummary {
+  organizationId: string;
+  name: string;
+  /** `company` when the operator provisioned it (it has a seat limit of their own), `personal` otherwise. */
+  kind: "company" | "personal";
+  ownerEmails: string[];
+  members: number;
+  pendingInvitations: number;
+  /** The most people it may have; null means no limit. */
+  seats: number | null;
+  createdAt: string;
+}
+
+const MANUAL_CUSTOMER_PREFIX = "manual_";
+
+/** Every organization, the newest first, so the operator can see companies and personal accounts side by side. */
+export async function listCompanies(prisma: PrismaClient): Promise<CompanySummary[]> {
+  const rows = await prisma.organization.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    select: {
+      id: true,
+      name: true,
+      createdAt: true,
+      billing: { select: { seats: true, customerId: true } },
+      members: { select: { role: true, user: { select: { email: true } } } },
+      invitations: {
+        where: { status: "pending", expiresAt: { gt: new Date() } },
+        select: { id: true },
+      },
+    },
+  });
+  return rows.map((row) => ({
+    organizationId: row.id,
+    name: row.name,
+    kind: row.billing?.customerId.startsWith(MANUAL_CUSTOMER_PREFIX) ? "company" : "personal",
+    ownerEmails: row.members
+      .filter((member) => member.role.split(",").includes("owner"))
+      .map((member) => member.user.email),
+    members: row.members.length,
+    pendingInvitations: row.invitations.length,
+    seats: row.billing?.seats ?? null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export class CompanyNotFoundError extends Error {
+  constructor() {
+    super("Company not found.");
+    this.name = "CompanyNotFoundError";
+  }
+}
+
+/**
+ * Renames an organization and sets its seat limit. An account that signed up alone becomes a company the operator
+ * manages by being given a limit of its own: its default space takes the new name too.
+ */
+export async function updateCompany(
+  prisma: PrismaClient,
+  input: { organizationId: string; name?: string | undefined; seats?: number | null | undefined },
+): Promise<void> {
+  const organization = await prisma.organization.findUnique({
+    where: { id: input.organizationId },
+    select: { id: true },
+  });
+  if (!organization) throw new CompanyNotFoundError();
+  const name = input.name?.trim();
+  if (name) {
+    await prisma.organization.update({ where: { id: organization.id }, data: { name } });
+    await prisma.space.updateMany({
+      where: { organizationId: organization.id, isDefault: true },
+      data: { name },
+    });
+  }
+  if (input.seats !== undefined) {
+    await prisma.billingAccount.upsert({
+      where: { organizationId: organization.id },
+      create: {
+        organizationId: organization.id,
+        customerId: `${MANUAL_CUSTOMER_PREFIX}${organization.id}`,
+        seats: input.seats,
+      },
+      update: { seats: input.seats },
+    });
+  }
 }

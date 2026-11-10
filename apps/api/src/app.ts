@@ -24,7 +24,6 @@ import type {
   ComposioProvider,
   ConnectorRegistry,
   PluginRepoFetcher,
-  PluginTextReader,
   RemoteConnectorDependencies,
   UserDeviceGateway,
 } from "@althius/adapters";
@@ -259,7 +258,6 @@ type CreateAppOverrides = Partial<AppEnv> & {
   billing?: BillingProvider;
   remoteConnectors?: RemoteConnectorDependencies;
   pluginRepoFetcher?: PluginRepoFetcher;
-  pluginMarketplaceRead?: PluginTextReader;
   modelConnectionFetch?: typeof fetch;
   logger?: Logger;
   runtime?: AgentRuntime;
@@ -283,7 +281,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     remoteConnectors,
     modelConnectionFetch,
     pluginRepoFetcher,
-    pluginMarketplaceRead,
     logger: loggerOverride,
     runtime: runtimeOverride,
     contextStrategy,
@@ -796,7 +793,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           },
     analytics,
     pluginRepoFetcher,
-    pluginMarketplaceRead,
     cloudAgent,
     paymentWallet,
     codexCatalog,

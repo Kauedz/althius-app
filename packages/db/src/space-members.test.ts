@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
 import {
   acceptSpaceInvitation,
+  inviteSpaceMember,
   loadSpaceMembersView,
   removeSpaceMember,
   requireSpaceManager,
@@ -210,6 +211,99 @@ describe("space-members authorization and isolation", () => {
         update: { role: "owner" },
       }),
     );
+  });
+
+  it("acceptSpaceInvitation joins only the space an invitation was made for", async () => {
+    const memberUpsert = vi.fn();
+    const spaceMemberUpsert = vi.fn();
+    const findMany = vi.fn(async () => [{ id: "space-2" }]);
+    const prisma = {
+      user: { findUnique: vi.fn(async () => ({ email: "new@example.com", emailVerified: true })) },
+      invitation: {
+        findUnique: vi.fn(async () => ({
+          id: "inv-2",
+          status: "pending",
+          expiresAt: new Date(Date.now() + 100000),
+          email: "new@example.com",
+          role: "member",
+          organizationId: "org-1",
+          spaceId: "space-2",
+        })),
+        update: vi.fn(),
+      },
+      space: { findMany },
+      $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) =>
+        cb({
+          member: { findUnique: vi.fn(async () => null), upsert: memberUpsert },
+          spaceMember: { findUnique: vi.fn(async () => null), upsert: spaceMemberUpsert },
+          invitation: { update: vi.fn() },
+        }),
+      ),
+    } as unknown as PrismaClient;
+
+    const result = await acceptSpaceInvitation(prisma, {
+      invitationId: "inv-2",
+      userId: "user-new",
+      email: "new@example.com",
+    });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ organizationId: "org-1", id: "space-2" }),
+      }),
+    );
+    expect(result).toEqual({ ok: true, spaceId: "space-2" });
+    expect(spaceMemberUpsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("acceptSpaceInvitation reports a space that is gone instead of joining another", async () => {
+    const prisma = {
+      user: { findUnique: vi.fn(async () => ({ email: "new@example.com", emailVerified: true })) },
+      invitation: {
+        findUnique: vi.fn(async () => ({
+          id: "inv-3",
+          status: "pending",
+          expiresAt: new Date(Date.now() + 100000),
+          email: "new@example.com",
+          role: "member",
+          organizationId: "org-1",
+          spaceId: "space-gone",
+        })),
+        update: vi.fn(),
+      },
+      space: { findMany: vi.fn(async () => []) },
+    } as unknown as PrismaClient;
+    await expect(
+      acceptSpaceInvitation(prisma, {
+        invitationId: "inv-3",
+        userId: "user-new",
+        email: "new@example.com",
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("inviteSpaceMember needs the inviter to manage the space the invitation is for", async () => {
+    const findUnique = vi.fn(
+      async ({ where }: { where: { spaceId_userId: { spaceId: string } } }) =>
+        where.spaceId_userId.spaceId === "space-1"
+          ? { role: "admin", organizationId: "org-1", member: { role: "admin" } }
+          : { role: "member", organizationId: "org-1", member: { role: "member" } },
+    );
+    const create = vi.fn();
+    const prisma = {
+      spaceMember: { findUnique },
+      invitation: { create },
+    } as unknown as PrismaClient;
+    await expect(
+      inviteSpaceMember(prisma, {
+        spaceId: "space-1",
+        targetSpaceId: "space-2",
+        inviterUserId: "user-admin",
+        email: "someone@example.com",
+        role: "member",
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("acceptSpaceInvitation rejects unverified users", async () => {

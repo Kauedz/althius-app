@@ -1,5 +1,5 @@
 import type { Account } from "@althius/contracts";
-import { Button, Checkbox, cn } from "@althius/ui-web";
+import { Button, Checkbox } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -10,12 +10,24 @@ import {
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, ArchiveRestore } from "lucide-react";
+import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
+import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
+import { distinctValues } from "../../lib/column-filters";
 import { AccountLink, CommitteeStack, CompanyMark, FitLabel, HeatBadge } from "./account-parts";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
-// The header stays put on vertical scroll and the company column on horizontal scroll.
-const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-foreground";
-const FIRST_HEAD = cn(HEAD, "left-0 z-3");
-const FIRST_CELL = "sticky left-0 z-1 bg-background";
+export type AccountColumn = "company" | "fit" | "segment";
+
+/** What each filterable column holds for an account, in the reader's words, so a filter can list it and apply it. */
+export function useAccountColumns(): Record<AccountColumn, ColumnValues<Account>> {
+  const { t } = useLingui();
+  return {
+    company: (account) => account.name,
+    fit: (account) =>
+      account.fit === "fit" ? t`Fit` : account.fit === "not_fit" ? t`Not a fit` : "",
+    segment: (account) => account.segment ?? "",
+  };
+}
 
 /** With `onArchive` each row offers Archive; with `onRestore` (the archived view) it offers Restore. */
 export function AccountsTable({
@@ -23,14 +35,34 @@ export function AccountsTable({
   onArchive,
   onRestore,
   selection,
+  filters,
 }: {
   accounts: Account[];
   onArchive?: (account: Account) => void;
   onRestore?: (account: Account) => void;
   /** With it each row can be ticked, to act on several accounts at once. */
   selection?: { ids: ReadonlySet<string>; onChange: (ids: Set<string>) => void };
+  /** With it the Company, Fit and Segment titles open a filter over the values those columns hold in `all`. */
+  filters?: {
+    /** Every account the table could show, so a filter keeps listing the values it has hidden. */
+    all: readonly Account[];
+    ticked: ColumnFilters;
+    onChange: (column: AccountColumn, ticked: Set<string> | null) => void;
+  };
 }) {
   const { t } = useLingui();
+  const columns = useAccountColumns();
+  const title = (column: AccountColumn, label: string) =>
+    filters ? (
+      <ColumnFilterHeader
+        label={label}
+        values={distinctValues(filters.all, columns[column])}
+        ticked={filters.ticked[column]}
+        onChange={(ticked) => filters.onChange(column, ticked)}
+      />
+    ) : (
+      label
+    );
   const toggle = (id: string, on: boolean) => {
     const next = new Set(selection?.ids);
     if (on) next.add(id);
@@ -57,24 +89,20 @@ export function AccountsTable({
                   }
                 />
               ) : null}
-              <Trans>Company</Trans>
+              {title("company", t`Company`)}
             </span>
           </TableHead>
           <TableHead className={HEAD}>
             <Trans>Heat</Trans>
           </TableHead>
-          <TableHead className={HEAD}>
-            <Trans>Fit</Trans>
-          </TableHead>
+          <TableHead className={HEAD}>{title("fit", t`Fit`)}</TableHead>
           <TableHead className={HEAD}>
             <Trans>Contacts</Trans>
           </TableHead>
           <TableHead className={HEAD}>
             <Trans>Last signal</Trans>
           </TableHead>
-          <TableHead className={HEAD}>
-            <Trans>Segment</Trans>
-          </TableHead>
+          <TableHead className={HEAD}>{title("segment", t`Segment`)}</TableHead>
           <TableHead className={HEAD}>
             <Trans>Last contact</Trans>
           </TableHead>

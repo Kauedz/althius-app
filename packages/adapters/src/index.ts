@@ -155,7 +155,6 @@ export * from "./pi-session.js";
 export { shutdownPiTelemetry } from "./pi-telemetry.js";
 export * from "./pipedream-connector.js";
 export * from "./plugin-connectors.js";
-export * from "./plugin-marketplace.js";
 export * from "./postal-code.js";
 export * from "./product-analytics.js";
 export * from "./profile-photo.js";

@@ -210,6 +210,8 @@ describe("remembering the chat", () => {
       accountId: "acc-1",
       contactId: "c-1",
       roomId: "!room:althius.local",
+      channel: "whatsapp",
+      address: message().to.phone,
     });
     expect(remember.mock.invocationCallOrder[0]).toBeLessThan(
       client.sendText.mock.invocationCallOrder[0] ?? 0,
