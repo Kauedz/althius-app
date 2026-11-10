@@ -1,7 +1,7 @@
 import { routineWakeupJob } from "@althius/adapter-kit";
 import { parseRoutineWatch, parseRoutineWatchState, routineRunModelPin } from "@althius/adapters";
 import type { Actor, CreateRoutineInput, Routine } from "@althius/contracts";
-import { canonicalPiProviderId } from "@althius/contracts";
+import { canonicalPiProviderId, packRoutinePrompt, unpackRoutinePrompt } from "@althius/contracts";
 import {
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
@@ -44,7 +44,7 @@ export function routineRowData(actor: Actor, input: CreateRoutineInput, nextRunA
     botId: input.botId,
     userId: actor.userId,
     name: input.name,
-    prompt: input.prompt,
+    prompt: packRoutinePrompt(input.prompt, input.agentContext),
     crons: input.crons,
     timezone: input.timezone,
     notify: input.notify,
@@ -97,11 +97,13 @@ export function mapRoutine(row: {
   nextRunAt: Date | null;
   createdAt: Date;
 }): Routine {
+  const { text, agentContext } = unpackRoutinePrompt(row.prompt);
   return {
     id: row.id,
     botId: row.botId,
     name: row.name,
-    prompt: row.prompt,
+    prompt: text,
+    ...(agentContext ? { agentContext } : {}),
     crons: row.crons,
     timezone: row.timezone,
     active: row.active,

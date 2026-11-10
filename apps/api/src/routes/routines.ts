@@ -1,6 +1,6 @@
 import { routineJobKey, routineWakeupJob, runContinueJob } from "@althius/adapter-kit";
 import { parseRoutineWatch, stableStringify, validateRoutineWatch } from "@althius/adapters";
-import { canonicalPiProviderId } from "@althius/contracts";
+import { canonicalPiProviderId, packRoutinePrompt, unpackRoutinePrompt } from "@althius/contracts";
 import {
   expandSkillReferencesInPrompt,
   hasMixedOneShotSchedule,
@@ -238,7 +238,16 @@ export function routinesRoutes(ctx: RouterContext) {
             },
             data: {
               name: input.name,
-              prompt: input.prompt,
+              ...(input.prompt !== undefined || input.agentContext !== undefined
+                ? {
+                    prompt: packRoutinePrompt(
+                      input.prompt ?? unpackRoutinePrompt(existing.prompt).text,
+                      input.agentContext === undefined
+                        ? unpackRoutinePrompt(existing.prompt).agentContext
+                        : (input.agentContext ?? undefined),
+                    ),
+                  }
+                : {}),
               crons: input.crons,
               timezone: input.timezone,
               active: input.active,

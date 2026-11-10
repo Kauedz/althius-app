@@ -8,6 +8,83 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@lingui/react/macro", () => {
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
+});
+vi.mock("@lingui/react", () => {
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
+});
+
 const api = vi.hoisted(() => ({
   bots: { list: vi.fn() },
   routines: { listForMentions: vi.fn(), create: vi.fn(), update: vi.fn() },
@@ -29,11 +106,6 @@ vi.mock("../../lib/rpc", () => ({
   createSpaceRpc: () => api,
   selectedSpaceId: () => null,
 }));
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
-});
 
 import { SignalsPage } from "./signals-page";
 
@@ -289,6 +361,7 @@ describe("SignalsPage", () => {
       crons: string[];
       active: boolean;
       prompt: string;
+      agentContext?: string;
     };
     expect(sent).toMatchObject({
       botId: "b-1",
@@ -296,8 +369,12 @@ describe("SignalsPage", () => {
       crons: ["0 9 * * 1-5"],
       active: true,
     });
-    expect(sent.prompt).toContain("signal_add");
-    expect(sent.prompt).toContain('"vagas"');
+    expect(sent.prompt).toContain("Vagas");
+    expect(sent.prompt).not.toContain("signal_add");
+    expect(sent.prompt).not.toContain("account_list");
+    expect(sent.prompt).not.toContain("signal_collect");
+    expect(sent.agentContext).toContain("signal_add");
+    expect(sent.agentContext).toContain('"vagas"');
   });
 
   it("watches only the kinds that stay ticked", async () => {
@@ -310,9 +387,13 @@ describe("SignalsPage", () => {
     expect(boxes.length).toBeGreaterThan(5);
     await act(async () => boxes[0]?.click());
     await act(async () => button(opened, "Monitor")?.click());
-    const sent = api.routines.create.mock.calls[0]?.[0] as { prompt: string };
+    const sent = api.routines.create.mock.calls[0]?.[0] as {
+      prompt: string;
+      agentContext?: string;
+    };
     expect(sent.prompt).not.toContain('"noticias"');
-    expect(sent.prompt.match(/"[a-z-]+"/g)?.length).toBeGreaterThan(3);
+    expect(sent.agentContext ?? "").not.toContain('"noticias"');
+    expect(sent.agentContext?.match(/"[a-z-]+"/g)?.length).toBeGreaterThan(3);
   });
 
   it("does not let every kind be unticked into a monitor with nothing to watch", async () => {

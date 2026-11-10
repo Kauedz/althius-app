@@ -483,6 +483,8 @@ export const RoutineSchema = z.object({
   botId: Id,
   name: z.string(),
   prompt: z.string(),
+  /** Private model instructions; never shown as the routine's visible prompt. */
+  agentContext: z.string().max(20000).optional(),
   crons: z.array(z.string()),
   timezone: z.string(),
   active: z.boolean(),
@@ -515,6 +517,8 @@ export const CreateRoutineInput = z
     botId: Id,
     name: z.string().min(1).max(80),
     prompt: z.string().min(1),
+    /** Private model instructions stored with the prompt; not shown in the routine editor. */
+    agentContext: z.string().max(20000).optional(),
     crons: z.array(z.string().min(1)).default([]),
     timezone: TimeZoneSchema.default("UTC"),
     notify: z.boolean().default(true),

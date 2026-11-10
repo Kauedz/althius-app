@@ -31,6 +31,7 @@ export function useSignalMonitors(): {
     botId: string;
     name: string;
     prompt: string;
+    agentContext?: string;
     schedule: SignalScheduleId;
   }): Promise<void>;
   setActive(routineId: string, active: boolean): Promise<void>;
@@ -61,12 +62,13 @@ export function useSignalMonitors(): {
   return {
     bots,
     monitors,
-    async add({ botId, name, prompt, schedule }) {
+    async add({ botId, name, prompt, agentContext, schedule }) {
       const cron = SIGNAL_SCHEDULES.find((item) => item.id === schedule)?.cron ?? "0 9 * * 1-5";
       await rpc.routines.create({
         botId,
         name: `${SIGNAL_ROUTINE_PREFIX}${name}`,
         prompt,
+        ...(agentContext?.trim() ? { agentContext: agentContext.trim() } : {}),
         crons: [cron],
         timezone: timezone(),
         active: true,
