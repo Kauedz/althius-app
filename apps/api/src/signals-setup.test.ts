@@ -192,7 +192,7 @@ describe("approving a hidden-customer test", () => {
     });
     expect(spendPlatformCredits).toHaveBeenCalledWith(
       prisma,
-      expect.objectContaining({ credits: 5, action: "signal.probe", source: "probe:pr-1" }),
+      expect.objectContaining({ credits: 3, action: "signal.probe", source: "probe:pr-1" }),
       expect.any(Date),
     );
     expect(matrixClient.startChat).toHaveBeenCalledWith(

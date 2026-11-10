@@ -42,7 +42,7 @@ describe("enrichWithCredits", () => {
     expect(credits.spend).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: "org-1",
-        credits: 3,
+        credits: 2,
         action: "enrich.person",
         spaceId: "ws",
         userId: "u1",
@@ -56,8 +56,8 @@ describe("enrichWithCredits", () => {
 
   it("prices each kind of lookup on its own", async () => {
     for (const [args, price] of [
-      [{ kind: "company", domain: "acme.test" }, 3],
-      [{ kind: "email", linkedinUrl: "https://linkedin.com/in/a" }, 6],
+      [{ kind: "company", domain: "acme.test" }, 2],
+      [{ kind: "email", linkedinUrl: "https://linkedin.com/in/a" }, 3],
     ] as const) {
       const { provider, credits } = setup();
       await enrichWithCredits({ ...base, provider, credits, args });

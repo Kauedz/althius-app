@@ -6,8 +6,14 @@ import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 function credits(ok = true) {
   return {
     organizationOf: vi.fn(async () => "org_1"),
-    spend: vi.fn(async () =>
-      ok ? { ok: true as const, entryId: "e1" } : { ok: false as const, balance: {} as never },
+    spend: vi.fn(async (input: { credits: number }) =>
+      ok
+        ? {
+            ok: true as const,
+            // A free source (0 credits) journals nothing, same as spendPlatformCredits.
+            entryId: input.credits === 0 ? null : "e1",
+          }
+        : { ok: false as const, balance: {} as never },
     ),
     refund: vi.fn(async () => {}),
     recordCost: vi.fn(async () => {}),
@@ -41,7 +47,7 @@ const base = {
 };
 
 describe("signal_collect", () => {
-  it("charges each source checked under its own key and returns only new items", async () => {
+  it("checks each monitoring source for free under its own key and returns only new items", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "news" as const,
@@ -58,9 +64,9 @@ describe("signal_collect", () => {
       args: { typeId: "rodadas", accountId: "acc-1" },
     });
     expect(meter.spend).toHaveBeenCalledWith(
-      expect.objectContaining({ credits: 1, action: "signal.source", source: "spend:fx-1:news" }),
+      expect.objectContaining({ credits: 0, action: "signal.source", source: "spend:fx-1:news" }),
     );
-    expect(meter.recordCost).toHaveBeenCalledWith("e1", 800n);
+    expect(meter.recordCost).not.toHaveBeenCalled();
     expect(meter.refund).not.toHaveBeenCalled();
     expect(collector.collect).toHaveBeenCalledWith(
       { name: "Acme", domain: "acme.com.br", topic: "rodada de investimento captação" },
@@ -68,7 +74,7 @@ describe("signal_collect", () => {
       { organizationId: "org_1", spaceId: "ws_1" },
     );
     expect(result).toMatchObject({
-      creditsSpent: 1,
+      creditsSpent: 0,
       sources: [{ items: [{ dedupeKey: "news:b" }] }],
     });
   });
@@ -123,7 +129,7 @@ describe("signal_collect", () => {
     ]);
   });
 
-  it("gives the credit back when a source fails", async () => {
+  it("runs a monitoring source for free and does not refund when it fails", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "news" as const,
@@ -140,7 +146,9 @@ describe("signal_collect", () => {
       credits: meter,
       args: { typeId: "rodadas", accountId: "acc-1" },
     });
-    expect(meter.refund).toHaveBeenCalledWith("e1");
+    expect(meter.spend).toHaveBeenCalledWith(expect.objectContaining({ credits: 0 }));
+    expect(meter.refund).not.toHaveBeenCalled();
+    expect(meter.recordCost).not.toHaveBeenCalled();
     expect(result).toMatchObject({ creditsSpent: 0 });
   });
 

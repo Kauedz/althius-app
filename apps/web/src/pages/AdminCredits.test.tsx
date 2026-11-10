@@ -187,7 +187,7 @@ it("goes back to the default allowance", async () => {
 
 it("shows the allowance the server now has after it is set", async () => {
   api.setAllowance.mockImplementation(async (input: { monthlyAllowance: number | null }) => {
-    state.allowance = input.monthlyAllowance ?? 100;
+    state.allowance = input.monthlyAllowance ?? 300;
     return { ok: true };
   });
   await show();
@@ -198,7 +198,7 @@ it("shows the allowance the server now has after it is set", async () => {
 
   await act(async () => button("Use default").click());
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-  expect(host.querySelector<HTMLInputElement>(monthlyField)!.value).toBe("100");
+  expect(host.querySelector<HTMLInputElement>(monthlyField)!.value).toBe("300");
 });
 
 it("refuses a top-up that is not a whole number above zero, without calling the server", async () => {
