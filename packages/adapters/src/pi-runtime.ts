@@ -74,6 +74,7 @@ import { observedPiStream } from "./pi-usage.js";
 import type { RuntimeContextDecision } from "./runtime-context.js";
 import { createRuntimeContextPolicy } from "./runtime-context.js";
 import { deliverFinishedShells } from "./shell-command-stream.js";
+import { watchSteering } from "./steering-watch.js";
 import {
   restoreTurnCheckpoint,
   serializeTurnCheckpoint,
@@ -438,6 +439,43 @@ export class PiAgentRuntime implements AgentRuntime {
             host.apiKey = target.credentials?.accessToken ?? target.apiKey;
           },
         };
+        // Claims what the person wrote to this run and queues it for the agent's next turn.
+        const absorbSteering = async (): Promise<number> => {
+          if (!request.claimSteering) return 0;
+          const steering = await request.claimSteering([...seenSteeringIds]);
+          if (steering.length === 0) return 0;
+          seenSteeringIds.push(...steering.map((item) => item.id));
+          for (const item of steering) representedHistoryIds.add(item.messageId);
+          if (steering.some((item) => item.images?.length && !item.imageFileFallback))
+            hasCurrentImages = true;
+          for (const item of steering) {
+            const images = toPiImages(item.images);
+            const text =
+              item.origin === "user"
+                ? midTaskMessagePrompt(
+                    item.text,
+                    toolDefs.some((tool) => tool.name === "message_user"),
+                  )
+                : midTaskMessageFromPrompt(item.text, item.origin);
+            agent.steer({
+              role: "user",
+              content: images.length ? [{ type: "text", text }, ...images] : text,
+              timestamp: Date.now(),
+            });
+          }
+          // Ordered with the turn's other events, so the run can treat it as a turn boundary.
+          queue.push({
+            type: "steered",
+            fromRunUser: steering.some((item) => item.origin === "user"),
+          });
+          return steering.length;
+        };
+        // While the model is writing and no tool is running, a new message from the person cuts the reply short
+        // and is answered at once, instead of waiting for the turn to end.
+        let modelWriting = false;
+        let toolsRunning = 0;
+        let interruptedBySteering = false;
+        let lastReplyStreamed = "";
         agent = new Agent({
           sessionId: conversationSessionId(request.threadId, request.botId),
           steeringMode: "all",
@@ -465,33 +503,7 @@ export class PiAgentRuntime implements AgentRuntime {
             );
           },
           prepareNextTurnWithContext: async () => {
-            if (!request.claimSteering) return undefined;
-            const steering = await request.claimSteering([...seenSteeringIds]);
-            if (steering.length === 0) return undefined;
-            seenSteeringIds.push(...steering.map((item) => item.id));
-            for (const item of steering) representedHistoryIds.add(item.messageId);
-            if (steering.some((item) => item.images?.length && !item.imageFileFallback))
-              hasCurrentImages = true;
-            for (const item of steering) {
-              const images = toPiImages(item.images);
-              const text =
-                item.origin === "user"
-                  ? midTaskMessagePrompt(
-                      item.text,
-                      toolDefs.some((tool) => tool.name === "message_user"),
-                    )
-                  : midTaskMessageFromPrompt(item.text, item.origin);
-              agent.steer({
-                role: "user",
-                content: images.length ? [{ type: "text", text }, ...images] : text,
-                timestamp: Date.now(),
-              });
-            }
-            // Ordered with the turn's other events, so the run can treat it as a turn boundary.
-            queue.push({
-              type: "steered",
-              fromRunUser: steering.some((item) => item.origin === "user"),
-            });
+            await absorbSteering();
             return undefined;
           },
           initialState: {
@@ -592,6 +604,11 @@ export class PiAgentRuntime implements AgentRuntime {
         // it counts as the final reply, including when the completed message omits it.
         let streamedBeforePendingFinal = 0;
         agent.subscribe(async (event) => {
+          if (event.type === "turn_start") modelWriting = true;
+          if (event.type === "message_end" && event.message.role === "assistant")
+            modelWriting = false;
+          if (event.type === "tool_execution_start") toolsRunning += 1;
+          if (event.type === "tool_execution_end") toolsRunning = Math.max(0, toolsRunning - 1);
           if (event.type === "tool_execution_end" && !event.result.terminate) {
             finishedCalls.set(event.toolCallId, {
               role: "toolResult",
@@ -679,6 +696,7 @@ export class PiAgentRuntime implements AgentRuntime {
                 // A provider failure is not an empty success. Do not schedule
                 // another model turn that would hide the error.
                 !providerFailureText(event.message) &&
+                !interruptedBySteering &&
                 !host.pausePending &&
                 silentToolContinuations < MAX_SILENT_TOOL_CONTINUATIONS
               ) {
@@ -707,6 +725,7 @@ export class PiAgentRuntime implements AgentRuntime {
             }
             releaseJoin();
             const streamedThisMessage = currentMessageStreamed;
+            lastReplyStreamed = streamedThisMessage;
             currentMessageStreamed = "";
             const continued =
               streamedThisMessage.length > 0 && text.startsWith(streamedThisMessage);
@@ -760,6 +779,36 @@ export class PiAgentRuntime implements AgentRuntime {
           ...(request.currentTurnImages ?? []),
           ...initialSteering.flatMap((item) => item.images ?? []),
         ]);
+        const steeringWatch = request.hasPendingSteering
+          ? watchSteering({
+              hasPending: request.hasPendingSteering,
+              onPending: () => {
+                if (
+                  signal.aborted ||
+                  host.pausePending ||
+                  interruptedBySteering ||
+                  !modelWriting ||
+                  toolsRunning > 0
+                )
+                  return;
+                interruptedBySteering = true;
+                agent.abort();
+              },
+            })
+          : undefined;
+        // What the cut reply wrote stays in the transcript as a finished reply, with no unanswered tool calls, so
+        // the model knows what it already said when it takes up the new message.
+        const keepInterruptedReply = () => {
+          const last = agent.state.messages.at(-1);
+          if (last?.role !== "assistant" || last.stopReason !== "aborted") return;
+          agent.state.messages.pop();
+          const written = assistantText(last).trim() ? assistantText(last) : lastReplyStreamed;
+          if (!written.trim()) return;
+          const kept = { ...last, content: [{ type: "text" as const, text: written }] };
+          const finished = { ...kept, stopReason: "stop" as const };
+          delete finished.errorMessage;
+          agent.state.messages.push(finished);
+        };
         try {
           if (restored) {
             // Complete unresolved calls before another model choice. The executor
@@ -873,7 +922,23 @@ export class PiAgentRuntime implements AgentRuntime {
           } else {
             await agent.prompt(initialPrompt, images?.length ? images : undefined);
           }
+          // A new message cut the reply short: answer it now, in the same run.
+          while (interruptedBySteering && !signal.aborted && !host.pausePending) {
+            await agent.waitForIdle();
+            interruptedBySteering = false;
+            keepInterruptedReply();
+            if ((await absorbSteering()) === 0) {
+              // Nothing to answer after all: pick the work back up where it was cut.
+              agent.steer({
+                role: "user",
+                content: "Continue where you left off.",
+                timestamp: Date.now(),
+              });
+            }
+            await agent.continue();
+          }
         } finally {
+          steeringWatch?.stop();
           try {
             await agent.waitForIdle();
           } finally {

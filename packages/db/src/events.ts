@@ -98,6 +98,8 @@ export interface ThreadEvents {
   answerRunInput(input: AnswerRunInput): Promise<boolean>;
   append(input: AppendEventInput): Promise<ProductEvent>;
   claimSteering(input: ClaimSteeringInput): Promise<ClaimedSteeringMessage[]>;
+  /** Whether a message the person sent to this run is still waiting to be claimed. */
+  hasPendingSteering?(input: { runId: string; botId: string }): Promise<boolean>;
   clearThread(input: ClearThreadInput): Promise<ClearThreadResult>;
   finalizeComputerControlRelease(
     input: FinalizeComputerControlReleaseInput,
@@ -348,6 +350,7 @@ export function createThreadEvents(
     answerRunInput: (input) => answerRunInput(prisma, input, realtime, options.runSecretWriter),
     append: (input) => appendEvent(prisma, input, realtime, options.analytics),
     claimSteering: (input) => claimSteering(prisma, input),
+    hasPendingSteering: (input) => hasPendingSteering(prisma, input),
     clearThread: (input) => clearThread(prisma, input, realtime),
     finalizeComputerControlRelease: (input) =>
       finalizeComputerControlRelease(prisma, input, realtime),
@@ -623,6 +626,21 @@ export async function sendUserMessage(
     taskId: committed.task?.id ?? null,
     runId: committed.run?.id ?? committed.busy?.id ?? null,
   };
+}
+
+/**
+ * One cheap read, polled while a reply streams, to tell whether the person wrote something new that the run has not
+ * taken yet. Only messages addressed to this run count; held ones wait for their own continuation.
+ */
+export async function hasPendingSteering(
+  prisma: Pick<PrismaClient, "steeringMessage">,
+  input: { runId: string; botId: string },
+): Promise<boolean> {
+  const row = await prisma.steeringMessage.findFirst({
+    where: { runId: input.runId, botId: input.botId, claimedAt: null },
+    select: { id: true },
+  });
+  return row !== null;
 }
 
 export async function claimSteering(
