@@ -421,6 +421,7 @@ export function SettingsOverlay({
                       onDelete={() => onDeleteSpace?.(space.id) ?? Promise.resolve()}
                       onClose={requestClose}
                       onBusyChange={setVoiceBusy}
+                      onOpenAccountVault={() => onSectionChange("vault")}
                     />
                   ) : null}
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}

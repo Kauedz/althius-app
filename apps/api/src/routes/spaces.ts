@@ -35,6 +35,11 @@ import { resolveThreadTarget, threadSnapshot } from "../thread-target.js";
 import type { RouterContext } from "./context.js";
 import { meDto } from "./shared.js";
 
+/** Accept-invitation link for a stored invitation, always built from the deployment's web origin. */
+export function spaceInviteAcceptUrl(webOrigin: string, invitationId: string): string {
+  return new URL(`/invite/${invitationId}`, webOrigin).href;
+}
+
 /**
  * Runs `fn` scoped to another of the actor's Spaces. Membership is checked first,
  * so a client-supplied Space id never opens that Space's rows on its own.
@@ -178,10 +183,17 @@ export function spacesRoutes(ctx: RouterContext) {
       members: {
         list: authed.spaces.members.list.handler(async ({ context }) => {
           try {
-            return await loadSpaceMembersView(deps.prisma, {
+            const view = await loadSpaceMembersView(deps.prisma, {
               spaceId: context.actor.spaceId,
               userId: context.actor.userId,
             });
+            return {
+              ...view,
+              invitations: view.invitations.map((invitation) => ({
+                ...invitation,
+                inviteUrl: spaceInviteAcceptUrl(deps.env.webOrigin, invitation.id),
+              })),
+            };
           } catch (error) {
             throw mapSpaceMembersError(error);
           }
@@ -199,7 +211,7 @@ export function spacesRoutes(ctx: RouterContext) {
               where: { id: invited.organizationId },
               select: { name: true },
             });
-            const acceptUrl = new URL(`/invite/${invited.id}`, deps.env.webOrigin).href;
+            const acceptUrl = spaceInviteAcceptUrl(deps.env.webOrigin, invited.id);
             if (deps.email) {
               const inviter = await deps.prisma.user.findUnique({
                 where: { id: context.actor.userId },
@@ -217,7 +229,7 @@ export function spacesRoutes(ctx: RouterContext) {
             const { organizationId: _organizationId, ...summary } = invited;
             return {
               ...summary,
-              ...(!deps.email ? { inviteUrl: acceptUrl } : {}),
+              inviteUrl: acceptUrl,
             };
           } catch (error) {
             throw mapSpaceMembersError(error);

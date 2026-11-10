@@ -550,6 +550,11 @@ export function UsageSettingsPanel({
           <SettingsSectionHeading>
             <Trans>Credits</Trans>
           </SettingsSectionHeading>
+          <p className="mb-3 text-[12.5px] text-muted-foreground">
+            <Trans>
+              Credits belong to the workspace. Private spaces spend from the same allowance.
+            </Trans>
+          </p>
           <div className="rounded-xl border border-border px-4 py-3">
             {credits ? (
               <PlatformCreditsCard credits={credits} />

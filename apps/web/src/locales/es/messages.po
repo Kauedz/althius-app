@@ -768,6 +768,10 @@ msgstr ""
 msgid "Account not found"
 msgstr ""
 
+#: src/components/VaultSettings.tsx
+msgid "Account vault"
+msgstr "Bóveda de la cuenta"
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
@@ -823,6 +827,10 @@ msgstr ""
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Actividad"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Activity here uses the workspace's credits."
+msgstr "La actividad aquí usa los créditos del workspace."
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Activity or CNAE code"
@@ -3391,6 +3399,10 @@ msgstr "Cantidad de créditos"
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
+msgstr "Los créditos son del workspace. Los espacios privados gastan del mismo saldo."
 
 #: src/pages/accounts/account-actions.tsx
 msgid "CRM"
@@ -8729,6 +8741,14 @@ msgstr ""
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr ""
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are only for this space, and only you can see them. Other members cannot see them."
+msgstr "Estas credenciales son solo para este espacio y solo tú puedes verlas. Otros miembros no pueden verlas."
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are yours. Other members cannot see them. Every space uses this vault unless that space has its own."
+msgstr "Estas credenciales son tuyas. Otros miembros no pueden verlas. Todos los espacios usan esta bóveda, salvo que el espacio tenga la suya."
 
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."

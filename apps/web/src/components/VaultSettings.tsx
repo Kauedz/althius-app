@@ -46,9 +46,11 @@ function credentialDestination(name: string, origin: string, auth: ReadableCrede
 export function VaultSettings({
   scope,
   onBusyChange,
+  onOpenAccountVault,
 }: {
   scope: SettingsScope;
   onBusyChange?: (busy: boolean) => void;
+  onOpenAccountVault?: () => void;
 }) {
   const { t } = useLingui();
   const ids = useId();
@@ -276,6 +278,32 @@ export function VaultSettings({
 
   return (
     <section data-testid="vault" className="space-y-3">
+      <p className="text-[13px] text-muted-foreground">
+        {scope === "account" ? (
+          <Trans>
+            These credentials are yours. Other members cannot see them. Every space uses this vault
+            unless that space has its own.
+          </Trans>
+        ) : (
+          <Trans>
+            These credentials are only for this space, and only you can see them. Other members
+            cannot see them.
+          </Trans>
+        )}
+      </p>
+      {scope === "space" && onOpenAccountVault ? (
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid="vault-open-account"
+            onClick={onOpenAccountVault}
+          >
+            <Trans>Account vault</Trans>
+          </Button>
+        </div>
+      ) : null}
       {loadFailed || secrets?.length || error || adding ? (
         <div data-testid="vault-card" className="rounded-xl bg-muted/50 p-4 [&>:first-child]:mt-0">
           {loadFailed ? (

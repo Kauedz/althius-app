@@ -769,6 +769,10 @@ msgstr ""
 msgid "Account not found"
 msgstr ""
 
+#: src/components/VaultSettings.tsx
+msgid "Account vault"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
@@ -824,6 +828,10 @@ msgstr ""
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "動態"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Activity here uses the workspace's credits."
+msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Activity or CNAE code"
@@ -3391,6 +3399,10 @@ msgstr "額度金額"
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -8729,6 +8741,14 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
+msgstr ""
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are only for this space, and only you can see them. Other members cannot see them."
+msgstr ""
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are yours. Other members cannot see them. Every space uses this vault unless that space has its own."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx

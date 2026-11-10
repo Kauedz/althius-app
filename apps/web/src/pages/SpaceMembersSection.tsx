@@ -38,8 +38,6 @@ export function SpaceMembersSection() {
   const [role, setRole] = useState<"admin" | "member">("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
-  const [copied, copy] = useCopyText();
   const emailId = useId();
   const roleId = useId();
 
@@ -52,9 +50,8 @@ export function SpaceMembersSection() {
     setBusy(true);
     setError(null);
     try {
-      const created = await rpc.spaces.members.invite({ email: email.trim(), role });
+      await rpc.spaces.members.invite({ email: email.trim(), role });
       setEmail("");
-      setLastInviteUrl(created.inviteUrl ?? null);
       await refresh();
     } catch (err) {
       setError(errorText(err, t`Could not send invitation`));
@@ -213,29 +210,13 @@ export function SpaceMembersSection() {
           </p>
           <ul className="divide-y divide-border rounded-lg border border-border">
             {data.invitations.map((invitation) => (
-              <li
+              <PendingInvitationRow
                 key={invitation.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] text-foreground">{invitation.email}</p>
-                  <p className="text-[12.5px] text-muted-foreground">
-                    <Trans>
-                      {invitation.role} · invited by {invitation.inviterName}
-                    </Trans>
-                  </p>
-                </div>
-                {data.canManage ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void cancelInvitation(invitation)}
-                  >
-                    <Trans>Cancel</Trans>
-                  </Button>
-                ) : null}
-              </li>
+                invitation={invitation}
+                canManage={data.canManage}
+                busy={busy}
+                onCancel={() => void cancelInvitation(invitation)}
+              />
             ))}
           </ul>
         </div>
@@ -291,24 +272,6 @@ export function SpaceMembersSection() {
               {busy ? <Spinner className="size-4" /> : <Trans>Send invite</Trans>}
             </Button>
           </div>
-          {lastInviteUrl ? (
-            <div className="mt-3 flex items-center gap-2" data-testid="space-invite-link">
-              <Input
-                readOnly
-                aria-label={t`Invite link`}
-                value={lastInviteUrl}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <Button type="button" variant="outline" size="sm" onClick={() => copy(lastInviteUrl)}>
-                {copied ? (
-                  <Check className="size-4" aria-hidden="true" />
-                ) : (
-                  <Copy className="size-4" aria-hidden="true" />
-                )}
-                {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
-              </Button>
-            </div>
-          ) : null}
         </div>
       ) : (
         <p className="text-[12.5px] text-muted-foreground">
@@ -316,5 +279,67 @@ export function SpaceMembersSection() {
         </p>
       )}
     </section>
+  );
+}
+
+function PendingInvitationRow({
+  invitation,
+  canManage,
+  busy,
+  onCancel,
+}: {
+  invitation: SpaceInvitationSummary;
+  canManage: boolean;
+  busy: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useLingui();
+  const [copied, copy] = useCopyText();
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 px-3 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-[14px] text-foreground">{invitation.email}</p>
+        <p className="text-[12.5px] text-muted-foreground">
+          <Trans>
+            {invitation.role} · invited by {invitation.inviterName}
+          </Trans>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {canManage && invitation.inviteUrl ? (
+          <div
+            className="flex items-center gap-2"
+            data-testid={`space-invite-link-${invitation.id}`}
+          >
+            <Input
+              readOnly
+              aria-label={t`Invite link`}
+              value={invitation.inviteUrl}
+              onFocus={(event) => event.currentTarget.select()}
+              className="w-56"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => copy(invitation.inviteUrl!)}
+            >
+              {copied ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Copy className="size-4" aria-hidden="true" />
+              )}
+              {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+            </Button>
+          </div>
+        ) : null}
+        {canManage ? (
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
+            <Trans>Cancel</Trans>
+          </Button>
+        ) : null}
+      </div>
+    </li>
   );
 }
