@@ -45,6 +45,7 @@ export * from "./payments.js";
 export * from "./platform-credits.js";
 export * from "./primary-bot.js";
 export * from "./reactions.js";
+export * from "./routine-prompt.js";
 export * from "./routine-watch.js";
 export * from "./rpc.js";
 export * from "./runs.js";
