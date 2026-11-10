@@ -146,7 +146,7 @@ const contactSource = (
 describe("ApifyPeopleSource.siteContacts", () => {
   it("stops at the first actor that brings useful contacts, does not call the second, and reports cost", async () => {
     const fetcher = runs({
-      c1: () => rows([{ email: "ana@exemplo.com.br" }]),
+      c1: () => rows([{ email: "ana@exemplo.com.br", status: "ok" }]),
       c2: () => rows([]),
     });
     const onCost = vi.fn();
@@ -167,7 +167,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
   it("first actor returns empty, second finds, and cost of first is not reported", async () => {
     const fetcher = runs({
       c1: () => rows([]),
-      c2: () => rows([{ email: "ana@exemplo.com.br" }]),
+      c2: () => rows([{ email: "ana@exemplo.com.br", found: true }]),
     });
     const onCost = vi.fn();
     const actor1 = fakeContactActor("c1", {
@@ -248,5 +248,20 @@ describe("ApifyPeopleSource.siteContacts", () => {
       domain: "exemplo.com.br",
     });
     expect(result).toBeNull();
+  });
+
+  it("does not report cost when the actor returns found: false", async () => {
+    const fetcher = runs({
+      c1: () => rows([{ found: false }]),
+    });
+    const onCost = vi.fn();
+    const actor1 = fakeContactActor("c1", { contacts: () => ({ people: [], personalEmails: [] }) });
+    const result = await contactSource(fetcher, [actor1]).siteContacts(
+      { domain: "exemplo.com.br" },
+      onCost,
+    );
+    expect(result).toBeNull();
+    expect(onCost).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
