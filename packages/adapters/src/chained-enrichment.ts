@@ -3,6 +3,7 @@ import type { DataProvider, ProviderCostSums } from "@althius/contracts";
 import { providerHasBudget } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { providerCostSums, recordProviderCost } from "@althius/db";
+import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
 import {
   type CommitteeLookup,
@@ -49,6 +50,8 @@ const PAUSED = "The workspace reached its monthly ceiling for data lookups.";
  */
 export class ChainedEnrichment implements EnrichmentProvider {
   private sums: Promise<ProviderCostSums> | undefined;
+  /** One reading of each company's website per scoped search, shared by everyone looked up in it. */
+  private readonly siteContactsByDomain = new Map<string, Promise<SiteContacts | null>>();
 
   constructor(
     private readonly options: {
@@ -100,10 +103,49 @@ export class ChainedEnrichment implements EnrichmentProvider {
     return this.paid("treg", onCost, (cost) => this.options.primary.company(lookup, cost));
   }
 
-  workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
-    return this.paid("treg", onCost, (cost) => this.options.primary.workEmail(lookup, cost));
+  /** The first service's address; when it finds none or fails, one published on the company's own website. */
+  async workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
+    let failure: unknown;
+    try {
+      const found = await this.paid("treg", onCost, (cost) =>
+        this.options.primary.workEmail(lookup, cost),
+      );
+      if (found) return found;
+    } catch (error) {
+      failure = error;
+    }
+    const email = await this.siteEmail(lookup, onCost).catch(() => undefined);
+    if (email) return { email };
+    if (failure) throw failure;
+    return null;
   }
 
+  /**
+   * A person's address from their company's website. Only within a workspace, so the monthly ceiling applies, and
+   * only with a name and a domain to match; the site is read once per company however many people are looked up.
+   */
+  private async siteEmail(lookup: EmailLookup, onCost?: CostReport): Promise<string | undefined> {
+    const { apify } = this.options;
+    const domain = lookup.domain
+      ?.trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0];
+    if (!apify || !this.organizationId || !domain || !lookup.fullName) return undefined;
+    if (!(await apify.configured()) || !(await this.allowed("apify"))) return undefined;
+    let contacts = this.siteContactsByDomain.get(domain);
+    if (!contacts) {
+      contacts = this.paid("apify", onCost, (cost) => apify.siteContacts({ domain }, cost)).catch(
+        () => null,
+      );
+      this.siteContactsByDomain.set(domain, contacts);
+    }
+    const found = await contacts;
+    return found ? emailForPerson(found, { fullName: lookup.fullName }, domain) : undefined;
+  }
+
+  /** Only the first service: the contact actors find a company's numbers, never a person's. */
   phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null> {
     return this.paid("treg", onCost, (cost) => this.options.primary.phone(lookup, cost));
   }
