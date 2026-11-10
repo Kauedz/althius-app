@@ -3803,10 +3803,9 @@ msgstr "Baixar CSV"
 msgid "Downloading…"
 msgstr "Baixando…"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Draft an outreach sequence for this account and propose it with sequence_propose using accountId {0}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it."
-msgstr "Monte uma sequência de abordagem para esta conta e proponha com sequence_propose usando accountId {0}: poucos passos entre e-mail, LinkedIn ou WhatsApp, cada um para um dos contatos abaixo quando fizer sentido. Ela fica proposta até eu aprovar."
+msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
+msgstr "Monte uma sequência de abordagem para {label}: poucos passos entre e-mail, LinkedIn ou WhatsApp, cada um para um dos contatos abaixo quando fizer sentido. Deixe proposta até eu aprovar."
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
@@ -4227,10 +4226,9 @@ msgstr "Finanças"
 msgid "Find"
 msgstr "Buscar"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/committee-search.tsx
-msgid "Find {people} people of this account's buying committee and add each one with contact_add using accountId {0}, so they arrive as suggestions for me to accept or discard. Look for the person who decides, one who influences and one who would champion it inside the company."
-msgstr "Ache {people} pessoas do comitê de compra desta conta e adicione cada uma com contact_add usando o accountId {0}, para que cheguem como sugestões para eu aceitar ou descartar. Procure quem decide, quem influencia e quem defenderia a compra dentro da empresa."
+msgid "Find about {people} people in the buying committee of {label} and add each one as a suggestion for me to accept or discard. Look for who decides, who influences, and who would champion the purchase inside the company."
+msgstr "Ache cerca de {people} pessoas no comitê de compra de {label} e adicione cada uma como sugestão para eu aceitar ou descartar. Procure quem decide, quem influencia e quem defenderia a compra dentro da empresa."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
@@ -4670,6 +4668,10 @@ msgstr "Critérios do perfil de cliente ideal."
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
 msgstr "Se algo der errado, abra o computador e use Mais ações do computador para parar, redefinir ou recuperar."
+
+#: src/pages/accounts/committee-search.tsx
+msgid "If the people search is unavailable right now, stop and tell me in natural language — do not compensate person by person with connected apps and do not name any supplier."
+msgstr "Se a busca de pessoas estiver indisponível agora, pare e me diga em linguagem natural — não compense pessoa a pessoa com apps conectados e não nomeie nenhum fornecedor."
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
@@ -5143,10 +5145,9 @@ msgstr "Local: {place}"
 msgid "Log out"
 msgstr "Sair"
 
-#. placeholder {0}: account.id
 #: src/pages/accounts/account-actions.tsx
-msgid "Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId {0}. Skip the ones already recorded."
-msgstr "Procure sinais de compra novos desta conta com os monitores de sinais que você tem e registre cada novo com signal_add usando accountId {0}. Pule os que já estão registrados."
+msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
+msgstr "Procure sinais de compra novos de {label} com os monitores de sinais que você tem e registre cada novo. Pule os que já estão registrados."
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -6395,8 +6396,8 @@ msgstr "online"
 
 #. placeholder {0}: apps.join(", ")
 #: src/pages/accounts/committee-search.tsx
-msgid "Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: {0}."
-msgstr "Só se committee_find trouxe pessoas, use estes apps conectados em no máximo uma passagem agrupada para o que ainda faltar — nunca uma chamada de app por pessoa: {0}."
+msgid "Only if people were found, you can also use these connected apps in at most one grouped pass for anything still missing — never one call per person: {0}."
+msgstr "Só se pessoas forem encontradas, você também pode usar estes apps conectados em no máximo uma passagem agrupada para o que ainda faltar — nunca uma chamada por pessoa: {0}."
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -6853,6 +6854,10 @@ msgstr "Publicar “Sem alterações” no chat"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST para"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Prefer a phone number and an e-mail for each person, then their LinkedIn. Do not add anyone already listed below."
+msgstr "Priorize telefone e e-mail de cada pessoa, depois o LinkedIn. Não adicione ninguém que já esteja listado abaixo."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
@@ -7902,6 +7907,10 @@ msgstr "Auto-hospedado"
 msgid "Send"
 msgstr "Enviar"
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Send {label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop."
+msgstr "Envie {label} para o meu CRM: crie a empresa, os contatos e uma nota com os sinais. Se nenhum CRM estiver conectado, me avise e pare."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Send <0>{linkCode}</0> from {linkApp} within 10 minutes."
 msgstr "Envie <0>{linkCode}</0> pelo {linkApp} em até 10 minutos."
@@ -7941,10 +7950,6 @@ msgstr "Enviar gravação"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Enviar link de redefinição"
-
-#: src/pages/accounts/account-actions.tsx
-msgid "Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop."
-msgstr "Envie esta conta ao meu CRM com as ferramentas de CRM que você tem conectadas: crie a empresa, os contatos e uma nota com os sinais. Se nenhuma ferramenta de CRM estiver conectada, me avise e pare."
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Send to Accounts"
@@ -8391,11 +8396,6 @@ msgstr "Começar teste grátis de {trialDays} dias"
 msgid "Start recording"
 msgstr "Começar a gravar"
 
-#. placeholder {0}: account.id
-#: src/pages/accounts/committee-search.tsx
-msgid "Start with committee_find: pass accountId {0}, the company name, {people} as people and the job titles that would buy what we sell as roles. It asks me to confirm the cost on a card; call it straight away. If committee_find fails or says the lookup is unavailable, stop and tell me in natural language that people search is unavailable right now — do not compensate person by person with connected apps and do not name any supplier."
-msgstr "Comece com committee_find: passe o accountId {0}, o nome da empresa, {people} em people e, em roles, os cargos de quem compraria o que vendemos. Ele me pede para confirmar o custo em um cartão; chame-o direto. Se committee_find falhar ou disser que a busca está indisponível, pare e me avise em linguagem natural que a busca de pessoas está indisponível no momento — não tente compensar pessoa a pessoa com apps conectados e não cite fornecedores."
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
 msgstr "Começar com o Orbe"
@@ -8700,10 +8700,6 @@ msgstr "Os testes do mês acabaram."
 msgid "the person"
 msgstr "a pessoa"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "The priority for each person is a phone number and an e-mail, then their LinkedIn profile. Do not add anyone already listed below."
-msgstr "A prioridade de cada pessoa é um telefone e um e-mail, depois o perfil do LinkedIn. Não adicione quem já está listado abaixo."
-
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "O provedor está limitando a frequência das solicitações."
@@ -8767,6 +8763,11 @@ msgstr "Pensando"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "Raciocínio: {0}"
+
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "this account"
+msgstr "esta conta"
 
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
@@ -9620,11 +9621,6 @@ msgstr "Quando terminar ou precisar de uma resposta"
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
 msgstr "Quando algo mudar"
-
-#. placeholder {0}: account.id
-#: src/pages/accounts/account-actions.tsx
-msgid "When the records exist, call account_mark_in_crm with accountId {0}, the CRM name and the link to the company record."
-msgstr "Quando os registros existirem, chame account_mark_in_crm com accountId {0}, o nome do CRM e o link do registro da empresa."
 
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"
