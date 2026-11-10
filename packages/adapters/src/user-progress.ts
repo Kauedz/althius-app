@@ -27,10 +27,10 @@ export function narrationStatusLine(text: string): string {
  * turn and the task with it; without that tool it is only asked to take the message into account.
  */
 export function midTaskMessagePrompt(text: string, canMessageUser: boolean): string {
-  const next = canMessageUser
-    ? "If it asks something or changes the plan, answer briefly with message_user, then continue the task."
-    : "Take it into account and continue the task.";
-  return `The person sent this while you were working:\n\n${text}\n\n${next}`;
+  const instruction = canMessageUser
+    ? "The person sent this while you were working. It is the newest instruction and takes priority. First say in one short sentence that you are switching and what to; then, if it replaces what you were doing, drop the earlier plan and do the new thing, and if it only adds to it, keep both. If it asks something, answer it right away with message_user before anything else."
+    : "The person sent this while you were working. It is the newest instruction and takes priority. If it replaces what you were doing, drop the earlier plan and do the new thing; if it only adds to it, keep both.";
+  return `${text}\n\n${instruction}`;
 }
 
 const MID_TASK_SOURCES = {

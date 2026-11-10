@@ -32,6 +32,9 @@ describe("how Althius bots talk", () => {
     ["plans privately first", "Before you act (private"],
     ["prefers the ranked catalog with one fallback", "try its reserve once"],
     ["does not loop", "Never repeat a call with the same arguments"],
+    ["never goes silent on slow or failing steps", "Never go silent"],
+    ["answers first then works when asked while busy", "Answer first, then work"],
+    ["keeps replies short and direct without headers", "Keep replies short and direct"],
     ["checks itself before sending", "Final check before you send"],
   ])("%s", (_rule, text) => {
     expect(ALTHIUS_VOICE_INSTRUCTION).toContain(text);

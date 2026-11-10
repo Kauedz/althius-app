@@ -204,16 +204,23 @@ describe("narrationStatusLine", () => {
 });
 
 describe("midTaskMessagePrompt", () => {
-  it("asks for a short answer through message_user, then the rest of the task", () => {
-    expect(midTaskMessagePrompt("Still working?", true)).toBe(
-      "The person sent this while you were working:\n\nStill working?\n\nIf it asks something or changes the plan, answer briefly with message_user, then continue the task.",
+  it("prioritizes new instructions and asks to switch route and answer right away when message_user is on", () => {
+    const text = "Still working?";
+    const prompt = midTaskMessagePrompt(text, true);
+    expect(prompt).toBe(
+      "Still working?\n\nThe person sent this while you were working. It is the newest instruction and takes priority. First say in one short sentence that you are switching and what to; then, if it replaces what you were doing, drop the earlier plan and do the new thing, and if it only adds to it, keep both. If it asks something, answer it right away with message_user before anything else.",
     );
+    expect(prompt.startsWith(text)).toBe(true);
+    expect(prompt).toContain("newest instruction");
   });
 
-  it("asks for no plain-text answer, which would end the task, when message_user is off", () => {
-    const prompt = midTaskMessagePrompt("Still working?", false);
-    expect(prompt).toContain("\n\nStill working?\n\n");
-    expect(prompt).toContain("continue the task");
-    expect(prompt).not.toMatch(/reply|answer/);
+  it("prioritizes new instructions and drops earlier plan when message_user is off", () => {
+    const text = "Still working?";
+    const prompt = midTaskMessagePrompt(text, false);
+    expect(prompt).toBe(
+      "Still working?\n\nThe person sent this while you were working. It is the newest instruction and takes priority. If it replaces what you were doing, drop the earlier plan and do the new thing; if it only adds to it, keep both.",
+    );
+    expect(prompt.startsWith(text)).toBe(true);
+    expect(prompt).toContain("newest instruction");
   });
 });
