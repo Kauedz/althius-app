@@ -344,6 +344,13 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     /** Links in a bot-started chain; absent when a person started it. */
     hop: z.number().int().nonnegative().optional(),
   }),
+  z.object({
+    /** The companies one run of a Discovery search found, shown in the chat. The rows are read live from Discovery. */
+    kind: z.literal("discovery_results"),
+    roundId: Id,
+    /** When the run was asked for: the companies the search added from then on are this run's. */
+    since: z.string(),
+  }),
 ]);
 export type MessageBlock = z.infer<typeof MessageBlock>;
 
