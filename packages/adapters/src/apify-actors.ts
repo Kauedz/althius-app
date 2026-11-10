@@ -82,43 +82,6 @@ function objects(rows: unknown[]): Array<Record<string, unknown>> {
 
 const roleWords = (lookup: ActorPeopleLookup) => lookup.roles.slice(0, 5);
 
-/** Leads with e-mail and mobile number, found by company name or website and the country. */
-const leadsFinder: PeopleActor = {
-  id: "devon_gtme~leads-finder",
-  needs: "name",
-  costPerRunUsd: 0,
-  costPerResultUsd: 0.005,
-  timeoutSeconds: 60,
-  input(lookup) {
-    const keyword = lookup.domain ?? text(lookup.company);
-    if (!keyword) return null;
-    return defined({
-      jobTitles: roleWords(lookup).length > 0 ? roleWords(lookup) : undefined,
-      locationCountries: ["Brazil"],
-      companyKeywords: [keyword],
-      maxResults: lookup.limit,
-    });
-  },
-  members(rows, lookup) {
-    const found: EnrichedMember[] = [];
-    for (const row of objects(rows)) {
-      const fullName = text(row.fullName);
-      if (!fullName) continue;
-      if (!sameCompany({ company: text(row.companyName) }, lookup)) continue;
-      found.push(
-        defined({
-          fullName,
-          title: text(row.jobTitle),
-          linkedinUrl: text(row.linkedin),
-          email: text(row.email),
-          phone: text(row.mobileNumber),
-        }),
-      );
-    }
-    return found;
-  },
-};
-
 /** Leads with a work e-mail, found by the company's website. */
 const b2bLeadsFinder: PeopleActor = {
   id: "evascrape~b2b-leads-finder",
@@ -132,7 +95,8 @@ const b2bLeadsFinder: PeopleActor = {
       searchMode: "filters",
       companyDomains: [lookup.domain],
       jobTitles: roleWords(lookup).length > 0 ? roleWords(lookup) : undefined,
-      maxResults: lookup.limit,
+      // The actor refuses fewer than ten.
+      maxResults: Math.max(10, lookup.limit),
     });
   },
   members(rows) {
@@ -162,14 +126,20 @@ const linkedinEmployees: PeopleActor = {
   timeoutSeconds: 60,
   input(lookup) {
     if (!lookup.companyLinkedinUrl) return null;
-    const title = roleWords(lookup)[0];
-    return defined({
+    // No title filter: LinkedIn titles are often in English and a Portuguese word would match nobody. More people are
+    // asked for instead, and the ones whose title fits come first.
+    // The actor skips people the account already has, so a second search of the same company would find nobody:
+    // every search must be asked for them again.
+    return {
       companies: [lookup.companyLinkedinUrl],
-      maxEmployees: lookup.limit,
-      jobTitle: title,
-    });
+      maxEmployees: Math.max(10, lookup.limit * 3),
+      includeKnownEmployees: true,
+    };
   },
-  members(rows) {
+  members(rows, lookup) {
+    const words = lookup.roles.map((role) => fold(role).trim()).filter((role) => role.length >= 3);
+    const fits = (member: EnrichedMember) =>
+      words.some((word) => fold(member.title ?? "").includes(word)) ? 0 : 1;
     const found: EnrichedMember[] = [];
     for (const row of objects(rows)) {
       const fullName = text(row.name);
@@ -182,24 +152,31 @@ const linkedinEmployees: PeopleActor = {
         }),
       );
     }
-    return found;
+    return found
+      .map((member, index) => ({ member, index }))
+      .sort((a, b) => fits(a.member) - fits(b.member) || a.index - b.index)
+      .map(({ member }) => member);
   },
 };
 
-/** In the order they are tried: the ones that bring contact details first, the LinkedIn listing last. */
-export const PEOPLE_ACTORS: PeopleActor[] = [leadsFinder, b2bLeadsFinder, linkedinEmployees];
+/**
+ * In the order they are tried: the one that brings e-mails first, the LinkedIn listing last. A leads finder that
+ * matches companies by what they do, not by name, belongs to discovery and not here.
+ */
+export const PEOPLE_ACTORS: PeopleActor[] = [b2bLeadsFinder, linkedinEmployees];
 
 /** Finds a company's LinkedIn page through a web search, for when no other source knows it. */
 export const COMPANY_LINKEDIN_ACTOR = {
   id: "apify~google-search-scraper",
   costPerRunUsd: 0.004,
   timeoutSeconds: 40,
+  /** The actor refuses a cost ceiling below fifty cents, though a search costs a fraction of it. */
+  maxChargeUsd: 0.5,
   input(lookup: { company: string; domain?: string }): Record<string, unknown> {
     return {
       queries: `site:linkedin.com/company "${lookup.domain ?? lookup.company}"`,
       maxPagesPerQuery: 1,
       countryCode: "br",
-      languageCode: "pt",
     };
   },
   /** The first LinkedIn company page among the results. */

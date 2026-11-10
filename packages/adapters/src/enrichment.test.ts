@@ -169,7 +169,7 @@ describe("RoutedEnrichment", () => {
     expect(String(err)).not.toMatch(/tok|treg/i);
   });
 
-  it("tells an account with no credit from a passing fault, and stops asking other titles", async () => {
+  it("tells an account with no credit from a passing fault", async () => {
     const fetcher = vi.fn(async () => answer({}, 402));
     const err = await provider(fetcher as never)
       .people({ domain: "acme.test", roles: ["compras", "suprimentos", "diretor"], limit: 3 })
@@ -179,7 +179,6 @@ describe("RoutedEnrichment", () => {
       );
     expect(err).toBeInstanceOf(EnrichmentCallError);
     expect(err).toMatchObject({ kind: "out_of_balance", status: 402 });
-    expect(fetcher).toHaveBeenCalledTimes(1);
     expect(String(err)).not.toMatch(/tok|treg/i);
   });
 
@@ -341,7 +340,7 @@ describe("RoutedEnrichment, the people of a buying committee", () => {
     expect(bodyOf(fetcher)).toEqual({ q: "Diretor de Compras at Acme Cargas", limit: 3 });
   });
 
-  it("goes on to the next role until it has enough, never repeating a person", async () => {
+  it("searches every role at once, never repeating a person", async () => {
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(
@@ -363,7 +362,8 @@ describe("RoutedEnrichment, the people of a buying committee", () => {
       limit: 2,
     });
     expect(found.map((person) => person.fullName)).toEqual(["Rita Souza", "Caio Lima"]);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    // The three roles and everyone listed there, all at once.
+    expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
   it("leaves out a row with no name, and asks once with no role at all", async () => {
@@ -445,7 +445,7 @@ describe("RoutedEnrichment, the people of a buying committee", () => {
         limit: 2,
       }),
     ).rejects.toThrow("Search failed");
-    expect(fetcher).toHaveBeenCalledOnce();
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
 
