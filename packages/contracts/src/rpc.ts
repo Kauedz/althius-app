@@ -873,6 +873,7 @@ export const appContract = {
             routineId: Id,
             name: z.string().optional(),
             prompt: z.string().optional(),
+            agentContext: z.string().max(20000).nullable().optional(),
             crons: z.array(z.string().min(1)).optional(),
             timezone: TimeZoneSchema.optional(),
             active: z.boolean().optional(),

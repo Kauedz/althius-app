@@ -20,9 +20,8 @@ import { SignalShelf } from "./signal-shelf";
 import { WhenNear } from "./when-near";
 
 /**
- * What the bot is asked to do each time the monitor runs. A signal with its own collector is read through
- * signal_collect, once for each kind picked (or for the whole signal), so the bot only judges the evidence; the
- * hidden customer drafts tests a person approves; the rest is searched for on the web.
+ * What the bot is asked to do each time the monitor runs. Visible text stays natural; tool ids and field names
+ * go only in agentContext for the model.
  */
 function useMonitorPrompt() {
   const { t } = useLingui();
@@ -30,23 +29,42 @@ function useMonitorPrompt() {
     const intro = t`Monitor this buying signal for the accounts in my account list: ${type.name}. ${type.description}`;
     const collector = signalCollector(type.id);
     if (collector.kind === "active-probe") {
-      return [
-        intro,
-        t`First call probe_pending and score each test with probe_score: mark which replies came from a bot or auto-responder (instant generic greeting, a "digite 1" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary.`,
-        t`Then call probe_candidates and, within what is left this month, draft one test per account with probe_propose: a short, natural WhatsApp message in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp.`,
-      ].join("\n\n");
+      return {
+        text: [
+          intro,
+          t`Score the pending WhatsApp tests: mark replies that look like a bot or auto-responder (instant generic greeting, a "digite 1" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary.`,
+          t`Then, within what is left this month, draft one short natural WhatsApp test per account in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp.`,
+        ].join("\n\n"),
+        agentContext: [
+          "First call probe_pending and score each test with probe_score using the fields above.",
+          "Then call probe_candidates and draft each test with probe_propose.",
+        ].join("\n"),
+      };
     }
     if (collector.sources.length > 0) {
       const typeIds = (kindIds.length > 0 ? kindIds : [type.id]).map((id) => `"${id}"`).join(", ");
-      return [
-        intro,
-        t`Go through the accounts with account_list. For each one, call signal_collect once for each typeId in ${typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them). Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Tell me how many you recorded.`,
-      ].join("\n\n");
+      return {
+        text: [
+          intro,
+          t`Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded.`,
+        ].join("\n\n"),
+        agentContext: [
+          "Go through the accounts with account_list.",
+          `For each one, call signal_collect once for each typeId in ${typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them).`,
+          "Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey.",
+        ].join("\n"),
+      };
     }
-    return [
-      intro,
-      t`Go through the accounts with account_list, check whether the signal happened since the last run, and record each new one with signal_add (accountId, a short phrase, the source). Skip what is already recorded, and tell me how many you recorded.`,
-    ].join("\n\n");
+    return {
+      text: [
+        intro,
+        t`Go through the accounts in my list, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded.`,
+      ].join("\n\n"),
+      agentContext: [
+        "Go through the accounts with account_list.",
+        "Record each new signal with signal_add (accountId, a short phrase, the source). Skip what is already recorded.",
+      ].join("\n"),
+    };
   };
 }
 
@@ -125,9 +143,10 @@ export function SignalsPage() {
         connected={connections.connected}
         canManage={connections.canManage}
         apifyAvailable={connections.apifyAvailable}
-        onAdd={(botId, selected, schedule, kindIds) =>
-          add({ botId, name: selected.name, prompt: monitorPrompt(selected, kindIds), schedule })
-        }
+        onAdd={(botId, selected, schedule, kindIds) => {
+          const { text: prompt, agentContext } = monitorPrompt(selected, kindIds);
+          return add({ botId, name: selected.name, prompt, agentContext, schedule });
+        }}
         onConnectApify={connections.connectApify}
         onDraftNow={
           openedMonitor
