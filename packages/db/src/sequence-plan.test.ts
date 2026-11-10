@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { replanSender } from "./sequence-plan.js";
+import { previewApproval, replanSender } from "./sequence-plan.js";
 
 const NOW = new Date("2026-11-09T13:00:00.000Z"); // Monday 10:00 in São Paulo
 const SPACE = "ws";
@@ -171,7 +171,8 @@ describe("replanSender", () => {
     const result = await run(prisma);
     const write = stored(updateMany).find((item) => item.where.id === "s1");
     expect(write?.data.waitReason).toBe("daily_limit");
-    expect((write?.data.scheduledAt as Date).toISOString()).toBe("2026-11-10T12:00:00.000Z");
+    const writeData = write?.data as { scheduledAt: Date };
+    expect(writeData.scheduledAt.toISOString()).toBe("2026-11-10T12:00:00.000Z");
     expect(result.limitHits).toContainEqual({
       category: "whatsapp",
       scope: "day",
@@ -188,5 +189,103 @@ describe("replanSender", () => {
       status: "pending",
       sequence: { approvedByUserId: USER, spaceId: SPACE, status: { in: ["paused", "ended"] } },
     });
+  });
+});
+
+describe("previewApproval", () => {
+  it("sem outras sequências devolve startAt igual a now", async () => {
+    const proposedSeq = sequence("cand", [step(1)], {
+      status: "proposed",
+      approvedAt: null,
+    });
+    const prisma = {
+      targetSequence: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; status: string } }) => {
+          if (where.id === "cand" && where.status === "proposed") return proposedSeq;
+          return null;
+        }),
+        findMany: vi.fn(async () => []),
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => []),
+      },
+    };
+
+    const result = await previewApproval(prisma as never, {
+      spaceId: SPACE,
+      userId: USER,
+      sequenceId: "cand",
+      now: NOW,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.startAt).toEqual(NOW);
+    expect(result!.projection.pushed).toEqual([]);
+    expect(result!.others).toEqual([]);
+  });
+
+  it("com uma sequência ativa cheia no dia devolve startAt depois de now", async () => {
+    const proposedSeq = sequence("cand", [step(1)], {
+      status: "proposed",
+      approvedAt: null,
+    });
+    // Active sequence seqOld approved earlier
+    const seqOld = sequence("seqOld", [step(1)], {
+      approvedAt: new Date(NOW.getTime() - 1000),
+      status: "active",
+    });
+
+    // 29 sends in history on NOW's day (so with seqOld's step 1, daily limit of 30 is reached)
+    const history = Array.from({ length: 29 }, (_, i) => ({
+      sentAt: new Date(NOW.getTime() - i * 60_000),
+      channel: "whatsapp",
+      linkedinKind: "message",
+    }));
+
+    const prisma = {
+      targetSequence: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; status: string } }) => {
+          if (where.id === "cand" && where.status === "proposed") return proposedSeq;
+          return null;
+        }),
+        findMany: vi.fn(async () => [seqOld]),
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => history),
+      },
+    };
+
+    const result = await previewApproval(prisma as never, {
+      spaceId: SPACE,
+      userId: USER,
+      sequenceId: "cand",
+      now: NOW,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.startAt.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(result!.others).toHaveLength(1);
+    expect(result!.others[0]).toMatchObject({ id: "seqOld", accountName: "Acme" });
+  });
+
+  it("sequência que não é proposed devolve null", async () => {
+    const prisma = {
+      targetSequence: {
+        findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => []),
+      },
+    };
+
+    const result = await previewApproval(prisma as never, {
+      spaceId: SPACE,
+      userId: USER,
+      sequenceId: "already-active",
+      now: NOW,
+    });
+
+    expect(result).toBeNull();
   });
 });

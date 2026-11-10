@@ -1,13 +1,14 @@
 import type {
   LimitHit,
   LinkedinKind,
+  LoadProjection,
   QueueSequence,
   QueueStep,
   SendCategory,
   SequenceChannel,
   WaitReason,
 } from "@althius/contracts";
-import { missingVariables, planSenderQueue, sendCategory } from "@althius/contracts";
+import { bestStart, missingVariables, planSenderQueue, sendCategory } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 import { scheduleOf } from "./sequences.js";
 
@@ -196,4 +197,165 @@ export async function replanSender(
     data: { scheduledAt: null, waitReason: null, waitDetail: null },
   });
   return { limitHits };
+}
+
+export async function previewApproval(
+  prisma: PlanDb,
+  input: { spaceId: string; userId: string; sequenceId: string; now: Date },
+): Promise<{
+  startAt: Date;
+  projection: LoadProjection;
+  /** Active sequences of the sender, busiest first, so the person knows what to pause. */
+  others: Array<{ id: string; name: string; accountName: string; pendingSteps: number }>;
+} | null> {
+  const { spaceId, userId, sequenceId, now } = input;
+  const proposed = await prisma.targetSequence.findFirst({
+    where: {
+      id: sequenceId,
+      spaceId,
+      status: "proposed",
+    },
+    include: {
+      account: true,
+      approvedByUser: { select: { name: true } },
+      steps: { orderBy: { order: "asc" }, include: { contact: true } },
+    },
+  });
+  if (!proposed) return null;
+
+  const rows = await prisma.targetSequence.findMany({
+    where: {
+      spaceId,
+      approvedByUserId: userId,
+      status: "active",
+      account: { archivedAt: null },
+    },
+    include: {
+      account: true,
+      approvedByUser: { select: { name: true } },
+      steps: { orderBy: { order: "asc" }, include: { contact: true } },
+    },
+  });
+
+  const sent = await prisma.targetSequenceStep.findMany({
+    where: {
+      spaceId,
+      status: "sent",
+      sentAt: { gte: new Date(now.getTime() - HISTORY_DAYS * 86_400_000) },
+      sequence: { approvedByUserId: userId },
+    },
+    select: { sentAt: true, channel: true, linkedinKind: true },
+  });
+
+  const sequences: QueueSequence[] = [];
+  for (const row of rows) {
+    if (!row.approvedAt) continue;
+    const data = {
+      account: row.account,
+      sender: { name: row.approvedByUser?.name },
+    };
+    const steps: QueueStep[] = [];
+    for (const step of row.steps) {
+      const channel = step.channel as SequenceChannel;
+      const category: SendCategory = sendCategory(channel, step.linkedinKind as LinkedinKind);
+      const pending = step.status === "pending";
+      const blocked = pending
+        ? blockerOf(
+            step,
+            {
+              ...data,
+              contact: step.contact
+                ? { name: step.contact.name, role: step.contact.role, email: step.contact.email }
+                : undefined,
+            },
+            true,
+          )
+        : undefined;
+      steps.push({
+        id: step.id,
+        order: step.order,
+        delayDays: step.delayDays,
+        category,
+        status: step.status as QueueStep["status"],
+        sentAt: step.sentAt,
+        blocked,
+      });
+    }
+    sequences.push({ id: row.id, approvedAt: row.approvedAt, schedule: scheduleOf(row), steps });
+  }
+
+  const candidateData = {
+    account: proposed.account,
+    sender: { name: proposed.approvedByUser?.name },
+  };
+  const candidateSteps: QueueStep[] = [];
+  for (const step of proposed.steps) {
+    const channel = step.channel as SequenceChannel;
+    const category: SendCategory = sendCategory(channel, step.linkedinKind as LinkedinKind);
+    const pending = step.status === "pending";
+    const blocked = pending
+      ? blockerOf(
+          step,
+          {
+            ...candidateData,
+            contact: step.contact
+              ? { name: step.contact.name, role: step.contact.role, email: step.contact.email }
+              : undefined,
+          },
+          true,
+        )
+      : undefined;
+    candidateSteps.push({
+      id: step.id,
+      order: step.order,
+      delayDays: step.delayDays,
+      category,
+      status: step.status as QueueStep["status"],
+      sentAt: step.sentAt,
+      blocked,
+    });
+  }
+  const candidate: QueueSequence = {
+    id: proposed.id,
+    approvedAt: now,
+    schedule: scheduleOf(proposed),
+    steps: candidateSteps,
+  };
+
+  const history = sent.flatMap((row) =>
+    row.sentAt
+      ? [
+          {
+            at: row.sentAt,
+            category: sendCategory(
+              row.channel as SequenceChannel,
+              row.linkedinKind as LinkedinKind,
+            ),
+          },
+        ]
+      : [],
+  );
+
+  const { startAt, projection } = bestStart({
+    now,
+    sequences,
+    history,
+    candidate,
+  });
+
+  const others = rows
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      accountName: row.account.name,
+      pendingSteps: row.steps.filter((s) => s.status === "pending").length,
+    }))
+    .sort((a, b) => b.pendingSteps - a.pendingSteps)
+    .slice(0, 5);
+
+  return {
+    startAt,
+    projection,
+    others,
+  };
 }

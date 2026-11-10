@@ -34,7 +34,7 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
       sentAt: null,
     },
   ],
-  account: { name: "Acme", archivedAt: null },
+  account: { id: "acc-1", name: "Acme", domain: "acme.test", archivedAt: null },
   createdByBot: { name: "Chief" },
   createdByUser: null,
   ...overrides,
@@ -45,7 +45,12 @@ function deps(prisma: Record<string, unknown>) {
   return { deps: { prisma, onAccountChange } as never, onAccountChange };
 }
 
-const steps = [{ channel: "email", title: "Intro", subject: "Hello", body: "Hi there" }];
+const steps = Array.from({ length: 5 }, (_, i) => ({
+  channel: "email",
+  title: `Intro ${i + 1}`,
+  subject: `Hello ${i + 1}`,
+  body: `Hi there ${i + 1}`,
+}));
 
 describe("sequencePropose", () => {
   it("proposes a sequence for the user to approve, never activating it", async () => {
@@ -100,6 +105,186 @@ describe("sequencePropose", () => {
     });
     expect(result).not.toHaveProperty("error");
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("3 passos numa conta de 'Indústria de embalagens' é recusado com recommended", async () => {
+    const threeSteps = Array.from({ length: 3 }, (_, i) => ({
+      channel: "email",
+      title: `Intro ${i + 1}`,
+      subject: `Hello ${i + 1}`,
+      body: `Hi ${i + 1}`,
+    }));
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          name: "Empresa Exemplo",
+          segment: "Indústria de embalagens",
+          archivedAt: null,
+        })),
+      },
+      targetSequence: { findFirst: vi.fn(async () => null), create: vi.fn() },
+    });
+    const result = await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Short proposal",
+      steps: threeSteps,
+      ...creator,
+    });
+    expect(result).toHaveProperty("error");
+    expect(result.error).toContain("needs at least 6 steps");
+    expect(result).toHaveProperty("recommended");
+    expect((result as { recommended: unknown[] }).recommended).toHaveLength(7);
+  });
+
+  it("6 passos numa conta de 'Indústria de embalagens' é aceito", async () => {
+    const sixSteps = Array.from({ length: 6 }, (_, i) => ({
+      channel: "email",
+      title: `Intro ${i + 1}`,
+      subject: `Hello ${i + 1}`,
+      body: `Hi ${i + 1}`,
+    }));
+    const create = vi.fn(async () => sequenceRow());
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          name: "Empresa Exemplo",
+          segment: "Indústria de embalagens",
+          archivedAt: null,
+        })),
+      },
+      targetSequence: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Full proposal",
+      steps: sixSteps,
+      ...creator,
+    });
+    expect(result).not.toHaveProperty("error");
+    expect(result).toMatchObject({ sequence: { id: "seq-1" } });
+  });
+
+  it("3 passos com shortOnPurpose: true é aceito", async () => {
+    const threeSteps = Array.from({ length: 3 }, (_, i) => ({
+      channel: "email",
+      title: `Intro ${i + 1}`,
+      subject: `Hello ${i + 1}`,
+      body: `Hi ${i + 1}`,
+    }));
+    const create = vi.fn(async () => sequenceRow());
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          name: "Empresa Exemplo",
+          segment: "Indústria de embalagens",
+          archivedAt: null,
+        })),
+      },
+      targetSequence: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Intentional short proposal",
+      steps: threeSteps,
+      shortOnPurpose: true,
+      ...creator,
+    });
+    expect(result).not.toHaveProperty("error");
+    expect(result).toMatchObject({ sequence: { id: "seq-1" } });
+  });
+
+  it("o resultado traz scheduleAdvice", async () => {
+    const sixSteps = Array.from({ length: 6 }, (_, i) => ({
+      channel: "email",
+      title: `Intro ${i + 1}`,
+      subject: `Hello ${i + 1}`,
+      body: `Hi ${i + 1}`,
+    }));
+    const fullRow = sequenceRow({
+      steps: sixSteps.map((s, i) => ({
+        id: `st-${i + 1}`,
+        order: i + 1,
+        channel: s.channel,
+        linkedinKind: "message",
+        delayDays: i === 0 ? 0 : 2,
+        subject: s.subject,
+        body: s.body,
+        status: "pending",
+        sentAt: null,
+        contact: null,
+      })),
+    });
+    const create = vi.fn(async () => fullRow);
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          name: "Empresa Exemplo",
+          segment: "Indústria de embalagens",
+          archivedAt: null,
+        })),
+      },
+      targetSequence: {
+        findFirst: vi.fn(async ({ where }: { where: { status?: string } }) => {
+          if (where?.status === "proposed") return fullRow;
+          return null;
+        }),
+        findMany: vi.fn(async () => []),
+        create,
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => []),
+      },
+    });
+    const result = (await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Advice proposal",
+      steps: sixSteps,
+      ...creator,
+    })) as {
+      scheduleAdvice?: { startsOn: string; guidance: string; pushesOtherSequences: number };
+    };
+
+    expect(result.scheduleAdvice).toBeDefined();
+    expect(result.scheduleAdvice!.startsOn).toBeDefined();
+    expect(result.scheduleAdvice!.guidance).toContain("Nothing to warn about");
+    expect(result.scheduleAdvice!.pushesOtherSequences).toBe(0);
+  });
+
+  it("falha de previewApproval não derruba a proposta", async () => {
+    const create = vi.fn(async () => sequenceRow());
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          name: "Acme",
+          archivedAt: null,
+        })),
+      },
+      targetSequence: {
+        findFirst: vi.fn(async ({ where }: { where: { status?: string } }) => {
+          if (where?.status === "proposed") throw new Error("DB connection failure in preview");
+          return null;
+        }),
+        create,
+      },
+    });
+    const result = await sequencePropose(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      name: "Acme outreach",
+      steps,
+      ...creator,
+    });
+    expect(result).toMatchObject({ sequence: { id: "seq-1", status: "proposed" } });
+    expect(result).not.toHaveProperty("scheduleAdvice");
   });
 });
 

@@ -7,6 +7,7 @@ import {
   listSequenceRows,
   markStepSent,
   pauseSequence,
+  previewApproval,
   rejectSequence,
   resumeSequence,
   toSequenceDto,
@@ -53,11 +54,26 @@ export function targetSequencesRoutes(ctx: RouterContext) {
         return planned(context.actor.spaceId, result.value);
       }),
       approve: authed.sequences.approve.handler(async ({ context, input }) => {
+        let approvedAt = new Date();
+        try {
+          const preview = await previewApproval(deps.prisma, {
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            sequenceId: input.id,
+            now: approvedAt,
+          });
+          if (preview?.startAt && preview.startAt.getTime() > approvedAt.getTime()) {
+            approvedAt = preview.startAt;
+          }
+        } catch {
+          // Se previewApproval lançar ou devolver null, aprove normalmente como hoje.
+        }
         const result = await approveSequence(
           deps.prisma,
           context.actor.spaceId,
           input.id,
           context.actor.userId,
+          approvedAt,
         );
         if (!result.ok) throw refuse(result.error);
         return planned(context.actor.spaceId, result.value);
