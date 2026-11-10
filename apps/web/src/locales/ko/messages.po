@@ -1773,6 +1773,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2787,6 +2788,10 @@ msgstr "스페이스를 만들 수 없습니다"
 msgid "Could not create your bot"
 msgstr "Bot을 만들지 못했습니다."
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "Bot을 삭제하지 못했습니다."
@@ -3021,6 +3026,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
 msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
@@ -3509,6 +3518,7 @@ msgstr "기본 기억 범위"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7166,6 +7176,7 @@ msgstr "새로고침"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7266,10 @@ msgstr "작업 기술 {0} 삭제"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "웹훅 제거"
@@ -7289,6 +7304,10 @@ msgstr ""
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "다시 열기"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
@@ -7804,6 +7823,10 @@ msgstr "검색 중…"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -8837,6 +8860,10 @@ msgstr "이 대화는 모델이 처리하기에 너무 깁니다. 다시 시도�
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr ""
@@ -9119,6 +9146,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Type"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx

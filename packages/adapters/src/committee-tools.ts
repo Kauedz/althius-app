@@ -71,9 +71,13 @@ export async function findCommittee(input: {
   });
   const knownKeys = new Set(known.map(personKey));
 
+  // The lookups run under the workspace's monthly cost ceiling when the provider can keep one.
+  const organizationId = await input.credits.organizationOf(input.context.spaceId);
+  const provider = input.provider.scoped?.({ organizationId }) ?? input.provider;
+
   let searchCost = 0;
   const candidatesResult = await findCommitteeCandidates({
-    provider: input.provider,
+    provider,
     account: { name: account.name, domain: account.domain },
     roles,
     wanted,
@@ -104,7 +108,6 @@ export async function findCommittee(input: {
   let noCredits = false;
 
   if (fresh.length > 0) {
-    const organizationId = await input.credits.organizationOf(input.context.spaceId);
     const BATCH_SIZE = 4;
     for (let i = 0; i < fresh.length; i += BATCH_SIZE) {
       const batch = fresh.slice(i, i + BATCH_SIZE);
@@ -128,7 +131,7 @@ export async function findCommittee(input: {
               ? Promise.resolve(member.email)
               : canAsk
                 ? attempt(async () => {
-                    const res = await input.provider.workEmail(lookupBase, onCost);
+                    const res = await provider.workEmail(lookupBase, onCost);
                     return res?.email;
                   })
                 : Promise.resolve(undefined);
@@ -138,7 +141,7 @@ export async function findCommittee(input: {
               ? Promise.resolve(member.phone)
               : canAsk
                 ? attempt(async () => {
-                    const res = await input.provider.phone(
+                    const res = await provider.phone(
                       { ...lookupBase, ...(member.email ? { email: member.email } : {}) },
                       onCost,
                     );

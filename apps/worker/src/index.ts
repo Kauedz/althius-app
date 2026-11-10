@@ -4,10 +4,13 @@ import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import {
   type ApifyConnections,
   type ApifyDiscoveryConnections,
+  ApifyPeopleSource,
+  ApifySettings,
   announceLimitHits,
   apifyActorsFromEnv,
   BndesDiscovery,
   BrasilApiRegistry,
+  ChainedEnrichment,
   ComposioConnector,
   createComposioApifyCollector,
   createComposioApifyDiscovery,
@@ -22,6 +25,7 @@ import {
   matrixConfigFromEnv,
   PncpTenderDiscovery,
   platformCreditsOf,
+  platformProviderBudget,
   probeOnWhatsApp,
   ReceitaWsRegistry,
   RegistryBaseDiscovery,
@@ -382,8 +386,14 @@ async function main() {
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
-    enrichment: new RoutedEnrichment({
-      credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+    enrichment: new ChainedEnrichment({
+      primary: new RoutedEnrichment({
+        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      apify: new ApifyPeopleSource({
+        token: () => new ApifySettings(prisma, secrets).resolve(),
+      }),
+      budget: platformProviderBudget(prisma),
     }),
     // Signals are collected through the same operator key as enrichment; the sources only Apify reaches go through
     // the workspace's Apify, connected in Composio.

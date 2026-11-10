@@ -1008,10 +1008,23 @@ export const appContract = {
   },
   /** The operator's enrichment key: saved by an admin, never read back. */
   enrichmentSetup: {
-    get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+    get: oc.output(
+      z.object({
+        canConfigure: z.boolean(),
+        configured: z.boolean(),
+        /** Whether the key of the second data service is saved. */
+        secondConfigured: z.boolean(),
+      }),
+    ),
     save: oc
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
+    saveSecond: oc
+      .input(z.object({ token: z.string().trim().min(1).max(500) }))
+      .output(z.object({ ok: z.literal(true) })),
+    /** Takes a saved key out, so an admin can replace it or leave the service off. */
+    remove: oc.output(z.object({ ok: z.literal(true) })),
+    removeSecond: oc.output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
   signupAccess: {
@@ -1099,6 +1112,13 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+    /**
+     * Deletes a workspace with its bots, files and the accounts that exist only in it. The name must be typed as the
+     * workspace has it; it refuses when an account also belongs to another workspace.
+     */
+    remove: oc
+      .input(z.object({ organizationId: Id, name: z.string().trim().min(1).max(100) }))
+      .output(z.object({ ok: z.literal(true), deletedAccounts: z.number().int() })),
   },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {

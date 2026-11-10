@@ -1773,6 +1773,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2787,6 +2788,10 @@ msgstr "לא ניתן ליצור את המרחב"
 msgid "Could not create your bot"
 msgstr "לא ניתן ליצור את הבוט"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "לא ניתן למחוק את הבוט"
@@ -3022,6 +3027,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "לא ניתן להסיר את פרטי הגישה"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3509,6 +3518,7 @@ msgstr "היקף ברירת מחדל"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7166,6 +7176,7 @@ msgstr "טעינה מחדש"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7266,10 @@ msgstr "הסרת המיומנות {0}"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "הסרת ה-webhook"
@@ -7289,6 +7304,10 @@ msgstr "מתחדש ב-{day}"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "פתיחה מחדש"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
@@ -7804,6 +7823,10 @@ msgstr "מחפש…"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -8837,6 +8860,10 @@ msgstr "השיחה הזו ארוכה מדי בשביל המודל. ניסיון 
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "פעולה זו מוחקת את כל {0} הגרסאות של התוצר. לא ניתן לבטל אותה."
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "הקובץ אינו טקסט UTF-8 תקין."
@@ -9120,6 +9147,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "סוג"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."

@@ -16,6 +16,9 @@ function setup(verifyStatus = 200) {
   const prisma = {
     integrationProviderConfig: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => rows.get(where.id) ?? null),
+      deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => {
+        rows.delete(where.id);
+      }),
       upsert: vi.fn(
         async ({ where, create }: { where: { id: string }; create: { ciphertext: string } }) => {
           rows.set(where.id, { id: where.id, ciphertext: create.ciphertext });
@@ -84,5 +87,19 @@ describe("EnrichmentSettings", () => {
       /^Could not verify this key$/,
     );
     expect(settings).toBeDefined();
+  });
+
+  it("takes a saved key out, so another can be saved or the service left off", async () => {
+    const { settings, prisma } = setup();
+    await settings.save({ token: TOKEN }, context);
+    expect(await settings.configured()).toBe(true);
+
+    await settings.remove();
+
+    expect(prisma.integrationProviderConfig.deleteMany).toHaveBeenCalledWith({
+      where: { id: "enrichment" },
+    });
+    expect(await settings.configured()).toBe(false);
+    expect(await settings.resolve()).toBeUndefined();
   });
 });

@@ -21,6 +21,10 @@ import {
 import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../admins.js";
 import { grantCreditsAsAdmin, listCreditsAsAdmin, setAllowanceAsAdmin } from "../credits-admin.js";
+import {
+  deleteOrganizationWithAccounts,
+  OrganizationDeletionError,
+} from "../organization-deletion.js";
 import type { RouterContext } from "./context.js";
 
 async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: string) {
@@ -191,6 +195,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       get: authed.enrichmentSetup.get.handler(async ({ context }) => ({
         canConfigure: await isAdmin(deps, context.actor.userId),
         configured: (await deps.enrichment?.configured()) ?? false,
+        secondConfigured: (await deps.secondEnrichment?.configured()) ?? false,
       })),
       save: authed.enrichmentSetup.save.handler(async ({ context, input }) => {
         if (!deps.enrichment || !(await isAdmin(deps, context.actor.userId))) {
@@ -208,6 +213,37 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           // The message is ours ("Could not verify this key"); the service's never reaches the person.
           throw refuse(error instanceof Error ? error.message : "Could not save this key");
         }
+        return { ok: true as const };
+      }),
+      saveSecond: authed.enrichmentSetup.saveSecond.handler(async ({ context, input }) => {
+        if (!deps.secondEnrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        try {
+          await deps.secondEnrichment.save(input, {
+            operationId: "enrichmentSetup.saveSecond",
+            traceId: "enrichmentSetup.saveSecond",
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            signal: context.signal ?? new AbortController().signal,
+          });
+        } catch (error) {
+          throw refuse(error instanceof Error ? error.message : "Could not save this key");
+        }
+        return { ok: true as const };
+      }),
+      remove: authed.enrichmentSetup.remove.handler(async ({ context }) => {
+        if (!deps.enrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        await deps.enrichment.remove();
+        return { ok: true as const };
+      }),
+      removeSecond: authed.enrichmentSetup.removeSecond.handler(async ({ context }) => {
+        if (!deps.secondEnrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        await deps.secondEnrichment.remove();
         return { ok: true as const };
       }),
     },
@@ -294,6 +330,30 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           throw error;
         }
         return { ok: true as const };
+      }),
+      remove: authed.companiesAdmin.remove.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const { deleteAccount } = deps;
+        if (!deleteAccount) throw refuse("Deleting a workspace is not available here.");
+        try {
+          const { deletedAccounts } = await deleteOrganizationWithAccounts(
+            { prisma: deps.prisma, deleteAccount },
+            {
+              organizationId: input.organizationId,
+              name: input.name,
+              operatorUserId: context.actor.userId,
+            },
+          );
+          return { ok: true as const, deletedAccounts };
+        } catch (error) {
+          if (error instanceof OrganizationDeletionError) {
+            if (error.failure === "not_found") {
+              throw new ORPCError("NOT_FOUND", { message: error.message });
+            }
+            throw refuse(error.message);
+          }
+          throw error;
+        }
       }),
     },
   };

@@ -1773,6 +1773,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2787,6 +2788,10 @@ msgstr "No se pudo crear el space"
 msgid "Could not create your bot"
 msgstr "No se pudo crear tu bot"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr "No se pudo eliminar"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "No se pudo eliminar el bot"
@@ -3022,6 +3027,10 @@ msgstr "No se pudieron quitar las habilidades"
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "No se pudo quitar la credencial"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr "No se pudo quitar esta clave"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3509,6 +3518,7 @@ msgstr "Alcance predeterminado"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7166,6 +7176,7 @@ msgstr "Recargar"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7266,10 @@ msgstr "Quitar habilidad {0}"
 msgid "Remove skills"
 msgstr "Quitar habilidades"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr "¿Quitar esta clave?"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "Quitar webhook"
@@ -7289,6 +7304,10 @@ msgstr "Se renueva el {day}"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Reabrir"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr "Reemplazar"
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
@@ -7805,6 +7824,10 @@ msgstr "Buscando…"
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
 msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
+msgstr "Segunda clave de datos"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
@@ -8837,6 +8860,10 @@ msgstr "Esta conversación es demasiado larga para el modelo. Volver a intentarl
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "Esto elimina las {0} versiones de este artefacto. No se puede deshacer."
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr "Esto elimina el espacio de trabajo, sus bots y archivos, y las cuentas que solo existen en él. No se puede deshacer."
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "Este archivo no es texto UTF-8 válido."
@@ -9120,6 +9147,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Tipo"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr "Escribe el nombre de la empresa para confirmar"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."

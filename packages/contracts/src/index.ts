@@ -45,6 +45,7 @@ export * from "./network-host.js";
 export * from "./openai-compatible-ui.js";
 export * from "./payments.js";
 export * from "./platform-credits.js";
+export * from "./provider-budget.js";
 export * from "./primary-bot.js";
 export * from "./reactions.js";
 export * from "./routine-prompt.js";

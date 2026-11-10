@@ -28,7 +28,10 @@ import type {
   UserDeviceGateway,
 } from "@althius/adapters";
 import {
+  ApifyPeopleSource,
+  ApifySettings,
   applyMessagingOutboundStatus,
+  ChainedEnrichment,
   ChatSdkMessagingSurface,
   CodexCatalogCache,
   ComposioConnector,
@@ -81,6 +84,7 @@ import {
   PrismaPushTokenStore,
   pipedreamConfigFromEnv,
   piSessionsRoot,
+  platformProviderBudget,
   RoutedEnrichment,
   RunJobPublisher,
   RunStarter,
@@ -151,7 +155,7 @@ import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { deleteAccountContent } from "./account-deletion.js";
+import { deleteAccountContent, removeAccountRecords } from "./account-deletion.js";
 import { mountAccountExportRoute } from "./account-export.js";
 import { mountAccountImportRoute } from "./account-import.js";
 import { mountAppAssociation, nativePasskeys } from "./app-association.js";
@@ -507,6 +511,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   ]);
   integrationSettings.warmDirectories();
   const enrichment = new EnrichmentSettings(prisma, secrets);
+  const apifySettings = new ApifySettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
   const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
   const matrix =
@@ -562,6 +567,28 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const signupAllowlist = new SignupAllowlist(prisma, env.signupAllowlist);
   await signupAllowlist.refresh();
   signupAllowlist.start();
+  // What happens to an account's content before its records go: the same for a person deleting their own account and
+  // for an operator deleting a workspace.
+  const tearDownAccount = async (userId: string) => {
+    // First, so a provider failure aborts deletion before anything is destroyed.
+    await billing?.cancelForDeletedUser(userId);
+    await deleteAccountContent(
+      {
+        prisma,
+        sandbox,
+        home,
+        jobs,
+        artifacts,
+        dataDir: env.dataDir,
+        messagingInstallations,
+      },
+      userId,
+    );
+    await removePiUserSessions(env.dataDir, userId);
+    await pushTokens
+      .remove(userId)
+      .catch((error) => getLogger().error("push token removal failed", error));
+  };
   const auth = createAuth(prisma, {
     analytics,
     passwordAuth: env.passwordAuth,
@@ -600,26 +627,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         : undefined,
     extraOrigins: MOBILE_AUTH_ORIGINS,
     androidAppCertFingerprints: env.passkeyAndroidCertFingerprints,
-    beforeDeleteUser: async (userId) => {
-      // First, so a provider failure aborts deletion before anything is destroyed.
-      await billing?.cancelForDeletedUser(userId);
-      await deleteAccountContent(
-        {
-          prisma,
-          sandbox,
-          home,
-          jobs,
-          artifacts,
-          dataDir: env.dataDir,
-          messagingInstallations,
-        },
-        userId,
-      );
-      await removePiUserSessions(env.dataDir, userId);
-      await pushTokens
-        .remove(userId)
-        .catch((error) => getLogger().error("push token removal failed", error));
-    },
+    beforeDeleteUser: tearDownAccount,
     // The session change already happened, so a registration cleanup failure must not fail sign-out.
     afterDeleteSession: async (session) => {
       await pushTokens
@@ -711,7 +719,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
-    enrichment: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
+    enrichment: new ChainedEnrichment({
+      primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
+      apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
+      budget: platformProviderBudget(prisma),
+    }),
     signals: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,
@@ -803,6 +815,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     boardEvents,
     accountEvents,
     enrichment,
+    secondEnrichment: apifySettings,
+    deleteAccount: async (userId) => {
+      await tearDownAccount(userId);
+      await removeAccountRecords(prisma, userId);
+    },
     signupAllowlist,
     senderAvailability: senderAvailability(senderRoutes),
     profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),

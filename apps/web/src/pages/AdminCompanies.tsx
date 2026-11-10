@@ -16,6 +16,25 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
   const [seats, setSeats] = useState(company.seats?.toString() ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [typed, setTyped] = useState("");
+  const confirmed = typed.trim().toLowerCase() === company.name.trim().toLowerCase();
+
+  async function remove() {
+    if (busy || !confirmed) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await rpc.companiesAdmin.remove({
+        organizationId: company.organizationId,
+        name: typed.trim(),
+      });
+      onChanged();
+    } catch (err) {
+      setError(errorText(err, t`Could not delete`));
+      setBusy(false);
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -83,11 +102,57 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
                 : ""}
             </p>
           </div>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
-            <Trans>Edit</Trans>
-          </Button>
+          <div className="flex shrink-0 gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              <Trans>Edit</Trans>
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setDeleting(true)}>
+              <Trans>Delete</Trans>
+            </Button>
+          </div>
         </div>
       )}
+      {deleting ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
+          <p className="text-sm">
+            <Trans>
+              This deletes the workspace, its bots and files, and the accounts that are only in it.
+              It cannot be undone.
+            </Trans>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              className="w-64"
+              aria-label={t`Type the company name to confirm`}
+              placeholder={company.name}
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={busy || !confirmed}
+              onClick={() => void remove()}
+            >
+              <Trans>Delete</Trans>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setDeleting(false);
+                setTyped("");
+                setError(null);
+              }}
+            >
+              <Trans>Cancel</Trans>
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

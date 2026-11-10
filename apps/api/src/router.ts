@@ -10,6 +10,7 @@ import type {
   TransactionalEmailProvider,
 } from "@althius/adapter-kit";
 import type {
+  ApifySettings,
   CloudAgentConnection,
   CodexLiveCatalog,
   CompanyRegistryProvider,
@@ -92,7 +93,11 @@ export interface RouterDeps {
   /** Who may create an account, as an admin keeps it in the app. */
   signupAllowlist?: Pick<SignupAllowlist, "entries" | "add" | "remove">;
   /** The operator's enrichment key, saved by an admin from the app. */
-  enrichment?: Pick<EnrichmentSettings, "configured" | "save">;
+  enrichment?: Pick<EnrichmentSettings, "configured" | "save" | "remove">;
+  /** Deletes one account with everything that leaves with it: what the operator uses to delete a workspace. */
+  deleteAccount?: (userId: string) => Promise<void>;
+  /** The operator's key for the second data service, saved the same way. */
+  secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   ticketChanges: TicketChangeNotifier;

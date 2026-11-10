@@ -5,10 +5,13 @@ import {
   removeDeletedBotsFromLegacyTeamHome,
   toComputerRef,
 } from "@althius/adapters";
+import type { PrismaClient } from "@althius/db";
 import {
   claimSpacesLeavingWithAccount,
   deleteSpaceLeavingWithAccount,
+  personalOrganizationIds,
   recordComputerRunEnd,
+  recordSecurityEvent,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
@@ -112,4 +115,22 @@ async function settleAll(work: Promise<unknown>[]) {
     (result): result is PromiseRejectedResult => result.status === "rejected",
   );
   if (failed) throw failed.reason;
+}
+
+/**
+ * Removes an account's records once its content is torn down: its messaging identities and passkeys, the organizations
+ * it was alone in, and the account itself. It is what the sign-in library does after `beforeDelete` when a person
+ * deletes their own account, for the operator to use on an account that is not signed in.
+ */
+export async function removeAccountRecords(prisma: PrismaClient, userId: string): Promise<void> {
+  const organizationIds = await personalOrganizationIds(prisma, userId);
+  await prisma.$transaction(async (tx) => {
+    // Messaging identities are deliberately FK-free, so clear them here or the unique address would point at a
+    // deleted bot forever.
+    await tx.messagingIdentity.deleteMany({ where: { userId } });
+    await tx.passkey.deleteMany({ where: { userId } });
+    await tx.organization.deleteMany({ where: { id: { in: organizationIds } } });
+  });
+  await prisma.user.deleteMany({ where: { id: userId } });
+  await recordSecurityEvent({ type: "auth.account.deleted", userId });
 }

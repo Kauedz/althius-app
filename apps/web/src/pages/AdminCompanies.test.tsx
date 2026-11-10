@@ -5,7 +5,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ create: vi.fn(), list: vi.fn(), update: vi.fn() }));
+const api = vi.hoisted(() => ({
+  create: vi.fn(),
+  list: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+}));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -37,6 +42,7 @@ afterEach(() => {
   api.create.mockReset();
   api.list.mockReset();
   api.update.mockReset();
+  api.remove.mockReset();
 });
 
 async function show(companies: unknown[] = []) {
@@ -159,4 +165,68 @@ it("turns a personal account into a company by renaming it and giving it seats",
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(api.update).toHaveBeenCalledWith({ organizationId: "org-2", name: "Beta Ltda", seats: 8 });
+});
+
+const testWorkspace = {
+  organizationId: "org-1",
+  name: "Acme Teste",
+  kind: "company",
+  ownerEmails: ["a@acme.test"],
+  members: 1,
+  pendingInvitations: 0,
+  seats: 5,
+  createdAt: "2026-11-01T00:00:00.000Z",
+};
+const rowButton = (label: string, index = 0) =>
+  [...host.querySelectorAll("button")].filter((item) => item.textContent === label)[index] as
+    | HTMLButtonElement
+    | undefined;
+
+it("asks to type the company name before it can delete a workspace, and deletes only then", async () => {
+  api.remove.mockResolvedValue({ ok: true, deletedAccounts: 1 });
+  await show([testWorkspace]);
+  expect(api.remove).not.toHaveBeenCalled();
+
+  await act(async () => rowButton("Delete")!.click());
+  const confirm = () => rowButton("Delete", 1)!;
+  expect(confirm().disabled).toBe(true);
+
+  const field = host.querySelector<HTMLInputElement>(
+    'input[aria-label="Type the company name to confirm"]',
+  )!;
+  await type(field, "Outra empresa");
+  expect(confirm().disabled).toBe(true);
+
+  await type(field, "acme teste");
+  expect(confirm().disabled).toBe(false);
+  await act(async () => {
+    confirm().click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(api.remove).toHaveBeenCalledWith({ organizationId: "org-1", name: "acme teste" });
+  expect(api.list).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the workspace and says why when it cannot be deleted", async () => {
+  api.remove.mockRejectedValue(new Error("These accounts also belong to another workspace"));
+  await show([testWorkspace]);
+  await act(async () => rowButton("Delete")!.click());
+  const field = host.querySelector<HTMLInputElement>(
+    'input[aria-label="Type the company name to confirm"]',
+  )!;
+  await type(field, "Acme Teste");
+  await act(async () => {
+    rowButton("Delete", 1)!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(host.textContent).toContain("Acme Teste");
+});
+
+it("closes the delete panel without deleting when cancelled", async () => {
+  await show([testWorkspace]);
+  await act(async () => rowButton("Delete")!.click());
+  await act(async () => rowButton("Cancel")!.click());
+  expect(host.querySelector('input[aria-label="Type the company name to confirm"]')).toBeNull();
+  expect(api.remove).not.toHaveBeenCalled();
 });

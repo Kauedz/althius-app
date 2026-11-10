@@ -1773,6 +1773,7 @@ msgstr "Can't read images"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2787,6 +2788,10 @@ msgstr "Could not create space"
 msgid "Could not create your bot"
 msgstr "Could not create your bot"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr "Could not delete"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "Could not delete bot"
@@ -3022,6 +3027,10 @@ msgstr "Could not remove skills"
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "Could not remove the credential"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr "Could not remove this key"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3509,6 +3518,7 @@ msgstr "Default scope"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7166,6 +7176,7 @@ msgstr "Reload"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7266,10 @@ msgstr "Remove skill {0}"
 msgid "Remove skills"
 msgstr "Remove skills"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr "Remove this key?"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "Remove webhook"
@@ -7289,6 +7304,10 @@ msgstr "Renews {day}"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Reopen"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr "Replace"
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
@@ -7805,6 +7824,10 @@ msgstr "Searching…"
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
 msgstr "Seats"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
+msgstr "Second data key"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
@@ -8837,6 +8860,10 @@ msgstr "This conversation is too long for the model. Retrying won't help. Start 
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "This deletes all {0} versions of this artifact. This can't be undone."
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "This file is not valid UTF-8 text."
@@ -9120,6 +9147,10 @@ msgstr "Twice a day"
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Type"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr "Type the company name to confirm"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."

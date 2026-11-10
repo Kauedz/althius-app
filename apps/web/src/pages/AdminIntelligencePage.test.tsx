@@ -8,7 +8,10 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const save = vi.hoisted(() => vi.fn());
-const state = vi.hoisted(() => ({ isAdmin: true, configured: false }));
+const saveSecond = vi.hoisted(() => vi.fn());
+const remove = vi.hoisted(() => vi.fn());
+const removeSecond = vi.hoisted(() => vi.fn());
+const state = vi.hoisted(() => ({ isAdmin: true, configured: false, secondConfigured: false }));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({ t: (strings: TemplateStringsArray) => strings.join("") }),
@@ -24,7 +27,9 @@ vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));
 vi.mock("./AdminAccess", () => ({ AdminAccess: () => null }));
 vi.mock("./AdminCompanies", () => ({ AdminCompanies: () => null }));
-vi.mock("../lib/rpc", () => ({ rpc: { enrichmentSetup: { save } } }));
+vi.mock("../lib/rpc", () => ({
+  rpc: { enrichmentSetup: { save, saveSecond, remove, removeSecond } },
+}));
 vi.mock("../lib/query", () => ({
   useSpaceQueries: () => ({
     me: {
@@ -35,7 +40,11 @@ vi.mock("../lib/query", () => ({
         key: () => ["enrichment"],
         queryOptions: () => ({
           queryKey: ["enrichment"],
-          queryFn: async () => ({ canConfigure: true, configured: state.configured }),
+          queryFn: async () => ({
+            canConfigure: true,
+            configured: state.configured,
+            secondConfigured: state.secondConfigured,
+          }),
         }),
       },
     },
@@ -51,6 +60,10 @@ const root = createRoot(host);
 afterEach(() => {
   act(() => root.render(null));
   save.mockReset();
+  saveSecond.mockReset();
+  remove.mockReset();
+  removeSecond.mockReset();
+  state.secondConfigured = false;
   state.isAdmin = true;
   state.configured = false;
 });
@@ -122,4 +135,107 @@ it("offers nothing to someone who is not an admin", async () => {
   state.isAdmin = false;
   await show();
   expect(host.querySelector("input")).toBeNull();
+});
+
+it("saves the second key on its own, trimmed, without touching the first", async () => {
+  saveSecond.mockResolvedValue({ ok: true });
+  await show();
+  const input = host.querySelectorAll("input")[1]!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      input,
+      "  second-key  ",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () =>
+    host
+      .querySelectorAll("form")[1]!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+  );
+  expect(saveSecond).toHaveBeenCalledWith({ token: "second-key" });
+  expect(save).not.toHaveBeenCalled();
+  expect(host.querySelectorAll("input")[1]!.value).toBe("");
+  expect(host.textContent).not.toContain("second-key");
+});
+
+it("shows each key's own state", async () => {
+  state.secondConfigured = true;
+  await show();
+  const states = [...host.querySelectorAll("section")].map((section) => section.textContent);
+  expect(states[0]).toContain("Not set");
+  expect(states[1]).toContain("Active");
+});
+
+const button = (label: string, section = 0) =>
+  [...host.querySelectorAll("section")[section]!.querySelectorAll("button")].find(
+    (item) => item.textContent === label,
+  ) as HTMLButtonElement | undefined;
+
+it("offers to replace or remove a saved key, and shows the field only once asked to replace", async () => {
+  state.configured = true;
+  await show();
+  expect(host.querySelectorAll("input")).toHaveLength(1);
+  expect(button("Replace")).toBeDefined();
+  expect(button("Remove")).toBeDefined();
+
+  await act(async () => button("Replace")!.click());
+  const input = host.querySelectorAll("input")[0]!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      input,
+      "new-key",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  save.mockResolvedValue({ ok: true });
+  await act(async () =>
+    host
+      .querySelector("form")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+  );
+  expect(save).toHaveBeenCalledWith({ token: "new-key" });
+});
+
+it("asks before removing a key, and removes only the one it was asked about", async () => {
+  state.configured = true;
+  state.secondConfigured = true;
+  remove.mockResolvedValue({ ok: true });
+  await show();
+  await act(async () => button("Remove", 0)!.click());
+  expect(host.textContent).toContain("Remove this key?");
+  expect(remove).not.toHaveBeenCalled();
+  const confirm = [...host.querySelectorAll("section")[0]!.querySelectorAll("button")].find(
+    (item) => item.textContent === "Remove",
+  )!;
+  await act(async () => confirm.click());
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(removeSecond).not.toHaveBeenCalled();
+});
+
+it("removes the second key on its own", async () => {
+  state.secondConfigured = true;
+  removeSecond.mockResolvedValue({ ok: true });
+  await show();
+  await act(async () => button("Remove", 1)!.click());
+  await act(async () =>
+    [...host.querySelectorAll("section")[1]!.querySelectorAll("button")]
+      .find((item) => item.textContent === "Remove")!
+      .click(),
+  );
+  expect(removeSecond).toHaveBeenCalledTimes(1);
+  expect(remove).not.toHaveBeenCalled();
+});
+
+it("keeps the key and says so when it could not be removed", async () => {
+  state.configured = true;
+  remove.mockRejectedValue(new Error("no"));
+  await show();
+  await act(async () => button("Remove", 0)!.click());
+  await act(async () =>
+    [...host.querySelectorAll("section")[0]!.querySelectorAll("button")]
+      .find((item) => item.textContent === "Remove")!
+      .click(),
+  );
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not remove this key");
 });

@@ -43,6 +43,7 @@ export * from "./model-credentials.js";
 export * from "./model-credits.js";
 export * from "./model-roles.js";
 export * from "./platform-credits.js";
+export * from "./provider-costs.js";
 export * from "./provider-transactions.js";
 export * from "./repos.js";
 export * from "./row-security.js";

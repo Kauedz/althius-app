@@ -1774,6 +1774,7 @@ msgstr "無法讀取影像"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2788,6 +2789,10 @@ msgstr "無法建立空間"
 msgid "Could not create your bot"
 msgstr "無法建立你的機器人"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not delete"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete bot"
 msgstr "無法刪除機器人"
@@ -3023,6 +3028,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "無法移除憑證"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3510,6 +3519,7 @@ msgstr "預設範圍"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -7167,6 +7177,7 @@ msgstr "重新載入"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7256,6 +7267,10 @@ msgstr "移除技能 {0}"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "移除 Webhook"
@@ -7290,6 +7305,10 @@ msgstr "於 {day} 續訂"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "重新開啟"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
@@ -7805,6 +7824,10 @@ msgstr "正在搜尋…"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Second data key"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -8838,6 +8861,10 @@ msgstr "此對話對模型來說太長了。重試無濟於事。請開始新的
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
 msgstr "這將刪除此成品的全部 {0} 個版本，且無法復原。"
 
+#: src/pages/AdminCompanies.tsx
+msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "This file is not valid UTF-8 text."
 msgstr "此檔案不是有效的 UTF-8 文字。"
@@ -9121,6 +9148,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "類型"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Type the company name to confirm"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Type the number with the area code."
