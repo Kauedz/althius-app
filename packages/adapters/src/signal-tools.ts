@@ -96,8 +96,8 @@ export async function collectSignal(input: {
             result.error === APIFY_NOT_CONNECTED
               ? "needs the data source connected"
               : result.error === APIFY_ACTOR_UNSET
-                ? "no Apify actor is set for this source yet"
-                : "Apify did not answer",
+                ? "no source is set up for this signal yet"
+                : "the data source did not answer",
         });
         continue;
       }
