@@ -2013,7 +2013,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "create_group",
     description:
-      "Create a group of 2 to 10 of this user's bots. Pass bot_ids or bot_names (exact). Needs the owner's approval.",
+      "Create a group of 2 to 16 of this user's bots. Pass bot_ids or bot_names (exact). Needs the owner's approval.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2028,7 +2028,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "update_group",
     description:
-      "Rename a group or add and remove its members. Works on any group of this user, not only ones you created. Identify it by group_id or group_name (exact). A group keeps 2 to 10 members. Needs the owner's approval.",
+      "Rename a group or add and remove its members. Works on any group of this user, not only ones you created. Identify it by group_id or group_name (exact). A group keeps 2 to 16 members. Needs the owner's approval.",
     inputSchema: {
       type: "object",
       properties: {

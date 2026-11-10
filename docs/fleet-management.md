@@ -73,7 +73,7 @@ the bot has to ask again.
 
 ## Limits
 
-- A group has 2 to 10 members.
+- A group has 2 to 16 members.
 - Instructions are at most 20,000 characters.
 - `list_fleet` returns at most 200 bots and 100 groups, and says when the result is truncated.
 - A bot writes at most one set of instructions per child per run, and must pass the version it read.

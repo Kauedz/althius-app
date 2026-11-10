@@ -6,7 +6,7 @@ teammate.
 ## Start a group chat
 
 Choose **Create** (the **+** at the top of the sidebar), then **New group chat**. Name the group,
-pick 2 to 10 bots and choose **Create group**.
+pick 2 to 16 bots and choose **Create group**.
 
 Each bot keeps its own memory, computer and instructions; the group only shares the conversation.
 
