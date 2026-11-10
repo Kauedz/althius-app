@@ -280,7 +280,7 @@ async function streamProgress(ctx: RunContext, event: RuntimeEvent<"progress">) 
     type: "thread.progress",
     runId,
     payload: {
-      text: redactSecrets(event.text, ctx.secrets),
+      text: sanitizeAssistantText(redactSecrets(event.text, ctx.secrets)),
       ...(event.activity ? { activity: true } : {}),
     },
   });

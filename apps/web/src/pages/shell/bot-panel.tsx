@@ -35,6 +35,7 @@ import {
   Textarea,
   Toggle,
 } from "@althius/ui-web";
+import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Settings, X } from "lucide-react";
@@ -945,6 +946,7 @@ function SettingsGroup({
   );
 }
 function humanizeTool(name: string) {
+  if (name === "web_search") return t`Research`;
   const words = name.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

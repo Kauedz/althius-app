@@ -1278,26 +1278,6 @@ msgstr "API 金鑰標頭"
 msgid "API keys"
 msgstr "API 金鑰"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Apify"
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Apify (not connected)"
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify bills your account directly; Althius charges no credits for these sources."
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify connected"
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify is not available on this server."
-msgstr ""
-
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
@@ -1391,7 +1371,7 @@ msgid "Ask"
 msgstr "詢問"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Ask a workspace owner or admin to connect Apify."
+msgid "Ask a workspace owner or admin to connect the data source."
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
@@ -2407,14 +2387,14 @@ msgstr ""
 msgid "Connect API key"
 msgstr "連線 API 金鑰"
 
-#: src/pages/signals/signal-collector.tsx
-msgid "Connect Apify"
-msgstr ""
-
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
 msgid "Connect apps"
 msgstr "連接應用程式"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Connect data source"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
@@ -2743,7 +2723,7 @@ msgid "Could not connect {0}"
 msgstr "無法連線 {0}"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Could not connect Apify. Try again."
+msgid "Could not connect the data source. Try again."
 msgstr ""
 
 #: src/pages/model-settings/use-model-settings.ts
@@ -3474,6 +3454,18 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Data key"
+msgstr ""
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Data source"
+msgstr ""
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Data source (not connected)"
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Data source connected"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -6823,6 +6815,10 @@ msgstr "置頂"
 msgid "Planets"
 msgstr "行星"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "Platform key"
+msgstr ""
+
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "播放 {name}"
@@ -7377,6 +7373,10 @@ msgstr "請重新獲取驗證碼"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Requests"
 msgstr "請求"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Research"
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
@@ -8624,10 +8624,6 @@ msgstr ""
 msgid "The account is archived"
 msgstr ""
 
-#: src/pages/signals/signal-collector.tsx
-msgid "The Apify connection is still pending. Check again in a moment."
-msgstr ""
-
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "機器人可以使用這個檔案，但看不到圖片內容。"
@@ -8638,6 +8634,10 @@ msgstr ""
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "The connection is still pending. Check again in a moment."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -8876,6 +8876,10 @@ msgstr "此連線的請求額度過低。請選擇其他模型。"
 msgid "This conversation is too long for the model. Retrying won't help. Start a new chat or shorten your message."
 msgstr "此對話對模型來說太長了。重試無濟於事。請開始新的聊天或縮短你的訊息。"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "This data source is not available on this server."
+msgstr ""
+
 #. placeholder {0}: pendingDelete.versionCount
 #: src/pages/Artifacts.tsx
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
@@ -8956,11 +8960,15 @@ msgid "This server is already connected. Disconnect it first to authorize again.
 msgstr "此伺服器已連線。請先中斷再重新授權。"
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify."
+msgid "This signal needs a data source."
 msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Connect Apify above to monitor it."
+msgid "This signal needs a data source. Connect one above to monitor it."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
@@ -9121,10 +9129,6 @@ msgstr ""
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Treat like a person"
 msgstr "視為真人"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Treg token"
-msgstr "Treg 權杖"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"

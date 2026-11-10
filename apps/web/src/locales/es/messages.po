@@ -1277,26 +1277,6 @@ msgstr "Encabezado de clave de API"
 msgid "API keys"
 msgstr "Claves de API"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Apify"
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Apify (not connected)"
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify bills your account directly; Althius charges no credits for these sources."
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify connected"
-msgstr ""
-
-#: src/pages/signals/signal-collector.tsx
-msgid "Apify is not available on this server."
-msgstr ""
-
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
@@ -1390,8 +1370,8 @@ msgid "Ask"
 msgstr "Preguntar"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Ask a workspace owner or admin to connect Apify."
-msgstr ""
+msgid "Ask a workspace owner or admin to connect the data source."
+msgstr "Pide a un dueño o admin del workspace que conecte la fuente de datos."
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
@@ -2406,14 +2386,14 @@ msgstr ""
 msgid "Connect API key"
 msgstr "Conectar clave de API"
 
-#: src/pages/signals/signal-collector.tsx
-msgid "Connect Apify"
-msgstr ""
-
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
 msgid "Connect apps"
 msgstr "Conectar aplicaciones"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Connect data source"
+msgstr "Conectar fuente de datos"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
@@ -2742,8 +2722,8 @@ msgid "Could not connect {0}"
 msgstr "No se pudo conectar {0}"
 
 #: src/pages/signals/signal-collector.tsx
-msgid "Could not connect Apify. Try again."
-msgstr ""
+msgid "Could not connect the data source. Try again."
+msgstr "No se pudo conectar la fuente de datos. Inténtalo de nuevo."
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Could not connect this provider"
@@ -3474,6 +3454,18 @@ msgstr "Datos"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Data key"
 msgstr ""
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Data source"
+msgstr "Fuente de datos"
+
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Data source (not connected)"
+msgstr "Fuente de datos (no conectada)"
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Data source connected"
+msgstr "Fuente de datos conectada"
 
 #: src/lib/billing.ts
 #: src/lib/cron.ts
@@ -6822,6 +6814,10 @@ msgstr "Fijados"
 msgid "Planets"
 msgstr "Planetas"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "Platform key"
+msgstr "Clave de la plataforma"
+
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "Reproducir {name}"
@@ -7376,6 +7372,10 @@ msgstr "Solicita un código nuevo"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Requests"
 msgstr "Solicitudes"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Research"
+msgstr "Investigación"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
@@ -8623,10 +8623,6 @@ msgstr "Eso no parece una dirección de correo."
 msgid "The account is archived"
 msgstr ""
 
-#: src/pages/signals/signal-collector.tsx
-msgid "The Apify connection is still pending. Check again in a moment."
-msgstr ""
-
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
 msgstr "El bot puede usar el archivo, pero no verá la imagen."
@@ -8638,6 +8634,10 @@ msgstr ""
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "El navegador pierde el micrófono una y otra vez. Vuelve a iniciar el dictado para intentarlo de nuevo."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "The connection is still pending. Check again in a moment."
+msgstr "La conexión sigue pendiente. Vuelve a comprobarlo en un momento."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The connection is unofficial and WhatsApp may limit or block the number. Use it responsibly and in line with the LGPD: one short, real question per company."
@@ -8875,6 +8875,10 @@ msgstr "El límite de solicitud de esta conexión es demasiado bajo. Elige otro 
 msgid "This conversation is too long for the model. Retrying won't help. Start a new chat or shorten your message."
 msgstr "Esta conversación es demasiado larga para el modelo. Volver a intentarlo no servirá. Inicia un chat nuevo o acorta tu mensaje."
 
+#: src/pages/signals/signal-collector.tsx
+msgid "This data source is not available on this server."
+msgstr "Esta fuente de datos no está disponible en este servidor."
+
 #. placeholder {0}: pendingDelete.versionCount
 #: src/pages/Artifacts.tsx
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
@@ -8955,12 +8959,16 @@ msgid "This server is already connected. Disconnect it first to authorize again.
 msgstr "Este servidor ya está conectado. Desconéctalo primero para autorizarlo de nuevo."
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify."
-msgstr ""
+msgid "This signal needs a data source."
+msgstr "Esta señal necesita una fuente de datos."
 
 #: src/pages/signals/signal-dialog.tsx
-msgid "This signal reads sources only available through Apify. Connect Apify above to monitor it."
-msgstr ""
+msgid "This signal needs a data source. Connect one above to monitor it."
+msgstr "Esta señal necesita una fuente de datos. Conecta una arriba para monitorizarla."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "This source bills your account directly; Althius charges no credits for these sources."
+msgstr "Esta fuente cobra directamente en tu cuenta; Althius no cobra créditos por estas fuentes."
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "This step was already sent and is read-only."
@@ -9120,10 +9128,6 @@ msgstr ""
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Treat like a person"
 msgstr "Tratar como a una persona"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Treg token"
-msgstr "Token de Treg"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"

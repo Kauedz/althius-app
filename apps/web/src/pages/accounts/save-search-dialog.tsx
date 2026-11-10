@@ -146,7 +146,7 @@ export function SaveSearchDialog({
               ) : null}
               <NativeSelectOption value="data_service">{t`Google Maps`}</NativeSelectOption>
               <NativeSelectOption value="apify" disabled={!apify}>
-                {apify ? t`Apify` : t`Apify (not connected)`}
+                {apify ? t`Data source` : t`Data source (not connected)`}
               </NativeSelectOption>
             </NativeSelect>
           )}

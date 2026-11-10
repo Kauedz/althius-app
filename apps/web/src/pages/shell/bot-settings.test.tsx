@@ -29,6 +29,10 @@ vi.mock("@lingui/react/macro", () => {
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
+vi.mock("@lingui/core/macro", () => ({
+  t: (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, ""),
+}));
 vi.mock("@althius/ui-web", () => ({
   Button: ({
     variant: _variant,
@@ -444,7 +448,7 @@ describe("BotSettings disabled tools", () => {
     const picker = container.querySelector<HTMLSelectElement>('[id$="-disabled-tools"]')!;
     expect([...picker.options].map((option) => option.value)).toContain("web_search");
     expect([...picker.options].find((option) => option.value === "web_search")?.textContent).toBe(
-      "Web search",
+      "Research",
     );
     expect([...picker.options].map((option) => option.value)).not.toContain("remember");
     await submitToolName(picker, "web_search");

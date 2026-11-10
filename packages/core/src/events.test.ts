@@ -8,6 +8,7 @@ import {
   endsSentence,
   humanizeToolName,
   isRunTerminalEvent,
+  liveActivityKind,
   liveActivityLine,
   normalizeResponseStreamingPreference,
   noteLastToolStep,
@@ -1058,25 +1059,65 @@ describe("stale helper projection", () => {
 
 describe("liveActivityLine", () => {
   it("reads the tool status the live message is showing", () => {
-    expect(
-      liveActivityLine([
-        { id: "m1", blocks: [{ kind: "text", text: "Hi" }] },
-        {
-          id: "progress:run-1",
-          blocks: [{ kind: "progress", text: "Searching the web: injury news", activity: true }],
-        },
-      ]),
-    ).toBe("Searching the web: injury news");
+    const messages = [
+      { id: "m1", blocks: [{ kind: "text", text: "Hi" } as const] },
+      {
+        id: "progress:run-1",
+        blocks: [
+          { kind: "progress", text: "Searching the web: injury news", activity: true } as const,
+        ],
+      },
+    ];
+    expect(liveActivityLine(messages)).toBe("Searching the web: injury news");
+    expect(liveActivityKind(messages)).toBe("company");
+  });
+
+  it("identifies step kind from legacy or raw activity lines without leaking names", () => {
+    const composioMessages = [
+      {
+        id: "progress:run-1",
+        blocks: [
+          {
+            kind: "progress",
+            text: "Using composio: COMPOSIO_SEARCH_TOOLS",
+            activity: true,
+          } as const,
+        ],
+      },
+    ];
+    expect(liveActivityKind(composioMessages)).toBe("company");
+
+    const researchingMessages = [
+      {
+        id: "progress:run-2",
+        blocks: [{ kind: "progress", text: "Researching…", activity: true } as const],
+      },
+    ];
+    expect(liveActivityKind(researchingMessages)).toBe("company");
   });
 
   it("is empty while the bot writes text or has no live message", () => {
     expect(
       liveActivityLine([
-        { id: "progress:run-1", blocks: [{ kind: "progress", text: "Checking that first." }] },
+        {
+          id: "progress:run-1",
+          blocks: [{ kind: "progress", text: "Checking that first." } as const],
+        },
       ]),
     ).toBeUndefined();
     expect(
-      liveActivityLine([{ id: "m1", blocks: [{ kind: "text", text: "Done" }] }]),
+      liveActivityKind([
+        {
+          id: "progress:run-1",
+          blocks: [{ kind: "progress", text: "Checking that first." } as const],
+        },
+      ]),
+    ).toBeUndefined();
+    expect(
+      liveActivityLine([{ id: "m1", blocks: [{ kind: "text", text: "Done" } as const] }]),
+    ).toBeUndefined();
+    expect(
+      liveActivityKind([{ id: "m1", blocks: [{ kind: "text", text: "Done" } as const] }]),
     ).toBeUndefined();
   });
 });

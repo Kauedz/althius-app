@@ -572,7 +572,7 @@ export function PluginsOverlay({
     setSourceKind(kind);
     setSourceError(null);
     setSourceHint(null);
-    setSourceName(kind === "treg" ? "Treg" : kind === "executor" ? "Executor" : "");
+    setSourceName(kind === "treg" ? "Platform" : kind === "executor" ? "Executor" : "");
     setSourceUrl(kind === "treg" ? "https://treg.to/mcp/" : "");
     setCredential("");
     setAuthType(kind === "treg" || kind === "executor" ? "bearer" : "none");
@@ -628,7 +628,7 @@ export function PluginsOverlay({
         name:
           sourceName.trim() ||
           (sourceKind === "treg"
-            ? "Treg"
+            ? "Platform"
             : sourceKind === "executor"
               ? "Executor"
               : sourceKind === "graphql"
@@ -996,7 +996,7 @@ export function PluginsOverlay({
           <DropdownMenuItem onClick={() => beginSource("api")}>OpenAPI</DropdownMenuItem>
           <DropdownMenuItem onClick={() => beginSource("graphql")}>GraphQL</DropdownMenuItem>
           <DropdownMenuItem onClick={() => beginSource("executor")}>Executor</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => beginSource("treg")}>Treg</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => beginSource("treg")}>Platform</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => openAddView("browseMcp")}>
             <Trans>Browse MCP servers</Trans>
@@ -1041,7 +1041,7 @@ export function PluginsOverlay({
       <div data-testid="integrations-source-form" className="max-w-xl space-y-6">
         {renderViewTitle(
           sourceKind === "treg" ? (
-            "Treg"
+            "Platform"
           ) : sourceKind === "executor" ? (
             "Executor"
           ) : sourceKind === "mcp" ? (
@@ -1129,7 +1129,7 @@ export function PluginsOverlay({
             <Field>
               <FieldLabel htmlFor="source-credential">
                 {sourceKind === "treg" ? (
-                  <Trans>Treg token</Trans>
+                  <Trans>Platform key</Trans>
                 ) : sourceKind === "executor" ? (
                   <Trans>Executor token</Trans>
                 ) : (

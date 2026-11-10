@@ -216,7 +216,7 @@ describe("signal_collect", () => {
       args: { typeId: "avaliacoes", accountId: "acc-1" },
     });
     expect(result).toMatchObject({
-      sources: [{ sourceId: "reclame-aqui", skipped: "needs Apify connected" }],
+      sources: [{ sourceId: "reclame-aqui", skipped: "needs the data source connected" }],
     });
   });
 });

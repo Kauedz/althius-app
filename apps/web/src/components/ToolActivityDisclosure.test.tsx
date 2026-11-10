@@ -7,10 +7,16 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: unknown }) => children,
 }));
 
+vi.mock("@lingui/core/macro", () => ({
+  t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+    strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
+}));
+
 import {
   StandaloneToolActivity,
   ToolActivityDisclosure,
   ToolOnlyNarration,
+  toolStepLabel,
 } from "./ToolActivityDisclosure";
 
 /** The words a reader sees, with each element's text as its own word. */
@@ -90,5 +96,21 @@ describe("ToolOnlyNarration", () => {
 
   it("renders nothing once the run is done", () => {
     expect(renderToStaticMarkup(<ToolOnlyNarration blocks={blocks} live={false} />)).toBe("");
+  });
+});
+
+describe("toolStepLabel", () => {
+  it("returns the exact friendly strings for each step kind", () => {
+    expect(toolStepLabel("company")).toBe("Looking up company data…");
+    expect(toolStepLabel("jobs")).toBe("Analyzing job posts…");
+    expect(toolStepLabel("ads")).toBe("Checking ads…");
+    expect(toolStepLabel("reviews")).toBe("Reading reviews…");
+    expect(toolStepLabel("contacts")).toBe("Enriching contacts…");
+    expect(toolStepLabel("signals")).toBe("Collecting signals…");
+    expect(toolStepLabel("message")).toBe("Preparing the message…");
+    expect(toolStepLabel("memory")).toBe("Recalling the conversation…");
+    expect(toolStepLabel("chart")).toBe("Building the chart…");
+    expect(toolStepLabel("files")).toBe("Organizing the data…");
+    expect(toolStepLabel("working")).toBe("Working…");
   });
 });

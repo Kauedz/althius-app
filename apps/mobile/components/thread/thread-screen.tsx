@@ -5,7 +5,7 @@ import {
   chatUserBubbleColors,
   isRunWaitingOnUser,
   isRunWorking,
-  liveActivityLine,
+  liveActivityKind,
   liveMessageComposing,
   memberName,
   newClientId,
@@ -51,6 +51,7 @@ import { useThreadSync } from "../../lib/thread-sync";
 import { useThreadTranscript } from "../../lib/thread-transcript";
 import { useAutoSpeakReply, useSpeakMessages, useThreadVoiceCall } from "../../lib/thread-voice";
 import { liveEndRunError } from "../../lib/thread-window";
+import { toolStepLabel } from "../../lib/tool-step-label";
 import { FailedSendBubble } from "../failed-send-bubble";
 import type { MarkdownArtifactPreviewTarget } from "../markdown-artifact-preview";
 import { MarkdownArtifactPreview } from "../markdown-artifact-preview";
@@ -240,7 +241,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const hasLiveProgress = visibleMessages.some(
     (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
   );
-  const activityLine = liveActivityLine(snap?.messages ?? []);
+  const activityKind = liveActivityKind(snap?.messages ?? []);
+  const activityLabel = activityKind ? toolStepLabel(activityKind) : undefined;
   const userBubble = useMemo(
     () =>
       !inGroup && currentBot ? chatUserBubbleColors(currentBot.color, currentBot.id) : undefined,
@@ -499,7 +501,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         composing: composingBots.split(",").includes(bot.id),
       }))}
       atBottom={!scroll.state.detached}
-      label={activityLine ?? t("Working…")}
+      label={activityLabel ?? t("Working…")}
     />
   );
 

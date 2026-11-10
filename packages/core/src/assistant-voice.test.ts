@@ -182,6 +182,17 @@ describe("sanitizeAssistantBlocks", () => {
     ];
     const out = sanitizeAssistantBlocks(dirty);
     expect(out[0]).toEqual({ kind: "progress", text: "Buscando os dados…" });
-    expect(out[1]).toBe(dirty[1]);
+    const second = out[1];
+    expect(second).toBeDefined();
+    expect(second).not.toBe(dirty[1]);
+    expect(second?.kind).toBe("steps");
+    if (second?.kind === "steps") {
+      const step = second.steps[0];
+      expect(step).toBeDefined();
+      if (step) {
+        expect(step.label).not.toMatch(/composio|treg|apify|duckduckgo/i);
+        expect(step.count).toBe(1);
+      }
+    }
   });
 });

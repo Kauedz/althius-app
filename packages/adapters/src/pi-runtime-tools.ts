@@ -9,7 +9,8 @@ import type {
 } from "@althius/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@althius/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@althius/contracts";
-import { toolRequiresExplicitApproval } from "@althius/core";
+import type { ToolStepKind } from "@althius/core";
+import { toolRequiresExplicitApproval, toolStepKind } from "@althius/core";
 import type { Agent, AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Api, Model, Models } from "@earendil-works/pi-ai";
 import { isToolPauseResult } from "./approval-effect.js";
@@ -116,6 +117,20 @@ export function normalizeAgentToolName(name: string): string {
 
 const ACTIVITY_DETAIL_LIMIT = 90;
 
+const ACTIVITY_BY_KIND: Record<ToolStepKind, string> = {
+  company: "Researching…",
+  jobs: "Analyzing job posts…",
+  ads: "Checking ads…",
+  reviews: "Reading reviews…",
+  contacts: "Enriching contacts…",
+  signals: "Collecting signals…",
+  message: "Preparing the message…",
+  memory: "Recalling the conversation…",
+  chart: "Building the chart…",
+  files: "Organizing the data…",
+  working: "Working…",
+};
+
 /** One human-readable line describing a tool call, shown live in the thread. */
 export function describeToolActivity(toolName: string, args: unknown): string {
   const record = args && typeof args === "object" ? (args as Record<string, unknown>) : {};
@@ -167,7 +182,7 @@ export function describeToolActivity(toolName: string, args: unknown): string {
     return `Drafting a company search: ${detail(record.name)}`;
   if (toolName === "discovery_propose") return `Proposing a company: ${detail(record.name)}`;
   if (toolName === "probe_score") return "Scoring a hidden-customer test";
-  if (toolName === "web_search") return `Searching the web: ${detail(record.query)}`;
+  if (toolName === "web_search") return "Researching…";
   if (toolName === "web_fetch") return `Reading page: ${detail(redactActivityUrl(record.url))}`;
   if (toolName === "skill_read")
     return record.file
@@ -178,9 +193,7 @@ export function describeToolActivity(toolName: string, args: unknown): string {
     return `Updating skill: ${detail(record.name ?? record.skillId)}`;
   if (toolName === "skill_delete")
     return `Deleting skill: ${detail(record.name ?? record.skillId)}`;
-  const mcp = toolName.match(/^mcp__(.+?)__(.+)$/);
-  if (mcp) return `Using ${mcp[1]}: ${mcp[2]}`;
-  return `Using ${toolName}`;
+  return ACTIVITY_BY_KIND[toolStepKind(toolName)];
 }
 
 /**

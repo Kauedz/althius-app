@@ -1,35 +1,41 @@
 import type { ThreadMessage } from "@althius/contracts";
-import { currentToolStepKind, type ToolStepKind } from "@althius/core";
-import { Trans } from "@lingui/react/macro";
+import type { ToolStepKind } from "@althius/core";
+import { currentToolStepKind } from "@althius/core";
+import { t } from "@lingui/core/macro";
 
 type Steps = readonly { label: string }[] | undefined;
 
-/** The friendly line for what the bot is doing right now. Never the tool, provider or step count. */
-function StepLine({ kind }: { kind: ToolStepKind }) {
+/** A single friendly line describing a step kind. Reused by live status glyphs and step lines. */
+export function toolStepLabel(kind: ToolStepKind): string {
   switch (kind) {
     case "company":
-      return <Trans>Looking up company data…</Trans>;
+      return t`Looking up company data…`;
     case "jobs":
-      return <Trans>Analyzing job posts…</Trans>;
+      return t`Analyzing job posts…`;
     case "ads":
-      return <Trans>Checking ads…</Trans>;
+      return t`Checking ads…`;
     case "reviews":
-      return <Trans>Reading reviews…</Trans>;
+      return t`Reading reviews…`;
     case "contacts":
-      return <Trans>Enriching contacts…</Trans>;
+      return t`Enriching contacts…`;
     case "signals":
-      return <Trans>Collecting signals…</Trans>;
+      return t`Collecting signals…`;
     case "message":
-      return <Trans>Preparing the message…</Trans>;
+      return t`Preparing the message…`;
     case "memory":
-      return <Trans>Recalling the conversation…</Trans>;
+      return t`Recalling the conversation…`;
     case "chart":
-      return <Trans>Building the chart…</Trans>;
+      return t`Building the chart…`;
     case "files":
-      return <Trans>Organizing the data…</Trans>;
+      return t`Organizing the data…`;
     default:
-      return <Trans>Working…</Trans>;
+      return t`Working…`;
   }
+}
+
+/** The friendly line for what the bot is doing right now. Never the tool, provider or step count. */
+function StepLine({ kind }: { kind: ToolStepKind }) {
+  return <>{toolStepLabel(kind)}</>;
 }
 
 /** Three soft dots that keep moving, so a long step never looks stuck. Still for reduced motion. */

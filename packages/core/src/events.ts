@@ -1,4 +1,6 @@
 import type { MessageBlock, ThreadMessage } from "@althius/contracts";
+import type { ToolStepKind } from "./assistant-voice.js";
+import { toolStepKind } from "./assistant-voice.js";
 import { cloudAgentBlockFromPayload } from "./cloud-agent.js";
 import { preserveIdentitySource } from "./identity-source.js";
 import { modelFallbackFailure, parseModelFallbackFailure } from "./run-error.js";
@@ -372,13 +374,24 @@ export function liveMessageComposing(blocks: readonly MessageBlock[]): boolean {
   );
 }
 
-/** The tool status line the newest live message is showing ("Searching the web: …"), if any. */
+/**
+ * The tool status line the newest live message is showing, if any.
+ * UI components should not display this raw text directly; use liveActivityKind instead.
+ */
 export function liveActivityLine(
   messages: readonly { id: string; blocks: readonly MessageBlock[] }[],
 ): string | undefined {
   const live = messages.findLast((message) => message.id.startsWith("progress:"));
   const tail = live?.blocks.at(-1);
   return (tail?.kind === "progress" && tail.activity && tail.text.trim()) || undefined;
+}
+
+/** The kind of work behind the live activity line, when one is showing. */
+export function liveActivityKind(
+  messages: readonly { id: string; blocks: readonly MessageBlock[] }[],
+): ToolStepKind | undefined {
+  const line = liveActivityLine(messages);
+  return line ? toolStepKind(line) : undefined;
 }
 
 export type ToolStep = { label: string; count: number; note?: string };
