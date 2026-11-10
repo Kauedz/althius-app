@@ -227,7 +227,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await expect(page.getByTestId("connection-detail")).toHaveCount(0);
   await expect(linearRow.getByRole("button", { name: "Add", exact: true })).toBeVisible();
 
-  // Custom sources live behind one menu: MCP → OpenAPI → GraphQL → Executor → Treg.
+  // Custom sources live behind one menu: MCP → OpenAPI → GraphQL → Executor → Platform.
   await page.getByRole("button", { name: "Add custom", exact: true }).click();
   const addItems = page.getByRole("menuitem");
   await expect(addItems).toHaveText([
@@ -235,7 +235,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     "OpenAPI",
     "GraphQL",
     "Executor",
-    "Treg",
+    "Platform",
     "Browse MCP servers",
     "Search by domain",
     "Manage MCP servers",
@@ -277,8 +277,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   };
   const toolSources = page.getByTestId("tool-sources");
 
-  await addSource("Treg");
-  await form.getByLabel("Treg token", { exact: true }).fill("fake-treg-browser-credential");
+  await addSource("Platform");
+  await form.getByLabel("Platform key", { exact: true }).fill("fake-treg-browser-credential");
   await form.getByRole("button", { name: "Verify and add", exact: true }).click();
   await expect(toolSources.getByText(/MCP\s*https:\/\/treg\.to\/mcp\//)).toBeVisible();
 

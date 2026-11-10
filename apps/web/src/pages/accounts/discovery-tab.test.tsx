@@ -721,7 +721,7 @@ describe("the filters", () => {
     await chooseCnae("transporte rodoviario carga", "4930202");
     await act(async () => button("Save search")?.click());
     await optionValues("Where to look");
-    expect(openOption("apify")).toEqual({ label: "Apify (not connected)", disabled: true });
+    expect(openOption("apify")).toEqual({ label: "Data source (not connected)", disabled: true });
   });
 });
 
