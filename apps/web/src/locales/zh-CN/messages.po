@@ -4355,10 +4355,6 @@ msgstr "从"
 msgid "From {0}"
 msgstr "从 {0}"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "From GitHub"
-msgstr "来自 GitHub"
-
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "全屏"
@@ -6842,10 +6838,6 @@ msgstr "播放中…"
 msgid "Plugin"
 msgstr "插件"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Plugin GitHub URL"
-msgstr "插件 GitHub URL"
-
 #: src/pages/AdminPluginsPage.tsx
 msgid "Plugin submissions"
 msgstr "插件提交"
@@ -6876,7 +6868,6 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "预览"

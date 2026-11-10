@@ -4355,10 +4355,6 @@ msgstr "De"
 msgid "From {0}"
 msgstr "De {0}"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "From GitHub"
-msgstr "Do GitHub"
-
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "Tela Cheia"
@@ -6842,10 +6838,6 @@ msgstr "Reproduzindo"
 msgid "Plugin"
 msgstr "Plugin"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Plugin GitHub URL"
-msgstr "URL do GitHub do plugin"
-
 #: src/pages/AdminPluginsPage.tsx
 msgid "Plugin submissions"
 msgstr "Envios de plugins"
@@ -6876,7 +6868,6 @@ msgstr "Preparando a mensagem…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Pré-visualização"

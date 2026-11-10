@@ -4355,10 +4355,6 @@ msgstr "開始日"
 msgid "From {0}"
 msgstr "{0}から"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "From GitHub"
-msgstr ""
-
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "フルスクリーン"
@@ -6842,10 +6838,6 @@ msgstr "再生中…"
 msgid "Plugin"
 msgstr "プラグイン"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Plugin GitHub URL"
-msgstr ""
-
 #: src/pages/AdminPluginsPage.tsx
 msgid "Plugin submissions"
 msgstr ""
@@ -6876,7 +6868,6 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
-#: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr ""
