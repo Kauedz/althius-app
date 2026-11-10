@@ -580,6 +580,8 @@ export interface AgentRunRequest {
   onToolCompleted?: (completion: AgentToolCompletion) => Promise<void> | void;
   /** Atomically claim durable user steering at the runtime's next safe turn boundary. */
   claimSteering?: (seenIds: string[]) => Promise<AgentSteeringMessage[]>;
+  /** Whether the person wrote to this run and the message is not claimed yet; polled while a reply streams. */
+  hasPendingSteering?: () => Promise<boolean>;
 }
 
 export interface ScriptedTurn {

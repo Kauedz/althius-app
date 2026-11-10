@@ -1709,6 +1709,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                     hasImages: Boolean(currentTurnImages?.length),
                   },
                 ),
+              hasPendingSteering: async () =>
+                (await deps.events.hasPendingSteering?.({ runId, botId: bot.id })) ?? false,
             },
             context,
           );
