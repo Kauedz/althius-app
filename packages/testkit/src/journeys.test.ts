@@ -3371,10 +3371,10 @@ describeJourneys("required product journeys", () => {
       expect(await activeGroups(me.userId, "Other")).toEqual([]);
     });
 
-    it("create_group refuses 1 and 11 members without a card", async () => {
+    it("create_group refuses 1 and 17 members without a card", async () => {
       const { cookie, me, chief } = await fleetOwner("create-size");
       const names: string[] = [];
-      for (let index = 1; index <= 11; index += 1) {
+      for (let index = 1; index <= 17; index += 1) {
         names.push((await createBot(cookie, `Member${index}`)).name);
       }
       for (const members of [names.slice(0, 1), names]) {
@@ -3385,7 +3385,7 @@ describeJourneys("required product journeys", () => {
           `create a group named Sized with ${members.join(", ")}`,
         );
         expect(await toolOutcomes(done.run.id, "create_group")).toEqual([
-          expect.objectContaining({ outcome: "error", error: "A group needs 2 to 10 bots." }),
+          expect.objectContaining({ outcome: "error", error: "A group needs 2 to 16 bots." }),
         ]);
       }
       expect(await activeGroups(me.userId, "Sized")).toEqual([]);

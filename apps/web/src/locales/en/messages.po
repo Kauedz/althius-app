@@ -768,6 +768,10 @@ msgstr "Account monitoring"
 msgid "Account not found"
 msgstr "Account not found"
 
+#: src/components/VaultSettings.tsx
+msgid "Account vault"
+msgstr "Account vault"
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
@@ -823,6 +827,10 @@ msgstr "Active test"
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Activity"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Activity here uses the workspace's credits."
+msgstr "Activity here uses the workspace's credits."
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Activity or CNAE code"
@@ -3391,6 +3399,10 @@ msgstr "Credit amount"
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr "Credits"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
+msgstr "Credits belong to the workspace. Private spaces spend from the same allowance."
 
 #: src/pages/accounts/account-actions.tsx
 msgid "CRM"
@@ -8729,6 +8741,14 @@ msgstr "Then, within what is left this month, draft one short natural WhatsApp t
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr "There is no separate desktop or browser screen to watch."
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are only for this space, and only you can see them. Other members cannot see them."
+msgstr "These credentials are only for this space, and only you can see them. Other members cannot see them."
+
+#: src/components/VaultSettings.tsx
+msgid "These credentials are yours. Other members cannot see them. Every space uses this vault unless that space has its own."
+msgstr "These credentials are yours. Other members cannot see them. Every space uses this vault unless that space has its own."
 
 #: src/pages/shell/agent-import.tsx
 msgid "These files are too large to import."

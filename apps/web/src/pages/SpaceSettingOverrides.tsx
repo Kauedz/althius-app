@@ -32,9 +32,11 @@ import { VoiceSettingsOverlay } from "./VoiceSettingsOverlay";
 export function SpaceSettingOverrides({
   onClose,
   onBusyChange,
+  onOpenAccountVault,
 }: {
   onClose: () => void;
   onBusyChange?: (busy: boolean) => void;
+  onOpenAccountVault?: () => void;
 }) {
   const { t } = useLingui();
   const rpc = useSpaceRpc();
@@ -79,7 +81,13 @@ export function SpaceSettingOverrides({
     {
       id: "credentials",
       label: t`Vault`,
-      panel: () => <VaultSettings scope="space" onBusyChange={setVaultBusy} />,
+      panel: () => (
+        <VaultSettings
+          scope="space"
+          onBusyChange={setVaultBusy}
+          onOpenAccountVault={onOpenAccountVault}
+        />
+      ),
       busy: vaultBusy,
       // Going back to the defaults deletes the Space's own credentials.
       resetConfirmation: t`Delete this Space's credentials?`,

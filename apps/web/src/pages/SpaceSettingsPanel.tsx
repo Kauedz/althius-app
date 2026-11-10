@@ -14,12 +14,14 @@ export function SpaceSettingsPanel({
   onDelete,
   onClose,
   onBusyChange,
+  onOpenAccountVault,
 }: {
   space: SettingsSpace;
   onRename: (name: string) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
   onBusyChange?: (busy: boolean) => void;
+  onOpenAccountVault?: () => void;
 }) {
   const { t } = useLingui();
   const nameId = useId();
@@ -102,7 +104,11 @@ export function SpaceSettingsPanel({
         </SettingsGroup>
       ) : null}
       <SpaceMembersSection />
-      <SpaceSettingOverrides onClose={onClose} onBusyChange={setOverridesBusy} />
+      <SpaceSettingOverrides
+        onClose={onClose}
+        onBusyChange={setOverridesBusy}
+        onOpenAccountVault={onOpenAccountVault}
+      />
       {space.canDelete ? (
         <Button
           variant="destructive"

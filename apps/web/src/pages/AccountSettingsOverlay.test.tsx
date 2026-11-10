@@ -572,6 +572,9 @@ it("shows the platform credits left and when they renew, apart from AI usage", a
   );
   const card = host.querySelector('[data-testid="platform-credits"]')!;
   expect(card.textContent).toContain("Credits");
+  expect(card.textContent).toContain(
+    "Credits belong to the workspace. Private spaces spend from the same allowance.",
+  );
   expect(card.textContent).toContain("85");
   expect(card.textContent).toContain("Monthly 60 · Top-ups 25");
   expect(card.textContent).toContain("Renews Dec 1");

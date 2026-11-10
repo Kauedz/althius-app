@@ -114,11 +114,11 @@ async function flush() {
   });
 }
 
-async function render(scope: SettingsScope = "account") {
+async function render(scope: SettingsScope = "account", onOpenAccountVault?: () => void) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <VaultSettings scope={scope} />
+        <VaultSettings scope={scope} onOpenAccountVault={onOpenAccountVault} />
       </QueryClientProvider>,
     );
   });
@@ -170,6 +170,35 @@ afterEach(async () => {
 });
 
 describe("VaultSettings", () => {
+  it("shows scope-specific explainer copy and handles account vault shortcut in space scope", async () => {
+    // 1. scope="account": account explainer shown, button not shown
+    await render("account");
+    expect(container.textContent).toContain(
+      "These credentials are yours. Other members cannot see them. Every space uses this vault unless that space has its own.",
+    );
+    expect(container.querySelector('[data-testid="vault-open-account"]')).toBeNull();
+
+    // 2. scope="space" with onOpenAccountVault: space explainer shown, button shown and clickable
+    const onOpenAccountVault = vi.fn();
+    await render("space", onOpenAccountVault);
+    expect(container.textContent).toContain(
+      "These credentials are only for this space, and only you can see them. Other members cannot see them.",
+    );
+    const openButton = byTestId<HTMLButtonElement>("vault-open-account");
+    expect(openButton.textContent).toContain("Account vault");
+    await act(async () => {
+      openButton.click();
+    });
+    expect(onOpenAccountVault).toHaveBeenCalledOnce();
+
+    // 3. scope="space" without onOpenAccountVault: space explainer shown, button not shown
+    await render("space");
+    expect(container.textContent).toContain(
+      "These credentials are only for this space, and only you can see them. Other members cannot see them.",
+    );
+    expect(container.querySelector('[data-testid="vault-open-account"]')).toBeNull();
+  });
+
   it("lists credential metadata and no values", async () => {
     await render();
     expect(vault.list.mock.calls[0]?.[0]).toEqual({ scope: "account" });

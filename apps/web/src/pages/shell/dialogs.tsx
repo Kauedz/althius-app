@@ -151,6 +151,9 @@ export function NewSpaceDialog({
             />
             <Trans>New space</Trans>
           </DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            <Trans>Activity here uses the workspace's credits.</Trans>
+          </DialogDescription>
         </DialogHeader>
         <label htmlFor={nameId} className="block text-[13.5px] text-foreground/75">
           <Trans>Name</Trans>
