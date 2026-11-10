@@ -1774,6 +1774,7 @@ msgstr "無法讀取影像"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3023,6 +3024,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "無法移除憑證"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7167,6 +7172,7 @@ msgstr "重新載入"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7256,6 +7262,10 @@ msgstr "移除技能 {0}"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "移除 Webhook"
@@ -7290,6 +7300,10 @@ msgstr "於 {day} 續訂"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "重新開啟"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"

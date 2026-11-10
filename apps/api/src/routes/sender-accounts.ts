@@ -228,6 +228,20 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
+      remove: authed.enrichmentSetup.remove.handler(async ({ context }) => {
+        if (!deps.enrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        await deps.enrichment.remove();
+        return { ok: true as const };
+      }),
+      removeSecond: authed.enrichmentSetup.removeSecond.handler(async ({ context }) => {
+        if (!deps.secondEnrichment || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        await deps.secondEnrichment.remove();
+        return { ok: true as const };
+      }),
     },
     signupAccess: {
       list: authed.signupAccess.list.handler(async ({ context }) => {

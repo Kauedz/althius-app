@@ -1022,6 +1022,9 @@ export const appContract = {
     saveSecond: oc
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
+    /** Takes a saved key out, so an admin can replace it or leave the service off. */
+    remove: oc.output(z.object({ ok: z.literal(true) })),
+    removeSecond: oc.output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
   signupAccess: {

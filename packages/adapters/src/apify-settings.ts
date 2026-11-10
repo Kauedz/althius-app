@@ -38,6 +38,11 @@ export class ApifySettings {
     return token;
   }
 
+  /** Takes the saved key out. Lookups answer "not set up" until an admin saves another. */
+  async remove(): Promise<void> {
+    await this.prisma.integrationProviderConfig.deleteMany({ where: { id: PROVIDER_ID } });
+  }
+
   async save(input: { token: string }, context: AdapterContext): Promise<void> {
     const token = input.token.trim();
     try {

@@ -1773,6 +1773,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3021,6 +3022,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
+msgstr ""
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
 msgstr ""
 
 #: src/pages/model-settings/providers-section.tsx
@@ -7166,6 +7171,7 @@ msgstr "새로고침"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7261,10 @@ msgstr "작업 기술 {0} 삭제"
 msgid "Remove skills"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "웹훅 제거"
@@ -7289,6 +7299,10 @@ msgstr ""
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "다시 열기"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"

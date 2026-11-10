@@ -1773,6 +1773,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -3022,6 +3023,10 @@ msgstr "No se pudieron quitar las habilidades"
 #: src/components/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "No se pudo quitar la credencial"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Could not remove this key"
+msgstr "No se pudo quitar esta clave"
 
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7166,6 +7171,7 @@ msgstr "Recargar"
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AdminIntelligencePage.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -7255,6 +7261,10 @@ msgstr "Quitar habilidad {0}"
 msgid "Remove skills"
 msgstr "Quitar habilidades"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Remove this key?"
+msgstr "¿Quitar esta clave?"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove webhook"
 msgstr "Quitar webhook"
@@ -7289,6 +7299,10 @@ msgstr "Se renueva el {day}"
 #: src/pages/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Reabrir"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Replace"
+msgstr "Reemplazar"
 
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Replace API key"
