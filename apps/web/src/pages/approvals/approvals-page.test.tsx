@@ -132,4 +132,90 @@ describe("ApprovalsPage", () => {
     );
     expect(note?.classList.contains("font-hand")).toBe(true);
   });
+
+  describe("each card", () => {
+    const withSteps = (): Sequence => ({
+      ...proposed("a", "Acme outreach"),
+      steps: [
+        {
+          id: "s1",
+          order: 1,
+          channel: "email",
+          linkedinKind: "message",
+          contactId: null,
+          delayDays: 0,
+          title: "Intro",
+          subject: "Quick question about freight",
+          body: "Hi",
+          status: "pending",
+          sentAt: null,
+        },
+        {
+          id: "s2",
+          order: 2,
+          channel: "whatsapp",
+          linkedinKind: "message",
+          contactId: null,
+          delayDays: 2,
+          title: "Nudge",
+          subject: null,
+          body: "Oi",
+          status: "pending",
+          sentAt: null,
+        },
+        {
+          id: "s3",
+          order: 3,
+          channel: "email",
+          linkedinKind: "message",
+          contactId: null,
+          delayDays: 3,
+          title: "Last",
+          subject: null,
+          body: "Bye",
+          status: "pending",
+          sentAt: null,
+        },
+      ],
+    });
+
+    it("shows whose it is, the channels it goes out on, how many steps and who proposed it", async () => {
+      api.sequences.list.mockResolvedValue([withSteps()]);
+      await mount();
+      const card = container.querySelector("article");
+      expect(card?.textContent).toContain("Acme Cargas");
+      expect(card?.textContent).toContain("3 steps");
+      expect(card?.textContent).toContain("Proposed by Chief");
+      // E-mail twice and WhatsApp once: each channel is drawn once.
+      expect(
+        [...(card?.querySelectorAll("svg[data-channel]") ?? [])].map((icon) =>
+          icon.getAttribute("data-channel"),
+        ),
+      ).toEqual(["email", "whatsapp"]);
+      expect(card?.textContent).toContain("Quick question about freight");
+    });
+
+    it("does not print the whole sequence: its messages are read on its own page", async () => {
+      api.sequences.list.mockResolvedValue([withSteps()]);
+      await mount();
+      expect(container.textContent).not.toContain("Nudge");
+      expect(container.textContent).not.toContain("Bye");
+    });
+
+    it("opens the sequence from anywhere on the card, with the decisions kept above that link", async () => {
+      api.sequences.list.mockResolvedValue([withSteps()]);
+      await mount();
+      const link = container.querySelector("article h3 a");
+      expect(link?.className).toContain("after:absolute");
+      expect(link?.className).toContain("after:inset-0");
+      expect(button("Approve")?.closest('[class~="z-1"]')).not.toBeNull();
+    });
+
+    it("lays the cards out in a grid", async () => {
+      api.sequences.list.mockResolvedValue([withSteps(), proposed("b", "Beta outreach")]);
+      await mount();
+      expect(container.querySelectorAll("ul > li")).toHaveLength(2);
+      expect(container.querySelector("ul")?.className).toContain("grid");
+    });
+  });
 });

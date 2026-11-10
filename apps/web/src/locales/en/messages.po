@@ -252,6 +252,7 @@ msgid "{0} step"
 msgstr "{0} step"
 
 #. placeholder {0}: steps.length
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} steps"
 msgstr "{0} steps"
@@ -692,6 +693,10 @@ msgstr "1 signal in the last 30 days"
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
 msgstr "1 space"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "1 step"
+msgstr "1 step"
 
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
@@ -6942,6 +6947,11 @@ msgstr "Propose a sequence"
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr "Proposed"
+
+#. placeholder {0}: sequence.createdByName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed by {0}"
+msgstr "Proposed by {0}"
 
 #: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
