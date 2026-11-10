@@ -236,6 +236,14 @@ export async function findCommittee(input: {
   }
 
   if (people.length === 0) {
+    if (candidatesResult.failure === "out_of_balance") {
+      return {
+        error: enrichmentBotError("out_of_balance"),
+        stop: true,
+        guidance:
+          "Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier.",
+      };
+    }
     if (candidatesResult.failure === "not_configured") {
       return {
         error: enrichmentBotError("not_configured"),

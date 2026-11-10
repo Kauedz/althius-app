@@ -279,6 +279,23 @@ describe("committee_find", () => {
     expect(meter.spend).not.toHaveBeenCalled();
   });
 
+  it("says the search is paused, and charges nothing, when the data account has no credit", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => {
+        throw new EnrichmentCallError("out_of_balance", "refused for payment", 402);
+      }),
+    });
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(result).toMatchObject({
+      error: "Lookup is paused on our side. Try again later.",
+      stop: true,
+    });
+    expect((result as { guidance?: string }).guidance).toMatch(/paused on our side/i);
+    expect((result as { guidance?: string }).guidance).toMatch(/do not name any supplier/i);
+    expect(meter.spend).not.toHaveBeenCalled();
+  });
+
   it("asks for the people already in the committee on top, and leaves them out", async () => {
     const lookup = provider({
       people: vi.fn(async () => [rita, { ...caio, email: "caio@acme.com.br" }]),

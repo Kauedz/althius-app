@@ -169,6 +169,20 @@ describe("RoutedEnrichment", () => {
     expect(String(err)).not.toMatch(/tok|treg/i);
   });
 
+  it("tells an account with no credit from a passing fault, and stops asking other titles", async () => {
+    const fetcher = vi.fn(async () => answer({}, 402));
+    const err = await provider(fetcher as never)
+      .people({ domain: "acme.test", roles: ["compras", "suprimentos", "diretor"], limit: 3 })
+      .then(
+        () => null,
+        (error) => error,
+      );
+    expect(err).toBeInstanceOf(EnrichmentCallError);
+    expect(err).toMatchObject({ kind: "out_of_balance", status: 402 });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(String(err)).not.toMatch(/tok|treg/i);
+  });
+
   it("looks nothing up before an admin has saved a key", async () => {
     const fetcher = vi.fn();
     const none = new RoutedEnrichment({

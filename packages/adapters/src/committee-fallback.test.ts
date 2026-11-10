@@ -137,6 +137,25 @@ describe("findCommitteeCandidates", () => {
     });
   });
 
+  it("does not try the LinkedIn fallback when the account has no credit, since it would be refused too", async () => {
+    const provider = createProvider({
+      people: vi.fn(async () => {
+        throw new EnrichmentCallError("out_of_balance", "refused for payment", 402);
+      }),
+    });
+    const result = await findCommitteeCandidates({
+      provider,
+      account: { name: "Acme", domain: "acme.com.br" },
+      roles: [],
+      wanted: 2,
+      knownCount: 0,
+      onCost: vi.fn(),
+    });
+
+    expect(result).toEqual({ members: [], source: "none", failure: "out_of_balance" });
+    expect(provider.companyLinkedin).not.toHaveBeenCalled();
+  });
+
   it("handles account with no domain and searches by company name", async () => {
     const provider = createProvider({
       people: vi.fn(async () => []),
