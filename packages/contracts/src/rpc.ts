@@ -275,6 +275,11 @@ const structuredMentionTarget = z.discriminatedUnion("kind", [
 const threadSendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
   text: z.string().optional(),
+  /**
+   * Private instructions for the model (ids, tool hints). Stored on the task prompt only —
+   * never written into the chat bubble the person sees.
+   */
+  agentContext: z.string().max(20000).optional(),
   artifactIds: z.array(Id).max(ATTACHMENT_COUNT_CEILING).optional(),
   /** Bare bot ids (legacy) or typed mention chips from the composer. */
   mentions: z

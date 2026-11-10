@@ -8,9 +8,80 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
+});
+vi.mock("@lingui/react", () => {
+  const translate = (parts: unknown, ...values: unknown[]) => {
+    if (typeof parts === "string") return parts;
+    if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+      const descriptor = parts as {
+        id?: string;
+        message?: string;
+        values?: Record<string, unknown>;
+      };
+      const vals = (values[0] as Record<string, unknown> | undefined) ?? descriptor.values ?? {};
+      return String(descriptor.message ?? descriptor.id ?? "").replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => String(vals[key] ?? `{${key}}`),
+      );
+    }
+    const strings = parts as TemplateStringsArray;
+    return strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+  };
+  return {
+    useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Trans: (props: {
+      children?: ReactNode;
+      message?: string;
+      id?: string;
+      values?: Record<string, unknown>;
+    }) => {
+      if (props.children != null) return props.children;
+      const template = props.message ?? props.id ?? "";
+      const values = props.values ?? {};
+      return String(template).replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(values[key] ?? `{${key}}`),
+      );
+    },
+  };
 });
 
 import { chooseOption } from "../../lib/select-test-utils";
@@ -95,7 +166,7 @@ describe("AccountActions", () => {
     await chooseOption("Bot", "b-2");
     await act(async () => button("Ask the bot")?.click());
     expect(onAsk).toHaveBeenCalledTimes(1);
-    const [botId, text] = onAsk.mock.calls[0] as unknown as [string, string];
+    const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("b-2");
     for (const part of [
       "Acme Cargas",
@@ -103,11 +174,13 @@ describe("AccountActions", () => {
       "Rita Souza",
       "rita@acme.example",
       "Opened 3 jobs",
-      "account_mark_in_crm",
-      "acc-1",
     ]) {
       expect(text).toContain(part);
     }
+    expect(text).not.toContain("acc-1");
+    expect(text).not.toContain("account_mark_in_crm");
+    expect(agentContext).toContain("acc-1");
+    expect(agentContext).toContain("account_mark_in_crm");
   });
 
   it("marks the account by hand", async () => {
@@ -137,19 +210,26 @@ describe("AccountActions", () => {
   it("asks the bot to search for new signals", async () => {
     const { onAsk } = render();
     await act(async () => button("Search for new signals")?.click());
-    const [botId, text] = onAsk.mock.calls[0] as unknown as [string, string];
+    const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("b-1");
     expect(text).toContain("Acme Cargas");
-    expect(text).toContain("signal_add");
+    expect(text).not.toContain("signal_add");
+    expect(text).not.toContain("acc-1");
+    expect(agentContext).toContain("signal_add");
+    expect(agentContext).toContain("acc-1");
   });
 
   it("asks the bot to propose a sequence, only when the account has none", async () => {
     const { onAsk } = render();
     await act(async () => button("Propose a sequence")?.click());
-    const [botId, text] = onAsk.mock.calls[0] as unknown as [string, string];
+    const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("b-1");
-    expect(text).toContain("sequence_propose");
     expect(text).toContain("Rita Souza");
+    expect(text).toContain("Acme Cargas");
+    expect(text).not.toContain("sequence_propose");
+    expect(text).not.toContain("acc-1");
+    expect(agentContext).toContain("sequence_propose");
+    expect(agentContext).toContain("acc-1");
     act(() => root.unmount());
     root = createRoot(container);
     render({ hasSequence: true });

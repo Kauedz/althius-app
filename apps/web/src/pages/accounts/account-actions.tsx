@@ -9,8 +9,20 @@ export interface ActionBot {
   name: string;
 }
 
-/** What the bot needs to carry the account to a CRM, or to look for more signals, written as the user would. */
-function useRequestTexts() {
+/** Visible chat text uses the account name; never the raw id. Fallback: domain, then the given string. */
+export function accountDisplayName(
+  account: Pick<AccountDetail, "name" | "domain">,
+  fallback: string,
+): string {
+  const name = account.name?.trim();
+  if (name) return name;
+  const domain = account.domain?.trim();
+  if (domain) return domain;
+  return fallback;
+}
+
+/** Visible chat text uses the account name; tool ids stay in agentContext for the model only. */
+function useRequestParts() {
   const { t } = useLingui();
   const known = (account: AccountDetail, contacts: Contact[], signals: Signal[]) => {
     const people = contacts.map((contact) =>
@@ -32,22 +44,45 @@ function useRequestTexts() {
     ].filter(Boolean) as string[];
   };
   return {
-    crm: (account: AccountDetail, contacts: Contact[], signals: Signal[]) =>
-      [
-        t`Send this account to my CRM with the CRM tools you have connected: create the company, its contacts and a note with the signals. If no CRM tool is connected, tell me and stop.`,
-        t`When the records exist, call account_mark_in_crm with accountId ${account.id}, the CRM name and the link to the company record.`,
-        ...known(account, contacts, signals),
-      ].join("\n\n"),
-    sequence: (account: AccountDetail, contacts: Contact[], signals: Signal[]) =>
-      [
-        t`Draft an outreach sequence for this account and propose it with sequence_propose using accountId ${account.id}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. It stays proposed until I approve it.`,
-        ...known(account, contacts, signals),
-      ].join("\n\n"),
-    signals: (account: AccountDetail, contacts: Contact[], signals: Signal[]) =>
-      [
-        t`Look for new buying signals about this account with the signal monitors you have, and record each new one with signal_add using accountId ${account.id}. Skip the ones already recorded.`,
-        ...known(account, contacts, signals),
-      ].join("\n\n"),
+    crm: (account: AccountDetail, contacts: Contact[], signals: Signal[]) => {
+      const label = accountDisplayName(account, t`this account`);
+      return {
+        text: [
+          t`Send ${label} to my CRM: create the company, its contacts and a note with the signals. If no CRM is connected, tell me and stop.`,
+          ...known(account, contacts, signals),
+        ].join("\n\n"),
+        agentContext: [
+          `Account id for every tool call about this account: ${account.id}.`,
+          "When the records exist, call account_mark_in_crm with that account id, the CRM name and the link to the company record.",
+        ].join("\n"),
+      };
+    },
+    sequence: (account: AccountDetail, contacts: Contact[], signals: Signal[]) => {
+      const label = accountDisplayName(account, t`this account`);
+      return {
+        text: [
+          t`Draft an outreach sequence for ${label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it.`,
+          ...known(account, contacts, signals),
+        ].join("\n\n"),
+        agentContext: [
+          `Account id for every tool call about this account: ${account.id}.`,
+          "Propose the sequence with sequence_propose using that account id.",
+        ].join("\n"),
+      };
+    },
+    signals: (account: AccountDetail, contacts: Contact[], signals: Signal[]) => {
+      const label = accountDisplayName(account, t`this account`);
+      return {
+        text: [
+          t`Look for new buying signals about ${label} with the signal monitors you have, and record each new one. Skip the ones already recorded.`,
+          ...known(account, contacts, signals),
+        ].join("\n\n"),
+        agentContext: [
+          `Account id for every tool call about this account: ${account.id}.`,
+          "Record each new signal with signal_add using that account id.",
+        ].join("\n"),
+      };
+    },
   };
 }
 
@@ -72,11 +107,11 @@ export function AccountActions({
   /** The account already has a proposed, active or paused sequence. */
   hasSequence: boolean;
   canCreateSequence?: boolean;
-  onAsk: (botId: string, text: string) => Promise<void>;
+  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
   onMarkInCrm: (input: Omit<MarkInCrmInput, "id">) => Promise<void>;
 }) {
   const { t } = useLingui();
-  const texts = useRequestTexts();
+  const parts = useRequestParts();
   const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
   const [botId, setBotId] = useState("");
@@ -103,7 +138,8 @@ export function AccountActions({
     }
   }
 
-  const ask = (text: string) => (chosen ? run(() => onAsk(chosen, text)) : Promise.resolve());
+  const ask = (request: { text: string; agentContext: string }) =>
+    chosen ? run(() => onAsk(chosen, request.text, request.agentContext)) : Promise.resolve();
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -153,7 +189,7 @@ export function AccountActions({
                 ? t`Assigned to ${account.assignedUserName || "another user"}. Only the assigned owner can start sequences.`
                 : undefined
             }
-            onClick={() => void ask(texts.sequence(account, contacts, signals))}
+            onClick={() => void ask(parts.sequence(account, contacts, signals))}
           >
             <ListOrdered strokeWidth={1.8} aria-hidden="true" />
             <Trans>Propose a sequence</Trans>
@@ -164,7 +200,7 @@ export function AccountActions({
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void ask(texts.signals(account, contacts, signals))}
+            onClick={() => void ask(parts.signals(account, contacts, signals))}
           >
             <RefreshCw strokeWidth={1.8} aria-hidden="true" />
             <Trans>Search for new signals</Trans>
@@ -216,7 +252,7 @@ export function AccountActions({
                   <Button
                     size="sm"
                     disabled={busy}
-                    onClick={() => void ask(texts.crm(account, contacts, signals))}
+                    onClick={() => void ask(parts.crm(account, contacts, signals))}
                   >
                     <Trans>Ask the bot</Trans>
                   </Button>
