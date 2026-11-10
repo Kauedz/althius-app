@@ -13,6 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { chooseOption } from "../../lib/select-test-utils";
 import { EditContactDialog } from "./edit-contact-dialog";
 
 const contact: Contact = {
@@ -117,5 +118,72 @@ describe("EditContactDialog", () => {
       "Couldn't save. Try again.",
     );
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe("other numbers, e-mails and profiles", () => {
+    const withHandles: Contact = {
+      ...contact,
+      handles: [{ id: "h1", kind: "phone", value: "11933334444", label: "Comercial" }],
+    };
+    function showHandles(value: Contact = withHandles) {
+      const onAddHandle = vi.fn(async () => {});
+      const onRemoveHandle = vi.fn(async () => {});
+      act(() =>
+        root.render(
+          <EditContactDialog
+            contact={value}
+            onSave={vi.fn(async () => {})}
+            onClose={vi.fn()}
+            onAddHandle={onAddHandle}
+            onRemoveHandle={onRemoveHandle}
+          />,
+        ),
+      );
+      return { onAddHandle, onRemoveHandle };
+    }
+
+    it("is not offered without the actions to save them", () => {
+      show(undefined, undefined, withHandles);
+      expect(document.body.textContent).not.toContain("Other numbers, e-mails and profiles");
+    });
+
+    it("lists the ones the contact has, formatted, and removes one at once", async () => {
+      const { onRemoveHandle } = showHandles();
+      expect(document.body.textContent).toContain("+55 (11) 93333-4444");
+      expect(document.body.textContent).toContain("Comercial");
+      const remove = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Remove +55 (11) 93333-4444"]',
+      );
+      await act(async () => remove?.click());
+      expect(onRemoveHandle).toHaveBeenCalledWith("h1");
+    });
+
+    it("adds a number with what it is, and waits for a usable one", async () => {
+      const { onAddHandle } = showHandles();
+      await type("New number", "123");
+      expect(button("Add")?.hasAttribute("disabled")).toBe(true);
+      await type("New number", "(11) 3030-4040");
+      await type("What it is", "Recepção");
+      await act(async () => button("Add")?.click());
+      expect(onAddHandle).toHaveBeenCalledWith({
+        contactId: "c1",
+        kind: "phone",
+        value: "(11) 3030-4040",
+        label: "Recepção",
+      });
+      expect(field("New number")?.value).toBe("");
+    });
+
+    it("adds an e-mail when the kind is changed", async () => {
+      const { onAddHandle } = showHandles();
+      await chooseOption("Kind of address", "email", document.body);
+      await type("New e-mail", "ana.pessoal@gmail.com");
+      await act(async () => button("Add")?.click());
+      expect(onAddHandle).toHaveBeenCalledWith({
+        contactId: "c1",
+        kind: "email",
+        value: "ana.pessoal@gmail.com",
+      });
+    });
   });
 });

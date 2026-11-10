@@ -14,7 +14,7 @@ function Mark({
   size,
   children,
 }: {
-  mark: "phone" | "meeting";
+  mark: "phone" | "meeting" | "note";
   size: number;
   children: ReactNode;
 }) {
@@ -161,6 +161,62 @@ export function MeetingScribble({ size = MARK }: { size?: number }) {
         seed={71}
         color="currentColor"
       />
+    </Mark>
+  );
+}
+
+/** lucide `sticky-note`-like: a page with a folded corner and two written lines, for a note on the account. */
+const SHEET: Point[] = [
+  [20, 10],
+  [64, 10],
+  [86, 32],
+  [86, 84],
+  [80, 90],
+  [20, 90],
+  [14, 84],
+  [14, 16],
+];
+
+export function NoteScribble({ size = MARK }: { size?: number }) {
+  const id = markId("note", useId());
+  const tier = tierForSize(size);
+  const cut = tier === "sm" ? 7 : 6;
+  return (
+    <Mark mark="note" size={size}>
+      <Colored id={id} shape={SHEET} color="currentColor" tier={tier} seed={81} angle={-35} />
+      <g className="text-background">
+        <Ink
+          points={[
+            [28, 50],
+            [70, 50],
+          ]}
+          tier={tier}
+          width={cut}
+          seed={82}
+          color="currentColor"
+        />
+        <Ink
+          points={[
+            [28, 68],
+            [58, 68],
+          ]}
+          tier={tier}
+          width={cut}
+          seed={83}
+          color="currentColor"
+        />
+        <Ink
+          points={[
+            [62, 12],
+            [62, 34],
+            [84, 34],
+          ]}
+          tier={tier}
+          width={cut * 0.8}
+          seed={84}
+          color="currentColor"
+        />
+      </g>
     </Mark>
   );
 }

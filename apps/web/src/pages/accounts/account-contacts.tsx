@@ -1,4 +1,9 @@
-import type { Account, Contact, UpdateContactInput } from "@althius/contracts";
+import type {
+  Account,
+  AddContactHandleInput,
+  Contact,
+  UpdateContactInput,
+} from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
@@ -15,12 +20,17 @@ export function AccountContacts({
   onCreate,
   onUpdate,
   onDelete,
+  onAddHandle,
+  onRemoveHandle,
 }: {
   account: Account;
   contacts: Contact[];
   onCreate: (values: NewContactValues) => Promise<void>;
   onUpdate: (input: UpdateContactInput) => Promise<void>;
   onDelete: (ids: string[]) => Promise<void>;
+  /** One more number, e-mail or profile, saved at once from the contact's card. */
+  onAddHandle?: (input: AddContactHandleInput) => Promise<void>;
+  onRemoveHandle?: (id: string) => Promise<void>;
 }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
@@ -52,7 +62,14 @@ export function AccountContacts({
         accounts={[account]}
         onCreate={onCreate}
       />
-      <EditContactDialog contact={editing} onSave={onUpdate} onClose={() => setEditing(null)} />
+      <EditContactDialog
+        // The open card follows the list, so an address added or removed shows at once.
+        contact={editing ? (contacts.find((entry) => entry.id === editing.id) ?? editing) : null}
+        onSave={onUpdate}
+        onClose={() => setEditing(null)}
+        {...(onAddHandle ? { onAddHandle } : {})}
+        {...(onRemoveHandle ? { onRemoveHandle } : {})}
+      />
       <DeleteContactsDialog
         contacts={deleting}
         onConfirm={onDelete}

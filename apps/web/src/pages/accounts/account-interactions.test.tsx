@@ -19,7 +19,37 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { chooseOption } from "../../lib/select-test-utils";
-import { AccountInteractions } from "./account-interactions";
+import { AccountInteractions, draftToInput, emptyDraft, NO_CONTACT } from "./account-interactions";
+
+const button = (text: string, scope: ParentNode = container) =>
+  [...scope.querySelectorAll<HTMLButtonElement>("button")].find(
+    (entry) => entry.textContent?.trim() === text,
+  );
+/** A choice of the record form, which lives in a dialog outside the container. */
+const toggle = (label: string) =>
+  document.querySelector<HTMLButtonElement>(`[role="dialog"] button[aria-label="${label}"]`);
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+
+async function openForm() {
+  await act(async () => button("Record")?.click());
+}
+async function press(label: string) {
+  const target = toggle(label);
+  if (!target) throw new Error(`Missing choice ${label}`);
+  await act(async () => target.click());
+}
+async function submitForm() {
+  const submit = dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  await act(async () => submit?.click());
+}
+function type(input: HTMLInputElement | null | undefined, value: string) {
+  if (!input) throw new Error("Missing input");
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  act(() => {
+    setter?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 
 const interaction = (overrides: Partial<Interaction>): Interaction => ({
   id: "i-1",
@@ -97,20 +127,33 @@ describe("AccountInteractions", () => {
     expect(container.textContent).toContain("No interactions");
   });
 
-  it("adds one from the form", async () => {
+  it("records a meeting from the form", async () => {
     const onCreate = vi.fn(async () => {});
     render({ onCreate });
-    await chooseOption("Type", "meeting", container);
-    const add = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Add",
-    );
-    await act(async () => add?.click());
-    expect(onCreate).toHaveBeenCalledWith({ accountId: "acc-1", kind: "meeting" });
+    await openForm();
+    await press("Meeting");
+    await submitForm();
+    expect(onCreate).toHaveBeenCalledWith({
+      accountId: "acc-1",
+      kind: "meeting",
+      occurredAt: expect.any(String),
+    });
   });
 
   it("hides the form for an archived account", () => {
     render({ archived: true });
-    expect(container.querySelector("form")).toBeNull();
+    expect(button("Record")).toBeUndefined();
+    expect(document.querySelector("form")).toBeNull();
+  });
+
+  it("marks the chosen option of the form strongly, with the primary pair", async () => {
+    render();
+    await openForm();
+    const chosen = toggle("Message");
+    expect(chosen?.getAttribute("aria-pressed")).toBe("true");
+    expect(chosen?.className).toContain("aria-pressed:bg-primary");
+    expect(chosen?.className).toContain("aria-pressed:text-primary-foreground");
+    expect(toggle("Meeting")?.getAttribute("aria-pressed")).toBe("false");
   });
 
   describe("as a timeline", () => {
@@ -136,11 +179,9 @@ describe("AccountInteractions", () => {
       render({ contacts: [person], interactions: chat(40, { channel: "whatsapp" }) });
       expect(container.querySelectorAll('[data-testid="interaction-entry"]')).toHaveLength(1);
       expect(container.textContent).toContain("40 messages");
-      expect(container.querySelector('[data-testid="interaction-messages"]')).toBeNull();
-      const toggle = [...container.querySelectorAll("button")].find(
-        (button) => button.textContent === "Show messages",
-      );
-      await act(async () => toggle?.click());
+      // The latest three read at once; the rest opens on demand.
+      expect(container.querySelectorAll('[data-testid="interaction-messages"] li')).toHaveLength(3);
+      await act(async () => button("Show the whole conversation (40)")?.click());
       expect(container.querySelectorAll('[data-testid="interaction-messages"] li')).toHaveLength(
         40,
       );
@@ -191,7 +232,7 @@ describe("AccountInteractions", () => {
       ]);
     });
 
-    it("works out where an old reply came from, and offers nothing for what the person sent", () => {
+    it("works out where an old reply came from, and only opens the chat after what you sent", () => {
       render({
         contacts: [person],
         interactions: [
@@ -206,12 +247,12 @@ describe("AccountInteractions", () => {
             kind: "message_sent",
             channel: "whatsapp",
             contactId: "c-1",
-            occurredAt: "2026-10-20T10:00:00.000",
+            occurredAt: "2026-10-20T06:00:00.000",
           }),
         ],
       });
       const links = [...container.querySelectorAll("a")].map((link) => link.textContent);
-      expect(links).toEqual(["Reply on WhatsApp"]);
+      expect(links).toEqual(["Reply on WhatsApp", "Open on WhatsApp"]);
     });
 
     it("names the day and counts what happened in it", () => {
@@ -244,9 +285,8 @@ describe("AccountInteractions", () => {
       const items = [
         ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
       ];
-      expect(items[0]?.textContent).toContain("You");
+      expect(items[0]?.textContent).toContain("You to Rita Souza");
       expect(items[0]?.textContent).toContain("Email sent");
-      expect(items[0]?.textContent).not.toContain("Rita Souza");
       const email = items[0]?.querySelector("svg");
       expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
       expect(email?.getAttribute("data-channel")).toBe("email");
@@ -301,10 +341,6 @@ describe("AccountInteractions", () => {
       expect(linkedin?.getAttribute("data-channel")).toBe("linkedin");
       expect(linkedin?.getAttribute("width")).toBe("20");
       expect(linkedin?.innerHTML.toUpperCase()).toContain("#0A66C2");
-      const toggle = [...container.querySelectorAll("button")].find(
-        (button) => button.textContent === "Show messages",
-      );
-      await act(async () => toggle?.click());
       const rows = [
         ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-messages"] li'),
       ];
@@ -391,19 +427,210 @@ describe("AccountInteractions", () => {
       expect(container.querySelector('[data-channel="email"]')).not.toBeNull();
     });
 
-    it("records the channel chosen in the form", async () => {
+    it("records a WhatsApp the person sent, at the number it came from", async () => {
       const onCreate = vi.fn(async () => {});
-      render({ onCreate });
-      await chooseOption("Channel", "whatsapp", container);
-      const add = [...container.querySelectorAll("button")].find(
-        (button) => button.textContent === "Add",
+      render({ onCreate, contacts: [person] });
+      await openForm();
+      await chooseOption("Contact", "c-1", dialog() ?? document);
+      await press("WhatsApp");
+      await press("Rita Souza sent it");
+      await submitForm();
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          accountId: "acc-1",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          address: "(11) 91234-5678",
+        }),
       );
-      await act(async () => add?.click());
-      expect(onCreate).toHaveBeenCalledWith({
-        accountId: "acc-1",
-        kind: "call",
-        channel: "whatsapp",
-      });
     });
+
+    it("keeps a new number typed in the form as one more of the contact's", async () => {
+      const onCreate = vi.fn(async () => {});
+      render({ onCreate, contacts: [person] });
+      await openForm();
+      await chooseOption("Contact", "c-1", dialog() ?? document);
+      await chooseOption("Which number", "__other__", dialog() ?? document);
+      const input = dialog()?.querySelector<HTMLInputElement>('input[type="tel"]');
+      type(input, "12");
+      const submit = dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]');
+      expect(submit?.disabled).toBe(true);
+      expect(dialog()?.textContent).toContain("Type the number with the area code.");
+      type(input, "(21) 99999-0000");
+      expect(submit?.disabled).toBe(false);
+      await submitForm();
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "message_sent",
+          channel: "whatsapp",
+          address: "(21) 99999-0000",
+          rememberAddress: true,
+        }),
+      );
+    });
+
+    it("writes a note down as a note, about the person, with nothing to open", () => {
+      render({
+        contacts: [person],
+        interactions: [
+          interaction({
+            id: "n-1",
+            kind: "note",
+            contactId: "c-1",
+            note: "Conversamos no evento",
+            occurredAt: "2026-10-20T09:00:00.000",
+          }),
+        ],
+      });
+      const entry = container.querySelector('[data-testid="interaction-entry"]');
+      expect(entry?.textContent).toContain("Note about Rita Souza");
+      expect(entry?.textContent).toContain("Conversamos no evento");
+      expect(entry?.querySelector("a")).toBeNull();
+      expect(entry?.querySelector("svg")?.getAttribute("data-mark")).toBe("note");
+    });
+
+    it("says where a touch went and that it was recorded by hand", () => {
+      render({
+        contacts: [person],
+        interactions: [
+          interaction({
+            id: "w-1",
+            kind: "message_sent",
+            channel: "whatsapp",
+            contactId: "c-1",
+            address: "(11) 91234-5678",
+            origin: "manual",
+            occurredAt: "2026-10-20T09:00:00.000",
+          }),
+        ],
+      });
+      expect(container.textContent).toContain("WhatsApp +55 (11) 91234-5678");
+      expect(container.textContent).toContain("Recorded by hand");
+    });
+
+    it("asks which number when the person has more than one, the one used first", async () => {
+      const twoPhones: Contact = {
+        ...person,
+        handles: [{ id: "h-1", kind: "phone", value: "(11) 3333-4444", label: "Comercial" }],
+      };
+      render({
+        contacts: [twoPhones],
+        interactions: [
+          interaction({
+            id: "w-1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            address: "1133334444",
+            occurredAt: "2026-10-20T09:00:00.000",
+          }),
+        ],
+      });
+      expect(container.querySelector("a")).toBeNull();
+      await act(async () => button("Reply on WhatsApp")?.click());
+      const items = [...document.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')];
+      expect(document.body.textContent).toContain("Which number?");
+      expect(items.map((item) => item.getAttribute("href"))).toEqual([
+        "https://wa.me/551133334444",
+        "https://wa.me/5511912345678",
+      ]);
+      expect(items[0]?.textContent).toContain("used in this conversation");
+      expect(items[1]?.textContent).toContain("Main");
+    });
+
+    it("writes an e-mail in the connected Gmail, and in the mail app without one", () => {
+      const emails = [
+        interaction({
+          id: "e-1",
+          kind: "email_received",
+          channel: "email",
+          contactId: "c-1",
+          occurredAt: "2026-10-20T09:00:00.000",
+        }),
+      ];
+      render({ contacts: [person], interactions: emails, gmail: true });
+      const link = container.querySelector("a");
+      expect(link?.getAttribute("href")).toBe(
+        "https://mail.google.com/mail/?view=cm&fs=1&to=rita%40acme.test",
+      );
+      expect(link?.getAttribute("target")).toBe("_blank");
+      render({ contacts: [person], interactions: emails, gmail: false });
+      expect(container.querySelector("a")?.getAttribute("href")).toBe("mailto:rita@acme.test");
+    });
+
+    it("filters by person by name, and by the touches with no one", async () => {
+      const other: Contact = { ...person, id: "c-2", name: "Bruno Lima" };
+      render({
+        contacts: [person, other],
+        interactions: [
+          interaction({
+            id: "a",
+            kind: "call",
+            contactId: "c-1",
+            occurredAt: "2026-10-20T09:00:00.000",
+          }),
+          interaction({
+            id: "b",
+            kind: "call",
+            contactId: "c-2",
+            occurredAt: "2026-10-20T10:00:00.000",
+          }),
+          interaction({ id: "c", kind: "meeting", occurredAt: "2026-10-20T11:00:00.000" }),
+        ],
+      });
+      const chips = [...container.querySelectorAll("fieldset button")].map((chip) =>
+        chip.textContent?.trim(),
+      );
+      expect(chips).toEqual(["Everyone", "Rita Souza", "Bruno Lima", "No contact"]);
+      await act(async () => button("No contact")?.click());
+      const shown = [...container.querySelectorAll('[data-testid="interaction-entry"]')];
+      expect(shown.map((entry) => entry.getAttribute("data-contact"))).toEqual([""]);
+      await act(async () => button("Bruno Lima")?.click());
+      expect(
+        [...container.querySelectorAll('[data-testid="interaction-entry"]')].map((entry) =>
+          entry.getAttribute("data-contact"),
+        ),
+      ).toEqual(["c-2"]);
+    });
+
+    it("shows no filter when everything is with one person", () => {
+      render({ contacts: [person], interactions: chat(2, { kind: "call" }) });
+      expect(container.querySelector("fieldset")).toBeNull();
+    });
+  });
+});
+
+describe("draftToInput", () => {
+  const now = new Date(2026, 9, 20, 14, 30);
+  const rita: Contact = { ...contact, phone: "(11) 91234-5678", email: "rita@acme.test" };
+
+  it("records an e-mail received at the contact's address, at the day and time given", () => {
+    const draft = {
+      ...emptyDraft(now, "c-1"),
+      what: "email" as const,
+      direction: "received" as const,
+      note: "  ok, pode mandar ",
+    };
+    expect(draftToInput("acc-1", draft, rita)).toEqual({
+      accountId: "acc-1",
+      kind: "email_received",
+      channel: "email",
+      contactId: "c-1",
+      address: "rita@acme.test",
+      occurredAt: new Date(2026, 9, 20, 14, 30).toISOString(),
+      note: "ok, pode mandar",
+    });
+  });
+
+  it("records a note with no channel and no address", () => {
+    const input = draftToInput("acc-1", { ...emptyDraft(now, "c-1"), what: "note" }, rita);
+    expect(input).toMatchObject({ kind: "note", contactId: "c-1" });
+    expect(input).not.toHaveProperty("channel");
+    expect(input).not.toHaveProperty("address");
+  });
+
+  it("keeps the filter value for no contact apart from a contact id", () => {
+    expect(NO_CONTACT).not.toBe("");
   });
 });

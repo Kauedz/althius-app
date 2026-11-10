@@ -458,9 +458,15 @@ export function AccountsPage() {
         onClose={() => setDeleting([])}
       />
       <EditContactDialog
-        contact={editingContact}
+        contact={
+          editingContact
+            ? (data.contacts.find((entry) => entry.id === editingContact.id) ?? editingContact)
+            : null
+        }
         onSave={data.updateContact}
         onClose={() => setEditingContact(null)}
+        onAddHandle={data.addContactHandle}
+        onRemoveHandle={data.removeContactHandle}
       />
     </div>
   );

@@ -15,6 +15,7 @@ import {
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { authClient } from "../../lib/auth";
 import { useSpaceQueries } from "../../lib/query";
+import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions } from "./account-actions";
@@ -157,6 +158,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
+  const gmail = useGmailConnected();
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const location = useLocation();
   const navigate = useNavigate();
@@ -254,6 +256,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onCreate={data.createContact}
               onUpdate={data.updateContact}
               onDelete={data.deleteContacts}
+              onAddHandle={data.addContactHandle}
+              onRemoveHandle={data.removeContactHandle}
             />
           </AccountSection>
           <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
@@ -283,6 +287,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               contacts={contacts}
               archived={archived}
               onCreate={createInteraction}
+              gmail={gmail}
             />
           </AccountSection>
           <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>

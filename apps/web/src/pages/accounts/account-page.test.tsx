@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   sequences: { list: vi.fn(), approve: vi.fn() },
   threads: { send: vi.fn() },
   connections: { list: vi.fn(async () => []) },
+  senderAccounts: { list: vi.fn(async () => []) },
   lgpd: { status: vi.fn(async () => ({ accepted: false })), accept: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
