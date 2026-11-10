@@ -50,6 +50,9 @@ export interface MatrixChats {
     accountId: string;
     contactId: string | null;
     roomId: string;
+    /** The channel the chat talks on and the person's address there, so their reply is recorded with them. */
+    channel: "whatsapp" | "linkedin";
+    address: string | null;
   }): Promise<void>;
 }
 
@@ -131,6 +134,10 @@ export function createMatrixSequenceSender(deps: {
               accountId: message.accountId,
               contactId: message.contactId ?? null,
               roomId,
+              channel: message.channel === "whatsapp" ? "whatsapp" : "linkedin",
+              address:
+                (message.channel === "whatsapp" ? message.to.phone : message.to.linkedinUrl) ??
+                null,
             })
             .catch(() => {
               throw new SequenceSendRefused("chat_not_saved");

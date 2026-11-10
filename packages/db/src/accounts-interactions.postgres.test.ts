@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listAccountRows, toAccountDto } from "./accounts.js";
+import { contactInclude, listAccountRows, toAccountDto, toContactDto } from "./accounts.js";
 import { createInteraction, listInteractionRows } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
+import { addContactHandle, removeContactHandle } from "./contact-handles.js";
 import { asSystem, runAsTenant } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -85,5 +86,73 @@ describePostgres("account interactions (PostgreSQL)", () => {
     });
     expect(result.dto.lastContactAt).toBe("2026-10-20T00:00:00.000Z");
     expect(result.listed.map((row) => row.kind)).toEqual(["call", "email_sent"]);
+  });
+
+  it("keeps a contact's other numbers to themselves and records the one a touch used", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: { spaceId: spaceA, name: "Handles", domain: "handles-int.example" },
+    });
+    const contact = await fixtures.targetContact.create({
+      data: { spaceId: spaceA, accountId: account.id, name: "Ana", phone: "(11) 98765-4321" },
+    });
+    const result = await runAsTenant(tenantA, async () => {
+      const added = await addContactHandle(prisma, spaceA, {
+        contactId: contact.id,
+        kind: "phone",
+        value: "(11) 3333-4444",
+        label: "Comercial",
+      });
+      const touch = await createInteraction(
+        prisma,
+        spaceA,
+        {
+          accountId: account.id,
+          contactId: contact.id,
+          kind: "message_received",
+          channel: "whatsapp",
+          address: "1133334444",
+        },
+        { createdByUserId: userId, origin: "manual" },
+      );
+      const remembered = await createInteraction(
+        prisma,
+        spaceA,
+        {
+          accountId: account.id,
+          contactId: contact.id,
+          kind: "call",
+          address: "(21) 99999-0000",
+          rememberAddress: true,
+        },
+        { createdByUserId: userId, origin: "manual" },
+      );
+      const reloaded = await prisma.targetContact.findFirstOrThrow({
+        where: { id: contact.id },
+        include: contactInclude,
+      });
+      return { added, touch, remembered, dto: toContactDto(reloaded) };
+    });
+    expect(result.added.ok).toBe(true);
+    expect(result.touch.ok && result.touch.value.address).toBe("(11) 3333-4444");
+    expect(result.touch.ok && result.touch.value.origin).toBe("manual");
+    expect(result.remembered.ok && result.remembered.value.address).toBe("(21) 99999-0000");
+    expect(result.dto.handles?.map((handle) => [handle.value, handle.label])).toEqual([
+      ["(11) 3333-4444", "Comercial"],
+      ["(21) 99999-0000", null],
+    ]);
+
+    const seenByB = await runAsTenant(tenantB, () => prisma.targetContactHandle.count());
+    expect(seenByB).toBe(0);
+    const handleId = result.dto.handles?.[0]?.id ?? "";
+    const removedByB = await runAsTenant(tenantB, () =>
+      removeContactHandle(prisma, spaceB, { id: handleId }),
+    );
+    expect(removedByB.ok).toBe(false);
+    const removed = await runAsTenant(tenantA, () =>
+      removeContactHandle(prisma, spaceA, { id: handleId }),
+    );
+    expect(removed.ok && removed.value.handles?.map((handle) => handle.value)).toEqual([
+      "(21) 99999-0000",
+    ]);
   });
 });

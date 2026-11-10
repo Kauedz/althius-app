@@ -10,6 +10,7 @@ import {
   AccountDetailSchema,
   AccountEventSchema,
   AccountSchema,
+  AddContactHandleInput,
   ArchiveAccountInput,
   ContactSchema,
   CreateAccountInput,
@@ -28,6 +29,7 @@ import {
   MarkInCrmInput,
   MoveAccountInput,
   RefreshRegistryInput,
+  RemoveContactHandleInput,
   SetLocationInput,
   SignalSchema,
   TransferAccountInput,
@@ -1150,6 +1152,9 @@ export const appContract = {
     create: oc.input(CreateContactInput).output(ContactSchema),
     update: oc.input(UpdateContactInput).output(ContactSchema),
     decide: oc.input(DecideContactInput).output(ContactSchema),
+    /** One more phone, e-mail or profile; the contact comes back with all of them. */
+    addHandle: oc.input(AddContactHandleInput).output(ContactSchema),
+    removeHandle: oc.input(RemoveContactHandleInput).output(ContactSchema),
     /** Removes contacts for good; what they did stays on the account. */
     delete: oc
       .input(DeleteContactsInput)

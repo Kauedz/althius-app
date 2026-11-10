@@ -236,8 +236,11 @@ describe("accounts API", () => {
         accountId: "acc-1",
         contactId: "c-1",
         kind: "call",
+        channel: "phone",
         occurredAt: now,
         note: "Asked for a quote",
+        address: "(11) 98765-4321",
+        origin: "manual",
         createdAt: now,
       },
     ]);
@@ -249,8 +252,11 @@ describe("accounts API", () => {
         accountId: "acc-1",
         contactId: "c-1",
         kind: "call",
+        channel: "phone",
         occurredAt: now.toISOString(),
         note: "Asked for a quote",
+        address: "(11) 98765-4321",
+        origin: "manual",
       },
     ]);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
@@ -285,6 +291,98 @@ describe("accounts API", () => {
     const item = await client.interactions.create({ accountId: "acc-1", kind: "meeting" });
     expect(item).toMatchObject({ id: "i-1", kind: "meeting", accountId: "acc-1" });
     expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("marks what a person records as recorded by hand, and refuses an address the contact lacks", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-1",
+      createdAt: now,
+      ...data,
+    }));
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: {
+        findFirst: vi.fn(async () => ({
+          id: "c-1",
+          email: null,
+          phone: "(11) 98765-4321",
+          linkedinUrl: null,
+          handles: [],
+        })),
+      },
+      targetContactHandle: { create: vi.fn() },
+      targetInteraction: { create },
+      targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    });
+    const item = await client.interactions.create({
+      accountId: "acc-1",
+      contactId: "c-1",
+      kind: "message_received",
+      channel: "whatsapp",
+      address: "11987654321",
+    });
+    expect(item).toMatchObject({ origin: "manual", address: "(11) 98765-4321" });
+    await expect(
+      client.interactions.create({
+        accountId: "acc-1",
+        contactId: "c-1",
+        kind: "message_received",
+        channel: "whatsapp",
+        address: "(21) 90000-0000",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("adds and removes a contact's other number, and tells the screens", async () => {
+    const contactRow = {
+      id: "c-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      name: "Rita",
+      role: null,
+      email: null,
+      phone: "(11) 98765-4321",
+      linkedinUrl: null,
+      committeeRole: null,
+      committeeStatus: null,
+      createdAt: now,
+      updatedAt: now,
+      account: { name: "Acme" },
+      handles: [
+        { id: "h-1", kind: "phone", value: "(11) 3333-4444", label: "Comercial", position: 0 },
+      ],
+    };
+    const handleCreate = vi.fn(async () => ({}));
+    const deleteMany = vi.fn(async () => ({ count: 1 }));
+    const { client, notify } = setup({
+      targetContact: { findFirst: vi.fn(async () => contactRow) },
+      targetContactHandle: {
+        create: handleCreate,
+        findFirst: vi.fn(async () => ({ id: "h-1", contactId: "c-1" })),
+        deleteMany,
+      },
+    });
+    const added = await client.contacts.addHandle({
+      contactId: "c-1",
+      kind: "phone",
+      value: "(11) 3030-4040",
+    });
+    expect(handleCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        spaceId: "space-1",
+        contactId: "c-1",
+        value: "(11) 3030-4040",
+      }),
+    });
+    expect(added.handles).toEqual([
+      { id: "h-1", kind: "phone", value: "(11) 3333-4444", label: "Comercial" },
+    ]);
+    await client.contacts.removeHandle({ id: "h-1" });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "h-1", spaceId: "space-1" } });
+    expect(notify).toHaveBeenCalledTimes(2);
+    await expect(
+      client.contacts.addHandle({ contactId: "c-1", kind: "email", value: "nope" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("accepts a suggested contact", async () => {

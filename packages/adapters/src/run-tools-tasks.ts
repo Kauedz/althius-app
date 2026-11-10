@@ -489,6 +489,7 @@ export const taskTools: ToolHandlers = {
         contactId: args.contactId !== undefined ? String(args.contactId) : undefined,
         note: args.note !== undefined ? String(args.note) : undefined,
         occurredAt: args.occurredAt !== undefined ? String(args.occurredAt) : undefined,
+        address: args.address !== undefined ? String(args.address) : undefined,
       }),
     );
   },
