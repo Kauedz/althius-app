@@ -95,3 +95,16 @@ export function useSenderAccounts(): {
     },
   };
 }
+
+/** Whether the person's Gmail is connected, so "write an e-mail" opens it instead of the computer's mail app. */
+export function useGmailConnected(): boolean {
+  const queries = useSpaceQueries();
+  const { queryKey } = queries.senderAccounts.list.queryOptions();
+  const accounts = useQuery<SenderAccount[]>({
+    queryKey,
+    queryFn: () => rpc.senderAccounts.list(),
+  });
+  return (accounts.data ?? []).some(
+    (account) => account.channel === "email" && account.status === "connected",
+  );
+}

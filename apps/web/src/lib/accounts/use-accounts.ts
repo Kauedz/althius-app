@@ -2,6 +2,7 @@ import type {
   Account,
   AccountDetail,
   AccountLocation,
+  AddContactHandleInput,
   AssignableAccountStage,
   Contact,
   CreateAccountInput,
@@ -35,6 +36,9 @@ export interface AccountsData {
   updateContact(input: UpdateContactInput): Promise<void>;
   /** Removes the contacts for good; what they did stays on their account. */
   deleteContacts(ids: string[]): Promise<void>;
+  /** One more phone, e-mail or LinkedIn for a contact, besides the primary ones. */
+  addContactHandle(input: AddContactHandleInput): Promise<void>;
+  removeContactHandle(id: string): Promise<void>;
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
   archiveAccount(id: string): Promise<void>;
   restoreAccount(id: string): Promise<void>;
@@ -134,6 +138,10 @@ export function useAccountInteractions(accountId: string): {
         queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        // A new address typed in the form is kept on the contact.
+        ...(input.rememberAddress
+          ? [queryClient.invalidateQueries({ queryKey: queries.contacts.list.key() })]
+          : []),
       ]);
     },
   };
@@ -249,6 +257,14 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async deleteContacts(ids) {
       await rpc.contacts.delete({ ids });
+      await reload();
+    },
+    async addContactHandle(input) {
+      await rpc.contacts.addHandle(input);
+      await reload();
+    },
+    async removeContactHandle(id) {
+      await rpc.contacts.removeHandle({ id });
       await reload();
     },
     async decideContact(id, status) {

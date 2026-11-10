@@ -32,6 +32,10 @@ export interface TimelineEntry {
   notes: TimelineNote[];
   /** How many touches the entry stands for. */
   count: number;
+  /** The address the newest touch used, so "open" opens that very conversation. */
+  address: string | null;
+  /** Who wrote the newest touch down; a manual one says so. */
+  origin: Interaction["origin"] | null;
 }
 
 export interface TimelineDay {
@@ -122,6 +126,8 @@ export function buildTimeline(
         voice,
         notes: note ? [{ id: interaction.id, at: interaction.occurredAt, note, voice }] : [],
         count: 1,
+        address: interaction.address ?? null,
+        origin: interaction.origin ?? null,
       });
     }
   }

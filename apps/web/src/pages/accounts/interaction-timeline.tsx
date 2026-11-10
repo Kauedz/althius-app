@@ -1,10 +1,10 @@
 import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
-import { Button, cn } from "@althius/ui-web";
+import { cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
-import { replyLink } from "../../lib/accounts/contact-links";
+import { addressText, replyTargets } from "../../lib/accounts/contact-links";
 import type {
   TimelineDay,
   TimelineEntry,
@@ -12,7 +12,8 @@ import type {
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
 import { ChannelMark } from "../sequences/channel-mark";
-import { MeetingScribble, PhoneScribble } from "./timeline-marks";
+import { ReplyAction } from "./reply-action";
+import { MeetingScribble, NoteScribble, PhoneScribble } from "./timeline-marks";
 
 /** What each kind of touch is called, and who it was by: the reader sees "Message received" under the person. */
 export function useKindLabel() {
@@ -24,6 +25,7 @@ export function useKindLabel() {
     message_sent: t`Message sent`,
     call: t({ message: "Call", context: "interaction kind" }),
     meeting: t`Meeting`,
+    note: t({ message: "Note", context: "interaction kind" }),
   };
   return (kind: InteractionKind) => labels[kind];
 }
@@ -57,6 +59,18 @@ const clock = (iso: string, locale?: string) =>
 /** Yours is the ink of the theme, so it stays the strong side in light and in dark. Theirs stays a card. */
 const MINE = "bg-foreground text-background";
 const THEIRS = "border border-border bg-card text-card-foreground";
+
+/** Opens the conversation with the person, when there is nothing of theirs to answer. */
+function useOpenLabel() {
+  const { t } = useLingui();
+  const labels: Record<InteractionChannel, string> = {
+    email: t`Write an e-mail`,
+    whatsapp: t`Open on WhatsApp`,
+    linkedin: t`Open on LinkedIn`,
+    phone: t`Call`,
+  };
+  return (channel: InteractionChannel) => labels[channel];
+}
 
 function useDayLabel() {
   const { t, i18n } = useLingui();
@@ -95,6 +109,7 @@ function ChannelMarker({
   const sequence =
     channel === "email" || channel === "whatsapp" || channel === "linkedin" ? channel : null;
   const call = channel === "phone" || kind === "call";
+  const note = kind === "note";
   return (
     <span
       role="img"
@@ -103,6 +118,8 @@ function ChannelMarker({
     >
       {sequence ? (
         <ChannelMark channel={sequence} />
+      ) : note ? (
+        <NoteScribble />
       ) : call ? (
         <PhoneScribble />
       ) : (
@@ -117,11 +134,14 @@ function NoteBubble({
   speaker,
   mine,
   locale,
+  quiet = false,
 }: {
   note: TimelineNote;
   speaker: string;
   mine: boolean;
   locale?: string;
+  /** The entry already names both sides; the speaker stays for screen readers only. */
+  quiet?: boolean;
 }) {
   return (
     <li
@@ -132,7 +152,9 @@ function NoteBubble({
       )}
     >
       {speaker ? (
-        <span className={cn("text-xs font-medium", mine && "opacity-80")}>{speaker}</span>
+        <span className={cn("text-xs font-medium", mine && "opacity-80", quiet && "sr-only")}>
+          {speaker}
+        </span>
       ) : null}
       <span className="text-[13px] whitespace-pre-line">{note.note}</span>
       <time
@@ -145,43 +167,122 @@ function NoteBubble({
   );
 }
 
+const NAME = "font-medium";
+const QUIET = "text-muted-foreground";
+
+/**
+ * Who an entry is between, as one sentence a translator can reorder: "You to Ana", "You and Ana", "Ana",
+ * "Call with Ana", "Note about Ana".
+ */
+function EntryTitle({
+  entry,
+  person,
+  kind,
+}: {
+  entry: TimelineEntry;
+  person: string;
+  kind: string;
+}) {
+  if (entry.voice === "both") {
+    return person ? (
+      <span className={NAME}>
+        <Trans>You and {person}</Trans>
+      </span>
+    ) : (
+      <span className={NAME}>
+        <Trans>You</Trans>
+      </span>
+    );
+  }
+  if (entry.voice === "workspace") {
+    return person ? (
+      <Trans>
+        <span className={NAME}>You</span>
+        <span className={QUIET}> to </span>
+        <span className={NAME}>{person}</span>
+      </Trans>
+    ) : (
+      <span className={NAME}>
+        <Trans>You</Trans>
+      </span>
+    );
+  }
+  if (entry.voice === "person") return <span className={NAME}>{person || kind}</span>;
+  if (!person) return <span className={NAME}>{kind}</span>;
+  return entry.kind === "note" ? (
+    <Trans>
+      <span className={NAME}>{kind}</span>
+      <span className={QUIET}> about </span>
+      <span className={NAME}>{person}</span>
+    </Trans>
+  ) : (
+    <Trans>
+      <span className={NAME}>{kind}</span>
+      <span className={QUIET}> with </span>
+      <span className={NAME}>{person}</span>
+    </Trans>
+  );
+}
+
+/** How many of a conversation's latest messages show before it is opened. */
+const PREVIEW_MESSAGES = 3;
+
 function Entry({
   entry,
   contact,
   last,
+  gmail,
+  pickerOpen,
 }: {
   entry: TimelineEntry;
   contact: Contact | undefined;
   last: boolean;
+  gmail: boolean;
+  /** Preview only: the address picker of this entry starts open. */
+  pickerOpen?: boolean;
 }) {
   const { t, i18n } = useLingui();
   const kindLabel = useKindLabel();
   const channelLabel = useChannelLabel();
   const replyLabel = useReplyLabel();
+  const openLabel = useOpenLabel();
   const [open, setOpen] = useState(false);
   const detailId = useId();
-  const received = entry.kind === "message_received" || entry.kind === "email_received";
-  const reply = received ? replyLink(entry.kind, entry.channel, contact) : null;
+  const reply =
+    entry.kind === "note" ? null : replyTargets(entry.kind, entry.channel, contact, entry.address);
+  // The person spoke last (the newest touch is theirs): answering is the next step. Otherwise it only opens the chat.
+  const answer = entry.kind === "message_received" || entry.kind === "email_received";
   const first = entry.notes.length === 1 ? entry.notes[0] : undefined;
-  const many = entry.count > 1;
-  const expandable = entry.notes.length > 1;
+  const conversation = entry.notes.length > 1;
   const person = contact?.name ?? "";
   const you = t`You`;
   const locale = i18n?.locale;
+  const where = entry.channel
+    ? entry.address
+      ? entry.channel === "email"
+        ? entry.address
+        : `${channelLabel(entry.channel)} ${addressText(entry.channel, entry.address)}`
+      : channelLabel(entry.channel)
+    : null;
   const meta = [
-    entry.channel ? channelLabel(entry.channel) : null,
-    many ? t`${entry.count} messages` : null,
+    entry.voice === "event" || entry.voice === "both" ? null : kindLabel(entry.kind),
+    entry.kind === "note" ? null : where,
+    entry.count > 1 ? t`${entry.count} messages` : null,
+    entry.origin === "manual" ? t`Recorded by hand` : null,
   ]
     .filter(Boolean)
     .join(" · ");
   const markerLabel = entry.channel ? channelLabel(entry.channel) : kindLabel(entry.kind);
   // Oldest first, so a conversation reads downward to the latest line.
   const thread = [...entry.notes].reverse();
+  const shown = open ? thread : thread.slice(-PREVIEW_MESSAGES);
+  const hidden = thread.length - shown.length;
   return (
     <li
       className="relative flex items-start gap-2 pb-5 pl-0 last:pb-1"
       data-testid="interaction-entry"
       data-voice={entry.voice}
+      data-contact={entry.contactId ?? ""}
     >
       {last ? null : (
         <span
@@ -194,42 +295,21 @@ function Entry({
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <div className="min-w-0">
             <p className="text-sm">
-              {entry.voice === "both" ? (
-                <span className="font-medium">{person ? t`You and ${person}` : you}</span>
-              ) : entry.voice === "workspace" ? (
-                <>
-                  <span className="font-medium">{you} </span>
-                  <span className="text-muted-foreground">{kindLabel(entry.kind)}</span>
-                </>
-              ) : (
-                <>
-                  {person ? <span className="font-medium">{person} </span> : null}
-                  <span className={person ? "text-muted-foreground" : undefined}>
-                    {kindLabel(entry.kind)}
-                  </span>
-                </>
-              )}
+              <EntryTitle entry={entry} person={person} kind={kindLabel(entry.kind)} />
             </p>
             {meta ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
           </div>
           <div className="flex items-center gap-2">
             {reply ? (
-              <Button
-                variant="outline"
-                size="sm"
-                render={
-                  <a
-                    href={reply.href}
-                    target={
-                      reply.channel === "email" || reply.channel === "phone" ? undefined : "_blank"
-                    }
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                {replyLabel(reply.channel)}
-                <ArrowUpRight aria-hidden="true" />
-              </Button>
+              <ReplyAction
+                channel={reply.channel}
+                options={reply.options}
+                used={reply.used}
+                label={answer ? replyLabel(reply.channel) : openLabel(reply.channel)}
+                variant={answer ? "outline" : "ghost"}
+                gmail={gmail}
+                {...(pickerOpen ? { defaultOpen: true } : {})}
+              />
             ) : null}
             <time
               className="text-xs text-muted-foreground tabular-nums"
@@ -254,39 +334,47 @@ function Entry({
             {first.note}
           </p>
         ) : null}
-        {expandable ? (
+        {conversation ? (
           <>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={detailId}
-              onClick={() => setOpen((current) => !current)}
-              className="mt-1 inline-flex items-center gap-1 rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            <ul
+              id={detailId}
+              data-testid="interaction-messages"
+              className={cn(
+                "mt-2 flex flex-col gap-1.5",
+                open && "max-h-80 overflow-y-auto rounded-lg bg-muted/40 p-2.5",
+              )}
             >
-              <ChevronDown
-                size={14}
-                strokeWidth={1.8}
-                aria-hidden="true"
-                className={cn("transition-transform", open && "rotate-180")}
-              />
-              {open ? <Trans>Hide messages</Trans> : <Trans>Show messages</Trans>}
-            </button>
-            {open ? (
-              <ul
-                id={detailId}
-                data-testid="interaction-messages"
-                className="mt-2 flex max-h-64 flex-col gap-1.5 overflow-y-auto rounded-lg bg-muted/40 p-2.5"
+              {shown.map((note) => (
+                <NoteBubble
+                  key={note.id}
+                  note={note}
+                  locale={locale}
+                  mine={note.voice === "workspace"}
+                  speaker={note.voice === "workspace" ? you : person}
+                  quiet
+                />
+              ))}
+            </ul>
+            {hidden > 0 || open ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={detailId}
+                onClick={() => setOpen((current) => !current)}
+                className="mt-1.5 inline-flex items-center gap-1 rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                {thread.map((note) => (
-                  <NoteBubble
-                    key={note.id}
-                    note={note}
-                    locale={locale}
-                    mine={note.voice === "workspace"}
-                    speaker={note.voice === "workspace" ? you : person}
-                  />
-                ))}
-              </ul>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                  className={cn("transition-transform", open && "rotate-180")}
+                />
+                {open ? (
+                  <Trans>Show the latest only</Trans>
+                ) : (
+                  <Trans>Show the whole conversation ({entry.notes.length})</Trans>
+                )}
+              </button>
             ) : null}
           </>
         ) : null}
@@ -304,9 +392,15 @@ export function InteractionTimeline({
   interactions,
   contacts,
   sources = [],
+  gmail = false,
+  pickerOpenFor,
 }: {
   interactions: Interaction[];
   contacts: Contact[];
+  /** The person has Gmail connected, so writing an e-mail opens it. */
+  gmail?: boolean;
+  /** Preview only: the entry whose address picker starts open. */
+  pickerOpenFor?: string;
   /** A connector that a record came from. Drawn with ConnectorMark, same size as a channel, no plate. */
   sources?: readonly { name: string; slug: string }[];
 }) {
@@ -351,6 +445,8 @@ export function InteractionTimeline({
                 entry={entry}
                 contact={entry.contactId ? byId.get(entry.contactId) : undefined}
                 last={index === day.entries.length - 1}
+                gmail={gmail}
+                {...(pickerOpenFor === entry.id ? { pickerOpen: true } : {})}
               />
             ))}
           </ol>
