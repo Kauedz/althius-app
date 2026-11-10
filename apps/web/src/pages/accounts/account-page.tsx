@@ -13,9 +13,10 @@ import {
   useAccounts,
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
+import { authClient } from "../../lib/auth";
 import { useSpaceQueries } from "../../lib/query";
 import { useSequences } from "../../lib/sequences/use-sequences";
-import { SequenceCard } from "../sequences/sequence-card";
+import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
@@ -162,6 +163,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const actions = useAccountActions(accountId);
   const committeeSources = useCommitteeSources();
   const { sequences, act: actOnSequence } = useSequences({ accountId });
+  const session = authClient.useSession();
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
   const [params] = useSearchParams();
@@ -254,6 +256,22 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onDelete={data.deleteContacts}
             />
           </AccountSection>
+          <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
+            {archived ? null : (
+              <CommitteeSearch
+                account={account}
+                contacts={contacts}
+                bots={actions.bots}
+                connectors={committeeSources.connectors}
+                lgpd={committeeSources.lgpd}
+                onAsk={async (botId, text) => {
+                  await actions.ask(botId, text);
+                  navigate(`/app/${botId}`);
+                }}
+              />
+            )}
+            <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+          </AccountSection>
           <AccountSection
             id="interactions"
             title={<Trans>Interactions</Trans>}
@@ -274,25 +292,15 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </SectionEmpty>
             ) : (
               sequences.map((sequence) => (
-                <SequenceCard key={sequence.id} sequence={sequence} onAction={actOnSequence} />
+                <SequenceTimeline
+                  key={sequence.id}
+                  sequence={sequence}
+                  contacts={contacts}
+                  senderName={session.data?.user.name}
+                  onAction={actOnSequence}
+                />
               ))
             )}
-          </AccountSection>
-          <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
-            {archived ? null : (
-              <CommitteeSearch
-                account={account}
-                contacts={contacts}
-                bots={actions.bots}
-                connectors={committeeSources.connectors}
-                lgpd={committeeSources.lgpd}
-                onAsk={async (botId, text) => {
-                  await actions.ask(botId, text);
-                  navigate(`/app/${botId}`);
-                }}
-              />
-            )}
-            <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
           </AccountSection>
           <AccountSection id="location" title={<Trans>Location</Trans>}>
             <AccountLocationSection

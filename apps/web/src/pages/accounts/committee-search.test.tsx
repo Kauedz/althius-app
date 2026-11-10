@@ -90,6 +90,13 @@ async function click(element: Element | undefined) {
 const choose = (label: string, value: string) => chooseOption(label, value, container);
 
 describe("CommitteeSearch", () => {
+  it("marks the Althius intelligence with the Althius logo, not a star", () => {
+    render();
+    const intelligence = button("Althius intelligence");
+    expect(intelligence?.querySelector('svg[aria-label="Althius"]')).not.toBeNull();
+    expect(intelligence?.querySelector("svg.lucide-sparkles")).toBeNull();
+  });
+
   it("asks the bot for the people, with the intelligence first and the connected apps after, and what is already known", async () => {
     const { onAsk } = render();
     await click(button("Apollo"));

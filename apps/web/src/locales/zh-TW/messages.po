@@ -565,6 +565,11 @@ msgstr "{seats, plural, one {# 個席位} other {# 個席位}}"
 msgid "{seconds} s"
 msgstr ""
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "{sent} of {0} sent"
+msgstr ""
+
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "{sent} sent to {label}"
 msgstr ""
@@ -3391,6 +3396,11 @@ msgstr "自訂{label}"
 msgid "Customize bot avatar"
 msgstr "自訂機器人頭像"
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "D+{0}"
+msgstr ""
+
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr ""
@@ -4474,6 +4484,10 @@ msgstr ""
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "隱藏"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Hide message"
+msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Hide messages"
@@ -5790,6 +5804,10 @@ msgstr "新增工作項目"
 msgid "News"
 msgstr ""
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "下一頁"
@@ -5797,6 +5815,11 @@ msgstr "下一頁"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "下一組設定區段"
+
+#. placeholder {0}: next.title
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next: {0}"
+msgstr ""
 
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
@@ -7837,6 +7860,8 @@ msgid "Sent"
 msgstr ""
 
 #. placeholder {0}: when(planned.sentAt)
+#. placeholder {0}: when(step.sentAt)
+#: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent {0}"
 msgstr ""
@@ -7950,6 +7975,10 @@ msgstr "顯示機器人"
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "顯示清單"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Show message"
+msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Show messages"

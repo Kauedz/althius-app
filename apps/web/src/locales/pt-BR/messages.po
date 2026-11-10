@@ -564,6 +564,11 @@ msgstr "{seats, plural, one {# assento} other {# assentos}}"
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "{sent} of {0} sent"
+msgstr "{sent} de {0} enviados"
+
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "{sent} sent to {label}"
 msgstr "{sent} enviadas para {label}"
@@ -3390,6 +3395,11 @@ msgstr "Personalizar {label}"
 msgid "Customize bot avatar"
 msgstr "Personalizar avatar do bot"
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "D+{0}"
+msgstr "D+{0}"
+
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
@@ -4473,6 +4483,10 @@ msgstr "Cliente oculto"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "Ocultar"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Hide message"
+msgstr "Ocultar mensagem"
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Hide messages"
@@ -5789,6 +5803,10 @@ msgstr "Novo ticket"
 msgid "News"
 msgstr "Notícias"
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next"
+msgstr "Próximo"
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Próxima página"
@@ -5796,6 +5814,11 @@ msgstr "Próxima página"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Próximas seções de configurações"
+
+#. placeholder {0}: next.title
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next: {0}"
+msgstr "Próximo: {0}"
 
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
@@ -7836,6 +7859,8 @@ msgid "Sent"
 msgstr "Enviado"
 
 #. placeholder {0}: when(planned.sentAt)
+#. placeholder {0}: when(step.sentAt)
+#: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent {0}"
 msgstr "Enviado {0}"
@@ -7949,6 +7974,10 @@ msgstr "Mostrar bots"
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "Mostrar lista"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Show message"
+msgstr "Ver mensagem"
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Show messages"

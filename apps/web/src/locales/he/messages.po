@@ -564,6 +564,11 @@ msgstr "{seats, plural, one {# מושב} other {# מושבים}}"
 msgid "{seconds} s"
 msgstr ""
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "{sent} of {0} sent"
+msgstr ""
+
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "{sent} sent to {label}"
 msgstr ""
@@ -3390,6 +3395,11 @@ msgstr "התאמה אישית של {label}"
 msgid "Customize bot avatar"
 msgstr "התאמת תמונת הבוט"
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "D+{0}"
+msgstr ""
+
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr ""
@@ -4473,6 +4483,10 @@ msgstr ""
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "הסתרה"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Hide message"
+msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Hide messages"
@@ -5789,12 +5803,21 @@ msgstr "כרטיס חדש"
 msgid "News"
 msgstr ""
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "העמוד הבא"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
+msgstr ""
+
+#. placeholder {0}: next.title
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next: {0}"
 msgstr ""
 
 #. placeholder {0}: next.title
@@ -7836,6 +7859,8 @@ msgid "Sent"
 msgstr ""
 
 #. placeholder {0}: when(planned.sentAt)
+#. placeholder {0}: when(step.sentAt)
+#: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent {0}"
 msgstr ""
@@ -7949,6 +7974,10 @@ msgstr "הצגת בוטים"
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "הצגת רשימה"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Show message"
+msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Show messages"

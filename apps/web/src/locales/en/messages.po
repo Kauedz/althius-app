@@ -564,6 +564,11 @@ msgstr "{seats, plural, one {# seat} other {# seats}}"
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#. placeholder {0}: steps.length
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "{sent} of {0} sent"
+msgstr "{sent} of {0} sent"
+
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "{sent} sent to {label}"
 msgstr "{sent} sent to {label}"
@@ -3390,6 +3395,11 @@ msgstr "Customize {label}"
 msgid "Customize bot avatar"
 msgstr "Customize bot avatar"
 
+#. placeholder {0}: step.delayDays
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "D+{0}"
+msgstr "D+{0}"
+
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
@@ -4473,6 +4483,10 @@ msgstr "Hidden customer"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "Hide"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Hide message"
+msgstr "Hide message"
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Hide messages"
@@ -5789,6 +5803,10 @@ msgstr "New ticket"
 msgid "News"
 msgstr "News"
 
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next"
+msgstr "Next"
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Next page"
@@ -5796,6 +5814,11 @@ msgstr "Next page"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Next settings sections"
+
+#. placeholder {0}: next.title
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Next: {0}"
+msgstr "Next: {0}"
 
 #. placeholder {0}: next.title
 #. placeholder {1}: new Date(sequence.nextStep?.dueAt ?? "").toLocaleDateString()
@@ -7836,6 +7859,8 @@ msgid "Sent"
 msgstr "Sent"
 
 #. placeholder {0}: when(planned.sentAt)
+#. placeholder {0}: when(step.sentAt)
+#: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent {0}"
 msgstr "Sent {0}"
@@ -7949,6 +7974,10 @@ msgstr "Show bots"
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "Show list"
+
+#: src/pages/sequences/sequence-timeline.tsx
+msgid "Show message"
+msgstr "Show message"
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Show messages"

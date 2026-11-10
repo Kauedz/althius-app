@@ -1,8 +1,7 @@
 import type { AccountDetail, Contact } from "@althius/contracts";
 import { formatCnpj, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
-import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { ActionBot } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
@@ -137,7 +136,12 @@ export function CommitteeSearch({
           aria-pressed={intelligence}
           onClick={() => toggle(INTELLIGENCE)}
         >
-          <Sparkles strokeWidth={1.8} aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="grid size-5 place-items-center rounded-md bg-background text-foreground"
+          >
+            <AlthiusMark className="h-3.5" />
+          </span>
           <Trans>Althius intelligence</Trans>
         </Button>
         {connectors.map((app) => (

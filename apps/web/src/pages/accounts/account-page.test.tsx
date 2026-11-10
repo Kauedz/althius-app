@@ -176,6 +176,15 @@ describe("AccountPage", () => {
     });
   });
 
+  it("puts the buying committee right after the contacts, where the person looks for it", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    await mount();
+    const sections = [...container.querySelectorAll("section[id]")].map((section) => section.id);
+    expect(sections.indexOf("committee")).toBe(sections.indexOf("contacts") + 1);
+    expect(sections.indexOf("committee")).toBeLessThan(sections.indexOf("interactions"));
+    expect(sections.indexOf("committee")).toBeLessThan(sections.indexOf("sequence"));
+  });
+
   it("shows the header of the account", async () => {
     api.accounts.get.mockResolvedValue(detail());
     await mount();
