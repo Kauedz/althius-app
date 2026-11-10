@@ -448,12 +448,12 @@ describe("SignalsPage", () => {
       whatsappProbe: false,
       canManage: true,
     });
-    await act(async () => button(opened, "Connect Apify")?.click());
+    await act(async () => button(opened, "Connect data source")?.click());
     await settle();
     expect(api.connections.begin).toHaveBeenCalledWith({
       connectorId: "composio",
       provider: "apify",
-      displayName: "Apify",
+      displayName: "Data source",
     });
     expect(popup).toHaveBeenCalledWith(
       "https://connect.composio.dev/apify",
@@ -461,7 +461,7 @@ describe("SignalsPage", () => {
       expect.any(String),
     );
     expect(dialog()?.querySelector('[data-testid="apify-connection"]')?.textContent).toBe(
-      "Apify connected",
+      "Data source connected",
     );
     expect(button(dialog()!, "Monitor")).toBeDefined();
     popup.mockRestore();
@@ -478,8 +478,10 @@ describe("SignalsPage", () => {
     await mount();
     await open(container.querySelector('article[aria-label="Reputação"]'));
     const opened = dialog();
-    expect(button(opened!, "Connect Apify")).toBeUndefined();
-    expect(opened?.textContent).toContain("Ask a workspace owner or admin to connect Apify.");
+    expect(button(opened!, "Connect data source")).toBeUndefined();
+    expect(opened?.textContent).toContain(
+      "Ask a workspace owner or admin to connect the data source.",
+    );
   });
 
   it("warns about the test WhatsApp and asks to connect it for the hidden customer", async () => {

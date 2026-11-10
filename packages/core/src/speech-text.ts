@@ -201,7 +201,7 @@ export function narrateTool(toolName: string): string | null {
     [/^(write|write_file|create_file)$/, "writing a file"],
     [/^(edit|apply_patch|str_replace|multiedit)$/, "editing a file"],
     [/^(grep|search|glob|find)$/, "searching"],
-    [/^(web_?search|websearch)$/, "searching the web"],
+    [/^(web_?search|websearch)$/, "researching"],
     [/^(web_?fetch|fetch)$/, "reading a page"],
     [/^(screenshot|computer_observe)$/, "looking at the screen"],
     [/^(browser_navigate|browser_snapshot|browser_act)$/, "using the page"],

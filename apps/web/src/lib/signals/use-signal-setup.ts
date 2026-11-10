@@ -15,7 +15,7 @@ import { type ComposioApp, connectComposioApp } from "../sequences/mailbox";
 export const APIFY_APP = {
   connectorId: "composio",
   provider: "apify",
-  displayName: "Apify",
+  displayName: "Data source",
 } as const satisfies ComposioApp;
 
 /** What the workspace has connected for its signals, and whether this person may connect Apify. */

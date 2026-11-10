@@ -167,12 +167,9 @@ function ActivationBlock({
           <Trans>Coming soon: this signal has no source to read from yet.</Trans>
         ) : connector === "apify" ? (
           canManage ? (
-            <Trans>
-              This signal reads sources only available through Apify. Connect Apify above to monitor
-              it.
-            </Trans>
+            <Trans>This signal needs a data source. Connect one above to monitor it.</Trans>
           ) : (
-            <Trans>This signal reads sources only available through Apify.</Trans>
+            <Trans>This signal needs a data source.</Trans>
           )
         ) : connector === "whatsapp-probe" ? (
           <Trans>Connect the test WhatsApp above to monitor this signal.</Trans>

@@ -387,15 +387,29 @@ export function sanitizeAssistantText(text: string): string {
   return cleaned === text ? text : tidy(cleaned);
 }
 
-/** The same net over a message: text and streamed progress are cleaned; other blocks pass through. */
+/** The same net over a message: text, streamed progress and step labels are cleaned; other blocks pass through. */
 export function sanitizeAssistantBlocks<B extends MessageBlock>(blocks: readonly B[]): B[] {
   let changed = false;
   const out = blocks.map((block) => {
-    if (block.kind !== "text" && block.kind !== "progress") return block;
-    const text = sanitizeAssistantText(block.text);
-    if (text === block.text) return block;
-    changed = true;
-    return { ...block, text };
+    if (block.kind === "text" || block.kind === "progress") {
+      const text = sanitizeAssistantText(block.text);
+      if (text === block.text) return block;
+      changed = true;
+      return { ...block, text };
+    }
+    if (block.kind === "steps") {
+      let stepsChanged = false;
+      const steps = block.steps.map((step) => {
+        const label = sanitizeAssistantText(step.label);
+        if (label === step.label) return step;
+        stepsChanged = true;
+        return { ...step, label };
+      });
+      if (!stepsChanged) return block;
+      changed = true;
+      return { ...block, steps };
+    }
+    return block;
   });
   return changed ? out : (blocks as B[]);
 }

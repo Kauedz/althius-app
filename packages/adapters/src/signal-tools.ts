@@ -94,7 +94,7 @@ export async function collectSignal(input: {
           items: [],
           skipped:
             result.error === APIFY_NOT_CONNECTED
-              ? "needs Apify connected"
+              ? "needs the data source connected"
               : result.error === APIFY_ACTOR_UNSET
                 ? "no Apify actor is set for this source yet"
                 : "Apify did not answer",

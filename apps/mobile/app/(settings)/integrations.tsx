@@ -1281,7 +1281,7 @@ export default function Integrations() {
                 autoCorrect={false}
                 placeholder={
                   sourceKind === "treg"
-                    ? t("Treg token")
+                    ? t("Platform key")
                     : sourceKind === "executor"
                       ? t("Executor token")
                       : sourceAuth === "header"

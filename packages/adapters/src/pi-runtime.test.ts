@@ -23,17 +23,15 @@ describe("describeToolActivity", () => {
     expect(describeToolActivity("create_space", { name: "Customer support" })).toBe(
       "Creating space: Customer support",
     );
-    expect(describeToolActivity("web_search", { query: "althius agents" })).toBe(
-      "Searching the web: althius agents",
-    );
+    expect(describeToolActivity("web_search", { query: "althius agents" })).toBe("Researching…");
     expect(describeToolActivity("web_fetch", { url: "https://example.com" })).toBe(
       "Reading page: https://example.com/",
     );
   });
 
-  it("names MCP server and remote tool", () => {
-    expect(describeToolActivity("mcp__brex__list_expenses", {})).toBe("Using brex: list_expenses");
-    expect(describeToolActivity("mcp__demo-oauth__greet", {})).toBe("Using demo-oauth: greet");
+  it("describes MCP tools using their category without leaking server names", () => {
+    expect(describeToolActivity("mcp__brex__list_expenses", {})).toBe("Working…");
+    expect(describeToolActivity("mcp__demo-oauth__greet", {})).toBe("Working…");
   });
 
   it("truncates long details and collapses whitespace", () => {
@@ -79,7 +77,22 @@ describe("describeToolActivity", () => {
     expect(line).not.toContain("user:");
   });
 
-  it("falls back to the tool name", () => {
-    expect(describeToolActivity("destination_write", undefined)).toBe("Using destination_write");
+  it("falls back to the step kind phrase", () => {
+    expect(describeToolActivity("destination_write", undefined)).toBe("Organizing the data…");
+  });
+
+  it("does not leak vendor or provider names", () => {
+    const leakPattern = /composio|treg|apify|searching the web|\bweb\b/i;
+    const webSearchLine = describeToolActivity("web_search", { query: "injury news" });
+    expect(webSearchLine).not.toMatch(leakPattern);
+    expect(webSearchLine).toBe("Researching…");
+
+    const composioLine = describeToolActivity("mcp__composio__COMPOSIO_SEARCH_TOOLS", {});
+    expect(composioLine).not.toMatch(leakPattern);
+    expect(composioLine).toBe("Researching…");
+
+    const tregLine = describeToolActivity("mcp__treg__people_search", {});
+    expect(tregLine).not.toMatch(leakPattern);
+    expect(tregLine).toBe("Enriching contacts…");
   });
 });

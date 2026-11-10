@@ -3,7 +3,6 @@ import type {
   SignalCollectorKind,
   SignalSourceId,
 } from "@althius/core/signal-catalog";
-import { SIGNAL_SOURCES } from "@althius/core/signal-catalog";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CircleCheck } from "lucide-react";
@@ -77,12 +76,7 @@ export function CollectorSources({ collector }: { collector: SignalCollector }) 
   if (collector.sources.length === 0) return null;
   return (
     <p className="text-sm text-muted-foreground">
-      <Trans>Sources:</Trans>{" "}
-      {collector.sources
-        .map((source) =>
-          SIGNAL_SOURCES[source].via === "apify" ? `${labels[source]} (Apify)` : labels[source],
-        )
-        .join(" · ")}
+      <Trans>Sources:</Trans> {collector.sources.map((source) => labels[source]).join(" · ")}
     </p>
   );
 }
@@ -123,7 +117,7 @@ export function ApifyConnection({
     return (
       <p className="flex items-center gap-1.5 text-[13px]" data-testid="apify-connection">
         <CircleCheck aria-hidden="true" className="size-4 text-primary" strokeWidth={1.8} />
-        <Trans>Apify connected</Trans>
+        <Trans>Data source connected</Trans>
       </p>
     );
   }
@@ -131,7 +125,7 @@ export function ApifyConnection({
     <div className="flex flex-col gap-1.5 text-[13px]" data-testid="apify-connection">
       {!available ? (
         <p className="text-muted-foreground">
-          <Trans>Apify is not available on this server.</Trans>
+          <Trans>This data source is not available on this server.</Trans>
         </p>
       ) : canManage ? (
         <>
@@ -142,27 +136,28 @@ export function ApifyConnection({
             disabled={state === "waiting"}
             onClick={() => void connect()}
           >
-            <Trans>Connect Apify</Trans>
+            <Trans>Connect data source</Trans>
           </Button>
           <p className="text-muted-foreground">
             {state === "waiting" ? (
               <Trans>Finish connecting in the window that opened.</Trans>
             ) : state === "pending" ? (
-              <Trans>The Apify connection is still pending. Check again in a moment.</Trans>
+              <Trans>The connection is still pending. Check again in a moment.</Trans>
             ) : state === "failed" ? (
               <span role="alert" className="text-destructive">
-                <Trans>Could not connect Apify. Try again.</Trans>
+                <Trans>Could not connect the data source. Try again.</Trans>
               </span>
             ) : (
               <Trans>
-                Apify bills your account directly; Althius charges no credits for these sources.
+                This source bills your account directly; Althius charges no credits for these
+                sources.
               </Trans>
             )}
           </p>
         </>
       ) : (
         <p className="text-muted-foreground">
-          <Trans>Ask a workspace owner or admin to connect Apify.</Trans>
+          <Trans>Ask a workspace owner or admin to connect the data source.</Trans>
         </p>
       )}
     </div>

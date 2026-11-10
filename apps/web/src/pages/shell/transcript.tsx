@@ -9,7 +9,7 @@ import {
   expandPeerReplies,
   groupVoiceChats,
   isPeerReceiptBlocks,
-  liveActivityLine,
+  liveActivityKind,
   liveMessageComposing,
   peerExchangeLines,
   projectBotMentions,
@@ -36,6 +36,7 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../components/ai/CollaborationMarker";
 import { VoiceChatCard } from "../../components/call/VoiceChatCard";
+import { toolStepLabel } from "../../components/ToolActivityDisclosure";
 import type { ArtifactTarget } from "../../lib/artifact-open";
 import { quoteDraftForSelection } from "../../lib/quote-selection";
 import { messageHasVisibleBlocks } from "../../lib/tool-activity-view";
@@ -181,7 +182,8 @@ export const Transcript = memo(function Transcript({
   );
   const separatorIds = timeSeparatorIds(shownMessages);
   const unreadDividerId = unreadDividerMessageId(shownMessages, unreadAfterSeq, olderCursor);
-  const workingLabel = liveActivityLine(messages) ?? t`Working…`;
+  const activityKind = liveActivityKind(messages);
+  const workingLabel = activityKind ? toolStepLabel(activityKind) : t`Working…`;
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -570,7 +572,10 @@ export const Transcript = memo(function Transcript({
         })}
         {running &&
         !messages.some(
-          (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
+          (message) =>
+            message.id.startsWith("progress:") &&
+            (liveMessageComposing(message.blocks) ||
+              message.blocks.some((block) => block.kind === "steps")),
         ) ? (
           <ActiveBotGlyph bots={workingBots} label={workingLabel} />
         ) : null}
