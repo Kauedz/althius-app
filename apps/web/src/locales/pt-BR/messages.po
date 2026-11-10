@@ -3243,6 +3243,7 @@ msgstr "Não deu certo. Tente de novo."
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/saved-searches.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Couldn't do that. Try again."
 msgstr "Não foi possível. Tente de novo."
 
@@ -3729,6 +3730,7 @@ msgstr "Descoberta"
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
@@ -4060,12 +4062,13 @@ msgid "Everyone"
 msgstr "Todos"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Exclude"
 msgstr "Excluir"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Excluded"
-msgstr "Excluída"
+msgstr "Excluído"
 
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Excluded · {count}"
@@ -7972,6 +7975,7 @@ msgid "Send reset link"
 msgstr "Enviar link de redefinição"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "Send to Accounts"
 msgstr "Enviar para Contas"
 

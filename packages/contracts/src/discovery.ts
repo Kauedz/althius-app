@@ -147,6 +147,8 @@ export const AddCandidateResultSchema = z.object({
   signalAdded: z.boolean().optional(),
   candidate: CandidateSchema.nullable(),
   assignedUserId: Id.nullable().optional(),
+  /** A search found a company the workspace already had: its row now belongs to this search's run, status unchanged. */
+  inRound: z.boolean().optional(),
 });
 export type AddCandidateResult = z.infer<typeof AddCandidateResultSchema>;
 

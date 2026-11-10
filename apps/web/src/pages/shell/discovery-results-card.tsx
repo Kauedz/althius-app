@@ -1,6 +1,6 @@
 import type { Candidate } from "@althius/contracts";
 import { ROUND_MAX_RESULTS } from "@althius/contracts";
-import { cn, Skeleton } from "@althius/ui-web";
+import { Button, cn, Skeleton } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -9,9 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@althius/ui-web/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Ban, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
@@ -19,12 +20,56 @@ import { useSpaceQueries } from "../../lib/query";
 import { AccountLink, CompanyMark } from "../accounts/account-parts";
 import { CandidateWhy } from "../accounts/candidate-evidence";
 import type { CandidateActions } from "../accounts/company-panel";
-import { DecisionButtons, SiteLink } from "../accounts/company-panel";
+import { SiteLink } from "../accounts/company-panel";
 import { LgpdDialog } from "../accounts/lgpd-dialog";
 import { useRoundLabels } from "../accounts/saved-searches";
 import { FIRST_CELL, FIRST_HEAD, HEAD } from "../accounts/table-style";
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
+
+/**
+ * The row's decisions in the width of a chat: sending is the main one and keeps its label; dismissing and excluding are
+ * icon buttons that name themselves in a tooltip and to screen readers.
+ */
+function RowActions({ busy, failed, onSend, onDismiss, onExclude }: CandidateActions) {
+  const { t } = useLingui();
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-1 whitespace-nowrap">
+        <Button size="sm" disabled={busy} onClick={onSend}>
+          <Trans>Send to Accounts</Trans>
+        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button size="icon-sm" variant="outline" />}
+            disabled={busy}
+            onClick={onDismiss}
+          >
+            <X aria-hidden="true" className="size-3.5" />
+            <span className="sr-only">{t`Dismiss`}</span>
+          </TooltipTrigger>
+          <TooltipContent>{t`Dismiss`}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button size="icon-sm" variant="ghost" />}
+            disabled={busy}
+            onClick={onExclude}
+          >
+            <Ban aria-hidden="true" className="size-3.5" />
+            <span className="sr-only">{t`Exclude`}</span>
+          </TooltipTrigger>
+          <TooltipContent>{t`Exclude`}</TooltipContent>
+        </Tooltip>
+      </div>
+      {failed ? (
+        <span role="alert" className="text-[13px] text-destructive">
+          <Trans>Couldn't do that. Try again.</Trans>
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 export function DiscoveryResultsCard({ roundId, since }: { roundId: string; since: string }) {
   const { t } = useLingui();
@@ -236,9 +281,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                   {renderStatus(candidate)}
                 </TableCell>
                 <TableCell className="text-right">
-                  {candidate.status === "new" ? (
-                    <DecisionButtons size="sm" {...actionsOf(candidate)} />
-                  ) : null}
+                  {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
                 </TableCell>
               </TableRow>
             ))}

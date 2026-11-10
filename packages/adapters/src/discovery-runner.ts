@@ -30,7 +30,8 @@ export type DiscoveryRunnerDeps = {
   onChange?: ((spaceId: string) => Promise<void>) | undefined;
 };
 
-export type RoundRun = { roundId: string; status: RoundRunStatus; found: number };
+/** `known`: companies the workspace already had that the run found again (present only when there were some). */
+export type RoundRun = { roundId: string; status: RoundRunStatus; found: number; known?: number };
 
 /** The key the service's own "not set up" error carries, so a missing key is told apart from a failed search. */
 const NOT_SET_UP = ["Enrichment is not set up", "Apify is not connected"];
@@ -46,14 +47,18 @@ export async function runRound(
   now: Date,
 ): Promise<RoundRun> {
   let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed"> | undefined;
-  const done = async (status: RoundRunStatus, found = 0): Promise<RoundRun> => {
+  const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
     await finishRound(
       deps.prisma,
       round,
-      { status, found, ...(stats ? { stats: { ...stats, added: found } } : {}) },
+      {
+        status,
+        found,
+        ...(stats ? { stats: { ...stats, added: found, ...(known ? { known } : {}) } } : {}),
+      },
       now,
     );
-    return { roundId: round.id, status, found };
+    return { roundId: round.id, status, found, ...(known ? { known } : {}) };
   };
 
   const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
@@ -125,6 +130,8 @@ export async function runRound(
   if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
 
   let added = 0;
+  // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
+  let known = 0;
   for (const company of kept) {
     const result = await addCandidate(
       deps.prisma,
@@ -160,10 +167,12 @@ export async function runRound(
         createdByUserId: round.createdByUserId,
       },
     );
-    if (!("error" in result) && result.result === "added") added += 1;
+    if ("error" in result) continue;
+    if (result.result === "added") added += 1;
+    else if (result.inRound) known += 1;
   }
-  if (added > 0) await deps.onChange?.(round.spaceId);
-  return done("ok", added);
+  if (added > 0 || known > 0) await deps.onChange?.(round.spaceId);
+  return done("ok", added, known);
 }
 
 /**
