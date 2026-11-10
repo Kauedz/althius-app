@@ -69,6 +69,22 @@ describe("finding a CNPJ in text", () => {
     expect(JSON.parse(String(init.body))).toEqual({ q: '"Construtora Alfa" Campinas SP CNPJ' });
     expect(init.headers).toMatchObject({ "X-Treg-Route-Max-Cost": "0.005" });
   });
+
+  it("reads cost from X-Treg-Cost-Micro header and reports it to onCost", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ output: { results: [{ snippet: `CNPJ: ${VALID}` }] } }), {
+          headers: { "X-Treg-Cost-Micro": "1500" },
+        }),
+    ) as unknown as typeof fetch;
+    const onCost = vi.fn();
+    const found = await new WebSearchCnpjFinder({ credentials, fetcher }).find(
+      { name: "Construtora Alfa", city: "Campinas", state: "SP" },
+      onCost,
+    );
+    expect(found).toBe(VALID);
+    expect(onCost).toHaveBeenCalledWith(1500);
+  });
 });
 
 describe("the same company", () => {

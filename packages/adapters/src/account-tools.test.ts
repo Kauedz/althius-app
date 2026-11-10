@@ -551,8 +551,9 @@ describe("discoveryPropose", () => {
   it("has no place for a person's data: only company fields are read", async () => {
     const { builtinAgentTools } = await import("./builtin-tools.js");
     const tool = builtinAgentTools.find((item) => item.name === "discovery_propose");
+    if (!tool) throw new Error("discovery_propose is not registered");
     const properties = Object.keys(
-      (tool?.inputSchema as { properties: Record<string, unknown> }).properties,
+      (tool.inputSchema as { properties: Record<string, unknown> }).properties,
     );
     expect(properties.sort()).toEqual([
       "city",
@@ -619,6 +620,54 @@ describe("discoveryRoundCreate", () => {
       ...creator,
     });
     expect(result).toHaveProperty("error");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("creates a search by buying signal with job roles", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => created(data));
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const result = await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Vagas Compras",
+      signal: "abertura-de-vagas",
+      jobRoles: ["Analista de compras"],
+      ...creator,
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        criteria: expect.objectContaining({
+          signal: "abertura-de-vagas",
+          jobRoles: ["Analista de compras"],
+          country: "BR",
+        }),
+      }),
+    });
+    expect(result).toMatchObject({ round: { name: "Vagas Compras" } });
+  });
+
+  it("refuses an unsupported signal without saving it", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const result = await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Sinal Ruim",
+      signal: "inexistente",
+      ...creator,
+    });
+    expect(result).toHaveProperty("error");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a job-postings search without job roles", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const result = await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Vagas Sem Cargo",
+      signal: "abertura-de-vagas",
+      ...creator,
+    });
+    expect(result).toEqual({ error: "A job-postings search needs at least one role in jobRoles." });
     expect(create).not.toHaveBeenCalled();
   });
 });

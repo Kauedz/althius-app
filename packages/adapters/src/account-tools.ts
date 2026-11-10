@@ -12,6 +12,7 @@ import {
   PLATFORM_ACTION_CREDITS,
   UpdateAccountInput,
 } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   addCandidate,
@@ -210,8 +211,21 @@ export async function discoveryRoundCreate(
     city?: string | undefined;
     country?: string | undefined;
     maxResults?: number | undefined;
+    signal?: string | undefined;
+    jobRoles?: string[] | undefined;
   } & Creator,
 ) {
+  if (input.signal) {
+    if (!(input.signal in SIGNAL_DISCOVERY_RECIPES)) {
+      return {
+        error: `This signal cannot be searched for. Use one of: ${Object.keys(SIGNAL_DISCOVERY_RECIPES).join(", ")}.`,
+      };
+    }
+    const recipe = SIGNAL_DISCOVERY_RECIPES[input.signal];
+    if (recipe?.source === "jobs" && (!input.jobRoles || input.jobRoles.length === 0)) {
+      return { error: "A job-postings search needs at least one role in jobRoles." };
+    }
+  }
   const parsed = CreateRoundInput.safeParse({
     name: input.name,
     criteria: {
@@ -221,6 +235,8 @@ export async function discoveryRoundCreate(
       state: input.state,
       city: input.city,
       ...(input.country ? { country: input.country } : {}),
+      ...(input.signal ? { signal: input.signal } : {}),
+      ...(input.jobRoles?.length ? { jobRoles: input.jobRoles } : {}),
     },
     ...(input.maxResults !== undefined ? { maxResults: input.maxResults } : {}),
     enabled: false,

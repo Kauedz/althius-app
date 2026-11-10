@@ -61,12 +61,91 @@ const MAX_COST_PER_MAP_SEARCH_USD = "0.005";
 /** The most job postings one search reads: it is billed per posting, so this is the price dial of a jobs search. */
 const MAX_JOB_ROWS = 50;
 
+/** The second jobs source, asked only when the first gave no company: one call per role, at most this many roles. */
+const JOB_CARDS_ENDPOINT = "crawl4ai.linkedin.search.jobs";
+const MAX_JOB_CARD_ROLES = 3;
+
+/** A call may spend at most this much, in US dollars: the ceiling applies per call (up to 4 calls per search). */
+export const MAX_COST_PER_DISCOVERY_USD = "0.04";
+
+type Row = Record<string, unknown>;
+
+export function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export const record = (value: unknown): Row | undefined =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
+
+export const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export const first = (...values: unknown[]) =>
+  values.map(text).find((value) => value !== undefined);
+
+export function withNumber<K extends string>(key: K, value: number | undefined) {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, number>);
+}
+
+export function withValue<K extends string>(key: K, value: string | undefined) {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
+}
+
 /** A date from a source as an ISO instant, or undefined when it is not one. */
-function isoOf(value: unknown): string | undefined {
+export function isoOf(value: unknown): string | undefined {
   const raw = text(value);
   if (!raw) return undefined;
   const at = new Date(raw);
   return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+}
+
+/** The list of companies in an answer: where the service documents it, or under the names sources commonly use. */
+function rowsOf(body: Row | null | undefined): unknown[] | undefined {
+  if (!body) return undefined;
+  for (const key of ["companies", "results", "data", "items", "organizations"]) {
+    if (Array.isArray(body[key])) return body[key] as unknown[];
+  }
+  return undefined;
+}
+
+/**
+ * What a call to the data service cost, in millionths of a dollar: the response header first, then what the body says
+ * it charged, then the older field. Undefined when none says.
+ */
+export function costMicrosOf(
+  response: Pick<Response, "headers">,
+  answer: { _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null },
+): number | undefined {
+  const candidates = [
+    response.headers?.has?.("X-Treg-Cost-Micro") ? response.headers.get("X-Treg-Cost-Micro") : null,
+    answer._treg?.charged_micro,
+    answer._treg?.cost_micro,
+  ];
+  for (const value of candidates) {
+    if (value == null || value === "") continue;
+    const cost = Number(value);
+    if (Number.isFinite(cost) && cost >= 0) return Math.round(cost);
+  }
+  return undefined;
+}
+
+/**
+ * Job rows as the data service actually returns them: wrapped in output/raw, or at the top as `results` (first source)
+ * or `rows` (second source).
+ */
+export function jobRowsOf(answer: unknown): unknown[] {
+  const item = record(answer);
+  if (!item) return [];
+  const nested = record(item.output) ?? record(item.raw);
+  return (
+    rowsOf(item.output) ??
+    rowsOf(item.raw) ??
+    (Array.isArray(item.results) ? item.results : undefined) ??
+    (Array.isArray(item.rows) ? item.rows : undefined) ??
+    (Array.isArray(nested?.results) ? nested.results : undefined) ??
+    (Array.isArray(nested?.rows) ? nested.rows : undefined) ??
+    (Array.isArray(nested?.jobs) ? nested.jobs : undefined) ??
+    []
+  );
 }
 
 /**
@@ -75,23 +154,37 @@ function isoOf(value: unknown): string | undefined {
  */
 export function companyOfJob(row: unknown, signalId: string): FoundCompany | null {
   const item = record(row);
-  const company = record(item?.company);
-  if (!item || !company) return null;
-  const site = first(company.domain, company.website);
+  if (!item) return null;
+  const companyObj = record(item.company);
+  const companyStr = typeof item.company === "string" ? item.company : undefined;
+  const site = companyObj ? first(companyObj.domain, companyObj.website) : undefined;
   const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
-  const name = first(company.name) ?? domain;
+  const name = first(companyObj?.name) ?? first(companyStr) ?? first(item.company_name) ?? domain;
   const title = first(item.title, item.job_title);
   if (!name || !title) return null;
-  const hq = record(company.hq) ?? {};
+  const locationObj = record(item.location);
+  const hq = record(companyObj?.hq) ?? {};
+  const city = first(locationObj?.city, hq.city);
+  const rawCountry = first(
+    locationObj?.country_code,
+    locationObj?.country,
+    hq.country_code,
+    hq.country,
+  );
+  const foldedCountry = rawCountry ? fold(rawCountry) : undefined;
+  const country = foldedCountry === "brazil" || foldedCountry === "brasil" ? "BR" : rawCountry;
   const url = first(item.url, item.apply_url);
   const publishedAt = isoOf(item.date_posted ?? item.posted_at ?? item.published_at);
+  const employees = companyObj
+    ? count(companyObj.employees_on_linkedin, companyObj.size)
+    : undefined;
   return {
     name,
     ...(domain ? { domain } : {}),
-    ...withValue("industry", first(company.industry)),
-    ...withValue("city", first(hq.city)),
-    ...withValue("country", first(hq.country_code, hq.country)),
-    ...withNumber("employees", count(company.employees_on_linkedin, company.size)),
+    ...withValue("industry", companyObj ? first(companyObj.industry) : undefined),
+    ...withValue("city", city),
+    ...withValue("country", country),
+    ...withNumber("employees", employees),
     evidence: {
       typeId: signalId,
       phrase: title.slice(0, 300),
@@ -102,17 +195,47 @@ export function companyOfJob(row: unknown, signalId: string): FoundCompany | nul
   };
 }
 
-/** A search may spend at most this much, in US dollars, however many sources it tries: it stays under the price. */
-export const MAX_COST_PER_DISCOVERY_USD = "0.04";
-
-type Row = Record<string, unknown>;
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+/** One job card of the second jobs source as a company with its evidence. The company there is only a name. */
+export function companyOfJobCard(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const name =
+    (typeof item.company === "string" ? first(item.company) : undefined) ??
+    first(record(item.company)?.name);
+  const title = first(item.title);
+  if (!name || !title) return null;
+  const locRaw = first(item.location);
+  let city: string | undefined;
+  let country: string | undefined;
+  if (locRaw) {
+    const parts = locRaw.split(",").map((p) => p.trim());
+    if (parts.length > 1) {
+      city = parts[0];
+    }
+    const last = parts[parts.length - 1];
+    if (last) {
+      const normalized = fold(last);
+      if (normalized === "brazil" || normalized === "brasil") {
+        country = "BR";
+      }
+    }
+  }
+  const url = first(item.url);
+  const validUrl = url && /^https?:\/\//i.test(url) ? url : undefined;
+  const publishedAt = isoOf(item.posted_on);
+  return {
+    name,
+    ...withValue("city", city),
+    ...withValue("country", country),
+    evidence: {
+      typeId: signalId,
+      phrase: title.slice(0, 300),
+      source: "vagas",
+      ...(validUrl ? { url: validUrl } : {}),
+      ...(publishedAt ? { publishedAt } : {}),
+    },
+  };
 }
-
-const record = (value: unknown): Row | undefined =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
 
 /** A head count from a number or a text such as "1.200" or "51-200 employees" (the lower bound). */
 function count(...values: unknown[]): number | undefined {
@@ -138,15 +261,11 @@ export function taxRegimeOf(value: unknown): TaxRegime | undefined {
   return undefined;
 }
 
-const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 /** The two-letter code of a state written by name ("São Paulo"), or the text itself when it is not one. */
 export function stateCodeOf(value: string): string {
   if (value.length === 2) return value.toUpperCase();
   return BRAZIL_STATES.find((state) => fold(state.name) === fold(value))?.code ?? value;
 }
-
-const first = (...values: unknown[]) => values.map(text).find((value) => value !== undefined);
 
 /**
  * One row of the service's answer as a company. Each source names its fields its own way, so the common names are
@@ -203,23 +322,6 @@ export function companyOf(row: unknown): FoundCompany | null {
 
 function mapState(value: string | undefined) {
   return value === undefined ? undefined : stateCodeOf(value);
-}
-
-function withNumber<K extends string>(key: K, value: number | undefined) {
-  return value === undefined ? {} : ({ [key]: value } as Record<K, number>);
-}
-
-function withValue<K extends string>(key: K, value: string | undefined) {
-  return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
-}
-
-/** The list of companies in an answer: where the service documents it, or under the names sources commonly use. */
-function rowsOf(body: Row | null | undefined): unknown[] | undefined {
-  if (!body) return undefined;
-  for (const key of ["companies", "results", "data", "items", "organizations"]) {
-    if (Array.isArray(body[key])) return body[key] as unknown[];
-  }
-  return undefined;
 }
 
 const same = (a: string | undefined, b: string | undefined) =>
@@ -308,6 +410,12 @@ const folded = (value: string | undefined) =>
 const among = (value: string | undefined, list: string[] | undefined) =>
   Boolean(value) && (list ?? []).some((item) => folded(item) === folded(value));
 
+/** True when the search asked for size and the registry did not confirm this company's size. */
+export function isSizeUnconfirmed(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+  const sizes = criteria.sizes ?? [];
+  return sizes.length > 0 && (!company.cnpj || !company.profile?.size);
+}
+
 /**
  * Keeps a company that fits what the round asks of its registry and its place, after the cascade read them. Any
  * registry filter (size, CNAE, head office, opening date, Simples, MEI) keeps only companies whose CNPJ the registry
@@ -318,16 +426,15 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
   const cnaes = criteria.cnaes ?? [];
-  const asksRegistry =
-    sizes.length > 0 ||
+  const asksOtherRegistry =
     cnaes.length > 0 ||
     criteria.branch !== undefined ||
     criteria.openedFrom !== undefined ||
     criteria.openedTo !== undefined ||
     criteria.simples !== undefined ||
     criteria.mei !== undefined;
-  if (asksRegistry && !company.cnpj) return false;
-  if (sizes.length > 0 && (!profile.size || !sizes.includes(profile.size))) return false;
+  if (asksOtherRegistry && !company.cnpj) return false;
+  if (sizes.length > 0 && profile.size && !sizes.includes(profile.size)) return false;
   if (cnaes.length > 0) {
     const codes = [
       profile.cnae?.code,
@@ -488,12 +595,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
       }
       const answer = (await response.json()) as Row & {
         output?: Row | null;
-        _treg?: { cost_micro?: unknown } | null;
+        _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null;
       };
-      const cost = Number(answer._treg?.cost_micro);
-      if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
-        onCost?.(Math.round(cost));
-      }
+      const cost = costMicrosOf(response, answer);
+      if (cost !== undefined) onCost?.(cost);
       const data = record(answer.output?.data);
       const found = Array.isArray(answer.rows)
         ? answer.rows
@@ -531,6 +636,20 @@ export class RoutedDiscovery implements DiscoveryProvider {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
+    const firstBody = {
+      job: {
+        title: { include: roles },
+        ...(criteria.country === "BR"
+          ? {
+              location: {
+                country_code: { include: ["BR"] },
+                ...(criteria.city ? { city: { include: [criteria.city] } } : {}),
+              },
+            }
+          : {}),
+      },
+      max_results: Math.min(MAX_JOB_ROWS, Math.max(limit * 3, limit)),
+    };
     const response = await this.fetcher(
       `${credentials.baseUrl.replace(/\/+$/, "")}/call/blitzapi.jobs.search`,
       {
@@ -541,47 +660,127 @@ export class RoutedDiscovery implements DiscoveryProvider {
           "X-Treg-Token": credentials.token,
           "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
         },
-        // Postings are many per company, so more are read than companies wanted; the place is applied afterwards.
-        body: JSON.stringify({
-          job: { title: { include: roles } },
-          max_results: Math.min(MAX_JOB_ROWS, Math.max(limit * 3, limit)),
-        }),
+        body: JSON.stringify(firstBody),
       },
     );
+
+    let firstError: (Error & { status?: number }) | undefined;
+    let firstRows: unknown[] = [];
     if (!response.ok) {
-      throw Object.assign(new Error(`The data service answered ${response.status}.`), {
-        status: response.status,
-      });
+      if (response.status === 402 || response.status >= 500) {
+        firstError = Object.assign(new Error(`The data service answered ${response.status}.`), {
+          status: response.status,
+        });
+      } else {
+        throw Object.assign(new Error(`The data service answered ${response.status}.`), {
+          status: response.status,
+        });
+      }
+    } else {
+      const answer = (await response.json()) as {
+        output?: Row | null;
+        raw?: Row | null;
+        _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null;
+      };
+      const cost = costMicrosOf(response, answer);
+      if (cost !== undefined) onCost?.(cost);
+      firstRows = jobRowsOf(answer);
     }
-    const answer = (await response.json()) as {
-      output?: Row | null;
-      raw?: Row | null;
-      _treg?: { cost_micro?: unknown } | null;
-    };
-    const cost = Number(answer._treg?.cost_micro);
-    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
-      onCost?.(Math.round(cost));
-    }
-    const rows = rowsOf(answer.output) ?? rowsOf(answer.raw) ?? [];
-    const named = rows
+
+    const firstNamed = firstRows
       .map((row) => companyOfJob(row, signalId))
       .filter((company): company is FoundCompany => company !== null);
-    // One company often posts the same role many times: it is one company. A growing team is one posting several.
+
     const keyOf = (company: FoundCompany) => company.domain ?? company.name.toLowerCase();
-    const postings = new Map<string, number>();
-    for (const company of named)
-      postings.set(keyOf(company), (postings.get(keyOf(company)) ?? 0) + 1);
     const recipe = SIGNAL_DISCOVERY_RECIPES[signalId];
     const minPostings = recipe?.source === "jobs" ? (recipe.minPostings ?? 1) : 1;
-    const seen = new Set<string>();
-    const placed = named.filter((company) => {
-      const key = keyOf(company);
-      if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
-      seen.add(key);
-      return inPlace(company, criteria) && fitsProfile(company, criteria);
+
+    const filterPlaced = (companies: FoundCompany[]) => {
+      const postings = new Map<string, number>();
+      for (const company of companies)
+        postings.set(keyOf(company), (postings.get(keyOf(company)) ?? 0) + 1);
+      const seen = new Set<string>();
+      return companies.filter((company) => {
+        const key = keyOf(company);
+        if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
+        seen.add(key);
+        return inPlace(company, criteria) && fitsProfile(company, criteria);
+      });
+    };
+
+    const firstPlaced = filterPlaced(firstNamed);
+
+    const secondRows: unknown[] = [];
+    const secondNamed: FoundCompany[] = [];
+
+    if (firstPlaced.length === 0) {
+      const cardRoles = roles.slice(0, MAX_JOB_CARD_ROLES);
+      const lugar =
+        criteria.country === "BR"
+          ? (criteria.city ??
+            (criteria.state
+              ? BRAZIL_STATES.find((s) => s.code === criteria.state)?.name
+              : undefined) ??
+            "Brazil")
+          : undefined;
+
+      for (const role of cardRoles) {
+        const secondBody = {
+          query: role,
+          ...(lugar ? { location: lugar } : {}),
+          posted: "month",
+          limit: MAX_JOB_ROWS,
+        };
+        const secondResponse = await this.fetcher(
+          `${credentials.baseUrl.replace(/\/+$/, "")}/call/${JOB_CARDS_ENDPOINT}`,
+          {
+            method: "POST",
+            headers: {
+              accept: "application/json",
+              "content-type": "application/json",
+              "X-Treg-Token": credentials.token,
+              "X-Treg-Route-Max-Cost": MAX_COST_PER_DISCOVERY_USD,
+            },
+            body: JSON.stringify(secondBody),
+          },
+        );
+        if (!secondResponse.ok) {
+          if (firstError && secondRows.length === 0) throw firstError;
+          break;
+        }
+        const answer = (await secondResponse.json()) as {
+          output?: Row | null;
+          raw?: Row | null;
+          _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null;
+        };
+        const cost = costMicrosOf(secondResponse, answer);
+        if (cost !== undefined) onCost?.(cost);
+        const rows = jobRowsOf(answer);
+        secondRows.push(...rows);
+        const named = rows
+          .map((row) => companyOfJobCard(row, signalId))
+          .filter((company): company is FoundCompany => company !== null);
+        secondNamed.push(...named);
+      }
+    }
+
+    if (firstPlaced.length > 0) {
+      onStats?.({
+        returned: firstRows.length,
+        named: firstNamed.length,
+        inPlace: firstPlaced.length,
+      });
+      return firstPlaced.slice(0, limit);
+    }
+
+    const allNamed = [...firstNamed, ...secondNamed];
+    const allPlaced = filterPlaced(allNamed);
+    onStats?.({
+      returned: firstRows.length + secondRows.length,
+      named: allNamed.length,
+      inPlace: allPlaced.length,
     });
-    onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
-    return placed.slice(0, limit);
+    return allPlaced.slice(0, limit);
   }
 
   async search(
@@ -636,12 +835,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const answer = (await response.json()) as {
       output?: Row | null;
       raw?: Row | null;
-      _treg?: { cost_micro?: unknown } | null;
+      _treg?: { charged_micro?: unknown; cost_micro?: unknown } | null;
     };
-    const cost = Number(answer._treg?.cost_micro);
-    if (answer._treg?.cost_micro != null && Number.isFinite(cost) && cost >= 0) {
-      onCost?.(Math.round(cost));
-    }
+    const cost = costMicrosOf(response, answer);
+    if (cost !== undefined) onCost?.(cost);
     const rows = rowsOf(answer.output) ?? rowsOf(answer.raw) ?? [];
     const named = rows
       .map(companyOf)

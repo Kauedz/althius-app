@@ -6,7 +6,7 @@ import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
-import { fitsRegistry } from "./discovery-provider.js";
+import { fitsRegistry, isSizeUnconfirmed } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
@@ -115,7 +115,13 @@ export async function runRound(
   const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
   // How many passed the registry and place filters, so an empty run can say where companies were lost.
   if (stats) stats = { ...stats, confirmed: fitting.length };
-  const kept = fitting.slice(0, round.maxResults);
+  const kept = fitting
+    .slice(0, round.maxResults)
+    .map((company) =>
+      isSizeUnconfirmed(company, criteria)
+        ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
+        : company,
+    );
   if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
 
   let added = 0;
@@ -132,6 +138,7 @@ export async function runRound(
         ...(company.employees !== undefined ? { employees: company.employees } : {}),
         ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
         reason: round.name,
+        roundId: round.id,
         ...(company.cnpj ? { cnpj: company.cnpj } : {}),
         ...(company.profile && Object.keys(company.profile).length > 0
           ? { profile: company.profile }

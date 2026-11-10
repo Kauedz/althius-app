@@ -2636,6 +2636,8 @@ model DiscoveryCandidate {
   taxRegime       String?
   /// bot | manual
   source          String    @default("bot")
+  /// The Discovery search whose run proposed it. Null on rows created before this field existed.
+  roundId         String?
   /// new | sent | dismissed | excluded
   status          String    @default("new")
   /// The account it became, once sent.
@@ -2650,6 +2652,7 @@ model DiscoveryCandidate {
   @@unique([spaceId, domain])
   @@unique([spaceId, cnpjRoot])
   @@index([spaceId, status, createdAt])
+  @@index([spaceId, roundId])
   @@map("discovery_candidates")
 }
 
