@@ -351,6 +351,72 @@ describe("deciding on a candidate", () => {
     });
   });
 
+  it("copies domain, CNPJ, size (porte) and city/UF to the created account", async () => {
+    const { prisma, id, targetAccount } = await candidate({
+      domain: "acme.example",
+      cnpj: CNPJ,
+      profile: { size: "me" },
+      location: { city: "São Paulo", state: "SP" },
+    });
+    const result = await sendCandidateToAccounts(prisma, SPACE, id, "user-1");
+    expect(result.ok).toBe(true);
+    expect(targetAccount.rows[0]).toMatchObject({
+      domain: "acme.example",
+      legalIdentifier: CNPJ,
+      location: expect.objectContaining({ city: "São Paulo", state: "SP" }),
+      registryData: expect.objectContaining({ size: "me" }),
+    });
+  });
+
+  it("reuses existing account with the same domain without creating a second account", async () => {
+    const { prisma, id, targetAccount, discoveryCandidate } = await candidate({
+      domain: "acme.example",
+      cnpj: CNPJ,
+      location: { city: "Recife", state: "PE" },
+      profile: { size: "epp" },
+    });
+    const existing = await targetAccount.create({
+      data: { spaceId: SPACE, name: "Acme Existente", domain: "acme.example" },
+    });
+    const result = await sendCandidateToAccounts(prisma, SPACE, id, "user-1");
+    expect(result).toEqual({ ok: true, value: { accountId: existing.id } });
+    expect(targetAccount.rows).toHaveLength(1);
+    expect(targetAccount.rows[0]).toMatchObject({
+      id: existing.id,
+      legalIdentifier: CNPJ,
+      location: expect.objectContaining({ city: "Recife", state: "PE" }),
+      registryData: expect.objectContaining({ size: "epp" }),
+    });
+    expect(discoveryCandidate.rows[0]).toMatchObject({
+      status: "sent",
+      accountId: existing.id,
+    });
+  });
+
+  it("reuses existing account with the same CNPJ without creating a second account", async () => {
+    const { prisma, id, targetAccount, discoveryCandidate } = await candidate({
+      domain: "acme.example",
+      cnpj: CNPJ,
+      profile: { size: "me" },
+    });
+    const existing = await targetAccount.create({
+      data: { spaceId: SPACE, name: "Acme por CNPJ", legalIdentifier: CNPJ },
+    });
+    const result = await sendCandidateToAccounts(prisma, SPACE, id, "user-1");
+    expect(result).toEqual({ ok: true, value: { accountId: existing.id } });
+    expect(targetAccount.rows).toHaveLength(1);
+    expect(targetAccount.rows[0]).toMatchObject({
+      id: existing.id,
+      domain: "acme.example",
+      legalIdentifier: CNPJ,
+      registryData: expect.objectContaining({ size: "me" }),
+    });
+    expect(discoveryCandidate.rows[0]).toMatchObject({
+      status: "sent",
+      accountId: existing.id,
+    });
+  });
+
   it("decides only once: a second send finds nothing to claim and creates no second account", async () => {
     const { prisma, id, targetAccount } = await candidate();
     await sendCandidateToAccounts(prisma, SPACE, id, "user-1");

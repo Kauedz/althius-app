@@ -6,7 +6,7 @@ import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
-import { fitsRegistry, isSizeUnconfirmed } from "./discovery-provider.js";
+import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
@@ -157,6 +157,19 @@ export async function runRound(
                 ...(company.state ? { state: company.state } : {}),
                 ...(company.country ? { country: company.country } : {}),
                 ...(company.location ?? {}),
+                ...(() => {
+                  const loc = company.location ?? {};
+                  const norm = normalizePlace(
+                    loc.city ?? company.city,
+                    loc.state ?? company.state,
+                    loc.country ?? company.country,
+                  );
+                  return {
+                    ...(norm.city ? { city: norm.city } : {}),
+                    ...(norm.state ? { state: norm.state } : {}),
+                    ...(norm.country ? { country: norm.country } : {}),
+                  };
+                })(),
               },
             }
           : {}),
