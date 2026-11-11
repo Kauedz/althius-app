@@ -60,7 +60,7 @@ const COMPOSIO_ROWS: Row[] = [
   ["semrush", "marketing", "Pesquisa de palavras-chave, concorrentes e SEO."],
   ["ahrefs", "marketing", "Backlinks, palavras-chave e análise de sites."],
   ["ahrefs_mcp", "marketing", "Ahrefs com mais ferramentas de SEO e auditoria."],
-  ["semrush_mcp", "marketing", "Semrush via MCP: palavras-chave e domínios."],
+  ["semrush_mcp", "marketing", "Semrush: palavras-chave e domínios."],
   ["moz", "marketing", "Autoridade de domínio e métricas de SEO."],
   ["peec_ai_mcp", "marketing", "Visibilidade da marca em respostas de IA (GEO)."],
   ["adyntel", "marketing", "Biblioteca de anúncios de concorrentes."],
@@ -170,4 +170,17 @@ export function curatedPlugin(
 
 export function isPluginVisible(entry: Pick<PluginMarketplaceEntry, "name">): boolean {
   return curatedPlugin(entry) !== undefined;
+}
+
+/**
+ * Strips "MCP" suffix and variants (e.g. " MCP", " (MCP)", "_mcp") from user-facing connector names.
+ * The internal connection protocol is an implementation detail, not the product name.
+ * e.g., "Ahrefs MCP" -> "Ahrefs", "Semrush MCP" -> "Semrush".
+ */
+export function sanitizeConnectorName(name: string): string {
+  if (!name) return "";
+  return name
+    .replace(/\s*\(MCP\)$/i, "")
+    .replace(/\s+MCP$/i, "")
+    .trim();
 }

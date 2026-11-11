@@ -66,6 +66,7 @@ vi.mock("../lib/auth", () => ({
   authClient: {
     signIn: { social: vi.fn(async () => ({})), email: vi.fn(), emailOtp: vi.fn() },
     emailOtp: { sendVerificationOtp: vi.fn() },
+    requestPasswordReset: vi.fn(async () => ({ data: {}, error: null })),
   },
 }));
 vi.mock("../lib/rpc", () => ({ clearSpaceSelection: vi.fn() }));
@@ -321,4 +322,42 @@ it("leaves the password form unchanged without email codes", async () => {
   expect(host.querySelector('input[type="password"]')).not.toBeNull();
   expect(host.querySelector<HTMLInputElement>('input[type="password"]')!.required).toBe(true);
   expect(host.querySelector('button[type="submit"]')!.textContent).toBe("Sign in");
+});
+
+it("validates empty email and password locally without calling server", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({ ...capabilities, passwordAuth: true });
+  await render("in");
+  await submit();
+  expect(host.querySelector('[role="alert"]')!.textContent).toBe("Enter your email");
+  expect(authClient.signIn.email).not.toHaveBeenCalled();
+
+  await enter(host.querySelector('input[name="email"]'), "ada@example.test");
+  await submit();
+  expect(host.querySelector('[role="alert"]')!.textContent).toBe("Enter your password");
+  expect(authClient.signIn.email).not.toHaveBeenCalled();
+});
+
+it("shows forgot password link whenever passwordAuth is active", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({
+    ...capabilities,
+    passwordAuth: true,
+    passwordReset: false,
+  });
+  await render("in");
+  const link = host.querySelector('a[href="/forgot-password"]');
+  expect(link).not.toBeNull();
+  expect(link!.textContent).toBe("Forgot password?");
+});
+
+it("informs user if account exists after requesting password reset", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({ ...capabilities, passwordAuth: true });
+  await render("forgot");
+  await enter(host.querySelector('input[name="email"]'), "ada@example.test");
+  await submit();
+  expect(authClient.requestPasswordReset).toHaveBeenCalledWith({
+    email: "ada@example.test",
+    redirectTo: "http://localhost:3000/reset-password",
+  });
+  expect(host.textContent).toContain("If an account exists for this email, we sent a reset link.");
+  expect(host.querySelector('a[href="/sign-in"]')).not.toBeNull();
 });

@@ -4,6 +4,7 @@ import {
   CURATED_PLUGINS,
   curatedConnector,
   isPluginVisible,
+  sanitizeConnectorName,
 } from "./connector-curation.js";
 import { PLUGIN_CATEGORIES } from "./plugin-catalog.js";
 
@@ -24,11 +25,12 @@ describe("curated Composio connectors", () => {
     expect(slugs).not.toContain("tiktok");
   });
 
-  it("gives every entry a valid category and a short Portuguese description", () => {
+  it("gives every entry a valid category and a short Portuguese description without raw MCP references", () => {
     for (const connector of CURATED_COMPOSIO_CONNECTORS) {
       expect(PLUGIN_CATEGORIES).toContain(connector.category);
       expect(connector.description.trim()).not.toBe("");
       expect(connector.description.length).toBeLessThanOrEqual(100);
+      expect(connector.description).not.toMatch(/\bvia MCP\b/i);
     }
   });
 
@@ -74,5 +76,22 @@ describe("curated plugins", () => {
     for (const name of ["github", "gmail", "x-ads", "superpowers"]) {
       expect(isPluginVisible({ name })).toBe(false);
     }
+  });
+});
+
+describe("sanitizeConnectorName", () => {
+  it("strips MCP suffix from connector names", () => {
+    expect(sanitizeConnectorName("Ahrefs MCP")).toBe("Ahrefs");
+    expect(sanitizeConnectorName("Semrush MCP")).toBe("Semrush");
+    expect(sanitizeConnectorName("Peec AI MCP")).toBe("Peec AI");
+    expect(sanitizeConnectorName("Peec AI (MCP)")).toBe("Peec AI");
+    expect(sanitizeConnectorName("notes-mcp")).toBe("notes-mcp");
+  });
+
+  it("leaves standard connector names untouched", () => {
+    expect(sanitizeConnectorName("Ahrefs")).toBe("Ahrefs");
+    expect(sanitizeConnectorName("Google Drive")).toBe("Google Drive");
+    expect(sanitizeConnectorName("HubSpot")).toBe("HubSpot");
+    expect(sanitizeConnectorName("")).toBe("");
   });
 });

@@ -7,7 +7,7 @@ import type {
   PluginPreview,
 } from "@althius/contracts";
 import { PluginPreviewSchema } from "@althius/contracts";
-import { installedPluginParts } from "@althius/core";
+import { installedPluginParts, sanitizeConnectorName } from "@althius/core";
 import { Button, Spinner } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, Check, ChevronLeft, FileText, Plug } from "lucide-react";
@@ -119,7 +119,9 @@ export function PluginRow({
       >
         <PluginLogo name={name} logo={logo} site={site} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-medium text-foreground">{name}</span>
+          <span className="block truncate text-[15px] font-medium text-foreground">
+            {sanitizeConnectorName(name)}
+          </span>
           {description ? (
             <span className="block truncate text-[13px] text-muted-foreground">{description}</span>
           ) : null}
@@ -421,7 +423,7 @@ export function PluginDetail({
         />
         <div className="min-w-0 flex-1 pt-1">
           <h2 className="truncate text-[20px] font-semibold text-foreground">
-            {managed?.name ?? selection.name}
+            {sanitizeConnectorName(managed?.name ?? selection.name)}
           </h2>
           <a
             href={sourceHref(selection.installedSource, detail?.resolvedSha)}
@@ -480,7 +482,9 @@ export function PluginDetail({
               <li className="flex items-center gap-3 px-4 py-3">
                 <Plug size={16} className="shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-medium">{managed.name}</span>
+                  <span className="block truncate text-[14.5px] font-medium">
+                    {sanitizeConnectorName(managed.name)}
+                  </span>
                   <span className="block truncate text-[12.5px] text-muted-foreground">
                     <Trans>Connector</Trans>
                   </span>
@@ -499,9 +503,11 @@ export function PluginDetail({
                   <Plug size={16} className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14.5px] font-medium">
-                      {server.name.startsWith(prefix)
-                        ? server.name.slice(prefix.length)
-                        : server.name}
+                      {sanitizeConnectorName(
+                        server.name.startsWith(prefix)
+                          ? server.name.slice(prefix.length)
+                          : server.name,
+                      )}
                     </span>
                     <span className="block truncate text-[12.5px] text-muted-foreground">
                       {server.endpoint}
@@ -548,7 +554,9 @@ export function PluginDetail({
                 <li key={server.name} className="flex items-center gap-3 px-4 py-3">
                   <Plug size={16} className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-medium">{server.name}</span>
+                    <span className="block truncate text-[14.5px] font-medium">
+                      {sanitizeConnectorName(server.name)}
+                    </span>
                     <span className="block truncate text-[12.5px] text-muted-foreground">
                       {server.endpoint}
                     </span>

@@ -43,11 +43,15 @@ vi.mock("../lib/rpc", () => {
     createSpaceRpc: () => rpc,
   };
 });
-vi.mock("../lib/localized-provider-hint", () => ({
-  localizedProviderHint: () => "API key",
-  providerRowHint: () => null,
-  providerDisplayName: (_id: string, name: string) => name,
-}));
+vi.mock("../lib/localized-provider-hint", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/localized-provider-hint")>();
+  return {
+    ...actual,
+    localizedProviderHint: () => "API key",
+    providerRowHint: () => null,
+    providerDisplayName: (_id: string, name: string) => name,
+  };
+});
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce(

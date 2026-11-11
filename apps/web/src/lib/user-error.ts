@@ -54,6 +54,19 @@ export function credentialIssueText(field: CredentialField): string {
 /** Text for a failed Better Auth client result (`{ code, message }`). */
 export function authErrorText(error: unknown, fallback: string): string {
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+  const rawMessage =
+    error && typeof error === "object" && "message" in error && typeof error.message === "string"
+      ? error.message.trim()
+      : typeof error === "string"
+        ? error.trim()
+        : "";
+
+  if (
+    code === "INVALID_EMAIL_OR_PASSWORD" ||
+    /invalid (email or password|password or email|credentials)/i.test(rawMessage)
+  ) {
+    return t`Invalid email or password`;
+  }
   if (code === "SSO_UNAVAILABLE") return t`SSO is temporarily unavailable. Try again.`;
   if (code === "account_not_linked") return t`Sign in to your existing account to link SSO`;
   if (code === "REGISTRATION_CLOSED") return t`Registration is closed`;
@@ -67,6 +80,12 @@ export function authErrorText(error: unknown, fallback: string): string {
   if (code === "EMAIL_DELETION_UNAVAILABLE") return t`Could not continue`;
   if (code === "INVALID_OTP") return t`Invalid code`;
   if (code === "OTP_EXPIRED" || code === "TOO_MANY_ATTEMPTS") return t`Request a new code`;
+
+  // Prevent raw unmapped server error codes from leaking untranslated server messages
+  if (code && code !== "VALIDATION_ERROR") {
+    return fallback;
+  }
+
   return authErrorMessage(error, {
     fallback,
     email: credentialIssueText("email"),
