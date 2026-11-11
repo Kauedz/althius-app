@@ -12,7 +12,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Loader2, X } from "lucide-react";
+import { Ban, Loader2, UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
@@ -36,9 +36,25 @@ function RowActions({ busy, failed, onSend, onDismiss, onExclude }: CandidateAct
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-1 whitespace-nowrap">
-        <Button size="sm" disabled={busy} onClick={onSend}>
-          <Trans>Send to Accounts</Trans>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={onSend}
+                aria-label={t`Send to Accounts`}
+                className="px-2 @[520px]/card:px-3"
+              />
+            }
+          >
+            <UserPlus aria-hidden="true" className="size-3.5 @[520px]/card:mr-1.5" />
+            <span className="hidden @[520px]/card:inline">
+              <Trans>Send to Accounts</Trans>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="@[520px]/card:hidden">{t`Send to Accounts`}</TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger
             render={<Button size="icon-sm" variant="outline" />}
@@ -224,17 +240,24 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
   }
 
   return (
-    <div className="flex w-full flex-col gap-2" data-testid="discovery-results">
+    <div className="@container/card flex w-full flex-col gap-2" data-testid="discovery-results">
       {/* The sticky header and first column take the card's background, so no seam shows inside it. */}
       <div className="max-w-full overflow-x-auto rounded-xl border border-border bg-card">
-        <Table className="min-w-[40rem]">
+        <Table className="w-full table-fixed min-w-[28rem]">
           <TableHeader>
             <TableRow>
-              <TableHead className={cn(FIRST_HEAD, "bg-card")}>{t`Company`}</TableHead>
-              <TableHead className={cn(HEAD, "bg-card")}>{t`Location`}</TableHead>
-              <TableHead className={cn(HEAD, "bg-card")}>{t`Why`}</TableHead>
-              <TableHead className={cn(HEAD, "bg-card")}>{t`Status`}</TableHead>
-              <TableHead className={cn(HEAD, "bg-card")}>
+              <TableHead
+                className={cn(FIRST_HEAD, "w-[28%] bg-card truncate")}
+              >{t`Company`}</TableHead>
+              <TableHead className={cn(HEAD, "w-[18%] bg-card truncate")}>{t`Location`}</TableHead>
+              <TableHead className={cn(HEAD, "w-[22%] bg-card truncate")}>{t`Why`}</TableHead>
+              <TableHead className={cn(HEAD, "w-[12%] bg-card truncate")}>{t`Status`}</TableHead>
+              <TableHead
+                className={cn(
+                  HEAD,
+                  "sticky right-0 z-2 w-[20%] min-w-[6.5rem] bg-card pr-3 text-right",
+                )}
+              >
                 <span className="sr-only">
                   <Trans>Actions</Trans>
                 </span>
@@ -242,49 +265,63 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
             </TableRow>
           </TableHeader>
           <TableBody>
-            {roundCandidates.map((candidate) => (
-              <TableRow
-                key={candidate.id}
-                data-testid={`discovery-result-${candidate.id}`}
-                className="group/row"
-              >
-                <TableCell className={cn(FIRST_CELL, "bg-card")}>
-                  <div className="flex items-center gap-2">
-                    <CompanyMark name={candidate.name} domain={candidate.domain} />
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate font-medium">{candidate.name}</span>
-                      {candidate.domain ? (
-                        <SiteLink
-                          domain={candidate.domain}
-                          className="text-xs text-muted-foreground"
-                        />
+            {roundCandidates.map((candidate) => {
+              const place =
+                [candidate.location?.city, candidate.location?.state].filter(Boolean).join(" – ") ||
+                "—";
+              return (
+                <TableRow
+                  key={candidate.id}
+                  data-testid={`discovery-result-${candidate.id}`}
+                  className="group/row"
+                >
+                  <TableCell className={cn(FIRST_CELL, "w-[28%] bg-card truncate")}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CompanyMark name={candidate.name} domain={candidate.domain} />
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium" title={candidate.name}>
+                          {candidate.name}
+                        </span>
+                        {candidate.domain ? (
+                          <SiteLink
+                            domain={candidate.domain}
+                            className="truncate text-xs text-muted-foreground"
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className="w-[18%] truncate text-xs text-muted-foreground"
+                    title={place !== "—" ? place : undefined}
+                  >
+                    {place}
+                  </TableCell>
+                  <TableCell
+                    className="w-[22%] max-w-[13rem] truncate"
+                    title={candidate.evidence?.phrase ?? candidate.reason ?? undefined}
+                  >
+                    <div className="flex flex-col gap-0.5 truncate">
+                      <CandidateWhy candidate={candidate} />
+                      {candidate.profile?.sizeUnconfirmed ? (
+                        <span
+                          className="truncate text-[12px] text-muted-foreground"
+                          title={t`Size not confirmed`}
+                        >
+                          {t`Size not confirmed`}
+                        </span>
                       ) : null}
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {[candidate.location?.city, candidate.location?.state]
-                    .filter(Boolean)
-                    .join(" – ") || "—"}
-                </TableCell>
-                <TableCell className="max-w-[13rem]">
-                  <div className="flex flex-col gap-0.5">
-                    <CandidateWhy candidate={candidate} />
-                    {candidate.profile?.sizeUnconfirmed ? (
-                      <span className="text-[12px] text-muted-foreground">
-                        {t`Size not confirmed`}
-                      </span>
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {renderStatus(candidate)}
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="w-[12%] truncate text-xs text-muted-foreground">
+                    {renderStatus(candidate)}
+                  </TableCell>
+                  <TableCell className="sticky right-0 z-1 w-[20%] min-w-[6.5rem] bg-card pr-3 text-right">
+                    {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>

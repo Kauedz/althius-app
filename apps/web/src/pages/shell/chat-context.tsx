@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ArtifactTarget } from "../../lib/artifact-open";
 import { useArtifactImage } from "../../lib/use-artifact-image";
+import { isInternalCommandText } from "./internal-command";
 
 function ReplyThumbnail({
   attachment,
@@ -167,12 +168,13 @@ export function ReplyLine({
       >{t`Original message unavailable`}</div>
     );
   const attachment = message.replyPreview?.attachment;
-  const text = replyLabel(
+  const rawText = replyLabel(
     message.replyQuote,
     message.replyPreview?.text || (attachment ? undefined : fallbackText),
     attachment,
     { photo: t`Photo`, attachment: t`Attachment` },
   );
+  const text = isInternalCommandText(rawText) ? t`Action requested from the app` : rawText;
   const excerpt = text.replace(/\s+/gu, " ").slice(0, 120);
   // The wrapper aligns in the frame's direction; the quote keeps its own text direction.
   return (

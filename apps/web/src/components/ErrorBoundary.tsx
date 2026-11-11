@@ -14,8 +14,32 @@ import { lazyComponent } from "../lib/preload-recovery";
 
 type ErrorBoundaryProps = {
   children: ReactNode;
-  fallback: ReactNode;
+  fallback?: ReactNode;
 };
+
+/** Minimal error screen offering a reload when a render error or DOM mutation failure occurs. */
+export function DefaultErrorFallback() {
+  return (
+    <div
+      role="alert"
+      className="flex min-h-full items-center justify-center bg-background px-6 py-16 text-center text-foreground"
+      data-althius-app-state="failed"
+    >
+      <div className="flex w-[460px] max-w-full flex-col items-center">
+        <p className="text-sm text-muted-foreground">
+          <Trans>Something went wrong.</Trans>
+        </p>
+        <Button
+          size="lg"
+          className="mt-6 h-12 w-full rounded-xl text-base"
+          onClick={() => window.location.reload()}
+        >
+          <Trans>Reload</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /** Keeps a render failure (or a lazy chunk that failed to load) inside its subtree. */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, { failed: boolean }> {
@@ -26,7 +50,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { failed: boole
   }
 
   override render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed
+      ? (this.props.fallback ?? <DefaultErrorFallback />)
+      : this.props.children;
   }
 }
 

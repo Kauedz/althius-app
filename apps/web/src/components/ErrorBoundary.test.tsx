@@ -45,7 +45,7 @@ vi.mock("@althius/ui-web", () => {
   };
 });
 
-import { lazyOverlay } from "./ErrorBoundary";
+import { DefaultErrorFallback, ErrorBoundary, lazyOverlay } from "./ErrorBoundary";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -131,4 +131,34 @@ it("contains a render error thrown by a loaded overlay", async () => {
 
   expect(container.textContent).toContain("Composer draft");
   expect(container.textContent).toContain("Could not load");
+});
+
+it("catches DOM mutation errors (NotFoundError) and renders default fallback with Reload button", async () => {
+  function CrashingChild(): ReactNode {
+    const error = new Error(
+      "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.",
+    );
+    error.name = "NotFoundError";
+    throw error;
+  }
+
+  await act(async () => {
+    root.render(
+      <ErrorBoundary>
+        <CrashingChild />
+      </ErrorBoundary>,
+    );
+  });
+
+  expect(container.textContent).toContain("Something went wrong.");
+  expect(button("Reload")).toBeTruthy();
+});
+
+it("DefaultErrorFallback renders Something went wrong and Reload button", () => {
+  act(() => {
+    root.render(<DefaultErrorFallback />);
+  });
+
+  expect(container.textContent).toContain("Something went wrong.");
+  expect(button("Reload")).toBeTruthy();
 });

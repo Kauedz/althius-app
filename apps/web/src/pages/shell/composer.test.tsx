@@ -1340,3 +1340,18 @@ it("accepts file drops in transparent padding only during file drags", () => {
   dispatchDrag(window, "dragend", dataTransfer);
   expect(fieldset.classList.contains("pointer-events-none")).toBe(true);
 });
+
+it("does not overwrite or concatenate when typing quickly after mount before late draft arrives", () => {
+  const draftKey = "bot:fast-type-test";
+  const textarea = renderComposer(vi.fn(), { draftKey });
+
+  // User types quickly right after mounting
+  type(textarea, "Oi! Me explica a plataforma.");
+
+  // Late draft arrives in storage and draftKey switches or re-renders
+  localStorage.setItem("althius.composerDraft.bot:other-bot", "old draft from another session");
+  rerenderComposer({ draftKey: "bot:other-bot" });
+
+  // Value must remain exactly what the user typed: never concatenated or duplicated
+  expect(textarea.value).toBe("Oi! Me explica a plataforma.");
+});
