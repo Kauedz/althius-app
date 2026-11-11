@@ -39,6 +39,14 @@ describe("how Althius bots talk", () => {
     ["answers first then works when asked while busy", "Answer first, then work"],
     ["keeps replies short and direct without headers", "Keep replies short and direct"],
     ["checks itself before sending", "Final check before you send"],
+    ["is a senior SDR", "senior Brazilian SDR"],
+    [
+      "answers how it is going in one line without restarting",
+      "answer with the progress in one line",
+    ],
+    ["offers the next step", "offer the one next step"],
+    ["gives exact numbers", 'Never write "up to N"'],
+    ["uses its sources before giving up", "Never answer that you could not verify"],
   ])("%s", (_rule, text) => {
     expect(ALTHIUS_VOICE_INSTRUCTION).toContain(text);
   });

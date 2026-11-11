@@ -1,96 +1,13 @@
 import type { MessageBlock } from "@althius/contracts";
+import type { WorkStatus } from "./work-status.js";
+import { workStatusOf } from "./work-status.js";
 
-/**
- * What a bot is doing during a tool step, in the person's terms. The chat shows one friendly line per
- * kind ("Buscando dados da empresa…") instead of the tool, provider or function behind it.
- */
-export type ToolStepKind =
-  | "company"
-  | "jobs"
-  | "ads"
-  | "reviews"
-  | "contacts"
-  | "signals"
-  | "message"
-  | "memory"
-  | "chart"
-  | "files"
-  | "working";
-
-/** Ordered: the first rule whose word starts one of the step's words wins. */
-const STEP_RULES: readonly (readonly [ToolStepKind, readonly string[]])[] = [
-  ["message", ["send", "whatsapp", "message", "reply", "draft", "probe", "dm"]],
-  ["jobs", ["job", "vaga", "gupy", "hiring", "indeed", "career", "recruit"]],
-  ["ads", ["ad", "ads", "anuncio", "advert", "campaign"]],
-  ["reviews", ["review", "reclame", "avalia", "rating", "complaint"]],
-  [
-    "contacts",
-    [
-      "enrich",
-      "committee",
-      "contact",
-      "email",
-      "phone",
-      "lusha",
-      "apollo",
-      "people",
-      "person",
-      "lead",
-      "prospect",
-    ],
-  ],
-  ["signals", ["signal", "sinal"]],
-  ["memory", ["memory", "history", "recall", "remember"]],
-  ["chart", ["plot", "chart", "graph"]],
-  [
-    "files",
-    ["file", "shell", "computer", "sheet", "csv", "spreadsheet", "write", "read", "attach"],
-  ],
-  [
-    "company",
-    [
-      "search",
-      "fetch",
-      "browse",
-      "web",
-      "page",
-      "company",
-      "domain",
-      "cnpj",
-      "composio",
-      "treg",
-      "apify",
-      "scrape",
-      "scrap",
-      "crawl",
-      "research",
-      "lookup",
-      "tool",
-    ],
-  ],
-];
-
-const SHORT_EXACT = new Set(["ad", "ads", "dm"]);
-
-function wordsOf(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-}
+/** The status of a tool step. Kept as a name for the callers that only deal with steps. */
+export type ToolStepKind = WorkStatus;
 
 /** The kind of work behind a tool name or its humanized step label ("Web search", "COMPOSIO_SEARCH_TOOLS"). */
 export function toolStepKind(nameOrLabel: string): ToolStepKind {
-  const words = wordsOf(nameOrLabel);
-  for (const [kind, stems] of STEP_RULES) {
-    const hit = words.some((word) =>
-      stems.some((stem) => (SHORT_EXACT.has(stem) ? word === stem : word.startsWith(stem))),
-    );
-    if (hit) return kind;
-  }
-  return "working";
+  return workStatusOf(nameOrLabel);
 }
 
 /** The newest step decides the working line. */
@@ -101,13 +18,20 @@ export function currentToolStepKind(steps: readonly { label: string }[] | undefi
 
 /** How a step reads inside a sentence, when a reply names a tool instead of the work. */
 const STEP_NOUNS: Record<ToolStepKind, string> = {
+  thinking: "essa etapa",
+  writing: "a resposta",
+  discovery: "a busca de empresas",
   company: "a busca de dados da empresa",
+  committee: "a busca do comitê de compras",
+  contacts: "o enriquecimento de contatos",
   jobs: "a análise de vagas",
+  signals: "a coleta de sinais",
+  accounts: "a organização das contas",
+  sequence: "a sequência",
+  message: "o envio da mensagem",
+  research: "a busca de dados",
   ads: "a verificação de anúncios",
   reviews: "a leitura de avaliações",
-  contacts: "o enriquecimento de contatos",
-  signals: "a coleta de sinais",
-  message: "o envio da mensagem",
   memory: "o histórico da conversa",
   chart: "o gráfico",
   files: "a organização dos dados",

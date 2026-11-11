@@ -207,3 +207,31 @@ it("opens a mentioned group without running anything", async () => {
   expect(rpc.threads.sendWithRoutines).not.toHaveBeenCalled();
   expect(rpc.threads.send).not.toHaveBeenCalled();
 });
+
+it("shows the sent message at once, before the server answers", async () => {
+  let finishSend!: () => void;
+  rpc.threads.send.mockReturnValue(
+    new Promise((resolve) => {
+      finishSend = () => resolve({ runId: "run-1", taskId: "task-1", messageId: "m-1", seq: 1 });
+    }),
+  );
+  let sent!: Promise<boolean>;
+  act(() => {
+    sent = latest.sendMessage("busque 10 empresas em Campinas", [], "nonce-1");
+  });
+  expect(latest.activePendingSends.map((pending) => pending.text)).toEqual([
+    "busque 10 empresas em Campinas",
+  ]);
+  finishSend();
+  await act(async () => void (await sent));
+  // The thread has not delivered the stored message yet: the echo stays until it does.
+  expect(latest.activePendingSends).toHaveLength(1);
+  expect(latest.activePendingSends[0]?.messageId).toBe("m-1");
+});
+
+it("takes the echo away when the send fails", async () => {
+  rpc.threads.send.mockRejectedValue(new Error("offline"));
+  await act(async () => void (await latest.sendMessage("oi", [], "nonce-2")));
+  expect(latest.activePendingSends).toEqual([]);
+  expect(latest.sendError).not.toBeNull();
+});

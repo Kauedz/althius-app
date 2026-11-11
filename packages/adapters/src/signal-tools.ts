@@ -1,6 +1,11 @@
 import { PLATFORM_ACTION_CREDITS, PROBE_MESSAGE_MAX_LENGTH } from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
-import { SIGNAL_SOURCES, signalCollector, signalTopic } from "@althius/core/signal-catalog";
+import {
+  SIGNAL_SOURCES,
+  signalCollector,
+  signalFallbackSources,
+  signalTopic,
+} from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   knownSignalKeys,
@@ -27,11 +32,36 @@ function optionalText(value: unknown, max = 300): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
 }
 
+/** Compares names the way a person would: no accents, no case, no extra spaces. */
+function plainName(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+type SourceCheck = {
+  sourceId: SignalSourceId;
+  items: SignalEvidence[];
+  skipped?: string;
+  error?: string;
+};
+
+/** What the bot tells the person when a check found nothing: what was looked at and how to see more. */
+function emptyCheckAdvice(company: string, connectApp: boolean, failed: boolean): string {
+  const looked = failed
+    ? `Not every source answered, so the check of ${company} is incomplete.`
+    : `The sources checked show nothing for ${company} right now.`;
+  const more = connectApp
+    ? " More sources open up when the person connects their own data app in Settings → Connectors; say so and offer it."
+    : "";
+  return `${looked}${more} Say plainly what was checked and that nothing was found, never that you could not verify, and offer to keep watching this signal for the account.`;
+}
+
 /**
- * Checks one account for one signal of the catalog through its default collector. Each source checked is charged
- * on its own, under the tool call's key plus the source, so a replayed call is not charged twice; a source that
- * fails is given back. Items already recorded on the account are left out. What the evidence means is for the bot
- * to judge: it records the ones that are real with `signal_add`.
+ * Checks one company for one signal of the catalog. The company is an account of the workspace or, when it is
+ * not one yet, just its name. The signal's own sources go first (the platform's); when they find nothing or do
+ * not answer, the workspace's connected sources are tried; only then does the answer say what was missing. Each
+ * source checked is charged on its own, under the tool call's key plus the source, so a replayed call is not
+ * charged twice; a source that fails is given back. Items already recorded on the account are left out. What the
+ * evidence means is for the bot to judge: it records the ones that are real with `signal_add`.
  */
 export async function collectSignal(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">;
@@ -54,15 +84,36 @@ export async function collectSignal(input: {
           : "This signal has no automatic collector; look for it with web_search.",
     };
   }
-  const accountId = optionalText(input.args.accountId, 80) ?? "";
-  const account = await input.prisma.targetAccount.findFirst({
-    where: { id: accountId, spaceId: input.context.spaceId, archivedAt: null },
-    select: { id: true, name: true, domain: true },
-  });
-  if (!account) return { error: "Account not found." };
+  const accountId = optionalText(input.args.accountId, 80);
+  const company = optionalText(input.args.company, 160);
+  if (!accountId && !company) return { error: "Pass accountId or the company's name." };
+  const select = { id: true, name: true, domain: true } as const;
+  let account = accountId
+    ? await input.prisma.targetAccount.findFirst({
+        where: { id: accountId, spaceId: input.context.spaceId, archivedAt: null },
+        select,
+      })
+    : null;
+  if (accountId && !account && !company) return { error: "Account not found." };
+  if (!account && company) {
+    // A company the person names may already be an account: its recorded signals are left out then.
+    const candidates = await input.prisma.targetAccount.findMany({
+      where: {
+        spaceId: input.context.spaceId,
+        archivedAt: null,
+        name: { contains: company.split(/\s+/)[0] ?? company, mode: "insensitive" },
+      },
+      select,
+      take: 50,
+    });
+    const wanted = plainName(company);
+    account = candidates.find((candidate) => plainName(candidate.name) === wanted) ?? null;
+  }
+  const name = account?.name ?? company ?? "";
+  const domain = account?.domain ?? optionalText(input.args.domain, 120);
   const target: SignalTarget = {
-    name: account.name,
-    ...(account.domain ? { domain: account.domain } : {}),
+    name,
+    ...(domain ? { domain } : {}),
     ...(optionalText(input.args.linkedin) ? { linkedin: optionalText(input.args.linkedin) } : {}),
     ...(optionalText(input.args.instagram, 60)
       ? { instagram: optionalText(input.args.instagram, 60) }
@@ -74,21 +125,27 @@ export async function collectSignal(input: {
       : {}),
   };
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
-  const sources: Array<{
-    sourceId: SignalSourceId;
-    items: SignalEvidence[];
-    skipped?: string;
-    error?: string;
-  }> = [];
+  const tag = { organizationId, spaceId: input.context.spaceId };
+  const fresh = async (items: SignalEvidence[]) => {
+    if (!account) return items;
+    const known = await knownSignalKeys(
+      input.prisma,
+      account.id,
+      items.map((item) => item.dedupeKey),
+    );
+    return items.filter((item) => !known.has(item.dedupeKey));
+  };
+  const sources: SourceCheck[] = [];
   let creditsSpent = 0;
-  for (const sourceId of catalog.sources) {
+  let connectApp = false;
+  let outOfCredits = false;
+  /** Checks one source and says whether the next one may still be tried. */
+  const check = async (sourceId: SignalSourceId): Promise<boolean> => {
     if (SIGNAL_SOURCES[sourceId].via === "apify") {
       // The workspace's own Apify, through Composio: Apify bills it, so no credits here.
-      const result = await input.collector.collect(target, sourceId, {
-        organizationId,
-        spaceId: input.context.spaceId,
-      });
+      const result = await input.collector.collect(target, sourceId, tag);
       if (result.error) {
+        if (result.error === APIFY_NOT_CONNECTED) connectApp = true;
         sources.push({
           sourceId,
           items: [],
@@ -99,23 +156,18 @@ export async function collectSignal(input: {
                 ? "no source is set up for this signal yet"
                 : "the data source did not answer",
         });
-        continue;
+        return true;
       }
-      const known = await knownSignalKeys(
-        input.prisma,
-        account.id,
-        result.items.map((item) => item.dedupeKey),
-      );
-      sources.push({ sourceId, items: result.items.filter((item) => !known.has(item.dedupeKey)) });
-      continue;
+      sources.push({ sourceId, items: await fresh(result.items) });
+      return true;
     }
     if (SIGNAL_SOURCES[sourceId].via !== "treg") {
       sources.push({ sourceId, items: [], skipped: "needs a connector" });
-      continue;
+      return true;
     }
     if (!sourceCall(sourceId, target)) {
       sources.push({ sourceId, items: [], skipped: "needs a domain or a profile handle" });
-      continue;
+      return true;
     }
     const credits = PLATFORM_ACTION_CREDITS["signal.source"];
     const spent = await input.credits.spend({
@@ -129,36 +181,54 @@ export async function collectSignal(input: {
       source: `spend:${input.effectKey}:${sourceId}`,
     });
     if (!spent.ok) {
-      if (!sources.some((source) => source.items.length)) return { error: NO_CREDITS };
+      outOfCredits = true;
       sources.push({ sourceId, items: [], skipped: "no credits left" });
-      break;
+      return false;
     }
-    const result = await input.collector.collect(target, sourceId, {
-      organizationId,
-      spaceId: input.context.spaceId,
-    });
+    const result = await input.collector.collect(target, sourceId, tag);
     if (spent.entryId) {
       await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
       if (result.error) await input.credits.refund(spent.entryId);
     }
     if (!result.error) creditsSpent += credits;
-    const known = await knownSignalKeys(
-      input.prisma,
-      account.id,
-      result.items.map((item) => item.dedupeKey),
-    );
     sources.push({
       sourceId,
-      items: result.items.filter((item) => !known.has(item.dedupeKey)),
+      items: await fresh(result.items),
       ...(result.error ? { error: "The source did not answer." } : {}),
     });
+    return true;
+  };
+  for (const sourceId of catalog.sources) if (!(await check(sourceId))) break;
+  const found = () => sources.reduce((total, source) => total + source.items.length, 0);
+  // Nothing from the signal's own sources: the workspace's connected sources get their turn.
+  if (found() === 0) {
+    for (const sourceId of signalFallbackSources(typeId)) {
+      if (!(await check(sourceId)) || found() > 0) break;
+    }
   }
+  // Out of credits before anything was found: that, not an empty search, is what the person must hear.
+  if (
+    outOfCredits &&
+    found() === 0 &&
+    !sources.some((source) => !source.skipped && !source.error)
+  ) {
+    return { error: NO_CREDITS };
+  }
+  const failed = sources.some((source) => source.error || source.skipped);
   return {
     typeId,
-    account: { id: account.id, name: account.name, domain: account.domain },
+    account: account ? { id: account.id, name: account.name, domain: account.domain } : null,
+    company: name,
+    found: found(),
     creditsSpent,
     sources,
-    next: "Judge each item: record only real, recent evidence of this signal with signal_add, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Ignore the rest.",
+    ...(connectApp && found() === 0 ? { connect: "apify" } : {}),
+    next:
+      found() > 0
+        ? account
+          ? "Judge each item: record only real, recent evidence of this signal with signal_add, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Ignore the rest."
+          : "Judge each item and tell the person what is real and recent, with its link. This company is not an account yet: offer to add it with account_create so the signal can be recorded with signal_add."
+        : emptyCheckAdvice(name, connectApp, failed),
   };
 }
 

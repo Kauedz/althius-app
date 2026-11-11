@@ -27,6 +27,13 @@ import {
   revokePendingAttachmentPreviews,
   usePendingAttachmentPreviewCleanup,
 } from "../../lib/pending-attachments";
+import type { PendingSend } from "../../lib/pending-sends";
+import {
+  addPendingSend,
+  confirmPendingSend,
+  pendingSendsFor,
+  removePendingSend,
+} from "../../lib/pending-sends";
 import { canPrepareImage, prepareImage } from "../../lib/prepare-image";
 import type { createSpaceRpc } from "../../lib/rpc";
 import { readSeenRunErrorIds, rememberSeenRunErrorId } from "../../lib/run-error-storage";
@@ -92,6 +99,10 @@ export function useComposerActions({
   const [replyTarget, setReplyTarget] = useState<ThreadMessage | null>(null);
   const [replyQuote, setReplyQuote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // What the person just sent shows at once, before the server answers.
+  const [pendingSends, setPendingSends] = useState<PendingSend[]>([]);
+  const activeMessages = useRef<readonly ThreadMessage[]>([]);
+  activeMessages.current = activeSnapshot?.messages ?? [];
   useEffect(() => {
     setComposerUnsavedWork(sending || pendingAttachments.length > 0);
     return () => setComposerUnsavedWork(false);
@@ -347,6 +358,16 @@ export function useComposerActions({
       setSending(true);
       setSendError(null);
       clearReadBoundary();
+      if (plan.shouldSend && trimmed && !reroutedToGroup && originThreadKey) {
+        setPendingSends((current) =>
+          addPendingSend(removePendingSend(current, clientNonce), activeMessages.current, {
+            clientNonce,
+            threadKey: originThreadKey,
+            text: trimmed,
+            createdAt: new Date().toISOString(),
+          }),
+        );
+      }
       const dropDelayedSetup = () => {
         // Only after successful engagement so a failed upload/send keeps the setup card.
         if (initialBotTarget && focusPromptBotIdRef.current === initialBotTarget) {
@@ -422,6 +443,7 @@ export function useComposerActions({
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
           : await rpc.threads.send(payload);
         accepted = true;
+        setPendingSends((current) => confirmPendingSend(current, clientNonce, sent?.messageId));
         if (sent && botTarget && activeBotId.current === botTarget) {
           updateSnapshot((current) =>
             applyThreadSendReceipt(
@@ -455,6 +477,7 @@ export function useComposerActions({
         else if (botTarget) void refreshThreadRef.current(botTarget).catch(() => undefined);
         return true;
       } catch (error) {
+        setPendingSends((current) => removePendingSend(current, clientNonce));
         const isConfirmation = isImageInputConfirmation(error);
         // Offer the file resend only for the unchanged draft this send carried.
         const confirmation = isConfirmation && draftEdits.current === editsAtSend;
@@ -557,7 +580,22 @@ export function useComposerActions({
     }
   }
 
+  const activeThreadKey = inGroup ? groupId : activeId;
+  const activePendingSends = useMemo(
+    () => pendingSendsFor(pendingSends, activeSnapshot?.messages ?? [], activeThreadKey),
+    [pendingSends, activeSnapshot?.messages, activeThreadKey],
+  );
+  // A send the thread now shows is done with; sends of other threads wait for their own thread.
+  useEffect(() => {
+    setPendingSends((current) => {
+      const kept = current.filter(
+        (send) => send.threadKey !== activeThreadKey || activePendingSends.includes(send),
+      );
+      return kept.length === current.length ? current : kept;
+    });
+  }, [activePendingSends, activeThreadKey]);
   return {
+    activePendingSends,
     activePendingAttachments,
     attachmentNotice,
     fileInputRef,

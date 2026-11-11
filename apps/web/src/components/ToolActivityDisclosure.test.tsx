@@ -47,7 +47,9 @@ describe("ToolActivityDisclosure", () => {
 
 describe("the working line names the work, never the tool", () => {
   it.each([
-    ["Web search", "Looking up company data…", "company"],
+    ["Web search", "Researching…", "research"],
+    ["Discovery search", "Finding companies…", "discovery"],
+    ["Committee find", "Building the buying committee…", "committee"],
     ["Linkedin jobs", "Analyzing job posts…", "jobs"],
     ["Meta ad library", "Checking ads…", "ads"],
     ["Enrich", "Enriching contacts…", "contacts"],
@@ -90,7 +92,7 @@ describe("ToolOnlyNarration", () => {
 
   it("renders one slim line for a live tools-only message, without the tool names", () => {
     const html = renderToStaticMarkup(<ToolOnlyNarration blocks={blocks} live />);
-    expect(visibleText(html)).toBe("Looking up company data…");
+    expect(visibleText(html)).toBe("Researching…");
     expect(html).not.toContain("COMPOSIO");
   });
 

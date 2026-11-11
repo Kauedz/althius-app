@@ -1,29 +1,8 @@
 import type { ToolStepKind } from "@althius/core";
+import { WORK_STATUS_LINE } from "@althius/core";
 import { t } from "./i18n";
 
+/** The friendly line for a status. The lines live in one place, shared with the web app. */
 export function toolStepLabel(kind: ToolStepKind): string {
-  switch (kind) {
-    case "company":
-      return t("Looking up company data…");
-    case "jobs":
-      return t("Analyzing job posts…");
-    case "ads":
-      return t("Checking ads…");
-    case "reviews":
-      return t("Reading reviews…");
-    case "contacts":
-      return t("Enriching contacts…");
-    case "signals":
-      return t("Collecting signals…");
-    case "message":
-      return t("Preparing the message…");
-    case "memory":
-      return t("Recalling the conversation…");
-    case "chart":
-      return t("Building the chart…");
-    case "files":
-      return t("Organizing the data…");
-    default:
-      return t("Working…");
-  }
+  return t(WORK_STATUS_LINE[kind]);
 }

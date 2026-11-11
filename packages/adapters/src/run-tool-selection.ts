@@ -169,3 +169,17 @@ export function filterPageBrowserTools<T extends { name: string }>(
 export function offeredFleetTools(tools: readonly { name: string }[]): string[] {
   return tools.map((tool) => tool.name).filter((name) => FLEET_TOOL_NAMES_SET.has(name));
 }
+
+/** How much a tool list weighs in a model request: names, descriptions and argument schemas. */
+export function toolSchemaChars(
+  tools: readonly { name: string; description?: string; inputSchema?: unknown }[],
+): number {
+  return tools.reduce(
+    (total, tool) =>
+      total +
+      tool.name.length +
+      (tool.description?.length ?? 0) +
+      JSON.stringify(tool.inputSchema ?? {}).length,
+    0,
+  );
+}

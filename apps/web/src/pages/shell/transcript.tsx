@@ -183,7 +183,8 @@ export const Transcript = memo(function Transcript({
   const separatorIds = timeSeparatorIds(shownMessages);
   const unreadDividerId = unreadDividerMessageId(shownMessages, unreadAfterSeq, olderCursor);
   const activityKind = liveActivityKind(messages);
-  const workingLabel = activityKind ? toolStepLabel(activityKind) : t`Working…`;
+  // Nothing to report yet means the bot is still reading the message.
+  const workingLabel = toolStepLabel(activityKind ?? "thinking");
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;

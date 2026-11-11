@@ -170,6 +170,7 @@ import {
   BUILTIN_AGENT_TOOL_NAMES,
   offeredFleetTools,
   selectBuiltinToolsForRun,
+  toolSchemaChars,
 } from "./run-tool-selection.js";
 import { applyTool } from "./run-tools.js";
 import { historyMyChatsAllowed } from "./run-tools-memory.js";
@@ -1516,6 +1517,46 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
 
         try {
           if (checkpointLoadError) throw checkpointLoadError;
+          const instructions = userTurnInstructions({
+            botInstructions: runBotInstruction(bot, run.trigger),
+            groupContext,
+            messagingContext,
+            redactedMemoryContext: memoryContext
+              ? redactSecrets(memoryContext, runSecrets)
+              : undefined,
+            redactedScratchpadContext: scratchpadContext
+              ? redactSecrets(scratchpadContext, runSecrets)
+              : undefined,
+            redactedTicketContext: ticketContext
+              ? redactSecrets(ticketContext, runSecrets)
+              : undefined,
+            hasHistoricalContext: historicalContext.length > 0,
+            historyRetrievalEnabled: contextStrategy !== "current",
+            computerInstruction,
+            pageBrowserAllowed,
+            taskCatalogInstruction,
+            workspaceInstruction,
+            agentEnvironmentInstruction,
+            botDirectory,
+            pluginLine,
+            agentSkillsLine,
+            taughtSkillsLine,
+            replyGuidance: runReplyGuidance(run.trigger),
+            disabledBuiltinTools,
+            offeredFleetTools: offeredFleetTools(builtins),
+            userComputer,
+          })
+            .filter((instruction): instruction is string => Boolean(instruction))
+            .join("\n\n");
+          // What the model is sent before it can write its first word: the numbers behind a slow start.
+          getLogger().info("run.turn_prepared", {
+            "run.prep_ms": Date.now() - executionStartedAt.getTime(),
+            "run.tools_offered": tools.length,
+            "run.builtin_tools_offered": builtins.length,
+            "run.tool_schema_chars": toolSchemaChars(tools),
+            "run.system_prompt_chars": instructions.length,
+            "run.history_messages": runtimeHistory.length,
+          });
           const runtimeEvents = deps.runtime.run(
             {
               botId: bot.id,
@@ -1537,37 +1578,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
               // Keep an explicit executor override, but let the runtime select
               // cache-aware context for connections declaring a cache window.
               contextStrategy: deps.contextStrategy,
-              instructions: userTurnInstructions({
-                botInstructions: runBotInstruction(bot, run.trigger),
-                groupContext,
-                messagingContext,
-                redactedMemoryContext: memoryContext
-                  ? redactSecrets(memoryContext, runSecrets)
-                  : undefined,
-                redactedScratchpadContext: scratchpadContext
-                  ? redactSecrets(scratchpadContext, runSecrets)
-                  : undefined,
-                redactedTicketContext: ticketContext
-                  ? redactSecrets(ticketContext, runSecrets)
-                  : undefined,
-                hasHistoricalContext: historicalContext.length > 0,
-                historyRetrievalEnabled: contextStrategy !== "current",
-                computerInstruction,
-                pageBrowserAllowed,
-                taskCatalogInstruction,
-                workspaceInstruction,
-                agentEnvironmentInstruction,
-                botDirectory,
-                pluginLine,
-                agentSkillsLine,
-                taughtSkillsLine,
-                replyGuidance: runReplyGuidance(run.trigger),
-                disabledBuiltinTools,
-                offeredFleetTools: offeredFleetTools(builtins),
-                userComputer,
-              })
-                .filter((instruction): instruction is string => Boolean(instruction))
-                .join("\n\n"),
+              instructions,
               history: runtimeHistory,
               currentTurnImages,
               currentRunRequiresImageInput,

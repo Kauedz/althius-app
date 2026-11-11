@@ -53,6 +53,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
+import { withPendingSends } from "../lib/pending-sends";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
 import { lastChatKey, lastChatOf, queryClient, spaceQueries, spaceSeedKey } from "../lib/query";
@@ -567,7 +568,36 @@ function SpaceShell() {
     clearReadBoundary: read.clearReadBoundary,
     flushPendingBrowserNotifications,
   });
-  const { sending, sendError, stopRun } = composer;
+  const { sending, sendError, stopRun, activePendingSends } = composer;
+  // A message shows the moment it is sent, with the bot already at work on it: neither waits for
+  // the server to answer.
+  const shownTranscript = useMemo(
+    () =>
+      activePendingSends.length > 0
+        ? foldPeerReplies(
+            withPendingSends(
+              activeSnapshot?.messages ?? [],
+              activePendingSends,
+              activeSnapshot?.threadId ?? "",
+            ),
+            { includePeerReceipts: true },
+          )
+        : transcript,
+    [activePendingSends, activeSnapshot?.messages, activeSnapshot?.threadId, transcript],
+  );
+  const shownRunning = transcriptRunning || activePendingSends.length > 0;
+  const shownWorkingBots: GroupAvatarMember[] =
+    workingBots.length > 0 || !activePendingSends.length || inGroup || !active
+      ? workingBots
+      : [
+          {
+            botId: active.id,
+            color: active.color ?? FALLBACK_BOT_COLOR,
+            avatarSet: active.avatarSet,
+            name: active.name,
+            status: "queued",
+          },
+        ];
   function openChatSettings(kind: "bot" | "group", id: string) {
     const destKey =
       userId && bootstrapMe?.spaceId
@@ -951,15 +981,15 @@ function SpaceShell() {
                 onScrollRequestHandled={clearScrollRequest}
                 artifactTarget={transcriptArtifactTarget}
                 markedUnreadMessageId={read.markedUnreadMessageId}
-                transcript={transcript}
+                transcript={shownTranscript}
                 showToolActivity={showToolActivity}
                 olderCursor={activeSnapshot?.olderCursor ?? null}
                 unreadAfterSeq={read.unreadAfterSeq}
                 loadingOlder={loadingOlder}
                 answerableAskIds={answerableAskIds}
                 dismissableAskIds={dismissableAskIds}
-                running={transcriptRunning}
-                workingBots={workingBots}
+                running={shownRunning}
+                workingBots={shownWorkingBots}
                 userBubble={userBubble}
                 onCallBack={
                   bootstrapMe?.phoneCallsEnabled && !inGroup && active

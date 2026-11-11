@@ -120,6 +120,14 @@ function collector(
   );
 }
 
+/**
+ * Sources tried only when a signal's own sources found nothing or did not answer: the workspace's
+ * connected apps come after the platform's sources, never instead of them.
+ */
+export const SIGNAL_FALLBACK_SOURCES: Record<string, SignalSourceId[]> = {
+  vagas: ["gupy-jobs"],
+};
+
 const beta = { availability: "beta" } as const;
 
 /** The collector of each signal, over every source it can read; a kind may read fewer. */

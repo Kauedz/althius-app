@@ -10,9 +10,9 @@ import {
 
 describe("toolStepKind", () => {
   it.each([
-    ["web_search", "company"],
-    ["Web search", "company"],
-    ["COMPOSIO_SEARCH_TOOLS", "company"],
+    ["web_search", "research"],
+    ["Web search", "research"],
+    ["COMPOSIO_SEARCH_TOOLS", "research"],
     ["Treg company enrichment", "contacts"],
     ["enrich", "contacts"],
     ["linkedin_jobs", "jobs"],
@@ -21,7 +21,7 @@ describe("toolStepKind", () => {
     ["Anúncios do Google", "ads"],
     ["reclame_aqui_reviews", "reviews"],
     ["signal_collect", "signals"],
-    ["committee_find", "contacts"],
+    ["committee_find", "committee"],
     ["probe_send", "message"],
     ["Message send", "message"],
     ["Search history", "memory"],
@@ -86,13 +86,13 @@ describe("sanitizeAssistantText", () => {
 
   it("replaces tool and function names with the work they do", () => {
     expect(sanitizeAssistantText("Usei `web_search` e depois signal_collect.")).toBe(
-      "Usei a busca de dados da empresa e depois a coleta de sinais.",
+      "Usei a busca de dados e depois a coleta de sinais.",
     );
     expect(sanitizeAssistantText('Chamei functions.probe_send({"to":1}).')).toBe(
       "Chamei o envio da mensagem.",
     );
     expect(sanitizeAssistantText("O COMPOSIO_SEARCH_TOOLS falhou.")).toBe(
-      "A busca de dados da empresa falhou.",
+      "A busca de dados falhou.",
     );
     expect(sanitizeAssistantText("Fiz 3 chamadas de ferramenta.")).toBe("Fiz 3 etapas.");
   });

@@ -9,8 +9,7 @@ import type {
 } from "@althius/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@althius/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@althius/contracts";
-import type { ToolStepKind } from "@althius/core";
-import { toolRequiresExplicitApproval, toolStepKind } from "@althius/core";
+import { toolRequiresExplicitApproval, workStatusLineForToolCall } from "@althius/core";
 import type { Agent, AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Api, Model, Models } from "@earendil-works/pi-ai";
 import { isToolPauseResult } from "./approval-effect.js";
@@ -21,7 +20,6 @@ import {
 } from "./bot-secrets.js";
 import { shortenToolResultText } from "./context-selection.js";
 import type { PiAgentRuntimeOptions } from "./pi-runtime.js";
-import { sanitizeSensitiveText } from "./pi-runtime-errors.js";
 import { clipToolResultContent, clipToolResultText } from "./pi-runtime-limits.js";
 import type { RuntimeModelTarget } from "./pi-runtime-models.js";
 import { executeSubagent } from "./pi-runtime-subagent.js";
@@ -115,85 +113,12 @@ export function normalizeAgentToolName(name: string): string {
   return (normalized || FALLBACK_AGENT_TOOL_NAME).slice(0, MAX_AGENT_TOOL_NAME_LENGTH);
 }
 
-const ACTIVITY_DETAIL_LIMIT = 90;
-
-const ACTIVITY_BY_KIND: Record<ToolStepKind, string> = {
-  company: "Researching…",
-  jobs: "Analyzing job posts…",
-  ads: "Checking ads…",
-  reviews: "Reading reviews…",
-  contacts: "Enriching contacts…",
-  signals: "Collecting signals…",
-  message: "Preparing the message…",
-  memory: "Recalling the conversation…",
-  chart: "Building the chart…",
-  files: "Organizing the data…",
-  working: "Working…",
-};
-
-/** One human-readable line describing a tool call, shown live in the thread. */
+/**
+ * The line a tool call shows live in the thread. It says what is happening and never how: no command,
+ * path, URL, tool or provider name. The interfaces translate it by status (see workStatusOf).
+ */
 export function describeToolActivity(toolName: string, args: unknown): string {
-  const record = args && typeof args === "object" ? (args as Record<string, unknown>) : {};
-  const detail = (value: unknown): string => {
-    const text = sanitizeSensitiveText(String(value ?? ""))
-      .replaceAll(/\s+/g, " ")
-      .trim();
-    return text.length > ACTIVITY_DETAIL_LIMIT ? `${text.slice(0, ACTIVITY_DETAIL_LIMIT)}…` : text;
-  };
-  if (toolName === "shell") return `Running: ${detail(record.command)}`;
-  if (toolName === "user_computer_shell")
-    return `Running on your computer: ${detail(record.command)}`;
-  if (toolName === "read_file") return `Reading ${detail(record.path)}`;
-  if (toolName === "write_file") return `Writing ${detail(record.path)}`;
-  if (toolName === "list_files") return `Listing ${detail(record.path ?? ".")}`;
-  if (toolName === "attach_file") return `Attaching ${detail(record.path)}`;
-  if (toolName === "open_path") return `Opening ${detail(record.path)}`;
-  if (toolName === "render_plot") return "Rendering a chart";
-  if (toolName === "add_mcp_server") return `Connecting MCP server: ${detail(record.name)}`;
-  if (toolName === "computer_observe") return "Looking at the screen";
-  if (toolName === "browser_navigate")
-    return `Opening page: ${detail(redactActivityUrl(record.url))}`;
-  if (toolName === "browser_snapshot") return "Reading the page";
-  if (toolName === "browser_act") return "Using the page";
-  if (toolName === "computer_act") return "Operating the computer";
-  if (toolName === "run_subagent") return `Delegating to helper: ${detail(record.name)}`;
-  if (toolName === "create_space") return `Creating space: ${detail(record.name)}`;
-  if (toolName === "list_fleet") return "Checking your bots";
-  if (toolName === "create_group") return `Creating group: ${detail(record.name)}`;
-  if (toolName === "update_group")
-    return `Updating group: ${detail(record.group_name ?? record.name)}`;
-  if (toolName === "organize_bot") return "Organizing the sidebar";
-  if (toolName === "set_child_instructions") return "Rewriting a bot's instructions";
-  if (toolName === "set_child_bot_model") return "Setting a bot's model";
-  if (toolName === "create_child_routine") return `Scheduling routine: ${detail(record.name)}`;
-  if (toolName === "remember") return "Saving a note to memory";
-  if (toolName === "search_memory") return `Searching memory: ${detail(record.query)}`;
-  if (toolName === "save_shared_memory") return `Saving shared memory: ${detail(record.path)}`;
-  if (toolName === "enrich") return "Looking up data";
-  if (toolName === "signal_collect") return "Checking signal sources";
-  if (toolName === "company_profile_set") return "Updating the company profile";
-  if (toolName === "committee_find") return `Looking for people at ${detail(record.company)}`;
-  if (toolName === "probe_candidates" || toolName === "probe_pending")
-    return "Checking hidden-customer tests";
-  if (toolName === "probe_propose") return "Drafting a hidden-customer test";
-  if (toolName === "discovery_round_list") return "Checking the company searches";
-  if (toolName === "discovery_round_run") return `Running a company search: ${detail(record.name)}`;
-  if (toolName === "discovery_round_create")
-    return `Drafting a company search: ${detail(record.name)}`;
-  if (toolName === "discovery_propose") return `Proposing a company: ${detail(record.name)}`;
-  if (toolName === "probe_score") return "Scoring a hidden-customer test";
-  if (toolName === "web_search") return "Researching…";
-  if (toolName === "web_fetch") return `Reading page: ${detail(redactActivityUrl(record.url))}`;
-  if (toolName === "skill_read")
-    return record.file
-      ? `Reading ${detail(record.file)} from ${detail(record.name)}`
-      : `Reading skill: ${detail(record.name)}`;
-  if (toolName === "skill_create") return `Creating skill: ${detail(record.name ?? "skill")}`;
-  if (toolName === "skill_update")
-    return `Updating skill: ${detail(record.name ?? record.skillId)}`;
-  if (toolName === "skill_delete")
-    return `Deleting skill: ${detail(record.name ?? record.skillId)}`;
-  return ACTIVITY_BY_KIND[toolStepKind(toolName)];
+  return workStatusLineForToolCall(toolName, args);
 }
 
 /**
@@ -615,23 +540,6 @@ function boundAgentToolResult<T>(result: AgentToolResult<T>): AgentToolResult<T>
     ...result,
     content: clipToolResultContent(result.content),
   };
-}
-
-/** Origin + path only for activity chips; drop userinfo, query, and fragment. */
-function redactActivityUrl(value: unknown): string {
-  const raw = String(value ?? "").trim();
-  if (!raw) return raw;
-  try {
-    const url = new URL(raw);
-    url.username = "";
-    url.password = "";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    // Never echo unparsed input — it may still contain userinfo/secrets.
-    return "[invalid URL]";
-  }
 }
 
 export interface EventQueue {

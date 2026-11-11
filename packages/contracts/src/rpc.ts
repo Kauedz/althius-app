@@ -313,6 +313,8 @@ const threadSendInput = threadSendFields.superRefine((input, ctx) => {
 const threadSendOutput = z.object({
   taskId: Id,
   runId: Id,
+  /** The stored message, so a client that showed it at once can tell when the real one arrives. */
+  messageId: Id.optional(),
   seq: z.number().int(),
   runIds: z.array(Id).optional(),
 });

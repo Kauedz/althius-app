@@ -1243,7 +1243,7 @@ msgstr "An imported API key could not be used. Untick it and try again."
 msgid "An integration tool"
 msgstr "An integration tool"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
 msgstr "Analyzing job posts…"
 
@@ -1751,7 +1751,11 @@ msgstr "Brings up to {0} people."
 msgid "Browse MCP servers"
 msgstr "Browse MCP servers"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Building the buying committee…"
+msgstr "Building the buying committee…"
+
+#: src/lib/work-status-label.ts
 msgid "Building the chart…"
 msgstr "Building the chart…"
 
@@ -2015,7 +2019,7 @@ msgstr "Check your email"
 msgid "Checked {checked}"
 msgstr "Checked {checked}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Checking ads…"
 msgstr "Checking ads…"
 
@@ -2246,7 +2250,7 @@ msgstr "Code"
 msgid "Collapse {0}"
 msgstr "Collapse {0}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr "Collecting signals…"
 
@@ -3348,6 +3352,10 @@ msgstr "Couldn't do that. Try again."
 msgid "Couldn't import. Try again."
 msgstr "Couldn't import. Try again."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Couldn't load activities"
+msgstr "Couldn't load activities"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "Couldn't load messaging settings"
@@ -4057,7 +4065,7 @@ msgstr "Enrich {name}: find the website, CNPJ, company size and the buying commi
 msgid "Enrich account"
 msgstr "Enrich account"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Enriching contacts…"
 msgstr "Enriching contacts…"
 
@@ -4418,6 +4426,10 @@ msgstr "Find new companies with this signal"
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
 msgstr "Find the buying committee of “{0}”?"
+
+#: src/lib/work-status-label.ts
+msgid "Finding companies…"
+msgstr "Finding companies…"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -5306,6 +5318,10 @@ msgstr "Load older runs"
 msgid "Load web images automatically"
 msgstr "Load web images automatically"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Loading activities…"
+msgstr "Loading activities…"
+
 #: src/pages/ActivityList.tsx
 msgid "Loading activity…"
 msgstr "Loading activity…"
@@ -5376,7 +5392,7 @@ msgstr "Look for new buying signals about {label} with the signal monitors you h
 msgid "Look up"
 msgstr "Look up"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Looking up company data…"
 msgstr "Looking up company data…"
 
@@ -6194,6 +6210,10 @@ msgstr "No accounts match"
 msgid "No accounts yet"
 msgstr "No accounts yet"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No activity found"
+msgstr "No activity found"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No address"
 msgstr "No address"
@@ -6238,10 +6258,6 @@ msgstr "No bots match"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
 msgstr "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No CNAE found"
-msgstr "No CNAE found"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
@@ -6859,7 +6875,11 @@ msgstr "Orbe"
 msgid "Organization API key"
 msgstr "Organization API key"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Organizing accounts and contacts…"
+msgstr "Organizing accounts and contacts…"
+
+#: src/lib/work-status-label.ts
 msgid "Organizing the data…"
 msgstr "Organizing the data…"
 
@@ -7188,9 +7208,13 @@ msgstr "POST to"
 msgid "Preferences"
 msgstr "Preferences"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Preparing the message…"
 msgstr "Preparing the message…"
+
+#: src/lib/work-status-label.ts
+msgid "Preparing the sequence…"
+msgstr "Preparing the sequence…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
@@ -7356,7 +7380,7 @@ msgstr "Read replies aloud"
 msgid "Read-only"
 msgstr "Read-only"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr "Reading reviews…"
 
@@ -7381,7 +7405,7 @@ msgstr "Recall and write"
 msgid "Recall only"
 msgstr "Recall only"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Recalling the conversation…"
 msgstr "Recalling the conversation…"
 
@@ -7771,6 +7795,10 @@ msgstr "Research"
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "Research & writing"
+
+#: src/lib/work-status-label.ts
+msgid "Researching…"
+msgstr "Researching…"
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -8959,6 +8987,10 @@ msgstr "Subscribe with your own AI"
 msgid "Subscription required"
 msgstr "Subscription required"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Suggested activities"
+msgstr "Suggested activities"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr "Summarize older notes and review the company profile; never edits the vault."
@@ -9231,6 +9263,10 @@ msgstr "Thinking"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "Thinking: {0}"
+
+#: src/lib/work-status-label.ts
+msgid "Thinking…"
+msgstr "Thinking…"
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -10237,10 +10273,9 @@ msgstr "Work"
 msgid "Working instructions"
 msgstr "Working instructions"
 
-#: src/components/ToolActivityDisclosure.tsx
 #: src/lib/roster-status.ts
+#: src/lib/work-status-label.ts
 #: src/pages/Auth.tsx
-#: src/pages/shell/transcript.tsx
 msgid "Working…"
 msgstr "Working…"
 
@@ -10259,6 +10294,10 @@ msgstr "Write an e-mail"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
 msgstr "Write drafts now"
+
+#: src/lib/work-status-label.ts
+msgid "Writing the reply…"
+msgstr "Writing the reply…"
 
 #: src/lib/billing.ts
 msgid "year"

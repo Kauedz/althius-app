@@ -1244,7 +1244,7 @@ msgstr "無法使用匯入的 API 金鑰。請取消勾選後再試一次。"
 msgid "An integration tool"
 msgstr "整合工具"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
 msgstr ""
 
@@ -1752,7 +1752,11 @@ msgstr ""
 msgid "Browse MCP servers"
 msgstr "瀏覽 MCP 伺服器"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Building the buying committee…"
+msgstr ""
+
+#: src/lib/work-status-label.ts
 msgid "Building the chart…"
 msgstr ""
 
@@ -2016,7 +2020,7 @@ msgstr "請檢視電子信箱"
 msgid "Checked {checked}"
 msgstr "檢查於 {checked}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Checking ads…"
 msgstr ""
 
@@ -2247,7 +2251,7 @@ msgstr "驗證碼"
 msgid "Collapse {0}"
 msgstr "摺疊 {0}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr ""
 
@@ -3349,6 +3353,10 @@ msgstr ""
 msgid "Couldn't import. Try again."
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Couldn't load activities"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "無法載入訊息設定"
@@ -4058,7 +4066,7 @@ msgstr ""
 msgid "Enrich account"
 msgstr ""
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Enriching contacts…"
 msgstr ""
 
@@ -4418,6 +4426,10 @@ msgstr ""
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
+msgstr ""
+
+#: src/lib/work-status-label.ts
+msgid "Finding companies…"
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -5307,6 +5319,10 @@ msgstr "載入更早的執行紀錄"
 msgid "Load web images automatically"
 msgstr "自動載入網路圖片"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Loading activities…"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Loading activity…"
 msgstr "正在載入動態…"
@@ -5377,7 +5393,7 @@ msgstr ""
 msgid "Look up"
 msgstr ""
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Looking up company data…"
 msgstr ""
 
@@ -6195,6 +6211,10 @@ msgstr ""
 msgid "No accounts yet"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No activity found"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No address"
 msgstr ""
@@ -6238,10 +6258,6 @@ msgstr "沒有符合的機器人"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No CNAE found"
 msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
@@ -6860,7 +6876,11 @@ msgstr ""
 msgid "Organization API key"
 msgstr "組織 API 金鑰"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Organizing accounts and contacts…"
+msgstr ""
+
+#: src/lib/work-status-label.ts
 msgid "Organizing the data…"
 msgstr ""
 
@@ -7189,8 +7209,12 @@ msgstr "POST 到"
 msgid "Preferences"
 msgstr "偏好設定"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Preparing the message…"
+msgstr ""
+
+#: src/lib/work-status-label.ts
+msgid "Preparing the sequence…"
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -7357,7 +7381,7 @@ msgstr "朗讀回覆"
 msgid "Read-only"
 msgstr ""
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr ""
 
@@ -7382,7 +7406,7 @@ msgstr "回想與寫入"
 msgid "Recall only"
 msgstr "僅回想"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Recalling the conversation…"
 msgstr ""
 
@@ -7772,6 +7796,10 @@ msgstr ""
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "調研和寫作"
+
+#: src/lib/work-status-label.ts
+msgid "Researching…"
+msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -8960,6 +8988,10 @@ msgstr "使用自己的 AI 訂閱"
 msgid "Subscription required"
 msgstr "需要訂閱"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Suggested activities"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr ""
@@ -9232,6 +9264,10 @@ msgstr "思考"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "思考：{0}"
+
+#: src/lib/work-status-label.ts
+msgid "Thinking…"
+msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -10238,10 +10274,9 @@ msgstr "工作"
 msgid "Working instructions"
 msgstr "工作指示"
 
-#: src/components/ToolActivityDisclosure.tsx
 #: src/lib/roster-status.ts
+#: src/lib/work-status-label.ts
 #: src/pages/Auth.tsx
-#: src/pages/shell/transcript.tsx
 msgid "Working…"
 msgstr "處理中…"
 
@@ -10259,6 +10294,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
+msgstr ""
+
+#: src/lib/work-status-label.ts
+msgid "Writing the reply…"
 msgstr ""
 
 #: src/lib/billing.ts

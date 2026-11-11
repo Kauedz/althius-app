@@ -1,9 +1,10 @@
 import type { DiscoverySegmentId } from "@althius/contracts";
 import { SIGNAL_ALIASES } from "./aliases.js";
-import type { SignalCollector, SignalConnectorId } from "./collectors.js";
+import type { SignalCollector, SignalConnectorId, SignalSourceId } from "./collectors.js";
 import {
   collectorOver,
   SIGNAL_COLLECTORS,
+  SIGNAL_FALLBACK_SOURCES,
   SIGNAL_SOURCES,
   UNKNOWN_COLLECTOR,
 } from "./collectors.js";
@@ -18,7 +19,12 @@ export type {
   SignalConnectorId,
   SignalSourceId,
 } from "./collectors.js";
-export { PROBE_TEST_CREDITS, SIGNAL_COLLECTORS, SIGNAL_SOURCES } from "./collectors.js";
+export {
+  PROBE_TEST_CREDITS,
+  SIGNAL_COLLECTORS,
+  SIGNAL_FALLBACK_SOURCES,
+  SIGNAL_SOURCES,
+} from "./collectors.js";
 export type { SegmentSuggestions, SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse };
 export {
@@ -178,6 +184,14 @@ export function signalCollector(typeId: string): SignalCollector {
     sources,
     { availability: base.availability, requiresApproval: base.requiresApproval },
   );
+}
+
+/** The sources to try, in order, after a signal's own sources came back empty. */
+export function signalFallbackSources(typeId: string): SignalSourceId[] {
+  const found = resolveSignal(typeId);
+  if (!found) return [];
+  const own = new Set(signalCollector(typeId).sources);
+  return (SIGNAL_FALLBACK_SOURCES[found.type.id] ?? []).filter((source) => !own.has(source));
 }
 
 /** Why a signal cannot be turned on for a workspace, or null when it can. */

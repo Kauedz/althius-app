@@ -1544,7 +1544,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one account for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social). Returns new evidence items only; record the real ones with signal_add. Costs 1 credit per source checked, so check each account once per run.",
+      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Costs 1 credit per source checked, so check each company once per run.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1552,17 +1552,25 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "string",
           description: "The catalog signal id, such as abertura-de-vagas.",
         },
-        accountId: { type: "string", description: "Account id." },
+        accountId: { type: "string", description: "Account id, when the company is an account." },
+        company: {
+          type: "string",
+          description: "The company's name, when it is not an account yet or its id is unknown.",
+        },
+        domain: {
+          type: "string",
+          description: "The company's website domain, when known and it is not an account.",
+        },
         topic: {
           type: "string",
           description:
-            "Words added to the company's name in searches, such as 'rodada de investimento'.",
+            "Words added to the company's name in searches, such as 'BDR' or 'rodada de investimento'.",
         },
         linkedin: { type: "string", description: "The company's LinkedIn page, when known." },
         instagram: { type: "string", description: "The company's Instagram username, when known." },
         facebook: { type: "string", description: "The company's Facebook page URL, when known." },
       },
-      required: ["typeId", "accountId"],
+      required: ["typeId"],
     },
   },
   {

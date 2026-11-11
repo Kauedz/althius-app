@@ -102,6 +102,8 @@ export async function consumeRunEvents(
   const { deps, run, runId, bot } = ctx;
   const { reply } = ctx.state;
   let thinking = false;
+  let firstOutputSeen = false;
+  let toolCalls = 0;
   const publishThinking = async (active: boolean) => {
     if (thinking === active) return;
     thinking = active;
@@ -128,6 +130,17 @@ export async function consumeRunEvents(
       if (!ctx.state.lease.valid) return true;
       if (await runLeaseLost(ctx)) return true;
 
+      if (
+        !firstOutputSeen &&
+        (event.type === "thinking" || event.type === "text" || event.type === "tool")
+      ) {
+        firstOutputSeen = true;
+        getLogger().info("run.first_model_output", {
+          "run.first_model_output_ms": Date.now() - reply.turnStartedAtMs,
+          "run.first_model_output_kind": event.type,
+        });
+      }
+      if (event.type === "tool") toolCalls += 1;
       if (event.type === "thinking") {
         await publishThinking(event.active);
         continue;
@@ -192,6 +205,7 @@ export async function consumeRunEvents(
     }
     return false;
   } finally {
+    getLogger().info("run.turn_events_done", { "run.tool_calls": toolCalls });
     // Run completion clears thinking too; never let this replace the turn's own outcome.
     await publishThinking(false).catch(() => {});
   }

@@ -1,36 +1,13 @@
 import type { ThreadMessage } from "@althius/contracts";
 import type { ToolStepKind } from "@althius/core";
 import { currentToolStepKind } from "@althius/core";
-import { t } from "@lingui/core/macro";
+import { workStatusLabel } from "../lib/work-status-label";
 
 type Steps = readonly { label: string }[] | undefined;
 
 /** A single friendly line describing a step kind. Reused by live status glyphs and step lines. */
 export function toolStepLabel(kind: ToolStepKind): string {
-  switch (kind) {
-    case "company":
-      return t`Looking up company data…`;
-    case "jobs":
-      return t`Analyzing job posts…`;
-    case "ads":
-      return t`Checking ads…`;
-    case "reviews":
-      return t`Reading reviews…`;
-    case "contacts":
-      return t`Enriching contacts…`;
-    case "signals":
-      return t`Collecting signals…`;
-    case "message":
-      return t`Preparing the message…`;
-    case "memory":
-      return t`Recalling the conversation…`;
-    case "chart":
-      return t`Building the chart…`;
-    case "files":
-      return t`Organizing the data…`;
-    default:
-      return t`Working…`;
-  }
+  return workStatusLabel(kind);
 }
 
 /** The friendly line for what the bot is doing right now. Never the tool, provider or step count. */

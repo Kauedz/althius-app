@@ -466,6 +466,8 @@ export function canReactToThreadMessage(message: Pick<ThreadMessage, "id" | "blo
   return (
     !message.id.startsWith("progress:") &&
     !message.id.startsWith("subagent:") &&
+    // A message shown before the server stored it has nothing to react to yet.
+    !message.id.startsWith("pending:") &&
     !message.blocks.some((block) => block.kind === "channel_message")
   );
 }

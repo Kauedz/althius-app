@@ -1243,7 +1243,7 @@ msgstr "Não foi possível usar uma chave de API importada. Desmarque-a e tente 
 msgid "An integration tool"
 msgstr "Uma ferramenta de integração"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
 msgstr "Analisando vagas…"
 
@@ -1751,7 +1751,11 @@ msgstr "Traz até {0} pessoas."
 msgid "Browse MCP servers"
 msgstr "Explorar servidores MCP"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Building the buying committee…"
+msgstr "Montando o comitê de compras…"
+
+#: src/lib/work-status-label.ts
 msgid "Building the chart…"
 msgstr "Montando o gráfico…"
 
@@ -2015,7 +2019,7 @@ msgstr "Confira seu e-mail"
 msgid "Checked {checked}"
 msgstr "Verificado {checked}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Checking ads…"
 msgstr "Verificando anúncios…"
 
@@ -2246,7 +2250,7 @@ msgstr "Código"
 msgid "Collapse {0}"
 msgstr "Recolher {0}"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr "Coletando sinais…"
 
@@ -3348,6 +3352,10 @@ msgstr "Não foi possível. Tente de novo."
 msgid "Couldn't import. Try again."
 msgstr "Não foi possível importar. Tente de novo."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Couldn't load activities"
+msgstr "Não foi possível carregar as atividades"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "Não foi possível carregar as configurações de mensagens"
@@ -4057,7 +4065,7 @@ msgstr "Enriqueça {name}: encontre o site, CNPJ, porte da empresa e o comitê d
 msgid "Enrich account"
 msgstr "Enriquecer conta"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Enriching contacts…"
 msgstr "Enriquecendo contatos…"
 
@@ -4418,6 +4426,10 @@ msgstr "Procurar empresas novas com este sinal"
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
 msgstr "Buscar o comitê de compra de “{0}”?"
+
+#: src/lib/work-status-label.ts
+msgid "Finding companies…"
+msgstr "Procurando empresas…"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -5306,6 +5318,10 @@ msgstr "Carregar execuções anteriores"
 msgid "Load web images automatically"
 msgstr "Carregar imagens da web automaticamente"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Loading activities…"
+msgstr "Carregando atividades…"
+
 #: src/pages/ActivityList.tsx
 msgid "Loading activity…"
 msgstr "Carregando minha atividade"
@@ -5376,7 +5392,7 @@ msgstr "Procure sinais de compra novos de {label} com os monitores de sinais que
 msgid "Look up"
 msgstr "Consultar"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Looking up company data…"
 msgstr "Buscando dados da empresa…"
 
@@ -6194,6 +6210,10 @@ msgstr "Nenhuma conta encontrada"
 msgid "No accounts yet"
 msgstr "Nenhuma conta ainda"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No activity found"
+msgstr "Nenhuma atividade encontrada"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No address"
 msgstr "Sem endereço"
@@ -6238,10 +6258,6 @@ msgstr "Nenhum bot corresponde"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
 msgstr "Nenhum app de conversa vinculado ainda. Conecte um abaixo para falar com o bot pelo Telegram ou por outro app."
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No CNAE found"
-msgstr "Nenhum CNAE encontrado"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
@@ -6859,7 +6875,11 @@ msgstr "Orbe"
 msgid "Organization API key"
 msgstr "Chave da API da organização"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
+msgid "Organizing accounts and contacts…"
+msgstr "Organizando contas e contatos…"
+
+#: src/lib/work-status-label.ts
 msgid "Organizing the data…"
 msgstr "Organizando os dados…"
 
@@ -7188,9 +7208,13 @@ msgstr "POST para"
 msgid "Preferences"
 msgstr "Preferências"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Preparing the message…"
 msgstr "Preparando a mensagem…"
+
+#: src/lib/work-status-label.ts
+msgid "Preparing the sequence…"
+msgstr "Preparando a sequência…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
@@ -7356,7 +7380,7 @@ msgstr "Leia as respostas em voz alta"
 msgid "Read-only"
 msgstr "Somente leitura"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr "Lendo avaliações…"
 
@@ -7381,7 +7405,7 @@ msgstr "Lembrar e escrever"
 msgid "Recall only"
 msgstr "Somente lembrar"
 
-#: src/components/ToolActivityDisclosure.tsx
+#: src/lib/work-status-label.ts
 msgid "Recalling the conversation…"
 msgstr "Relembrando a conversa…"
 
@@ -7771,6 +7795,10 @@ msgstr "Pesquisa"
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "Pesquisa e redação"
+
+#: src/lib/work-status-label.ts
+msgid "Researching…"
+msgstr "Buscando informações…"
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -8959,6 +8987,10 @@ msgstr "Assinar com sua própria IA"
 msgid "Subscription required"
 msgstr "Assinatura necessária"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Suggested activities"
+msgstr "Atividades sugeridas"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr "Resume notas antigas e revisa o perfil da empresa; nunca edita o cofre."
@@ -9231,6 +9263,10 @@ msgstr "Pensando"
 #: src/pages/ModelRoleSettings.tsx
 msgid "Thinking: {0}"
 msgstr "Raciocínio: {0}"
+
+#: src/lib/work-status-label.ts
+msgid "Thinking…"
+msgstr "Pensando…"
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -10237,10 +10273,9 @@ msgstr "Trabalho"
 msgid "Working instructions"
 msgstr "Instruções de trabalho"
 
-#: src/components/ToolActivityDisclosure.tsx
 #: src/lib/roster-status.ts
+#: src/lib/work-status-label.ts
 #: src/pages/Auth.tsx
-#: src/pages/shell/transcript.tsx
 msgid "Working…"
 msgstr "Trabalhando…"
 
@@ -10259,6 +10294,10 @@ msgstr "Escrever e-mail"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
 msgstr "Escrever rascunhos agora"
+
+#: src/lib/work-status-label.ts
+msgid "Writing the reply…"
+msgstr "Escrevendo a resposta…"
 
 #: src/lib/billing.ts
 msgid "year"
@@ -10389,20 +10428,3 @@ msgstr "Aumentar zoom"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Loading activities…"
-msgstr "Carregando atividades…"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Couldn't load activities"
-msgstr "Não foi possível carregar as atividades"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No activity found"
-msgstr "Nenhuma atividade encontrada"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Suggested activities"
-msgstr "Atividades sugeridas"
-
