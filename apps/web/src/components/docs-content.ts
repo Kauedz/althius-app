@@ -65,7 +65,7 @@ const PT: DocsSection[] = [
     title: "Como funciona",
     paragraphs: [
       "A Althius reúne o seu processo de vendas em um só workspace: você define para quem vende, o app acompanha os sinais, os bots pesquisam e escrevem, e o seu time acompanha cada empresa do primeiro contato até o CRM.",
-      "O Orb, o astronauta, é o seu bot principal. Ele nasce com o workspace, é onde as conversas novas começam e não pode ser arquivado nem excluído. Crie outros bots quando um trabalho merecer memória e instruções próprias.",
+      "O Orbe, o astronauta, é o seu bot principal. Ele nasce com o workspace, é onde as conversas novas começam e não pode ser arquivado nem excluído. Crie outros bots quando um trabalho merecer memória e instruções próprias.",
     ],
   },
   {

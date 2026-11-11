@@ -170,9 +170,14 @@ describe("AccountsTable", () => {
     expect(container.querySelector("tbody td")?.className).toContain("sticky");
   });
 
-  it("links the company name to the account page", async () => {
-    await show(<AccountsTable accounts={[account()]} />);
-    expect(container.querySelector('a[href="/app/contas/a1"]')?.textContent).toBe("Acme Cargas");
+  it("links the company name to the account page and keeps actions sticky", async () => {
+    await show(<AccountsTable accounts={[account()]} onArchive={vi.fn()} />);
+    const link = container.querySelector<HTMLAnchorElement>('a[href="/app/contas/a1"]');
+    expect(link?.textContent).toBe("Acme Cargas");
+    const actionsCell = container.querySelector("tbody tr td:last-child");
+    expect(actionsCell?.className).toContain("sticky");
+    expect(actionsCell?.className).toContain("right-0");
+    expect(actionsCell?.className).toContain("bg-card");
   });
 
   it("shows the last signal phrase or a dash", async () => {

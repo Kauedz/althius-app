@@ -11,11 +11,38 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useId, useState } from "react";
+import { z } from "zod";
 import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
 import { useCopyText } from "../lib/copy-text";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
+
+/** Validates that an email address is syntactically valid and contains a domain dot (rejects names without TLD). */
+export function isValidMemberEmail(email: string): boolean {
+  const trimmed = email.trim();
+  if (!z.string().email().safeParse(trimmed).success) return false;
+  const parts = trimmed.split("@");
+  if (parts.length !== 2) return false;
+  const domain = parts[1];
+  if (!domain) return false;
+  return domain.includes(".") && !domain.startsWith(".") && !domain.endsWith(".");
+}
+
+/** Translates a member role into user-facing terminology via Lingui. */
+export function roleLabel(
+  role: SpaceMemberRole,
+  t: (parts: TemplateStringsArray, ...values: unknown[]) => string,
+): string {
+  switch (role) {
+    case "owner":
+      return t`Owner`;
+    case "admin":
+      return t`Admin`;
+    case "member":
+      return t`Member`;
+  }
+}
 
 const EMPTY: SpaceMembersView = {
   members: [],
@@ -40,13 +67,14 @@ export function SpaceMembersSection() {
   const [error, setError] = useState<string | null>(null);
   const emailId = useId();
   const roleId = useId();
+  const emailValid = isValidMemberEmail(email);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: list.queryKey });
   }
 
   async function invite() {
-    if (busy || !email.trim()) return;
+    if (busy || !emailValid) return;
     setBusy(true);
     setError(null);
     try {
@@ -109,7 +137,9 @@ export function SpaceMembersSection() {
           <Trans>Members</Trans>
         </SettingsSectionHeading>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          <Trans>People who can work in this space. Owners and admins manage the roster.</Trans>
+          <Trans>
+            People who can work in this workspace. Owners and admins manage the member list.
+          </Trans>
         </p>
         <p className="mt-1 text-[12.5px] text-muted-foreground" data-testid="space-members-seats">
           {data.seats.limit == null ? (
@@ -194,7 +224,7 @@ export function SpaceMembersSection() {
                   </>
                 ) : (
                   <span className="text-[13px] capitalize text-muted-foreground">
-                    {member.role}
+                    {roleLabel(member.role, t)}
                   </span>
                 )}
               </div>
@@ -266,7 +296,7 @@ export function SpaceMembersSection() {
             </div>
             <Button
               variant="secondary"
-              disabled={busy || !email.trim()}
+              disabled={busy || !emailValid}
               onClick={() => void invite()}
             >
               {busy ? <Spinner className="size-4" /> : <Trans>Send invite</Trans>}
@@ -302,7 +332,7 @@ function PendingInvitationRow({
         <p className="truncate text-[14px] text-foreground">{invitation.email}</p>
         <p className="text-[12.5px] text-muted-foreground">
           <Trans>
-            {invitation.role} · invited by {invitation.inviterName}
+            {roleLabel(invitation.role, t)} · invited by {invitation.inviterName}
           </Trans>
         </p>
       </div>

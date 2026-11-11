@@ -84,10 +84,7 @@ export function ComputerModeCard({
             <Trans>There is no separate desktop or browser screen to watch.</Trans>
           </Fact>
           <Fact>
-            <Trans>
-              Meant for local development. Accounts on the online version get a private cloud
-              computer instead.
-            </Trans>
+            <Trans>Runs directly on this computer instead of a private cloud computer.</Trans>
           </Fact>
         </ul>
       ) : null}
@@ -157,7 +154,7 @@ function ModeStatus({
           <Trans>Active</Trans>
         )
       ) : null}
-      {mode === "this-device" ? <Trans>Local development</Trans> : null}
+      {mode === "this-device" ? <Trans>This computer</Trans> : null}
       {mode === "off" ? <Trans>Off</Trans> : null}
     </span>
   );

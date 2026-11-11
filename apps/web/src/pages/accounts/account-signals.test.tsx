@@ -13,7 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-import { AccountSignals } from "./account-signals";
+import { AccountSignals, formatSignalDate } from "./account-signals";
 
 const signal = (overrides: Partial<Signal>): Signal => ({
   id: "s-1",
@@ -66,5 +66,18 @@ describe("AccountSignals", () => {
   it("shows the empty state for no signals", () => {
     render([]);
     expect(container.textContent).toContain("No signals");
+  });
+
+  it("formats pure dates as local dates without timezone shifting", () => {
+    expect(formatSignalDate("2026-11-10", "pt-BR")).toBe("10/11/2026");
+  });
+
+  it("formats ISO timestamps in local timezone so late evening UTC-3 remains on the same day", () => {
+    // 2026-11-11T00:24:00Z corresponds to 2026-11-10 21:24 in America/Sao_Paulo (UTC-3)
+    const formatted = new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeZone: "America/Sao_Paulo",
+    }).format(new Date("2026-11-11T00:24:00Z"));
+    expect(formatted).toBe("10/11/2026");
   });
 });

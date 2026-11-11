@@ -1,5 +1,5 @@
 import type { Account } from "@althius/contracts";
-import { Button, Checkbox } from "@althius/ui-web";
+import { Button, Checkbox, cn } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -10,11 +10,12 @@ import {
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, ArchiveRestore } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import { AccountLink, CommitteeStack, CompanyMark, FitLabel, HeatBadge } from "./account-parts";
-import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
+import { ACTIONS_CELL, ACTIONS_HEAD, FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
 export type AccountColumn = "company" | "fit" | "segment";
 
@@ -51,6 +52,7 @@ export function AccountsTable({
   };
 }) {
   const { t } = useLingui();
+  const navigate = useNavigate();
   const columns = useAccountColumns();
   const title = (column: AccountColumn, label: string) =>
     filters ? (
@@ -73,10 +75,10 @@ export function AccountsTable({
     accounts.length > 0 && accounts.every((account) => selection?.ids.has(account.id));
   const actions = Boolean(onArchive ?? onRestore);
   return (
-    <Table className="min-w-[52rem]">
+    <Table className="w-full table-fixed">
       <TableHeader>
         <TableRow>
-          <TableHead className={FIRST_HEAD}>
+          <TableHead className={cn(FIRST_HEAD, "w-[24%] min-w-[12rem]")}>
             <span className="flex items-center gap-2.5">
               {selection ? (
                 <Checkbox
@@ -92,22 +94,26 @@ export function AccountsTable({
               {title("company", t`Company`)}
             </span>
           </TableHead>
-          <TableHead className={HEAD}>
+          <TableHead className={cn(HEAD, "w-[7%] min-w-[3.5rem]")}>
             <Trans>Heat</Trans>
           </TableHead>
-          <TableHead className={HEAD}>{title("fit", t`Fit`)}</TableHead>
-          <TableHead className={HEAD}>
+          <TableHead className={cn(HEAD, "w-[9%] min-w-[4.5rem]")}>
+            {title("fit", t`Fit`)}
+          </TableHead>
+          <TableHead className={cn(HEAD, "w-[11%] min-w-[5.5rem]")}>
             <Trans>Contacts</Trans>
           </TableHead>
-          <TableHead className={HEAD}>
+          <TableHead className={cn(HEAD, "w-[23%] min-w-[9rem]")}>
             <Trans>Last signal</Trans>
           </TableHead>
-          <TableHead className={HEAD}>{title("segment", t`Segment`)}</TableHead>
-          <TableHead className={HEAD}>
+          <TableHead className={cn(HEAD, "w-[12%] min-w-[5.5rem]")}>
+            {title("segment", t`Segment`)}
+          </TableHead>
+          <TableHead className={cn(HEAD, "w-[10%] min-w-[5.5rem]")}>
             <Trans>Last contact</Trans>
           </TableHead>
           {actions ? (
-            <TableHead className={HEAD}>
+            <TableHead className={cn(ACTIONS_HEAD, "w-14")}>
               <span className="sr-only">
                 <Trans>Actions</Trans>
               </span>
@@ -117,13 +123,24 @@ export function AccountsTable({
       </TableHeader>
       <TableBody>
         {accounts.map((account) => (
-          <TableRow key={account.id} className="h-11">
+          <TableRow
+            key={account.id}
+            className="h-11 cursor-pointer"
+            onClick={(e) => {
+              const target = e.target as HTMLElement | null;
+              if (target?.closest("button, input, a, [role='checkbox']")) {
+                return;
+              }
+              navigate(`/app/contas/${account.id}`);
+            }}
+          >
             <TableCell className={FIRST_CELL}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {selection ? (
                   <Checkbox
                     aria-label={t`Select ${account.name}`}
                     checked={selection.ids.has(account.id)}
+                    onClick={(e) => e.stopPropagation()}
                     onCheckedChange={(on) => toggle(account.id, on)}
                   />
                 ) : null}
@@ -131,7 +148,7 @@ export function AccountsTable({
                 <AccountLink
                   id={account.id}
                   name={account.name}
-                  title={account.domain ?? undefined}
+                  title={account.domain ?? account.name}
                 />
               </span>
             </TableCell>
@@ -151,11 +168,19 @@ export function AccountsTable({
                 ) : null}
               </span>
             </TableCell>
-            <TableCell className="max-w-[18rem] truncate text-muted-foreground">
+            <TableCell
+              className="truncate text-muted-foreground"
+              title={account.lastSignal?.phrase ?? undefined}
+            >
               {account.lastSignal?.phrase ?? "—"}
             </TableCell>
-            <TableCell className="text-muted-foreground">{account.segment ?? "—"}</TableCell>
-            <TableCell className="text-muted-foreground">
+            <TableCell
+              className="truncate text-muted-foreground"
+              title={account.segment ?? undefined}
+            >
+              {account.segment ?? "—"}
+            </TableCell>
+            <TableCell className="truncate text-muted-foreground">
               {account.lastContactAt ? (
                 new Date(account.lastContactAt).toLocaleDateString()
               ) : (
@@ -163,13 +188,16 @@ export function AccountsTable({
               )}
             </TableCell>
             {actions ? (
-              <TableCell className="text-right">
+              <TableCell className={ACTIONS_CELL}>
                 {onRestore ? (
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t`Restore ${account.name}`}
-                    onClick={() => onRestore(account)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRestore(account);
+                    }}
                   >
                     <ArchiveRestore strokeWidth={1.8} aria-hidden="true" />
                   </Button>
@@ -178,7 +206,10 @@ export function AccountsTable({
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t`Archive ${account.name}`}
-                    onClick={() => onArchive?.(account)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onArchive?.(account);
+                    }}
                   >
                     <Archive strokeWidth={1.8} aria-hidden="true" />
                   </Button>

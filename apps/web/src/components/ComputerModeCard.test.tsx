@@ -56,7 +56,6 @@ describe("ComputerModeCard", () => {
     expect(card.dataset.computerMode).toBe("this-device");
     expect(card.textContent).toContain("This computer");
     expect(card.textContent).toContain("home folder");
-    expect(card.textContent).toContain("Local development");
   });
 
   it("shows computers as off when the server has none", () => {

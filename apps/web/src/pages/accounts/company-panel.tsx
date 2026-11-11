@@ -352,7 +352,7 @@ export function CompanyPanel({
         )}
       </div>
       {count === 0 ? (
-        <p className="px-4 py-6 font-hand text-lg text-muted-foreground">
+        <p className="px-4 py-6 text-sm text-muted-foreground">
           <Trans>No companies to review</Trans>
         </p>
       ) : (

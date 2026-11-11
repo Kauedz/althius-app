@@ -401,4 +401,72 @@ describe("SpaceMembersSection", () => {
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain("Network exploded");
   });
+
+  it("disables the invite button for invalid email and email without domain dot, enabling only when valid", async () => {
+    mockListData = {
+      members: [],
+      invitations: [],
+      seats: { used: 0, limit: 5 },
+      canManage: true,
+      yourRole: "owner",
+    };
+    await renderComponent();
+
+    const emailInput = container.querySelector('input[type="email"]') as HTMLInputElement;
+    const sendButton = container
+      .querySelector('[data-testid="space-members-invite"]')
+      ?.querySelector<HTMLButtonElement>("button");
+
+    expect(sendButton?.disabled).toBe(true);
+
+    // Email without dot in domain (no TLD)
+    await setInputValue(emailInput, "ana.souza@exemplo");
+    expect(sendButton?.disabled).toBe(true);
+
+    // Completely invalid email
+    await setInputValue(emailInput, "not-an-email");
+    expect(sendButton?.disabled).toBe(true);
+
+    // Valid email with domain dot
+    await setInputValue(emailInput, "ana.souza@exemplo.com.br");
+    expect(sendButton?.disabled).toBe(false);
+  });
+
+  it("renders role labels through translation for members and pending invitations", async () => {
+    mockListData = {
+      members: [
+        {
+          userId: "user_1",
+          email: "ana@exemplo.com.br",
+          name: "Ana",
+          role: "owner",
+          joinedAt: "2026-11-05T15:00:00.000Z",
+          isYou: false,
+        },
+      ],
+      invitations: [
+        {
+          id: "inv_1",
+          email: "convidado@exemplo.com.br",
+          role: "admin",
+          status: "pending",
+          expiresAt: "2026-11-12T15:00:00.000Z",
+          createdAt: "2026-11-05T15:30:00.000Z",
+          inviterName: "Kauê",
+        },
+      ],
+      seats: { used: 1, limit: 5 },
+      canManage: false,
+      yourRole: "member",
+    };
+    await renderComponent();
+
+    // In read-only mode (canManage: false), the member role is displayed as text
+    const memberRow = container.querySelector('[data-testid="space-member-user_1"]');
+    expect(memberRow?.textContent).toContain("Owner");
+
+    // In pending invitation, the invitation role is displayed
+    const invitations = container.querySelector('[data-testid="space-invitations"]');
+    expect(invitations?.textContent).toContain("Admin · invited by Kauê");
+  });
 });
