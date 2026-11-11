@@ -57,31 +57,45 @@ function AppearanceSync() {
   return null;
 }
 
-createRoot(document.getElementById("root")!, { onCaughtError: reportCaughtReactError }).render(
-  <StrictMode>
-    <PerformanceProbe />
-    <AppearanceSync />
-    <I18nBootstrap>
-      {/* Router state updates must not be transitions: under sustained urgent
-          updates (SSE churn while a run streams) a pending navigation is
-          preempted indefinitely — useSearchParams/useParams then keep serving
-          the stale location, so deep links (?m=) and thread switches never
-          land while the URL already moved. */}
-      <BrowserRouter useTransitions={false}>
-        <ClientUpdateOnNavigate />
-        <AppLinkNavigation>
-          <QueryClientProvider client={queryClient}>
-            <DesktopUpdatesProvider>
-              <TooltipProvider>
-                <BotAvatarActivityProvider source={webLogoAvatarActivity}>
-                  <App />
-                </BotAvatarActivityProvider>
-              </TooltipProvider>
-              <Toaster />
-            </DesktopUpdatesProvider>
-          </QueryClientProvider>
-        </AppLinkNavigation>
-      </BrowserRouter>
-    </I18nBootstrap>
-  </StrictMode>,
-);
+declare global {
+  interface Window {
+    __althiusRoot?: ReturnType<typeof createRoot>;
+  }
+}
+
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  if (!window.__althiusRoot) {
+    window.__althiusRoot = createRoot(rootElement, { onCaughtError: reportCaughtReactError });
+  }
+  const root = window.__althiusRoot;
+
+  root.render(
+    <StrictMode>
+      <PerformanceProbe />
+      <AppearanceSync />
+      <I18nBootstrap>
+        {/* Router state updates must not be transitions: under sustained urgent
+            updates (SSE churn while a run streams) a pending navigation is
+            preempted indefinitely — useSearchParams/useParams then keep serving
+            the stale location, so deep links (?m=) and thread switches never
+            land while the URL already moved. */}
+        <BrowserRouter useTransitions={false}>
+          <ClientUpdateOnNavigate />
+          <AppLinkNavigation>
+            <QueryClientProvider client={queryClient}>
+              <DesktopUpdatesProvider>
+                <TooltipProvider>
+                  <BotAvatarActivityProvider source={webLogoAvatarActivity}>
+                    <App />
+                  </BotAvatarActivityProvider>
+                </TooltipProvider>
+                <Toaster />
+              </DesktopUpdatesProvider>
+            </QueryClientProvider>
+          </AppLinkNavigation>
+        </BrowserRouter>
+      </I18nBootstrap>
+    </StrictMode>,
+  );
+}

@@ -293,4 +293,29 @@ describe("DiscoveryResultsCard", () => {
     const allText = container.textContent ?? "";
     expect(allText).not.toMatch(/treg|apify|blitz|crawl4ai/i);
   });
+
+  it("11. uses table-fixed layout and keeps action cells sticky to stay visible", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidateFixture({
+        id: "cand-fixed",
+        name: "Empresa Exemplo",
+        status: "new",
+      }),
+    ]);
+    await mount();
+
+    const table = container.querySelector("table");
+    expect(table).not.toBeNull();
+    expect(table?.className).toContain("table-fixed");
+
+    const headerActions = container.querySelector("thead th:last-child");
+    expect(headerActions?.className).toContain("sticky");
+    expect(headerActions?.className).toContain("right-0");
+    expect(headerActions?.className).toContain("bg-card");
+
+    const rowActions = container.querySelector("tbody tr td:last-child");
+    expect(rowActions?.className).toContain("sticky");
+    expect(rowActions?.className).toContain("right-0");
+    expect(rowActions?.className).toContain("bg-card");
+  });
 });

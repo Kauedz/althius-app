@@ -40,6 +40,7 @@ import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import { DiscoveryResultsCard } from "./discovery-results-card";
 import type { ImportSetupTarget } from "./import-setup-card";
 import { ImportSetupCard } from "./import-setup-card";
+import { isInternalCommandText } from "./internal-command";
 import {
   AppConnectCard,
   ArtifactImage,
@@ -475,6 +476,17 @@ export const MessageView = memo(function MessageView({
             );
           }
           if (block.kind === "text" && message.role === "user") {
+            if (isInternalCommandText(block.text)) {
+              return (
+                <div
+                  key={i}
+                  data-testid="message-internal-command"
+                  className="my-1 text-right text-xs text-muted-foreground"
+                >
+                  <Trans>Action requested from the app</Trans>
+                </div>
+              );
+            }
             // User bubbles stay literal text on web and mobile. Only explicit URLs
             // and email addresses are links, so a sent address is tappable without
             // formatting bold or headings.

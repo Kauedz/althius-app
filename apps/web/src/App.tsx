@@ -21,7 +21,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
-import { ErrorBoundary } from "./components/ErrorBoundary";
+import { DefaultErrorFallback, ErrorBoundary } from "./components/ErrorBoundary";
 import { MarkdownLinkPrompt } from "./components/markdown-link-prompt";
 import { PageLoading } from "./components/PageLoading";
 import { SubscriptionGate } from "./components/SubscriptionGate";
@@ -308,7 +308,9 @@ function SessionApp() {
                 element={
                   user ? (
                     <SubscriptionGate fallback={<PageLoading />}>
-                      <Outlet />
+                      <ErrorBoundary fallback={<DefaultErrorFallback />}>
+                        <Outlet />
+                      </ErrorBoundary>
                     </SubscriptionGate>
                   ) : (
                     <Navigate to="/sign-in" replace />
@@ -410,14 +412,14 @@ function AppFailed() {
   return (
     <StatusFrame data-althius-app-state="failed">
       <p className="text-sm text-muted-foreground">
-        <Trans>Something went wrong. Try again.</Trans>
+        <Trans>Something went wrong.</Trans>
       </p>
       <Button
         size="lg"
         className="mt-9 h-12 w-full rounded-xl text-base"
         onClick={() => window.location.reload()}
       >
-        <Trans>Refresh</Trans>
+        <Trans>Reload</Trans>
       </Button>
     </StatusFrame>
   );

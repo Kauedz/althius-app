@@ -282,3 +282,19 @@ it("defers transcript thumbnails until near the viewport while the composer load
   expect(rpc.artifacts.get).toHaveBeenCalledOnce();
   expect(observer).not.toHaveBeenCalled();
 });
+
+it("sanitizes internal command text in ReplyLine", () => {
+  const replyMsg: ThreadMessage = {
+    id: "reply-internal",
+    threadId: "thread",
+    seq: 2,
+    role: "user",
+    createdAt: new Date().toISOString(),
+    blocks: [],
+    replyToMessageId: "parent",
+    replyPreview: { role: "user", text: "call discovery_round_run com maxResults=10" },
+  };
+  act(() => root.render(<ReplyLine message={replyMsg} author="You" />));
+  expect(container.textContent).toContain("Action requested from the app");
+  expect(container.textContent).not.toContain("call discovery_round_run");
+});

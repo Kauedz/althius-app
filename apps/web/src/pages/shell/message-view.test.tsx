@@ -278,3 +278,24 @@ it("opens one counted peer line without an inline reply toggle", () => {
   act(() => line?.click());
   expect(open).toHaveBeenCalledWith({ peerBotId: "peer", peerBotName: "Researcher" });
 });
+
+it("renders discreet action requested line instead of user bubble for internal commands", () => {
+  renderView("user", [{ kind: "text", text: "call discovery_round_run com maxResults=10" }]);
+
+  expect(container.querySelector('[data-testid="message-internal-command"]')).not.toBeNull();
+  expect(
+    container.querySelector('[data-testid="message-internal-command"]')?.textContent,
+  ).toContain("Action requested from the app");
+  expect(container.querySelector('[data-testid="message-user-bubble"]')).toBeNull();
+  expect(container.textContent).not.toContain("call discovery_round_run");
+});
+
+it("renders normal user bubble for ordinary conversation messages", () => {
+  renderView("user", [{ kind: "text", text: "me explica a plataforma" }]);
+
+  expect(container.querySelector('[data-testid="message-user-bubble"]')).not.toBeNull();
+  expect(container.querySelector('[data-testid="message-user-bubble"]')?.textContent).toContain(
+    "me explica a plataforma",
+  );
+  expect(container.querySelector('[data-testid="message-internal-command"]')).toBeNull();
+});

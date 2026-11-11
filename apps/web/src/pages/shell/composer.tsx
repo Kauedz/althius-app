@@ -128,14 +128,34 @@ export const Composer = memo(function Composer({
   enterToSend: boolean;
 }) {
   const { t } = useLingui();
-  const [composition, setComposition] = useState(() => ({
-    text: readComposerDraft(draftKey),
-    bindings: readComposerDraftBindings(draftKey),
-  }));
+  const userHasTyped = useRef(false);
+  const restoredDraftKeyRef = useRef<string | null>(null);
+
+  const [composition, setComposition] = useState(() => {
+    restoredDraftKeyRef.current = draftKey;
+    return {
+      text: readComposerDraft(draftKey),
+      bindings: readComposerDraftBindings(draftKey),
+    };
+  });
   const draft = composition.text;
   const mentionBindings = composition.bindings;
   const compositionRef = useRef(composition);
   compositionRef.current = composition;
+
+  useEffect(() => {
+    if (restoredDraftKeyRef.current !== draftKey) {
+      restoredDraftKeyRef.current = draftKey;
+      // Only restore draft once per key, and only if the field is empty and user hasn't typed: never overwrite or concatenate.
+      if (!userHasTyped.current && compositionRef.current.text === "") {
+        const text = readComposerDraft(draftKey);
+        const bindings = readComposerDraftBindings(draftKey);
+        if (text) {
+          commitComposition({ text, bindings }, false);
+        }
+      }
+    }
+  }, [draftKey]);
   const selectedMentions = useMemo(
     () => composerSelectedMentions(mentionBindings),
     [mentionBindings],
@@ -187,8 +207,10 @@ export const Composer = memo(function Composer({
   useEffect(
     () =>
       subscribeComposerDraftAccepted(draftKey, (text) => {
-        if (compositionRef.current.text === text)
+        if (compositionRef.current.text === text) {
+          userHasTyped.current = false;
           commitComposition({ text: "", bindings: [] }, false);
+        }
         setMentionQuery(null);
         setSlashQuery(null);
       }),
@@ -295,6 +317,7 @@ export const Composer = memo(function Composer({
     nativeEnd = nativeCaret,
     composing = false,
   ) {
+    userHasTyped.current = true;
     markEdited();
     const current = compositionRef.current;
     const hints = {
@@ -434,7 +457,10 @@ export const Composer = memo(function Composer({
           ? onSend(text, mentions, clientNonce, imageHandling)
           : onSend(text, mentions, clientNonce))) !== false;
       settleComposerDraftSubmission(draftKey, submission, accepted);
-      if (accepted) return;
+      if (accepted) {
+        userHasTyped.current = false;
+        return;
+      }
     } catch {
       settleComposerDraftSubmission(draftKey, submission, false);
       // A rejected callback leaves acceptance unknown; do not restore a possible send.
@@ -781,7 +807,10 @@ export const Composer = memo(function Composer({
                   (event.nativeEvent as InputEvent).isComposing,
                 );
               }}
-              onBeforeInput={(event) => rememberSelection(event.currentTarget)}
+              onBeforeInput={(event) => {
+                userHasTyped.current = true;
+                rememberSelection(event.currentTarget);
+              }}
               onSelect={(event) => {
                 const field = event.currentTarget;
                 if (pendingCaret.current !== null) return;
