@@ -74,7 +74,7 @@ msgstr "{0, plural, one {Esperando el inicio de sesión: el código vence en apr
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {Esperando el inicio de sesión: el enlace vence en aproximadamente # minuto.} other {Esperando el inicio de sesión: el enlace vence en aproximadamente # minutos.}}"
 
-#. placeholder {0}: invitation.role
+#. placeholder {0}: roleLabel(invitation.role, t)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -714,6 +714,10 @@ msgstr "Un poco de todo"
 msgid "A command's output"
 msgstr "La salida de un comando"
 
+#: src/lib/signals/localized-signals.ts
+msgid "A mystery lead reaches out to the company and evaluates response quality."
+msgstr "Un prospecto encubierto contacta a la empresa y mide la calidad de atención."
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -739,6 +743,10 @@ msgstr ""
 #: src/pages/AcceptInvitePage.tsx
 msgid "Accepting invitation…"
 msgstr ""
+
+#: src/components/VaultSettings.tsx
+msgid "Access token"
+msgstr "Token de acceso"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Access token (optional)"
@@ -776,6 +784,10 @@ msgstr ""
 msgid "Account not found"
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Account research"
+msgstr "Investigación de cuenta"
+
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
 msgstr "Bóveda de la cuenta"
@@ -794,9 +806,18 @@ msgstr ""
 msgid "Accounts outside the target profile."
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Accounts that cooled off: stalled negotiations, no replies, or rejected proposals."
+msgstr "Cuentas que se enfriaron: negociación estancada, sin respuesta o propuesta rechazada."
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr ""
+
+#: src/pages/shell/chat-context.tsx
+#: src/pages/shell/message-view.tsx
+msgid "Action requested from the app"
+msgstr "Acción solicitada por la aplicación"
 
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -920,6 +941,10 @@ msgstr "Agregar otra"
 msgid "Add CEP"
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Add CNPJ"
+msgstr "Agregar CNPJ"
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr "Agregar credencial"
@@ -986,6 +1011,10 @@ msgstr "Agregar habilidades"
 msgid "Add step"
 msgstr ""
 
+#: src/pages/accounts/account-registry.tsx
+msgid "Add the company's CNPJ to look it up."
+msgstr "Agrega el CNPJ de la empresa para consultar."
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
 msgstr "Agregar a la rutina"
@@ -1030,6 +1059,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Ads the company is running, in the channels you select."
+msgstr "Anuncios que la empresa está publicando, en el canal que elijas."
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -1044,6 +1077,14 @@ msgstr "Avanzado"
 #: src/pages/RoutineEditor.tsx
 msgid "Advanced..."
 msgstr "Avanzado..."
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Adversarial review of diff, PR, or plan. Only reviews; never applies fixes."
+msgstr "Revisión adversarial de diff/PR/plan. Solo revisa; nunca aplica correcciones."
+
+#: src/lib/signals/localized-signals.ts
+msgid "Advertisements"
+msgstr "Anuncios"
 
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
@@ -1203,6 +1244,14 @@ msgstr ""
 msgid "and {more} more"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Announced investment"
+msgstr "Inversión anunciada"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Announced migration"
+msgstr "Migración anunciada"
+
 #: src/lib/activity-list-filters.ts
 msgid "Another agent"
 msgstr "Otro agente"
@@ -1251,6 +1300,10 @@ msgstr "API de Anthropic"
 #: src/pages/Paywall.tsx
 msgid "Any model, with your own key"
 msgstr "Cualquier modelo, con tu propia clave"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Any news"
+msgstr "Cualquier noticia"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Any rating"
@@ -1398,6 +1451,10 @@ msgstr ""
 msgid "Asleep"
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Assemble a proposal from the account, committee, and conversation."
+msgstr "Arma la propuesta a partir de la cuenta, el comité y la conversación."
+
 #. placeholder {0}: account.assignedUserName || "another user"
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
@@ -1528,7 +1585,6 @@ msgstr "Autenticación básica"
 msgid "Basic auth ({username})"
 msgstr "Autenticación básica ({username})"
 
-#: src/components/VaultSettings.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
@@ -1566,6 +1622,10 @@ msgstr "Bloqueado"
 #: src/lib/signals/signal-source.ts
 msgid "BNDES financing"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "BNDES/Finep financing"
+msgstr "Financiamiento BNDES/Finep"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
@@ -1670,6 +1730,10 @@ msgstr ""
 msgid "Branches only"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Brand or competitor"
+msgstr "Marca o competidor"
+
 #. placeholder {0}: block.searchRun.people
 #: src/components/AskCard.tsx
 msgid "Brings up to {0} people."
@@ -1723,6 +1787,10 @@ msgstr "Llamada"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Call back"
 msgstr "Devolver llamada"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Call prep"
+msgstr "Preparación de llamada"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
@@ -1835,6 +1903,10 @@ msgstr ""
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP of {0}"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Certification"
+msgstr "Certificación"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
@@ -2212,9 +2284,17 @@ msgstr "Variable de comando"
 msgid "Comment"
 msgstr "Comentar"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Commercial proposal"
+msgstr "Propuesta comercial"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
 msgstr "Comunicación"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Community discussions"
+msgstr "Discusiones en comunidades"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
@@ -2240,9 +2320,17 @@ msgstr ""
 msgid "Company"
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Company dossier before outreach: fit, signals, committee, and angle."
+msgstr "Dossier de la empresa antes del contacto: encaje, señales, comité y ángulo."
+
 #: src/pages/AdminCompanies.tsx
 msgid "Company name"
 msgstr ""
+
+#: src/lib/accounts/use-committee-sources.ts
+msgid "Company website"
+msgstr "Sitio web de la empresa"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
@@ -2458,7 +2546,7 @@ msgstr "Conecta tu propia clave de API en Modelos o elige créditos de Althius e
 msgid "Connected"
 msgstr "Conectado"
 
-#. placeholder {0}: selected.name
+#. placeholder {0}: neutralProductLabel(selected.id, "voice")
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected {0}."
 msgstr "Se conectó {0}."
@@ -2566,6 +2654,10 @@ msgstr "Continuar con {0}"
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Continue with Orb"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Contracts signed in the national public procurement registry (PNCP)."
+msgstr "Contratos firmados en el portal nacional de compras públicas (PNCP)."
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
@@ -3732,7 +3824,6 @@ msgstr "{disconnectName} desconectado."
 msgid "Disconnecting…"
 msgstr "Desconectando…"
 
-#: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Discovery"
 msgstr ""
@@ -3900,6 +3991,10 @@ msgstr ""
 msgid "Email"
 msgstr "Correo"
 
+#: src/lib/accounts/use-committee-sources.ts
+msgid "Email finder"
+msgstr "Localizador de correo"
+
 #: src/lib/user-error.ts
 msgid "Email is not allowed to register"
 msgstr "Este correo no está autorizado para registrarse"
@@ -3945,6 +4040,14 @@ msgstr "Termina el {day}"
 msgid "Engage when... Ignore..."
 msgstr "Participa cuando... Ignora..."
 
+#: src/pages/accounts/account-actions.tsx
+msgid "Enrich {name}: find the website, CNPJ, company size and the buying committee with verified contacts."
+msgstr "Enriquece {name}: encuentra el sitio web, CNPJ, tamaño de la empresa y el comité de compras con contactos verificados."
+
+#: src/pages/accounts/account-actions.tsx
+msgid "Enrich account"
+msgstr "Enriquecer cuenta"
+
 #: src/components/ToolActivityDisclosure.tsx
 msgid "Enriching contacts…"
 msgstr ""
@@ -3980,6 +4083,14 @@ msgstr "Introduce un número entero del 1 al 1000 para el límite de imágenes."
 msgid "Enter an API key before testing."
 msgstr "Introduce una clave de API antes de probar."
 
+#: src/pages/Auth.tsx
+msgid "Enter your email"
+msgstr "Ingresa tu correo electrónico"
+
+#: src/pages/Auth.tsx
+msgid "Enter your password"
+msgstr "Ingresa tu contraseña"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Environment variables"
 msgstr "Variables de entorno"
@@ -4004,6 +4115,10 @@ msgstr ""
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Events and conferences"
+msgstr "Eventos y conferencias"
 
 #: src/lib/cron.ts
 #: src/pages/ExternalConversationSettings.tsx
@@ -4155,6 +4270,10 @@ msgstr "Extra alto"
 msgid "Extra high"
 msgstr "Extra alto"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Facilities and new site"
+msgstr "Inmuebles y nueva sede"
+
 #: src/components/CloudAgentCard.tsx
 msgid "failed"
 msgstr "fallido"
@@ -4192,6 +4311,10 @@ msgstr ""
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Federal Revenue data (every company)"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Federal Revenue records"
+msgstr "Registro tributario"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
@@ -4244,6 +4367,10 @@ msgstr "Filtros"
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
 msgstr "Finanzas"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Financing agreements contracted with BNDES."
+msgstr "Financiamientos contratados con el BNDES."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find"
@@ -4315,6 +4442,10 @@ msgstr "Finalizando conexión MCP…"
 msgid "First reply in {0} min · quality {1}/5"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "First role hire"
+msgstr "Primer puesto de la función"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -4332,6 +4463,10 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
 msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Follow-up"
+msgstr "Seguimiento"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "followed up"
@@ -4391,6 +4526,10 @@ msgstr ""
 msgid "General"
 msgstr "General"
 
+#: src/pages/accounts/account-committee.tsx
+msgid "Generic contact"
+msgstr "Contacto genérico"
+
 #: src/components/InviteDialog.tsx
 msgid "Get a free month for each friend who starts a trial."
 msgstr "Consigue un mes gratis por cada amigo que empiece una prueba."
@@ -4415,6 +4554,10 @@ msgstr ""
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Go-to-market"
+msgstr "Estrategia de entrada al mercado"
+
 #: src/pages/sequences/sequence-times.ts
 msgid "Goes out on a holiday"
 msgstr ""
@@ -4431,10 +4574,15 @@ msgstr ""
 msgid "Good service"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Google"
+msgstr "Google"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Google ads"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Google Maps"
 msgstr ""
@@ -4462,6 +4610,10 @@ msgstr "Configuración del grupo"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "Agrupar actualizaciones"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Handle buyer objections: understand, reframe, and propose a next step."
+msgstr "Responder objeciones del comprador: entender, reenmarcar, un siguiente paso."
 
 #: src/components/call/CallCard.tsx
 msgid "Hang up"
@@ -4688,6 +4840,10 @@ msgstr ""
 msgid "Ideal customer profile criteria."
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "If an account exists for this email, we sent a reset link."
+msgstr "Si existe una cuenta para este correo, enviamos un enlace de restablecimiento."
+
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
 msgstr ""
@@ -4799,6 +4955,10 @@ msgstr "Entrada"
 msgid "Inputs"
 msgstr "Entradas"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Instagram and Facebook"
+msgstr "Instagram y Facebook"
+
 #: src/components/SidebarFooter.tsx
 msgid "Install update"
 msgstr "Instalar actualización"
@@ -4851,6 +5011,10 @@ msgstr "Integraciones"
 msgid "Interactions"
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Interrogate"
+msgstr "Revisión de código"
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "Interval"
@@ -4872,9 +5036,17 @@ msgstr "Código no válido"
 msgid "Invalid e-mail"
 msgstr ""
 
+#: src/lib/user-error.ts
+msgid "Invalid email or password"
+msgstr "Correo electrónico o contraseña incorrectos"
+
 #: src/pages/accounts/import-dialog.tsx
 msgid "Invalid website"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Investment funding"
+msgstr "Ronda de inversión"
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Invitation accepted. Opening your space…"
@@ -4904,6 +5076,10 @@ msgstr "Aislado"
 msgid "Isolated preview — no access to your account"
 msgstr "Vista previa aislada: sin acceso a tu cuenta"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Issue reports"
+msgstr "Reportes de problemas"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "It is saved on {name}'s contact."
 msgstr "Se guarda en el contacto de {name}."
@@ -4915,6 +5091,10 @@ msgstr "Sus bots y grupos se conservan y salen de la sección."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Su conversación, archivos y rutinas se eliminarán de forma permanente. Los bots que creó permanecerán en tu lista."
+
+#: src/lib/signals/localized-signals.ts
+msgid "Job openings"
+msgstr "Vacantes"
 
 #: src/lib/signals/signal-source.ts
 msgid "Job postings"
@@ -5046,6 +5226,7 @@ msgstr "Vincular mensajes privados"
 msgid "Link SSO"
 msgstr "Vincular SSO"
 
+#: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
@@ -5063,6 +5244,7 @@ msgstr ""
 msgid "LinkedIn jobs"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn posts"
 msgstr ""
@@ -5087,6 +5269,10 @@ msgstr "Escuchando"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "Escuchando…"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Litigation or bankruptcy recovery"
+msgstr "Litigio o reestructuración judicial"
 
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
@@ -5149,8 +5335,8 @@ msgid "Local computer access requires the latest desktop app."
 msgstr "El acceso a la computadora local requiere la versión más reciente de la app de escritorio."
 
 #: src/components/ComputerModeCard.tsx
-msgid "Local development"
-msgstr ""
+#~ msgid "Local development"
+#~ msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
@@ -5194,8 +5380,8 @@ msgid "Low"
 msgstr "Bajo"
 
 #: src/components/VaultSettings.tsx
-msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
-msgstr "Letras minúsculas, números, guiones y guiones bajos; debe empezar con una letra."
+#~ msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
+#~ msgstr "Letras minúsculas, números, guiones y guiones bajos; debe empezar con una letra."
 
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro presumido"
@@ -5329,8 +5515,8 @@ msgid "MCP servers"
 msgstr "Servidores MCP"
 
 #: src/components/ComputerModeCard.tsx
-msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
-msgstr ""
+#~ msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
+#~ msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -5351,6 +5537,10 @@ msgstr ""
 #: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Meeting minutes"
+msgstr "Minutas de reunión"
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -5406,6 +5596,10 @@ msgstr "Memoria para {title}"
 msgid "Memory scope"
 msgstr "Alcance de memoria"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Memory upkeep"
+msgstr "Mantenimiento de la memoria"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Mensagem"
 msgstr ""
@@ -5413,6 +5607,10 @@ msgstr ""
 #: src/pages/shell/composer.tsx
 msgid "Mentions"
 msgstr "Menciones"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Mentions and competitors"
+msgstr "Menciones y competencia"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Mentions only"
@@ -5425,6 +5623,10 @@ msgstr "Menciona funciones de OpenClaw"
 #: src/pages/shell/agent-import.tsx
 msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Merger or acquisition"
+msgstr "Fusión o adquisición"
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -5486,6 +5688,10 @@ msgstr "Mensaje enviado a {peer}"
 #: src/pages/settings-nav.ts
 msgid "Messaging"
 msgstr "Mensajería"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Meta (Facebook and Instagram)"
+msgstr "Meta (Facebook e Instagram)"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
@@ -5626,8 +5832,8 @@ msgstr "lunes"
 msgid "Monitor"
 msgstr ""
 
-#. placeholder {0}: type.name
-#. placeholder {1}: type.description
+#. placeholder {0}: loc.name
+#. placeholder {1}: loc.description
 #: src/pages/signals/signals-page.tsx
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
@@ -5719,6 +5925,10 @@ msgstr "Silenciado"
 #: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Mystery shopper test"
+msgstr "Prueba de cliente misterioso"
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
@@ -5817,6 +6027,7 @@ msgstr ""
 msgid "Never ask"
 msgstr "No preguntar nunca"
 
+#: src/pages/accounts/account-parts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "New"
 msgstr "Nuevo"
@@ -5831,6 +6042,14 @@ msgstr ""
 #: src/pages/shell/create-bot-dialog.tsx
 msgid "New bot"
 msgstr "Nuevo bot"
+
+#: src/lib/signals/localized-signals.ts
+msgid "New branch or relocation"
+msgstr "Nueva sucursal o cambio de sede"
+
+#: src/lib/signals/localized-signals.ts
+msgid "New company opened"
+msgstr "Nueva empresa abierta"
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -5850,6 +6069,10 @@ msgstr "Nuevo grupo"
 #: src/pages/shell/bot-picker.tsx
 msgid "New group chat"
 msgstr "Nuevo chat grupal"
+
+#: src/lib/signals/localized-signals.ts
+msgid "New leadership"
+msgstr "Nuevo liderazgo"
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New LinkedIn profile"
@@ -5877,6 +6100,10 @@ msgstr "Nueva contraseña"
 msgid "New private space"
 msgstr "Nuevo espacio privado"
 
+#: src/lib/signals/localized-signals.ts
+msgid "New project or strategic initiative"
+msgstr "Nuevo proyecto o cambio estratégico"
+
 #: src/pages/BotContextMenu.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "New section"
@@ -5903,9 +6130,14 @@ msgstr ""
 msgid "New ticket"
 msgstr "Nuevo ticket"
 
+#: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "News"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "News and presence"
+msgstr "Noticias y presencia"
 
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next"
@@ -6113,6 +6345,10 @@ msgstr "No se encontraron archivos de OpenClaw, Hermes ni un documento de agente
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr "No se encontraron servidores MCP remotos"
+
+#: src/lib/signals/localized-signals.ts
+msgid "No reply"
+msgstr "Sin respuesta"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No reply in 24 h"
@@ -6357,9 +6593,17 @@ msgstr "Falló la conexión OAuth"
 msgid "OAuth expired"
 msgstr "OAuth expirado"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Objection handling"
+msgstr "Manejo de objeciones"
+
 #: src/components/ComputerModeCard.tsx
 msgid "Off"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Official company records: new entities, branches, and geographic expansion."
+msgstr "Lo que registra la autoridad fiscal: nuevas empresas, sucursales y expansión."
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Offline"
@@ -6405,6 +6649,10 @@ msgstr ""
 #: src/pages/accounts/saved-searches.tsx
 msgid "Once a day"
 msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "One-page call plan: goal, discovery questions, and next step."
+msgstr "Guion de una página para la llamada: objetivo, preguntas de descubrimiento y siguiente paso."
 
 #: src/lib/cron.ts
 msgid "One-time"
@@ -6493,6 +6741,10 @@ msgstr ""
 msgid "Open in your email app"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Open jobs at the company, by role or department."
+msgstr "Vacantes abiertas por la empresa, por puesto o área."
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open LinkedIn"
 msgstr ""
@@ -6572,6 +6824,26 @@ msgstr "Valor de encabezado opcional"
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
 msgstr "O pega una clave de API"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Orb"
+msgstr "Orbe"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Orb — default"
+msgstr "Orb — predeterminado"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Orb — fast"
+msgstr "Orb — rápido"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Orb — reasoning"
+msgstr "Orb — razonamiento"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Orb voice"
+msgstr "Voz Orb"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Orbe"
@@ -6658,6 +6930,10 @@ msgstr "Incidente de PagerDuty"
 msgid "Pains"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Pains and projects described in postings"
+msgstr "Dolores y proyectos descritos en las vacantes"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "para"
 msgstr ""
@@ -6665,6 +6941,10 @@ msgstr ""
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Partners"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Partnership"
+msgstr "Alianza o asociación"
 
 #: src/components/PasskeySettings.tsx
 msgid "Passkey"
@@ -6687,8 +6967,8 @@ msgid "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
 msgstr "La contraseña debe tener {MAX_PASSWORD_LENGTH} caracteres o menos"
 
 #: src/pages/Auth.tsx
-msgid "Password recovery is not configured for this server"
-msgstr "La recuperación de contraseña no está configurada para este servidor"
+#~ msgid "Password recovery is not configured for this server"
+#~ msgstr "La recuperación de contraseña no está configurada para este servidor"
 
 #: src/lib/user-error.ts
 msgid "Password sign-in is turned off on this server"
@@ -6703,6 +6983,10 @@ msgstr "Contraseña actualizada"
 #: src/pages/Auth.tsx
 msgid "Passwords do not match"
 msgstr "Las contraseñas no coinciden"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Past buyer at another company"
+msgstr "Comprador anterior en otra empresa"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Past due"
@@ -6769,9 +7053,21 @@ msgstr ""
 msgid "People"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "People and teams"
+msgstr "Personas y equipos"
+
+#: src/lib/signals/localized-signals.ts
+msgid "People movements"
+msgstr "Movimiento de personas"
+
 #: src/pages/SpaceMembersSection.tsx
-msgid "People who can work in this space. Owners and admins manage the roster."
-msgstr ""
+#~ msgid "People who can work in this space. Owners and admins manage the roster."
+#~ msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "People who can work in this workspace. Owners and admins manage the member list."
+msgstr "Personas que pueden trabajar en este espacio. Propietarios y administradores gestionan la lista de miembros."
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "per day"
@@ -6812,6 +7108,10 @@ msgstr ""
 msgid "Phone call"
 msgstr "Llamada telefónica"
 
+#: src/lib/accounts/use-committee-sources.ts
+msgid "Phone finder"
+msgstr "Localizador de teléfono"
+
 #: src/pages/ProfilePhotoRow.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/chat-shared.ts
@@ -6841,6 +7141,10 @@ msgstr "Fijar"
 #: src/pages/Shell.tsx
 msgid "Pinned"
 msgstr "Fijados"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Pipeline forecast"
+msgstr "Pronóstico de pipeline"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Planets"
@@ -6938,13 +7242,25 @@ msgstr ""
 msgid "Product"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Product launch"
+msgstr "Lanzamiento de producto"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Productivity"
 msgstr "Productividad"
 
+#: src/lib/accounts/use-committee-sources.ts
+msgid "Professional profiles"
+msgstr "Perfiles profesionales"
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Programa: {name}"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Promotion or departure"
+msgstr "Promoción o salida"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
@@ -6977,6 +7293,10 @@ msgstr "Proveedor"
 msgid "Providers"
 msgstr "Proveedores"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Public contracts"
+msgstr "Contrataciones públicas"
+
 #: src/lib/signals/signal-source.ts
 msgid "Public contracts (PNCP)"
 msgstr ""
@@ -6984,6 +7304,14 @@ msgstr ""
 #: src/pages/signals/signal-collector.tsx
 msgid "Public data"
 msgstr ""
+
+#: src/lib/accounts/use-committee-sources.ts
+msgid "Public records"
+msgstr "Registros públicos"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Publications and content"
+msgstr "Publicaciones y contenido"
 
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
@@ -7001,6 +7329,14 @@ msgstr "En cola"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
 msgstr ""
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Re-engage quiet prospects with something new, not a check-in."
+msgstr "Reactivar a un prospecto silencioso con algo nuevo, no con una insistencia."
+
+#: src/lib/signals/localized-signals.ts
+msgid "Re-engagement"
+msgstr "Reactivación"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Reaching out"
@@ -7054,6 +7390,10 @@ msgstr ""
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "Recientes"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Reclame Aqui"
+msgstr "Reclame Aqui"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Recommended"
@@ -7150,7 +7490,6 @@ msgstr "Reclutamiento y RR. HH."
 msgid "Redirect URI"
 msgstr "URI de redirección"
 
-#: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -7172,6 +7511,10 @@ msgstr "Actualizando…"
 #: src/lib/user-error.ts
 msgid "Registration is closed"
 msgstr "El registro está cerrado"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Registrations and contracts"
+msgstr "Registros y contratos"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Registry"
@@ -7196,14 +7539,24 @@ msgstr "Rechazar {0}"
 msgid "Rejected"
 msgstr "Rechazado"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Rejected proposal"
+msgstr "Propuesta rechazada"
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejecting…"
 msgstr "Rechazando…"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Relationship and testing"
+msgstr "Relación y pruebas"
 
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Release control"
 msgstr "Ceder el control"
 
+#: src/App.tsx
+#: src/components/ErrorBoundary.tsx
 #: src/components/InstructionSettings.tsx
 msgid "Reload"
 msgstr "Recargar"
@@ -7397,6 +7750,14 @@ msgstr ""
 msgid "Replying to {0}"
 msgstr "Respondiendo a {0}"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Reputation"
+msgstr "Reputación"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Reputation and market"
+msgstr "Reputación y mercado"
+
 #: src/lib/user-error.ts
 msgid "Request a new code"
 msgstr "Solicita un código nuevo"
@@ -7485,6 +7846,10 @@ msgstr "Restaurado"
 msgid "Restoring your workspace"
 msgstr "Restaurando tu espacio de trabajo"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Restructuring"
+msgstr "Reestructuración"
+
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Resume"
@@ -7519,6 +7884,10 @@ msgstr "Volver a Althius"
 #: src/components/call/CallCard.tsx
 msgid "Return to call with {0}"
 msgstr "Volver a la llamada con {0}"
+
+#: src/pages/KnowledgeSection.tsx
+msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
+msgstr "Trabajo de ingresos: prospección, calificación, comités y textos para canales."
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -7627,6 +7996,10 @@ msgstr "Ejecutando…"
 msgid "Runs"
 msgstr "Ejecuciones"
 
+#: src/components/ComputerModeCard.tsx
+msgid "Runs directly on this computer instead of a private cloud computer."
+msgstr "Se ejecuta directamente en esta computadora en lugar de una computadora en la nube."
+
 #: src/pages/RoutineEditor.tsx
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "Se ejecuta cuando este bot recibe un mensaje verificado de este proveedor."
@@ -7634,6 +8007,10 @@ msgstr "Se ejecuta cuando este bot recibe un mensaje verificado de este proveedo
 #: src/pages/PluginsOverlay.tsx
 msgid "Sales & CRM"
 msgstr "Ventas y CRM"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Sales, marketing, and RevOps"
+msgstr "Ventas, marketing y RevOps"
 
 #: src/lib/cron.ts
 msgid "Saturday"
@@ -7893,6 +8270,10 @@ msgstr "Seguridad"
 msgid "Security & Ops"
 msgstr "Seguridad y operaciones"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Security incident"
+msgstr "Incidente de seguridad"
+
 #: src/pages/accounts/discovery-map.tsx
 msgid "See details"
 msgstr ""
@@ -7944,6 +8325,10 @@ msgstr ""
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
 msgstr "Autoalojado"
+
+#: src/lib/localized-provider-hint.ts
+msgid "Self-hosted voice"
+msgstr "Voz autohospedada"
 
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -8345,6 +8730,10 @@ msgid "Some settings are not imported"
 msgstr "Algunos ajustes no se importan"
 
 #: src/App.tsx
+#: src/components/ErrorBoundary.tsx
+msgid "Something went wrong."
+msgstr "Algo salió mal."
+
 #: src/lib/user-error.ts
 msgid "Something went wrong. Try again."
 msgstr "Algo salió mal. Inténtalo de nuevo."
@@ -8426,6 +8815,10 @@ msgstr "Modelo de habla"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO no está disponible temporalmente. Inténtalo de nuevo."
 
+#: src/lib/signals/localized-signals.ts
+msgid "Stalled negotiation"
+msgstr "Negociación detenida"
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "Iniciar"
@@ -8458,6 +8851,10 @@ msgstr "Iniciando…"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "State"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "State expansion"
+msgstr "Expansión geográfica"
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
@@ -8555,6 +8952,10 @@ msgstr "Suscribirse con tu propia IA"
 msgid "Subscription required"
 msgstr "Se requiere una suscripción"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Summarize older notes and review the company profile; never edits the vault."
+msgstr "Resume notas antiguas y revisa el perfil de la empresa; nunca edita el baúl."
+
 #: src/lib/cron.ts
 msgid "Sunday"
 msgstr "domingo"
@@ -8611,6 +9012,10 @@ msgstr "Equipo"
 msgid "Team Computer"
 msgstr "Team Computer"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Team growth"
+msgstr "Crecimiento del equipo"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"
 msgstr "Mensaje de Teams"
@@ -8618,6 +9023,10 @@ msgstr "Mensaje de Teams"
 #: src/pages/RoutineEditor.tsx
 msgid "Teams not enabled"
 msgstr "Teams no está activado"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Technology"
+msgstr "Tecnología"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Test"
@@ -9113,6 +9522,10 @@ msgstr "Tokens"
 msgid "tomorrow at {time}"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Tool adoption or change"
+msgstr "Cambio o adopción de herramienta"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Tool arguments (JSON)"
 msgstr "Argumentos de la herramienta (JSON)"
@@ -9134,6 +9547,10 @@ msgstr "Nombre de la herramienta"
 #: src/pages/shell/bot-panel.tsx
 msgid "Tools"
 msgstr "Herramientas"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Tools the company adopts, switches, or abandons."
+msgstr "Herramientas que la empresa adopta, cambia o abandona."
 
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"
@@ -9208,6 +9625,10 @@ msgstr "martes"
 msgid "Turn computers on"
 msgstr ""
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
+msgstr "Transforma notas o transcripciones en actas, tareas y seguimiento."
+
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
 msgid "Turn on {0}"
@@ -9277,7 +9698,9 @@ msgstr "Tipo de archivo no compatible: {0}"
 msgid "Until"
 msgstr ""
 
+#. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
 #. placeholder {0}: committeeCreditsCeiling(people)
+#: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
 msgid "Up to {0} credits"
 msgstr ""
@@ -9411,6 +9834,10 @@ msgstr "Usar predeterminados en {label}"
 msgid "Use in this bot"
 msgstr "Usar en este bot"
 
+#: src/components/VaultSettings.tsx
+msgid "Use lowercase letters, numbers and _ (no spaces)."
+msgstr "Usa letras minúsculas, números e _ (sin espacios)."
+
 #: src/components/ModelCredits.tsx
 msgid "Use my subscription or API key"
 msgstr "Usar mi suscripción o clave de API"
@@ -9480,6 +9907,10 @@ msgstr "Valor"
 msgid "Vault"
 msgstr "Bóveda"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Vendor replacement"
+msgstr "Cambio de proveedor"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verify and add"
 msgstr "Verificar y agregar"
@@ -9491,6 +9922,10 @@ msgstr "Verificando…"
 #: src/pages/Artifacts.tsx
 msgid "Version"
 msgstr "Versión"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Videos and podcasts"
+msgstr "Videos y podcasts"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -9603,6 +10038,10 @@ msgstr "Días laborables"
 msgid "Weekends"
 msgstr "Fines de semana"
 
+#: src/pages/KnowledgeSection.tsx
+msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
+msgstr "Informe semanal: embudo, cuentas estancadas, riesgo y próximos pasos."
+
 #: src/pages/MemoryUpkeepSwitch.tsx
 msgid "Weekly upkeep"
 msgstr ""
@@ -9615,9 +10054,17 @@ msgstr "Te damos la bienvenida a Althius"
 msgid "What about its memories?"
 msgstr "¿Qué hay de sus memorias?"
 
+#: src/lib/signals/localized-signals.ts
+msgid "What appeared in the press about the company, of the type you select."
+msgstr "Lo que apareció en la prensa sobre la empresa, según el tipo que elijas."
+
 #: src/pages/shell/dialogs.tsx
 msgid "What can this space use?"
 msgstr "¿Qué puede usar este espacio?"
+
+#: src/lib/signals/localized-signals.ts
+msgid "What customers say about the company: reviews and reported issues."
+msgstr "Lo que los clientes dicen de la empresa: valoraciones y quejas."
 
 #: src/components/SignupSurvey.tsx
 msgid "What do you most want Althius to help with?"
@@ -9638,6 +10085,10 @@ msgstr "¿Qué resultado demostrarás?"
 #: src/pages/RoutineEditor.tsx
 msgid "What should this routine do each time it runs?"
 msgstr "¿Qué debe hacer esta rutina cada vez que se ejecute?"
+
+#: src/lib/signals/localized-signals.ts
+msgid "What the company publishes, by channel."
+msgstr "Lo que la empresa publica, por canal."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "What the company sells."
@@ -9687,6 +10138,10 @@ msgstr "Cuando termine o necesite una respuesta"
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
 msgstr "Cuando algo cambie"
+
+#: src/lib/signals/localized-signals.ts
+msgid "When the company is mentioned alongside a brand, a competitor, or a problem."
+msgstr "Cuando la empresa aparece junto a una marca, un competidor o un problema."
 
 #: src/pages/RoutineEditor.tsx
 msgid "When to run"
@@ -9741,6 +10196,10 @@ msgstr "¿Qué perfil?"
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
 msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Who joins, leaves, or changes roles at the company and among its buyers."
+msgstr "Quién entra, sale o cambia de cargo en la empresa y entre sus compradores."
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Who wrote"
