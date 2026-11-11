@@ -4526,6 +4526,10 @@ msgstr "Gave it away: {0}"
 msgid "General"
 msgstr "General"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Generating link code…"
+msgstr "Generating link code…"
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Generic contact"
 msgstr "Generic contact"
@@ -5302,6 +5306,10 @@ msgstr "Loading integrations…"
 msgid "Loading memory settings…"
 msgstr "Loading memory settings…"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Loading messaging settings…"
+msgstr "Loading messaging settings…"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Loading model catalog…"
@@ -5333,10 +5341,6 @@ msgstr "Local access lets bots run commands without asking. Avoid it on shared o
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local computer access requires the latest desktop app."
 msgstr "Local computer access requires the latest desktop app."
-
-#: src/components/ComputerModeCard.tsx
-#~ msgid "Local development"
-#~ msgstr "Local development"
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
@@ -5378,10 +5382,6 @@ msgstr "Low"
 #: src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Low"
-
-#: src/components/VaultSettings.tsx
-#~ msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
-#~ msgstr "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
 
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro presumido"
@@ -5513,10 +5513,6 @@ msgstr "MCP server"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "MCP servers"
-
-#: src/components/ComputerModeCard.tsx
-#~ msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
-#~ msgstr "Meant for local development. Accounts on the online version get a private cloud computer instead."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -6227,6 +6223,10 @@ msgstr "No authentication"
 msgid "No bots match"
 msgstr "No bots match"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
+msgstr "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No CNAE found"
 msgstr "No CNAE found"
@@ -6737,6 +6737,10 @@ msgstr "Open in full window"
 msgid "Open in Google Maps"
 msgstr "Open in Google Maps"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Open in Telegram"
+msgstr "Open in Telegram"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr "Open in your email app"
@@ -6966,10 +6970,6 @@ msgstr "Password"
 msgid "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
 msgstr "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
 
-#: src/pages/Auth.tsx
-#~ msgid "Password recovery is not configured for this server"
-#~ msgstr "Password recovery is not configured for this server"
-
 #: src/lib/user-error.ts
 msgid "Password sign-in is turned off on this server"
 msgstr "Password sign-in is turned off on this server"
@@ -7060,10 +7060,6 @@ msgstr "People and teams"
 #: src/lib/signals/localized-signals.ts
 msgid "People movements"
 msgstr "People movements"
-
-#: src/pages/SpaceMembersSection.tsx
-#~ msgid "People who can work in this space. Owners and admins manage the roster."
-#~ msgstr "People who can work in this space. Owners and admins manage the roster."
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "People who can work in this workspace. Owners and admins manage the member list."
@@ -8815,6 +8811,10 @@ msgstr "Speech model"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is temporarily unavailable. Try again."
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Stage"
+msgstr "Stage"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Stalled negotiation"
 msgstr "Stalled negotiation"
@@ -9609,6 +9609,7 @@ msgid "Trusted sites"
 msgstr "Trusted sites"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -10006,6 +10007,7 @@ msgstr "Web, desktop and mobile apps"
 msgid "Webhook"
 msgstr "Webhook"
 
+#: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Website"

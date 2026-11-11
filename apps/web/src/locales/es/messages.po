@@ -4526,6 +4526,10 @@ msgstr ""
 msgid "General"
 msgstr "General"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Generating link code…"
+msgstr ""
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Generic contact"
 msgstr "Contacto genérico"
@@ -5302,6 +5306,10 @@ msgstr "Cargando integraciones…"
 msgid "Loading memory settings…"
 msgstr "Cargando configuración de memoria…"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Loading messaging settings…"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Loading model catalog…"
@@ -5333,10 +5341,6 @@ msgstr "El acceso local permite que los bots ejecuten comandos sin preguntar. Ev
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local computer access requires the latest desktop app."
 msgstr "El acceso a la computadora local requiere la versión más reciente de la app de escritorio."
-
-#: src/components/ComputerModeCard.tsx
-#~ msgid "Local development"
-#~ msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
@@ -5378,10 +5382,6 @@ msgstr "Bajo"
 #: src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Bajo"
-
-#: src/components/VaultSettings.tsx
-#~ msgid "Lowercase letters, numbers, hyphens and underscores, starting with a letter."
-#~ msgstr "Letras minúsculas, números, guiones y guiones bajos; debe empezar con una letra."
 
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro presumido"
@@ -5513,10 +5513,6 @@ msgstr "Servidor MCP"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "Servidores MCP"
-
-#: src/components/ComputerModeCard.tsx
-#~ msgid "Meant for local development. Accounts on the online version get a private cloud computer instead."
-#~ msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -6227,6 +6223,10 @@ msgstr "Sin autenticación"
 msgid "No bots match"
 msgstr "Ningún bot coincide"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No CNAE found"
 msgstr ""
@@ -6737,6 +6737,10 @@ msgstr "Abrir en ventana completa"
 msgid "Open in Google Maps"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Open in Telegram"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr ""
@@ -6966,10 +6970,6 @@ msgstr "Contraseña"
 msgid "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
 msgstr "La contraseña debe tener {MAX_PASSWORD_LENGTH} caracteres o menos"
 
-#: src/pages/Auth.tsx
-#~ msgid "Password recovery is not configured for this server"
-#~ msgstr "La recuperación de contraseña no está configurada para este servidor"
-
 #: src/lib/user-error.ts
 msgid "Password sign-in is turned off on this server"
 msgstr "El inicio de sesión con contraseña está desactivado en este servidor"
@@ -7060,10 +7060,6 @@ msgstr "Personas y equipos"
 #: src/lib/signals/localized-signals.ts
 msgid "People movements"
 msgstr "Movimiento de personas"
-
-#: src/pages/SpaceMembersSection.tsx
-#~ msgid "People who can work in this space. Owners and admins manage the roster."
-#~ msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "People who can work in this workspace. Owners and admins manage the member list."
@@ -8815,6 +8811,10 @@ msgstr "Modelo de habla"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO no está disponible temporalmente. Inténtalo de nuevo."
 
+#: src/pages/accounts/accounts-table.tsx
+msgid "Stage"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Stalled negotiation"
 msgstr "Negociación detenida"
@@ -9609,6 +9609,7 @@ msgid "Trusted sites"
 msgstr "Sitios de confianza"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
 msgid "Try again"
 msgstr "Intentarlo de nuevo"
@@ -10006,6 +10007,7 @@ msgstr "Apps web, de escritorio y móviles"
 msgid "Webhook"
 msgstr "Webhook"
 
+#: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Website"
