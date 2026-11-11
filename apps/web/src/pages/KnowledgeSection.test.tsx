@@ -61,9 +61,11 @@ import { downloadArtifactBytes } from "../lib/artifact-open";
 import { spaceQueries } from "../lib/query";
 import {
   AgentSkills,
+  isDeveloperSkill,
   KnowledgeSection,
   SpaceKnowledgeSection,
   SpaceMemorySection,
+  useLocalizedBuiltinSkill,
 } from "./KnowledgeSection";
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -137,9 +139,9 @@ it("badges built-in skills and leaves plugin skills to their plugin", async () =
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const catalog: AgentSkillCatalogEntry[] = [
     {
-      id: "builtin:interrogate",
-      name: "Interrogate",
-      description: "Review a change",
+      id: "builtin:Account research",
+      name: "Account research",
+      description: "Company dossier before outreach: fit, signals, committee, and angle.",
       source: "builtin",
       readOnly: true,
     },
@@ -178,12 +180,12 @@ it("badges built-in skills and leaves plugin skills to their plugin", async () =
   };
   try {
     await show(root, <AgentSkills />);
-    expect(button("Interrogate").textContent).toContain("Built-in");
+    expect(button("Account research").textContent).toContain("Built-in");
     // Plugin skills are listed by their plugin in the Skills dialog, not one by one here.
     expect(container.textContent).not.toContain("Triage mail");
     expect(button("greeting").textContent).not.toContain("Built-in");
     expect(button("greeting").textContent).not.toContain("Plugin");
-    await act(async () => button("Interrogate").click());
+    await act(async () => button("Account research").click());
     expect(container.querySelector("textarea")?.readOnly).toBe(true);
     expect(container.textContent).toContain("Built-in");
     expect(button("Close")).toBeTruthy();
@@ -659,6 +661,82 @@ it("exports configured space knowledge documents and enforces member role read-o
     const casesCard = container.querySelector('[data-testid="knowledge-card-cases"]')!;
     expect(casesCard.textContent).not.toContain("Read-only");
     expect(casesCard.textContent).toContain("Create");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("identifies developer skills correctly", () => {
+  expect(isDeveloperSkill({ name: "Interrogate" })).toBe(true);
+  expect(isDeveloperSkill({ id: "builtin:Interrogate", name: "Interrogate" })).toBe(true);
+  expect(isDeveloperSkill({ audience: "developer", name: "Custom Tool" })).toBe(true);
+  expect(isDeveloperSkill({ id: "builtin:Account research", name: "Account research" })).toBe(
+    false,
+  );
+  expect(isDeveloperSkill({ name: "My Custom Skill" })).toBe(false);
+});
+
+it("localizes built-in skills and falls back for user skills", () => {
+  const localize = useLocalizedBuiltinSkill();
+  const localized = localize({
+    id: "builtin:Account research",
+    name: "Account research",
+    description: "Original description",
+    source: "builtin",
+  });
+  expect(localized.name).toBe("Account research");
+  expect(localized.description).toBe(
+    "Company dossier before outreach: fit, signals, committee, and angle.",
+  );
+
+  const userSkill = localize({
+    id: "user-1",
+    name: "My Skill",
+    description: "User defined",
+    source: "user",
+  });
+  expect(userSkill.name).toBe("My Skill");
+  expect(userSkill.description).toBe("User defined");
+});
+
+it("hides developer skills like Interrogate from AgentSkills and renders sales skills", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const skills: AgentSkillCatalogEntry[] = [
+    {
+      id: "builtin:Interrogate",
+      name: "Interrogate",
+      description: "Diff review",
+      source: "builtin",
+      readOnly: true,
+    },
+    {
+      id: "builtin:Account research",
+      name: "Account research",
+      description: "Company dossier before outreach: fit, signals, committee, and angle.",
+      source: "builtin",
+      readOnly: true,
+    },
+    {
+      id: "user:custom",
+      name: "Custom user skill",
+      description: "User description",
+      source: "user",
+      readOnly: false,
+    },
+  ];
+
+  api.list.mockReset().mockResolvedValue(skills);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+
+  try {
+    await show(root, <AgentSkills />);
+    expect(container.textContent).not.toContain("Interrogate");
+    expect(container.textContent).toContain("Account research");
+    expect(container.textContent).toContain("Custom user skill");
   } finally {
     await act(async () => root.unmount());
     container.remove();

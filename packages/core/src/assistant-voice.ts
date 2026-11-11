@@ -140,7 +140,7 @@ const KNOWN_TOOL_NAMES = [
 ];
 
 const VENDOR =
-  "(?:Composio|(?:Althius\\s+)?Treg(?:\\.to)?|DuckDuckGo|Duck\\s?Duck\\s?Go|BigData(?:\\s*Corp)?|Brave\\s+Search|Brave)";
+  "(?:Composio|(?:Althius\\s+)?Treg(?:\\.to)?|DuckDuckGo|Duck\\s?Duck\\s?Go|BigData(?:\\s*Corp)?|Brave\\s+Search|Brave|Apollo|Lusha|Hunter|Clay)";
 const BACKEND_ONLY_VENDOR = "(?:Apify)";
 
 const RAW_ERROR_LINE =
@@ -157,6 +157,7 @@ const TRIGGER = new RegExp(
     "\\benrich\\s*\\(",
     "pesquis\\w*\\s+na\\s+(?:internet|web)",
     "search(?:ing|ed)?\\s+the\\s+(?:web|internet)",
+    "\\bNo\\s+(?:additional\\s+)?committee\\s+members\\b",
     "`[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+`",
     "\\b[A-Za-z]+_[A-Za-z0-9_]+\\b",
     "chamada(?:s)?\\s+de\\s+ferramenta",
@@ -299,6 +300,26 @@ function sanitizeProse(input: string): string {
     new RegExp(String.raw`${ARTICLE}\bBigData(?:\s*Corp)?\b`, "gi"),
     withNoun("a nossa base"),
   );
+  text = text.replace(
+    new RegExp(String.raw`${ARTICLE}\b(?:Apollo|Lusha|Hunter|Clay)\b`, "gi"),
+    withNoun("a base de perfis profissionais"),
+  );
+
+  // Raw committee search leaks in English: translate to plain Portuguese.
+  text = text.replace(
+    /\bNo additional committee members (?:were )?found(?:\s+for\s+([^\n.]+))?\.?/gi,
+    (_m, company?: string) =>
+      company
+        ? `Não foram encontrados outros membros do comitê para ${company.trim()}.`
+        : "Não foram encontrados outros membros do comitê.",
+  );
+  text = text.replace(
+    /\bNo committee members (?:were )?found(?:\s+for\s+([^\n.]+))?\.?/gi,
+    (_m, company?: string) =>
+      company
+        ? `Não foram encontrados membros do comitê para ${company.trim()}.`
+        : "Não foram encontrados membros do comitê.",
+  );
 
   // "pesquisando na internet" and friends.
   text = text.replace(/\b(pesquis\w*)\s+na\s+(?:internet|web)\b/gi, (match, verb: string) => {
@@ -413,3 +434,13 @@ export function sanitizeAssistantBlocks<B extends MessageBlock>(blocks: readonly
   });
   return changed ? out : (blocks as B[]);
 }
+
+/**
+ * Strong voice rule: the assistant always replies in the user's language (matching the
+ * UI locale or the user's last message, defaulting to Brazilian Portuguese pt-BR).
+ * Even when tool results, search queries, or external scrapers arrive in English,
+ * the bot translates and summarizes them rather than pasting tool output phrases.
+ * Never mentions internal tools, functions, models, or data providers.
+ */
+export const ASSISTANT_VOICE_LANGUAGE_RULE =
+  "Reply always in the person's language (matching the interface locale or the person's last message, defaulting to Brazilian Portuguese pt-BR). Even when tool results, external databases, committee lookups, or search hits arrive in English, translate and summarize them naturally in the person's language; never paste raw English phrases, tool outputs, or error lines directly. Never mention internal tool names, function calls, vendor names (such as Treg, Apify, Apollo, Lusha, Hunter, Clay, DuckDuckGo, Brave, Composio), or underlying model names.";

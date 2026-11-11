@@ -47,9 +47,21 @@ const show = (node: ReactNode) => act(async () => root.render(<ul>{node}</ul>));
 describe("SignalCard", () => {
   it("shows the name and the description", async () => {
     await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
-    const card = container.querySelector('article[aria-label="Vagas"]');
-    expect(card?.querySelector("h3")?.textContent).toBe("Vagas");
-    expect(card?.textContent).toContain("Watches the roles a company opens.");
+    const card = container.querySelector('article[aria-label="Job openings"]');
+    expect(card?.querySelector("h3")?.textContent).toBe("Job openings");
+    expect(card?.textContent).toContain("Open jobs at the company, by role or department.");
+  });
+
+  it("falls back to original text for unmapped custom signals", async () => {
+    const custom = type({
+      id: "custom-sig",
+      name: "Custom Signal",
+      description: "Custom description text.",
+    });
+    await show(<SignalCard type={custom} active={0} onOpen={vi.fn()} />);
+    const card = container.querySelector('article[aria-label="Custom Signal"]');
+    expect(card?.querySelector("h3")?.textContent).toBe("Custom Signal");
+    expect(card?.textContent).toContain("Custom description text.");
   });
 
   it.each([

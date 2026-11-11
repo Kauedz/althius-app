@@ -302,18 +302,18 @@ describe("SignalsPage", () => {
   it("offers to find new companies with a signal that can discover them, and not with one that cannot", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Vagas"]'));
+    await open(container.querySelector('article[aria-label="Job openings"]'));
     const link = dialog()?.querySelector<HTMLAnchorElement>('a[href*="tab=discovery"]');
     expect(link?.getAttribute("href")).toBe("/app/contas?tab=discovery&signal=abertura-de-vagas");
     expect(link?.textContent).toBe("Find new companies with this signal");
     await act(async () => button(dialog()!, "Close")?.click());
-    await open(container.querySelector('article[aria-label="Notícias"]'));
+    await open(container.querySelector('article[aria-label="News"]'));
     expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
   });
 
   it("splits monitoring the accounts from prospecting new companies, each prospecting kind with its source", async () => {
     await mount();
-    expect(container.querySelector('article[aria-label="Vagas"]')).not.toBeNull();
+    expect(container.querySelector('article[aria-label="Job openings"]')).not.toBeNull();
     await act(async () =>
       (
         [...container.querySelectorAll('[role="tab"]')].find(
@@ -322,20 +322,20 @@ describe("SignalsPage", () => {
       ).click(),
     );
     // The same shelves and cards as monitoring, only for the signals a search can look for.
-    expect(container.querySelector('article[aria-label="Notícias"]')).toBeNull();
+    expect(container.querySelector('article[aria-label="News"]')).toBeNull();
     const names = [...container.querySelectorAll("article")].map((card) =>
       card.getAttribute("aria-label"),
     );
     expect(names).toEqual([
-      "Vagas",
-      "Registro na Receita",
-      "Contratos públicos",
-      "Financiamento BNDES/Finep",
+      "Job openings",
+      "Federal Revenue records",
+      "Public contracts",
+      "BNDES/Finep financing",
     ]);
     expect(container.querySelector('[data-testid="collector-badges"]')).toBeNull();
-    await open(container.querySelector('article[aria-label="Registro na Receita"]'));
+    await open(container.querySelector('article[aria-label="Federal Revenue records"]'));
     const text = dialog()?.textContent ?? "";
-    expect(text).toContain("Empresa nova");
+    expect(text).toContain("New company opened");
     expect(text).toContain("Federal Revenue data");
     const links = [
       ...(dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]') ?? []),
@@ -350,7 +350,7 @@ describe("SignalsPage", () => {
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Vagas"]'));
+    await open(container.querySelector('article[aria-label="Job openings"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
     await act(async () => button(opened, "Monitor")?.click());
@@ -369,7 +369,7 @@ describe("SignalsPage", () => {
       crons: ["0 9 * * 1-5"],
       active: true,
     });
-    expect(sent.prompt).toContain("Vagas");
+    expect(sent.prompt).toContain("Job openings");
     expect(sent.prompt).not.toContain("signal_add");
     expect(sent.prompt).not.toContain("account_list");
     expect(sent.prompt).not.toContain("signal_collect");
@@ -380,7 +380,7 @@ describe("SignalsPage", () => {
   it("watches only the kinds that stay ticked", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Notícias"]'));
+    await open(container.querySelector('article[aria-label="News"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
     const boxes = [...opened.querySelectorAll<HTMLElement>('[role="checkbox"]')];
@@ -399,7 +399,7 @@ describe("SignalsPage", () => {
   it("does not let every kind be unticked into a monitor with nothing to watch", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Anúncios"]'));
+    await open(container.querySelector('article[aria-label="Advertisements"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
     for (const box of opened.querySelectorAll<HTMLElement>('[role="checkbox"]')) {
@@ -410,7 +410,7 @@ describe("SignalsPage", () => {
 
   it("does not offer to monitor a signal that is already monitored", async () => {
     await mount();
-    await open(container.querySelector('article[aria-label="Vagas"]'));
+    await open(container.querySelector('article[aria-label="Job openings"]'));
     const opened = dialog();
     expect(opened?.textContent).toContain("Monitoring");
     expect(button(opened!, "Monitor")).toBeUndefined();
@@ -423,7 +423,7 @@ describe("SignalsPage", () => {
 
   it("shows what a signal uses on its card", async () => {
     await mount();
-    const card = container.querySelector('article[aria-label="Vagas"]');
+    const card = container.querySelector('article[aria-label="Job openings"]');
     expect(card?.querySelector('[data-testid="collector-badges"]')?.textContent).toContain(
       "Althius intelligence",
     );
@@ -438,7 +438,7 @@ describe("SignalsPage", () => {
     api.connections.complete.mockResolvedValue({ status: "connected" });
     const popup = vi.spyOn(window, "open").mockReturnValue(null);
     await mount();
-    await open(container.querySelector('article[aria-label="Reputação"]'));
+    await open(container.querySelector('article[aria-label="Reputation"]'));
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
     expect(opened.querySelector("input[type=password]")).toBeNull();
@@ -476,7 +476,7 @@ describe("SignalsPage", () => {
       canManage: false,
     });
     await mount();
-    await open(container.querySelector('article[aria-label="Reputação"]'));
+    await open(container.querySelector('article[aria-label="Reputation"]'));
     const opened = dialog();
     expect(button(opened!, "Connect data source")).toBeUndefined();
     expect(opened?.textContent).toContain(
@@ -487,7 +487,7 @@ describe("SignalsPage", () => {
   it("warns about the test WhatsApp and asks to connect it for the hidden customer", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await open(container.querySelector('article[aria-label="Mystery shopper test"]'));
     await settle();
     const opened = dialog();
     expect(opened?.querySelector('[data-testid="probe-notice"]')?.textContent).toContain(
@@ -509,7 +509,7 @@ describe("SignalsPage", () => {
       probeSetup({ connectedAt: "2026-11-01T12:00:00.000Z", probes: [probe] }),
     );
     await mount();
-    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await open(container.querySelector('article[aria-label="Mystery shopper test"]'));
     await settle();
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");
@@ -533,7 +533,7 @@ describe("SignalsPage", () => {
       probeSetup({ connectedAt: "2026-11-01T12:00:00.000Z", probes }),
     );
     await mount();
-    await open(container.querySelector('article[aria-label="Teste de atendimento (lead oculto)"]'));
+    await open(container.querySelector('article[aria-label="Mystery shopper test"]'));
     await settle();
     const opened = dialog();
     if (!opened) throw new Error("dialog missing");

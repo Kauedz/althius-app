@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ASSISTANT_VOICE_LANGUAGE_RULE,
   currentToolStepKind,
   RAW_ERROR_REPLACEMENT,
   sanitizeAssistantBlocks,
@@ -194,5 +195,31 @@ describe("sanitizeAssistantBlocks", () => {
         expect(step.count).toBe(1);
       }
     }
+  });
+});
+
+describe("ASSISTANT_VOICE_LANGUAGE_RULE", () => {
+  it("enforces replying in the user's language and translating tool results", () => {
+    expect(ASSISTANT_VOICE_LANGUAGE_RULE).toMatch(/language/i);
+    expect(ASSISTANT_VOICE_LANGUAGE_RULE).toMatch(/pt-BR/i);
+    expect(ASSISTANT_VOICE_LANGUAGE_RULE).toMatch(/translate/i);
+    expect(ASSISTANT_VOICE_LANGUAGE_RULE).toMatch(/never (?:paste|mention)/i);
+  });
+});
+
+describe("contact vendor and tool leak sanitization", () => {
+  it("replaces Apollo and Lusha with neutral professional profiles base", () => {
+    expect(sanitizeAssistantText("O Apollo não encontrou contatos.")).toBe(
+      "A base de perfis profissionais não encontrou contatos.",
+    );
+    expect(sanitizeAssistantText("Busquei pelo Lusha e achei o e-mail.")).toBe(
+      "Busquei e achei o e-mail.",
+    );
+  });
+
+  it("sanitizes raw committee tool leaks in English", () => {
+    expect(
+      sanitizeAssistantText("No additional committee members were found for Calvin Klein."),
+    ).toBe("Não foram encontrados outros membros do comitê para Calvin Klein.");
   });
 });

@@ -377,16 +377,92 @@ description: What this skill does and when the agent should use it.
 Steps the agent should follow.
 `;
 
+export function isDeveloperSkill(skill: {
+  id?: string;
+  name?: string;
+  audience?: string;
+}): boolean {
+  return (
+    skill.audience === "developer" ||
+    skill.name === "Interrogate" ||
+    skill.id === "builtin:Interrogate"
+  );
+}
+
+export function useLocalizedBuiltinSkill() {
+  const { t } = useLingui();
+
+  const map: Record<string, { name: string; description: string }> = {
+    Interrogate: {
+      name: t`Interrogate`,
+      description: t`Adversarial review of diff, PR, or plan. Only reviews; never applies fixes.`,
+    },
+    "Go-to-market": {
+      name: t`Go-to-market`,
+      description: t`Revenue work: outreach, qualification, buying committees, and channel copy.`,
+    },
+    "Account research": {
+      name: t`Account research`,
+      description: t`Company dossier before outreach: fit, signals, committee, and angle.`,
+    },
+    "Call prep": {
+      name: t`Call prep`,
+      description: t`One-page call plan: goal, discovery questions, and next step.`,
+    },
+    "Objection handling": {
+      name: t`Objection handling`,
+      description: t`Handle buyer objections: understand, reframe, and propose a next step.`,
+    },
+    "Memory upkeep": {
+      name: t`Memory upkeep`,
+      description: t`Summarize older notes and review the company profile; never edits the vault.`,
+    },
+    "Follow-up": {
+      name: t`Follow-up`,
+      description: t`Re-engage quiet prospects with something new, not a check-in.`,
+    },
+    "Proposta comercial": {
+      name: t`Commercial proposal`,
+      description: t`Assemble a proposal from the account, committee, and conversation.`,
+    },
+    "Ata de reunião": {
+      name: t`Meeting minutes`,
+      description: t`Turn notes or transcripts into minutes, tasks, and follow-up.`,
+    },
+    "Previsão de pipeline": {
+      name: t`Pipeline forecast`,
+      description: t`Weekly report: funnel, stalled accounts, risk, and next steps.`,
+    },
+  };
+
+  return (skill: { id: string; name: string; description?: string; source?: string }) => {
+    if (skill.source !== "builtin" && !skill.id.startsWith("builtin:")) {
+      return { name: skill.name, description: skill.description ?? "" };
+    }
+    const cleanId = skill.id.startsWith("builtin:")
+      ? skill.id.slice("builtin:".length)
+      : skill.name;
+    const localized = map[cleanId] ?? map[skill.name];
+    if (localized) {
+      return localized;
+    }
+    return { name: skill.name, description: skill.description ?? "" };
+  };
+}
+
 /** Your own skills in this space, plus the built-in ones; plugin skills are listed by plugin. */
 export function AgentSkills() {
   const rpc = useSpaceRpc();
   const { t } = useLingui();
+  const localize = useLocalizedBuiltinSkill();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   // The same list the composer offers as skill mentions, so a change here shows there at once.
   const list = queries.agentSkills.list.queryOptions();
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
-  const skills = (listQuery.data ?? NO_SKILLS).filter((skill) => skill.source !== "plugin");
+  const skills = (listQuery.data ?? NO_SKILLS)
+    .filter((skill) => skill.source !== "plugin")
+    .filter((skill) => !isDeveloperSkill(skill));
   const loading = listQuery.isPending;
   const [open, setOpen] = useState<AgentSkill | null>(null);
   const [creating, setCreating] = useState(false);
@@ -499,24 +575,31 @@ export function AgentSkills() {
               onClick={() => void openSkill(entry)}
               className={`${rowClass(false)} -mx-2.5 w-[calc(100%+1.25rem)] block`}
             >
-              <span className="flex w-full items-center justify-between gap-3">
-                <span
-                  className="min-w-0 truncate text-[14px] font-normal text-foreground"
-                  dir="auto"
-                >
-                  {entry.name}
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <AvailabilityLabel availability={entry.availability} />
-                  <SkillSourceBadge source={entry.source} />
-                </span>
-              </span>
-              <span
-                className="mt-0.5 block truncate text-[12.5px] text-muted-foreground"
-                dir="auto"
-              >
-                {entry.description}
-              </span>
+              {(() => {
+                const { name: displayName, description: displayDescription } = localize(entry);
+                return (
+                  <>
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span
+                        className="min-w-0 truncate text-[14px] font-normal text-foreground"
+                        dir="auto"
+                      >
+                        {displayName}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <AvailabilityLabel availability={entry.availability} />
+                        <SkillSourceBadge source={entry.source} />
+                      </span>
+                    </span>
+                    <span
+                      className="mt-0.5 block truncate text-[12.5px] text-muted-foreground"
+                      dir="auto"
+                    >
+                      {displayDescription}
+                    </span>
+                  </>
+                );
+              })()}
             </Button>
           ))
         : null}
@@ -525,7 +608,7 @@ export function AgentSkills() {
           {open ? (
             <div className="flex min-h-7 items-center gap-2">
               <div className="min-w-0 truncate text-[14px] font-normal text-foreground" dir="auto">
-                {open.name}
+                {localize(open).name}
               </div>
               <SkillSourceBadge source={open.source} />
               {open.source === "user" ? (
