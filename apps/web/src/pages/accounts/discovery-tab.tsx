@@ -149,7 +149,11 @@ export function DiscoveryTab({
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
 
   const shown = discovery.candidates
-    .filter((candidate) => fits(candidate, filters) && (!round || candidate.reason === round.name))
+    .filter(
+      (candidate) =>
+        fits(candidate, filters) &&
+        (!round || candidate.roundId === round.id || candidate.reason === round.name),
+    )
     .sort(byFreshness);
   const { pins, pinned } = usePins(shown);
   const opened = discovery.candidates.find((candidate) => candidate.id === openId);

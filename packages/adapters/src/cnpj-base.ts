@@ -226,11 +226,13 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
 function subclassesOf(codes: string[]): string[] {
   return [
     ...new Set(
-      codes.flatMap((code) =>
-        code.length === 7
+      codes.flatMap((raw) => {
+        const code = raw.replace(/\D/g, "");
+        if (!code) return [];
+        return code.length === 7
           ? [code]
-          : CNAE_SUBCLASSES.filter((item) => item.code.startsWith(code)).map((item) => item.code),
-      ),
+          : CNAE_SUBCLASSES.filter((item) => item.code.startsWith(code)).map((item) => item.code);
+      }),
     ),
   ];
 }

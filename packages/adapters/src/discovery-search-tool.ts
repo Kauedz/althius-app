@@ -70,19 +70,23 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
   const signal = input.signal ?? (anyInput.signalId as string | undefined);
   const segment = input.segment ?? (anyInput.segmentId as string | undefined);
   const minRating = input.minRating ?? (anyInput.minGoogleRating as number | undefined);
+  const rawCnaes = input.cnaes ?? (anyInput.cnaeCodes as string[] | undefined);
+  const cnaes = rawCnaes?.map((c) => c.replace(/\D/g, "")).filter(Boolean);
+  const rawSizes = input.sizes ?? (anyInput.companySizes as string[] | undefined);
+  const sizes = rawSizes?.map((s) => s.toLowerCase() as CompanySizeCode);
   return {
     country: "BR",
     ...(signal ? { signal } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
     ...(segment ? { segment } : {}),
-    ...(input.cnaes?.length ? { cnaes: input.cnaes } : {}),
+    ...(cnaes?.length ? { cnaes } : {}),
     ...(input.cnaeScope ? { cnaeScope: input.cnaeScope } : {}),
     ...(input.state ? { state: input.state.toUpperCase() } : {}),
     ...(input.cities?.length ? { cities: input.cities } : {}),
     ...(input.districts?.length ? { districts: input.districts } : {}),
     ...(input.excludeCities?.length ? { excludeCities: input.excludeCities } : {}),
     ...(input.excludeDistricts?.length ? { excludeDistricts: input.excludeDistricts } : {}),
-    ...(input.sizes?.length ? { sizes: input.sizes } : {}),
+    ...(sizes?.length ? { sizes } : {}),
     ...(input.branch ? { branch: input.branch } : {}),
     ...(input.openedFrom ? { openedFrom: input.openedFrom } : {}),
     ...(input.openedTo ? { openedTo: input.openedTo } : {}),

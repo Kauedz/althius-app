@@ -181,7 +181,11 @@ export function asksRegistry(filters: DiscoveryFilters): boolean {
 export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   const location = candidate.location;
   const profile = candidate.profile ?? {};
-  if (filters.state && location?.state && location.state.toUpperCase() !== filters.state) {
+  if (
+    filters.state &&
+    location?.state &&
+    location.state.toUpperCase() !== filters.state.toUpperCase()
+  ) {
     return false;
   }
   if (filters.cities.length > 0 && location?.city && !among(location.city, filters.cities)) {
@@ -191,7 +195,10 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   if (among(location?.city, filters.excludeCities)) return false;
   if (among(location?.district, filters.excludeDistricts)) return false;
   if (asksRegistry(filters) && !candidate.legalIdentifier) return false;
-  if (filters.sizes.length > 0 && !(profile.size && filters.sizes.includes(profile.size))) {
+  if (
+    filters.sizes.length > 0 &&
+    !(profile.size && filters.sizes.some((s) => s.toLowerCase() === profile.size?.toLowerCase()))
+  ) {
     return false;
   }
   if (filters.cnaes.length > 0) {
@@ -200,12 +207,16 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
       ...(filters.cnaeScope === "primary"
         ? []
         : (profile.secondaryCnaes ?? []).map((item) => item.code)),
-    ].filter((code): code is string => Boolean(code));
-    if (!filters.cnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) {
+    ]
+      .filter((code): code is string => Boolean(code))
+      .map((code) => code.replace(/\D/g, ""));
+    const wantedCnaes = filters.cnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
+    if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) {
       return false;
     }
   }
-  if (filters.branch && profile.branch !== filters.branch) return false;
+  if (filters.branch && profile.branch?.toLowerCase() !== filters.branch.toLowerCase())
+    return false;
   if (filters.openedFrom && !(profile.openedAt && profile.openedAt >= filters.openedFrom)) {
     return false;
   }

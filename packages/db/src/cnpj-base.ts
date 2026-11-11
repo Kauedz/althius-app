@@ -125,7 +125,14 @@ export async function cnpjBaseStates(db: Db): Promise<string[]> {
 }
 
 /** The registry's size codes of the sizes the product names; an MEI is told by its own flag. */
-const SIZE_CODES: Record<string, string[]> = { me: ["01"], epp: ["03"], demais: ["05"] };
+const SIZE_CODES: Record<string, string[]> = {
+  me: ["01"],
+  epp: ["03"],
+  demais: ["05"],
+  ME: ["01"],
+  EPP: ["03"],
+  DEMAIS: ["05"],
+};
 
 /** What a search of the base asks: every filter of a Discovery round that the base can answer. */
 export type CnpjBaseQuery = {
@@ -196,7 +203,9 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
   }
   if (query.sizes.length > 0) {
     // The registry gives an MEI the micro size too, so a micro company that is not an MEI is told apart by the flag.
-    const codes = query.sizes.flatMap((size) => SIZE_CODES[size] ?? []);
+    const codes = query.sizes.flatMap(
+      (size) => SIZE_CODES[size.toLowerCase()] ?? SIZE_CODES[size] ?? [],
+    );
     const bySize = Prisma.sql`(c."size" = ANY(${codes}::text[]) AND c."mei" IS NOT TRUE)`;
     where.push(query.sizes.includes("mei") ? Prisma.sql`(${bySize} OR c."mei" = true)` : bySize);
   }

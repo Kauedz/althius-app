@@ -280,4 +280,42 @@ describe("discoverySearch", () => {
     expect(spend).toHaveBeenCalled();
     expect(refund).toHaveBeenCalledWith("entry-crash-test");
   });
+
+  it("normalizes uppercase sizes and formatted CNAEs in search criteria", async () => {
+    const { prisma, candidates } = mockPrisma();
+
+    const provider: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit) => [
+        {
+          name: "Advocacia Silva",
+          domain: "silva.adv.br",
+          cnpj: "69552419000152",
+          state: "RJ",
+          profile: {
+            size: "demais" as const,
+            cnae: { code: "6911701", description: "Serviços advocatícios" },
+          },
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      {
+        prisma,
+        provider,
+      },
+      {
+        spaceId: "space-1",
+        exactCount: 5,
+        sizes: ["EPP", "DEMAIS"] as any,
+        cnaes: ["6911-7/01"],
+        state: "RJ",
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.found).toBe(1);
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.name).toBe("Advocacia Silva");
+  });
 });

@@ -324,6 +324,19 @@ export const taskTools: ToolHandlers = {
         exactCount: Number(args.exactCount ?? 10),
       },
     );
+    const targetRoundId =
+      args.savedSearchId != null
+        ? String(args.savedSearchId)
+        : args.roundId != null
+          ? String(args.roundId)
+          : undefined;
+    if (targetRoundId && result.ok && result.found > 0) {
+      try {
+        await publishMessage(deps, run, "bot", [
+          { kind: "discovery_results", roundId: targetRoundId, since: new Date().toISOString() },
+        ]);
+      } catch {}
+    }
     return call.finish(result);
   },
   async account_update(ctx, call) {

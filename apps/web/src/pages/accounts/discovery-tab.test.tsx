@@ -807,6 +807,18 @@ describe("the saved searches", () => {
     expect(panel()?.textContent).toContain("Beta Obras");
   });
 
+  it("shows candidates matching roundId even if reason differs from round name", async () => {
+    api.discovery.rounds.mockResolvedValue([round({ id: "round-1", name: "Logística PE" })]);
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", name: "Acme Cargas", roundId: "round-1", reason: "Direct search" }),
+      candidate({ id: "c2", name: "Beta Obras", roundId: "round-other", reason: "Outra busca" }),
+    ]);
+    await mount();
+    await choose("Logística PE");
+    expect(panel()?.textContent).toContain("Acme Cargas");
+    expect(panel()?.textContent).not.toContain("Beta Obras");
+  });
+
   it("hand a search to the bot the person picks, only when they press Send, and go to the chat", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     api.bots.list.mockResolvedValue([

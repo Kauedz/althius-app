@@ -656,15 +656,24 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
     criteria.simples !== undefined ||
     criteria.mei !== undefined;
   if (asksOtherRegistry && !company.cnpj) return false;
-  if (sizes.length > 0 && profile.size && !sizes.includes(profile.size)) return false;
+  if (
+    sizes.length > 0 &&
+    profile.size &&
+    !sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase())
+  ) {
+    return false;
+  }
   if (cnaes.length > 0) {
     const codes = [
       profile.cnae?.code,
       ...(criteria.cnaeScope === "primary"
         ? []
         : (profile.secondaryCnaes ?? []).map((item) => item.code)),
-    ].filter((code): code is string => Boolean(code));
-    if (!cnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
+    ]
+      .filter((code): code is string => Boolean(code))
+      .map((code) => code.replace(/\D/g, ""));
+    const wantedCnaes = cnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
+    if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
   }
   if (criteria.branch && profile.branch !== criteria.branch) return false;
   if (criteria.openedFrom && !(profile.openedAt && profile.openedAt >= criteria.openedFrom)) {
