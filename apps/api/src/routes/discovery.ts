@@ -175,7 +175,36 @@ export function discoveryRoutes(ctx: RouterContext) {
         if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
         const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Round not found.");
-        return toRoundDto(row);
+        const anyDeps = deps as unknown as {
+          runDiscovery?: () => Promise<unknown>;
+          reconcileDiscovery?: () => Promise<unknown>;
+        };
+        if (typeof anyDeps.runDiscovery === "function") {
+          await anyDeps.runDiscovery().catch(() => undefined);
+        } else if (typeof anyDeps.reconcileDiscovery === "function") {
+          await anyDeps.reconcileDiscovery().catch(() => undefined);
+        }
+        if (
+          typeof (deps.prisma as unknown as { $queryRawUnsafe?: unknown }).$queryRawUnsafe ===
+          "function"
+        ) {
+          await (
+            deps.prisma as unknown as {
+              $queryRawUnsafe(query: string, ...args: unknown[]): Promise<unknown>;
+            }
+          )
+            .$queryRawUnsafe(
+              "SELECT pg_notify($1, $2)",
+              "althius_events",
+              JSON.stringify({ topic: "discovery:run", payload: "" }),
+            )
+            .catch(() => undefined);
+        }
+        await deps.accountEvents?.notify(context.actor.spaceId).catch(() => undefined);
+        const updated = await deps.prisma.discoveryRound.findFirst({
+          where: { id: input.id, spaceId: context.actor.spaceId },
+        });
+        return toRoundDto(updated ?? row);
       }),
       updateRound: authed.discovery.updateRound.handler(async ({ context, input }) => {
         const parsed = UpdateRoundInput.safeParse(input);

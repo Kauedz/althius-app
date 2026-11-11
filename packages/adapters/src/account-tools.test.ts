@@ -988,6 +988,23 @@ describe("running a company search from a bot", () => {
     );
   });
 
+  it("wakes discovery execution immediately when available", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const runDiscovery = vi.fn(async () => {});
+    const onAccountChange = vi.fn(async () => {});
+    const { deps: d } = world([row()], updateMany);
+    (d as unknown as { runDiscovery: typeof runDiscovery }).runDiscovery = runDiscovery;
+    d.onAccountChange = onAccountChange;
+    await discoveryRoundRun(d, {
+      spaceId: "ws",
+      roundId: "round-1",
+      credits: 3,
+      maxCompanies: 10,
+    });
+    expect(runDiscovery).toHaveBeenCalledOnce();
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
+  });
+
   it("refuses a run whose numbers are not the real ones, so a card can never understate the cost", async () => {
     const updateMany = vi.fn();
     const { deps: d } = world([row()], updateMany);

@@ -602,6 +602,31 @@ describe("a search by the signal of job postings", () => {
     expect(onStats).toHaveBeenCalledWith({ returned: 4, named: 4, inPlace: 1 });
   });
 
+  it("returns companies hiring for the roles without dropping them for lack of website or phone before cascade", async () => {
+    const fetcher = answering({
+      output: {
+        results: [
+          posting({
+            company: {
+              name: "Empresa Sem Contato",
+              industry: "Serviços",
+              hq: { city: "Santos", country_code: "BR" },
+            },
+          }),
+        ],
+      },
+    });
+    const onStats = vi.fn();
+    const found = await new RoutedDiscovery({ credentials, fetcher }).search(
+      jobs({ hasWebsite: true, hasPhone: true, city: "Santos" }),
+      10,
+      undefined,
+      onStats,
+    );
+    expect(found.map((c) => c.name)).toEqual(["Empresa Sem Contato"]);
+    expect(onStats).toHaveBeenCalledWith({ returned: 1, named: 1, inPlace: 1 });
+  });
+
   it("keeps only companies posting several of the roles when the signal asks for a growing team", async () => {
     const fetcher = answering({
       output: {
@@ -860,6 +885,20 @@ describe("the ICP filters", () => {
     expect(fitsRegistry(confirmed, criteria({ simples: false }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ mei: false }))).toBe(true);
     expect(fitsRegistry(confirmed, criteria({ mei: true }))).toBe(false);
+  });
+
+  it("filters by website and phone", () => {
+    expect(fitsRegistry(confirmed, criteria({ hasWebsite: true }))).toBe(true);
+    expect(fitsRegistry({ ...confirmed, domain: undefined }, criteria({ hasWebsite: true }))).toBe(
+      false,
+    );
+    expect(fitsRegistry(confirmed, criteria({ hasPhone: true }))).toBe(true);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, phone: undefined } },
+        criteria({ hasPhone: true }),
+      ),
+    ).toBe(false);
   });
 
   it("keeps only companies the registry confirmed once a registry filter is set, and any when none is", () => {

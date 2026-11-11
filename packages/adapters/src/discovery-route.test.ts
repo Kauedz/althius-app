@@ -171,6 +171,28 @@ describe("where a search goes", () => {
     expect(dataService.search).toHaveBeenCalledOnce();
     expect(apifyJobs.search).toHaveBeenCalledOnce();
   });
+
+  it("returns empty list without throwing when apifyJobs throws connection is no longer active", async () => {
+    const dataService = provider();
+    const apifyJobs: DiscoveryProvider = {
+      search: vi.fn(async () => {
+        throw new Error(
+          "The apify connection is no longer active. Ask the user to reconnect apify.",
+        );
+      }),
+    };
+    const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
+    const found = await router.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "abertura-de-vagas",
+        jobRoles: ["Engenheiro de processos"],
+      }),
+      5,
+    );
+    expect(found).toEqual([]);
+    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(apifyJobs.search).toHaveBeenCalledOnce();
+  });
 });
 
 describe("Gupy jobs helpers", () => {

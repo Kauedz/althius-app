@@ -3,6 +3,7 @@ import { DiscoveryCriteriaSchema, PLATFORM_ACTION_CREDITS } from "@althius/contr
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
 import type { CompanyRegistryProvider } from "./company-registry.js";
+import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
@@ -35,6 +36,11 @@ export type RoundRun = { roundId: string; status: RoundRunStatus; found: number;
 
 /** The key the service's own "not set up" error carries, so a missing key is told apart from a failed search. */
 const NOT_SET_UP = ["Enrichment is not set up", "Apify is not connected"];
+
+function isNotSetUp(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return NOT_SET_UP.includes(message) || isDisconnectedError(error);
+}
 
 /**
  * Runs one round: takes the credits for the search, looks, keeps the companies that are new to the workspace and
@@ -98,7 +104,7 @@ export async function runRound(
     );
   } catch (error) {
     if (spent.entryId) await deps.credits.refund(spent.entryId);
-    return done(NOT_SET_UP.includes((error as Error).message) ? "no_key" : "error");
+    return done(isNotSetUp(error) ? "no_key" : "error");
   }
 
   if (companies.length === 0) {

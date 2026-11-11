@@ -675,6 +675,8 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   }
   if (criteria.simples !== undefined && profile.simples !== criteria.simples) return false;
   if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
+  if (criteria.hasWebsite && !company.domain) return false;
+  if (criteria.hasPhone && !profile.phone) return false;
   if (!inPlace(company, criteria)) return false;
   const location = company.location ?? {};
   const city = location.city ?? company.city;
@@ -929,7 +931,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
         const key = keyOf(company);
         if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
         seen.add(key);
-        return inPlace(company, criteria) && fitsProfile(company, criteria);
+        return inPlace(company, criteria);
       });
     };
 

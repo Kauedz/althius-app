@@ -189,6 +189,23 @@ describe("running a round", () => {
     expect(c.refund).toHaveBeenCalledWith("entry-1");
   });
 
+  it("says search service is not set up when provider throws no longer active, and gives credits back without error", async () => {
+    const db = database();
+    const c = credits();
+    const [run] = await createDiscoveryRunner(
+      deps(
+        db,
+        provider(
+          new Error("The apify connection is no longer active. Ask the user to reconnect apify."),
+        ),
+        c,
+      ),
+    )();
+    expect(run?.status).toBe("no_key");
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
+    expect(db.finished[0]).toMatchObject({ lastRunStatus: "no_key" });
+  });
+
   it("gives the credits back and says the search failed when the service is down", async () => {
     const db = database();
     const c = credits();
@@ -360,5 +377,44 @@ describe("running a round", () => {
       // Lugar exibido consistente: CNPJ > vaga
       location: expect.objectContaining({ city: "São Paulo", state: "SP" }),
     });
+  });
+
+  it("filters companies after cascade when criteria asks for website and phone without them", async () => {
+    const db = database([
+      roundRow({
+        criteria: {
+          signal: "abertura-de-vagas",
+          jobRoles: ["SDR"],
+          hasWebsite: true,
+          hasPhone: true,
+          country: "BR",
+        },
+      }),
+    ]);
+    const vaga = {
+      name: "Empresa Exemplo",
+      city: "Campinas",
+      state: "SP",
+      country: "BR",
+      evidence: { typeId: "abertura-de-vagas", phrase: "SDR", source: "vagas" },
+    };
+    // Mock cascade without phone or website -> filtered out by fitsRegistry after cascade
+    const cascadeNoContact = {
+      cnpj: { find: vi.fn(async () => "11222333000181") },
+      registry: {
+        lookup: vi.fn(async () => ({
+          legalName: "Empresa Exemplo",
+          status: "ATIVA",
+          city: "CAMPINAS",
+          state: "SP",
+        })),
+      },
+    };
+    const [runFiltered] = await createDiscoveryRunner({
+      ...deps(db, provider([vaga])),
+      cascade: cascadeNoContact,
+    })();
+    expect(runFiltered).toMatchObject({ found: 0 });
+    expect(db.created).toHaveLength(0);
   });
 });

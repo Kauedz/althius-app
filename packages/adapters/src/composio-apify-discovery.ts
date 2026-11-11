@@ -13,11 +13,7 @@ import {
   DEFAULT_APIFY_ACTOR_GUPY,
 } from "./composio-apify-collector.js";
 import type { MailConnection } from "./composio-email-sender.js";
-import type {
-  DiscoveryProvider,
-  FoundCompany,
-  SearchStats,
-} from "./discovery-provider.js";
+import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
 import {
   companyOf,
   first,
@@ -36,6 +32,17 @@ export const DEFAULT_APIFY_ACTOR_COMPANIES = "compass~crawler-google-places";
 
 /** The key the runner reads to tell a missing connection from a failed search. */
 export const APIFY_DISCOVERY_NOT_CONNECTED = "Apify is not connected";
+
+/** Tells whether an error means a discovery provider's connection is absent or inactive. */
+export function isDisconnectedError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("not connected") ||
+    lower.includes("no longer active") ||
+    lower.includes("reconnect")
+  );
+}
 
 /** The most places one city run may ask for: the limit is shared, but a run is never asked for more than this. */
 const MAX_PER_RUN = 25;
@@ -297,9 +304,7 @@ export function createComposioApifyJobsDiscovery(deps: {
         seen.add(key);
         return true;
       });
-      const placed = unique.filter(
-        (company) => inPlace(company, criteria) && fitsProfile(company, criteria),
-      );
+      const placed = unique.filter((company) => inPlace(company, criteria));
       onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
       return placed.slice(0, limit);
     },
@@ -332,7 +337,7 @@ export function routeDiscovery(providers: {
           try {
             return await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
           } catch (error) {
-            if ((error as Error).message === APIFY_DISCOVERY_NOT_CONNECTED) {
+            if (isDisconnectedError(error)) {
               return found;
             }
             throw error;

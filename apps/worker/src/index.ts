@@ -526,6 +526,11 @@ async function main() {
       await announceLimitHits({ prisma, events }, result.limitHits);
     },
     reconcileDiscovery: async () => {
+      await runDiscoverySafely();
+    },
+  });
+  const runDiscoverySafely = async () => {
+    try {
       const runs = await runDiscovery();
       if (runs.length > 0) {
         logger.info("discovery rounds run", {
@@ -533,8 +538,15 @@ async function main() {
           found: runs.reduce((total, run) => total + run.found, 0),
         });
       }
-    },
-  });
+    } catch (error) {
+      logger.error("discovery round failed", error);
+    }
+  };
+  const unsubscribeDiscovery = await realtime
+    .subscribe("discovery:run", () => {
+      void runDiscoverySafely();
+    })
+    .catch(() => undefined);
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   const stop = async () => {
@@ -544,6 +556,7 @@ async function main() {
     stopStallWatch();
     try {
       await stopHealth?.();
+      await unsubscribeDiscovery?.();
       await reconciler.stop();
       await jobHost.stop();
       await jobs.close();

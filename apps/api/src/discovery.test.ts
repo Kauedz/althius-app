@@ -279,6 +279,31 @@ describe("discovery rounds", () => {
     );
   });
 
+  it("triggers on-demand discovery execution and notifies account events when runRound is requested", async () => {
+    const row = roundRow();
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const runDiscovery = vi.fn(async () => {});
+    const notify = vi.fn(async () => {});
+    const client = createRouterClient(
+      createRouter({
+        prisma: {
+          discoveryRound: {
+            updateMany,
+            findFirst: vi.fn(async () => ({ ...row, runRequestedAt: null, lastRunStatus: "ok" })),
+          },
+        },
+        env: {},
+        accountEvents: { notify, follow: vi.fn() },
+        runDiscovery,
+      } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+    const result = await client.discovery.runRound({ id: "round-1", credits: 3 });
+    expect(runDiscovery).toHaveBeenCalledOnce();
+    expect(notify).toHaveBeenCalledWith("space-1");
+    expect(result).toMatchObject({ runRequested: false, lastRunStatus: "ok" });
+  });
+
   it("turns a round off and deletes it", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const findFirst = vi.fn(async () => roundRow({ enabled: false, nextRunAt: null }));

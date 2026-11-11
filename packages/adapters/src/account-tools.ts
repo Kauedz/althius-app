@@ -182,6 +182,8 @@ export type AccountToolDeps = {
   prisma: PrismaClient;
   /** Tells the open screens that the space's accounts changed. */
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
+  runDiscovery?: (() => Promise<unknown>) | undefined;
+  reconcileDiscovery?: (() => Promise<unknown>) | undefined;
 };
 
 const PAGE_SIZE = 50;
@@ -503,6 +505,27 @@ export async function discoveryRoundRun(
   if (row.runRequestedAt) return { error: "This search is already waiting to run." };
   const since = new Date(Date.now() - 5_000).toISOString();
   await requestRoundRun(deps.prisma, input.spaceId, input.roundId);
+  if (typeof deps.runDiscovery === "function") {
+    await deps.runDiscovery().catch(() => undefined);
+  } else if (typeof deps.reconcileDiscovery === "function") {
+    await deps.reconcileDiscovery().catch(() => undefined);
+  }
+  if (
+    typeof (deps.prisma as unknown as { $queryRawUnsafe?: unknown }).$queryRawUnsafe === "function"
+  ) {
+    await (
+      deps.prisma as unknown as {
+        $queryRawUnsafe(query: string, ...args: unknown[]): Promise<unknown>;
+      }
+    )
+      .$queryRawUnsafe(
+        "SELECT pg_notify($1, $2)",
+        "althius_events",
+        JSON.stringify({ topic: "discovery:run", payload: "" }),
+      )
+      .catch(() => undefined);
+  }
+  await deps.onAccountChange?.(input.spaceId).catch(() => undefined);
   return {
     queued: true,
     roundId: input.roundId,
