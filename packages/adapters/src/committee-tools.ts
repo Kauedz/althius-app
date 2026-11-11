@@ -1,8 +1,8 @@
-import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
+import { COMMITTEE_MEMBER_CREDITS, normalizeCompanyName, normalizeDomain } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { findCommitteeCandidates } from "./committee-fallback.js";
-import type { EnrichmentProvider } from "./enrichment.js";
+import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
 import { enrichmentBotError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 
@@ -10,6 +10,78 @@ const NO_PEOPLE = "people is a number from 1 to 10.";
 const DEFAULT_PEOPLE = 3;
 const MAX_PEOPLE = 10;
 const MAX_ROLES = 5;
+
+/**
+ * Whether a contact name is a generic department, role, or generic email (e.g. "Atendimento...", "Contato comercial...", "contato@...").
+ * Such entries must never be treated or saved as human committee contacts.
+ */
+export function isGenericContactName(name: string): boolean {
+  if (!name || !name.trim()) return true;
+  const clean = name.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (
+    /^(atendimento|contato\s+comercial|comercial|sac|suporte|vendas|contato)(\s|[-—–:/]|$)/i.test(
+      clean,
+    )
+  ) {
+    return true;
+  }
+  if (/^(atendimento|contato|comercial|sac|suporte|vendas)@/i.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks whether an enriched member belongs to the target account.
+ * Matches if:
+ * - company domain or email domain equals the account domain
+ * - normalized company name contains or is contained in the account name
+ * Discards members whose current company or domain is known and conflicts with the account.
+ */
+export function memberMatchesAccount(
+  member: EnrichedMember,
+  account: { name: string; domain: string | null },
+): boolean {
+  const accountDomain = account.domain ? normalizeDomain(account.domain) : null;
+
+  if (member.companyDomain && accountDomain) {
+    const memberDomain = normalizeDomain(member.companyDomain);
+    if (memberDomain && memberDomain === accountDomain) return true;
+  }
+
+  if (member.email && accountDomain) {
+    const at = member.email.lastIndexOf("@");
+    if (at >= 0) {
+      const emailDomain = normalizeDomain(member.email.slice(at + 1));
+      if (emailDomain && emailDomain === accountDomain) return true;
+    }
+  }
+
+  if (member.company) {
+    const companyNorm = normalizeCompanyName(member.company);
+    const accountNorm = normalizeCompanyName(account.name);
+    if (companyNorm && accountNorm) {
+      if (companyNorm.includes(accountNorm) || accountNorm.includes(companyNorm)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  if (member.companyDomain && accountDomain) {
+    return false;
+  }
+
+  if (member.email && accountDomain) {
+    const at = member.email.lastIndexOf("@");
+    if (at >= 0) {
+      const emailDomain = normalizeDomain(member.email.slice(at + 1));
+      if (emailDomain && emailDomain !== accountDomain) return false;
+    }
+  }
+
+  return true;
+}
 
 function optionalText(value: unknown, max = 300): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
@@ -93,7 +165,22 @@ export async function findCommittee(input: {
     });
   }
 
-  const fresh = candidatesResult.members
+  let discardedOtherCompany = 0;
+  let discardedGeneric = 0;
+
+  const validMembers = candidatesResult.members.filter((member) => {
+    if (isGenericContactName(member.fullName)) {
+      discardedGeneric += 1;
+      return false;
+    }
+    if (!memberMatchesAccount(member, account)) {
+      discardedOtherCompany += 1;
+      return false;
+    }
+    return true;
+  });
+
+  const fresh = validMembers
     .filter((member) => !knownKeys.has(personKey({ ...member, name: member.fullName })))
     .slice(0, wanted);
 
@@ -243,6 +330,7 @@ export async function findCommittee(input: {
       return {
         error: enrichmentBotError("out_of_balance"),
         stop: true,
+        reason: "out_of_balance",
         guidance:
           "Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier.",
       };
@@ -251,13 +339,18 @@ export async function findCommittee(input: {
       return {
         error: enrichmentBotError("not_configured"),
         stop: true,
+        reason: "not_configured",
         guidance:
           "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
       };
     }
     return {
       people: [],
+      found: 0,
       notFound: wanted,
+      discardedOtherCompany,
+      discardedGeneric,
+      reason: "no_match",
       creditsSpent: 0,
       ...(candidatesResult.companyLinkedinUrl
         ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }
@@ -266,14 +359,15 @@ export async function findCommittee(input: {
         ? { source: candidatesResult.source }
         : {}),
       ...(noCredits ? { noCredits: true } : {}),
-      guidance:
-        "No people could be found with contact details right now. Tell the person in natural language what was tried (the company's public profile and its listed people), say nothing was charged, and if companyLinkedinUrl is present give it as the place to look by hand. Do not name any supplier and do not retry with connected apps person by person.",
     };
   }
 
   return {
     people,
+    found: people.length,
     notFound: wanted - people.length,
+    discardedOtherCompany,
+    discardedGeneric,
     creditsSpent,
     ...(candidatesResult.companyLinkedinUrl
       ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }

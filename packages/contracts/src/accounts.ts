@@ -72,7 +72,7 @@ export function formatCnae(code: string): string {
   return `${digits.slice(0, 4)}-${digits[4]}/${digits.slice(5)}`;
 }
 
-const DOMAIN_MAX_LENGTH = 253;
+export const DOMAIN_MAX_LENGTH = 253;
 
 /** `https://www.Acme.com/pt` and `acme.com` are the same company; text with no dot is not a domain. */
 export function normalizeDomain(input: string): string | null {
@@ -85,6 +85,18 @@ export function normalizeDomain(input: string): string | null {
   if (!host || host.length > DOMAIN_MAX_LENGTH) return null;
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) return null;
   return host;
+}
+
+/** Normalized company name for comparison: lowercased, accents stripped, corporate suffixes and fillers removed. */
+export function normalizeCompanyName(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\b(ltda|s\.?a\.?|sa|brasil|brazil|me|epp|eireli)\b/gi, "")
+    .replace(/[^a-z0-9]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export const ACCOUNT_NAME_MAX_LENGTH = 200;
@@ -223,6 +235,7 @@ export const CreateAccountInput = z.object({
     .trim()
     .max(DOMAIN_MAX_LENGTH + 60)
     .optional(),
+  cnpj: z.string().trim().optional(),
   segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).optional(),
   fit: FitSchema.optional(),
   stage: AssignableAccountStageSchema.default("discovery"),
@@ -239,6 +252,8 @@ export type TransferAccountInput = z.infer<typeof TransferAccountInput>;
 export const UpdateAccountInput = z.object({
   id: Id,
   name: Name.optional(),
+  domain: z.string().trim().nullable().optional(),
+  cnpj: z.string().trim().nullable().optional(),
   segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).nullable().optional(),
   fit: FitSchema.nullable().optional(),
 });

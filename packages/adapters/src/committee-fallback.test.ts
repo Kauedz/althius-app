@@ -172,7 +172,7 @@ describe("findCommitteeCandidates", () => {
     });
 
     expect(provider.people).toHaveBeenCalledWith(
-      { company: "Acme Sem Dominio", roles: [], limit: 1 },
+      { company: "Acme Sem Dominio Brasil", roles: [], limit: 1 },
       expect.any(Function),
     );
     expect(provider.companyLinkedin).toHaveBeenCalledWith(

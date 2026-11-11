@@ -118,6 +118,54 @@ describe("accountCreate", () => {
       error: expect.stringContaining("domain"),
     });
   });
+
+  it("updates existing account when matching company name and enriches empty domain without duplicating", async () => {
+    const existing = accountRow({ id: "acc-lavivi", name: "Lavivi Cosméticos Ltda", domain: null });
+    let updated = false;
+    const updateMany = vi.fn(async () => {
+      updated = true;
+      return { count: 1 };
+    });
+    const create = vi.fn();
+    const findFirst = vi.fn(async ({ where }: { where?: Record<string, unknown> } = {}) => {
+      if (where?.OR) return null;
+      return { ...existing, domain: updated ? "lavivi.com.br" : null };
+    });
+    const findMany = vi.fn(async () => [
+      {
+        id: "acc-lavivi",
+        name: "Lavivi Cosméticos Ltda",
+        domain: null,
+        cnpj: null,
+        size: null,
+        city: null,
+        state: null,
+      },
+    ]);
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: {
+        findFirst,
+        findMany,
+        updateMany,
+        create,
+      },
+    });
+    const result = await accountCreate(d, {
+      spaceId: "ws",
+      name: "Lavivi",
+      domain: "lavivi.com.br",
+      ...creator,
+    });
+    expect(result).toMatchObject({ account: { id: "acc-lavivi" } });
+    expect(create).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "acc-lavivi", spaceId: "ws" },
+        data: expect.objectContaining({ domain: "lavivi.com.br" }),
+      }),
+    );
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
+  });
 });
 
 describe("accountUpdate", () => {
@@ -138,6 +186,46 @@ describe("accountUpdate", () => {
       error: expect.stringContaining("in_crm"),
     });
     expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("updates domain, cnpj, size, city, and state on an account", async () => {
+    const updated = accountRow({
+      id: "acc-1",
+      domain: "acme.com.br",
+      cnpj: "13.266.729/0001-56",
+      size: "Média",
+      city: "São Paulo",
+      state: "SP",
+    });
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => updated);
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: { updateMany, findFirst },
+    });
+    const result = await accountUpdate(d, {
+      spaceId: "ws",
+      id: "acc-1",
+      domain: "acme.com.br",
+      cnpj: "13.266.729/0001-56",
+      size: "Média",
+      city: "São Paulo",
+      state: "SP",
+    });
+    expect(result).toMatchObject({
+      account: {
+        domain: "acme.com.br",
+      },
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { spaceId: "ws", id: "acc-1" },
+        data: expect.objectContaining({
+          domain: "acme.com.br",
+          legalIdentifier: "13266729000156",
+        }),
+      }),
+    );
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
   });
 });
 
@@ -273,6 +361,33 @@ describe("contacts", () => {
     expect(result).toMatchObject({ contact: { id: "c-1", name: "Rita" } });
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("rejects generic contact names such as Atendimento or generic email prefixes", async () => {
+    const { deps: d } = deps({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => null), create: vi.fn() },
+    });
+    expect(
+      await contactAdd(d, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        name: "Atendimento — Barbearia Estilo",
+        ...creator,
+      }),
+    ).toEqual({
+      error: "Enter a person's name, not a generic department or email.",
+    });
+    expect(
+      await contactAdd(d, {
+        spaceId: "ws",
+        accountId: "acc-1",
+        name: "contato@empresa.com.br",
+        ...creator,
+      }),
+    ).toEqual({
+      error: "Enter a person's name, not a generic department or email.",
+    });
+  });
 });
 
 describe("signalAdd", () => {
@@ -319,6 +434,41 @@ describe("signalAdd", () => {
     expect(
       await signalAdd(d, { spaceId: "ws", accountId: "acc-1", phrase: " ", ...creator }),
     ).toEqual({ error: expect.stringContaining("phrase") });
+  });
+
+  it("does not create a signal when phrase is a CNPJ/registry lookup, and enriches account instead", async () => {
+    const create = vi.fn();
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () =>
+      accountRow({
+        id: "acc-1",
+        domain: null,
+        legalIdentifier: null,
+      }),
+    );
+    const { deps: d } = deps({
+      targetAccount: { findFirst, updateMany },
+      targetAccountSignal: {
+        create,
+        findFirst: vi.fn(async () => null),
+      },
+    });
+    const result = await signalAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      phrase: "CNPJ: 13.266.729/0001-56",
+      ...creator,
+    });
+    expect(result).toMatchObject({
+      duplicate: true,
+    });
+    expect(create).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "acc-1", spaceId: "ws" },
+        data: expect.objectContaining({ legalIdentifier: "13266729000156" }),
+      }),
+    );
   });
 });
 
@@ -419,6 +569,83 @@ describe("interactionAdd", () => {
         ...creator,
       }),
     ).toEqual({ error: "Account not found." });
+  });
+
+  it("extracts website/domain, CNPJ and porte from interaction note and enriches empty fields on account", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-1",
+      occurredAt: new Date(),
+      ...data,
+    }));
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () =>
+      accountRow({
+        id: "acc-1",
+        domain: null,
+        legalIdentifier: null,
+        registryData: null,
+        location: null,
+      }),
+    );
+    const { deps: d } = deps({
+      targetAccount: { findFirst, updateMany },
+      targetInteraction: { create },
+    });
+    const result = await interactionAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      kind: "note",
+      note: "Enriquecimento: site https://hotmart.com, CNPJ 13.266.729/0001-56, porte Grande Empresa",
+      ...creator,
+    });
+    expect(result).toMatchObject({ interaction: { kind: "note" } });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "acc-1", spaceId: "ws" },
+        data: expect.objectContaining({
+          domain: "hotmart.com",
+          legalIdentifier: "13266729000156",
+          registryData: expect.objectContaining({ size: "Grande Empresa" }),
+        }),
+      }),
+    );
+  });
+
+  it("does not overwrite already filled account fields when enriching from note", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-1",
+      occurredAt: new Date(),
+      ...data,
+    }));
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () =>
+      accountRow({
+        id: "acc-1",
+        domain: "original.com",
+        legalIdentifier: null,
+        registryData: { legalName: "Acme", status: "ATIVA", size: "Pequena" },
+        location: { city: "Belo Horizonte", state: "MG" },
+      }),
+    );
+    const { deps: d } = deps({
+      targetAccount: { findFirst, updateMany },
+      targetInteraction: { create },
+    });
+    await interactionAdd(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      kind: "note",
+      note: "Site: https://novo.com, CNPJ: 13.266.729/0001-56, porte Grande",
+      ...creator,
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "acc-1", spaceId: "ws" },
+        data: {
+          legalIdentifier: "13266729000156",
+        },
+      }),
+    );
   });
 });
 

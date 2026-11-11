@@ -23,9 +23,12 @@ import {
   CONTACT_HANDLE_KINDS,
   CompanyRegistrySchema,
   CRM_STAGE,
+  isRegistrySignal,
   isSignalValid,
   locationFromRegistry,
   mergeLocation,
+  normalizeCnpj,
+  normalizeCompanyName,
   normalizeDomain,
 } from "@althius/contracts";
 import type {
@@ -42,7 +45,7 @@ const COMMITTEE_PREVIEW = 3;
 
 export type AccountRowWithRelations = AccountRow & {
   contacts: Pick<ContactRow, "name" | "committeeStatus">[];
-  signals: Pick<SignalRow, "phrase" | "source" | "firedAt">[];
+  signals: Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId">[];
   interactions: Pick<InteractionRow, "occurredAt">[];
 };
 
@@ -58,7 +61,7 @@ const accountInclude = {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
   signals: {
-    select: { phrase: true, source: true, firedAt: true },
+    select: { phrase: true, source: true, firedAt: true, typeId: true },
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
   },
   interactions: { select: { occurredAt: true }, orderBy: { occurredAt: "desc" }, take: 1 },
@@ -96,7 +99,7 @@ const inCommittee = (contact: Pick<ContactRow, "committeeStatus">) =>
   contact.committeeStatus !== "suggested";
 
 export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
-  const last = row.signals[0];
+  const last = row.signals.find((signal) => !isRegistrySignal(signal)) ?? null;
   const members = row.contacts.filter(inCommittee);
   return {
     id: row.id,
@@ -106,8 +109,9 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     segment: row.segment,
     fit: coerceFit(row.fit),
     stage: coerceStage(row.stage),
-    hotSignals: row.signals.filter((signal) => isSignalValid(signal.firedAt.toISOString(), now))
-      .length,
+    hotSignals: row.signals.filter(
+      (signal) => isSignalValid(signal.firedAt.toISOString(), now) && !isRegistrySignal(signal),
+    ).length,
     lastSignal: last
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,
@@ -218,6 +222,82 @@ export async function clearAccountRegistry(
     data: { legalIdentifier: null, registryData: Prisma.DbNull },
   });
   return count === 0 ? null : getAccountDetailRow(prisma, spaceId, id);
+}
+
+/**
+ * Fills in empty fields of an account (domain, legalIdentifier/CNPJ, size, location) from enrichment data.
+ * Rule: only fills EMPTY fields; never overwrites existing fields.
+ * Validates CNPJ check digits before storing.
+ */
+export async function enrichAccount(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+  data: {
+    domain?: string | null;
+    cnpj?: string | null;
+    size?: string | null;
+    city?: string | null;
+    state?: string | null;
+  },
+): Promise<AccountRowWithRelations | null> {
+  const account = await getAccountRow(prisma, spaceId, id);
+  if (!account) return null;
+
+  const updates: Prisma.TargetAccountUpdateInput = {};
+
+  // 1. domain: only if empty and valid
+  if (!account.domain && data.domain) {
+    const cleanDomain = normalizeDomain(data.domain);
+    if (cleanDomain) updates.domain = cleanDomain;
+  }
+
+  // 2. legalIdentifier (CNPJ): only if empty and valid
+  if (!account.legalIdentifier && data.cnpj) {
+    const cleanCnpj = normalizeCnpj(data.cnpj);
+    if (cleanCnpj) updates.legalIdentifier = cleanCnpj;
+  }
+
+  // 3. size: only if empty
+  const currentRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
+  if ((!currentRegistry || !currentRegistry.size) && data.size && data.size.trim()) {
+    const baseRegistry = currentRegistry ?? {
+      legalName: account.name,
+      status: "ATIVA",
+    };
+    updates.registryData = {
+      ...baseRegistry,
+      size: data.size.trim(),
+    };
+  }
+
+  // 4. location (cidade / UF): only if empty
+  const currentLocation = AccountLocationSchema.safeParse(account.location).data;
+  const needCity = !currentLocation?.city && Boolean(data.city && data.city.trim());
+  const needState = !currentLocation?.state && Boolean(data.state && data.state.trim());
+  if (needCity || needState) {
+    updates.location = {
+      ...(currentLocation ?? { country: "BR", source: "enrichment" }),
+      ...(needCity ? { city: data.city!.trim() } : {}),
+      ...(needState ? { state: data.state!.trim().toUpperCase() } : {}),
+    };
+  }
+
+  if (Object.keys(updates).length > 0) {
+    if (typeof prisma.targetAccount.updateMany === "function") {
+      await prisma.targetAccount.updateMany({
+        where: { id, spaceId },
+        data: updates,
+      });
+    } else if (typeof (prisma.targetAccount as unknown as { update?: Function }).update === "function") {
+      await (prisma.targetAccount as unknown as { update: Function }).update({
+        where: { id },
+        data: updates,
+      });
+    }
+  }
+
+  return getAccountRow(prisma, spaceId, id);
 }
 
 /** One account of the space, archived or not, with the names of who created it. */
@@ -494,7 +574,10 @@ export type AccountOpResult<T> = { ok: true; value: T } | { ok: false; error: st
 
 const NOT_FOUND = "Account not found.";
 
-/** Create an account from validated input; a repeated domain returns the account the space already has. */
+/**
+ * Create an account from validated input; matching domain, CNPJ, or normalized name finds and updates
+ * the existing account (empty fields only), avoiding duplicates.
+ */
 export async function createAccount(
   prisma: Pick<PrismaClient, "targetAccount">,
   spaceId: string,
@@ -506,17 +589,92 @@ export async function createAccount(
     domain = normalizeDomain(input.domain);
     if (!domain) return { ok: false, error: "domain must look like acme.com." };
   }
-  const row = await createAccountWithDomain(prisma, {
-    spaceId,
-    name: input.name,
-    domain,
-    segment: input.segment || null,
-    fit: input.fit ?? null,
-    stage: input.stage,
-    assignedUserId: input.assignedUserId,
-    ...creator,
+  let cnpj: string | null = null;
+  if (input.cnpj) {
+    cnpj = normalizeCnpj(input.cnpj);
+    if (!cnpj) return { ok: false, error: "Enter a valid CNPJ." };
+  }
+
+  const nameNorm = normalizeCompanyName(input.name);
+
+  // 1. Search for existing account by domain, CNPJ, or name
+  const orConditions: Prisma.TargetAccountWhereInput[] = [];
+  if (domain) orConditions.push({ domain });
+  if (cnpj) orConditions.push({ legalIdentifier: cnpj });
+  orConditions.push({ name: { equals: input.name.trim(), mode: "insensitive" } });
+
+  const existingByKeys = await prisma.targetAccount.findFirst({
+    where: {
+      spaceId,
+      archivedAt: null,
+      OR: orConditions,
+    },
+    include: accountInclude,
   });
-  const full = await getAccountRow(prisma, spaceId, row.id);
+
+  let existing = existingByKeys;
+  if (!existing && nameNorm && typeof prisma.targetAccount.findMany === "function") {
+    const allInSpace = await prisma.targetAccount.findMany({
+      where: { spaceId, archivedAt: null },
+      include: accountInclude,
+    });
+    existing =
+      allInSpace.find((row) => {
+        const cNorm = normalizeCompanyName(row.name);
+        if (!cNorm) return false;
+        if (cNorm === nameNorm) return true;
+        if (cNorm.length >= 3 && nameNorm.length >= 3) {
+          return cNorm.includes(nameNorm) || nameNorm.includes(cNorm);
+        }
+        return false;
+      }) ?? null;
+  }
+
+  if (existing) {
+    await enrichAccount(prisma, spaceId, existing.id, {
+      domain,
+      cnpj,
+    });
+    if (!existing.segment && input.segment && typeof prisma.targetAccount.updateMany === "function") {
+      await prisma.targetAccount.updateMany({
+        where: { id: existing.id, spaceId },
+        data: { segment: input.segment },
+      });
+    }
+    if (!existing.fit && input.fit && typeof prisma.targetAccount.updateMany === "function") {
+      await prisma.targetAccount.updateMany({
+        where: { id: existing.id, spaceId },
+        data: { fit: input.fit },
+      });
+    }
+    const full = await getAccountRow(prisma, spaceId, existing.id);
+    return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+  }
+
+  const assignedUserId =
+    input.assignedUserId !== undefined ? input.assignedUserId : (creator.createdByUserId ?? null);
+  let createdRow: AccountRow;
+  try {
+    createdRow = await prisma.targetAccount.create({
+      data: {
+        spaceId,
+        name: input.name,
+        domain,
+        segment: input.segment ?? null,
+        fit: input.fit ?? null,
+        stage: input.stage ?? "discovery",
+        createdByBotId: creator.createdByBotId ?? null,
+        createdByUserId: creator.createdByUserId ?? null,
+        assignedUserId,
+        ...(cnpj ? { legalIdentifier: cnpj } : {}),
+      },
+    });
+  } catch (error) {
+    if (!domain || !isUniqueViolation(error)) throw error;
+    createdRow = await prisma.targetAccount.findFirstOrThrow({ where: { spaceId, domain } });
+  }
+
+  const full = await getAccountRow(prisma, spaceId, createdRow.id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }
 
@@ -572,16 +730,52 @@ export async function transferAccount(
 export async function updateAccount(
   prisma: Pick<PrismaClient, "targetAccount">,
   spaceId: string,
-  input: UpdateAccountInput & { stage?: AccountStage | undefined },
+  input: UpdateAccountInput & {
+    stage?: AccountStage | undefined;
+    size?: string | null | undefined;
+    city?: string | null | undefined;
+    state?: string | null | undefined;
+  },
 ): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const data: Prisma.TargetAccountUpdateInput = {};
+  if (input.name !== undefined) data.name = input.name;
+  if (input.segment !== undefined) data.segment = input.segment || null;
+  if (input.fit !== undefined) data.fit = input.fit;
+  if (input.stage !== undefined) data.stage = input.stage;
+  if (input.domain !== undefined) {
+    data.domain = input.domain ? normalizeDomain(input.domain) : null;
+  }
+  if (input.cnpj !== undefined) {
+    data.legalIdentifier = input.cnpj ? normalizeCnpj(input.cnpj) : null;
+  }
+
+  if (input.size !== undefined || input.city !== undefined || input.state !== undefined) {
+    const existing = await getAccountRow(prisma, spaceId, input.id);
+    if (existing) {
+      if (input.size !== undefined && input.size) {
+        const reg = CompanyRegistrySchema.safeParse(existing.registryData).data ?? {
+          legalName: existing.name,
+          status: "ATIVA",
+        };
+        data.registryData = { ...reg, size: input.size.trim() };
+      }
+      if (input.city !== undefined || input.state !== undefined) {
+        const loc = AccountLocationSchema.safeParse(existing.location).data ?? {
+          country: "BR",
+          source: "manual",
+        };
+        data.location = {
+          ...loc,
+          ...(input.city !== undefined ? { city: input.city || undefined } : {}),
+          ...(input.state !== undefined ? { state: input.state?.toUpperCase() || undefined } : {}),
+        };
+      }
+    }
+  }
+
   const { count } = await prisma.targetAccount.updateMany({
     where: { id: input.id, spaceId },
-    data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.segment !== undefined ? { segment: input.segment || null } : {}),
-      ...(input.fit !== undefined ? { fit: input.fit } : {}),
-      ...(input.stage !== undefined ? { stage: input.stage } : {}),
-    },
+    data,
   });
   if (count === 0) return { ok: false, error: NOT_FOUND };
   const full = await getAccountRow(prisma, spaceId, input.id);
@@ -728,6 +922,42 @@ export async function createSignal(
     select: { id: true },
   });
   if (!account) return { ok: false, error: NOT_FOUND };
+
+  // CNPJ and registry queries are cadastral facts, not buying signals: do not store as signals
+  if (isRegistrySignal(input)) {
+    const cnpjMatch = input.phrase.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{14}/);
+    const cnpj = cnpjMatch ? normalizeCnpj(cnpjMatch[0]) : null;
+    if (cnpj) {
+      await enrichAccount(prisma, spaceId, input.accountId, { cnpj });
+    }
+    const existing = await prisma.targetAccountSignal.findFirst({
+      where: { accountId: input.accountId, spaceId },
+    });
+    if (existing) return { ok: true, value: existing, duplicate: true };
+    return {
+      ok: true,
+      value: {
+        id: "sig_registry",
+        spaceId,
+        accountId: input.accountId,
+        phrase: input.phrase,
+        source: input.source ?? null,
+        firedAt: new Date(),
+        typeId: input.typeId ?? "registry",
+        evidenceUrl: input.evidenceUrl ?? null,
+        snippet: input.snippet ?? null,
+        publishedAt: null,
+        confidence: null,
+        detector: extra.detector ?? null,
+        costCredits: null,
+        payload: null,
+        dedupeKey: null,
+        createdAt: new Date(),
+      } as SignalRow,
+      duplicate: true,
+    };
+  }
+
   if (input.dedupeKey) {
     const existing = await prisma.targetAccountSignal.findFirst({
       where: { accountId: input.accountId, dedupeKey: input.dedupeKey },

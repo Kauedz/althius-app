@@ -1244,12 +1244,13 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "account_create",
     description:
-      "Add a company to the workspace's accounts. Repeating a domain returns the account that already exists, so searching again is safe. New accounts start in discovery.",
+      "Add a company to the workspace's accounts. Repeating a domain, CNPJ or company name finds the existing account and updates empty fields without creating a duplicate. New accounts start in discovery.",
     inputSchema: {
       type: "object",
       properties: {
         name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH, description: "Company name." },
         domain: { type: "string", description: "Website or domain, such as acme.com." },
+        cnpj: { type: "string", description: "The company's CNPJ, when known." },
         segment: { type: "string", maxLength: ACCOUNT_SEGMENT_MAX_LENGTH },
         fit: { type: "string", enum: ["fit", "not_fit"], description: "Fit with the ICP." },
         stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },
@@ -1336,12 +1337,15 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "account_update",
-    description: "Update an account's name, segment, fit or stage. in_crm cannot be set.",
+    description:
+      "Update an account's name, domain, CNPJ, segment, fit or stage. Use this to record a company's website or CNPJ on the account. in_crm cannot be set.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "Account id." },
         name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH },
+        domain: { type: "string", description: "Website or domain, such as acme.com." },
+        cnpj: { type: "string", description: "The company's CNPJ." },
         segment: { type: "string", maxLength: ACCOUNT_SEGMENT_MAX_LENGTH },
         fit: { type: "string", enum: ["fit", "not_fit"] },
         stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },
@@ -1447,7 +1451,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_add",
     description:
-      "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot.",
+      "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot. Do not record CNPJ or company registry lookups as signals; use account_update to record CNPJ or website.",
     inputSchema: {
       type: "object",
       properties: {

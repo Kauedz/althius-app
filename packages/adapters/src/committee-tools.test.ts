@@ -1,6 +1,6 @@
 import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { findCommittee } from "./committee-tools.js";
+import { findCommittee, isGenericContactName } from "./committee-tools.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
 
 function credits(options: { ok?: (call: number) => boolean } = {}) {
@@ -123,6 +123,9 @@ describe("committee_find", () => {
     );
     expect(meter.recordCost).toHaveBeenCalledWith("e1", 2_000n);
     expect(result).toEqual({
+      found: 1,
+      discardedGeneric: 0,
+      discardedOtherCompany: 0,
       people: [
         {
           name: "Rita Souza",
@@ -153,6 +156,9 @@ describe("committee_find", () => {
       }),
     );
     expect(result).toEqual({
+      found: 1,
+      discardedGeneric: 0,
+      discardedOtherCompany: 0,
       people: [
         {
           name: "Caio Lima",
@@ -238,7 +244,7 @@ describe("committee_find", () => {
     });
   });
 
-  it("returns people: [] with guidance without stop when everything fails", async () => {
+  it("returns people: [] with structured reason and counts without ready English phrases when everything fails", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async () => {
@@ -251,18 +257,16 @@ describe("committee_find", () => {
     const result = await run({ people: 2 }, { credits: meter, provider: lookup });
     expect(result).toMatchObject({
       people: [],
+      found: 0,
       notFound: 2,
+      reason: "no_match",
       creditsSpent: 0,
     });
     expect((result as { stop?: boolean }).stop).toBeUndefined();
-    expect((result as { guidance?: string }).guidance).toMatch(
-      /No people could be found with contact details/i,
-    );
-    expect((result as { guidance?: string }).guidance).toMatch(/do not name any supplier/i);
     expect(meter.spend).not.toHaveBeenCalled();
   });
 
-  it("keeps stop: true when not_configured", async () => {
+  it("keeps stop: true and reason: not_configured when not_configured", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async () => {
@@ -270,11 +274,10 @@ describe("committee_find", () => {
       }),
     });
     const result = await run({ people: 1 }, { credits: meter, provider: lookup });
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       error: "Lookup is not set up.",
       stop: true,
-      guidance:
-        "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
+      reason: "not_configured",
     });
     expect(meter.spend).not.toHaveBeenCalled();
   });
@@ -347,5 +350,61 @@ describe("committee_find", () => {
       expect.objectContaining({ limit: 3 }),
       expect.any(Function),
     );
+  });
+
+  it("filters out members of another company while keeping those of the account domain", async () => {
+    const meter = credits();
+    const otherCompanyMember: EnrichedMember = {
+      fullName: "Carlos Silva",
+      company: "Outra Exemplo",
+      linkedinUrl: "https://linkedin.com/in/carlos",
+    };
+    const validMember: EnrichedMember = {
+      fullName: "Ana Souza",
+      company: "Empresa Exemplo",
+      email: "ana@acme.com.br",
+      linkedinUrl: "https://linkedin.com/in/ana",
+    };
+    const genericMember: EnrichedMember = {
+      fullName: "Atendimento — Barbearia Exemplo",
+      email: "atendimento@acme.com.br",
+      linkedinUrl: "https://linkedin.com/in/atendimento",
+    };
+
+    const lookup = provider({
+      people: vi.fn(async () => [otherCompanyMember, validMember, genericMember]),
+    });
+
+    const result = await run({ people: 3 }, { credits: meter, provider: lookup });
+    expect(result).toMatchObject({
+      found: 1,
+      discardedOtherCompany: 1,
+      discardedGeneric: 1,
+      people: [
+        expect.objectContaining({
+          name: "Ana Souza",
+        }),
+      ],
+    });
+  });
+});
+
+describe("isGenericContactName", () => {
+  it("recognizes generic contact names and department prefixes", () => {
+    expect(isGenericContactName("Atendimento — Empresa Exemplo")).toBe(true);
+    expect(isGenericContactName("Contato comercial — Barbearia")).toBe(true);
+    expect(isGenericContactName("Comercial")).toBe(true);
+    expect(isGenericContactName("SAC")).toBe(true);
+    expect(isGenericContactName("Suporte Técnico")).toBe(true);
+    expect(isGenericContactName("Vendas")).toBe(true);
+    expect(isGenericContactName("Contato")).toBe(true);
+    expect(isGenericContactName("contato@exemplo.com.br")).toBe(true);
+    expect(isGenericContactName("vendas@empresa.com")).toBe(true);
+  });
+
+  it("recognizes valid person names", () => {
+    expect(isGenericContactName("Ana Souza")).toBe(false);
+    expect(isGenericContactName("Carlos Lima")).toBe(false);
+    expect(isGenericContactName("Rita de Cássia")).toBe(false);
   });
 });
