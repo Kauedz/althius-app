@@ -12,6 +12,7 @@ import {
   Radar,
   Star,
 } from "lucide-react";
+import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import { CollectorBadges } from "./signal-collector";
 import { SignalCover } from "./signal-cover";
 
@@ -42,11 +43,13 @@ export function SignalCard({
   className?: string;
 }) {
   const { t } = useLingui();
+  const { localizeType } = useLocalizedSignals();
+  const localized = localizeType(type);
   const Icon = familyIcon(type.familyId);
   return (
     <li className={cn("min-w-0", className)}>
       <article
-        aria-label={type.name}
+        aria-label={localized.name}
         className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       >
         <SignalCover id={type.id} className="flex aspect-[2/1] w-full items-start justify-end p-3">
@@ -64,10 +67,10 @@ export function SignalCard({
               onClick={() => onOpen(type)}
               className="after:absolute after:inset-0 focus-visible:outline-none"
             >
-              {type.name}
+              {localized.name}
             </button>
           </h3>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{type.description}</p>
+          <p className="line-clamp-2 text-sm text-muted-foreground">{localized.description}</p>
           {active === undefined ? null : <CollectorBadges collector={signalCollector(type.id)} />}
           <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
             <span className="inline-flex items-center gap-2 text-label tracking-wide uppercase">

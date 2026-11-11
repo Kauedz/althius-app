@@ -19,6 +19,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
@@ -49,6 +50,7 @@ function MonitorForm({
   onClose: () => void;
 }) {
   const { t } = useLingui();
+  const { localizeKind } = useLocalizedSignals();
   const scheduleLabels = useScheduleLabels();
   const [botId, setBotId] = useState("");
   // Every kind starts picked; unticking narrows the signal. All picked is the whole signal.
@@ -101,7 +103,7 @@ function MonitorForm({
                   })
                 }
               />
-              {kind.name}
+              {localizeKind(kind).name}
             </label>
           ))}
         </fieldset>
@@ -220,6 +222,8 @@ export function SignalDialog({
   onDraftNow?: (() => Promise<void>) | undefined;
   onClose: () => void;
 }) {
+  const { localizeType } = useLocalizedSignals();
+  const localized = type ? localizeType(type) : null;
   const collector = type ? signalCollector(type.id) : null;
   const block = type ? signalActivationBlock(type.id, connected) : null;
   const discovery = type
@@ -242,8 +246,8 @@ export function SignalDialog({
       {type && collector ? (
         <DialogContent className={probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : undefined}>
           <DialogHeader>
-            <DialogTitle>{type.name}</DialogTitle>
-            <DialogDescription>{type.description}</DialogDescription>
+            <DialogTitle>{localized?.name ?? type.name}</DialogTitle>
+            <DialogDescription>{localized?.description ?? type.description}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-start gap-2 [&>div]:justify-start">
             <CollectorBadges collector={collector} />

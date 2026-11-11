@@ -9,6 +9,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { rpc } from "../../lib/rpc";
+import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
@@ -25,8 +26,10 @@ import { WhenNear } from "./when-near";
  */
 function useMonitorPrompt() {
   const { t } = useLingui();
+  const { localizeType } = useLocalizedSignals();
   return (type: SignalType, kindIds: readonly string[]) => {
-    const intro = t`Monitor this buying signal for the accounts in my account list: ${type.name}. ${type.description}`;
+    const loc = localizeType(type);
+    const intro = t`Monitor this buying signal for the accounts in my account list: ${loc.name}. ${loc.description}`;
     const collector = signalCollector(type.id);
     if (collector.kind === "active-probe") {
       return {
@@ -71,6 +74,7 @@ function useMonitorPrompt() {
 /** The signals the bots can watch for, on shelves, and the ones they already do. */
 export function SignalsPage() {
   const { t } = useLingui();
+  const { localizeFamily, localizeType } = useLocalizedSignals();
   const { bots, monitors, add, setActive } = useSignalMonitors();
   const { hotAccounts, activeSequences } = useSignalOverview();
   const monitorPrompt = useMonitorPrompt();
@@ -80,9 +84,16 @@ export function SignalsPage() {
   const [opened, setOpened] = useState<SignalType | null>(null);
 
   const monitoredNames = new Set(monitors.map((monitor) => monitor.name));
-  const activeOf = (type: SignalType) =>
-    monitors.filter((monitor) => monitor.name === type.name && monitor.active).length;
-  const monitorOf = (type: SignalType) => monitors.find((monitor) => monitor.name === type.name);
+  const activeOf = (type: SignalType) => {
+    const locName = localizeType(type).name;
+    return monitors.filter(
+      (monitor) => (monitor.name === type.name || monitor.name === locName) && monitor.active,
+    ).length;
+  };
+  const monitorOf = (type: SignalType) => {
+    const locName = localizeType(type).name;
+    return monitors.find((monitor) => monitor.name === type.name || monitor.name === locName);
+  };
   const openedMonitor = opened ? monitorOf(opened) : undefined;
   const followed = signalTypesToFollow();
 
@@ -128,7 +139,7 @@ export function SignalsPage() {
             const inFamily = followed.filter((type) => type.familyId === family.id);
             return inFamily.length > 0 ? (
               <WhenNear key={family.id}>
-                <SignalShelf id={`family-${family.id}`} title={family.name}>
+                <SignalShelf id={`family-${family.id}`} title={localizeFamily(family).name}>
                   {cards(inFamily)}
                 </SignalShelf>
               </WhenNear>
