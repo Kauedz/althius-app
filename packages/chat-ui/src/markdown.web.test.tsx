@@ -5,6 +5,7 @@ import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { MarkdownAppLinkProvider } from "./app-link";
 import type { LinkFavicons } from "./markdown.web";
 import {
   ChatMarkdown,
@@ -784,5 +785,64 @@ describe("web markdown parser failure", () => {
     });
     container.remove();
     vi.restoreAllMocks();
+  });
+});
+
+describe("links to the app's own screens", () => {
+  async function mount(node: ReactNode) {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(node);
+    });
+    return {
+      container,
+      cleanup: async () => {
+        await act(async () => root.unmount());
+        container.remove();
+      },
+    };
+  }
+
+  it("opens an in-app link in the same tab through the app's router, without asking", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const navigate = vi.fn();
+    const view = await mount(
+      <MarkdownAppLinkProvider value={navigate}>
+        <ChatMarkdown>{"See [the companies](/app/contas?tab=discovery)"}</ChatMarkdown>
+      </MarkdownAppLinkProvider>,
+    );
+    const link = view.container.querySelector("a");
+    expect(link?.getAttribute("target")).toBeNull();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => {
+      link?.dispatchEvent(click);
+    });
+    expect(click.defaultPrevented).toBe(true);
+    expect(navigate).toHaveBeenCalledWith("/app/contas?tab=discovery");
+    expect(open).not.toHaveBeenCalled();
+    expect(document.querySelector("[role='alertdialog']")).toBeNull();
+    open.mockRestore();
+    await view.cleanup();
+  });
+
+  it("leaves a modified click to the browser, and keeps other links opening in a new tab", async () => {
+    const navigate = vi.fn();
+    const view = await mount(
+      <MarkdownAppLinkProvider value={navigate}>
+        <ChatMarkdown>{"[app](/app/contas) and [file](/api/files/1)"}</ChatMarkdown>
+      </MarkdownAppLinkProvider>,
+    );
+    const [app, file] = [...view.container.querySelectorAll("a")];
+    const ctrl = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+    ctrl.preventDefault = vi.fn();
+    await act(async () => {
+      app?.dispatchEvent(ctrl);
+    });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(file?.getAttribute("target")).toBe("_blank");
+    await view.cleanup();
   });
 });

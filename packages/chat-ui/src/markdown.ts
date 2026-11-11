@@ -219,6 +219,26 @@ function markdownLinkBase(appOrigin?: string | null) {
   }
 }
 
+/**
+ * The route of a link to one of the app's own screens (a relative or same-origin path under `/app`), so the chat
+ * opens it in the same tab. Anything else, including other same-origin paths such as downloads, gives undefined.
+ */
+export function markdownAppPath(url: string, appOrigin?: string | null): string | undefined {
+  const value = url.trim();
+  if (!value || !appOrigin) return undefined;
+  let base: string;
+  let parsed: URL;
+  try {
+    base = new URL(appOrigin).origin;
+    parsed = new URL(value, base);
+  } catch {
+    return undefined;
+  }
+  if (!httpUrlProtocols.has(parsed.protocol) || parsed.origin !== base) return undefined;
+  if (parsed.pathname !== "/app" && !parsed.pathname.startsWith("/app/")) return undefined;
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
 export function markdownLinkRequiresConfirmation(url: string, appOrigin?: string | null): boolean {
   const value = url.trim();
   if (!value) return false;

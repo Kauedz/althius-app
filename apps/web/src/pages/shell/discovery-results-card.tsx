@@ -267,7 +267,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                     .filter(Boolean)
                     .join(" – ") || "—"}
                 </TableCell>
-                <TableCell className="max-w-[16rem]">
+                <TableCell className="max-w-[13rem]">
                   <div className="flex flex-col gap-0.5">
                     <CandidateWhy candidate={candidate} />
                     {candidate.profile?.sizeUnconfirmed ? (
@@ -280,7 +280,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                 <TableCell className="text-xs text-muted-foreground">
                   {renderStatus(candidate)}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="pr-4 text-right">
                   {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
                 </TableCell>
               </TableRow>

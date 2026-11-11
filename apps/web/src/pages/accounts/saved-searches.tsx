@@ -46,6 +46,17 @@ export function useRoundLabels() {
             problem: false,
           };
         }
+        // Nothing new, but the run found companies the workspace already had: they were moved to this search.
+        if (seen?.known && seen.known > 0) {
+          const known = seen.known;
+          return {
+            text:
+              known === 1
+                ? t`${known} already-known company was updated in this search`
+                : t`${known} already-known companies were updated in this search`,
+            problem: false,
+          };
+        }
         // Nothing new: say where the companies were lost, so the person knows what to change.
         if (seen && seen.returned > 0 && seen.inPlace === 0) {
           const returned = seen.returned;

@@ -887,6 +887,13 @@ describe("the saved searches", () => {
         lastRunFound: 0,
         lastRunStats: { returned: 6, named: 6, inPlace: 6, added: 0 },
       }),
+      round({
+        id: "d",
+        name: "D",
+        lastRunStatus: "ok",
+        lastRunFound: 0,
+        lastRunStats: { returned: 5, named: 5, inPlace: 4, added: 0, known: 3 },
+      }),
     ]);
     await mount();
     await openSaved();
@@ -894,6 +901,7 @@ describe("the saved searches", () => {
     expect(text).toContain("Nothing found: the service returned no companies");
     expect(text).toContain("Nothing found: 8 returned, none in the chosen place");
     expect(text).toContain("Nothing new: all 6 found were already known");
+    expect(text).toContain("3 already-known companies were updated in this search");
   });
 });
 

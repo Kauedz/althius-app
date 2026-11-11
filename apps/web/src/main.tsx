@@ -6,6 +6,7 @@ import { StrictMode, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
 import { App } from "./App";
+import { AppLinkNavigation } from "./components/app-link-navigation";
 import { DesktopUpdatesProvider } from "./components/DesktopUpdates";
 import { I18nBootstrap } from "./components/I18nBootstrap";
 import { applyUiDirection } from "./lib/apply-ui-direction";
@@ -68,16 +69,18 @@ createRoot(document.getElementById("root")!, { onCaughtError: reportCaughtReactE
           land while the URL already moved. */}
       <BrowserRouter useTransitions={false}>
         <ClientUpdateOnNavigate />
-        <QueryClientProvider client={queryClient}>
-          <DesktopUpdatesProvider>
-            <TooltipProvider>
-              <BotAvatarActivityProvider source={webLogoAvatarActivity}>
-                <App />
-              </BotAvatarActivityProvider>
-            </TooltipProvider>
-            <Toaster />
-          </DesktopUpdatesProvider>
-        </QueryClientProvider>
+        <AppLinkNavigation>
+          <QueryClientProvider client={queryClient}>
+            <DesktopUpdatesProvider>
+              <TooltipProvider>
+                <BotAvatarActivityProvider source={webLogoAvatarActivity}>
+                  <App />
+                </BotAvatarActivityProvider>
+              </TooltipProvider>
+              <Toaster />
+            </DesktopUpdatesProvider>
+          </QueryClientProvider>
+        </AppLinkNavigation>
       </BrowserRouter>
     </I18nBootstrap>
   </StrictMode>,
