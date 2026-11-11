@@ -1,4 +1,8 @@
-import type { ProductAnalytics, TransactionalEmailProvider } from "@althius/adapter-kit";
+import type {
+  ProductAnalytics,
+  TransactionalEmail,
+  TransactionalEmailProvider,
+} from "@althius/adapter-kit";
 import {
   displayName,
   isMessagingEmail,
@@ -55,6 +59,42 @@ export {
 export { referralEmail } from "./referral-email.js";
 export { teamInviteEmail } from "./team-invite-email.js";
 export { welcomeEmail } from "./welcome-email.js";
+
+export function maskEmail(email: string): string {
+  const trimmed = email.trim();
+  const atIndex = trimmed.indexOf("@");
+  if (atIndex <= 0) return "***";
+  const local = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1);
+  return `${local[0]}***@${domain}`;
+}
+
+export class LogEmailProvider implements TransactionalEmailProvider {
+  constructor(private readonly nodeEnv: string = process.env.NODE_ENV ?? "development") {}
+
+  describe() {
+    return {
+      id: "log",
+      contractVersion: "1",
+      adapterVersion: "0.1.0",
+      capabilities: { transactional: true },
+    };
+  }
+
+  async send(message: TransactionalEmail): Promise<void> {
+    const masked = maskEmail(message.to);
+    const urlMatch =
+      message.text.match(/https?:\/\/[^\s)>]+/i) ||
+      message.html?.match(/href=["'](https?:\/\/[^"']+)["']/i);
+    const url = urlMatch ? (urlMatch[1] ?? urlMatch[0]) : "";
+
+    if (this.nodeEnv !== "production") {
+      console.log(`password reset link for ${masked}: ${url}`);
+    } else {
+      console.warn(`password reset requested for ${masked}; email delivery not configured`);
+    }
+  }
+}
 
 export interface AuthEnv {
   analytics?: ProductAnalytics;
@@ -198,15 +238,12 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         });
       },
       resetPasswordTokenExpiresIn: 60 * 60,
-      sendResetPassword: env.email
-        ? async ({ user, url }) => {
-            // Keep the response timing generic. Production providers track and retry the promise,
-            // while the composition root drains accepted delivery during graceful shutdown.
-            void env.email
-              ?.send(await passwordResetEmail(user, url))
-              .catch((error) => env.onEmailError?.(error));
-          }
-        : undefined,
+      sendResetPassword: async ({ user, url }) => {
+        const provider = env.email ?? new LogEmailProvider();
+        void provider
+          .send(await passwordResetEmail(user, url))
+          .catch((error) => env.onEmailError?.(error));
+      },
     },
     emailVerification: {
       // Open signups get a session at once; the link only marks the address verified.

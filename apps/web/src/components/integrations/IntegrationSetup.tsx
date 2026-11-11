@@ -1,5 +1,5 @@
 import type { IntegrationCatalogResult } from "@althius/contracts";
-import { newClientId } from "@althius/core";
+import { newClientId, sanitizeConnectorName } from "@althius/core";
 import { Button, Disclosure, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
@@ -90,7 +90,7 @@ export function IntegrationSetup({ onDone, botId }: { onDone?: () => void; botId
       </form>
       {remoteResults.map((result) => (
         <div key={result.endpoint} className="flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate">{result.name}</span>
+          <span className="min-w-0 truncate">{sanitizeConnectorName(result.name)}</span>
           <Button
             variant="outline"
             disabled={busy || connected.includes(result.endpoint)}

@@ -5,6 +5,8 @@ import {
   buildTrustedOrigins,
   createAuth,
   isBlockedAuthPath,
+  LogEmailProvider,
+  maskEmail,
   passwordResetEmail,
   signInCodeEmail,
 } from "./index.js";
@@ -272,5 +274,45 @@ describe("bearer sessions", () => {
     const { auth, lookups } = authWithSessionLookups();
     await auth.api.getSession({ headers: new Headers({ authorization: `Bearer ${bearer}` }) });
     expect(JSON.stringify(lookups)).toContain(token);
+  });
+});
+
+describe("LogEmailProvider and maskEmail", () => {
+  it("masks emails correctly", () => {
+    expect(maskEmail("ada@example.test")).toBe("a***@example.test");
+    expect(maskEmail("user@domain.com")).toBe("u***@domain.com");
+    expect(maskEmail("notanemail")).toBe("***");
+  });
+
+  it("logs reset link in non-production", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const provider = new LogEmailProvider("development");
+    await provider.send({
+      to: "ada@example.test",
+      subject: "Reset your password",
+      text: "Reset password: https://althius.test/reset-password?token=secret",
+    });
+    expect(logSpy).toHaveBeenCalledWith(
+      "password reset link for a***@example.test: https://althius.test/reset-password?token=secret",
+    );
+    logSpy.mockRestore();
+  });
+
+  it("warns in production without exposing the reset URL", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const provider = new LogEmailProvider("production");
+    await provider.send({
+      to: "ada@example.test",
+      subject: "Reset your password",
+      text: "Reset password: https://althius.test/reset-password?token=secret",
+    });
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalled();
+    const warnCall = warnSpy.mock.calls[0]?.[0];
+    expect(warnCall).toContain("a***@example.test");
+    expect(warnCall).not.toContain("https://althius.test/reset-password?token=secret");
+    logSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 });

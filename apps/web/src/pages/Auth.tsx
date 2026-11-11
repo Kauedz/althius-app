@@ -96,6 +96,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       if (code.length === CODE_LENGTH) await verifyCode(code);
       return;
     }
+    if (!email.trim()) {
+      setError(t`Enter your email`);
+      return;
+    }
+    if (!password && mode !== "forgot" && !codeMode) {
+      setError(t`Enter your password`);
+      return;
+    }
     const issue = credentialIssue({
       email,
       password: mode === "forgot" || codeMode ? undefined : password,
@@ -108,13 +116,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     setError(null);
     try {
       if (mode === "forgot") {
-        if (!reset?.passwordReset || !reset.resetUrl) {
-          setError(t`Password recovery is not configured for this server`);
-          return;
-        }
+        const resetUrl = reset?.resetUrl ?? new URL("/reset-password", window.location.origin).href;
         const result = await authClient.requestPasswordReset({
           email: email.trim(),
-          redirectTo: reset.resetUrl,
+          redirectTo: resetUrl,
         });
         if (result.error) {
           setError(authErrorText(result.error, t`Could not send reset email`));
@@ -240,8 +245,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   return (
     <AuthFrame onSubmit={submit} title={title}>
       {sent ? (
-        <div className="w-full text-center">
-          <Link to="/sign-in" className="font-medium text-foreground">
+        <div className="w-full space-y-4 text-center">
+          {resetSent ? (
+            <p className="text-sm text-muted-foreground">
+              <Trans>If an account exists for this email, we sent a reset link.</Trans>
+            </p>
+          ) : null}
+          <Link to="/sign-in" className="inline-block font-medium text-foreground">
             <Trans>Back to sign in</Trans>
           </Link>
         </div>
@@ -354,7 +364,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                     maxLength={MAX_PASSWORD_LENGTH}
                     className={fieldClass}
                   />
-                  {mode === "in" && reset?.passwordReset ? (
+                  {mode === "in" && reset?.passwordAuth ? (
                     <div className="mt-2 text-right text-sm">
                       <Link to="/forgot-password" className="font-medium text-foreground">
                         <Trans>Forgot password?</Trans>
@@ -552,7 +562,7 @@ export function AuthFrame({
 }) {
   return (
     <div className="flex min-h-full items-center justify-center bg-background px-6 py-16 text-foreground">
-      <form onSubmit={onSubmit} className="flex w-[460px] flex-col items-center">
+      <form noValidate onSubmit={onSubmit} className="flex w-[460px] flex-col items-center">
         <AlthiusLogo className="h-10" />
         <h1 aria-live="polite" className="mb-9 mt-9 text-4xl font-medium tracking-tight">
           {title}

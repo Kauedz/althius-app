@@ -67,6 +67,7 @@ import {
 import { computerModeFor } from "../lib/computer-sandbox";
 import { getActiveUiLocale, setUiLocale } from "../lib/i18n";
 import { localTimezone, sameTimeZone, timezoneOptions } from "../lib/local-timezone";
+import { neutralProductLabel } from "../lib/localized-provider-hint";
 import { usePasskeysSupported } from "../lib/passkeys";
 import {
   getRemoteImagesPreference,
@@ -605,24 +606,31 @@ export function UsageSettingsPanel({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {models.map((row) => (
-                <TableRow key={`${row.provider}:${row.model}`} className="hover:bg-transparent">
-                  <TableCell>
-                    <div className="text-foreground">{row.model}</div>
-                    <div className="text-[12px] text-muted-foreground">{row.provider}</div>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {number(row.modelCalls)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {number(row.inputTokens)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {number(row.outputTokens)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{cost(row.costUsd)}</TableCell>
-                </TableRow>
-              ))}
+              {models.map((row) => {
+                const modelLabel = neutralProductLabel(row.model, "model");
+                const providerLabel = neutralProductLabel(row.provider, "provider");
+                const showProvider = providerLabel !== modelLabel && providerLabel !== "Orb";
+                return (
+                  <TableRow key={`${row.provider}:${row.model}`} className="hover:bg-transparent">
+                    <TableCell>
+                      <div className="text-foreground">{modelLabel}</div>
+                      {showProvider ? (
+                        <div className="text-[12px] text-muted-foreground">{providerLabel}</div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number(row.modelCalls)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number(row.inputTokens)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number(row.outputTokens)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{cost(row.costUsd)}</TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>

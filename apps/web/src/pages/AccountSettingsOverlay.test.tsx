@@ -335,8 +335,8 @@ it("shows usage totals and a per-model breakdown", async () => {
         [...row.querySelectorAll("td")].map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ["model-aopenai", "2", "1,000", "30", "$0.50"],
-      ["model-blocal", "1", "200", "4", "—"],
+      ["Orb", "2", "1,000", "30", "$0.50"],
+      ["Orb", "1", "200", "4", "—"],
     ]);
   } finally {
     await act(async () => root.unmount());

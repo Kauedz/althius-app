@@ -106,7 +106,7 @@ it("selects an available provider when the saved self-hosted provider is hidden"
         withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
       );
     });
-    expect(container.textContent).toContain("ElevenLabs");
+    expect(container.textContent).toContain("Orb voice");
     expect(container.textContent).not.toContain("Server URL");
     expect(container.querySelector('input[placeholder="Paste your API key"]')).not.toBeNull();
     expect(voice.voices).not.toHaveBeenCalled();
@@ -444,7 +444,7 @@ it("reopens with the cached providers and refreshes them in the background", asy
     );
     const second = await mount();
     expect(container.querySelector('[aria-label="Loading voice providers…"]')).toBeNull();
-    expect(container.textContent).toContain("ElevenLabs");
+    expect(container.textContent).toContain("Orb voice");
     expect(container.textContent).toContain("Rachel");
     expect(voice.catalog).toHaveBeenCalledTimes(2);
     await act(async () => releaseCatalog());

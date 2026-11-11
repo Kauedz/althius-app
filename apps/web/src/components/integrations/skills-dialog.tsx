@@ -1,6 +1,6 @@
 import type { CapabilityInstall } from "@althius/contracts";
 import { PluginPreviewSchema } from "@althius/contracts";
-import { installedPluginParts } from "@althius/core";
+import { installedPluginParts, sanitizeConnectorName } from "@althius/core";
 import {
   Button,
   Dialog,
@@ -94,7 +94,9 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
                   >
                     <PluginLogo name={set.name} logo={set.logo} site={set.site} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-medium">{set.name}</span>
+                      <span className="block truncate text-[15px] font-medium">
+                        {sanitizeConnectorName(set.name)}
+                      </span>
                       <span className="block truncate text-[13px] text-muted-foreground">
                         <Plural value={skillCount(install)} one="# skill" other="# skills" />
                       </span>

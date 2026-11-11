@@ -28,6 +28,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { neutralProductLabel } from "../lib/localized-provider-hint";
 import { useSpaceQueries } from "../lib/query";
 import { useBoundSpaceId, useSpaceRpc } from "../lib/space-rpc";
 import { speaker } from "../lib/tts";
@@ -252,7 +253,7 @@ export function VoiceSettingsOverlay({
       });
       setApiKey("");
       await refresh(selected.id);
-      setNotice(t`Connected ${selected.name}.`);
+      setNotice(t`Connected ${neutralProductLabel(selected.id, "voice")}.`);
     } catch (err) {
       setError(errorText(err, t`Could not connect this voice provider`));
     } finally {
@@ -371,7 +372,7 @@ export function VoiceSettingsOverlay({
               ];
               return (
                 <NativeSelectOption key={entry.id} value={entry.id}>
-                  {entry.name}
+                  {neutralProductLabel(entry.id, "voice")}
                   {notes.length ? ` (${notes.join(", ")})` : ""}
                 </NativeSelectOption>
               );

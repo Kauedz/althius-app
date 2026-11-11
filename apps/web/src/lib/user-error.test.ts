@@ -27,6 +27,30 @@ describe("authErrorText", () => {
     ).toBe("Password must be 128 characters or fewer");
   });
 
+  it("maps INVALID_EMAIL_OR_PASSWORD to translated message", () => {
+    expect(
+      authErrorText(
+        { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" },
+        "Fallback",
+      ),
+    ).toBe("Invalid email or password");
+    expect(authErrorText({ code: "INVALID_EMAIL_OR_PASSWORD" }, "Fallback")).toBe(
+      "Invalid email or password",
+    );
+    expect(authErrorText({ message: "Invalid email or password" }, "Fallback")).toBe(
+      "Invalid email or password",
+    );
+  });
+
+  it("falls back to translated copy for unknown server error codes", () => {
+    expect(
+      authErrorText(
+        { code: "UNKNOWN_SERVER_CODE", message: "Raw server error" },
+        "Translated fallback",
+      ),
+    ).toBe("Translated fallback");
+  });
+
   it("keeps messages from older servers", () => {
     expect(authErrorText({ message: "Registration is closed" }, "Fallback")).toBe(
       "Registration is closed",
