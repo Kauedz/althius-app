@@ -206,7 +206,7 @@ describe("VaultSettings", () => {
     expect(container.querySelectorAll('[data-testid="vault-credential-row"]')).toHaveLength(4);
     for (const expected of [
       "https://api.example.com",
-      "Bearer token",
+      "Access token",
       'Header "X-Api-Key"',
       "http://192.168.1.20:8080",
       "Basic auth (admin)",

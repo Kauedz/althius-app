@@ -16,3 +16,13 @@ export const FIRST_CELL = cn(
   "group-data-[found=true]/row:before:bg-accent group-data-[found=true]/row:before:opacity-100",
   "group-data-[state=selected]/row:before:bg-muted group-data-[state=selected]/row:before:opacity-100",
 );
+
+/** The actions column stays put on horizontal scroll, with bg-card. */
+export const ACTIONS_HEAD = cn(HEAD, "right-0 z-3 bg-card");
+export const ACTIONS_CELL = cn(
+  "sticky right-0 z-1 bg-card text-right",
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-muted/50 before:opacity-0 before:transition-opacity",
+  "group-hover/row:before:opacity-100",
+  "group-data-[found=true]/row:before:bg-accent group-data-[found=true]/row:before:opacity-100",
+  "group-data-[state=selected]/row:before:bg-muted group-data-[state=selected]/row:before:opacity-100",
+);

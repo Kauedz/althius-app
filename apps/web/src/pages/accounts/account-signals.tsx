@@ -1,14 +1,34 @@
 import type { Signal } from "@althius/contracts";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { SectionEmpty } from "./account-section";
 
+/**
+ * Formats an ISO timestamp or date string in the user's local timezone.
+ * If the string is a pure date without time (e.g. YYYY-MM-DD), it is treated
+ * as a local date so it does not shift to the previous day in timezones behind UTC.
+ */
+export function formatSignalDate(iso: string, locale?: string): string {
+  if (!iso) return "";
+  const trimmed = iso.trim();
+  const pureDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (pureDateMatch) {
+    const [, year, month, day] = pureDateMatch;
+    const local = new Date(Number(year), Number(month) - 1, Number(day));
+    return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "short" }).format(local);
+  }
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "short" }).format(date);
+}
+
 function Details({ signal }: { signal: Signal }) {
+  const { i18n } = useLingui();
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
       <span className="rounded-md border border-border px-1.5 py-0.5">
         {signal.valid ? <Trans>Valid</Trans> : <Trans>Expired</Trans>}
       </span>
-      <time dateTime={signal.firedAt}>{new Date(signal.firedAt).toLocaleDateString()}</time>
+      <time dateTime={signal.firedAt}>{formatSignalDate(signal.firedAt, i18n?.locale)}</time>
       {signal.source ? <span>{signal.source}</span> : null}
     </div>
   );

@@ -24,4 +24,13 @@ describe("the in-app guide", () => {
       }
     }
   });
+
+  it("names the primary bot 'Orbe' in Portuguese and 'Orb' in English", () => {
+    const ptStart = docsFor("pt-BR").find((s) => s.id === "start");
+    expect(ptStart?.paragraphs.join(" ")).toContain("O Orbe, o astronauta");
+    expect(ptStart?.paragraphs.join(" ")).not.toMatch(/\bOrb\b/);
+
+    const enStart = docsFor("en").find((s) => s.id === "start");
+    expect(enStart?.paragraphs.join(" ")).toContain("Orb, the astronaut");
+  });
 });

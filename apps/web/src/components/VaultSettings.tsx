@@ -162,7 +162,7 @@ export function VaultSettings({
     }
     if (auth.type === "login") return t`Website login`;
     if (auth.type === "command") return t`Command variable`;
-    return t`Bearer token`;
+    return t`Access token`;
   }
 
   function newAuth(): ReadableCredentialAuth {
@@ -534,7 +534,7 @@ export function VaultSettings({
                     <Trans>Name</Trans>
                   </label>
                   <InfoTooltip label={t`Name`}>
-                    {t`Lowercase letters, numbers, hyphens and underscores, starting with a letter.`}
+                    {t`Use lowercase letters, numbers and _ (no spaces).`}
                   </InfoTooltip>
                 </div>
                 <Input
@@ -588,7 +588,7 @@ export function VaultSettings({
                   value={authType}
                   onChange={(event) => setAuthType(event.target.value as CredentialAuthType)}
                 >
-                  <NativeSelectOption value="bearer">{t`Bearer token`}</NativeSelectOption>
+                  <NativeSelectOption value="bearer">{t`Access token`}</NativeSelectOption>
                   <NativeSelectOption value="header">{t`Custom header`}</NativeSelectOption>
                   <NativeSelectOption value="basic">{t`Basic auth`}</NativeSelectOption>
                   <NativeSelectOption value="login">{t`Website login`}</NativeSelectOption>

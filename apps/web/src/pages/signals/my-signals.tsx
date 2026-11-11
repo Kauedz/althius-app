@@ -1,6 +1,7 @@
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SignalMonitor } from "../../lib/signals/use-signal-monitors";
+import { formatSignalDate } from "../accounts/account-signals";
 
 function Tile({ label, value }: { label: string; value: number }) {
   return (
@@ -23,7 +24,7 @@ export function MySignals({
   activeSequences: number;
   onToggle: (routineId: string, active: boolean) => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   return (
     <section id="my-signals" className="flex flex-col gap-3">
       <h2 className="text-lg font-light tracking-wide uppercase">
@@ -54,7 +55,7 @@ export function MySignals({
                   {" · "}
                   {monitor.botName}
                   {monitor.active && monitor.nextRunAt
-                    ? ` · ${new Date(monitor.nextRunAt).toLocaleDateString()}`
+                    ? ` · ${formatSignalDate(monitor.nextRunAt, i18n?.locale)}`
                     : ""}
                 </span>
               </span>
