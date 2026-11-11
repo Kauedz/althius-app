@@ -26,6 +26,8 @@ export type EnrichedEmail = { email: string; confidence?: number; verified?: boo
 export type EnrichedMember = {
   fullName: string;
   title?: string;
+  company?: string;
+  companyDomain?: string;
   linkedinUrl?: string;
   email?: string;
   phone?: string;
