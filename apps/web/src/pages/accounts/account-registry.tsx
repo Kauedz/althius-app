@@ -2,7 +2,7 @@ import type { CompanyRegistry } from "@althius/contracts";
 import { formatCnpj, formatBrazilPhone as formatPhone } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 function Row({ label, value }: { label: ReactNode; value: string | undefined }) {
   if (!value) return null;
@@ -29,9 +29,16 @@ export function AccountRegistry({
   onClear: () => Promise<void>;
 }) {
   const { t } = useLingui();
-  const [cnpj, setCnpj] = useState("");
+  const [cnpj, setCnpj] = useState(() => (legalIdentifier ? formatCnpj(legalIdentifier) : ""));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (legalIdentifier) {
+      setCnpj(formatCnpj(legalIdentifier));
+    }
+  }, [legalIdentifier]);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -53,26 +60,42 @@ export function AccountRegistry({
   ) : null;
 
   if (!registry) {
+    const hasCnpj = Boolean(cnpj.trim());
     return (
-      <form
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          if (cnpj.trim()) void run(() => onRefresh(cnpj.trim()));
-        }}
-        className="flex flex-wrap items-center gap-2"
-      >
-        <Input
-          aria-label={t`CNPJ`}
-          placeholder={t`CNPJ`}
-          value={cnpj}
-          onChange={(event) => setCnpj(event.target.value)}
-          className="max-w-56"
-        />
-        <Button type="submit" variant="outline" size="sm" disabled={busy || !cnpj.trim()}>
-          <Trans>Look up</Trans>
-        </Button>
-        {error}
-      </form>
+      <div className="flex flex-col gap-1.5">
+        <form
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            if (cnpj.trim()) void run(() => onRefresh(cnpj.trim()));
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Input
+            ref={inputRef}
+            aria-label={t`CNPJ`}
+            placeholder={t`CNPJ`}
+            value={cnpj}
+            onChange={(event) => setCnpj(event.target.value)}
+            className="max-w-56"
+          />
+          <Button type="submit" variant="outline" size="sm" disabled={busy || !hasCnpj}>
+            <Trans>Look up</Trans>
+          </Button>
+          {error}
+        </form>
+        {!hasCnpj ? (
+          <p className="text-xs text-muted-foreground">
+            <Trans>Add the company's CNPJ to look it up.</Trans>{" "}
+            <button
+              type="button"
+              onClick={() => inputRef.current?.focus()}
+              className="underline hover:text-foreground"
+            >
+              <Trans>Add CNPJ</Trans>
+            </button>
+          </p>
+        ) : null}
+      </div>
     );
   }
   return (

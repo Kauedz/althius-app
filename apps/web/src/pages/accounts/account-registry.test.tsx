@@ -64,9 +64,16 @@ describe("AccountRegistry", () => {
         />,
       ),
     );
+    expect(button("Look up")?.hasAttribute("disabled")).toBe(true);
+    expect(container.textContent).toContain("Add the company's CNPJ to look it up.");
+    const addBtn = button("Add CNPJ");
+    expect(addBtn).not.toBeNull();
     const input = container.querySelector<HTMLInputElement>('input[aria-label="CNPJ"]');
     if (!input) throw new Error("CNPJ field missing");
+    await act(async () => addBtn?.click());
+    expect(document.activeElement).toBe(input);
     await act(async () => setValue(input, "11.222.333/0001-81"));
+    expect(button("Look up")?.hasAttribute("disabled")).toBe(false);
     await act(async () => button("Look up")?.click());
     expect(onRefresh).toHaveBeenCalledWith("11.222.333/0001-81");
   });

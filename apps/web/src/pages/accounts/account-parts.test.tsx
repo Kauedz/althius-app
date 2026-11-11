@@ -161,7 +161,7 @@ describe("useStageLabel", () => {
     }
     await show(<Probe />);
     expect(labels).toEqual([
-      "Discovery",
+      "New",
       "Hot",
       "Fit",
       "Reaching out",

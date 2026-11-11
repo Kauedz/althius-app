@@ -2,6 +2,7 @@ import type { CommitteeRole, Contact } from "@althius/contracts";
 import { COMMITTEE_ROLES } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { isGenericContact } from "../../lib/accounts/generic-contact";
 import { SectionEmpty } from "./account-section";
 import { ContactPhoto } from "./contact-photo";
 
@@ -24,12 +25,21 @@ export function AccountCommittee({
   onDecide: (id: string, status: "accepted" | "discarded") => Promise<void>;
 }) {
   const roleLabel = useRoleLabel();
-  const suggested = contacts.filter((contact) => contact.committeeStatus === "suggested");
+  const sortContacts = (list: Contact[]) =>
+    [...list].sort((a, b) => {
+      const aGen = isGenericContact(a);
+      const bGen = isGenericContact(b);
+      if (aGen === bGen) return 0;
+      return aGen ? 1 : -1;
+    });
+
+  const rawSuggested = contacts.filter((contact) => contact.committeeStatus === "suggested");
+  const suggested = sortContacts(rawSuggested);
   const members = contacts.filter((contact) => contact.committeeStatus !== "suggested");
   const groups = [...COMMITTEE_ROLES, null]
     .map((role) => ({
       role,
-      people: members.filter((contact) => contact.committeeRole === role),
+      people: sortContacts(members.filter((contact) => contact.committeeRole === role)),
     }))
     .filter((group) => group.people.length > 0);
 
@@ -58,6 +68,11 @@ export function AccountCommittee({
                     <span className="text-muted-foreground">
                       {" · "}
                       {roleLabel(contact.committeeRole)}
+                    </span>
+                  ) : null}
+                  {isGenericContact(contact) ? (
+                    <span className="ml-2 inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                      <Trans>Generic contact</Trans>
                     </span>
                   ) : null}
                 </span>
@@ -91,7 +106,12 @@ export function AccountCommittee({
                 className="flex items-center gap-2 rounded-md transition-colors data-[found=true]:bg-accent"
               >
                 <ContactPhoto person={contact} />
-                {contact.name}
+                <span>{contact.name}</span>
+                {isGenericContact(contact) ? (
+                  <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                    <Trans>Generic contact</Trans>
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

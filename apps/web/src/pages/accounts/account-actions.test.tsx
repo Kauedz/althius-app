@@ -219,6 +219,21 @@ describe("AccountActions", () => {
     expect(agentContext).toContain("acc-1");
   });
 
+  it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
+    const { onAsk } = render();
+    expect(container.textContent).toContain("Up to 12 credits");
+    await act(async () => button("Enrich account")?.click());
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
+    expect(botId).toBe("b-1");
+    expect(text).toContain("Enrich Acme Cargas");
+    expect(text).toContain(
+      "find the website, CNPJ, company size and the buying committee with verified contacts.",
+    );
+    expect(text).not.toContain("acc-1");
+    expect(agentContext).toContain("acc-1");
+  });
+
   it("asks the bot to propose a sequence, only when the account has none", async () => {
     const { onAsk } = render();
     await act(async () => button("Propose a sequence")?.click());

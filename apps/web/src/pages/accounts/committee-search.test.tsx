@@ -179,8 +179,8 @@ describe("CommitteeSearch", () => {
         }),
       ],
     });
-    await click(button("Apollo"));
-    await click(button("Hunter"));
+    await click(button("Professional profiles"));
+    await click(button("Email finder"));
     await choose("People", "4");
     await click(button("Find committee"));
     expect(onAsk).toHaveBeenCalledOnce();
@@ -233,16 +233,16 @@ describe("CommitteeSearch", () => {
 
   it("leaves a connector that is not connected out of reach", async () => {
     render();
-    const clay = button("Clay");
+    const clay = button("Public records");
     expect(clay?.hasAttribute("disabled")).toBe(true);
-    expect(button("Apollo")?.hasAttribute("disabled")).toBe(false);
+    expect(button("Professional profiles")?.hasAttribute("disabled")).toBe(false);
   });
 
   it("uses only the connected apps when the intelligence is switched off, and does nothing with no source", async () => {
     const { onAsk } = render();
     await click(button("Althius intelligence"));
     expect(button("Find committee")?.hasAttribute("disabled")).toBe(true);
-    await click(button("Apollo"));
+    await click(button("Professional profiles"));
     await click(button("Find committee"));
     const [, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(text).toBe("Find about 3 people in the buying committee of Acme Cargas.");

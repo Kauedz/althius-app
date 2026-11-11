@@ -261,7 +261,7 @@ export function CommitteeStack({ names, total }: { names: string[]; total: numbe
 export function useStageLabel(): (stage: AccountStage) => string {
   const { t } = useLingui();
   const labels: Record<AccountStage, string> = {
-    discovery: t`Discovery`,
+    discovery: t`New`,
     hot: t`Hot`,
     fit: t`Fit`,
     reaching_out: t`Reaching out`,
