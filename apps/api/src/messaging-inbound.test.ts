@@ -1723,6 +1723,80 @@ describe("createMessagingInboundHandler linking", () => {
     expect(deps.provision).toHaveBeenCalled();
     expect(deps.sendUserMessage).toHaveBeenCalled();
   });
+
+  it.each([
+    ["/start abcd-2345", "with space"],
+    ["/startabcd-2345", "without space"],
+    ["/start   abcd-2345", "with multiple spaces"],
+    ["/start@TestBot abcd-2345", "with bot mention"],
+  ])("links via deep link %s (%s) and confirms", async (content) => {
+    const deps = createDeps({ identity: null, linkCode: { ...liveCode } });
+    (deps as unknown as { openSignup: boolean }).openSignup = false;
+    const handle = createMessagingInboundHandler(deps);
+    await handle({ ...dmEvent, content });
+
+    expect(deps.createdIdentities).toEqual([
+      expect.objectContaining({
+        provider: "sendblue",
+        address: "+15551111111",
+        dmThreadId: "sendblue:dm-1",
+        userId: "user-web",
+        spaceId: "ws-web",
+        botId: "bot-web",
+      }),
+    ]);
+    expect(deps.provision).not.toHaveBeenCalled();
+    expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    expect(deps.outboundRows).toEqual([
+      expect.objectContaining({
+        idempotencyKey: "link:code-1",
+        kind: "dm",
+        identityId: "mi-linked",
+        body: 'Linked. Messages here now reach "Chief".',
+      }),
+    ]);
+  });
+
+  it("replies with error when /start has an expired or invalid code", async () => {
+    const deps = createDeps({
+      identity: null,
+      linkCode: { ...liveCode, expiresAt: new Date(Date.now() - 1_000) },
+    });
+    (deps as unknown as { openSignup: boolean }).openSignup = false;
+    const handle = createMessagingInboundHandler(deps);
+    await handle({ ...dmEvent, content: "/start ABCD-2345" });
+
+    expect(deps.createdIdentities).toHaveLength(0);
+    expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    expect(deps.provision).not.toHaveBeenCalled();
+    expect(deps.outboundRows).toEqual([
+      expect.objectContaining({
+        idempotencyKey: "link:error:sendblue:handle-1",
+        kind: "intro",
+        threadId: "sendblue:dm-1",
+        body: "This link code is invalid or has expired. Please generate a new code in settings.",
+      }),
+    ]);
+  });
+
+  it("replies with error when /start has no code attached", async () => {
+    const deps = createDeps({ identity: null });
+    (deps as unknown as { openSignup: boolean }).openSignup = false;
+    const handle = createMessagingInboundHandler(deps);
+    await handle({ ...dmEvent, content: "/start" });
+
+    expect(deps.createdIdentities).toHaveLength(0);
+    expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    expect(deps.provision).not.toHaveBeenCalled();
+    expect(deps.outboundRows).toEqual([
+      expect.objectContaining({
+        idempotencyKey: "link:error:sendblue:handle-1",
+        kind: "intro",
+        threadId: "sendblue:dm-1",
+        body: "This link code is invalid or has expired. Please generate a new code in settings.",
+      }),
+    ]);
+  });
 });
 
 describe("teamChatSenderCanWakeMessageRoutines", () => {

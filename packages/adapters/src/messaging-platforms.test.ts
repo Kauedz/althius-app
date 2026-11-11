@@ -13,6 +13,7 @@ import {
   messagingPlatformsFromEnv,
   parseSendblueStatuses,
   parseWhatsAppStatuses,
+  sanitizeOutboundBody,
   splitOutboundBody,
   telegramBotsFromEnv,
 } from "./messaging-platforms.js";
@@ -268,7 +269,7 @@ describe("messagingPlatformsFromEnv", () => {
     expect(capabilities.telegram).toEqual({
       direct: true,
       groups: false,
-      receipt: null,
+      receipt: "typing",
       files: true,
     });
     expect(capabilities.lark).toEqual({ direct: true, groups: false, receipt: null });
@@ -625,5 +626,89 @@ describe("enrichSlackTeamRoom", () => {
     };
     expect(enrichSlackTeamRoom(raw, { ...base, mentionsBot: true }).kind).toBe("mention");
     expect(enrichSlackTeamRoom(raw, base).kind).toBe("ambient");
+  });
+});
+
+describe("sanitizeOutboundBody", () => {
+  it.each([
+    ["Composio", "integration"],
+    ["Treg", "database"],
+    ["Apify", "service"],
+    ["DuckDuckGo", "search"],
+    ["Brave", "search"],
+    ["Apollo", "contact directory"],
+    ["Hunter", "email directory"],
+    ["Clay", "contact directory"],
+    ["Lusha", "contact directory"],
+    ["OpenAI", "AI"],
+  ])("replaces vendor name %s with generic label", (vendor, expected) => {
+    const text = `Using ${vendor} to retrieve data.`;
+    const sanitized = sanitizeOutboundBody("telegram", text);
+    expect(sanitized.toLowerCase()).not.toContain(vendor.toLowerCase());
+    expect(sanitized.toLowerCase()).toContain(expected.toLowerCase());
+  });
+
+  it("replaces internal snake_case tool names", () => {
+    const text = "Ran committee_find and then contact_add and discovery_round.";
+    const sanitized = sanitizeOutboundBody("telegram", text);
+    expect(sanitized).not.toContain("committee_find");
+    expect(sanitized).not.toContain("contact_add");
+    expect(sanitized).not.toContain("discovery_round");
+    expect(sanitized).toContain("contact search");
+    expect(sanitized).toContain("add contact");
+    expect(sanitized).toContain("discovery search");
+  });
+
+  it("strips heavy and unsupported markdown (headings, HTML, images, tables)", () => {
+    const input =
+      "# Main Heading\n\n" +
+      "## Subheading\n\n" +
+      "Check this out: ![logo](https://example.com/logo.png)\n\n" +
+      "<p>Some <b>HTML</b></p>\n\n" +
+      "| Col A | Col B |\n| --- | --- |\n| 1 | 2 |";
+    const sanitized = sanitizeOutboundBody("telegram", input);
+    expect(sanitized).not.toMatch(/^#+ /m);
+    expect(sanitized).not.toContain("<p>");
+    expect(sanitized).not.toContain("![logo]");
+    expect(sanitized).not.toContain("| --- |");
+    expect(sanitized).toContain("Main Heading");
+    expect(sanitized).toContain("logo");
+  });
+
+  it("converts markdown links to text (url) format for WhatsApp", () => {
+    const input = "Visit [Documentation](https://docs.example.com) for details.";
+    const sanitized = sanitizeOutboundBody("whatsapp", input);
+    expect(sanitized).toBe("Visit Documentation (https://docs.example.com) for details.");
+  });
+
+  it("wraps WhatsApp adapter.postMessage with sanitization", async () => {
+    let finalPayload: unknown = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        finalPayload = JSON.parse(String(init.body));
+        return Response.json({ messages: [{ id: "wamid-1" }] });
+      }),
+    );
+    try {
+      const platforms = messagingPlatformsFromEnv({
+        whatsappAccessToken: "wa-token",
+        whatsappPhoneNumberId: "123456789012345",
+        whatsappAppSecret: "wa-app-secret",
+        whatsappVerifyToken: "wa-verify-token",
+      });
+      const waPlatform = platforms.find((p) => p.provider === "whatsapp")!;
+      const threadId = await waPlatform.adapter.openDM("+15550001111");
+      await waPlatform.adapter.postMessage(threadId, {
+        markdown: "# Note\n\nFound via Treg with contact_add.",
+      } as any);
+      expect(finalPayload).toBeTruthy();
+      const body = (finalPayload as any)?.text?.body ?? "";
+      expect(body).not.toContain("Treg");
+      expect(body).not.toContain("contact_add");
+      expect(body).not.toMatch(/^# /m);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

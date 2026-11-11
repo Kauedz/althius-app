@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
   NativeSelect,
   NativeSelectOption,
+  Spinner,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +49,7 @@ export function MessagingSettingsPanel() {
     botId: string;
     provider: string;
   } | null>(null);
+  const [isLinking, setIsLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const queries = useSpaceQueries();
@@ -207,11 +209,34 @@ export function MessagingSettingsPanel() {
   const linkCode = linkRequest?.code;
   const linkApp = linkRequest ? providerLabel(linkRequest.provider) : "";
   const linkAddress = linkRequest ? status?.addresses?.[linkRequest.provider] : undefined;
+  const botUsername =
+    linkRequest?.provider === "telegram" && linkAddress ? linkAddress.replace(/^@/, "") : undefined;
+  const telegramDeepLink =
+    botUsername && linkCode ? `https://t.me/${botUsername}?start=${linkCode}` : null;
+
+  const resolveSpaceName = (botId: string): string | undefined => {
+    const bot = bots.find((candidate) => candidate.id === botId);
+    if (bot && "spaceId" in bot && typeof (bot as { spaceId?: unknown }).spaceId === "string") {
+      const spaceId = (bot as { spaceId: string }).spaceId;
+      const space =
+        spacesQuery.data?.spaces?.find((s) => s.id === spaceId) ??
+        (spacesQuery.data?.current?.id === spaceId ? spacesQuery.data.current : null);
+      if (space && "name" in space && typeof space.name === "string") return space.name;
+    }
+    const current = spacesQuery.data?.current;
+    if (current && "name" in current && typeof current.name === "string") return current.name;
+    return undefined;
+  };
 
   function startLink(provider: string, botId: string) {
+    setIsLinking(true);
     void act(async () => {
-      const issued = await rpc.messaging.link.start({ botId });
-      setLinkRequest({ ...issued, botId, provider });
+      try {
+        const issued = await rpc.messaging.link.start({ botId });
+        setLinkRequest({ ...issued, botId, provider });
+      } finally {
+        setIsLinking(false);
+      }
     });
   }
 
@@ -273,9 +298,38 @@ export function MessagingSettingsPanel() {
     </>
   );
 
+  if (statusQuery.isLoading && !status) {
+    return (
+      <div
+        data-testid="messaging-settings"
+        className="flex items-center gap-2 text-[13px] text-muted-foreground"
+      >
+        <Spinner aria-hidden className="size-4" />
+        <Trans>Loading messaging settings…</Trans>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="messaging-settings" className="space-y-8">
-      {shownError ? <p className="text-[13px] text-destructive">{shownError}</p> : null}
+      {shownError ? (
+        <div
+          className="flex items-center gap-3 text-[13px] text-destructive"
+          data-testid="messaging-error"
+        >
+          <p>{shownError}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setError(null);
+              void refresh();
+            }}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
+      ) : null}
 
       {hasRequests ? (
         <section>
@@ -410,12 +464,21 @@ export function MessagingSettingsPanel() {
               >
                 <span className="text-foreground">{providerLabel(identity.provider)}</span>
                 <Meta>
-                  {identity.address}, {identity.botName}
+                  {[identity.address, identity.botName, resolveSpaceName(identity.botId)]
+                    .filter(Boolean)
+                    .join(", ")}
                 </Meta>
               </Row>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="mb-4 text-[13px] text-muted-foreground" data-testid="messaging-empty-state">
+            <Trans>
+              No chat app linked yet. Connect one below to reach your bot from Telegram or another
+              app.
+            </Trans>
+          </p>
+        )}
         {linkOptions.length ? (
           <div className="flex flex-wrap items-center gap-2">
             {memberLink ? null : botPicker}
@@ -434,21 +497,43 @@ export function MessagingSettingsPanel() {
             </DropdownMenu>
           </div>
         ) : null}
+        {isLinking ? (
+          <div
+            className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground"
+            data-testid="messaging-link-loading"
+          >
+            <Spinner aria-hidden className="size-4" />
+            <Trans>Generating link code…</Trans>
+          </div>
+        ) : null}
         {linkCode ? (
-          <p className="mt-3 text-[14px] text-foreground/75" data-testid="messaging-link-code">
-            {linkAddress ? (
-              <Trans>
-                Send <span className="font-mono text-foreground">{linkCode}</span> to{" "}
-                <span className="text-foreground">{linkAddress}</span> from {linkApp} within 10
-                minutes.
-              </Trans>
-            ) : (
-              <Trans>
-                Send <span className="font-mono text-foreground">{linkCode}</span> from {linkApp}{" "}
-                within 10 minutes.
-              </Trans>
-            )}
-          </p>
+          <div className="mt-3 space-y-2" data-testid="messaging-link-code">
+            <p className="text-[14px] text-foreground/75">
+              {linkAddress ? (
+                <Trans>
+                  Send <span className="font-mono text-foreground">{linkCode}</span> to{" "}
+                  <span className="text-foreground">{linkAddress}</span> from {linkApp} within 10
+                  minutes.
+                </Trans>
+              ) : (
+                <Trans>
+                  Send <span className="font-mono text-foreground">{linkCode}</span> from {linkApp}{" "}
+                  within 10 minutes.
+                </Trans>
+              )}
+            </p>
+            {telegramDeepLink ? (
+              <div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={<a href={telegramDeepLink} target="_blank" rel="noopener noreferrer" />}
+                >
+                  <Trans>Open in Telegram</Trans>
+                </Button>
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </section>
 

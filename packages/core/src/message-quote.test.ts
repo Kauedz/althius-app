@@ -342,4 +342,14 @@ describe("a retired import checklist", () => {
     // A live one is still quoted by its items.
     expect(messageReplyExcerpt([{ kind: "import_setup", items: [item] }], "bot")).toBe("morning");
   });
+
+  it("handles discovery_results and other blocks without text safely", () => {
+    const discoveryBlock = {
+      kind: "discovery_results" as const,
+      roundId: "round-1",
+      since: "2026-11-11T00:00:00Z",
+    };
+    expect(messageReplyExcerpt([discoveryBlock], "bot")).toBe("");
+    expect(messageReplyPreview([discoveryBlock], "bot").text).toBe("");
+  });
 });

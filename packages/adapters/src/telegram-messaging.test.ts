@@ -2,7 +2,7 @@ import type { AdapterContext, MessagingInboundEvent } from "@althius/adapter-kit
 import { createTelegramAdapter } from "@chat-adapter/telegram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "./chat-sdk-surface.js";
-import { splitOutboundBody } from "./messaging-platforms.js";
+import { messagingPlatformsFromEnv, splitOutboundBody } from "./messaging-platforms.js";
 
 const context: AdapterContext = {
   operationId: "op-test",
@@ -340,5 +340,92 @@ describe("Telegram messaging files", () => {
       { method: "sendPhoto", field: "photo", filename: "chart.png", caption: null },
       { method: "sendDocument", field: "document", filename: "report.pdf", caption: null },
     ]);
+  });
+});
+
+describe("Telegram outbox sanitization and typing indicator", () => {
+  function createConfiguredSurface(sendErrors: string[] = []) {
+    const sends: { text: string; parse_mode?: string }[] = [];
+    const chatActions: { chat_id: unknown; action: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init: RequestInit) => {
+        const method = new URL(input).pathname.split("/").at(-1);
+        if (method === "getMe") {
+          return Response.json({
+            ok: true,
+            result: { id: 999, is_bot: true, username: "testbot" },
+          });
+        }
+        if (method === "sendRichMessage") {
+          return Response.json(
+            { ok: false, error_code: 404, description: "Not Found" },
+            { status: 404 },
+          );
+        }
+        if (method === "sendChatAction") {
+          const payload = JSON.parse(String(init.body)) as { chat_id: unknown; action: string };
+          chatActions.push(payload);
+          const description = sendErrors.shift();
+          if (description) {
+            return Response.json({ ok: false, error_code: 500, description }, { status: 500 });
+          }
+          return Response.json({ ok: true, result: true });
+        }
+        if (method !== "sendMessage") throw new Error(`Unexpected Telegram method: ${method}`);
+        const payload = JSON.parse(String(init.body)) as (typeof sends)[number];
+        sends.push(payload);
+        return Response.json({
+          ok: true,
+          result: {
+            message_id: 42,
+            date: 1_700_000_000,
+            chat: { id: 123, type: "private" },
+            from: { id: 999, is_bot: true, first_name: "Test Bot" },
+            text: payload.text,
+          },
+        });
+      }),
+    );
+    const platforms = messagingPlatformsFromEnv({
+      telegramBotToken: "test-token",
+      telegramWebhookSecret: "test-webhook-secret",
+    });
+    const surface = new ChatSdkMessagingSurface(platforms);
+    return { surface, sends, chatActions, threadId: "telegram:123" };
+  }
+
+  it("sends sendChatAction typing indicator when acknowledged", async () => {
+    const { surface, chatActions, threadId } = createConfiguredSurface();
+    await surface.acknowledge(threadId, "inbound-handle", context);
+    expect(chatActions).toHaveLength(1);
+    expect(chatActions[0]).toEqual({ chat_id: "123", action: "typing" });
+  });
+
+  it("continues gracefully when sendChatAction fails", async () => {
+    const { surface, chatActions, threadId } = createConfiguredSurface(["Failed to send action"]);
+    await expect(surface.acknowledge(threadId, "inbound-handle", context)).resolves.not.toThrow();
+    expect(chatActions).toHaveLength(1);
+  });
+
+  it("sanitizes vendor names, internal tool names and unsupported markdown before sending to Telegram", async () => {
+    const { surface, sends, threadId } = createConfiguredSurface();
+    await surface.sendToThread(
+      {
+        threadId,
+        body: '# Title\n\nFound via Treg and Composio using committee_find. Also checked OpenAI and contact_add.\n\n![diagram](https://example.com/pic.png)\n<div class="raw">ignored HTML</div>',
+      },
+      context,
+    );
+    expect(sends).toHaveLength(1);
+    const sentText = sends[0]!.text;
+    expect(sentText).not.toContain("Treg");
+    expect(sentText).not.toContain("Composio");
+    expect(sentText).not.toContain("OpenAI");
+    expect(sentText).not.toContain("committee_find");
+    expect(sentText).not.toContain("contact_add");
+    expect(sentText).not.toContain("<div");
+    expect(sentText).not.toContain("![diagram]");
+    expect(sentText).not.toMatch(/^# /m);
   });
 });

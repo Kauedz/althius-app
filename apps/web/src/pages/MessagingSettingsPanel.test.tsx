@@ -54,11 +54,32 @@ vi.mock("@althius/ui-web", () => {
       children,
       onClick,
       disabled,
-    }: ComponentProps<"button"> & { variant?: string; size?: string }) => (
-      <button type="button" disabled={disabled} onClick={onClick}>
-        {children}
-      </button>
-    ),
+      render,
+      ...props
+    }: ComponentProps<"button"> & {
+      variant?: string;
+      size?: string;
+      render?: React.ReactElement<{ children?: ReactNode; href?: string; target?: string }>;
+    }) => {
+      if (render) {
+        return (
+          <a
+            href={render.props.href}
+            target={render.props.target}
+            onClick={onClick as never}
+            {...(props as ComponentProps<"a">)}
+          >
+            {render.props.children ?? children}
+          </a>
+        );
+      }
+      return (
+        <button type="button" disabled={disabled} onClick={onClick} {...props}>
+          {children}
+        </button>
+      );
+    },
+    Spinner: (props: ComponentProps<"svg">) => <svg role="status" {...props} />,
     Dialog: Pass,
     DialogClose: Pass,
     DialogContent: Pass,
@@ -547,4 +568,65 @@ it("keeps a teammate's DM link next to the user's own workspace elsewhere", asyn
   expect(links).toHaveLength(2);
   await act(async () => links[1]!.click());
   expect(messaging.link.start).toHaveBeenCalledWith({ botId: "bot-1" });
+});
+
+it("renders the space name next to the bot name when linked", async () => {
+  api.spaces.list.mockResolvedValueOnce({
+    current: { id: "ws-1", name: "Engineering Ops", externalConversations: [] },
+  } as never);
+  api.bots.list.mockResolvedValueOnce([{ id: "bot-1", name: "Chief", spaceId: "ws-1" }] as never);
+  messaging.status.mockResolvedValue(statusWith([identity]));
+  await renderOverlay();
+  expect(container.textContent).toContain("424242, Chief, Engineering Ops");
+});
+
+it("shows an 'Open in Telegram' button pointing to the t.me deep link", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([]),
+    addresses: { telegram: "AlthiusBot" },
+  });
+  await startLink();
+  const openButton = [...container.querySelectorAll("a, button")].find(
+    (el) => el.textContent === "Open in Telegram",
+  );
+  expect(openButton).toBeTruthy();
+  expect(openButton?.getAttribute("href")).toBe("https://t.me/AlthiusBot?start=ABCD-2345");
+});
+
+it("does not show 'Open in Telegram' for WhatsApp", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([]),
+    providers: ["whatsapp"],
+    addresses: { whatsapp: "+15550001111" },
+  });
+  await renderOverlay();
+  const waButton = [...container.querySelectorAll("button")].find(
+    (b) => b.textContent === "WhatsApp",
+  );
+  if (waButton) {
+    await act(async () => waButton.click());
+    expect(container.textContent).not.toContain("Open in Telegram");
+  }
+});
+
+it("renders empty state instruction when no chat apps are linked", async () => {
+  messaging.status.mockResolvedValue(statusWith([]));
+  await renderOverlay();
+  expect(container.querySelector('[data-testid="messaging-empty-state"]')).not.toBeNull();
+  expect(container.textContent).toContain("No chat app linked yet.");
+});
+
+it("renders error state with retry button on failure", async () => {
+  messaging.status.mockRejectedValue(new Error("Network failed"));
+  await renderOverlay();
+  const errorState = container.querySelector('[data-testid="messaging-error"]');
+  expect(errorState).not.toBeNull();
+  expect(container.textContent).toContain("Couldn't load messaging settings");
+  const retryButton = [...container.querySelectorAll("button")].find(
+    (btn) => btn.textContent === "Try again",
+  );
+  expect(retryButton).toBeTruthy();
+  messaging.status.mockResolvedValue(statusWith([]));
+  await act(async () => retryButton!.click());
+  expect(messaging.status).toHaveBeenCalled();
 });

@@ -13,7 +13,7 @@ import {
   WhatsAppApiError,
 } from "@chat-adapter/whatsapp";
 import type { HttpInstance } from "@larksuiteoapi/node-sdk";
-import type { Adapter } from "chat";
+import type { Adapter, AdapterPostableMessage } from "chat";
 import { ConsoleLogger, convertEmojiPlaceholders, markdownToPlainText } from "chat";
 import { createSendblueAdapter } from "chat-adapter-sendblue";
 import type { ClientOptions as SendblueClientOptions } from "sendblue";
@@ -41,6 +41,7 @@ export interface MessagingEnvironmentValues {
   whatsappVerifyToken?: string | undefined;
   telegramBotToken?: string | undefined;
   telegramWebhookSecret?: string | undefined;
+  telegramBotUsername?: string | undefined;
   /** Extra named Telegram bots (TELEGRAM_BOT_TOKEN_<NAME>), e.g. one per space. */
   telegramBots?: TelegramBotCredentials[] | undefined;
   larkAppId?: string | undefined;
@@ -70,6 +71,7 @@ export function messagingEnvFromProcess(
     whatsappVerifyToken: clean(env.WHATSAPP_VERIFY_TOKEN),
     telegramBotToken: clean(env.TELEGRAM_BOT_TOKEN),
     telegramWebhookSecret: clean(env.TELEGRAM_WEBHOOK_SECRET_TOKEN),
+    telegramBotUsername: clean(env.TELEGRAM_BOT_USERNAME),
     telegramBots: telegramBotsFromEnv(env),
     larkAppId: clean(env.LARK_APP_ID),
     larkAppSecret: clean(env.LARK_APP_SECRET),
@@ -84,6 +86,7 @@ export interface TelegramBotCredentials {
   name: string;
   botToken: string;
   webhookSecret: string;
+  username?: string | undefined;
 }
 
 const TELEGRAM_NAMED_TOKEN = /^TELEGRAM_BOT_TOKEN_([A-Z0-9]+)$/;
@@ -106,7 +109,13 @@ export function telegramBotsFromEnv(
     const botToken = value?.trim();
     const webhookSecret = env[`TELEGRAM_WEBHOOK_SECRET_TOKEN_${suffix}`]?.trim();
     if (!botToken || !webhookSecret) continue;
-    bots.push({ name: suffix.toLowerCase(), botToken, webhookSecret });
+    const username = env[`TELEGRAM_BOT_USERNAME_${suffix}`]?.trim();
+    bots.push({
+      name: suffix.toLowerCase(),
+      botToken,
+      webhookSecret,
+      ...(username ? { username } : {}),
+    });
   }
   bots.sort((a, b) => a.name.localeCompare(b.name));
   return bots;
@@ -216,15 +225,17 @@ export function messagingPlatformsFromEnv(
     env.whatsappAppSecret &&
     env.whatsappVerifyToken
   ) {
+    const adapter = createWhatsAppAdapter({
+      accessToken: env.whatsappAccessToken,
+      phoneNumberId: env.whatsappPhoneNumberId,
+      appSecret: env.whatsappAppSecret,
+      verifyToken: env.whatsappVerifyToken,
+    });
+    wrapOutboxSanitizer("whatsapp", adapter);
     platforms.push({
       provider: "whatsapp",
       capabilities: { direct: true, groups: false, receipt: null },
-      adapter: createWhatsAppAdapter({
-        accessToken: env.whatsappAccessToken,
-        phoneNumberId: env.whatsappPhoneNumberId,
-        appSecret: env.whatsappAppSecret,
-        verifyToken: env.whatsappVerifyToken,
-      }),
+      adapter,
       peekStatuses: parseWhatsAppStatuses,
       isPermanentSendError: (error) =>
         error instanceof WhatsAppApiError && error.errorCode === WHATSAPP_REENGAGEMENT_REQUIRED,
@@ -236,17 +247,20 @@ export function messagingPlatformsFromEnv(
   // webhook posts, so a forged update could reach inbound processing.
   if (env.telegramBotToken && env.telegramWebhookSecret) {
     telegramTokens.add(env.telegramBotToken.trim());
+    const adapter = createTelegramAdapter({
+      botToken: env.telegramBotToken,
+      secretToken: env.telegramWebhookSecret,
+      mode: options.pollInboundMessages ? "auto" : "webhook",
+    });
+    wrapTelegramAdapter("telegram", adapter);
     platforms.push({
       provider: "telegram",
-      capabilities: { direct: true, groups: false, receipt: null, files: true },
+      capabilities: { direct: true, groups: false, receipt: "typing", files: true },
       // Auto mode long-polls when no webhook is registered, for deployments
       // without a public HTTPS endpoint. Only the API process may poll: it
       // owns the inbound sink, and Telegram allows one getUpdates per bot.
-      adapter: createTelegramAdapter({
-        botToken: env.telegramBotToken,
-        secretToken: env.telegramWebhookSecret,
-        mode: options.pollInboundMessages ? "auto" : "webhook",
-      }),
+      adapter,
+      ...(env.telegramBotUsername ? { address: env.telegramBotUsername } : {}),
       isPermanentSendError: isTelegramBlocked,
     });
   }
@@ -262,15 +276,19 @@ export function messagingPlatformsFromEnv(
       continue;
     }
     telegramTokens.add(bot.botToken.trim());
+    const adapter = createTelegramAdapter({
+      botToken: bot.botToken,
+      secretToken: bot.webhookSecret,
+      mode: options.pollInboundMessages ? "auto" : "webhook",
+    });
+    wrapTelegramAdapter(`telegram-${bot.name}`, adapter);
+    const botAddress = bot.username ?? env.telegramBotUsername;
     platforms.push({
       provider: `telegram-${bot.name}`,
       adapterName: "telegram",
-      capabilities: { direct: true, groups: false, receipt: null, files: true },
-      adapter: createTelegramAdapter({
-        botToken: bot.botToken,
-        secretToken: bot.webhookSecret,
-        mode: options.pollInboundMessages ? "auto" : "webhook",
-      }),
+      capabilities: { direct: true, groups: false, receipt: "typing", files: true },
+      adapter,
+      ...(botAddress ? { address: botAddress } : {}),
       isPermanentSendError: isTelegramBlocked,
     });
   }
@@ -336,6 +354,140 @@ const WHATSAPP_REENGAGEMENT_REQUIRED = 131047;
 
 /** WhatsApp and Telegram both cap a text message at 4096 UTF-16 units. */
 const MESSAGE_PART_LIMIT = 4096;
+
+function wrapOutboxSanitizer(provider: string, adapter: Adapter): void {
+  const postMessage = adapter.postMessage.bind(adapter);
+  Object.assign(adapter, {
+    postMessage: (threadId: string, message: AdapterPostableMessage, replyToMessageId?: string) => {
+      const sanitized = sanitizePostableMessage(provider, message);
+      return postMessage(threadId, sanitized, replyToMessageId);
+    },
+  });
+}
+
+function wrapTelegramAdapter(
+  provider: string,
+  adapter: ReturnType<typeof createTelegramAdapter>,
+): void {
+  const startTyping = adapter.startTyping.bind(adapter);
+  const postMessage = adapter.postMessage.bind(adapter);
+  Object.assign(adapter, {
+    startTyping: (threadId: string) =>
+      startTyping(threadId).catch((error: unknown) => {
+        getLogger().warn("Telegram sendChatAction typing failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }),
+    postMessage: (threadId: string, message: AdapterPostableMessage, replyToMessageId?: string) => {
+      const sanitized = sanitizePostableMessage(provider, message);
+      return postMessage(threadId, sanitized, replyToMessageId);
+    },
+  });
+}
+
+const VENDORS_REGEX =
+  /\b(composio|treg(?:\.to)?|apify|duckduckgo|duck\s?duck\s?go|brave(?:\s+search)?|apollo|hunter|clay|lusha|openai)\b/gi;
+
+const VENDOR_REPLACEMENTS: Record<string, string> = {
+  composio: "integration",
+  treg: "database",
+  "treg.to": "database",
+  apify: "data service",
+  duckduckgo: "search",
+  "duck duck go": "search",
+  brave: "search",
+  "brave search": "search",
+  apollo: "contact directory",
+  hunter: "email directory",
+  clay: "contact directory",
+  lusha: "contact directory",
+  openai: "AI",
+};
+
+const TOOL_NAME_REGEX = /\b([a-z0-9]+_[a-z0-9]+(?:_[a-z0-9]+)*)\b/g;
+
+const TOOL_MAP: Record<string, string> = {
+  committee_find: "contact search",
+  contact_add: "add contact",
+  discovery_round: "discovery search",
+  discovery_round_run: "discovery search",
+  signal_collect: "signal search",
+  signal_record: "record signal",
+  account_search: "company search",
+  company_registry: "company registry",
+  web_search: "web search",
+  web_fetch: "web page",
+};
+
+export function sanitizeOutboundBody(provider: string, body: string): string {
+  // 1. Remove/replace vendor names
+  let text = body.replace(VENDORS_REGEX, (match) => {
+    const key = match.toLowerCase();
+    const replacement = VENDOR_REPLACEMENTS[key] ?? "service";
+    return match[0] === match[0]?.toUpperCase()
+      ? replacement.charAt(0).toUpperCase() + replacement.slice(1)
+      : replacement;
+  });
+
+  // 2. Remove/replace internal snake_case tool names
+  text = text.replace(TOOL_NAME_REGEX, (match) => {
+    if (TOOL_MAP[match]) return TOOL_MAP[match]!;
+    return match.replace(/_/g, " ");
+  });
+
+  // 3. Strip heavy/unsupported markdown
+  // HTML comments and tags
+  text = text.replace(/<!--[\s\S]*?-->/g, "");
+  text = text.replace(/<\/?[a-zA-Z][^>]*>/g, "");
+
+  // Images: ![alt](url) -> alt
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+
+  // Headings: # Heading -> Heading
+  text = text.replace(/^[ \t]*#{1,6}[ \t]+(.*)$/gm, "$1");
+
+  // Tables: remove separator rows and convert table rows
+  text = text.replace(/^[ \t]*\|?[\s\-:|]+\|[ \t]*$/gm, "");
+  text = text.replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_m, inner) =>
+    inner
+      .split("|")
+      .map((c: string) => c.trim())
+      .filter(Boolean)
+      .join(", "),
+  );
+
+  // Very long code fences (> 2000 chars): flatten to plain text
+  text = text.replace(/```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```/g, (match, code) => {
+    return code.length > 2000 ? code : match;
+  });
+
+  // WhatsApp-specific: convert [label](url) -> label (url)
+  if (provider === "whatsapp") {
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, url) =>
+      label.trim() === url.trim() ? url : `${label} (${url})`,
+    );
+  }
+
+  return text;
+}
+
+function sanitizePostableMessage(
+  provider: string,
+  message: AdapterPostableMessage,
+): AdapterPostableMessage {
+  if (typeof message === "string") {
+    return sanitizeOutboundBody(provider, message);
+  }
+  if (typeof message === "object" && message !== null) {
+    if ("text" in message && typeof message.text === "string") {
+      return { ...message, text: sanitizeOutboundBody(provider, message.text) };
+    }
+    if ("markdown" in message && typeof message.markdown === "string") {
+      return { ...message, markdown: sanitizeOutboundBody(provider, message.markdown) };
+    }
+  }
+  return message;
+}
 
 /** Split before enqueueing so retries only resend the parts that failed. */
 export function splitOutboundBody(provider: string, body: string): string[] {

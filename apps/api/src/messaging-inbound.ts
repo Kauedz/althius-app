@@ -120,12 +120,12 @@ async function handleDirectEvent(
     if (command && (await applyOwnerCommand(deps, existing, command))) return;
     // A linked sender pasting a fresh code re-points this address at another
     // of their bots (only their own codes apply).
-    if (await tryRedeemLinkCode(deps, event)) return;
+    if (await tryRedeemLinkCode(deps, event, existing.id)) return;
   } else {
     // Unlinked senders: a valid link code binds this address to its issuer's
     // account and bot; otherwise the line is silent unless the deployment
     // explicitly runs as an open Poke-style signup line.
-    if (await tryRedeemLinkCode(deps, event)) return;
+    if (await tryRedeemLinkCode(deps, event, null)) return;
     if (!deps.openSignup || event.installationSpaceId) return;
     // Media-only delivery is for linked identities; retain text-based signup.
     if (!text) return;
@@ -397,10 +397,91 @@ export async function teamChatSenderCanWakeMessageRoutines(
  * for linked senders it reads as a normal message, for strangers nothing
  * happens (no oracle, no reply spam).
  */
+const INVALID_LINK_CODE_MESSAGE =
+  "This link code is invalid or has expired. Please generate a new code in settings.";
+
+/**
+ * Match Telegram deep link start commands:
+ * `/start <code>`, `/start<code>`, `/start   <code>`, `/start@BotName <code>`.
+ */
+function extractStartCommand(content: string): { isStart: boolean; rawCode: string | null } {
+  const trimmed = content.trim();
+  const match = trimmed.match(
+    /^\/start(?:@\w+)?(?:\s+(.*)|([a-zA-Z0-9]{8}|[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}))?$/i,
+  );
+  if (!match) return { isStart: false, rawCode: null };
+  const rawCode = (match[1] ?? match[2] ?? "").trim();
+  return { isStart: true, rawCode: rawCode || null };
+}
+
+async function enqueueLinkErrorReply(
+  deps: MessagingInboundDeps,
+  event: MessagingInboundMessage,
+  existingIdentityId: string | null | undefined,
+  body: string,
+): Promise<void> {
+  const key = `link:error:${event.provider}:${event.handle}`;
+  await deps.prisma.messagingOutbound.deleteMany({ where: { idempotencyKey: key } });
+  await deps.prisma.messagingOutbound.createMany({
+    data: [
+      existingIdentityId
+        ? { idempotencyKey: key, kind: "dm", identityId: existingIdentityId, body }
+        : { idempotencyKey: key, kind: "intro", threadId: event.threadId, body },
+    ],
+    skipDuplicates: true,
+  });
+  await deps.jobs.enqueue(messagingDeliverJob()).catch((error) => {
+    getLogger().error("messaging link error enqueue error", error);
+  });
+}
+
+/**
+ * Link codes: a raw code or deep-link `/start <code>` binds this address.
+ *
+ * For `/start <code>`, successful linking confirms; invalid or expired codes
+ * reply with an error so the user knows to generate a fresh link in settings.
+ *
+ * For raw codes pasted into chat without `/start`, an invalid or expired code
+ * falls through silently — for linked senders it reads as a normal message,
+ * for strangers nothing happens (no oracle, no reply spam).
+ */
 async function tryRedeemLinkCode(
   deps: MessagingInboundDeps,
   event: MessagingInboundMessage,
+  existingIdentityId?: string | null,
 ): Promise<boolean> {
+  const start = extractStartCommand(event.content);
+  if (start.isStart) {
+    const code = start.rawCode ? normalizeMessagingLinkCode(start.rawCode) : null;
+    if (!code) {
+      await enqueueLinkErrorReply(deps, event, existingIdentityId, INVALID_LINK_CODE_MESSAGE);
+      return true;
+    }
+    const redeemed = await redeemMessagingLinkCode(deps.prisma, {
+      code,
+      provider: event.provider,
+      address: event.from,
+      dmThreadId: event.threadId,
+      spaceId: event.installationSpaceId,
+      installationId: event.installationId,
+    });
+    if (!redeemed) {
+      await enqueueLinkErrorReply(deps, event, existingIdentityId, INVALID_LINK_CODE_MESSAGE);
+      return true;
+    }
+    const bot = await deps.prisma.bot.findUnique({
+      where: { id: redeemed.botId },
+      select: { name: true },
+    });
+    await enqueueConfirmation(
+      deps,
+      { id: redeemed.identityId },
+      redeemed.confirmationKey,
+      `Linked. Messages here now reach "${bot?.name ?? "your agent"}".`,
+    );
+    return true;
+  }
+
   const code = normalizeMessagingLinkCode(event.content);
   if (!code) return false;
   const redeemed = await redeemMessagingLinkCode(deps.prisma, {
