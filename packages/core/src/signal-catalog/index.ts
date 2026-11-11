@@ -1,3 +1,4 @@
+import type { DiscoverySegmentId } from "@althius/contracts";
 import { SIGNAL_ALIASES } from "./aliases.js";
 import type { SignalCollector, SignalConnectorId } from "./collectors.js";
 import {
@@ -8,7 +9,7 @@ import {
 } from "./collectors.js";
 import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPE_DEFINITIONS } from "./data.js";
 import type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse } from "./types.js";
-import { SIGNAL_DISCOVERY_RECIPES, SIGNAL_USES } from "./uses.js";
+import { SEGMENT_SUGGESTIONS, SIGNAL_DISCOVERY_RECIPES, SIGNAL_USES } from "./uses.js";
 
 export type {
   SignalAvailability,
@@ -18,9 +19,16 @@ export type {
   SignalSourceId,
 } from "./collectors.js";
 export { PROBE_TEST_CREDITS, SIGNAL_COLLECTORS, SIGNAL_SOURCES } from "./collectors.js";
-export type { SignalDiscoveryRecipe } from "./uses.js";
+export type { SegmentSuggestions, SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse };
-export { SIGNAL_ALIASES, SIGNAL_DISCOVERY_RECIPES, SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_USES };
+export {
+  SEGMENT_SUGGESTIONS,
+  SIGNAL_ALIASES,
+  SIGNAL_DISCOVERY_RECIPES,
+  SIGNAL_FAMILIES,
+  SIGNAL_NICHES,
+  SIGNAL_USES,
+};
 
 export const SIGNAL_TYPES: SignalType[] = SIGNAL_TYPE_DEFINITIONS.map((type) => ({
   ...type,
@@ -59,6 +67,61 @@ export function discoveryChoices(): DiscoveryChoice[] {
 /** The signals that have something a search can look for. */
 export function signalTypesToDiscover(): SignalType[] {
   return [...new Set(discoveryChoices().map((choice) => choice.signal))];
+}
+
+/** What a segment's prospecting suggests first: a signal (or one kind of it) with its name, and whether it runs yet. */
+export interface SignalSuggestion {
+  /** The id of the kind, or of the signal when it has none; resolves through `resolveSignal`. */
+  id: string;
+  /** The signal's name, and the kind's when it has one. */
+  name: string;
+  signal: SignalType;
+  kind?: SignalKind;
+  /** True when the signal is declared but not collectable yet (`soon`). */
+  soon: boolean;
+}
+
+const SOON_SIGNAL_IDS = new Set(
+  Object.entries(SIGNAL_COLLECTORS)
+    .filter(([, collector]) => collector.availability === "soon")
+    .map(([id]) => id),
+);
+
+function suggestionFor(id: string): SignalSuggestion | undefined {
+  const found = resolveSignal(id);
+  if (!found) return undefined;
+  return {
+    id,
+    name: found.kind ? `${found.type.name}: ${found.kind.name}` : found.type.name,
+    signal: found.type,
+    kind: found.kind,
+    soon: SOON_SIGNAL_IDS.has(found.type.id),
+  };
+}
+
+function asSuggestion(choice: DiscoveryChoice): SignalSuggestion {
+  return {
+    id: choice.id,
+    name: choice.name,
+    signal: choice.signal,
+    kind: choice.kind,
+    soon: SOON_SIGNAL_IDS.has(choice.signal.id),
+  };
+}
+
+/**
+ * What a workspace that prospects a segment should look at first: the segment's signals in order, "soon" ones
+ * included, then the rest a search can look for. A segment with no map keeps the generic list only.
+ */
+export function suggestedSignalsForSegment(
+  segmentId: DiscoverySegmentId | undefined | null,
+): SignalSuggestion[] {
+  const map = segmentId ? SEGMENT_SUGGESTIONS[segmentId] : undefined;
+  const rest = discoveryChoices().map(asSuggestion);
+  if (!map) return rest;
+  const first = map.signalIds.flatMap((id) => suggestionFor(id) ?? []);
+  const picked = new Set(first.map((item) => item.id));
+  return [...first, ...rest.filter((item) => !picked.has(item.id))];
 }
 
 export function signalTypesByFamily(familyId: string): SignalType[] {

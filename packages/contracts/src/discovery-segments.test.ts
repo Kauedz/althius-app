@@ -24,6 +24,21 @@ describe("the segments a search can pick", () => {
     expect(DiscoveryCriteriaSchema.safeParse(criteria).success).toBe(true);
   });
 
+  it("names the segments of sales teams and of legal work for the signal suggestions", () => {
+    expect(segmentById("sales")).toMatchObject({
+      id: "sales",
+      pt: "Times de vendas B2B",
+      industry: "Sales Enablement",
+    });
+    expect(segmentById("legal")).toMatchObject({
+      id: "legal",
+      pt: "Jurídico e jurimetria",
+      industry: "Legal Services",
+    });
+    expect(DiscoveryCriteriaSchema.safeParse(criteriaForSegment("sales")).success).toBe(true);
+    expect(DiscoveryCriteriaSchema.safeParse(criteriaForSegment("legal")).success).toBe(true);
+  });
+
   it("finds a segment by id and says nothing for an unknown one", () => {
     expect(segmentById("engineering")?.pt).toBe("Engenharia");
     expect(segmentById("nope")).toBeUndefined();

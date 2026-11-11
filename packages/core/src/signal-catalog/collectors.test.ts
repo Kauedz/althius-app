@@ -22,7 +22,7 @@ describe("signal collectors", () => {
       "treg.instagram.user.posts",
       "treg.facebook.user.posts",
     ]);
-    expect(instagram.creditsPerCheck).toBe(2);
+    expect(instagram.creditsPerCheck).toBe(0);
     expect(signalCollector("anuncios-meta").sources).toEqual(["meta-ads"]);
   });
 
@@ -70,5 +70,26 @@ describe("signal collectors", () => {
     expect(signalTopic("noticias")).toBeUndefined();
     expect(signalTopic("vagas-no-indeed")).toBeUndefined();
     expect(signalCollector("vagas-no-indeed").sources).toEqual(["linkedin-jobs"]);
+  });
+
+  it("declares the four coming signals soon, with no source to call", () => {
+    for (const id of [
+      "processos-judiciais",
+      "diario-oficial",
+      "licenca-ambiental",
+      "comercio-exterior",
+    ]) {
+      const found = signalCollector(id);
+      expect(found.availability, id).toBe("soon");
+      expect(found.sources, id).toEqual([]);
+      expect(found.tregEndpoints, id).toEqual([]);
+      expect(found.creditsPerCheck, id).toBe(0);
+      expect(found.requiresApproval, id).toBe(false);
+      expect(signalTopic(id), id).toBeUndefined();
+    }
+    expect(signalActivationBlock("processos-judiciais", new Set())).toEqual({ reason: "soon" });
+    expect(signalActivationBlock("comercio-exterior", new Set(["apify"]))).toEqual({
+      reason: "soon",
+    });
   });
 });

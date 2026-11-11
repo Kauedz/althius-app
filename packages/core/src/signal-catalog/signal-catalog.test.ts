@@ -1,8 +1,10 @@
+import { segmentById } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import {
   discoveryChoices,
   findSignalType,
   resolveSignal,
+  SEGMENT_SUGGESTIONS,
   SIGNAL_ALIASES,
   SIGNAL_DISCOVERY_RECIPES,
   SIGNAL_FAMILIES,
@@ -13,6 +15,7 @@ import {
   signalTypesByNiche,
   signalTypesToDiscover,
   signalTypesToFollow,
+  suggestedSignalsForSegment,
 } from "./index.js";
 import type { SignalFamily, SignalNiche, SignalType } from "./types.js";
 
@@ -55,10 +58,10 @@ describe("Signal Catalog", () => {
     expect(findSignalType("tipo-inexistente")).toBeUndefined();
   });
 
-  it("mantém o catálogo enxuto: 13 sinais, e cada tipo pertence a um deles", () => {
+  it("mantém o catálogo enxuto: 17 sinais, e cada tipo pertence a um deles", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(5);
-    expect(SIGNAL_NICHES).toHaveLength(8);
-    expect(SIGNAL_TYPES).toHaveLength(13);
+    expect(SIGNAL_NICHES).toHaveLength(9);
+    expect(SIGNAL_TYPES).toHaveLength(17);
     expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
     expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
       "anuncios-meta",
@@ -167,5 +170,90 @@ describe("Signal Catalog", () => {
       expect(found, id).toBeDefined();
       expect(found?.type.use).not.toBe("acompanhar");
     }
+  });
+
+  it("declara os quatro sinais novos como ambos, e nenhum tem kinds", () => {
+    for (const id of [
+      "processos-judiciais",
+      "diario-oficial",
+      "licenca-ambiental",
+      "comercio-exterior",
+    ]) {
+      const found = resolveSignal(id);
+      expect(found, id).toBeDefined();
+      expect(found?.type.use).toBe("ambos");
+      expect(found?.kind).toBeUndefined();
+      expect(found?.type.familyId).toBe("registros-e-contratos");
+      expect(SIGNAL_DISCOVERY_RECIPES[id]).toBeUndefined();
+    }
+  });
+
+  it("só sugestiona por segmento o que existe no catálogo, e nada repetido", () => {
+    for (const [segment, suggestions] of Object.entries(SEGMENT_SUGGESTIONS)) {
+      expect(segmentById(segment), segment).toBeDefined();
+      const ids = suggestions?.signalIds ?? [];
+      expect(new Set(ids).size, segment).toBe(ids.length);
+      for (const id of ids) expect(resolveSignal(id), `${segment} → ${id}`).toBeDefined();
+      for (const nicheId of suggestions?.nicheIds ?? []) {
+        expect(
+          SIGNAL_NICHES.some((niche) => niche.id === nicheId),
+          `${segment} → ${nicheId}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("sugestiona para vendas vagas comerciais e liderança, e não licença ambiental nem diário oficial", () => {
+    const sales = suggestedSignalsForSegment("sales").map((item) => item.id);
+    expect(sales.slice(0, 4)).toEqual([
+      "contratacao-gtm-revops",
+      "nova-lideranca",
+      "abertura-de-vagas",
+      "crescimento-de-equipes",
+    ]);
+    expect(sales).not.toContain("licenca-ambiental");
+    expect(sales).not.toContain("diario-oficial");
+    expect(sales).not.toContain("processos-judiciais");
+  });
+
+  it("sugestiona para jurídico processos, diário oficial e recuperação judicial", () => {
+    const legal = suggestedSignalsForSegment("legal");
+    expect(legal.slice(0, 3).map((item) => item.id)).toEqual([
+      "processos-judiciais",
+      "diario-oficial",
+      "processos-e-recuperacao",
+    ]);
+    expect(legal[0]?.soon).toBe(true);
+    expect(legal[1]?.soon).toBe(true);
+    expect(legal[2]?.soon).toBe(false);
+    expect(legal[2]?.name).toBe("Notícias: Processo ou recuperação judicial");
+  });
+
+  it("sugestiona para indústria filial, licença ambiental e licitações; para importação, comércio exterior", () => {
+    const industry = suggestedSignalsForSegment("manufacturing").map((item) => item.id);
+    expect(industry.slice(0, 4)).toEqual([
+      "nova-filial-ou-sede",
+      "licenca-ambiental",
+      "licitacoes",
+      "abertura-de-vagas",
+    ]);
+    const trade = suggestedSignalsForSegment("foreign_trade");
+    expect(trade[0]?.id).toBe("comercio-exterior");
+    expect(trade[0]?.soon).toBe(true);
+  });
+
+  it("sugestiona agro, construção e logística pelos seus nichos, e segmento sem mapa fica na lista genérica", () => {
+    expect(suggestedSignalsForSegment("agribusiness")[0]?.id).toBe("financiamento-bndes-finep");
+    expect(suggestedSignalsForSegment("construction")[0]?.id).toBe("licitacoes");
+    expect(suggestedSignalsForSegment("logistics")[0]?.id).toBe("nova-filial-ou-sede");
+    expect(SEGMENT_SUGGESTIONS.health).toBeUndefined();
+    const generic = suggestedSignalsForSegment("health");
+    expect(generic.map((item) => item.id).sort()).toEqual(
+      discoveryChoices()
+        .map((choice) => choice.id)
+        .sort(),
+    );
+    expect(generic.every((item) => !item.soon)).toBe(true);
+    expect(suggestedSignalsForSegment(undefined)).toEqual(suggestedSignalsForSegment("health"));
   });
 });

@@ -141,6 +141,11 @@ export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
     credits: PROBE_TEST_CREDITS,
     approval: true,
   }),
+  // Declared but not collectable yet: no source, no fetcher, no external call.
+  "processos-judiciais": collector("public-free", [], { availability: "soon" }),
+  "diario-oficial": collector("public-free", [], { availability: "soon" }),
+  "licenca-ambiental": collector("public-free", [], { availability: "soon" }),
+  "comercio-exterior": collector("public-free", [], { availability: "soon" }),
 };
 
 /** What a signal the catalog does not know is searched for with: the bot looks on the web. */

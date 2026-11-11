@@ -1,3 +1,4 @@
+import type { DiscoverySegmentId } from "@althius/contracts";
 import type { SignalUse } from "./types.js";
 
 /**
@@ -24,6 +25,12 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   tecnologia: "acompanhar",
   reengajamento: "acompanhar",
   "lead-oculto": "acompanhar",
+
+  // Declared, not collectable yet: they watch any company and, one day, find new ones too.
+  "processos-judiciais": "ambos",
+  "diario-oficial": "ambos",
+  "licenca-ambiental": "ambos",
+  "comercio-exterior": "ambos",
 };
 
 /**
@@ -69,4 +76,56 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   licitacoes: { source: "tenders", withinDays: 30 },
   // Financing BNDES contracted in the last year.
   "financiamento-bndes-finep": { source: "bndes", withinDays: 365 },
+};
+
+/** What leads the signal suggestion when a workspace prospects one segment: its niches and, in order, its signals. */
+export interface SegmentSuggestions {
+  /** The niches whose roles and signals matter most for this segment. */
+  nicheIds: string[];
+  /** The signals (or kinds of one) that lead the suggestion, most relevant first. Ids resolve through the catalog. */
+  signalIds: string[];
+}
+
+/**
+ * The suggestion per segment the product sells to. Segments absent here keep the generic list: every signal a search
+ * can look for today. A signal stays available to every niche; only the suggestion follows the segment.
+ */
+export const SEGMENT_SUGGESTIONS: Partial<Record<DiscoverySegmentId, SegmentSuggestions>> = {
+  // Sales teams and SaaS B2B: companies hiring sellers and changing commercial leadership.
+  sales: {
+    nicheIds: ["vendas-e-gtm"],
+    signalIds: [
+      "contratacao-gtm-revops",
+      "nova-lideranca",
+      "abertura-de-vagas",
+      "crescimento-de-equipes",
+    ],
+  },
+  // Legal and jurimetrics: lawsuits, the official gazette and judicial recovery.
+  legal: {
+    nicheIds: ["juridico-empresarial"],
+    signalIds: ["processos-judiciais", "diario-oficial", "processos-e-recuperacao"],
+  },
+  // Importers and foreign trade: what the company declares it imports and exports.
+  foreign_trade: {
+    nicheIds: ["comex-e-importacao"],
+    signalIds: ["comercio-exterior", "nova-filial-ou-sede", "abertura-de-vagas"],
+  },
+  // Industry and its suppliers: new plants, environmental licenses, public contracts, operational hiring.
+  manufacturing: {
+    nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte"],
+    signalIds: ["nova-filial-ou-sede", "licenca-ambiental", "licitacoes", "abertura-de-vagas"],
+  },
+  construction: {
+    nicheIds: ["industria-fornecedores-b2b"],
+    signalIds: ["licitacoes", "nova-filial-ou-sede", "licenca-ambiental", "abertura-de-vagas"],
+  },
+  agribusiness: {
+    nicheIds: ["agro-b2b"],
+    signalIds: ["financiamento-bndes-finep", "licenca-ambiental", "abertura-de-vagas"],
+  },
+  logistics: {
+    nicheIds: ["logistica-e-transporte"],
+    signalIds: ["nova-filial-ou-sede", "licitacoes", "abertura-de-vagas"],
+  },
 };

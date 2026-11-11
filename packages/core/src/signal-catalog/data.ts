@@ -89,6 +89,11 @@ export const SIGNAL_NICHES: SignalNiche[] = [
       "Coordenador de compras agrícolas",
     ],
   },
+  {
+    id: "vendas-e-gtm",
+    name: "Vendas e GTM",
+    suggestedRoles: ["SDR", "BDR", "Closer", "RevOps", "Gerente comercial"],
+  },
 ];
 
 const ALL_NICHES = SIGNAL_NICHES.map((niche) => niche.id);
@@ -311,6 +316,38 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     familyId: "relacionamento-e-testes",
     name: "Teste de atendimento (lead oculto)",
     description: "Um cliente oculto escreve para a empresa e mede como ela atende.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "processos-judiciais",
+    familyId: "registros-e-contratos",
+    name: "Processos judiciais",
+    description: "Ações em que a empresa é autora ou ré, nos tribunais.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "diario-oficial",
+    familyId: "registros-e-contratos",
+    name: "Diário oficial",
+    description: "Publicações da empresa no diário oficial da União, dos estados e dos municípios.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "licenca-ambiental",
+    familyId: "registros-e-contratos",
+    name: "Licença ambiental",
+    description: "Licenças e autorizações ambientais concedidas à empresa.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "comercio-exterior",
+    familyId: "registros-e-contratos",
+    name: "Comércio exterior",
+    description: "Importações e exportações declaradas pela empresa.",
     nicheIds: ALL_NICHES,
     kinds: [],
   },

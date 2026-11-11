@@ -125,6 +125,18 @@ export const DISCOVERY_SEGMENTS = [
     terms: "software tecnologia desenvolvimento de sistemas",
   },
   {
+    id: "sales",
+    pt: "Times de vendas B2B",
+    industry: "Sales Enablement",
+    terms: "times de vendas comerciais SaaS B2B",
+  },
+  {
+    id: "legal",
+    pt: "Jurídico e jurimetria",
+    industry: "Legal Services",
+    terms: "advocacia jurídico escritório de advocacia jurimetria",
+  },
+  {
     id: "telecom",
     pt: "Telecomunicações",
     industry: "Telecommunications",
