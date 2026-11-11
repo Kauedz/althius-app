@@ -10389,3 +10389,20 @@ msgstr "Aumentar zoom"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Loading activities…"
+msgstr "Carregando atividades…"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Couldn't load activities"
+msgstr "Não foi possível carregar as atividades"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No activity found"
+msgstr "Nenhuma atividade encontrada"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Suggested activities"
+msgstr "Atividades sugeridas"
+

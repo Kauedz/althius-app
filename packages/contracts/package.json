@@ -30,6 +30,11 @@
       "development": "./src/cnae-catalog.ts",
       "default": "./src/cnae-catalog.ts"
     },
+    "./cnae-synonyms": {
+      "types": "./src/cnae-synonyms.ts",
+      "development": "./src/cnae-synonyms.ts",
+      "default": "./src/cnae-synonyms.ts"
+    },
     "./content-security-policy": {
       "types": "./src/content-security-policy.ts",
       "development": "./src/content-security-policy.ts",

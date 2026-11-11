@@ -57,26 +57,35 @@ function NativeSelect({
   onChange,
   disabled,
   id,
+  style,
   "aria-label": ariaLabel,
   "aria-describedby": describedBy,
   "data-testid": testId,
-}: NativeSelectProps & { "data-testid"?: string }) {
+}: NativeSelectProps & { "data-testid"?: string; style?: React.CSSProperties }) {
   const options = optionsOf(children);
   const [own, setOwn] = useState(() =>
     String(defaultValue ?? value ?? options.find((option) => !option.disabled)?.value ?? ""),
   );
   const current = value === undefined ? own : String(value);
+  const isFull = className?.includes("w-full");
   return (
     <div
-      className={cn("w-fit", className)}
+      className={cn("w-fit max-w-full", className)}
       data-slot="native-select-wrapper"
       data-size={size}
       // Wide enough for the longest option, so the dropdown does not change size as the choice does.
       style={{
-        minWidth: `${Math.min(Math.max(...options.map((option) => option.label.length), 4), 36) + 6}ch`,
+        ...(isFull
+          ? { width: "100%", maxWidth: "100%", minWidth: 0 }
+          : {
+              minWidth: `${Math.min(Math.max(...options.map((option) => option.label.length), 4), 36) + 6}ch`,
+              maxWidth: "100%",
+            }),
+        ...style,
       }}
     >
       <OptionSelect
+        className={cn(isFull && "w-full min-w-0 max-w-full")}
         {...(id ? { id } : {})}
         value={options.some((option) => option.value === current) ? current : null}
         options={options}

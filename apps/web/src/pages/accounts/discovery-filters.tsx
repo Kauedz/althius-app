@@ -1,6 +1,6 @@
 import type { CompanySize } from "@althius/contracts";
 import { BRAZIL_STATES, COMPANY_SIZES, segmentById } from "@althius/contracts";
-import type { CnaeSubclass } from "@althius/contracts/cnae-catalog";
+import type { CnaeActivityItem } from "@althius/contracts/cnae-synonyms";
 import { SIGNAL_NICHES, suggestedSignalsForSegment } from "@althius/core/signal-catalog";
 import {
   BotAvatar,
@@ -28,7 +28,7 @@ import {
   describesSearch,
   NO_FILTERS,
 } from "../../lib/discovery/filters";
-import { useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
+import { useCnaeSynonyms } from "../../lib/discovery/use-cnae-synonyms";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
@@ -71,40 +71,86 @@ function Chips({ values, onRemove }: { values: string[]; onRemove: (value: strin
   );
 }
 
-/** A list of names typed one at a time, each kept as a chip. */
-function NameList({
+/** A multi-select with search and suggestions that also supports typing free names with Enter/submit. */
+function MultiSelectInput({
   label,
+  placeholder,
   values,
   onChange,
+  suggestions = [],
+  maxItems = MAX_PLACES,
 }: {
   label: string;
+  placeholder?: string;
   values: string[];
   onChange: (next: string[]) => void;
+  suggestions?: string[];
+  maxItems?: number;
 }) {
   const [text, setText] = useState("");
-  function add(event: FormEvent) {
-    event.preventDefault();
-    const name = text.trim();
-    if (!name) return;
-    if (!values.some((value) => fold(value) === fold(name))) {
-      onChange([...values, name].slice(0, MAX_PLACES));
+  const [open, setOpen] = useState(false);
+
+  function add(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (!values.some((value) => fold(value) === fold(trimmed))) {
+      onChange([...values, trimmed].slice(0, maxItems));
     }
     setText("");
+    setOpen(false);
   }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    add(text);
+  }
+
+  const matchingSuggestions = suggestions
+    .filter((item) => !values.some((v) => fold(v) === fold(item)))
+    .filter((item) => !text || fold(item).includes(fold(text)))
+    .slice(0, 8);
+
   return (
     <div className="flex flex-col gap-1.5">
-      <form onSubmit={add}>
-        <Input
-          aria-label={label}
-          placeholder={label}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </form>
       <Chips
         values={values}
         onRemove={(value) => onChange(values.filter((item) => item !== value))}
       />
+      <form onSubmit={handleSubmit} className="relative">
+        <Input
+          aria-label={label}
+          placeholder={placeholder ?? label}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            if (suggestions.length > 0) setOpen(true);
+          }}
+          onBlur={() => {
+            setTimeout(() => setOpen(false), 200);
+          }}
+        />
+        {open && matchingSuggestions.length > 0 ? (
+          <ul className="absolute top-full z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-md">
+            {matchingSuggestions.map((item) => (
+              <li key={item}>
+                <button
+                  type="button"
+                  className="flex w-full cursor-pointer items-center rounded-md px-2.5 py-1.5 text-xs text-left hover:bg-muted focus:bg-muted outline-none"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    add(item);
+                  }}
+                >
+                  {item}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </form>
     </div>
   );
 }
@@ -148,7 +194,7 @@ function CityPicker({
                   id={`city-${city}`}
                   checked={on}
                   disabled={!on && chosen.length >= MAX_CITIES}
-                  onCheckedChange={(next) => toggle(city, next)}
+                  onCheckedChange={(next) => toggle(city, Boolean(next))}
                 />
                 {city}
               </label>
@@ -161,8 +207,10 @@ function CityPicker({
 }
 
 /**
- * The CNAEs of the Federal Revenue: type words or a code to find them, tick the ones wanted. Each chosen one stays
- * above with its code; a switch says whether a secondary activity counts too.
+ * Guided CNAE/Activity combobox with pt-BR synonyms index:
+ * - Tolerant search (accents, case, partial words, synonyms).
+ * - Shows popular suggestions grouped by sector before typing.
+ * - Displays friendly activity names with the CNAE code small and formatted.
  */
 function CnaePicker({
   chosen,
@@ -176,81 +224,140 @@ function CnaePicker({
   onScope: (next: DiscoveryFilters["cnaeScope"]) => void;
 }) {
   const { t } = useLingui();
-  const catalog = useCnaeCatalog();
+  const { data: synonyms, loading, error } = useCnaeSynonyms();
   const [text, setText] = useState("");
-  const found: CnaeSubclass[] =
-    catalog && text.trim() ? catalog.searchCnaes(text, VISIBLE_CNAES) : [];
-  const label = (code: string) => {
-    const item = catalog?.cnaeByCode(code);
-    return catalog ? `${catalog.formatCnae(code)} ${item?.description ?? ""}`.trim() : code;
-  };
+  const [open, setOpen] = useState(false);
+
   const toggle = (code: string, on: boolean) =>
     onChange(on ? [...chosen, code].slice(0, MAX_CNAES) : chosen.filter((item) => item !== code));
+
+  const popularGroups = synonyms ? synonyms.getPopularCnaeActivities() : [];
+  const searchResults: CnaeActivityItem[] =
+    synonyms && text.trim() ? synonyms.searchCnaeActivities(text, VISIBLE_CNAES) : [];
+  const searchGroups =
+    synonyms && searchResults.length > 0 ? synonyms.groupActivitiesBySector(searchResults) : [];
+
+  function renderActivityItem(item: CnaeActivityItem) {
+    const on = chosen.includes(item.code);
+    return (
+      <li key={item.code}>
+        <label
+          htmlFor={`cnae-${item.code}`}
+          className={cn(
+            "flex cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] leading-snug hover:bg-muted transition-colors",
+            on && "bg-muted/70",
+          )}
+        >
+          <Checkbox
+            id={`cnae-${item.code}`}
+            className="mt-0.5 shrink-0"
+            checked={on}
+            disabled={!on && chosen.length >= MAX_CNAES}
+            onCheckedChange={(next) => toggle(item.code, Boolean(next))}
+          />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="font-medium text-foreground">{item.title}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {item.formattedCode}
+              {item.description && item.description !== item.title ? ` · ${item.description}` : ""}
+            </span>
+          </div>
+        </label>
+      </li>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       {chosen.length > 0 ? (
-        <ul className="flex flex-col gap-1">
-          {chosen.map((code) => (
-            <li
-              key={code}
-              className="flex items-start gap-2 rounded-lg bg-muted px-2 py-1.5 text-[13px] leading-snug"
-            >
-              <span className="min-w-0 flex-1">{label(code)}</span>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={t`Remove ${code}`}
-                onClick={() => toggle(code, false)}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <Input
-        aria-label={t`Search CNAE`}
-        placeholder={t`Activity or CNAE code`}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      {found.length > 0 ? (
-        <ul className="max-h-56 overflow-auto rounded-lg border border-border">
-          {found.map((item) => {
-            const on = chosen.includes(item.code);
+        <ul className="flex flex-col gap-1.5">
+          {chosen.map((code) => {
+            const item = synonyms?.activityByCode(code);
             return (
-              <li key={item.code}>
-                <label
-                  htmlFor={`cnae-${item.code}`}
-                  className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-[13px] leading-snug hover:bg-muted"
-                >
-                  <Checkbox
-                    id={`cnae-${item.code}`}
-                    className="mt-0.5"
-                    checked={on}
-                    disabled={!on && chosen.length >= MAX_CNAES}
-                    onCheckedChange={(next) => toggle(item.code, next)}
-                  />
-                  <span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {catalog?.formatCnae(item.code)}
-                    </span>{" "}
-                    {item.description}
+              <li
+                key={code}
+                className="flex items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-[13px] leading-snug"
+              >
+                <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                  <span className="tabular-nums text-xs text-muted-foreground shrink-0">
+                    {item?.formattedCode ?? code}
+                  </span>{" "}
+                  <span className="truncate font-medium">
+                    {item?.title ?? item?.description ?? code}
                   </span>
-                </label>
+                </div>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t`Remove ${code}`}
+                  onClick={() => toggle(code, false)}
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </Button>
               </li>
             );
           })}
         </ul>
-      ) : text.trim() && catalog ? (
-        <p className="text-xs text-muted-foreground">
-          <Trans>No CNAE found</Trans>
-        </p>
       ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <Input
+          aria-label={t`Search CNAE`}
+          placeholder={t`Activity or CNAE code`}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+        />
+
+        {loading ? (
+          <p className="px-3 py-2 text-xs text-muted-foreground">
+            <Trans>Loading activities…</Trans>
+          </p>
+        ) : error ? (
+          <p className="px-3 py-2 text-xs text-destructive">
+            <Trans>Couldn't load activities</Trans>
+          </p>
+        ) : text.trim() ? (
+          searchGroups.length > 0 ? (
+            <ul className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
+              {searchGroups.map((group) => (
+                <li key={group.sector} className="mb-2 last:mb-0">
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                    {group.sector}
+                  </div>
+                  <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-3 py-2 text-xs text-muted-foreground">
+              <Trans>No activity found</Trans>
+            </p>
+          )
+        ) : open && popularGroups.length > 0 ? (
+          <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
+            <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Trans>Suggested activities</Trans>
+            </div>
+            {popularGroups.map((group) => (
+              <div key={group.sector} className="mb-2 last:mb-0">
+                <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                  {group.sector}
+                </div>
+                <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
       {chosen.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span aria-hidden="true">
+        <div className="flex items-center justify-between gap-2 pt-1 text-sm">
+          <span className="text-xs text-muted-foreground" aria-hidden="true">
             <Trans>Count secondary activities too</Trans>
           </span>
           <Switch
@@ -285,7 +392,7 @@ function Tick({
         className="mt-0.5"
         checked={checked}
         disabled={disabled}
-        onCheckedChange={onChange}
+        onCheckedChange={(next) => onChange(Boolean(next))}
       />
       {children}
     </label>
@@ -311,6 +418,7 @@ function ChoiceSelect({
   return (
     <NativeSelect
       aria-label={label}
+      className="w-full"
       value={value}
       onChange={(event) => onChange(event.target.value as Choice)}
     >
@@ -410,7 +518,7 @@ export function DiscoveryFiltersPanel({
   }
 
   return (
-    <section aria-label={t`Filters`} className="flex flex-col">
+    <section aria-label={t`Filters`} className="flex flex-col w-full min-w-0">
       <Group
         title={t`Activity`}
         picked={filters.cnaes.length + (filters.signal ? 1 : 0) + (segment ? 1 : 0)}
@@ -425,6 +533,7 @@ export function DiscoveryFiltersPanel({
         />
         <NativeSelect
           aria-label={t`Signal`}
+          className="w-full"
           value={filters.signal}
           onChange={(event) => set({ signal: event.target.value, roles: [] })}
         >
@@ -457,6 +566,7 @@ export function DiscoveryFiltersPanel({
           </fieldset>
         ) : null}
       </Group>
+
       <Group
         title={t`Where`}
         picked={
@@ -470,6 +580,7 @@ export function DiscoveryFiltersPanel({
       >
         <NativeSelect
           aria-label={t`State`}
+          className="w-full"
           value={filters.state}
           onChange={(event) => set({ state: event.target.value, cities: [] })}
         >
@@ -487,7 +598,7 @@ export function DiscoveryFiltersPanel({
             onChange={(next) => set({ cities: next })}
           />
         ) : null}
-        <NameList
+        <MultiSelectInput
           label={t`Neighborhoods`}
           values={filters.districts}
           onChange={(districts) => set({ districts })}
@@ -495,17 +606,19 @@ export function DiscoveryFiltersPanel({
         <Legend>
           <Trans>Leave out</Trans>
         </Legend>
-        <NameList
+        <MultiSelectInput
           label={t`Cities to leave out`}
           values={filters.excludeCities}
           onChange={(excludeCities) => set({ excludeCities })}
+          suggestions={cities}
         />
-        <NameList
+        <MultiSelectInput
           label={t`Neighborhoods to leave out`}
           values={filters.excludeDistricts}
           onChange={(excludeDistricts) => set({ excludeDistricts })}
         />
       </Group>
+
       <Group
         title={t`Registry`}
         picked={
@@ -537,6 +650,7 @@ export function DiscoveryFiltersPanel({
         </fieldset>
         <NativeSelect
           aria-label={t`Head office or branch`}
+          className="w-full"
           value={filters.branch}
           onChange={(event) => set({ branch: event.target.value as DiscoveryFilters["branch"] })}
         >
@@ -580,6 +694,7 @@ export function DiscoveryFiltersPanel({
           onChange={(mei) => set({ mei })}
         />
       </Group>
+
       <Group
         title={t`On the map`}
         picked={
@@ -590,6 +705,7 @@ export function DiscoveryFiltersPanel({
       >
         <NativeSelect
           aria-label={t`Least rating`}
+          className="w-full"
           value={filters.minRating?.toString() ?? ""}
           onChange={(event) =>
             set({ minRating: event.target.value ? Number(event.target.value) : undefined })
