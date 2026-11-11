@@ -157,22 +157,24 @@ export function companyOfJob(row: unknown, signalId: string): FoundCompany | nul
   if (!item) return null;
   const companyObj = record(item.company);
   const companyStr = typeof item.company === "string" ? item.company : undefined;
-  const site = companyObj ? first(companyObj.domain, companyObj.website) : undefined;
+  const site = companyObj
+    ? first(companyObj.domain, companyObj.website)
+    : first(item.domain, item.website, item.company_website);
   const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
   const name = first(companyObj?.name) ?? first(companyStr) ?? first(item.company_name) ?? domain;
   const title = first(item.title, item.job_title);
   if (!name || !title) return null;
   const locationObj = record(item.location);
   const hq = record(companyObj?.hq) ?? {};
-  const city = first(locationObj?.city, hq.city);
+  const rawCity = first(locationObj?.city, hq.city);
+  const rawState = first(locationObj?.state, locationObj?.region, hq.state, hq.region);
   const rawCountry = first(
     locationObj?.country_code,
     locationObj?.country,
     hq.country_code,
     hq.country,
   );
-  const foldedCountry = rawCountry ? fold(rawCountry) : undefined;
-  const country = foldedCountry === "brazil" || foldedCountry === "brasil" ? "BR" : rawCountry;
+  const norm = normalizePlace(rawCity, rawState, rawCountry);
   const url = first(item.url, item.apply_url);
   const publishedAt = isoOf(item.date_posted ?? item.posted_at ?? item.published_at);
   const employees = companyObj
@@ -182,8 +184,9 @@ export function companyOfJob(row: unknown, signalId: string): FoundCompany | nul
     name,
     ...(domain ? { domain } : {}),
     ...withValue("industry", companyObj ? first(companyObj.industry) : undefined),
-    ...withValue("city", city),
-    ...withValue("country", country),
+    ...withValue("city", norm.city),
+    ...withValue("state", norm.state),
+    ...withValue("country", norm.country),
     ...withNumber("employees", employees),
     evidence: {
       typeId: signalId,
@@ -205,28 +208,18 @@ export function companyOfJobCard(row: unknown, signalId: string): FoundCompany |
   const title = first(item.title);
   if (!name || !title) return null;
   const locRaw = first(item.location);
-  let city: string | undefined;
-  let country: string | undefined;
-  if (locRaw) {
-    const parts = locRaw.split(",").map((p) => p.trim());
-    if (parts.length > 1) {
-      city = parts[0];
-    }
-    const last = parts[parts.length - 1];
-    if (last) {
-      const normalized = fold(last);
-      if (normalized === "brazil" || normalized === "brasil") {
-        country = "BR";
-      }
-    }
-  }
+  const norm = parsePlace(locRaw);
+  const site = first(item.domain, item.website, item.company_domain);
+  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
   const url = first(item.url);
   const validUrl = url && /^https?:\/\//i.test(url) ? url : undefined;
   const publishedAt = isoOf(item.posted_on);
   return {
     name,
-    ...withValue("city", city),
-    ...withValue("country", country),
+    ...(domain ? { domain } : {}),
+    ...withValue("city", norm.city),
+    ...withValue("state", norm.state),
+    ...withValue("country", norm.country),
     evidence: {
       typeId: signalId,
       phrase: title.slice(0, 300),
@@ -261,6 +254,138 @@ export function taxRegimeOf(value: unknown): TaxRegime | undefined {
   return undefined;
 }
 
+/** Folds a place or city/state string for comparison: lowercase, no accents, no punctuation. */
+export function foldPlace(value: string | undefined | null): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Looks up a Brazilian state by 2-letter code or full name. */
+export function resolveBrazilState(
+  value: string | undefined | null,
+): { code: string; name: string } | undefined {
+  if (!value) return undefined;
+  const f = foldPlace(value);
+  if (!f) return undefined;
+  return BRAZIL_STATES.find((s) => s.code.toLowerCase() === f || foldPlace(s.name) === f);
+}
+
+/**
+ * Parses raw place strings into city, state and country.
+ * Recognizes formats such as "São Paulo – SP", "Sao Paulo, SP", "São Paulo, São Paulo, Brazil", "SP".
+ */
+export function parsePlace(raw: string | undefined): {
+  city?: string;
+  state?: string;
+  country?: string;
+} {
+  if (!raw) return {};
+  const cleaned = raw.trim();
+  if (!cleaned) return {};
+
+  const directState = resolveBrazilState(cleaned);
+  if (directState) {
+    if (directState.code === "SP" || directState.code === "RJ") {
+      return { city: directState.name, state: directState.code, country: "BR" };
+    }
+    return { state: directState.code, country: "BR" };
+  }
+
+  const parts = cleaned
+    .split(/[,/–—]|(?:\s+-\s+)|(?:\s*-\s*(?=[A-Za-z]{2}\b))/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (parts.length === 1) {
+    const part = parts[0]!;
+    const stateMatch = resolveBrazilState(part);
+    if (stateMatch) {
+      if (stateMatch.code === "SP" || stateMatch.code === "RJ") {
+        return { city: stateMatch.name, state: stateMatch.code, country: "BR" };
+      }
+      return { state: stateMatch.code, country: "BR" };
+    }
+    return { city: part };
+  }
+
+  let city: string | undefined;
+  let state: string | undefined;
+  let country: string | undefined;
+
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i]!;
+    const f = foldPlace(part);
+    if (f === "brazil" || f === "brasil" || f === "br") {
+      country = "BR";
+      continue;
+    }
+    if (!state) {
+      const stateMatch = resolveBrazilState(part);
+      if (stateMatch) {
+        state = stateMatch.code;
+        country = "BR";
+        continue;
+      }
+    }
+    if (!city) {
+      city = part;
+    }
+  }
+
+  if (!city && parts[0]) {
+    city = parts[0];
+  }
+
+  if (city && state) {
+    const stateObj = BRAZIL_STATES.find((s) => s.code === state);
+    if (stateObj && foldPlace(city) === foldPlace(stateObj.name)) {
+      city = stateObj.name;
+    }
+  }
+
+  return {
+    ...(city ? { city } : {}),
+    ...(state ? { state } : {}),
+    ...(country ? { country } : {}),
+  };
+}
+
+/** Standardizes city, state and country into consistent fields. */
+export function normalizePlace(
+  city?: string,
+  state?: string,
+  country?: string,
+): { city?: string; state?: string; country?: string } {
+  const parsedCity = parsePlace(city);
+  const parsedState = resolveBrazilState(state);
+  const finalState =
+    parsedState?.code ??
+    parsedCity.state ??
+    (state && state.length === 2 ? state.toUpperCase() : undefined);
+  let finalCity = parsedCity.city ?? (city && !parsedCity.state ? city.trim() : undefined);
+  if (finalCity && finalState) {
+    const stateObj = BRAZIL_STATES.find((s) => s.code === finalState);
+    if (stateObj && foldPlace(finalCity) === foldPlace(stateObj.name)) {
+      finalCity = stateObj.name;
+    }
+  }
+  const fCountry = country ? foldPlace(country) : undefined;
+  const finalCountry =
+    fCountry === "brazil" || fCountry === "brasil" || fCountry === "br"
+      ? "BR"
+      : (country?.toUpperCase() ?? parsedCity.country);
+
+  return {
+    ...(finalCity ? { city: finalCity } : {}),
+    ...(finalState ? { state: finalState } : {}),
+    ...(finalCountry ? { country: finalCountry } : {}),
+  };
+}
+
 /** The two-letter code of a state written by name ("São Paulo"), or the text itself when it is not one. */
 export function stateCodeOf(value: string): string {
   if (value.length === 2) return value.toUpperCase();
@@ -292,20 +417,23 @@ export function companyOf(row: unknown): FoundCompany | null {
     ) ?? domain;
   if (!name) return null;
   const industries = Array.isArray(item.industries) ? item.industries[0] : undefined;
+  const rawCity = first(item.city, location.city, item.hq_city);
+  const rawState = first(item.state, item.region, location.state, location.region);
+  const rawCountry = first(
+    item.country_code,
+    item.country,
+    location.country_code,
+    location.country,
+  );
+  const norm = normalizePlace(rawCity, rawState, rawCountry);
   return {
     name,
     ...(domain ? { domain } : {}),
     ...withValue("industry", first(item.industry, industries, item.sector, item.category)),
     ...withValue("description", first(item.description, item.summary, item.tagline)),
-    ...withValue("city", first(item.city, location.city, item.hq_city)),
-    ...withValue(
-      "state",
-      mapState(first(item.state, item.region, location.state, location.region)),
-    ),
-    ...withValue(
-      "country",
-      first(item.country_code, item.country, location.country_code, location.country),
-    ),
+    ...withValue("city", norm.city),
+    ...withValue("state", norm.state),
+    ...withValue("country", norm.country),
     ...withNumber(
       "employees",
       count(item.employees, item.employee_count, item.employeeCount, item.employees_count),
@@ -320,28 +448,100 @@ export function companyOf(row: unknown): FoundCompany | null {
   };
 }
 
-function mapState(value: string | undefined) {
-  return value === undefined ? undefined : stateCodeOf(value);
-}
-
 const same = (a: string | undefined, b: string | undefined) =>
   !a || !b || a.localeCompare(b, "pt", { sensitivity: "base" }) === 0;
 
+/** Returns all known normalized places for a company (vacancy/search and CNPJ/registry). */
+export function companyKnownPlaces(
+  company: FoundCompany,
+): Array<{ city?: string; state?: string; country?: string }> {
+  const places: Array<{ city?: string; state?: string; country?: string }> = [];
+
+  const vaga = normalizePlace(company.city, company.state, company.country);
+  if (vaga.city || vaga.state || vaga.country) {
+    places.push(vaga);
+  }
+
+  if (company.location) {
+    const cnpjLoc = normalizePlace(
+      company.location.city,
+      company.location.state,
+      company.location.country,
+    );
+    if (cnpjLoc.city || cnpjLoc.state || cnpjLoc.country) {
+      places.push(cnpjLoc);
+    }
+  }
+
+  return places;
+}
+
+/** Checks if a place matches the requested Discovery criteria. */
+export function placeMatchesCriteria(
+  place: { city?: string; state?: string; country?: string },
+  criteria: DiscoveryCriteria,
+): boolean {
+  if (criteria.country && place.country && place.country.length === 2) {
+    if (place.country.toUpperCase() !== criteria.country.toUpperCase()) {
+      return false;
+    }
+  }
+
+  const wantedState = criteria.state ? stateCodeOf(criteria.state) : undefined;
+  const wantedCities = [criteria.city, ...(criteria.cities ?? [])].filter((c): c is string =>
+    Boolean(c),
+  );
+
+  if (wantedState) {
+    const matchesState =
+      (place.state && stateCodeOf(place.state) === wantedState) ||
+      (place.city && stateCodeOf(place.city) === wantedState);
+    if (!matchesState) return false;
+  }
+
+  if (wantedCities.length > 0) {
+    if (!place.city) return false;
+    const fPlaceCity = foldPlace(place.city);
+    const matchesCity = wantedCities.some((c) => foldPlace(c) === fPlaceCity);
+    if (!matchesCity) return false;
+  }
+
+  return true;
+}
+
 /**
- * Keeps a company the search placed elsewhere out of the list when the round named a place. A company with no place
- * given is kept: not knowing where it is is not a reason to lose a lead.
+ * Keeps a company the search placed elsewhere out of the list when the round named a place.
+ *
+ * When state and/or city is requested:
+ * - A company with an unknown place is dropped (it does not pass as "in the region").
+ * - If the vacancy place and the CNPJ registered headquarters diverge, both are valid:
+ *   the company passes if either matches the criteria (the company is hiring in that region).
  */
 export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
-  if (company.country && company.country.length === 2 && !same(company.country, criteria.country)) {
-    return false;
-  }
-  if (company.state && company.state.length === 2 && !same(company.state, criteria.state)) {
-    return false;
-  }
-  const wanted = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
+  const wantedState = criteria.state ? stateCodeOf(criteria.state) : undefined;
+  const wantedCities = [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string =>
     Boolean(city),
   );
-  return wanted.length === 0 || wanted.some((city) => same(company.city, city));
+
+  if (!wantedState && wantedCities.length === 0) {
+    if (
+      company.country &&
+      company.country.length === 2 &&
+      !same(company.country, criteria.country)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  const places = companyKnownPlaces(company);
+  if (places.length === 0) {
+    return false;
+  }
+
+  // Se o lugar da vaga e o do CNPJ divergirem, vale o do CNPJ (sede) e o da vaga:
+  // passa se qualquer um bater com o pedido (a empresa contrata na região).
+  return places.some((place) => placeMatchesCriteria(place, criteria));
 }
 
 /** Keeps a company whose size and tax regime fit what the round asked; one that does not say is kept. */
@@ -453,17 +653,12 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   }
   if (criteria.simples !== undefined && profile.simples !== criteria.simples) return false;
   if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
+  if (!inPlace(company, criteria)) return false;
   const location = company.location ?? {};
   const city = location.city ?? company.city;
-  // The place the registry gave, for a source that had none before the cascade read it.
-  const state = location.state ?? company.state;
-  if (criteria.state && state && state.toUpperCase() !== criteria.state) return false;
-  const cities = [criteria.city, ...(criteria.cities ?? [])].filter((item): item is string =>
-    Boolean(item),
-  );
-  if (cities.length > 0 && city && !among(city, cities)) return false;
   if (criteria.districts?.length && !among(location.district, criteria.districts)) return false;
-  if (among(city, criteria.excludeCities)) return false;
+  if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities))
+    return false;
   if (among(location.district, criteria.excludeDistricts)) return false;
   return true;
 }
@@ -636,6 +831,9 @@ export class RoutedDiscovery implements DiscoveryProvider {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
+    const searchCities = [criteria.city, ...(criteria.cities ?? [])].filter((c): c is string =>
+      Boolean(c),
+    );
     const firstBody = {
       job: {
         title: { include: roles },
@@ -643,7 +841,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
           ? {
               location: {
                 country_code: { include: ["BR"] },
-                ...(criteria.city ? { city: { include: [criteria.city] } } : {}),
+                ...(searchCities.length > 0 ? { city: { include: searchCities } } : {}),
               },
             }
           : {}),
@@ -715,13 +913,16 @@ export class RoutedDiscovery implements DiscoveryProvider {
 
     if (firstPlaced.length === 0) {
       const cardRoles = roles.slice(0, MAX_JOB_CARD_ROLES);
+      const stateName = criteria.state
+        ? (BRAZIL_STATES.find((s) => s.code === criteria.state)?.name ?? criteria.state)
+        : undefined;
       const lugar =
         criteria.country === "BR"
-          ? (criteria.city ??
-            (criteria.state
-              ? BRAZIL_STATES.find((s) => s.code === criteria.state)?.name
-              : undefined) ??
-            "Brazil")
+          ? searchCities.length > 0
+            ? criteria.state
+              ? `${searchCities[0]}, ${criteria.state}`
+              : searchCities[0]
+            : (stateName ?? "Brazil")
           : undefined;
 
       for (const role of cardRoles) {

@@ -117,8 +117,37 @@ describe("companyOf", () => {
 });
 
 describe("inPlace", () => {
-  it("keeps a company with no place given, so a lead is not lost for lacking one", () => {
-    expect(inPlace({ name: "A" }, criteria({ state: "PE" }))).toBe(true);
+  it("drops a company with no place given when state is specified", () => {
+    expect(inPlace({ name: "A" }, criteria({ state: "PE" }))).toBe(false);
+  });
+
+  it("drops a company with empty place when city is specified", () => {
+    expect(inPlace({ name: "A" }, criteria({ city: "São Paulo" }))).toBe(false);
+  });
+
+  it("filters state: SP with 3 companies: São Paulo – SP, Sao Paulo, SP, and Rio de Janeiro, RJ", () => {
+    const sp1 = { name: "A", city: "São Paulo – SP" };
+    const sp2 = { name: "B", city: "Sao Paulo, SP" };
+    const rj = { name: "C", city: "Rio de Janeiro, RJ" };
+    const crit = criteria({ state: "SP" });
+
+    expect(inPlace(sp1, crit)).toBe(true);
+    expect(inPlace(sp2, crit)).toBe(true);
+    expect(inPlace(rj, crit)).toBe(false);
+  });
+
+  it("passes when CNPJ sede is in SP and vaga is in RJ (hiring in the region)", () => {
+    // Decision: If the vacancy location and CNPJ head office diverge, both are valid:
+    // the company passes if either matches the criteria, because the company is hiring in that region.
+    const company = {
+      name: "Empresa Mista",
+      city: "Rio de Janeiro",
+      state: "RJ",
+      location: { city: "São Paulo", state: "SP" },
+    };
+    expect(inPlace(company, criteria({ state: "SP" }))).toBe(true);
+    expect(inPlace(company, criteria({ state: "RJ" }))).toBe(true);
+    expect(inPlace(company, criteria({ state: "MG" }))).toBe(false);
   });
 
   it("drops a company the search placed in another state, city or country", () => {
@@ -162,7 +191,7 @@ describe("the company search, outside Brazil", () => {
         companies: [
           { name: "Acme", domain: "acme.example", state: "PE" },
           { name: "Fora", domain: "fora.example", state: "SP" },
-          { name: "Beta", domain: "beta.example" },
+          { name: "Beta", domain: "beta.example", state: "PE" },
           { name: "Gama", domain: "gama.example" },
         ],
       },
@@ -864,7 +893,7 @@ describe("the ICP filters", () => {
     expect(fitsRegistry(confirmed, criteria({ state: "RS" }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["campinas"] }))).toBe(true);
     expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["Sorocaba"] }))).toBe(false);
-    expect(fitsRegistry({ name: "Sem lugar" }, criteria({ state: "RS" }))).toBe(true);
+    expect(fitsRegistry({ name: "Sem lugar" }, criteria({ state: "RS" }))).toBe(false);
   });
 
   it("keeps only the neighborhoods named, and never the cities or neighborhoods left out", () => {
@@ -892,6 +921,7 @@ describe("companyOfJobCard", () => {
     expect(company).toEqual({
       name: "Empresa Exemplo",
       city: "Campinas",
+      state: "SP",
       country: "BR",
       evidence: {
         typeId: "abertura-de-vagas",
@@ -901,7 +931,7 @@ describe("companyOfJobCard", () => {
         publishedAt: "2026-11-01T00:00:00.000Z",
       },
     });
-    expect(company?.state).toBeUndefined();
+    expect(company?.state).toBe("SP");
     expect(companyOfJobCard({ title: "X" }, "abertura-de-vagas")).toBeNull();
     expect(companyOfJobCard({ company: "Y" }, "abertura-de-vagas")).toBeNull();
   });

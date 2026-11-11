@@ -2,7 +2,7 @@ import type { CandidateProfile, CompanyRegistry, CompanySize } from "@althius/co
 import { normalizeCnpj } from "@althius/contracts";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
-import { costMicrosOf } from "./discovery-provider.js";
+import { costMicrosOf, stateCodeOf } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
@@ -119,6 +119,11 @@ export function sameCompany(found: FoundCompany, registry: CompanyRegistry): boo
   const mapWords = new Set(words(found.name));
   const registryWords = [...words(registry.legalName), ...words(registry.tradeName ?? "")];
   if (!registryWords.some((word) => mapWords.has(word))) return false;
+  // If the company comes from a job posting or has an identified CNPJ, the vacancy location often
+  // diverges from the registered head office (matriz). For map listings, the city must match.
+  if (found.evidence?.source === "vagas" || found.cnpj) {
+    return true;
+  }
   const city = found.location?.city ?? found.city;
   if (city && registry.city && fold(city).trim() !== fold(registry.city).trim()) return false;
   return true;
@@ -176,7 +181,7 @@ function withRegistryAddress(
     number: registry.number,
     district: titled(registry.district),
     city: titled(registry.city),
-    state: registry.state,
+    state: registry.state ? stateCodeOf(registry.state) : undefined,
     postalCode: registry.postalCode,
   };
   const filled = Object.fromEntries(
@@ -184,7 +189,13 @@ function withRegistryAddress(
       ([key, value]) => value && !location?.[key as keyof typeof location],
     ),
   );
-  return { ...(location ?? {}), ...filled };
+  return {
+    ...(location ?? {}),
+    ...filled,
+    // Registry city and state take precedence as the official headquarters source (CNPJ > vaga)
+    ...(fromRegistry.city ? { city: fromRegistry.city } : {}),
+    ...(fromRegistry.state ? { state: fromRegistry.state } : {}),
+  };
 }
 
 /**
@@ -237,8 +248,12 @@ async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Prom
       (await deps.cnpj.find(
         {
           name: company.name,
-          ...(company.location?.city ? { city: company.location.city } : {}),
-          ...(company.location?.state ? { state: company.location.state } : {}),
+          ...(company.location?.city || company.city
+            ? { city: company.location?.city ?? company.city }
+            : {}),
+          ...(company.location?.state || company.state
+            ? { state: company.location?.state ?? company.state }
+            : {}),
           ...(company.domain ? { domain: company.domain } : {}),
         },
         deps.onCost,
@@ -246,7 +261,13 @@ async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Prom
     if (!cnpj) return company;
     const registry = await deps.registry.lookup(cnpj);
     if (!registry || !sameCompany(company, registry)) return company;
-    const profile = { ...registryProfile(registry), ...(company.profile ?? {}) };
+    const regProfile = registryProfile(registry);
+    const profile = {
+      ...regProfile,
+      ...Object.fromEntries(
+        Object.entries(company.profile ?? {}).filter(([, v]) => v !== undefined),
+      ),
+    };
     return {
       ...company,
       cnpj,

@@ -105,6 +105,22 @@ describe("the same company", () => {
       ),
     ).toBe(false);
   });
+
+  it("accepts a job vacancy whose city diverges from the registered head office (CNPJ sede em SP e vaga no RJ)", () => {
+    // Decisão documentada: empresas contratam em outras regiões além de sua sede.
+    // Quando a evidência vem de vagas, a vaga no RJ e a sede do CNPJ em SP pertencem à mesma empresa.
+    const vaga = {
+      name: "Construtora Alfa",
+      city: "Rio de Janeiro",
+      state: "RJ",
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Engenheiro Civil",
+        source: "vagas",
+      },
+    };
+    expect(sameCompany(vaga, registry({ city: "SAO PAULO", state: "SP" }))).toBe(true);
+  });
 });
 
 describe("the size of a company", () => {

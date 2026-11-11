@@ -13,6 +13,7 @@ import {
   CANDIDATE_SOURCES,
   CANDIDATE_STATUSES,
   CandidateProfileSchema,
+  CompanyRegistrySchema,
   cnpjRootOf,
   EvidenceSchema,
   LGPD_ACCEPTANCE_FRESH_MS,
@@ -302,24 +303,69 @@ export async function sendCandidateToAccounts(
     return { ok: false, error: "This candidate was already decided." };
   }
   try {
-    const account = await createAccountWithDomain(prisma, {
-      spaceId,
-      name: row.name,
-      domain: row.domain,
-      segment: row.segment,
-      createdByUserId: userId,
-      assignedUserId: userId,
+    const domain = row.domain ? normalizeDomain(row.domain) : null;
+    const cnpj = row.legalIdentifier ? normalizeCnpj(row.legalIdentifier) : null;
+    const existing = await prisma.targetAccount.findFirst({
+      where: {
+        spaceId,
+        OR: [...(domain ? [{ domain }] : []), ...(cnpj ? [{ legalIdentifier: cnpj }] : [])],
+      },
     });
+    const account =
+      existing ??
+      (await createAccountWithDomain(prisma, {
+        spaceId,
+        name: row.name,
+        domain: row.domain,
+        segment: row.segment,
+        createdByUserId: userId,
+        assignedUserId: userId,
+      }));
     // What the candidate knows about the company is kept on the account, and nothing already there is overwritten.
     const found = AccountLocationSchema.safeParse(row.location).data;
     const kept = AccountLocationSchema.safeParse(account.location).data ?? null;
+    const profile = CandidateProfileSchema.safeParse(row.profile).data;
+    const existingRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
+    const size = profile?.size ?? existingRegistry?.size;
+    const hasRegistryUpdates =
+      Boolean(size) ||
+      Boolean(profile?.cnae) ||
+      Boolean(found?.city) ||
+      Boolean(found?.state) ||
+      Boolean(existingRegistry);
+
+    const registryData = hasRegistryUpdates
+      ? {
+          legalName: existingRegistry?.legalName ?? account.name,
+          status: existingRegistry?.status ?? profile?.registryStatus ?? "ATIVA",
+          ...(existingRegistry ?? {}),
+          ...(size ? { size } : {}),
+          ...(profile?.cnae && !existingRegistry?.cnaeCode
+            ? { cnaeCode: profile.cnae.code, mainActivity: profile.cnae.description }
+            : {}),
+          ...(profile?.openedAt && !existingRegistry?.openedAt
+            ? { openedAt: profile.openedAt }
+            : {}),
+          ...(profile?.simples !== undefined && existingRegistry?.simples === undefined
+            ? { simples: profile.simples }
+            : {}),
+          ...(profile?.mei !== undefined && existingRegistry?.mei === undefined
+            ? { mei: profile.mei }
+            : {}),
+          ...(found?.city && !existingRegistry?.city ? { city: found.city } : {}),
+          ...(found?.state && !existingRegistry?.state ? { state: found.state } : {}),
+        }
+      : undefined;
+
     await prisma.targetAccount.updateMany({
       where: { id: account.id, spaceId },
       data: {
+        ...(row.domain && !account.domain ? { domain: row.domain } : {}),
         ...(row.legalIdentifier && !account.legalIdentifier
           ? { legalIdentifier: row.legalIdentifier }
           : {}),
         ...(found ? { location: mergeLocation(kept, found) } : {}),
+        ...(registryData ? { registryData } : {}),
       },
     });
     // The signal that brought the company comes with it, so the account starts with its reason.

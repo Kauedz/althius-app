@@ -81,7 +81,10 @@ describe("running a round", () => {
   it("charges the search, keeps the new companies as candidates and says how many", async () => {
     const db = database();
     const c = credits();
-    const search = provider([acme, { name: "Beta", domain: "beta.example" }], 1500);
+    const search = provider(
+      [acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE" }],
+      1500,
+    );
     const [run] = await createDiscoveryRunner(deps(db, search, c))();
     expect(run).toEqual({ roundId: "round-1", status: "ok", found: 2 });
     expect(c.spend).toHaveBeenCalledWith(
@@ -318,6 +321,44 @@ describe("running a round", () => {
       name: "Acme Cargas",
       roundId: "round-1",
       profile: expect.objectContaining({ sizeUnconfirmed: true }),
+    });
+  });
+
+  it("passes when CNPJ sede is in SP and vacancy was in RJ, saving CNPJ location (CNPJ > vaga)", async () => {
+    // Decisão documentada: Se o lugar da vaga e o do CNPJ divergirem, vale o do CNPJ (sede) e o da vaga:
+    // passa se qualquer um bater com o pedido (a empresa contrata na região).
+    const db = database([
+      roundRow({
+        criteria: { query: "sdr", state: "SP", country: "BR" },
+      }),
+    ]);
+    const vagaRj = {
+      name: "Empresa Contratando",
+      domain: "contratando.example",
+      city: "Rio de Janeiro",
+      state: "RJ",
+      evidence: { typeId: "abertura-de-vagas", phrase: "SDR", source: "vagas" },
+    };
+    const cascade = {
+      cnpj: { find: vi.fn(async () => "11222333000181") },
+      registry: {
+        lookup: vi.fn(async () => ({
+          legalName: "EMPRESA CONTRATANDO LTDA",
+          status: "ATIVA",
+          city: "SAO PAULO",
+          state: "SP",
+          size: "MICRO EMPRESA",
+        })),
+      },
+    };
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([vagaRj])), cascade })();
+    expect(run).toMatchObject({ status: "ok", found: 1 });
+    expect(db.created).toHaveLength(1);
+    expect(db.created[0]).toMatchObject({
+      name: "Empresa Contratando",
+      cnpjRoot: "11222333",
+      // Lugar exibido consistente: CNPJ > vaga
+      location: expect.objectContaining({ city: "São Paulo", state: "SP" }),
     });
   });
 });

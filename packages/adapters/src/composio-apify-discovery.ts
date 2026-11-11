@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { segmentById } from "@althius/contracts";
+import { normalizeDomain, segmentById } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import {
   APIFY_RUN_ACTOR_TOOL,
@@ -13,16 +13,20 @@ import {
   DEFAULT_APIFY_ACTOR_GUPY,
 } from "./composio-apify-collector.js";
 import type { MailConnection } from "./composio-email-sender.js";
+import type {
+  DiscoveryProvider,
+  FoundCompany,
+  SearchStats,
+} from "./discovery-provider.js";
 import {
   companyOf,
-  type DiscoveryProvider,
-  type FoundCompany,
   first,
   fitsProfile,
   inPlace,
   isoOf,
+  parsePlace,
   record,
-  type SearchStats,
+  stateCodeOf,
   text,
   withValue,
 } from "./discovery-provider.js";
@@ -169,9 +173,21 @@ export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany |
   const title = first(item.title, item.name, item.cargo);
   if (!name || !title) return null;
 
-  const city = first(item.city, item.local);
+  const rawPlace = first(item.city, item.local);
   const rawState = first(item.state);
-  const state = rawState && rawState.length <= 2 ? rawState.toUpperCase() : undefined;
+  const parsed = parsePlace(rawPlace);
+  const state = rawState ? stateCodeOf(rawState) : parsed.state;
+  const city = parsed.city ?? (rawPlace ? rawPlace.trim() : undefined);
+
+  const site = first(
+    item.domain,
+    item.company_domain,
+    item.website,
+    item.companyUrl,
+    item.website_url,
+    item.company_website,
+  );
+  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
 
   const urls = [item.jobUrl, item.link, item.url, item.applicationUrl];
   const url = urls.map(text).find((u) => u && /^https?:\/\//i.test(u));
@@ -181,6 +197,7 @@ export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany |
 
   return {
     name,
+    ...(domain ? { domain } : {}),
     ...withValue("city", city),
     ...withValue("state", state),
     evidence: {
