@@ -1,3 +1,4 @@
+import { isGenericContactName } from "./committee-tools.js";
 import type { EnrichedMember } from "./enrichment.js";
 
 /** What an actor is asked about a company. */
@@ -237,7 +238,7 @@ const teamPageContacts: ContactActor = {
       const listed = Array.isArray(row.people) ? row.people : [];
       for (const person of objects(listed)) {
         const fullName = text(person.name);
-        if (!fullName) continue;
+        if (!fullName || isGenericContactName(fullName)) continue;
         people.push(
           defined({
             fullName,

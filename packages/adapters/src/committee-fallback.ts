@@ -47,12 +47,17 @@ export async function findCommitteeCandidates(input: {
     failure?: EnrichmentFailureKind;
   }> => {
     // 1. Tenta provider.people (caminho normal)
+    const company = input.account.domain
+      ? input.account.name
+      : /\b(brasil|brazil|br)\b/i.test(input.account.name)
+        ? input.account.name
+        : `${input.account.name} Brasil`;
     let peopleError: unknown;
     try {
       const normalPeople = await input.provider.people(
         {
           ...(input.account.domain ? { domain: input.account.domain } : {}),
-          company: input.account.name,
+          company,
           roles: input.roles,
           limit: input.wanted + input.knownCount,
         },

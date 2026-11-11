@@ -11,6 +11,8 @@ import {
   MarkInCrmInput,
   PLATFORM_ACTION_CREDITS,
   UpdateAccountInput,
+  normalizeCnpj,
+  normalizeDomain,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
@@ -21,6 +23,7 @@ import {
   createInteraction,
   createRound,
   createSignal,
+  enrichAccount,
   getPlatformCredits,
   listAccountRows,
   listContactRows,
@@ -35,6 +38,7 @@ import {
   toRoundDto,
   updateAccount,
 } from "@althius/db";
+import { isGenericContactName } from "./committee-tools.js";
 
 export type AccountToolDeps = {
   prisma: PrismaClient;
@@ -51,6 +55,56 @@ function inputError(error: { issues: Array<{ path: PropertyKey[]; message: strin
   return error.issues
     .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
     .join("; ");
+}
+
+/** Parses facts (domain, CNPJ, size, city, state) mentioned in a note. */
+function extractFactsFromNote(note: string): {
+  domain?: string;
+  cnpj?: string;
+  size?: string;
+  city?: string;
+  state?: string;
+} {
+  const result: { domain?: string; cnpj?: string; size?: string; city?: string; state?: string } =
+    {};
+
+  // Site / domain / URL
+  const siteMatch =
+    note.match(
+      /(?:site|website|dom[íi]nio|url)[:\s]+(?:https?:\/\/)?([a-z0-9][a-z0-9.-]+\.[a-z]{2,})/i,
+    ) ?? note.match(/https?:\/\/([a-z0-9][a-z0-9.-]+\.[a-z]{2,})/i);
+  if (siteMatch?.[1]) {
+    const domain = normalizeDomain(siteMatch[1]);
+    if (domain) result.domain = domain;
+  }
+
+  // CNPJ: 14 digits or formatted 00.000.000/0000-00
+  const cnpjMatch = note.match(/(?:cnpj[:\s]*)?(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})/i);
+  if (cnpjMatch?.[1]) {
+    const cnpj = normalizeCnpj(cnpjMatch[1]);
+    if (cnpj) result.cnpj = cnpj;
+  }
+
+  // Porte / size
+  const sizeMatch = note.match(/(?:porte|tamanho)[:\s]+([^\n\r,;.]+)/i);
+  if (sizeMatch?.[1]) {
+    result.size = sizeMatch[1].trim();
+  }
+
+  // City / state
+  const cityStateMatch = note.match(
+    /(?:cidade|localiza[çc][ãa]o|munic[íi]pio)[:\s]+([^,\n\r]+)(?:,\s*([A-Za-z]{2}))?/i,
+  );
+  if (cityStateMatch?.[1]) {
+    result.city = cityStateMatch[1].trim();
+    if (cityStateMatch[2]) result.state = cityStateMatch[2].trim().toUpperCase();
+  }
+  const ufMatch = note.match(/(?:uf|estado)[:\s]+([A-Za-z]{2})\b/i);
+  if (ufMatch?.[1] && !result.state) {
+    result.state = ufMatch[1].trim().toUpperCase();
+  }
+
+  return result;
 }
 
 /** Newest-first pages keyed on `createdAt` and `id`, which never change, so a scan stays complete. */
@@ -123,6 +177,7 @@ export async function accountCreate(
     spaceId: string;
     name: string;
     domain?: string | undefined;
+    cnpj?: string | undefined;
     segment?: string | undefined;
     fit?: string | undefined;
     stage?: string | undefined;
@@ -133,6 +188,7 @@ export async function accountCreate(
   const parsed = CreateAccountInput.safeParse({
     name: input.name,
     domain: input.domain,
+    cnpj: input.cnpj,
     segment: input.segment,
     fit: input.fit,
     ...(stage.stage ? { stage: stage.stage } : {}),
@@ -324,9 +380,14 @@ export async function accountUpdate(
     spaceId: string;
     id: string;
     name?: string | undefined;
+    domain?: string | undefined;
+    cnpj?: string | undefined;
     segment?: string | undefined;
     fit?: string | undefined;
     stage?: string | undefined;
+    size?: string | undefined;
+    city?: string | undefined;
+    state?: string | undefined;
   },
 ) {
   const stage = parseStage(input.stage);
@@ -334,11 +395,19 @@ export async function accountUpdate(
   const parsed = UpdateAccountInput.safeParse({
     id: input.id,
     name: input.name,
+    domain: input.domain,
+    cnpj: input.cnpj,
     segment: input.segment,
     fit: input.fit,
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
-  const result = await updateAccount(deps.prisma, input.spaceId, { ...parsed.data, ...stage });
+  const result = await updateAccount(deps.prisma, input.spaceId, {
+    ...parsed.data,
+    ...stage,
+    size: input.size,
+    city: input.city,
+    state: input.state,
+  });
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);
   return { account: toAccountDto(result.value, new Date()) };
@@ -389,6 +458,9 @@ export async function contactAdd(
     committeeRole?: string | undefined;
   } & Creator,
 ) {
+  if (isGenericContactName(input.name)) {
+    return { error: "Enter a person's name, not a generic department or email." };
+  }
   const parsed = CreateContactInput.safeParse({
     accountId: input.accountId,
     name: input.name,
@@ -490,6 +562,12 @@ export async function interactionAdd(
     occurredAt: input.occurredAt,
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
+  if (input.note) {
+    const facts = extractFactsFromNote(input.note);
+    if (Object.keys(facts).length > 0) {
+      await enrichAccount(deps.prisma, input.spaceId, input.accountId, facts);
+    }
+  }
   const result = await createInteraction(deps.prisma, input.spaceId, parsed.data, {
     createdByBotId: input.createdByBotId ?? null,
     createdByUserId: input.createdByUserId,
