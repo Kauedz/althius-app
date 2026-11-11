@@ -126,16 +126,13 @@ export function buildApprovalAskBlock(
   const summary = describeApprovalAction(toolName, args, options?.batch);
   const detail = formatApprovalDetail(toolName, args, options?.reviewReason, options?.batch);
   const safeDetail = detail ? redactSecrets(detail, secrets) : undefined;
+  const title =
+    searchRunAskText(toolName, args) ??
+    (toolName === "create_space" ? `${summary}?` : `Review before ${summary}`);
   return {
     kind: "ask",
     approvalEffectId: effectId,
-    text: truncate(
-      redactSecrets(
-        toolName === "create_space" ? `${summary}?` : `Review before ${summary}`,
-        secrets,
-      ),
-      MAX_APPROVAL_SUMMARY_LENGTH,
-    ),
+    text: truncate(redactSecrets(title, secrets), MAX_APPROVAL_SUMMARY_LENGTH),
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
     ...(fetchSite ? { site: fetchSite } : {}),
     // The numbers themselves, so each app writes the card in its reader's language.
@@ -189,6 +186,16 @@ function searchRunOf(args: Record<string, unknown>) {
     credits: whole(args.credits),
     maxCompanies: whole(args.maxCompanies),
   };
+}
+
+/**
+ * The search cards write their title in the reader's language from `searchRun`, so the stored text keeps
+ * only the subject's name: a chat list preview never shows an English sentence.
+ */
+function searchRunAskText(toolName: string, args: Record<string, unknown>): string | undefined {
+  if (toolName === "committee_find") return String(args.company ?? "").slice(0, 200);
+  if (toolName === "discovery_round_run") return String(args.name ?? "").slice(0, 200);
+  return undefined;
 }
 
 function webFetchSite(toolName: string, args: Record<string, unknown>): string | undefined {

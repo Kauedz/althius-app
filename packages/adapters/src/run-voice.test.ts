@@ -15,7 +15,10 @@ describe("how Althius bots talk", () => {
   });
 
   it.each([
-    ["answers in pt-BR by default", "default to Brazilian Portuguese (pt-BR)"],
+    [
+      "answers in the person's language, pt-BR by default",
+      "defaulting to Brazilian Portuguese pt-BR",
+    ],
     ["leads with the answer", "Lead with the answer"],
     ["cuts help-desk filler", "Espero ter ajudado"],
     ["never restates the question or recaps", "a restatement of the question"],

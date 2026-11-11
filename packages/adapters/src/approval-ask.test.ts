@@ -260,7 +260,9 @@ describe("the card of a buying committee search", () => {
     );
     expect(block).toMatchObject({
       kind: "ask",
-      text: "Review before looking for the buying committee of “Acme Cargas”",
+      // The chat list preview keeps the account name; the card's title is written in the
+      // reader's language by the app from `searchRun`.
+      text: "Acme Cargas",
       detail: "Costs up to 12 credits, given back for anyone not found.\nBrings up to 3 people.",
       searchRun: { name: "Acme Cargas", credits: 12, maxCompanies: 0, people: 3 },
     });
@@ -284,7 +286,9 @@ describe("the card of a company search", () => {
     );
     expect(block).toMatchObject({
       kind: "ask",
-      text: "Review before running the search “Logística PE”",
+      // The chat list preview keeps the search name; the card's title is written in the
+      // reader's language by the app from `searchRun`.
+      text: "Logística PE",
       detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
       // The numbers themselves, so each app writes the card in its reader's language.
       searchRun: { name: "Logística PE", credits: 3, maxCompanies: 10 },

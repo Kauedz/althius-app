@@ -905,7 +905,7 @@ function SpaceShell() {
           {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
           <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
           {pageModule ? (
-            <Suspense fallback={null}>
+            <Suspense fallback={<PageLoading />}>
               <ModulePage module={pageModule} onOpenNavigation={() => setMobileSidebarOpen(true)} />
             </Suspense>
           ) : null}
@@ -1155,7 +1155,7 @@ function SpaceShell() {
         onClearBot={(bot) => dialogs.setClearTarget({ kind: "bot", chat: bot })}
       />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoading />}>
         <ShellDialogs
           dialogs={dialogs}
           rpc={rpc}
@@ -1189,7 +1189,7 @@ function SpaceShell() {
         />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoading />}>
         <SettingsOverlays
           rpc={rpc}
           queries={queries}
