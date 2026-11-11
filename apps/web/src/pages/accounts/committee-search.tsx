@@ -3,6 +3,7 @@ import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { useCommitteeSourceLabels } from "../../lib/accounts/use-committee-sources";
 import { type ActionBot, accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
 
@@ -10,12 +11,13 @@ import { LgpdDialog } from "./lgpd-dialog";
 export interface CommitteeConnector {
   id: string;
   name: string;
+  internalName?: string;
   connected: boolean;
 }
 
 const INTELLIGENCE = "althius";
 const MAX_PEOPLE = 10;
-const DEFAULT_PEOPLE = 3;
+export const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
 
 /** What the bot needs to find the people: the order to look in, what to bring, and what the account already has. */
@@ -97,6 +99,7 @@ export function CommitteeSearch({
   onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
 }) {
   const { t } = useLingui();
+  const sourceLabel = useCommitteeSourceLabels();
   const requestParts = useRequestParts();
   const [chosen, setChosen] = useState<string[]>([INTELLIGENCE]);
   const [people, setPeople] = useState(DEFAULT_PEOPLE);
@@ -123,7 +126,7 @@ export function CommitteeSearch({
         contacts,
         people,
         intelligence,
-        apps: apps.map((app) => app.name),
+        apps: apps.map((app) => app.internalName ?? app.name),
       });
       await onAsk(bot as string, text, agentContext);
     } catch {
@@ -163,7 +166,7 @@ export function CommitteeSearch({
             title={app.connected ? undefined : t`Not connected`}
             onClick={() => toggle(app.id)}
           >
-            {app.name}
+            {sourceLabel(app.id) ?? app.name}
           </Button>
         ))}
       </fieldset>

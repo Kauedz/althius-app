@@ -335,6 +335,44 @@ describe("AccountPage", () => {
     expect(sent[0].text).toContain("Acme Cargas");
   });
 
+  it("asks the bot to enrich the account with clean text, showing credit ceiling and opens its conversation", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
+    api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
+    await mount();
+    expect(container.textContent).toContain("Up to 12 credits");
+    const enrich = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Enrich account"),
+    );
+    expect(enrich).toBeTruthy();
+    await act(async () => enrich?.click());
+    const sent = api.threads.send.mock.calls[0] as unknown as [
+      { botId: string; text: string; agentContext?: string },
+    ];
+    expect(sent[0].botId).toBe("b-1");
+    expect(sent[0].text).toContain("Enrich Acme Cargas");
+    expect(sent[0].text).toContain(
+      "find the website, CNPJ, company size and the buying committee with verified contacts.",
+    );
+    expect(sent[0].text).not.toContain("acc-1");
+    expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
+  });
+
+  it("explains why look up is disabled when the account has no CNPJ", async () => {
+    api.accounts.get.mockResolvedValue(detail({ legalIdentifier: null, registry: null }));
+    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
+    await mount();
+    expect(container.textContent).toContain("Add the company's CNPJ to look it up.");
+    const lookup = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Look up",
+    );
+    expect(lookup?.hasAttribute("disabled")).toBe(true);
+    const addCnpj = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Add CNPJ",
+    );
+    expect(addCnpj).toBeTruthy();
+  });
+
   it("asks the bot to find the buying committee once the data term is accepted, and opens its conversation", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);

@@ -101,4 +101,50 @@ describe("AccountCommittee", () => {
     render([]);
     expect(container.textContent).toContain("No one in the committee");
   });
+
+  it("marks generic contacts and sorts them after real people", () => {
+    render([
+      contact({
+        id: "c-gen",
+        name: "Atendimento — Suporte",
+        committeeRole: "decision_maker",
+        committeeStatus: "accepted",
+      }),
+      contact({
+        id: "c-real",
+        name: "Rita Souza",
+        committeeRole: "decision_maker",
+        committeeStatus: "accepted",
+      }),
+      contact({
+        id: "c-sug-gen",
+        name: "Contato comercial",
+        committeeRole: "champion",
+        committeeStatus: "suggested",
+      }),
+      contact({
+        id: "c-sug-real",
+        name: "Paulo Lima",
+        committeeRole: "champion",
+        committeeStatus: "suggested",
+      }),
+    ]);
+
+    expect(container.textContent).toContain("Generic contact");
+
+    // Check suggested order: Paulo Lima (real) before Contato comercial (generic)
+    const suggestedItems = [...container.querySelectorAll("li")].map((li) => li.textContent ?? "");
+    const pauloIdx = suggestedItems.findIndex((t) => t.includes("Paulo Lima"));
+    const contatoIdx = suggestedItems.findIndex((t) => t.includes("Contato comercial"));
+    expect(pauloIdx).toBeGreaterThanOrEqual(0);
+    expect(contatoIdx).toBeGreaterThan(pauloIdx);
+    expect(suggestedItems[contatoIdx]).toContain("Generic contact");
+
+    // Check accepted order: Rita Souza (real) before Atendimento (generic)
+    const ritaIdx = suggestedItems.findIndex((t) => t.includes("Rita Souza"));
+    const atendimentoIdx = suggestedItems.findIndex((t) => t.includes("Atendimento — Suporte"));
+    expect(ritaIdx).toBeGreaterThanOrEqual(0);
+    expect(atendimentoIdx).toBeGreaterThan(ritaIdx);
+    expect(suggestedItems[atendimentoIdx]).toContain("Generic contact");
+  });
 });

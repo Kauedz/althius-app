@@ -1,8 +1,10 @@
 import type { AccountDetail, Contact, MarkInCrmInput, Signal } from "@althius/contracts";
+import { committeeCreditsCeiling } from "@althius/contracts";
 import { Button, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ListOrdered, RefreshCw, Send } from "lucide-react";
+import { ListOrdered, RefreshCw, Send, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { DEFAULT_PEOPLE } from "./committee-search";
 
 export interface ActionBot {
   id: string;
@@ -83,6 +85,16 @@ function useRequestParts() {
         ].join("\n"),
       };
     },
+    enrich: (account: AccountDetail) => {
+      const name = accountDisplayName(account, t`this account`);
+      return {
+        text: t`Enrich ${name}: find the website, CNPJ, company size and the buying committee with verified contacts.`,
+        agentContext: [
+          `Account id for every tool call about this account: ${account.id}.`,
+          "Find the website, CNPJ, company size and the buying committee with verified contacts.",
+        ].join("\n"),
+      };
+    },
   };
 }
 
@@ -158,6 +170,22 @@ export function AccountActions({
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-4">
       <div className="flex flex-wrap items-center gap-2">
+        {chosen ? (
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void ask(parts.enrich(account))}
+            >
+              <Sparkles strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Enrich account</Trans>
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {t`Up to ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+            </span>
+          </div>
+        ) : null}
         {account.sentToCrmAt ? (
           <p className="text-sm">
             {account.crmUrl ? (
