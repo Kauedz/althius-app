@@ -1,21 +1,20 @@
-import type { Candidate } from "@althius/contracts";
-import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import type { Candidate, Round } from "@althius/contracts";
+import {
+  discoverySearchAgentContext,
+  filtersToSearchRequest,
+  segmentById,
+} from "@althius/contracts";
+import { discoveryChoices } from "@althius/core/signal-catalog";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import {
-  type DiscoveryFilters,
-  describesSearch,
-  filtersOf,
-  fits,
-  NO_FILTERS,
-} from "../../lib/discovery/filters";
+import { type DiscoveryFilters, filtersOf, fits, NO_FILTERS } from "../../lib/discovery/filters";
 import {
   useDiscovery,
   useLgpd,
   useRounds,
   useSearchRunner,
 } from "../../lib/discovery/use-discovery";
+import { rpc } from "../../lib/rpc";
 import { byFreshness } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
@@ -62,7 +61,7 @@ export function DiscoveryTab({
   onOpenBot: (botId: string) => void;
   initialSignal?: string | undefined;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
   const rounds = useRounds();
@@ -81,8 +80,66 @@ export function DiscoveryTab({
   const [roundId, setRoundId] = useState<string | null>(null);
   // Read from the list, so its last run and whether it waits to run stay current.
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
-  // Saving the choices as a search, or searching with them now.
-  const [dialog, setDialog] = useState<"save" | "run" | null>(null);
+  const [exactCount, setExactCount] = useState(10);
+  const [saveOpen, setSaveOpen] = useState(false);
+
+  async function startSearch(botId: string, targetRound?: Round | null) {
+    const roundToUse = targetRound ?? round;
+    const searchFilters = targetRound ? filtersOf(targetRound.criteria) : filters;
+    const segment = segmentById(searchFilters.segment);
+    const segmentLabel = segment
+      ? i18n.locale?.startsWith("en")
+        ? segment.industry
+        : segment.pt
+      : undefined;
+    const signalChoice = discoveryChoices().find((c) => c.id === searchFilters.signal);
+    const signalLabel = signalChoice?.name;
+
+    const request = filtersToSearchRequest(searchFilters, {
+      exactCount: roundToUse?.maxResults ?? exactCount,
+      segmentLabel,
+      signalLabel,
+      ...(roundToUse ? { savedSearchId: roundToUse.id, savedSearchName: roundToUse.name } : {}),
+      alreadyConfirmed: true,
+      excludeAlreadyInAccounts: true,
+      excludeDismissedAndSimilar: true,
+    });
+
+    const count = request.exactCount;
+    const parts: string[] = [t`${count} companies`];
+    if (request.state) {
+      if (request.cities?.length) {
+        parts.push(`${request.state} (${request.cities.join(", ")})`);
+      } else {
+        parts.push(request.state);
+      }
+    } else if (request.cities?.length) {
+      parts.push(request.cities.join(", "));
+    }
+    if (request.segmentLabel) {
+      parts.push(request.segmentLabel);
+    }
+    if (request.jobRoles?.length) {
+      const roles = request.jobRoles.join(", ");
+      parts.push(t`${roles} job openings`);
+    } else if (request.signalLabel) {
+      parts.push(request.signalLabel);
+    } else if (request.cnaes?.length) {
+      const cnaes = request.cnaes.join(", ");
+      parts.push(t`CNAE ${cnaes}`);
+    }
+    const detail = parts.join(" · ");
+    const text = t`Search: ${detail}`;
+
+    await rpc.threads.send({
+      botId,
+      text,
+      agentContext: discoverySearchAgentContext(request),
+      clientNonce: crypto.randomUUID(),
+    });
+    onOpenBot(botId);
+  }
+
   // The ids waiting for the term to be agreed to; sending goes on with them once it is.
   const [asking, setAsking] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,34 +219,28 @@ export function DiscoveryTab({
             setRoundId(next.id);
             setFilters(filtersOf(next.criteria));
           }}
+          onRun={(targetRound) => {
+            const bot = runner.bots[0];
+            if (bot) {
+              void startSearch(bot.id, targetRound);
+            } else {
+              setRoundId(targetRound.id);
+              setFilters(filtersOf(targetRound.criteria));
+            }
+          }}
         />
         {round ? (
           <ActiveSearch
             round={round}
             bots={runner.bots}
             onRun={async (botId) => {
-              await runner.ask(botId, round.name);
-              onOpenBot(botId);
+              await startSearch(botId, round);
             }}
             onClose={() => {
               setRoundId(null);
               setFilters(NO_FILTERS);
             }}
           />
-        ) : describesSearch(filters) ? (
-          // The choices narrow the companies already here; finding new ones is a search, run now or saved for
-          // later, which a reload would otherwise lose.
-          <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card px-3 py-2.5">
-            <span className="text-[13px] text-muted-foreground">{t`This search isn't saved`}</span>
-            <div className="flex gap-1.5">
-              <Button size="xs" onClick={() => setDialog("run")}>
-                {t`Search for companies`}
-              </Button>
-              <Button size="xs" variant="outline" onClick={() => setDialog("save")}>
-                {t`Save search`}
-              </Button>
-            </div>
-          </div>
         ) : null}
         <DiscoveryFiltersPanel
           filters={filters}
@@ -198,6 +249,11 @@ export function DiscoveryTab({
             setRoundId(null);
             setFilters(next);
           }}
+          exactCount={exactCount}
+          onExactCountChange={setExactCount}
+          bots={runner.bots}
+          onStartSearch={(botId) => void startSearch(botId)}
+          onSaveSearch={() => setSaveOpen(true)}
         />
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>
@@ -240,19 +296,11 @@ export function DiscoveryTab({
         />
       </section>
       <SaveSearchDialog
-        key={dialog ?? "closed"}
-        open={dialog !== null}
-        mode={dialog ?? "save"}
+        key={saveOpen ? "open" : "closed"}
+        open={saveOpen}
         filters={filters}
-        onOpenChange={(open) => {
-          if (!open) setDialog(null);
-        }}
+        onOpenChange={setSaveOpen}
         onCreate={rounds.create}
-        onRun={async (round) => {
-          await rounds.run(round.id, PLATFORM_ACTION_CREDITS["discovery.search"]);
-          // The search shows above the filters, waiting to run; its companies come in when it finishes.
-          setRoundId(round.id);
-        }}
       />
       <LgpdDialog
         open={asking !== null}

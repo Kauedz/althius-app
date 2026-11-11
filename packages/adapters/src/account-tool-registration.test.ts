@@ -16,6 +16,7 @@ const WRITE = [
   "discovery_propose",
   "discovery_round_create",
   "discovery_round_run",
+  "discovery_search",
   "account_update",
   "contact_add",
   "committee_find",

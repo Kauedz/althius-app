@@ -1,4 +1,4 @@
-import type { CreateRoundInput, Round, RoundFrequency } from "@althius/contracts";
+import type { CreateRoundInput, Round } from "@althius/contracts";
 import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
 import { discoveryChoices } from "@althius/core/signal-catalog";
 import {
@@ -43,21 +43,15 @@ export function suggestedName(filters: DiscoveryFilters, catalog: CnaeCatalog | 
  */
 export function SaveSearchDialog({
   open,
-  mode = "save",
   filters,
   onOpenChange,
   onCreate,
-  onRun,
 }: {
   open: boolean;
-  /** "run" saves the search and runs it at once, after the person confirmed what it costs. */
-  mode?: "save" | "run";
   filters: DiscoveryFilters;
   onOpenChange: (open: boolean) => void;
   onCreate: (input: CreateRoundInput) => Promise<Round>;
-  onRun?: (round: Round) => Promise<void>;
 }) {
-  const running = mode === "run";
   const { t } = useLingui();
   const signals = useSignalConnections();
   const apify = signals.connected.has("apify");
@@ -79,7 +73,6 @@ export function SaveSearchDialog({
   // The map is written down only when the person picked it: one it fell back to because the data was not imported
   // yet leaves the search free to use that data once it is.
   const written = via === chosen || via === "registry" ? via : undefined;
-  const [frequency, setFrequency] = useState<RoundFrequency>("manual");
   const [maxResults, setMaxResults] = useState(10);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -93,15 +86,13 @@ export function SaveSearchDialog({
     setSaving(true);
     setFailed(false);
     try {
-      const round = await onCreate({
+      await onCreate({
         name: name.trim() || suggestion,
         criteria: criteriaOf(filters, recipe ? undefined : written),
-        frequency: running ? "manual" : frequency,
+        frequency: "manual",
         maxResults,
-        // A search the person saves here starts on: they asked for it.
         enabled: true,
       });
-      if (running) await onRun?.(round);
       setName("");
       onOpenChange(false);
     } catch {
@@ -116,7 +107,7 @@ export function SaveSearchDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {running ? <Trans>Search for companies</Trans> : <Trans>Save search</Trans>}
+            <Trans>Save search</Trans>
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -150,30 +141,17 @@ export function SaveSearchDialog({
               </NativeSelectOption>
             </NativeSelect>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {running ? null : (
-              <NativeSelect
-                aria-label={t`How often`}
-                value={frequency}
-                onChange={(event) => setFrequency(event.target.value as RoundFrequency)}
-              >
-                <NativeSelectOption value="manual">{t`Only when I ask`}</NativeSelectOption>
-                <NativeSelectOption value="daily">{t`Once a day`}</NativeSelectOption>
-                <NativeSelectOption value="twice_daily">{t`Twice a day`}</NativeSelectOption>
-              </NativeSelect>
-            )}
-            <NativeSelect
-              aria-label={t`Companies per run`}
-              value={String(maxResults)}
-              onChange={(event) => setMaxResults(Number(event.target.value))}
-            >
-              {AMOUNTS.map((amount) => (
-                <NativeSelectOption key={amount} value={String(amount)}>
-                  {t`${amount} companies per run`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
+          <NativeSelect
+            aria-label={t`Companies`}
+            value={String(maxResults)}
+            onChange={(event) => setMaxResults(Number(event.target.value))}
+          >
+            {AMOUNTS.map((amount) => (
+              <NativeSelectOption key={amount} value={String(amount)}>
+                {t`${amount} companies`}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
           {via === "data_service" ? (
             <p className="text-xs text-muted-foreground">
               {t`Each run costs ${CREDITS_PER_RUN} credits, and is given back when nothing is found.`}
@@ -189,7 +167,7 @@ export function SaveSearchDialog({
               <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" disabled={saving || !valid}>
-              {running ? t`Search · ${CREDITS_PER_RUN} credits` : t`Save`}
+              <Trans>Save</Trans>
             </Button>
           </DialogFooter>
         </form>

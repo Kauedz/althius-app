@@ -138,12 +138,9 @@ export async function claimDueRounds(db: Db, now: Date, limit = 10): Promise<Rou
   const free = { OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] };
   const due = await db.discoveryRound.findMany({
     where: {
-      AND: [
-        free,
-        { OR: [{ enabled: true, nextRunAt: { lte: now } }, { runRequestedAt: { not: null } }] },
-      ],
+      AND: [free, { runRequestedAt: { not: null } }],
     },
-    orderBy: { nextRunAt: "asc" },
+    orderBy: { runRequestedAt: "asc" },
     take: limit,
   });
   const claimed: RoundRow[] = [];

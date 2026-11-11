@@ -18,6 +18,7 @@ import type {
 } from "@althius/adapter-kit";
 import type { PrismaClient, RunLease, ThreadEvents } from "@althius/db";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
+import type { DiscoveryDependencies } from "./discovery-factory.js";
 import type { EnrichmentProvider } from "./enrichment.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import type { CodexLiveCatalog } from "./pi-codex-catalog.js";
@@ -71,6 +72,8 @@ export interface ExecutorDeps {
   enrichment?: EnrichmentProvider;
   /** Builtin signal_collect: the default collector of the signals catalog. */
   signals?: SignalCollectorProvider;
+  /** Discovery search provider, cascade and credits for company prospecting. */
+  discovery?: DiscoveryDependencies;
   /**
    * Whether a number has WhatsApp, asked through a hidden-customer WhatsApp of the workspace before a test is drafted.
    * Null when none is connected to ask through; absent leaves drafts unchecked until a person approves them.

@@ -169,6 +169,11 @@ export const CompanyRegistrySchema = z.object({
   branch: z.enum(["matriz", "filial"]).optional(),
   /** The other activities the company declared, besides its main one. */
   secondaryCnaes: z.array(z.object({ code: z.string(), description: z.string() })).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  reviews: z.number().int().nonnegative().optional(),
+  mapsUrl: z.string().optional(),
+  category: z.string().optional(),
+  instagram: z.string().optional(),
 });
 export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
 

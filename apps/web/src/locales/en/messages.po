@@ -101,6 +101,11 @@ msgstr "{0} {unitLabel}"
 msgid "{0} already existed"
 msgstr "{0} already existed"
 
+#. placeholder {0}: round.maxResults
+#: src/pages/accounts/saved-searches.tsx
+msgid "{0} companies"
+msgstr "{0} companies"
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
@@ -280,8 +285,8 @@ msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
 #: src/pages/accounts/save-search-dialog.tsx
-msgid "{amount} companies per run"
-msgstr "{amount} companies per run"
+msgid "{amount} companies"
+msgstr "{amount} companies"
 
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
@@ -308,6 +313,8 @@ msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# row} other {# rows}}"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "{count} companies"
 msgstr "{count} companies"
 
@@ -581,6 +588,10 @@ msgstr "{rating} stars or more"
 msgid "{remaining} left"
 msgstr "{remaining} left"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{roles} job openings"
+msgstr "{roles} job openings"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# seat} other {# seats}}"
@@ -727,10 +738,6 @@ msgstr "A sign-in tab opened at <0>{0}</0>. Enter this code there — this windo
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "A subscription credential is stored securely."
-
-#: src/pages/accounts/saved-searches.tsx
-msgid "about {credits} credits a day"
-msgstr "about {credits} credits a day"
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1648,6 +1655,7 @@ msgstr "bot"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2208,6 +2216,10 @@ msgstr "Cloud"
 msgid "Cloud computer"
 msgstr "Cloud computer"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "CNAE {cnaes}"
+msgstr "CNAE {cnaes}"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -2300,6 +2312,7 @@ msgstr "Community discussions"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
 msgstr "Companies"
@@ -2307,10 +2320,6 @@ msgstr "Companies"
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Companies found"
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Companies per run"
-msgstr "Companies per run"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -4188,6 +4197,10 @@ msgstr "Every week"
 msgid "Everyone"
 msgstr "Everyone"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exact company count"
+msgstr "Exact company count"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Exclude"
@@ -4791,7 +4804,6 @@ msgstr "How did you hear about us?"
 msgid "How it arrives"
 msgstr "How it arrives"
 
-#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "How often"
@@ -6645,11 +6657,6 @@ msgstr "Onboarding {0}%"
 msgid "Onboarding {percent}%"
 msgstr "Onboarding {percent}%"
 
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Once a day"
-msgstr "Once a day"
-
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr "One-page call plan: goal, discovery questions, and next step."
@@ -6678,11 +6685,6 @@ msgstr "Only the first organizations are shown."
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Only the workspace owner can configure external memory."
 msgstr "Only the workspace owner can configure external memory."
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Only when I ask"
-msgstr "Only when I ask"
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -7948,6 +7950,11 @@ msgstr "Row"
 msgid "Row {row}: {0}"
 msgstr "Row {row}: {0}"
 
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Run {0}"
+msgstr "Run {0}"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "Run at"
@@ -8051,7 +8058,7 @@ msgstr "Save new value"
 msgid "Save schedule"
 msgstr "Save schedule"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr "Save search"
@@ -8156,10 +8163,6 @@ msgstr "Screen not connected"
 msgid "Search"
 msgstr "Search"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search · {CREDITS_PER_RUN} credits"
-msgstr "Search · {CREDITS_PER_RUN} credits"
-
 #: src/components/ColumnFilterHeader.tsx
 msgid "Search {label}"
 msgstr "Search {label}"
@@ -8201,11 +8204,6 @@ msgstr "Search contacts"
 msgid "Search excluded"
 msgstr "Search excluded"
 
-#: src/pages/accounts/discovery-tab.tsx
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search for companies"
-msgstr "Search for companies"
-
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr "Search for new signals"
@@ -8232,6 +8230,10 @@ msgstr "Search service not set up"
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "Search: {0}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search: {detail}"
+msgstr "Search: {detail}"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
@@ -8819,6 +8821,7 @@ msgstr "Stage"
 msgid "Stalled negotiation"
 msgstr "Stalled negotiation"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "Start"
@@ -8831,6 +8834,10 @@ msgstr "Start {trialDays}-day free trial"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Start recording"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Start search"
+msgstr "Start search"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -9393,10 +9400,6 @@ msgstr "This removes the connection from every space."
 msgid "This reset link is invalid or expired"
 msgstr "This reset link is invalid or expired"
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "This search isn't saved"
-msgstr "This search isn't saved"
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
 msgstr "This search was removed."
@@ -9629,16 +9632,6 @@ msgstr "Turn computers on"
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Turn notes or transcripts into minutes, tasks, and follow-up."
-
-#. placeholder {0}: round.name
-#: src/pages/accounts/saved-searches.tsx
-msgid "Turn on {0}"
-msgstr "Turn on {0}"
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Twice a day"
-msgstr "Twice a day"
 
 #: src/components/VaultSettings.tsx
 msgid "Type"
@@ -10170,6 +10163,10 @@ msgstr "Where to look"
 #: src/pages/accounts/saved-searches.tsx
 msgid "Which bot runs “{0}”?"
 msgstr "Which bot runs “{0}”?"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Which bot runs the search?"
+msgstr "Which bot runs the search?"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Which e-mail"

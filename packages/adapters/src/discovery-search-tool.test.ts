@@ -1,0 +1,283 @@
+import { describe, expect, it, vi } from "vitest";
+import type { DiscoveryProvider } from "./discovery-provider.js";
+import { discoverySearch } from "./discovery-search-tool.js";
+
+function mockPrisma() {
+  const accounts: Array<{ spaceId: string; domain?: string; legalIdentifier?: string }> = [];
+  const exclusions: Array<{ spaceId: string; domain?: string; cnpjRoot?: string }> = [];
+  const candidates: Array<Record<string, unknown>> = [];
+
+  return {
+    accounts,
+    exclusions,
+    candidates,
+    prisma: {
+      targetAccount: {
+        findFirst: vi.fn(async ({ where }: { where: { spaceId: string; OR?: unknown[] } }) => {
+          return accounts.find((a) => a.spaceId === where.spaceId) ?? null;
+        }),
+      },
+      discoveryExclusion: {
+        findFirst: vi.fn(async () => null),
+      },
+      discoveryCandidate: {
+        findFirst: vi.fn(async () => null),
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          const row = {
+            id: `cand-${candidates.length + 1}`,
+            status: "new",
+            location: null,
+            accountId: null,
+            legalIdentifier: null,
+            createdByBotId: null,
+            createdByUserId: null,
+            createdAt: new Date(),
+            ...data,
+          };
+          candidates.push(row);
+          return row;
+        }),
+      },
+      targetAccountSignal: {
+        create: vi.fn(async () => ({})),
+      },
+      discoveryRound: {
+        findUnique: vi.fn(async () => null),
+      },
+    } as any,
+  };
+}
+
+describe("discoverySearch", () => {
+  it("asks for 3: source 1 brings 1, source 2 completes to 3", async () => {
+    const { prisma } = mockPrisma();
+
+    const provider1: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa 1",
+          domain: "empresa1.com.br",
+          cnpj: "11222333000181",
+          state: "SP",
+          city: "São Paulo",
+        },
+      ]),
+    };
+
+    const provider2: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa 2",
+          domain: "empresa2.com.br",
+          cnpj: "22333444000192",
+          state: "SP",
+          city: "São Paulo",
+        },
+        {
+          name: "Empresa 3",
+          domain: "empresa3.com.br",
+          cnpj: "33444555000103",
+          state: "SP",
+          city: "São Paulo",
+        },
+        {
+          name: "Empresa 4",
+          domain: "empresa4.com.br",
+          cnpj: "44555666000114",
+          state: "SP",
+          city: "São Paulo",
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      {
+        prisma,
+        providers: [provider1, provider2],
+      },
+      {
+        spaceId: "space-1",
+        exactCount: 3,
+        state: "SP",
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.found).toBe(3);
+    expect(result.companies).toHaveLength(3);
+    expect(result.companies.map((c) => c.name)).toEqual(["Empresa 1", "Empresa 2", "Empresa 3"]);
+    expect(result.explanation).toBeUndefined();
+  });
+
+  it("asks for 5: exhausts at 2 and explains why", async () => {
+    const { prisma } = mockPrisma();
+
+    const provider1: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa Alfa",
+          domain: "alfa.com.br",
+          state: "MG",
+          city: "Belo Horizonte",
+        },
+      ]),
+    };
+
+    const provider2: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa Beta",
+          domain: "beta.com.br",
+          state: "MG",
+          city: "Belo Horizonte",
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      {
+        prisma,
+        providers: [provider1, provider2],
+      },
+      {
+        spaceId: "space-1",
+        exactCount: 5,
+        state: "MG",
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.found).toBe(2);
+    expect(result.target).toBe(5);
+    expect(result.companies).toHaveLength(2);
+    expect(result.explanation).toContain("Found 2 companies matching the criteria");
+    expect(result.explanation).toContain("before primary sources were exhausted");
+  });
+
+  it("recovers gracefully when one source has an inactive connection and the other fills in", async () => {
+    const { prisma } = mockPrisma();
+
+    const inactiveProvider: DiscoveryProvider = {
+      search: vi.fn(async () => {
+        throw new Error(
+          "The apify connection is no longer active. Ask the user to reconnect apify.",
+        );
+      }),
+    };
+
+    const activeProvider: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa Ativa",
+          domain: "ativa.com.br",
+          state: "PR",
+          city: "Curitiba",
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      {
+        prisma,
+        providers: [inactiveProvider, activeProvider],
+      },
+      {
+        spaceId: "space-1",
+        exactCount: 1,
+        state: "PR",
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.found).toBe(1);
+    expect(result.companies[0]?.name).toBe("Empresa Ativa");
+  });
+
+  it("spends credits and refunds when zero companies are found", async () => {
+    const { prisma } = mockPrisma();
+
+    const spend = vi.fn(async () => ({ ok: true, entryId: "entry-123" }));
+    const refund = vi.fn(async () => {});
+
+    const emptyProvider: DiscoveryProvider = {
+      search: vi.fn(async () => []),
+    };
+
+    const result = await discoverySearch(
+      {
+        prisma,
+        provider: emptyProvider,
+        credits: {
+          organizationOf: vi.fn(async () => "org-1"),
+          spend,
+          refund,
+        },
+      },
+      {
+        spaceId: "space-1",
+        exactCount: 5,
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.found).toBe(0);
+    expect(spend).toHaveBeenCalled();
+    expect(refund).toHaveBeenCalledWith("entry-123");
+  });
+
+  it("returns clear error when provider is not configured", async () => {
+    const { prisma } = mockPrisma();
+
+    const result = await discoverySearch(
+      { prisma },
+      {
+        spaceId: "space-1",
+        exactCount: 5,
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("Discovery search is not set up.");
+  });
+
+  it("refunds credits when candidate persistence throws after spend", async () => {
+    const { prisma } = mockPrisma();
+    prisma.discoveryCandidate.create = vi.fn(async () => {
+      throw new Error("Simulated database failure");
+    });
+
+    const spend = vi.fn(async () => ({ ok: true, entryId: "entry-crash-test" }));
+    const refund = vi.fn(async () => {});
+
+    const provider: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Empresa Crash",
+          domain: "crash.example",
+          cnpj: "11222333000181",
+        },
+      ]),
+    };
+
+    await expect(
+      discoverySearch(
+        {
+          prisma,
+          provider,
+          credits: {
+            organizationOf: vi.fn(async () => "org-1"),
+            spend,
+            refund,
+          },
+        },
+        {
+          spaceId: "space-1",
+          exactCount: 5,
+        },
+      ),
+    ).rejects.toThrow("Simulated database failure");
+
+    expect(spend).toHaveBeenCalled();
+    expect(refund).toHaveBeenCalledWith("entry-crash-test");
+  });
+});

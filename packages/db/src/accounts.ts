@@ -652,6 +652,9 @@ export async function createAccountWithDomain(
     spaceId: string;
     name: string;
     domain?: string | null | undefined;
+    legalIdentifier?: string | null | undefined;
+    location?: unknown;
+    registryData?: unknown;
     segment?: string | null | undefined;
     fit?: Fit | null | undefined;
     stage?: AccountStage | undefined;
@@ -659,9 +662,13 @@ export async function createAccountWithDomain(
   } & Creator,
 ): Promise<AccountRow> {
   const domain = data.domain ?? null;
-  if (domain) {
+  const cnpj = data.legalIdentifier ? normalizeCnpj(data.legalIdentifier) : null;
+  if (domain || cnpj) {
     const existing = await prisma.targetAccount.findFirst({
-      where: { spaceId: data.spaceId, domain },
+      where: {
+        spaceId: data.spaceId,
+        OR: [...(domain ? [{ domain }] : []), ...(cnpj ? [{ legalIdentifier: cnpj }] : [])],
+      },
     });
     if (existing) return existing;
   }
@@ -673,6 +680,9 @@ export async function createAccountWithDomain(
         spaceId: data.spaceId,
         name: data.name,
         domain,
+        legalIdentifier: cnpj,
+        ...(data.location ? { location: data.location as Prisma.InputJsonValue } : {}),
+        ...(data.registryData ? { registryData: data.registryData as Prisma.InputJsonValue } : {}),
         segment: data.segment ?? null,
         fit: data.fit ?? null,
         stage: data.stage ?? "discovery",

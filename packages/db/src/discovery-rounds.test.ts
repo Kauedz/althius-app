@@ -121,7 +121,7 @@ describe("changing a round", () => {
 });
 
 describe("which rounds are due", () => {
-  it("takes a scheduled round that is on and past its time, and a round someone asked to run", async () => {
+  it("takes only a round someone asked to run, never automatically by enabled/schedule", async () => {
     const { db } = setup();
     await createRound(db, "ws", input({ frequency: "daily", enabled: true }), {}, T0);
     await createRound(
@@ -134,19 +134,19 @@ describe("which rounds are due", () => {
     await createRound(db, "ws", input({ name: "draft" }), {}, T0);
     await requestRoundRun(db, "ws", "round-3", T0);
     const claimed = await claimDueRounds(db, minutes(5));
-    expect(claimed.map((row) => row.id).sort()).toEqual(["round-1", "round-3"]);
+    expect(claimed.map((row) => row.id)).toEqual(["round-3"]);
   });
 
-  it("does not take a round that is off, unless it was asked for", async () => {
-    const { db, rows } = setup();
+  it("does not take a round automatically even if enabled and past nextRunAt", async () => {
+    const { db } = setup();
     await createRound(db, "ws", input({ frequency: "daily", enabled: true }), {}, T0);
-    rows[0]!.enabled = false;
     expect(await claimDueRounds(db, minutes(5))).toHaveLength(0);
   });
 
   it("holds a round while one worker runs it, so a second worker leaves it alone", async () => {
     const { db } = setup();
     await createRound(db, "ws", input({ frequency: "daily", enabled: true }), {}, T0);
+    await requestRoundRun(db, "ws", "round-1", T0);
     expect(await claimDueRounds(db, minutes(1))).toHaveLength(1);
     expect(await claimDueRounds(db, minutes(2))).toHaveLength(0);
   });
@@ -154,6 +154,7 @@ describe("which rounds are due", () => {
   it("takes the round again when a worker died and its hold ran out", async () => {
     const { db } = setup();
     await createRound(db, "ws", input({ frequency: "daily", enabled: true }), {}, T0);
+    await requestRoundRun(db, "ws", "round-1", T0);
     await claimDueRounds(db, minutes(1));
     const later = new Date(minutes(1).getTime() + ROUND_LEASE_MS + 1000);
     expect(await claimDueRounds(db, later)).toHaveLength(1);

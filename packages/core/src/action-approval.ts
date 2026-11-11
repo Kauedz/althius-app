@@ -58,6 +58,7 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "update_group",
   // A search spends credits: each run is confirmed on a card, and cannot be allowed for good.
   "discovery_round_run",
+  "discovery_search",
   // Finding the people of a buying committee spends credits too, on a card of its own.
   "committee_find",
   "set_child_instructions",
@@ -66,7 +67,11 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
-const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set(["discovery_round_run", "committee_find"]);
+const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set([
+  "discovery_round_run",
+  "discovery_search",
+  "committee_find",
+]);
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
   "browser_snapshot",
@@ -153,9 +158,10 @@ export function toolRequiresApproval(
   toolName: string,
   viaConnector: boolean,
   readOnly?: boolean,
+  args?: Record<string, unknown>,
 ): boolean {
   if (APPROVAL_EXEMPT_TOOLS.has(toolName)) return false;
-  if (toolRequiresExplicitApproval(toolName)) return true;
+  if (toolRequiresExplicitApproval(toolName, args)) return true;
   if (APPROVAL_REQUIRED_BUILTIN_TOOLS.has(toolName)) return true;
   if (viaConnector) return connectorToolRequiresApproval(toolName, readOnly);
   return false;
@@ -188,7 +194,16 @@ function innerToolSlugs(args: unknown): string[] {
 }
 
 /** Security-boundary changes cannot be auto-reviewed or permanently allowed. */
-export function toolRequiresExplicitApproval(toolName: string): boolean {
+export function toolRequiresExplicitApproval(
+  toolName: string,
+  args?: Record<string, unknown>,
+): boolean {
+  if (
+    args?.alreadyConfirmed === true &&
+    (toolName === "discovery_round_run" || toolName === "discovery_search")
+  ) {
+    return false;
+  }
   return EXPLICIT_APPROVAL_BUILTIN_TOOLS.has(toolName);
 }
 
@@ -196,7 +211,13 @@ export function toolRequiresExplicitApproval(toolName: string): boolean {
  * Whether a tool spends the workspace's credits. Its card is shown in every approval mode, Never ask too: the person
  * set how much they are asked about the bot's actions, not whether their credits can be spent without a click.
  */
-export function toolConfirmsSpend(toolName: string): boolean {
+export function toolConfirmsSpend(toolName: string, args?: Record<string, unknown>): boolean {
+  if (
+    args?.alreadyConfirmed === true &&
+    (toolName === "discovery_round_run" || toolName === "discovery_search")
+  ) {
+    return false;
+  }
   return SPEND_CONFIRMATION_BUILTIN_TOOLS.has(toolName);
 }
 
@@ -598,10 +619,17 @@ export function planActionGate(input: {
   checkerConfigured: boolean;
   /** A fetch to a site the run was not given (see outboundSiteGate). */
   newDestination?: boolean;
+  /** Action already confirmed by the user in UI, skipping second card. */
+  alreadyConfirmed?: boolean;
 }): "ask" | "allow" | "judge" | "deny" {
   if (input.resolved.decision === "deny") return "deny";
-  if (input.confirmsSpend) return "ask";
-  if (input.mandatory) {
+  // alreadyConfirmed skips only the redundant spend/mandatory card on a clean run.
+  // Deny still wins, and tainted/steerable or other consequential work still asks.
+  const confirmedClean = Boolean(
+    input.alreadyConfirmed && !input.consequential && !input.steerable,
+  );
+  if (input.confirmsSpend && !confirmedClean) return "ask";
+  if (input.mandatory && !confirmedClean) {
     if (input.mode !== "never") return "ask";
     return input.steerable ? "deny" : "allow";
   }

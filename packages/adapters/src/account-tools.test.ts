@@ -975,7 +975,7 @@ describe("running a company search from a bot", () => {
       maxCompanies: 10,
     });
     expect(result).toMatchObject({
-      queued: true,
+      ok: true,
       roundId: "round-1",
       since: expect.any(String),
       view: "/app/contas?tab=discovery",
@@ -988,13 +988,86 @@ describe("running a company search from a bot", () => {
     );
   });
 
+  it("resolves and runs a saved search by name with alreadyConfirmed flag without confirmation card", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { deps: d } = world([row({ name: "SDR em São Paulo" })], updateMany);
+    const result = await discoveryRoundRun(d, {
+      spaceId: "ws",
+      name: "SDR em São Paulo",
+      alreadyConfirmed: true,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      name: "SDR em São Paulo",
+      view: "/app/contas?tab=discovery",
+    });
+    expect(updateMany).toHaveBeenCalled();
+  });
+
+  it("handles absent or NaN credits/maxCompanies by falling back to the saved row values", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { deps: d } = world([row({ name: "RevOps Brasil", maxResults: 20 })], updateMany);
+    const result = await discoveryRoundRun(d, {
+      spaceId: "ws",
+      name: "RevOps Brasil",
+      credits: Number(undefined) as unknown as number, // NaN
+      maxCompanies: Number(undefined) as unknown as number, // NaN
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      name: "RevOps Brasil",
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "round-1", spaceId: "ws" },
+      }),
+    );
+  });
+
+  it("matches saved search by name case- and accent-insensitively", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { deps: d } = world([row({ name: "Logística São Paulo" })], updateMany);
+    const result = await discoveryRoundRun(d, {
+      spaceId: "ws",
+      name: "logistica sao paulo",
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      name: "Logística São Paulo",
+    });
+  });
+
+  it("returns candidate list when multiple searches match partially instead of picking the first", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { deps: d } = world(
+      [row({ id: "r-1", name: "Vendas São Paulo" }), row({ id: "r-2", name: "Vendas Campinas" })],
+      updateMany,
+    );
+    const result = await discoveryRoundRun(d, {
+      spaceId: "ws",
+      name: "Vendas",
+    });
+    expect(result).toEqual({
+      error:
+        "More than one saved search matches “Vendas”: Vendas São Paulo, Vendas Campinas. Ask the person which one they want to run.",
+      candidates: ["Vendas São Paulo", "Vendas Campinas"],
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
   it("wakes discovery execution immediately when available", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const runDiscovery = vi.fn(async () => {});
     const onAccountChange = vi.fn(async () => {});
     const { deps: d } = world([row()], updateMany);
-    (d as unknown as { runDiscovery: typeof runDiscovery }).runDiscovery = runDiscovery;
-    d.onAccountChange = onAccountChange;
+    (
+      d as unknown as {
+        runDiscovery: typeof runDiscovery;
+        onAccountChange?: typeof onAccountChange;
+      }
+    ).runDiscovery = runDiscovery;
+    (d as unknown as { onAccountChange?: typeof onAccountChange }).onAccountChange =
+      onAccountChange;
     await discoveryRoundRun(d, {
       spaceId: "ws",
       roundId: "round-1",

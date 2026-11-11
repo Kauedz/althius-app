@@ -491,20 +491,70 @@ const DISCOVERY_VIEW = "/app/contas?tab=discovery";
  */
 export async function discoveryRoundRun(
   deps: AccountToolDeps,
-  input: { spaceId: string; roundId: string; credits: number; maxCompanies: number },
+  input: {
+    spaceId: string;
+    roundId?: string;
+    name?: string;
+    credits?: number;
+    maxCompanies?: number;
+    alreadyConfirmed?: boolean;
+  },
 ) {
   const rows = await listRoundRows(deps.prisma, input.spaceId);
-  const row = rows.find((item) => item.id === input.roundId);
+  const normalize = (str: string) =>
+    str.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+  let row: (typeof rows)[number] | undefined;
+  if (input.roundId) {
+    row = rows.find((item) => item.id === input.roundId);
+  } else if (input.name) {
+    const query = normalize(input.name);
+    const exactMatches = rows.filter((item) => normalize(item.name) === query);
+    if (exactMatches.length === 1) {
+      row = exactMatches[0];
+    } else if (exactMatches.length > 1) {
+      const candidates = exactMatches.map((r) => r.name);
+      return {
+        error: `More than one saved search matches “${input.name}”: ${candidates.join(", ")}. Ask the person which one they want to run.`,
+        candidates,
+      };
+    } else {
+      const partialMatches = rows.filter((item) => normalize(item.name).includes(query));
+      if (partialMatches.length === 1) {
+        row = partialMatches[0];
+      } else if (partialMatches.length > 1) {
+        const candidates = partialMatches.map((r) => r.name);
+        return {
+          error: `More than one saved search matches “${input.name}”: ${candidates.join(", ")}. Ask the person which one they want to run.`,
+          candidates,
+        };
+      }
+    }
+  }
+
   if (!row) return { error: "Search not found. List the searches first." };
+
+  const credits =
+    typeof input.credits === "number" && !Number.isNaN(input.credits) ? input.credits : undefined;
+  const maxCompanies =
+    typeof input.maxCompanies === "number" && !Number.isNaN(input.maxCompanies)
+      ? input.maxCompanies
+      : undefined;
+
   const actualCredits = PLATFORM_ACTION_CREDITS["discovery.search"];
-  if (input.credits !== actualCredits || input.maxCompanies !== row.maxResults) {
+  if (
+    !input.alreadyConfirmed &&
+    credits !== undefined &&
+    maxCompanies !== undefined &&
+    (credits !== actualCredits || maxCompanies !== row.maxResults)
+  ) {
     return {
-      error: `The numbers on the card do not match: a run costs ${actualCredits} credits and keeps up to ${row.maxResults} companies. List the searches again and ask with those numbers.`,
+      error: `The numbers on the card do not match: a run costs ${actualCredits} credits and keeps ${row.maxResults} companies. List the searches again and ask with those numbers.`,
     };
   }
   if (row.runRequestedAt) return { error: "This search is already waiting to run." };
   const since = new Date(Date.now() - 5_000).toISOString();
-  await requestRoundRun(deps.prisma, input.spaceId, input.roundId);
+  await requestRoundRun(deps.prisma, input.spaceId, row.id);
   if (typeof deps.runDiscovery === "function") {
     await deps.runDiscovery().catch(() => undefined);
   } else if (typeof deps.reconcileDiscovery === "function") {
@@ -526,12 +576,18 @@ export async function discoveryRoundRun(
       .catch(() => undefined);
   }
   await deps.onAccountChange?.(input.spaceId).catch(() => undefined);
+  const updated = await deps.prisma.discoveryRound.findUnique?.({ where: { id: row.id } });
+  const found = updated?.lastRunFound ?? row.lastRunFound ?? 0;
+
   return {
-    queued: true,
-    roundId: input.roundId,
+    ok: true,
+    roundId: row.id,
+    name: row.name,
+    found,
+    status: updated?.lastRunStatus ?? row.lastRunStatus ?? "ok",
     since,
     view: DISCOVERY_VIEW,
-    note: `The search runs within about a minute. Its companies appear in this chat in a table, where the person can send each one to Accounts, dismiss it or exclude it, and also in Discovery. Say in one short sentence that the search started; do not list companies and do not repeat the link.`,
+    note: `The search “${row.name}” ran now. Its companies appear in Discovery and in this chat.`,
   };
 }
 

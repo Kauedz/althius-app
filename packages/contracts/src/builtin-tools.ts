@@ -78,6 +78,7 @@ export const BUILTIN_TOOL_NAMES = [
   "discovery_round_create",
   "discovery_round_list",
   "discovery_round_run",
+  "discovery_search",
   "account_update",
   "contact_list",
   "contact_add",

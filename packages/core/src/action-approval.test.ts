@@ -80,6 +80,16 @@ describe("toolRequiresApproval", () => {
   it("confirms on a card every action that spends the workspace's credits", () => {
     expect(toolConfirmsSpend("discovery_round_run")).toBe(true);
     expect(toolRequiresExplicitApproval("discovery_round_run")).toBe(true);
+    expect(toolConfirmsSpend("discovery_round_run", { alreadyConfirmed: true })).toBe(false);
+    expect(toolRequiresExplicitApproval("discovery_round_run", { alreadyConfirmed: true })).toBe(
+      false,
+    );
+    expect(toolConfirmsSpend("discovery_search")).toBe(true);
+    expect(toolRequiresExplicitApproval("discovery_search")).toBe(true);
+    expect(toolConfirmsSpend("discovery_search", { alreadyConfirmed: true })).toBe(false);
+    expect(toolRequiresExplicitApproval("discovery_search", { alreadyConfirmed: true })).toBe(
+      false,
+    );
     expect(toolConfirmsSpend("discovery_round_list")).toBe(false);
     expect(toolConfirmsSpend("committee_find")).toBe(true);
     expect(toolRequiresExplicitApproval("committee_find")).toBe(true);
@@ -422,6 +432,42 @@ describe("planActionGate", () => {
       expect(gate(mode, { mandatory: true, confirmsSpend: true, steerable: true })).toBe("ask");
       expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: allowed })).toBe("ask");
       expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: blocked })).toBe("deny");
+    }
+  });
+
+  it("skips spend confirmation and explicit approval card when alreadyConfirmed is true, but preserves deny and tainted review", () => {
+    for (const mode of ["never", "auto", "ask"] as const) {
+      // Clean run with alreadyConfirmed bypasses spend/mandatory cards
+      expect(
+        gate(mode, {
+          mandatory: true,
+          confirmsSpend: true,
+          alreadyConfirmed: true,
+          consequential: false,
+        }),
+      ).toBe("allow");
+
+      // Deny rule always wins, even with alreadyConfirmed
+      expect(
+        gate(mode, {
+          mandatory: true,
+          confirmsSpend: true,
+          alreadyConfirmed: true,
+          resolved: blocked,
+        }),
+      ).toBe("deny");
+    }
+
+    // Tainted/consequential work still shows the spend card in every mode
+    for (const mode of ["never", "auto", "ask"] as const) {
+      expect(
+        gate(mode, {
+          mandatory: true,
+          confirmsSpend: true,
+          alreadyConfirmed: true,
+          consequential: true,
+        }),
+      ).toBe("ask");
     }
   });
 

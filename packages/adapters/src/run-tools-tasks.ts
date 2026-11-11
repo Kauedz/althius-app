@@ -19,6 +19,7 @@ import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
+import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import { messageSend } from "./message-tools.js";
 import { publishMessage } from "./run-messages.js";
@@ -278,19 +279,51 @@ export const taskTools: ToolHandlers = {
   async discovery_round_run(ctx, call) {
     const { deps, run } = ctx;
     const { args } = call;
+    const parseNum = (v: unknown) =>
+      v !== undefined && v !== null && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : undefined;
     const result = await discoveryRoundRun(deps, {
       spaceId: run.spaceId,
-      roundId: String(args.roundId ?? ""),
-      credits: Number(args.credits),
-      maxCompanies: Number(args.maxCompanies),
+      roundId: args.roundId ? String(args.roundId) : undefined,
+      name: args.name ? String(args.name) : undefined,
+      credits: parseNum(args.credits),
+      maxCompanies: parseNum(args.maxCompanies),
+      alreadyConfirmed: Boolean(args.alreadyConfirmed),
     });
-    if ("queued" in result && result.queued) {
+    if ("roundId" in result && result.roundId && "since" in result && result.since) {
       try {
         await publishMessage(deps, run, "bot", [
           { kind: "discovery_results", roundId: result.roundId, since: result.since },
         ]);
       } catch {}
     }
+    return call.finish(result);
+  },
+  async discovery_search(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    const provider = deps.discovery?.provider;
+    if (!provider) {
+      return call.finish({
+        ok: false,
+        found: 0,
+        target: Number(args.exactCount ?? 10),
+        companies: [],
+        error: "Discovery search is not set up.",
+      });
+    }
+    const result = await discoverySearch(
+      {
+        prisma: deps.prisma,
+        provider,
+        cascade: deps.discovery?.cascade,
+        credits: deps.discovery?.credits,
+      },
+      {
+        ...(args as Record<string, unknown>),
+        spaceId: run.spaceId,
+        exactCount: Number(args.exactCount ?? 10),
+      },
+    );
     return call.finish(result);
   },
   async account_update(ctx, call) {

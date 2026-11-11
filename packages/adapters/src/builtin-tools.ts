@@ -1316,14 +1316,14 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_list",
     description:
-      "List this workspace's company searches (Discovery), each with what it looks for, how many companies one run keeps, what one run costs in credits, and the credits the workspace has. Use it before running a search, then call discovery_round_run straight away: that call shows the person a card with the cost and a button to confirm or cancel.",
+      "List this workspace's saved company searches. Reply to the person with each search's name, a brief summary of what it looks for, and how many companies it keeps, using clear plain language without technical jargon or vendor names. When asked to run a search by name, call discovery_round_run immediately.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
   },
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's company searches now. Call discovery_round_list first and pass that search's creditsPerRun as credits and maxCompanies as maxCompanies, with its name: they are shown to the person on a card they must approve, and a run with other numbers is refused. Calling this tool puts a card in front of the person with the cost and buttons to confirm or cancel: call it right after listing. Never ask them to reply yes or no in text, and never say a run is blocked or waiting for approval before calling it; the card is the question. Every run shows its card. The search runs in the background and its companies appear in the chat in a table; end with one short sentence.",
+      "Run one of the workspace's saved company searches now by name or id. Resolves and executes the search immediately. When alreadyConfirmed is true, it runs directly without asking for confirmation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1331,8 +1331,58 @@ export const builtinAgentTools: ConnectorTool[] = [
         name: { type: "string", description: "The search's name, as listed." },
         credits: { type: "integer", description: "The search's creditsPerRun, as listed." },
         maxCompanies: { type: "integer", description: "The search's maxCompanies, as listed." },
+        alreadyConfirmed: {
+          type: "boolean",
+          description: "True when the user already confirmed the search in the UI.",
+        },
       },
-      required: ["roundId", "name", "credits", "maxCompanies"],
+    },
+  },
+  {
+    name: "discovery_search",
+    description:
+      "Search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Collects the exact target count of companies without exceeding, and explains if sources exhaust earlier. Never cites vendor names to the user.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        exactCount: {
+          type: "integer",
+          description: "Exact number of companies to find (e.g. 5, 10, 20).",
+        },
+        roles: {
+          type: "array",
+          items: { type: "string" },
+          description: "Job roles or titles to look for.",
+        },
+        signal: { type: "string", description: "Signal identifier, e.g. abertura-de-vagas." },
+        segment: { type: "string", description: "Segment identifier or name." },
+        cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
+        cnaeScope: { type: "string", enum: ["any", "primary"] },
+        state: { type: "string", description: "Two-letter state code, e.g. SP." },
+        cities: { type: "array", items: { type: "string" }, description: "City names." },
+        districts: {
+          type: "array",
+          items: { type: "string" },
+          description: "Districts or neighborhoods.",
+        },
+        excludeCities: { type: "array", items: { type: "string" } },
+        excludeDistricts: { type: "array", items: { type: "string" } },
+        sizes: { type: "array", items: { type: "string" } },
+        branch: { type: "string", enum: ["matriz", "filial"] },
+        openedFrom: { type: "string" },
+        openedTo: { type: "string" },
+        simples: { type: "string", enum: ["yes", "no", "any"] },
+        mei: { type: "string", enum: ["yes", "no", "any"] },
+        minRating: { type: "number" },
+        hasWebsite: { type: "boolean" },
+        hasPhone: { type: "boolean" },
+        excludeAlreadyInAccounts: { type: "boolean" },
+        excludeDismissedAndSimilar: { type: "boolean" },
+        savedSearchId: { type: "string" },
+        savedSearchName: { type: "string" },
+        alreadyConfirmed: { type: "boolean" },
+      },
+      required: ["exactCount"],
     },
   },
   {

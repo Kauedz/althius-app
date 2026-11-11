@@ -1,26 +1,35 @@
 import type { CompanySize } from "@althius/contracts";
 import { BRAZIL_STATES, COMPANY_SIZES, segmentById } from "@althius/contracts";
 import type { CnaeSubclass } from "@althius/contracts/cnae-catalog";
-import { discoveryChoices, SIGNAL_NICHES } from "@althius/core/signal-catalog";
+import { SIGNAL_NICHES, suggestedSignalsForSegment } from "@althius/core/signal-catalog";
 import {
+  BotAvatar,
   Button,
   Checkbox,
+  cn,
   Disclosure,
   Input,
   NativeSelect,
   NativeSelectOption,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  RadioGroup,
+  RadioGroupItem,
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { X } from "lucide-react";
+import { Play, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
   type DiscoveryFilters,
+  describesSearch,
   NO_FILTERS,
 } from "../../lib/discovery/filters";
 import { useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
+import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
 import { useRevenueBand, useSizeLabel } from "./candidate-facts";
@@ -354,6 +363,8 @@ const Legend = ({ children }: { children: ReactNode }) => (
   <span className="text-xs text-muted-foreground">{children}</span>
 );
 
+const EXACT_COUNTS = [5, 10, 20];
+
 /**
  * The choices that describe a search and narrow the companies found, in groups that fold away: the activity (CNAE) or
  * the signal, where the companies are and where they are not, their registry (size and revenue band, head office,
@@ -362,9 +373,19 @@ const Legend = ({ children }: { children: ReactNode }) => (
 export function DiscoveryFiltersPanel({
   filters,
   onChange,
+  exactCount = 10,
+  onExactCountChange,
+  onStartSearch,
+  onSaveSearch,
+  bots = [],
 }: {
   filters: DiscoveryFilters;
   onChange: (next: DiscoveryFilters) => void;
+  exactCount?: number;
+  onExactCountChange?: (count: number) => void;
+  onStartSearch?: (botId: string) => void;
+  onSaveSearch?: () => void;
+  bots?: RunnerBot[];
 }) {
   const { t } = useLingui();
   const sizeLabel = useSizeLabel();
@@ -372,6 +393,21 @@ export function DiscoveryFiltersPanel({
   const cities = useCities(filters.state);
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
   const segment = segmentById(filters.segment);
+  const suggestedSignals = suggestedSignalsForSegment(filters.segment || undefined);
+  const [botPickerOpen, setBotPickerOpen] = useState(false);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(
+    bots.length === 1 ? (bots[0]?.id ?? null) : null,
+  );
+  const canSearch = describesSearch(filters);
+
+  function handleStart() {
+    if (!canSearch || !onStartSearch) return;
+    if (bots.length === 1 && bots[0]) {
+      onStartSearch(bots[0].id);
+    } else if (bots.length > 1) {
+      setBotPickerOpen(true);
+    }
+  }
 
   return (
     <section aria-label={t`Filters`} className="flex flex-col">
@@ -393,8 +429,8 @@ export function DiscoveryFiltersPanel({
           onChange={(event) => set({ signal: event.target.value, roles: [] })}
         >
           <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
-          {discoveryChoices().map((item) => (
-            <NativeSelectOption key={item.id} value={item.id}>
+          {suggestedSignals.map((item) => (
+            <NativeSelectOption key={item.id} value={item.id} disabled={item.soon}>
               {item.name}
             </NativeSelectOption>
           ))}
@@ -577,13 +613,98 @@ export function DiscoveryFiltersPanel({
           <Trans>Has a phone</Trans>
         </Tick>
       </Group>
-      {anyFilter(filters) ? (
-        <div className="pt-3">
-          <Button size="sm" variant="ghost" onClick={() => onChange(NO_FILTERS)}>
-            <Trans>Clear</Trans>
-          </Button>
+
+      <div className="flex flex-col gap-2 pt-3 border-t border-border mt-3">
+        <span className="text-xs font-medium text-muted-foreground">{t`Exact company count`}</span>
+        <div className="flex gap-1.5">
+          {EXACT_COUNTS.map((count) => (
+            <Button
+              key={count}
+              type="button"
+              size="xs"
+              variant={exactCount === count ? "default" : "outline"}
+              onClick={() => onExactCountChange?.(count)}
+            >
+              {t`${count} companies`}
+            </Button>
+          ))}
         </div>
-      ) : null}
+      </div>
+
+      <div className="flex flex-col gap-2 pt-3">
+        {bots.length > 1 ? (
+          <Popover open={botPickerOpen} onOpenChange={setBotPickerOpen}>
+            <PopoverTrigger disabled={!canSearch} render={<Button size="sm" className="w-full" />}>
+              <Play aria-hidden="true" className="size-3.5" />
+              <Trans>Start search</Trans>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72 gap-3 p-3">
+              <p className="text-sm font-medium">{t`Which bot runs the search?`}</p>
+              <RadioGroup
+                aria-label={t`Bot`}
+                value={selectedBotId ?? ""}
+                onValueChange={(value) => setSelectedBotId(String(value))}
+                className="gap-1"
+              >
+                {bots.map((bot) => (
+                  // biome-ignore lint/a11y/noLabelWithoutControl: the wrapped RadioGroupItem is the control.
+                  <label
+                    key={bot.id}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted",
+                      selectedBotId === bot.id && "bg-muted",
+                    )}
+                  >
+                    <RadioGroupItem value={bot.id} aria-label={bot.name} />
+                    <BotAvatar
+                      color={bot.color}
+                      avatarSet={bot.avatarSet}
+                      identity={bot.id}
+                      size={22}
+                    />
+                    <span className="truncate text-sm">{bot.name}</span>
+                  </label>
+                ))}
+              </RadioGroup>
+              <Button
+                size="sm"
+                disabled={!selectedBotId}
+                onClick={() => {
+                  if (selectedBotId && onStartSearch) {
+                    onStartSearch(selectedBotId);
+                    setBotPickerOpen(false);
+                  }
+                }}
+              >
+                <Trans>Start</Trans>
+              </Button>
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <Button
+            size="sm"
+            className="w-full"
+            disabled={!canSearch || bots.length === 0}
+            onClick={handleStart}
+          >
+            <Play aria-hidden="true" className="size-3.5" />
+            <Trans>Start search</Trans>
+          </Button>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          {onSaveSearch && canSearch ? (
+            <Button size="xs" variant="outline" onClick={onSaveSearch}>
+              <Trans>Save search</Trans>
+            </Button>
+          ) : null}
+          {anyFilter(filters) ? (
+            <Button size="xs" variant="ghost" onClick={() => onChange(NO_FILTERS)}>
+              <Trans>Clear</Trans>
+            </Button>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

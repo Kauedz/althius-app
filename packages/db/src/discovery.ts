@@ -174,7 +174,11 @@ export async function addCandidate(
 
   const location = input.location
     ? AccountLocationSchema.parse({
-        ...Object.fromEntries(Object.entries(input.location).filter(([, value]) => value)),
+        ...Object.fromEntries(
+          Object.entries(input.location).filter(
+            ([, value]) => value !== undefined && value !== null && value !== "",
+          ),
+        ),
         ...(normalizePostalCode(input.location.postalCode)
           ? { postalCode: normalizePostalCode(input.location.postalCode) as string }
           : {}),
@@ -311,33 +315,31 @@ export async function sendCandidateToAccounts(
         OR: [...(domain ? [{ domain }] : []), ...(cnpj ? [{ legalIdentifier: cnpj }] : [])],
       },
     });
-    const account =
-      existing ??
-      (await createAccountWithDomain(prisma, {
-        spaceId,
-        name: row.name,
-        domain: row.domain,
-        segment: row.segment,
-        stage: "discovery",
-        createdByUserId: userId,
-        assignedUserId: userId,
-      }));
     // What the candidate knows about the company is kept on the account, and nothing already there is overwritten.
     const found = AccountLocationSchema.safeParse(row.location).data;
-    const kept = AccountLocationSchema.safeParse(account.location).data ?? null;
     const profile = CandidateProfileSchema.safeParse(row.profile).data;
-    const existingRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
+    const existingRegistry = existing
+      ? CompanyRegistrySchema.safeParse(existing.registryData).data
+      : null;
     const size = profile?.size ?? existingRegistry?.size;
     const hasRegistryUpdates =
       Boolean(size) ||
       Boolean(profile?.cnae) ||
+      Boolean(profile?.phone) ||
+      Boolean(profile?.rating !== undefined) ||
+      Boolean(profile?.reviews !== undefined) ||
+      Boolean(profile?.openedAt) ||
+      Boolean(profile?.simples !== undefined) ||
+      Boolean(profile?.mei !== undefined) ||
       Boolean(found?.city) ||
       Boolean(found?.state) ||
+      Boolean(found?.district) ||
+      Boolean(found?.street) ||
       Boolean(existingRegistry);
 
     const registryData = hasRegistryUpdates
       ? {
-          legalName: existingRegistry?.legalName ?? account.name,
+          legalName: existingRegistry?.legalName ?? existing?.name ?? row.name,
           status: existingRegistry?.status ?? profile?.registryStatus ?? "ATIVA",
           ...(existingRegistry ?? {}),
           ...(size ? { size } : {}),
@@ -353,10 +355,49 @@ export async function sendCandidateToAccounts(
           ...(profile?.mei !== undefined && existingRegistry?.mei === undefined
             ? { mei: profile.mei }
             : {}),
+          ...(profile?.phone && !existingRegistry?.phone ? { phone: profile.phone } : {}),
+          ...(profile?.rating !== undefined && existingRegistry?.rating === undefined
+            ? { rating: profile.rating }
+            : {}),
+          ...(profile?.reviews !== undefined && existingRegistry?.reviews === undefined
+            ? { reviews: profile.reviews }
+            : {}),
+          ...(profile?.mapsUrl && !existingRegistry?.mapsUrl ? { mapsUrl: profile.mapsUrl } : {}),
+          ...(profile?.category && !existingRegistry?.category
+            ? { category: profile.category }
+            : {}),
+          ...(profile?.instagram && !existingRegistry?.instagram
+            ? { instagram: profile.instagram }
+            : {}),
           ...(found?.city && !existingRegistry?.city ? { city: found.city } : {}),
           ...(found?.state && !existingRegistry?.state ? { state: found.state } : {}),
+          ...(found?.district && !existingRegistry?.district ? { district: found.district } : {}),
+          ...(found?.street && !existingRegistry?.street ? { street: found.street } : {}),
+          ...(found?.number && !existingRegistry?.number ? { number: found.number } : {}),
+          ...(found?.complement && !existingRegistry?.complement
+            ? { complement: found.complement }
+            : {}),
+          ...(found?.postalCode && !existingRegistry?.postalCode
+            ? { postalCode: found.postalCode }
+            : {}),
         }
       : undefined;
+
+    const account =
+      existing ??
+      (await createAccountWithDomain(prisma, {
+        spaceId,
+        name: row.name,
+        domain: row.domain,
+        legalIdentifier: cnpj,
+        location: found ?? undefined,
+        registryData,
+        segment: row.segment,
+        stage: "discovery",
+        createdByUserId: userId,
+        assignedUserId: userId,
+      }));
+    const kept = AccountLocationSchema.safeParse(account.location).data ?? null;
 
     await prisma.targetAccount.updateMany({
       where: { id: account.id, spaceId },
@@ -365,6 +406,7 @@ export async function sendCandidateToAccounts(
         ...(row.legalIdentifier && !account.legalIdentifier
           ? { legalIdentifier: row.legalIdentifier }
           : {}),
+        ...(row.segment && !account.segment ? { segment: row.segment } : {}),
         ...(found ? { location: mergeLocation(kept, found) } : {}),
         ...(registryData ? { registryData } : {}),
       },

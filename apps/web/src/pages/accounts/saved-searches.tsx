@@ -1,5 +1,5 @@
 import type { Round } from "@althius/contracts";
-import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
+import { segmentById } from "@althius/contracts";
 import {
   BotAvatar,
   Button,
@@ -9,7 +9,6 @@ import {
   PopoverTrigger,
   RadioGroup,
   RadioGroupItem,
-  Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Bookmark, Play, Trash2, X } from "lucide-react";
@@ -26,12 +25,6 @@ function summaryOf(round: Round): string {
 
 export function useRoundLabels() {
   const { t } = useLingui();
-  const frequency = (round: Round) =>
-    round.frequency === "daily"
-      ? t`Once a day`
-      : round.frequency === "twice_daily"
-        ? t`Twice a day`
-        : t`Only when I ask`;
   const status = (round: Round): { text: string; problem: boolean } | null => {
     if (round.runRequested) return { text: t`Waiting to run`, problem: false };
     switch (round.lastRunStatus) {
@@ -88,20 +81,8 @@ export function useRoundLabels() {
         return null;
     }
   };
-  // An automatic search spends on its own, so what it costs a day is shown where it is turned on.
-  const perDay = (round: Round) => {
-    const credits =
-      PLATFORM_ACTION_CREDITS["discovery.search"] * (round.frequency === "twice_daily" ? 2 : 1);
-    return t`about ${credits} credits a day`;
-  };
   const line = (round: Round) =>
-    [
-      summaryOf(round),
-      frequency(round),
-      round.enabled && round.frequency !== "manual" ? perDay(round) : undefined,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    [summaryOf(round), t`${round.maxResults} companies`].filter(Boolean).join(" · ");
   return { status, line };
 }
 
@@ -239,10 +220,12 @@ export function SavedSearches({
   data,
   selectedId,
   onSelect,
+  onRun,
 }: {
   data: RoundsData;
   selectedId: string | null;
   onSelect: (round: Round) => void;
+  onRun?: (round: Round) => void;
 }) {
   const { t } = useLingui();
   const labels = useRoundLabels();
@@ -307,14 +290,20 @@ export function SavedSearches({
                     </span>
                   ) : null}
                 </button>
-                <Switch
-                  aria-label={t`Turn on ${round.name}`}
-                  checked={round.enabled}
-                  disabled={busyId !== null}
-                  onCheckedChange={(enabled) =>
-                    void act(round.id, () => data.update({ id: round.id, enabled }))
-                  }
-                />
+                {onRun ? (
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    disabled={busyId !== null}
+                    aria-label={t`Run ${round.name}`}
+                    onClick={() => {
+                      onRun(round);
+                      setOpen(false);
+                    }}
+                  >
+                    <Play aria-hidden="true" className="size-3.5" />
+                  </Button>
+                ) : null}
                 <Button
                   size="icon-xs"
                   variant="ghost"

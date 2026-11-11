@@ -368,6 +368,83 @@ describe("deciding on a candidate", () => {
     });
   });
 
+  it("transfers all rich data (street, district, phone, rating, reviews, Simples, MEI, openedAt, signal) to the account", async () => {
+    const { prisma, id, targetAccount, targetAccountSignal } = await candidate({
+      name: "Empresa Exemplo LTDA",
+      domain: "exemplo.com.br",
+      cnpj: "11222333000181",
+      segment: "Tecnologia",
+      location: {
+        street: "Avenida Paulista",
+        number: "1000",
+        complement: "Sala 50",
+        district: "Bela Vista",
+        city: "São Paulo",
+        state: "SP",
+        postalCode: "01310100",
+      },
+      profile: {
+        phone: "11999998888",
+        size: "epp",
+        rating: 4.8,
+        reviews: 42,
+        openedAt: "2020-01-15",
+        simples: true,
+        mei: false,
+        mapsUrl: "https://maps.example/acme",
+        category: "Software",
+        cnae: { code: "6201501", description: "Desenvolvimento de programas de computador" },
+      },
+      evidence: {
+        typeId: "abertura-de-vagas",
+        phrase: "Contratando SDR",
+        source: "vagas",
+      },
+    });
+
+    const result = await sendCandidateToAccounts(prisma, SPACE, id, "user-1");
+    expect(result.ok).toBe(true);
+
+    const account = targetAccount.rows[0];
+    expect(account).toMatchObject({
+      name: "Empresa Exemplo LTDA",
+      domain: "exemplo.com.br",
+      legalIdentifier: "11222333000181",
+      segment: "Tecnologia",
+      location: expect.objectContaining({
+        street: "Avenida Paulista",
+        number: "1000",
+        complement: "Sala 50",
+        district: "Bela Vista",
+        city: "São Paulo",
+        state: "SP",
+        postalCode: "01310100",
+      }),
+      registryData: expect.objectContaining({
+        phone: "11999998888",
+        size: "epp",
+        rating: 4.8,
+        reviews: 42,
+        openedAt: "2020-01-15",
+        simples: true,
+        mei: false,
+        mapsUrl: "https://maps.example/acme",
+        category: "Software",
+        cnaeCode: "6201501",
+        mainActivity: "Desenvolvimento de programas de computador",
+        district: "Bela Vista",
+        street: "Avenida Paulista",
+      }),
+    });
+
+    expect(targetAccountSignal.rows[0]).toMatchObject({
+      spaceId: SPACE,
+      accountId: account?.id,
+      typeId: "abertura-de-vagas",
+      phrase: "Contratando SDR",
+    });
+  });
+
   it("reuses existing account with the same domain without creating a second account", async () => {
     const { prisma, id, targetAccount, discoveryCandidate } = await candidate({
       domain: "acme.example",

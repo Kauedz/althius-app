@@ -101,6 +101,11 @@ msgstr "{0} {unitLabel}"
 msgid "{0} already existed"
 msgstr "{0} já existiam"
 
+#. placeholder {0}: round.maxResults
+#: src/pages/accounts/saved-searches.tsx
+msgid "{0} companies"
+msgstr "{0} empresas"
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
@@ -280,8 +285,8 @@ msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
 #: src/pages/accounts/save-search-dialog.tsx
-msgid "{amount} companies per run"
-msgstr "{amount} empresas por execução"
+msgid "{amount} companies"
+msgstr "{amount} empresas"
 
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
@@ -308,6 +313,8 @@ msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# linha} other {# linhas}}"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "{count} companies"
 msgstr "{count} empresas"
 
@@ -581,6 +588,10 @@ msgstr "{rating} estrelas ou mais"
 msgid "{remaining} left"
 msgstr "{remaining} restantes"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{roles} job openings"
+msgstr "vagas de {roles}"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# assento} other {# assentos}}"
@@ -727,10 +738,6 @@ msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — e
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "Uma credencial de assinatura está armazenada com segurança."
-
-#: src/pages/accounts/saved-searches.tsx
-msgid "about {credits} credits a day"
-msgstr "cerca de {credits} créditos por dia"
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1648,6 +1655,7 @@ msgstr "bot"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2208,6 +2216,10 @@ msgstr "Nuvem"
 msgid "Cloud computer"
 msgstr "Computador na nuvem"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "CNAE {cnaes}"
+msgstr "CNAE {cnaes}"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -2300,6 +2312,7 @@ msgstr "Discussões em comunidades"
 msgid "Compact"
 msgstr "Compacto"
 
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
 msgstr "Empresas"
@@ -2307,10 +2320,6 @@ msgstr "Empresas"
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Empresas encontradas"
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Companies per run"
-msgstr "Empresas por execução"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -4188,6 +4197,10 @@ msgstr "A cada semana"
 msgid "Everyone"
 msgstr "Todos"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exact company count"
+msgstr "Quantidade exata de empresas"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Exclude"
@@ -4791,7 +4804,6 @@ msgstr "Como você nos conheceu?"
 msgid "How it arrives"
 msgstr "Como chega"
 
-#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "Com que frequência"
@@ -6645,11 +6657,6 @@ msgstr "Onboarding {0}%"
 msgid "Onboarding {percent}%"
 msgstr "Onboarding {percent}%"
 
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Once a day"
-msgstr "Uma vez por dia"
-
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr "Roteiro de uma página para a ligação: meta, perguntas e próximo passo."
@@ -6678,11 +6685,6 @@ msgstr "Só as primeiras organizações são mostradas."
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Only the workspace owner can configure external memory."
 msgstr "Somente o dono do espaço pode configurar a memória externa."
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Only when I ask"
-msgstr "Só quando eu pedir"
 
 #: src/components/markdown-link-prompt.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
@@ -7948,6 +7950,11 @@ msgstr "Linha"
 msgid "Row {row}: {0}"
 msgstr "Linha {row}: {0}"
 
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Run {0}"
+msgstr "Executar {0}"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "Executar em"
@@ -8051,7 +8058,7 @@ msgstr "Salvar novo valor"
 msgid "Save schedule"
 msgstr "Salvar horários"
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr "Salvar busca"
@@ -8156,10 +8163,6 @@ msgstr "Tela não conectada"
 msgid "Search"
 msgstr "Pesquisar"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search · {CREDITS_PER_RUN} credits"
-msgstr "Buscar · {CREDITS_PER_RUN} créditos"
-
 #: src/components/ColumnFilterHeader.tsx
 msgid "Search {label}"
 msgstr "Pesquisar {label}"
@@ -8201,11 +8204,6 @@ msgstr "Buscar contatos"
 msgid "Search excluded"
 msgstr "Buscar nas excluídas"
 
-#: src/pages/accounts/discovery-tab.tsx
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search for companies"
-msgstr "Buscar empresas"
-
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr "Buscar sinais novos"
@@ -8232,6 +8230,10 @@ msgstr "Serviço de busca não configurado"
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "Pesquisa: {0}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search: {detail}"
+msgstr "Busca: {detail}"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
@@ -8819,6 +8821,7 @@ msgstr "Etapa"
 msgid "Stalled negotiation"
 msgstr "Negociação parada"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "Iniciar"
@@ -8831,6 +8834,10 @@ msgstr "Começar teste grátis de {trialDays} dias"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Começar a gravar"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Start search"
+msgstr "Iniciar busca"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -9393,10 +9400,6 @@ msgstr "Isto remove a conexão de todos os espaços."
 msgid "This reset link is invalid or expired"
 msgstr "Este link de redefinição é inválido ou expirou"
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "This search isn't saved"
-msgstr "Esta busca não está salva"
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
 msgstr "Esta busca foi removida."
@@ -9629,16 +9632,6 @@ msgstr "Ligar os computadores"
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Transforma notas ou transcrição em ata, tarefas e follow-up."
-
-#. placeholder {0}: round.name
-#: src/pages/accounts/saved-searches.tsx
-msgid "Turn on {0}"
-msgstr "Ligar {0}"
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Twice a day"
-msgstr "Duas vezes por dia"
 
 #: src/components/VaultSettings.tsx
 msgid "Type"
@@ -10170,6 +10163,10 @@ msgstr "Onde buscar"
 #: src/pages/accounts/saved-searches.tsx
 msgid "Which bot runs “{0}”?"
 msgstr "Qual bot executa “{0}”?"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Which bot runs the search?"
+msgstr "Qual bot executa a busca?"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Which e-mail"

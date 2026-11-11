@@ -102,6 +102,11 @@ msgstr "{0} {unitLabel}"
 msgid "{0} already existed"
 msgstr ""
 
+#. placeholder {0}: round.maxResults
+#: src/pages/accounts/saved-searches.tsx
+msgid "{0} companies"
+msgstr ""
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
@@ -281,7 +286,7 @@ msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
 #: src/pages/accounts/save-search-dialog.tsx
-msgid "{amount} companies per run"
+msgid "{amount} companies"
 msgstr ""
 
 #: src/pages/shell/dialogs.tsx
@@ -309,6 +314,8 @@ msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# 列} other {# 列}}"
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "{count} companies"
 msgstr ""
 
@@ -582,6 +589,10 @@ msgstr ""
 msgid "{remaining} left"
 msgstr "剩餘 {remaining}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{roles} job openings"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# 個席位} other {# 個席位}}"
@@ -728,10 +739,6 @@ msgstr "已開啟 <0>{0}</0> 的登入分頁。請在該分頁輸入以下代碼
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "訂閱憑證已安全儲存。"
-
-#: src/pages/accounts/saved-searches.tsx
-msgid "about {credits} credits a day"
-msgstr ""
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1649,6 +1656,7 @@ msgstr "機器人"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2209,6 +2217,10 @@ msgstr "雲端"
 msgid "Cloud computer"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "CNAE {cnaes}"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -2301,16 +2313,13 @@ msgstr ""
 msgid "Compact"
 msgstr "緊湊"
 
+#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Companies per run"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -4189,6 +4198,10 @@ msgstr "每週"
 msgid "Everyone"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exact company count"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Exclude"
@@ -4792,7 +4805,6 @@ msgstr "你是如何知道我們的？"
 msgid "How it arrives"
 msgstr ""
 
-#: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "頻率"
@@ -6646,11 +6658,6 @@ msgstr ""
 msgid "Onboarding {percent}%"
 msgstr ""
 
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Once a day"
-msgstr ""
-
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr ""
@@ -6678,11 +6685,6 @@ msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Only the workspace owner can configure external memory."
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Only when I ask"
 msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
@@ -7949,6 +7951,11 @@ msgstr "列"
 msgid "Row {row}: {0}"
 msgstr ""
 
+#. placeholder {0}: round.name
+#: src/pages/accounts/saved-searches.tsx
+msgid "Run {0}"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
 msgstr "執行時間"
@@ -8052,7 +8059,7 @@ msgstr "儲存新值"
 msgid "Save schedule"
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr ""
@@ -8157,10 +8164,6 @@ msgstr "螢幕未連線"
 msgid "Search"
 msgstr "搜尋"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search · {CREDITS_PER_RUN} credits"
-msgstr ""
-
 #: src/components/ColumnFilterHeader.tsx
 msgid "Search {label}"
 msgstr ""
@@ -8202,11 +8205,6 @@ msgstr ""
 msgid "Search excluded"
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Search for companies"
-msgstr ""
-
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr ""
@@ -8233,6 +8231,10 @@ msgstr ""
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "搜尋：{0}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search: {detail}"
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
@@ -8820,6 +8822,7 @@ msgstr ""
 msgid "Stalled negotiation"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "啟動"
@@ -8832,6 +8835,10 @@ msgstr "開始 {trialDays} 天免費試用"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "開始錄製"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Start search"
+msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -9394,10 +9401,6 @@ msgstr "這將從每個空間移除該連線。"
 msgid "This reset link is invalid or expired"
 msgstr "此重設連結無效或已過期"
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "This search isn't saved"
-msgstr ""
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
 msgstr ""
@@ -9629,16 +9632,6 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
-msgstr ""
-
-#. placeholder {0}: round.name
-#: src/pages/accounts/saved-searches.tsx
-msgid "Turn on {0}"
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/saved-searches.tsx
-msgid "Twice a day"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -10170,6 +10163,10 @@ msgstr ""
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
 msgid "Which bot runs “{0}”?"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Which bot runs the search?"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx

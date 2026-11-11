@@ -568,11 +568,10 @@ describe("the filters", () => {
     ).toBe("true");
   });
 
-  it("remind the person to save a search that is only on screen, once it describes the companies", async () => {
+  it("allow saving a search once choices describe the companies", async () => {
     await mount();
     expect(button("Save search")).toBeUndefined();
     await chooseCnae("edificios", "4120400");
-    expect(container.textContent).toContain("This search isn't saved");
     expect(button("Save search")).toBeDefined();
   });
 
@@ -654,24 +653,25 @@ describe("the filters", () => {
     );
   });
 
-  it("search for new companies with the choices at once, after the person confirms the cost", async () => {
-    api.discovery.createRound.mockResolvedValue(round({ id: "round-9", name: "Cultivo de arroz" }));
-    api.discovery.runRound.mockResolvedValue(round({ id: "round-9", runRequested: true }));
+  it("start a search directly via bot chat with hidden agentContext and no runRound call", async () => {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
     await mount();
     await chooseCnae("arroz", "0111301");
-    await act(async () => button("Search for companies")?.click());
-    expect(document.body.textContent).toContain("Each run costs 3 credits");
-    expect(selectTrigger("How often")).toBeNull();
+    expect(button("Start search")).not.toBeNull();
+    await act(async () => button("Start search")?.click());
     expect(api.discovery.runRound).not.toHaveBeenCalled();
-    await act(async () => button("Search · 3 credits", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith(
+    expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: "Cultivo de arroz",
-        frequency: "manual",
-        criteria: expect.objectContaining({ cnaes: ["0111301"] }),
+        botId: "bot-1",
+        text: expect.stringContaining("10 companies"),
+        agentContext: expect.stringContaining("DISCOVERY SEARCH REQUEST"),
       }),
     );
-    expect(api.discovery.runRound).toHaveBeenCalledWith({ id: "round-9", credits: 3 });
+    // agentContext instructions must not leak into visible text
+    const call = api.threads.send.mock.calls[0]?.[0];
+    expect(call?.text).not.toContain("DISCOVERY SEARCH REQUEST");
+    expect(call?.text).not.toContain("alreadyConfirmed");
+    expect(onOpenBot).toHaveBeenCalledWith("bot-1");
   });
 
   it("send the source the person picked", async () => {
@@ -760,13 +760,13 @@ describe("the saved searches", () => {
     );
   };
 
-  it("list each search with what it looks for, how often and how the last run went", async () => {
+  it("list each search with what it looks for, exact count and how the last run went", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     await openSaved();
     const text = document.body.textContent ?? "";
     expect(text).toContain("Logística PE");
-    expect(text).toContain("transportadoras · PE · Once a day");
+    expect(text).toContain("transportadoras · PE · 10 companies");
     expect(text).toContain("Last run: 4 new companies");
   });
 
@@ -823,8 +823,8 @@ describe("the saved searches", () => {
     expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
         botId: "bot-2",
-        // A plain request in the reader's language; how to run it is the bot's own instructions.
-        text: "I'd like to run the Discovery search “Logística PE”.",
+        text: expect.stringContaining("10 companies"),
+        agentContext: expect.stringContaining("Logística PE"),
       }),
     );
     expect(onOpenBot).toHaveBeenCalledWith("bot-2");
@@ -838,7 +838,7 @@ describe("the saved searches", () => {
     expect(button("Run with…")?.hasAttribute("disabled")).toBe(true);
   });
 
-  it("say what an automatic search costs a day where it is turned on", async () => {
+  it("hides automatic frequency and daily credits for saved searches", async () => {
     api.discovery.rounds.mockResolvedValue([
       round({ id: "a", name: "A", frequency: "daily" }),
       round({ id: "b", name: "B", frequency: "twice_daily" }),
@@ -847,19 +847,30 @@ describe("the saved searches", () => {
     await mount();
     await openSaved();
     const text = document.body.textContent ?? "";
-    expect(text).toContain("about 3 credits a day");
-    expect(text).toContain("about 6 credits a day");
-    expect(text.match(/credits a day/g)).toHaveLength(2);
+    expect(text).not.toContain("about 3 credits a day");
+    expect(text).not.toContain("credits a day");
+    expect(text).not.toContain("Once a day");
   });
 
-  it("turn on and off, and are deleted", async () => {
+  it("do not show an enabled toggle, can be run on demand, and are deleted", async () => {
     api.discovery.rounds.mockResolvedValue([round({ enabled: false })]);
-    api.discovery.updateRound.mockResolvedValue(round());
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
     api.discovery.deleteRound.mockResolvedValue({ ok: true });
     await mount();
     await openSaved();
-    await click('[aria-label="Turn on Logística PE"]');
-    expect(api.discovery.updateRound).toHaveBeenCalledWith({ id: "round-1", enabled: true });
+    expect(document.body.querySelector('[aria-label="Turn on Logística PE"]')).toBeNull();
+    await click('[aria-label="Run Logística PE"]');
+    expect(api.discovery.runRound).not.toHaveBeenCalled();
+    expect(api.threads.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        botId: "bot-1",
+        text: expect.stringContaining("10 companies"),
+        agentContext: expect.stringContaining("Logística PE"),
+      }),
+    );
+    expect(onOpenBot).toHaveBeenCalledWith("bot-1");
+
+    await openSaved();
     await click('[aria-label="Delete Logística PE"]');
     expect(api.discovery.deleteRound).toHaveBeenCalledWith({ id: "round-1" });
   });

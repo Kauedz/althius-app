@@ -8,35 +8,23 @@ import {
   ApifySettings,
   announceLimitHits,
   apifyActorsFromEnv,
-  BndesDiscovery,
-  BrasilApiRegistry,
   ChainedEnrichment,
   ComposioConnector,
   createComposioApifyCollector,
-  createComposioApifyDiscovery,
-  createComposioApifyJobsDiscovery,
+  createDiscoveryDependencies,
   createDiscoveryRunner,
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
-  defaultPostalCodes,
   EnrichmentSettings,
-  FallbackRegistry,
   IntegrationProviderSettings,
   matrixConfigFromEnv,
-  PncpTenderDiscovery,
-  platformCreditsOf,
   platformProviderBudget,
   probeOnWhatsApp,
-  ReceitaWsRegistry,
-  RegistryBaseDiscovery,
-  RoutedDiscovery,
   RoutedEnrichment,
-  routeDiscovery,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
-  WebSearchCnpjFinder,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
@@ -342,7 +330,14 @@ async function main() {
       return row ? { userId: row.userId, connection: row } : null;
     },
   };
+  const discovery = createDiscoveryDependencies({
+    prisma,
+    secrets,
+    integrationSettings,
+    apifyConnections,
+  });
   const executor = createRunExecutor({
+    discovery,
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),
     prisma,
     runtime,
@@ -463,33 +458,9 @@ async function main() {
   // The discovery rounds that fell due search through the operator's data service, charged to the workspace.
   const runDiscovery = createDiscoveryRunner({
     prisma,
-    provider: routeDiscovery({
-      dataService: new RoutedDiscovery({
-        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
-      }),
-      apify: createComposioApifyDiscovery({
-        resolve: () => integrationSettings.resolve("composio"),
-        connections: apifyConnections,
-      }),
-      apifyJobs: createComposioApifyJobsDiscovery({
-        resolve: () => integrationSettings.resolve("composio"),
-        connections: apifyConnections,
-      }),
-      // The Federal Revenue's own data, once `pnpm --filter @althius/api cnpj:import` brought it in.
-      registryBase: new RegistryBaseDiscovery({ prisma }),
-      // Public sources with no key: contracts of the national procurement portal, and BNDES financing.
-      tenders: new PncpTenderDiscovery(),
-      bndes: new BndesDiscovery(),
-    }),
-    // Each company the map found gets its CNPJ and the public registry's facts, so a round can keep only its ICP.
-    cascade: {
-      cnpj: new WebSearchCnpjFinder({
-        credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
-      }),
-      registry: new FallbackRegistry(new BrasilApiRegistry(), new ReceitaWsRegistry()),
-      postalCodes: defaultPostalCodes(),
-    },
-    credits: platformCreditsOf(prisma),
+    provider: discovery.provider,
+    cascade: discovery.cascade,
+    credits: discovery.credits,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
   const reconciler = createJobReconciler({

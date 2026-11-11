@@ -241,6 +241,12 @@ export async function gateToolCall(
     (await ctx.trust.routineNamesNewSite(String(args.prompt ?? "")));
   const taintedMutatingAction =
     tainted && approvalToolNames.some((toolName) => !READ_ONLY_AGENT_TOOLS.has(toolName));
+  // Honor alreadyConfirmed only on a clean run: the model can set the flag, so tainted
+  // content must not skip the spend/approval card.
+  const confirmationArgs =
+    !tainted && (args as Record<string, unknown> | undefined)?.alreadyConfirmed === true
+      ? (args as Record<string, unknown>)
+      : undefined;
   const requiresApprovalByDefault =
     commandWatch ||
     requiresUnattendedApproval ||
@@ -248,7 +254,12 @@ export async function gateToolCall(
     unidentifiedAction ||
     taintedMutatingAction ||
     approvalToolNames.some((toolName) =>
-      toolRequiresApproval(toolName, viaConnector, declaredReadOnlyFor(toolName)),
+      toolRequiresApproval(
+        toolName,
+        viaConnector,
+        declaredReadOnlyFor(toolName),
+        toolName === name ? confirmationArgs : undefined,
+      ),
     );
   // A gated read still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || connectorReadGated;
@@ -256,7 +267,7 @@ export async function gateToolCall(
     commandWatch ||
     scheduleNamesNewSite ||
     requiresUnattendedApproval ||
-    toolRequiresExplicitApproval(name);
+    toolRequiresExplicitApproval(name, confirmationArgs);
   const resolvedRules = resolveActionApprovalForTools({
     tools: approvalToolNames.map((toolName) => ({
       name: toolName,
@@ -312,7 +323,8 @@ export async function gateToolCall(
           resolved: approvalResolved,
           mode,
           mandatory: requiresMandatoryApproval,
-          confirmsSpend: toolConfirmsSpend(name),
+          confirmsSpend: toolConfirmsSpend(name, confirmationArgs),
+          alreadyConfirmed: confirmationArgs?.alreadyConfirmed === true,
           steerable:
             requiresMandatoryApproval && mode === "never"
               ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))
