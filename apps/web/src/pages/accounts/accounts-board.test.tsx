@@ -97,7 +97,7 @@ describe("AccountsBoard", () => {
       s.getAttribute("aria-label"),
     );
     expect(names).toEqual([
-      "Discovery, 0",
+      "New, 0",
       "Hot, 2",
       "Fit, 0",
       "Reaching out, 0",
