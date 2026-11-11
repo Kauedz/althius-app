@@ -18,6 +18,8 @@ export type EnrichedCompany = {
   employees?: string;
   founded?: number;
   location?: string;
+  cnpj?: string;
+  size?: string;
 };
 
 export type EnrichedEmail = { email: string; confidence?: number; verified?: boolean };
@@ -311,6 +313,8 @@ export class RoutedEnrichment implements EnrichmentProvider {
       employees: text(output.employees),
       founded: typeof output.founded === "number" ? output.founded : undefined,
       location: text(output.location),
+      cnpj: text(output.cnpj) ?? text(output.tax_id) ?? text(output.legal_identifier),
+      size: text(output.size) ?? text(output.porte),
     });
   }
 

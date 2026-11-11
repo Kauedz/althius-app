@@ -321,6 +321,29 @@ describe("AccountPage", () => {
     expect(contacts).not.toContain("Paulo Lima");
   });
 
+  it("does not count suggested contacts in the contacts section header badge", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.contacts.list.mockResolvedValue([
+      {
+        id: "c-sug",
+        accountId: "acc-1",
+        accountName: "Acme Cargas",
+        name: "Daniel Rodrigues",
+        role: "CEO",
+        email: null,
+        phone: null,
+        linkedinUrl: null,
+        committeeStatus: "suggested",
+        createdAt: "",
+      },
+    ]);
+    await mount();
+    const contactsSection = container.querySelector("#contacts");
+    const countBadge = contactsSection?.querySelector("[data-slot='badge'], .tabular-nums");
+    expect(countBadge).toBeNull();
+    expect(contactsSection?.textContent).toContain("No contacts yet");
+  });
+
   it("asks the first bot to search for new signals and opens its conversation", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);

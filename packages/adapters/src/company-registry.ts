@@ -132,6 +132,7 @@ export class ReceitaWsRegistry implements CompanyRegistryProvider {
       email: text(body.email)?.toLowerCase(),
       phone: text(body.telefone)?.split("/")[0]?.trim() || undefined,
       cnaeCode: cnaeDigits((activity as { code?: unknown } | null)?.code),
+      size: text(body.porte),
       branch:
         text(body.tipo)?.toUpperCase() === "MATRIZ"
           ? ("matriz" as const)

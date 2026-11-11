@@ -105,10 +105,14 @@ const COMMON = new Set([
   "and",
 ]);
 
+const PREPOSITIONS = new Set(["de", "da", "do", "em", "na", "no", "ao", "as", "os", "um", "e"]);
+
+const compact = (value: string) => fold(value).replace(/\s+/g, "");
+
 const words = (value: string) =>
   fold(value)
     .split(/\s+/)
-    .filter((word) => word.length >= 3 && !COMMON.has(word));
+    .filter((word) => word.length >= 2 && !COMMON.has(word) && !PREPOSITIONS.has(word));
 
 /**
  * Whether the registry's company is the one on the map: they share a distinctive word of the name, and the city when
@@ -116,27 +120,72 @@ const words = (value: string) =>
  * this.
  */
 export function sameCompany(found: FoundCompany, registry: CompanyRegistry): boolean {
-  const mapWords = new Set(words(found.name));
-  const registryWords = [...words(registry.legalName), ...words(registry.tradeName ?? "")];
-  if (!registryWords.some((word) => mapWords.has(word))) return false;
   // If the company comes from a job posting or has an identified CNPJ, the vacancy location often
   // diverges from the registered head office (matriz). For map listings, the city must match.
-  if (found.evidence?.source === "vagas" || found.cnpj) {
+  const isVagaOrCnpj = found.evidence?.source === "vagas" || Boolean(found.cnpj);
+  const city = found.location?.city ?? found.city;
+  if (!isVagaOrCnpj && city && registry.city && fold(city).trim() !== fold(registry.city).trim()) {
+    return false;
+  }
+
+  if (found.domain && registry.email) {
+    const emailDomain = registry.email.split("@")[1]?.trim().toLowerCase();
+    const companyDomain = found.domain.trim().toLowerCase();
+    if (
+      emailDomain &&
+      (emailDomain === companyDomain ||
+        emailDomain.endsWith(`.${companyDomain}`) ||
+        companyDomain.endsWith(`.${emailDomain}`))
+    ) {
+      return true;
+    }
+  }
+
+  const compactFound = compact(found.name);
+  const compactLegal = compact(registry.legalName);
+  const compactTrade = compact(registry.tradeName ?? "");
+
+  if (compactFound && (compactFound === compactTrade || compactFound === compactLegal)) {
     return true;
   }
-  const city = found.location?.city ?? found.city;
-  if (city && registry.city && fold(city).trim() !== fold(registry.city).trim()) return false;
-  return true;
+
+  const mapWords = new Set(words(found.name));
+  if (mapWords.size === 0) return false;
+
+  const registryWords = [...words(registry.legalName), ...words(registry.tradeName ?? "")];
+  if (registryWords.some((word) => mapWords.has(word))) {
+    return true;
+  }
+
+  if (
+    compactTrade &&
+    (compactFound === compactTrade ||
+      (compactFound.length >= 4 && compactTrade.includes(compactFound)))
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 /** The size in the four words the product uses. */
 export function sizeOf(registry: CompanyRegistry): CompanySize | undefined {
   if (registry.mei) return "mei";
   const size = fold(registry.size ?? "");
-  if (size.includes("micro")) return "me";
-  if (size.includes("pequeno")) return "epp";
-  if (size.includes("demais")) return "demais";
-  return undefined;
+  if (!size) return undefined;
+  if (size.includes("mei")) return "mei";
+  if (size.includes("micro") || size === "01" || size === "me") return "me";
+  if (size.includes("pequeno") || size === "03" || size === "epp") return "epp";
+  if (
+    size.includes("demais") ||
+    size.includes("grande") ||
+    size.includes("medio") ||
+    size.includes("outro") ||
+    size === "05"
+  ) {
+    return "demais";
+  }
+  return "demais";
 }
 
 /** What the registry adds to a company's profile. */
@@ -268,8 +317,30 @@ async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Prom
         Object.entries(company.profile ?? {}).filter(([, v]) => v !== undefined),
       ),
     };
+    let domain = company.domain;
+    if (!domain && registry.email) {
+      const emailDomain = registry.email.split("@")[1]?.trim().toLowerCase();
+      const PUBLIC_WEBMAILS = new Set([
+        "gmail.com",
+        "hotmail.com",
+        "outlook.com",
+        "yahoo.com",
+        "yahoo.com.br",
+        "bol.com.br",
+        "uol.com.br",
+        "terra.com.br",
+        "ig.com.br",
+        "live.com",
+        "icloud.com",
+      ]);
+      if (emailDomain && !PUBLIC_WEBMAILS.has(emailDomain)) {
+        domain = emailDomain;
+      }
+    }
+
     return {
       ...company,
+      ...(domain ? { domain } : {}),
       cnpj,
       profile,
       location: withRegistryAddress(company.location, registry),

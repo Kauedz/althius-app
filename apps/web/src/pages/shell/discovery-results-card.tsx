@@ -1,5 +1,5 @@
 import type { Candidate } from "@althius/contracts";
-import { ROUND_MAX_RESULTS } from "@althius/contracts";
+import { formatCnpj, ROUND_MAX_RESULTS } from "@althius/contracts";
 import { Button, cn, Skeleton } from "@althius/ui-web";
 import {
   Table,
@@ -19,6 +19,7 @@ import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discov
 import { useSpaceQueries } from "../../lib/query";
 import { AccountLink, CompanyMark } from "../accounts/account-parts";
 import { CandidateWhy } from "../accounts/candidate-evidence";
+import { useSizeLabel } from "../accounts/candidate-facts";
 import type { CandidateActions } from "../accounts/company-panel";
 import { SiteLink } from "../accounts/company-panel";
 import { LgpdDialog } from "../accounts/lgpd-dialog";
@@ -94,6 +95,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
   const discovery = useDiscovery();
   const lgpd = useLgpd("discovery_send");
   const roundLabels = useRoundLabels();
+  const sizeLabel = useSizeLabel();
 
   const queries = useSpaceQueries();
   const candidatesQuery = useQuery(queries.discovery.list.queryOptions({ input: {} }));
@@ -288,6 +290,11 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                             className="truncate text-xs text-muted-foreground"
                           />
                         ) : null}
+                        {candidate.legalIdentifier ? (
+                          <span className="truncate text-[11px] tabular-nums text-muted-foreground">
+                            {formatCnpj(candidate.legalIdentifier)}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </TableCell>
@@ -303,7 +310,14 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                   >
                     <div className="flex flex-col gap-0.5 truncate">
                       <CandidateWhy candidate={candidate} />
-                      {candidate.profile?.sizeUnconfirmed ? (
+                      {candidate.profile?.size ? (
+                        <span
+                          className="truncate text-[12px] text-muted-foreground"
+                          title={sizeLabel(candidate.profile.size)}
+                        >
+                          {sizeLabel(candidate.profile.size)}
+                        </span>
+                      ) : candidate.profile?.sizeUnconfirmed ? (
                         <span
                           className="truncate text-[12px] text-muted-foreground"
                           title={t`Size not confirmed`}

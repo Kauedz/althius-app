@@ -160,6 +160,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const { interactions, createInteraction } = useAccountInteractions(accountId);
   const gmail = useGmailConnected();
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
+  const activeContacts = contacts.filter((contact) => contact.committeeStatus !== "suggested");
   const location = useLocation();
   const navigate = useNavigate();
   const actions = useAccountActions(accountId);
@@ -184,7 +185,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
       window.clearTimeout(timer);
       delete row.dataset.found;
     };
-  }, [focusContact, loading, account, contacts.length]);
+  }, [focusContact, loading, account, activeContacts.length]);
 
   const currentOwner = account?.assignedUserId || account?.createdByUserId;
   const isDirectOwner = currentOwner === me?.userId;
@@ -213,7 +214,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
           />
           <AccountActions
             account={account}
-            contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
+            contacts={activeContacts}
             signals={signals}
             bots={actions.bots}
             hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
@@ -248,11 +249,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
           <AccountSection
             id="contacts"
             title={<Trans>Contacts</Trans>}
-            count={contacts.length || undefined}
+            count={activeContacts.length || undefined}
           >
             <AccountContacts
               account={account}
-              contacts={contacts.filter((contact) => contact.committeeStatus !== "suggested")}
+              contacts={activeContacts}
               onCreate={data.createContact}
               onUpdate={data.updateContact}
               onDelete={data.deleteContacts}

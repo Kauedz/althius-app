@@ -1,4 +1,8 @@
-import { COMMITTEE_MEMBER_CREDITS, normalizeCompanyName, normalizeDomain } from "@althius/contracts";
+import {
+  COMMITTEE_MEMBER_CREDITS,
+  normalizeCompanyName,
+  normalizeDomain,
+} from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { findCommitteeCandidates } from "./committee-fallback.js";
@@ -16,7 +20,7 @@ const MAX_ROLES = 5;
  * Such entries must never be treated or saved as human committee contacts.
  */
 export function isGenericContactName(name: string): boolean {
-  if (!name || !name.trim()) return true;
+  if (!name?.trim()) return true;
   const clean = name.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   if (
     /^(atendimento|contato\s+comercial|comercial|sac|suporte|vendas|contato)(\s|[-—–:/]|$)/i.test(
@@ -205,7 +209,16 @@ export async function findCommittee(input: {
           const onCost = (micros: number) => {
             cost += micros;
           };
-          const domain = account.domain ?? undefined;
+          let domain = account.domain ?? member.companyDomain ?? undefined;
+          if (!domain && account.name) {
+            const comp = await attempt(async () =>
+              provider.company({ name: account.name }, onCost),
+            );
+            if (comp?.domain) {
+              domain = comp.domain;
+            }
+          }
+
           const lookupBase = {
             ...(member.linkedinUrl ? { linkedinUrl: member.linkedinUrl } : {}),
             fullName: member.fullName,
@@ -213,30 +226,25 @@ export async function findCommittee(input: {
           };
           const canAsk = Boolean(member.linkedinUrl || domain);
 
-          const emailPromise =
-            member.email !== undefined
-              ? Promise.resolve(member.email)
-              : canAsk
-                ? attempt(async () => {
-                    const res = await provider.workEmail(lookupBase, onCost);
-                    return res?.email;
-                  })
-                : Promise.resolve(undefined);
+          let email = member.email?.trim() || undefined;
+          if (!email && canAsk) {
+            email = await attempt(async () => {
+              const res = await provider.workEmail(lookupBase, onCost);
+              return res?.email?.trim() || undefined;
+            });
+          }
 
-          const phonePromise =
-            member.phone !== undefined
-              ? Promise.resolve(member.phone)
-              : canAsk
-                ? attempt(async () => {
-                    const res = await provider.phone(
-                      { ...lookupBase, ...(member.email ? { email: member.email } : {}) },
-                      onCost,
-                    );
-                    return res ?? undefined;
-                  })
-                : Promise.resolve(undefined);
+          let phone = member.phone?.trim() || undefined;
+          if (!phone && canAsk) {
+            phone = await attempt(async () => {
+              const res = await provider.phone(
+                { ...lookupBase, ...(email ? { email } : {}) },
+                onCost,
+              );
+              return res?.trim() || undefined;
+            });
+          }
 
-          const [email, phone] = await Promise.all([emailPromise, phonePromise]);
           return { member, index, email, phone, cost };
         }),
       );

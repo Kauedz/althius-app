@@ -14,18 +14,27 @@ import { useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
-import { AccountLink, CommitteeStack, CompanyMark, FitLabel, HeatBadge } from "./account-parts";
+import {
+  AccountLink,
+  CommitteeStack,
+  CompanyMark,
+  FitLabel,
+  HeatBadge,
+  useStageLabel,
+} from "./account-parts";
 import { ACTIONS_CELL, ACTIONS_HEAD, FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
 
-export type AccountColumn = "company" | "fit" | "segment";
+export type AccountColumn = "company" | "fit" | "stage" | "segment";
 
 /** What each filterable column holds for an account, in the reader's words, so a filter can list it and apply it. */
 export function useAccountColumns(): Record<AccountColumn, ColumnValues<Account>> {
   const { t } = useLingui();
+  const stageLabel = useStageLabel();
   return {
     company: (account) => account.name,
     fit: (account) =>
       account.fit === "fit" ? t`Fit` : account.fit === "not_fit" ? t`Not a fit` : "",
+    stage: (account) => stageLabel(account.stage),
     segment: (account) => account.segment ?? "",
   };
 }
@@ -54,6 +63,7 @@ export function AccountsTable({
   const { t } = useLingui();
   const navigate = useNavigate();
   const columns = useAccountColumns();
+  const stageLabel = useStageLabel();
   const title = (column: AccountColumn, label: string) =>
     filters ? (
       <ColumnFilterHeader
@@ -78,7 +88,7 @@ export function AccountsTable({
     <Table className="w-full table-fixed">
       <TableHeader>
         <TableRow>
-          <TableHead className={cn(FIRST_HEAD, "w-[24%] min-w-[12rem]")}>
+          <TableHead className={cn(FIRST_HEAD, "w-[22%] min-w-[11rem]")}>
             <span className="flex items-center gap-2.5">
               {selection ? (
                 <Checkbox
@@ -97,19 +107,20 @@ export function AccountsTable({
           <TableHead className={cn(HEAD, "w-[7%] min-w-[3.5rem]")}>
             <Trans>Heat</Trans>
           </TableHead>
-          <TableHead className={cn(HEAD, "w-[9%] min-w-[4.5rem]")}>
-            {title("fit", t`Fit`)}
+          <TableHead className={cn(HEAD, "w-[8%] min-w-[4rem]")}>{title("fit", t`Fit`)}</TableHead>
+          <TableHead className={cn(HEAD, "w-[10%] min-w-[5rem]")}>
+            {title("stage", t`Stage`)}
           </TableHead>
-          <TableHead className={cn(HEAD, "w-[11%] min-w-[5.5rem]")}>
+          <TableHead className={cn(HEAD, "w-[10%] min-w-[5rem]")}>
             <Trans>Contacts</Trans>
           </TableHead>
-          <TableHead className={cn(HEAD, "w-[23%] min-w-[9rem]")}>
+          <TableHead className={cn(HEAD, "w-[21%] min-w-[8rem]")}>
             <Trans>Last signal</Trans>
           </TableHead>
-          <TableHead className={cn(HEAD, "w-[12%] min-w-[5.5rem]")}>
+          <TableHead className={cn(HEAD, "w-[12%] min-w-[5rem]")}>
             {title("segment", t`Segment`)}
           </TableHead>
-          <TableHead className={cn(HEAD, "w-[10%] min-w-[5.5rem]")}>
+          <TableHead className={cn(HEAD, "w-[10%] min-w-[5rem]")}>
             <Trans>Last contact</Trans>
           </TableHead>
           {actions ? (
@@ -157,6 +168,9 @@ export function AccountsTable({
             </TableCell>
             <TableCell>
               <FitLabel fit={account.fit} />
+            </TableCell>
+            <TableCell className="truncate text-muted-foreground">
+              {stageLabel(account.stage)}
             </TableCell>
             <TableCell>
               <span className="flex items-center gap-2">

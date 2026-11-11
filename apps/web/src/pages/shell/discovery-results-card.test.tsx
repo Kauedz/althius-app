@@ -318,4 +318,21 @@ describe("DiscoveryResultsCard", () => {
     expect(rowActions?.className).toContain("right-0");
     expect(rowActions?.className).toContain("bg-card");
   });
+
+  it("12. displays cnpj and confirmed size when present", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidateFixture({
+        id: "cand-full",
+        name: "GRUPO VR",
+        domain: "grupovr.com.br",
+        legalIdentifier: "13266729000156",
+        profile: { size: "me" } as never,
+        status: "new",
+      }),
+    ]);
+    await mount();
+
+    expect(container.textContent).toContain("13.266.729/0001-56");
+    expect(container.textContent).toContain("Micro (ME)");
+  });
 });

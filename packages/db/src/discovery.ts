@@ -318,6 +318,7 @@ export async function sendCandidateToAccounts(
         name: row.name,
         domain: row.domain,
         segment: row.segment,
+        stage: "discovery",
         createdByUserId: userId,
         assignedUserId: userId,
       }));

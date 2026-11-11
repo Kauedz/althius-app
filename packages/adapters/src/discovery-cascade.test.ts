@@ -121,6 +121,21 @@ describe("the same company", () => {
     };
     expect(sameCompany(vaga, registry({ city: "SAO PAULO", state: "SP" }))).toBe(true);
   });
+
+  it("matches compound names and acronyms like GRUPOVR and GRUPO VR", () => {
+    expect(
+      sameCompany(
+        { name: "GRUPOVR", city: "São Paulo", state: "SP" },
+        registry({ tradeName: "GRUPO VR", legalName: "VR BENEFICIOS S.A.", city: "SAO PAULO" }),
+      ),
+    ).toBe(true);
+    expect(
+      sameCompany(
+        { name: "GRUPO VR", city: "São Paulo", state: "SP" },
+        registry({ tradeName: "VR", legalName: "VR BENEFICIOS S.A.", city: "SAO PAULO" }),
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("the size of a company", () => {
@@ -129,6 +144,7 @@ describe("the size of a company", () => {
     expect(sizeOf(registry({ size: "MICRO EMPRESA" }))).toBe("me");
     expect(sizeOf(registry({ size: "EMPRESA DE PEQUENO PORTE" }))).toBe("epp");
     expect(sizeOf(registry({ size: "DEMAIS" }))).toBe("demais");
+    expect(sizeOf(registry({ size: "GRANDE PORTE" }))).toBe("demais");
     expect(sizeOf(registry({ size: undefined }))).toBeUndefined();
   });
 });
@@ -243,6 +259,15 @@ describe("the second step of a search", () => {
       street: "R Barao De Jaguara",
       postalCode: "13015002",
     });
+  });
+
+  it("fills in the domain from registry corporate email when company has none", async () => {
+    const withoutDomain = { ...alfa, domain: undefined };
+    const out = await enrichFromRegistry(
+      withoutDomain,
+      deps(VALID, registry({ email: "contato@alfaobras.com.br" })),
+    );
+    expect(out.domain).toBe("alfaobras.com.br");
   });
 
   it("takes nothing from a registry record of another company", async () => {

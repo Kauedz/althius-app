@@ -1338,7 +1338,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "account_update",
     description:
-      "Update an account's name, domain, CNPJ, segment, fit or stage. Use this to record a company's website or CNPJ on the account. in_crm cannot be set.",
+      "Update an account's name, domain, CNPJ, size (porte), city, state, segment, fit or stage. Use this to record a company's website, CNPJ or porte on the account. in_crm cannot be set.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1346,6 +1346,12 @@ export const builtinAgentTools: ConnectorTool[] = [
         name: { type: "string", maxLength: ACCOUNT_NAME_MAX_LENGTH },
         domain: { type: "string", description: "Website or domain, such as acme.com." },
         cnpj: { type: "string", description: "The company's CNPJ." },
+        size: {
+          type: "string",
+          description: "Company size or legal band, such as ME, EPP, DEMAIS or employee count.",
+        },
+        city: { type: "string", description: "City where the company is located." },
+        state: { type: "string", description: "Two-letter state code, such as SP." },
         segment: { type: "string", maxLength: ACCOUNT_SEGMENT_MAX_LENGTH },
         fit: { type: "string", enum: ["fit", "not_fit"] },
         stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },

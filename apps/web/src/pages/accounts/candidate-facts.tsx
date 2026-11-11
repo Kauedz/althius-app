@@ -78,6 +78,21 @@ export function useCandidateFacts(candidate: Candidate): CandidateFact[] {
   const yesNo = (value: boolean | undefined) =>
     value === undefined ? undefined : value ? t`Yes` : t`No`;
   add(t`CNPJ`, candidate.legalIdentifier ? formatCnpj(candidate.legalIdentifier) : undefined);
+  add(
+    t`Website`,
+    candidate.domain ? (
+      <a
+        href={
+          candidate.domain.startsWith("http") ? candidate.domain : `https://${candidate.domain}`
+        }
+        target="_blank"
+        rel="noreferrer noopener"
+        className="underline hover:text-foreground"
+      >
+        {candidate.domain}
+      </a>
+    ) : undefined,
+  );
   add(t`Registry status`, profile.registryStatus);
   add(
     t`Head office or branch`,

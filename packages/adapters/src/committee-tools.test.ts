@@ -387,6 +387,45 @@ describe("committee_find", () => {
       ],
     });
   });
+
+  it("looks up workEmail and phone for a candidate found with only name and role", async () => {
+    const meter = credits();
+    const daniel: EnrichedMember = {
+      fullName: "Daniel Rodrigues",
+      title: "CEO",
+    };
+    const workEmail = vi.fn(async (lookup: { fullName?: string; domain?: string }) => {
+      expect(lookup.fullName).toBe("Daniel Rodrigues");
+      expect(lookup.domain).toBe("acme.com.br");
+      return { email: "daniel@acme.com.br" };
+    });
+    const phone = vi.fn(async (lookup: { fullName?: string; email?: string; domain?: string }) => {
+      expect(lookup.fullName).toBe("Daniel Rodrigues");
+      expect(lookup.email).toBe("daniel@acme.com.br");
+      expect(lookup.domain).toBe("acme.com.br");
+      return "+5511988887777";
+    });
+    const lookup = provider({
+      people: vi.fn(async () => [daniel]),
+      workEmail,
+      phone,
+    });
+
+    const result = await run({ people: 1 }, { credits: meter, provider: lookup });
+    expect(workEmail).toHaveBeenCalled();
+    expect(phone).toHaveBeenCalled();
+    expect(result).toMatchObject({
+      found: 1,
+      people: [
+        expect.objectContaining({
+          name: "Daniel Rodrigues",
+          title: "CEO",
+          email: "daniel@acme.com.br",
+          phone: "+5511988887777",
+        }),
+      ],
+    });
+  });
 });
 
 describe("isGenericContactName", () => {

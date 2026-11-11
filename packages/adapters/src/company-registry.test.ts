@@ -137,6 +137,7 @@ const RECEITA_WS_ANSWER = {
   cep: "01.310-100",
   email: "Contato@Acme.example",
   telefone: "(11) 3333-4444 / (11) 99999-8888",
+  porte: "DEMAIS",
   tipo: "FILIAL",
   atividades_secundarias: [
     { code: "52.11-7-01", text: "Armazéns gerais - emissão de warrant" },
@@ -164,6 +165,7 @@ describe("ReceitaWsRegistry", () => {
       email: "contato@acme.example",
       phone: "(11) 3333-4444",
       cnaeCode: "4930202",
+      size: "DEMAIS",
       branch: "filial",
       secondaryCnaes: [{ code: "5211701", description: "Armazéns gerais - emissão de warrant" }],
     });

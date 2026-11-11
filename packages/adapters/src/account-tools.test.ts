@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+
 import {
   accountCreate,
   accountList,
@@ -226,6 +227,30 @@ describe("accountUpdate", () => {
       }),
     );
     expect(onAccountChange).toHaveBeenCalledWith("ws");
+  });
+
+  it("rejects updating cnpj if homonima match fails confidence check", async () => {
+    const existing = accountRow({
+      name: "Acme Tecnologia",
+      domain: "acme.com.br",
+      state: "SP",
+    });
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const findFirst = vi.fn(async () => existing);
+    const { deps: d } = deps({
+      targetAccount: { updateMany, findFirst },
+    });
+    const result = await accountUpdate(d, {
+      spaceId: "ws",
+      id: "acc-1",
+      domain: "different-company.com.br",
+      cnpj: "00.000.000/0001-91",
+      state: "RJ",
+    });
+    expect(result).toMatchObject({
+      error: expect.any(String),
+    });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
 

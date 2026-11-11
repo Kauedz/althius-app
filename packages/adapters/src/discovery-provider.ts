@@ -157,20 +157,42 @@ export function companyOfJob(row: unknown, signalId: string): FoundCompany | nul
   if (!item) return null;
   const companyObj = record(item.company);
   const companyStr = typeof item.company === "string" ? item.company : undefined;
-  const site = companyObj
-    ? first(companyObj.domain, companyObj.website)
-    : first(item.domain, item.website, item.company_website);
+  const site = first(
+    companyObj?.domain,
+    companyObj?.website,
+    companyObj?.website_url,
+    companyObj?.url,
+    companyObj?.company_url,
+    companyObj?.homepage,
+    item.domain,
+    item.website,
+    item.company_website,
+    item.company_domain,
+  );
   const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
   const name = first(companyObj?.name) ?? first(companyStr) ?? first(item.company_name) ?? domain;
   const title = first(item.title, item.job_title);
   if (!name || !title) return null;
   const locationObj = record(item.location);
+  const locationStr = typeof item.location === "string" ? item.location : undefined;
+  const parsedLoc = locationStr ? parsePlace(locationStr) : undefined;
   const hq = record(companyObj?.hq) ?? {};
-  const rawCity = first(locationObj?.city, hq.city);
-  const rawState = first(locationObj?.state, locationObj?.region, hq.state, hq.region);
+  const rawCity = first(locationObj?.city, parsedLoc?.city, item.city, item.hq_city, hq.city);
+  const rawState = first(
+    locationObj?.state,
+    locationObj?.region,
+    parsedLoc?.state,
+    item.state,
+    item.region,
+    hq.state,
+    hq.region,
+  );
   const rawCountry = first(
     locationObj?.country_code,
     locationObj?.country,
+    parsedLoc?.country,
+    item.country_code,
+    item.country,
     hq.country_code,
     hq.country,
   );
@@ -834,6 +856,11 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const searchCities = [criteria.city, ...(criteria.cities ?? [])].filter((c): c is string =>
       Boolean(c),
     );
+    const hasRegionFilter = Boolean(criteria.state || searchCities.length > 0);
+    const maxResults = hasRegionFilter
+      ? Math.min(MAX_JOB_ROWS, Math.max(limit * 8, 25))
+      : Math.min(MAX_JOB_ROWS, Math.max(limit * 3, limit));
+
     const firstBody = {
       job: {
         title: { include: roles },
@@ -846,7 +873,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
             }
           : {}),
       },
-      max_results: Math.min(MAX_JOB_ROWS, Math.max(limit * 3, limit)),
+      max_results: maxResults,
     };
     const response = await this.fetcher(
       `${credentials.baseUrl.replace(/\/+$/, "")}/call/blitzapi.jobs.search`,
@@ -971,7 +998,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
         named: firstNamed.length,
         inPlace: firstPlaced.length,
       });
-      return firstPlaced.slice(0, limit);
+      return firstPlaced.slice(0, limit * 2);
     }
 
     const allNamed = [...firstNamed, ...secondNamed];
@@ -981,7 +1008,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
       named: allNamed.length,
       inPlace: allPlaced.length,
     });
-    return allPlaced.slice(0, limit);
+    return allPlaced.slice(0, limit * 2);
   }
 
   async search(

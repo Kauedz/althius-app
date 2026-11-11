@@ -225,6 +225,144 @@ export async function clearAccountRegistry(
 }
 
 /**
+ * Disambiguates whether candidate facts (domain, CNPJ, size, location) confidently match an account
+ * using domain, city/UF and company name/legalName before saving CNPJ/porte.
+ */
+export function isConfidentCompanyMatch(
+  account: {
+    name: string;
+    domain?: string | null;
+    legalIdentifier?: string | null;
+    location?: { city?: string | null; state?: string | null } | null;
+    registryData?: { legalName?: string | null; tradeName?: string | null } | null;
+  },
+  candidate: {
+    cnpj?: string | null;
+    name?: string | null;
+    legalName?: string | null;
+    tradeName?: string | null;
+    domain?: string | null;
+    city?: string | null;
+    state?: string | null;
+  },
+): boolean {
+  if (account.legalIdentifier && candidate.cnpj) {
+    const accCnpj = normalizeCnpj(account.legalIdentifier);
+    const candCnpj = normalizeCnpj(candidate.cnpj);
+    if (accCnpj && candCnpj) return accCnpj === candCnpj;
+  }
+
+  if (account.domain && candidate.domain) {
+    const accDomain = normalizeDomain(account.domain);
+    const candDomain = normalizeDomain(candidate.domain);
+    if (accDomain && candDomain) {
+      if (
+        accDomain === candDomain ||
+        accDomain.endsWith(`.${candDomain}`) ||
+        candDomain.endsWith(`.${accDomain}`)
+      ) {
+        return true;
+      }
+      return false;
+    }
+  }
+
+  const accState = account.location?.state?.toUpperCase();
+  const candState = candidate.state?.toUpperCase();
+  if (accState && candState && accState !== candState) {
+    return false;
+  }
+
+  const foldStr = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ");
+  const compactStr = (s: string) => foldStr(s).replace(/\s+/g, "");
+
+  const cAccName = compactStr(account.name);
+  const cAccLegal = account.registryData?.legalName
+    ? compactStr(account.registryData.legalName)
+    : "";
+  const cCandName = candidate.name ? compactStr(candidate.name) : "";
+  const cCandLegal = candidate.legalName ? compactStr(candidate.legalName) : "";
+  const cCandTrade = candidate.tradeName ? compactStr(candidate.tradeName) : "";
+
+  if (cAccName) {
+    if (
+      cCandName &&
+      (cAccName === cCandName || cCandName.includes(cAccName) || cAccName.includes(cCandName))
+    ) {
+      return true;
+    }
+    if (
+      cCandTrade &&
+      (cAccName === cCandTrade || cCandTrade.includes(cAccName) || cAccName.includes(cCandTrade))
+    ) {
+      return true;
+    }
+    if (
+      cCandLegal &&
+      (cAccName === cCandLegal || cCandLegal.includes(cAccName) || cAccName.includes(cCandLegal))
+    ) {
+      return true;
+    }
+  }
+
+  if (
+    cAccLegal &&
+    (cAccLegal === cCandLegal || cAccLegal === cCandTrade || cCandLegal.includes(cAccLegal))
+  ) {
+    return true;
+  }
+
+  const COMMON = new Set([
+    "ltda",
+    "sa",
+    "eireli",
+    "me",
+    "epp",
+    "comercio",
+    "industria",
+    "servicos",
+    "brasil",
+    "grupo",
+    "cia",
+    "de",
+    "da",
+    "do",
+    "em",
+    "e",
+  ]);
+
+  const wordsOf = (s: string) =>
+    foldStr(s)
+      .split(/\s+/)
+      .filter((w) => w.length >= 2 && !COMMON.has(w));
+
+  const accWords = new Set([
+    ...wordsOf(account.name),
+    ...(account.registryData?.legalName ? wordsOf(account.registryData.legalName) : []),
+  ]);
+  const candWords = [
+    ...(candidate.name ? wordsOf(candidate.name) : []),
+    ...(candidate.tradeName ? wordsOf(candidate.tradeName) : []),
+    ...(candidate.legalName ? wordsOf(candidate.legalName) : []),
+  ];
+
+  if (accWords.size > 0 && candWords.some((w) => accWords.has(w))) {
+    return true;
+  }
+
+  if (candidate.cnpj && !account.legalIdentifier && !candidate.domain && !candidate.state) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Fills in empty fields of an account (domain, legalIdentifier/CNPJ, size, location) from enrichment data.
  * Rule: only fills EMPTY fields; never overwrites existing fields.
  * Validates CNPJ check digits before storing.
@@ -239,10 +377,35 @@ export async function enrichAccount(
     size?: string | null;
     city?: string | null;
     state?: string | null;
+    legalName?: string | null;
+    tradeName?: string | null;
   },
 ): Promise<AccountRowWithRelations | null> {
   const account = await getAccountRow(prisma, spaceId, id);
   if (!account) return null;
+
+  const currentLocation = AccountLocationSchema.safeParse(account.location).data;
+  const currentRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
+
+  const candidateInfo = {
+    cnpj: data.cnpj,
+    domain: data.domain,
+    city: data.city,
+    state: data.state,
+    legalName: data.legalName,
+    tradeName: data.tradeName,
+  };
+
+  const isMatch = isConfidentCompanyMatch(
+    {
+      name: account.name,
+      domain: account.domain,
+      legalIdentifier: account.legalIdentifier,
+      location: currentLocation,
+      registryData: currentRegistry,
+    },
+    candidateInfo,
+  );
 
   const updates: Prisma.TargetAccountUpdateInput = {};
 
@@ -252,15 +415,14 @@ export async function enrichAccount(
     if (cleanDomain) updates.domain = cleanDomain;
   }
 
-  // 2. legalIdentifier (CNPJ): only if empty and valid
-  if (!account.legalIdentifier && data.cnpj) {
+  // 2. legalIdentifier (CNPJ): only if empty, valid and match is confident
+  if (!account.legalIdentifier && data.cnpj && isMatch) {
     const cleanCnpj = normalizeCnpj(data.cnpj);
     if (cleanCnpj) updates.legalIdentifier = cleanCnpj;
   }
 
-  // 3. size: only if empty
-  const currentRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
-  if ((!currentRegistry || !currentRegistry.size) && data.size && data.size.trim()) {
+  // 3. size: only if empty and match is confident
+  if (!currentRegistry?.size && data.size && data.size.trim() && (!data.cnpj || isMatch)) {
     const baseRegistry = currentRegistry ?? {
       legalName: account.name,
       status: "ATIVA",
@@ -271,11 +433,10 @@ export async function enrichAccount(
     };
   }
 
-  // 4. location (cidade / UF): only if empty
-  const currentLocation = AccountLocationSchema.safeParse(account.location).data;
-  const needCity = !currentLocation?.city && Boolean(data.city && data.city.trim());
-  const needState = !currentLocation?.state && Boolean(data.state && data.state.trim());
-  if (needCity || needState) {
+  // 4. location (cidade / UF): only if empty and match is confident
+  const needCity = !currentLocation?.city && Boolean(data.city?.trim());
+  const needState = !currentLocation?.state && Boolean(data.state?.trim());
+  if ((needCity || needState) && isMatch) {
     updates.location = {
       ...(currentLocation ?? { country: "BR", source: "enrichment" }),
       ...(needCity ? { city: data.city!.trim() } : {}),
@@ -289,11 +450,16 @@ export async function enrichAccount(
         where: { id, spaceId },
         data: updates,
       });
-    } else if (typeof (prisma.targetAccount as unknown as { update?: Function }).update === "function") {
-      await (prisma.targetAccount as unknown as { update: Function }).update({
-        where: { id },
-        data: updates,
-      });
+    } else if (
+      typeof (prisma.targetAccount as unknown as { update?: (...args: unknown[]) => unknown })
+        .update === "function"
+    ) {
+      await (prisma.targetAccount as unknown as { update: (...args: unknown[]) => unknown }).update(
+        {
+          where: { id },
+          data: updates,
+        },
+      );
     }
   }
 
@@ -635,7 +801,11 @@ export async function createAccount(
       domain,
       cnpj,
     });
-    if (!existing.segment && input.segment && typeof prisma.targetAccount.updateMany === "function") {
+    if (
+      !existing.segment &&
+      input.segment &&
+      typeof prisma.targetAccount.updateMany === "function"
+    ) {
       await prisma.targetAccount.updateMany({
         where: { id: existing.id, spaceId },
         data: { segment: input.segment },
