@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@althius/ui-web";
+import { useAppLinkNavigation } from "./app-link";
 import { CheckIcon, CopyIcon, GlobeIcon, ImageIcon } from "./icons";
 import type { ChatMarkdownProps } from "./markdown";
 import {
@@ -34,6 +35,7 @@ import {
   LinkFaviconsPausedContext,
   linkFaviconOrigin,
   linkLabel,
+  markdownAppPath,
   markdownLinkDisplayParts,
   markdownLinkNeedsPrompt,
   markdownLinkSite,
@@ -296,6 +298,7 @@ function useExternalLinkConfirm() {
 export function useLinkPrompt(container: RefObject<HTMLElement | null>): ReactNode {
   const { request, dialog } = useExternalLinkConfirm();
   const { sites } = useMarkdownLinkTrust();
+  const navigate = useAppLinkNavigation();
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -305,6 +308,11 @@ export function useLinkPrompt(container: RefObject<HTMLElement | null>): ReactNo
       const href = anchor && element.contains(anchor) ? anchor.getAttribute("href") : null;
       if (!href) return;
       event.preventDefault();
+      const appPath = markdownAppPath(href, pageOrigin());
+      if (appPath && navigate && event.button === 0 && !opensElsewhere(event)) {
+        navigate(appPath);
+        return;
+      }
       const url = new URL(href, document.baseURI).href;
       if (markdownLinkNeedsPrompt(url, pageOrigin(), sites)) request(url);
       else openExternalLink(url);
@@ -315,13 +323,39 @@ export function useLinkPrompt(container: RefObject<HTMLElement | null>): ReactNo
       element.removeEventListener("click", hold);
       element.removeEventListener("auxclick", hold);
     };
-  }, [container, request, sites]);
+  }, [container, request, sites, navigate]);
   return dialog;
+}
+
+/** A click the browser itself sends to another tab or window (modifier keys), which an in-app link leaves alone. */
+function opensElsewhere(event: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 }
 
 function ConfirmableAnchor({ href, ...props }: React.ComponentPropsWithoutRef<"a">) {
   const request = useContext(ConfirmLinkContext);
   const { sites } = useMarkdownLinkTrust();
+  const navigate = useAppLinkNavigation();
+  const appPath = typeof href === "string" ? markdownAppPath(href, pageOrigin()) : undefined;
+  if (appPath) {
+    // One of the app's own screens: it opens in this tab, through the app's router when there is one.
+    return (
+      <a
+        {...props}
+        href={href}
+        onClick={(event) => {
+          if (!navigate || event.button !== 0 || opensElsewhere(event)) return;
+          event.preventDefault();
+          navigate(appPath);
+        }}
+      />
+    );
+  }
   return (
     <a
       {...props}

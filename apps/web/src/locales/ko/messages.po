@@ -407,6 +407,14 @@ msgstr ""
 msgid "{hours}h ago"
 msgstr "{hours}시간 전"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{known} already-known companies were updated in this search"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{known} already-known company was updated in this search"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, 비어 있음"

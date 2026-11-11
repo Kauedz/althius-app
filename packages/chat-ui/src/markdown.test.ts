@@ -6,6 +6,7 @@ import {
   linkFaviconOrigin,
   linkifyExplicitUrls,
   linkLabel,
+  markdownAppPath,
   markdownLinkDisplayParts,
   markdownLinkNeedsPrompt,
   markdownLinkRequiresConfirmation,
@@ -455,5 +456,24 @@ describe("withMentions", () => {
       { kind: "progress", text: "Planner tool", activity: true },
       { kind: "text", text: `${link} is ready.` },
     ]);
+  });
+});
+
+describe("markdownAppPath", () => {
+  const origin = "https://app.example.test";
+
+  it("gives the route of a relative or same-origin link under /app", () => {
+    expect(markdownAppPath("/app/contas?tab=discovery", origin)).toBe("/app/contas?tab=discovery");
+    expect(markdownAppPath("https://app.example.test/app/contas#x", origin)).toBe("/app/contas#x");
+    expect(markdownAppPath("/app", origin)).toBe("/app");
+  });
+
+  it("gives nothing for other sites, other paths or no app origin", () => {
+    expect(markdownAppPath("https://evil.example/app/contas", origin)).toBeUndefined();
+    expect(markdownAppPath("//evil.example/app", origin)).toBeUndefined();
+    expect(markdownAppPath("/api/files/1", origin)).toBeUndefined();
+    expect(markdownAppPath("/application", origin)).toBeUndefined();
+    expect(markdownAppPath("javascript:alert(1)", origin)).toBeUndefined();
+    expect(markdownAppPath("/app/contas", null)).toBeUndefined();
   });
 });

@@ -407,6 +407,14 @@ msgstr "{hours} h {rest} min"
 msgid "{hours}h ago"
 msgstr "{hours}h atrás"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{known} already-known companies were updated in this search"
+msgstr "{known} empresas já conhecidas foram atualizadas nesta busca"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{known} already-known company was updated in this search"
+msgstr "{known} empresa já conhecida foi atualizada nesta busca"
+
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, vazio"
