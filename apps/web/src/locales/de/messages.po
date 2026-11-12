@@ -296,6 +296,14 @@ msgstr "{botCount, plural, one {{name} und seinen # Bot löschen?} other {{name}
 msgid "{botName}’s computer"
 msgstr "Computer von {botName}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits ({refunded} given back)"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "{commandVariable} is reserved and cannot be used as a command variable. Choose another name."
 msgstr "{commandVariable} ist reserviert und kann nicht als Befehlsvariable verwendet werden. Wähle einen anderen Namen."
@@ -3957,10 +3965,6 @@ msgstr "Jeder Name kann nur einmal verwendet werden."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr ""
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
-msgstr ""
-
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4131,6 +4135,13 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
+msgstr ""
+
+#. placeholder {0}: discoveryCredits({ requested: exactCount }).estimate
+#. placeholder {0}: discoveryCredits({ requested: maxResults }).estimate
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Estimate: {0} credits, only for companies delivered."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -8267,6 +8278,7 @@ msgstr ""
 msgid "Searching for companies…"
 msgstr ""
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"

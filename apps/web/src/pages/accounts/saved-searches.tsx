@@ -26,16 +26,29 @@ function summaryOf(round: Round): string {
 export function useRoundLabels() {
   const { t } = useLingui();
   const status = (round: Round): { text: string; problem: boolean } | null => {
-    if (round.runRequested) return { text: t`Waiting to run`, problem: false };
+    if (round.runRequested) {
+      return { text: round.running ? t`Searching…` : t`Waiting to run`, problem: false };
+    }
     switch (round.lastRunStatus) {
       case "ok":
       case "empty": {
         const found = round.lastRunFound;
         const seen = round.lastRunStats;
+        // What the run really cost: the companies delivered, and what was given back for the rest.
+        const charged = seen?.creditsCharged;
+        const refunded = seen?.creditsRefunded ?? 0;
+        const spent =
+          charged === undefined
+            ? ""
+            : refunded > 0
+              ? ` · ${t`${charged} credits (${refunded} given back)`}`
+              : ` · ${t`${charged} credits`}`;
         if (found > 0) {
           return {
             text:
-              found === 1 ? t`Last run: ${found} new company` : t`Last run: ${found} new companies`,
+              (found === 1
+                ? t`Last run: ${found} new company`
+                : t`Last run: ${found} new companies`) + spent,
             problem: false,
           };
         }

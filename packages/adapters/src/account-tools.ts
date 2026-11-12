@@ -8,10 +8,10 @@ import {
   CreateContactInput,
   CreateInteractionInput,
   CreateRoundInput,
+  discoveryCredits,
   MarkInCrmInput,
   normalizeCnpj,
   normalizeDomain,
-  PLATFORM_ACTION_CREDITS,
   UpdateAccountInput,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -471,7 +471,7 @@ export async function discoveryRoundList(deps: AccountToolDeps, input: { spaceId
         name: round.name,
         criteria: round.criteria,
         maxCompanies: round.maxResults,
-        creditsPerRun: PLATFORM_ACTION_CREDITS["discovery.search"],
+        creditsPerRun: discoveryCredits({ requested: round.maxResults }).estimate,
         frequency: round.frequency,
         enabled: round.enabled,
         lastRun: round.lastRunStatus,
@@ -541,7 +541,7 @@ export async function discoveryRoundRun(
       ? input.maxCompanies
       : undefined;
 
-  const actualCredits = PLATFORM_ACTION_CREDITS["discovery.search"];
+  const actualCredits = discoveryCredits({ requested: row.maxResults }).estimate;
   if (
     !input.alreadyConfirmed &&
     credits !== undefined &&

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { formatCnae } from "./accounts.js";
+import { cnaeByCode } from "./cnae-catalog.js";
 import {
   activityByCode,
   CNAE_ACTIVITIES,
@@ -100,5 +102,34 @@ describe("the CNAE pt-BR synonym index and activity search", () => {
     const grouped = groupActivitiesBySector(results);
     expect(grouped.length).toBeGreaterThan(0);
     expect(grouped.find((g) => g.sector === "Jurídico")?.items.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("only maps to codes that exist in the official CNAE list", () => {
+    const missing = CNAE_ACTIVITIES.filter((item) => !cnaeByCode(item.code)).map(
+      (item) => item.code,
+    );
+    expect(missing).toEqual([]);
+    for (const item of CNAE_ACTIVITIES) expect(item.formattedCode).toBe(formatCnae(item.code));
+    expect(new Set(CNAE_ACTIVITIES.map((item) => item.code)).size).toBe(CNAE_ACTIVITIES.length);
+  });
+
+  it("does not turn a two-letter search into noise", () => {
+    const found = searchCnaeActivities("ti", 50);
+    expect(found[0]?.title).toBe("Consultoria em TI");
+    // Every hit is about IT, not an activity that merely contains the letters.
+    for (const item of found) {
+      const haystack = [item.title, item.description, ...item.synonyms]
+        .join(" ")
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase();
+      expect(haystack, item.title).toMatch(/(^|[^a-z0-9])ti([^a-z0-9]|$)/);
+    }
+    expect(found.length).toBeLessThan(15);
+  });
+
+  it("still finds a longer word by its beginning or middle", () => {
+    expect(searchCnaeActivities("contab", 10)[0]?.title).toBe("Contabilidade");
+    expect(searchCnaeActivities("cobranc", 10).map((item) => item.code)).toContain("8291100");
   });
 });

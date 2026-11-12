@@ -1,10 +1,12 @@
 import type { CompanySizeCode, DiscoveryCriteria, YesNoAny } from "@althius/contracts";
-import { cnpjRootOf, normalizeDomain, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { cnpjRootOf, normalizeDomain } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
+import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits.js";
+import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
 
@@ -19,17 +21,7 @@ type Db = Pick<
 
 export type DiscoverySearchDeps = {
   prisma: Db;
-  credits?: {
-    organizationOf(spaceId: string): Promise<string>;
-    spend(input: {
-      organizationId: string;
-      credits: number;
-      action: string;
-      spaceId: string;
-      source: string;
-    }): Promise<{ ok: boolean; entryId?: string | null }>;
-    refund(entryId: string): Promise<void>;
-  };
+  credits?: DiscoveryCredits;
   providers?: DiscoveryProvider[];
   provider?: DiscoveryProvider;
   cascade?: CascadeDeps;
@@ -109,6 +101,8 @@ export type DiscoverySearchResult = {
   companies: FoundCompany[];
   explanation?: string;
   error?: string;
+  /** What the companies delivered cost and what was given back for the ones not delivered. */
+  credits?: { charged: number; refunded: number };
 };
 
 export async function discoverySearch(
@@ -130,17 +124,15 @@ export async function discoverySearch(
     };
   }
 
-  let spentEntryId: string | null = null;
+  // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
+  let held: DiscoveryReservation | undefined;
   if (deps.credits) {
-    const orgId = await deps.credits.organizationOf(input.spaceId);
-    const spent = await deps.credits.spend({
-      organizationId: orgId,
-      credits: PLATFORM_ACTION_CREDITS["discovery.search"],
-      action: "discovery.search",
+    const reserved = await reserveDiscoveryCredits(deps.credits, {
       spaceId: input.spaceId,
+      requested: target,
       source: `discovery_search:${input.spaceId}:${now.toISOString()}`,
     });
-    if (!spent.ok) {
+    if (!reserved.ok) {
       return {
         ok: false,
         found: 0,
@@ -149,8 +141,12 @@ export async function discoverySearch(
         error: "Not enough credits to run search.",
       };
     }
-    spentEntryId = spent.entryId ?? null;
+    held = reserved.reservation;
   }
+  const settle = async (delivered: number) =>
+    deps.credits && held
+      ? await settleDiscoveryCredits(deps.credits, held, delivered).catch(() => undefined)
+      : undefined;
 
   const collected: FoundCompany[] = [];
   const seenKeys = new Set<string>();
@@ -263,27 +259,28 @@ export async function discoverySearch(
       }
     }
   } catch (error) {
-    if (spentEntryId && deps.credits) {
-      await deps.credits.refund(spentEntryId).catch(() => undefined);
-    }
+    // Nothing is delivered when the search breaks: the whole hold is given back.
+    await settle(0);
     throw error;
   }
 
   if (collected.length === 0) {
-    if (spentEntryId && deps.credits) await deps.credits.refund(spentEntryId);
+    const credits = await settle(0);
     return {
       ok: true,
       found: 0,
       target,
       companies: [],
       explanation: "No companies found matching the criteria in available sources.",
+      ...(credits ? { credits } : {}),
     };
   }
 
   const finalCompanies = collected.slice(0, target);
+  const credits = await settle(finalCompanies.length);
   const explanation =
     finalCompanies.length < target
-      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted.`
+      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only the ${finalCompanies.length} delivered are charged; the rest of the ${target} asked for is given back.`
       : undefined;
 
   return {
@@ -292,5 +289,6 @@ export async function discoverySearch(
     target,
     companies: finalCompanies,
     ...(explanation ? { explanation } : {}),
+    ...(credits ? { credits } : {}),
   };
 }

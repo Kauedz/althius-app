@@ -1,11 +1,13 @@
 import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/contracts";
-import { DiscoveryCriteriaSchema, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
+import type { DiscoveryReservation } from "./discovery-credits.js";
+import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider } from "./discovery-provider.js";
 import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
@@ -32,7 +34,14 @@ export type DiscoveryRunnerDeps = {
 };
 
 /** `known`: companies the workspace already had that the run found again (present only when there were some). */
-export type RoundRun = { roundId: string; status: RoundRunStatus; found: number; known?: number };
+export type RoundRun = {
+  roundId: string;
+  status: RoundRunStatus;
+  found: number;
+  known?: number;
+  /** What the delivered companies cost and what was given back; absent for a run that held no credits. */
+  credits?: { charged: number; refunded: number };
+};
 
 /** The key the service's own "not set up" error carries, so a missing key is told apart from a failed search. */
 const NOT_SET_UP = ["Enrichment is not set up", "Apify is not connected"];
@@ -53,18 +62,40 @@ export async function runRound(
   now: Date,
 ): Promise<RoundRun> {
   let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed"> | undefined;
+  // What was held for the companies asked for; settled once, by what the run delivered.
+  let held: DiscoveryReservation | undefined;
   const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
+    const credits = held
+      ? await settleDiscoveryCredits(deps.credits, held, found + known).catch(() => undefined)
+      : undefined;
     await finishRound(
       deps.prisma,
       round,
       {
         status,
         found,
-        ...(stats ? { stats: { ...stats, added: found, ...(known ? { known } : {}) } } : {}),
+        ...(stats
+          ? {
+              stats: {
+                ...stats,
+                added: found,
+                ...(known ? { known } : {}),
+                ...(credits
+                  ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded }
+                  : {}),
+              },
+            }
+          : {}),
       },
       now,
     );
-    return { roundId: round.id, status, found, ...(known ? { known } : {}) };
+    return {
+      roundId: round.id,
+      status,
+      found,
+      ...(known ? { known } : {}),
+      ...(credits ? { credits } : {}),
+    };
   };
 
   const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
@@ -75,11 +106,10 @@ export async function runRound(
   const ownApify = criteria.via === "apify";
   const spent = ownApify
     ? { ok: true as const, entryId: null }
-    : await deps.credits.spend({
-        organizationId: await deps.credits.organizationOf(round.spaceId),
-        credits: PLATFORM_ACTION_CREDITS["discovery.search"],
-        action: "discovery.search",
+    : await reserveDiscoveryCredits(deps.credits, {
         spaceId: round.spaceId,
+        // What the search may keep is what is held: only the companies delivered are charged in the end.
+        requested: round.maxResults,
         userId: round.createdByUserId ?? undefined,
         botId: round.createdByBotId ?? undefined,
         runId: round.id,
@@ -87,6 +117,8 @@ export async function runRound(
         source: `discovery:${round.id}:${now.toISOString()}`,
       });
   if (!spent.ok) return done("no_credits");
+  if ("reservation" in spent) held = spent.reservation;
+  const heldEntryId = held?.entryId ?? null;
 
   let cost = 0;
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
@@ -103,13 +135,12 @@ export async function runRound(
       { spaceId: round.spaceId },
     );
   } catch (error) {
-    if (spent.entryId) await deps.credits.refund(spent.entryId);
+    // Nothing was delivered: the whole hold is given back.
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
 
   if (companies.length === 0) {
-    if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
-    if (spent.entryId) await deps.credits.refund(spent.entryId);
+    if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
     return done("empty");
   }
 
@@ -133,7 +164,7 @@ export async function runRound(
         ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
         : company,
     );
-  if (spent.entryId && cost > 0) await deps.credits.recordCost(spent.entryId, BigInt(cost));
+  if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
 
   let added = 0;
   // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.

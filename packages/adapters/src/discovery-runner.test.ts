@@ -78,7 +78,7 @@ const deps = (db: ReturnType<typeof database>, p: DiscoveryProvider, c = credits
 });
 
 describe("running a round", () => {
-  it("charges the search, keeps the new companies as candidates and says how many", async () => {
+  it("holds the credits for the companies asked for, charges the ones delivered and says how many", async () => {
     const db = database();
     const c = credits();
     const search = provider(
@@ -86,17 +86,28 @@ describe("running a round", () => {
       1500,
     );
     const [run] = await createDiscoveryRunner(deps(db, search, c))();
-    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 2 });
-    expect(c.spend).toHaveBeenCalledWith(
+    // Ten were asked for and two delivered: eight are given back.
+    expect(run).toEqual({
+      roundId: "round-1",
+      status: "ok",
+      found: 2,
+      credits: { charged: 2, refunded: 8 },
+    });
+    expect(c.spend).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
-        credits: 3,
+        credits: 10,
         action: "discovery.search",
         spaceId: "ws",
         organizationId: "org-1",
       }),
     );
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
+    expect(c.spend).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ credits: 2, source: expect.stringMatching(/:settled$/) }),
+    );
     expect(c.recordCost).toHaveBeenCalledWith("entry-1", 1500n);
-    expect(c.refund).not.toHaveBeenCalled();
     expect(db.created[0]).toMatchObject({
       name: "Acme Cargas",
       domain: "acme.example",
@@ -111,6 +122,31 @@ describe("running a round", () => {
       lastRunFound: 2,
       leaseUntil: null,
     });
+    expect(db.finished[0]?.lastRunStats).toMatchObject({ creditsCharged: 2, creditsRefunded: 8 });
+  });
+
+  it("charges the whole hold, and gives nothing back, when every company asked for is delivered", async () => {
+    const db = database([roundRow({ maxResults: 2 })]);
+    const c = credits();
+    const [run] = await createDiscoveryRunner(
+      deps(
+        db,
+        provider([acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE" }]),
+        c,
+      ),
+    )();
+    expect(run?.credits).toEqual({ charged: 2, refunded: 0 });
+    expect(c.refund).not.toHaveBeenCalled();
+  });
+
+  it("costs less to ask for 5 than for 10", async () => {
+    const heldFor = async (maxResults: number) => {
+      const c = credits();
+      await createDiscoveryRunner(deps(database([roundRow({ maxResults })]), provider([]), c))();
+      const hold = c.spend.mock.calls[0]?.[0] as unknown as { credits: number } | undefined;
+      return hold?.credits ?? 0;
+    };
+    expect(await heldFor(5)).toBeLessThan(await heldFor(10));
   });
 
   it("looks with the round's criteria and its own cap on companies", async () => {
@@ -136,7 +172,7 @@ describe("running a round", () => {
     expect(db.finished[0]?.lastRunStats).toMatchObject({ returned: 2, inPlace: 0, added: 0 });
   });
 
-  it("charges for a search that answered even when every company was already known", async () => {
+  it("charges nothing when every company was already known and none shows in the run", async () => {
     const db = database();
     db.candidate.findFirst = vi.fn(async () => ({
       id: "known",
@@ -145,8 +181,13 @@ describe("running a round", () => {
     }));
     const c = credits();
     const [run] = await createDiscoveryRunner(deps(db, provider([acme]), c))();
-    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 0 });
-    expect(c.refund).not.toHaveBeenCalled();
+    expect(run).toEqual({
+      roundId: "round-1",
+      status: "ok",
+      found: 0,
+      credits: { charged: 0, refunded: 10 },
+    });
+    expect(c.refund).toHaveBeenCalledWith("entry-1");
   });
 
   it("moves a company the workspace already had to this run, without a new row, and counts it as known", async () => {
@@ -160,7 +201,13 @@ describe("running a round", () => {
     db.candidate.updateMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
     const onChange = vi.fn(async () => {});
     const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme])), onChange })();
-    expect(run).toEqual({ roundId: "round-1", status: "ok", found: 0, known: 1 });
+    expect(run).toEqual({
+      roundId: "round-1",
+      status: "ok",
+      found: 0,
+      known: 1,
+      credits: { charged: 1, refunded: 9 },
+    });
     expect(db.created).toHaveLength(0);
     expect(db.candidate.updateMany).toHaveBeenCalledWith({
       where: { spaceId: "ws", OR: [{ domain: "acme.example" }] },
@@ -264,8 +311,11 @@ describe("running a round", () => {
     const c = credits();
     await runRound(deps(db, provider([acme]), c), roundRow() as never, NOW);
     await runRound(deps(db, provider([acme]), c), roundRow() as never, NOW);
-    const sources = c.spend.mock.calls.map(([input]) => input.source);
-    expect(new Set(sources).size).toBe(1);
+    // The hold is one key whoever asks and however often; only the settlement has its own.
+    const holds = c.spend.mock.calls
+      .map(([input]) => input.source)
+      .filter((source) => !source.endsWith(":settled"));
+    expect(new Set(holds).size).toBe(1);
   });
 
   it("keeps the signal that brought a company with it, as company data", async () => {

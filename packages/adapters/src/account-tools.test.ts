@@ -958,7 +958,7 @@ describe("running a company search from a bot", () => {
       expect.objectContaining({
         id: "round-1",
         name: "Logística PE",
-        creditsPerRun: 3,
+        creditsPerRun: 10,
         maxCompanies: 10,
         enabled: true,
       }),
@@ -971,7 +971,7 @@ describe("running a company search from a bot", () => {
     const result = await discoveryRoundRun(d, {
       spaceId: "ws",
       roundId: "round-1",
-      credits: 3,
+      credits: 10,
       maxCompanies: 10,
     });
     expect(result).toMatchObject({
@@ -1071,7 +1071,7 @@ describe("running a company search from a bot", () => {
     await discoveryRoundRun(d, {
       spaceId: "ws",
       roundId: "round-1",
-      credits: 3,
+      credits: 10,
       maxCompanies: 10,
     });
     expect(runDiscovery).toHaveBeenCalledOnce();
@@ -1093,7 +1093,7 @@ describe("running a company search from a bot", () => {
       await discoveryRoundRun(d, {
         spaceId: "ws",
         roundId: "round-1",
-        credits: 3,
+        credits: 10,
         maxCompanies: 99,
       }),
     ).toHaveProperty("error");
@@ -1104,13 +1104,13 @@ describe("running a company search from a bot", () => {
     const updateMany = vi.fn();
     const { deps: d } = world([row({ runRequestedAt: NOW })], updateMany);
     expect(
-      await discoveryRoundRun(d, { spaceId: "ws", roundId: "nope", credits: 3, maxCompanies: 10 }),
+      await discoveryRoundRun(d, { spaceId: "ws", roundId: "nope", credits: 10, maxCompanies: 10 }),
     ).toHaveProperty("error");
     expect(
       await discoveryRoundRun(d, {
         spaceId: "ws",
         roundId: "round-1",
-        credits: 3,
+        credits: 10,
         maxCompanies: 10,
       }),
     ).toEqual({

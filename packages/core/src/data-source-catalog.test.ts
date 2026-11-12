@@ -47,7 +47,7 @@ describe("data-source-catalog", () => {
     // "fonte" was never an argument of signal_collect: the model could not follow it.
     expect(prompt).not.toMatch(/fonte '/);
     expect(prompt).not.toMatch(
-      /treg|apify|composio|gupy|reclame aqui|duckduckgo|brave|bigdata|scraper|google serp/i,
+      /\b(treg|apify|composio|gupy|reclame aqui|duckduckgo|brave|bigdata|scraper|google serp)\b/i,
     );
   });
 });

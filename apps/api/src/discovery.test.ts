@@ -163,6 +163,8 @@ describe("the candidate list", () => {
       // Company facts only: its listing, its activity, its size; partners are counted, never named.
       "profile",
       "reason",
+      // The search that found the company, so the table can show a run's companies; it names no person.
+      "roundId",
       "segment",
       "source",
       "status",
@@ -263,15 +265,16 @@ describe("discovery rounds", () => {
     const { client } = setup({
       discoveryRound: {
         updateMany,
+        findMany: vi.fn(async () => [row]),
         findFirst: vi.fn(async () => ({ ...row, runRequestedAt: now })),
       },
     });
     await expect(client.discovery.runRound({ id: "round-1", credits: 1 })).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "A run costs 3 credits.",
+      message: "A run costs 10 credits.",
     });
     expect(updateMany).not.toHaveBeenCalled();
-    expect(await client.discovery.runRound({ id: "round-1", credits: 3 })).toMatchObject({
+    expect(await client.discovery.runRound({ id: "round-1", credits: 10 })).toMatchObject({
       runRequested: true,
     });
     expect(updateMany).toHaveBeenCalledWith(
@@ -289,6 +292,7 @@ describe("discovery rounds", () => {
         prisma: {
           discoveryRound: {
             updateMany,
+            findMany: vi.fn(async () => [row]),
             findFirst: vi.fn(async () => ({ ...row, runRequestedAt: null, lastRunStatus: "ok" })),
           },
         },
@@ -298,7 +302,7 @@ describe("discovery rounds", () => {
       } as unknown as RouterDeps),
       { context: { actor } },
     );
-    const result = await client.discovery.runRound({ id: "round-1", credits: 3 });
+    const result = await client.discovery.runRound({ id: "round-1", credits: 10 });
     expect(runDiscovery).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith("space-1");
     expect(result).toMatchObject({ runRequested: false, lastRunStatus: "ok" });

@@ -41,6 +41,11 @@ export function toRoundDto(row: RoundRow): Round {
     lastRunFound: row.lastRunFound,
     lastRunStats: RoundStatsSchema.safeParse(row.lastRunStats).data ?? null,
     runRequested: row.runRequestedAt !== null,
+    // The worker's hold is what tells a search under way from one still waiting its turn.
+    running:
+      row.runRequestedAt !== null &&
+      Boolean(row.leaseUntil) &&
+      (row.leaseUntil as Date).getTime() > Date.now(),
     createdByBotId: row.createdByBotId,
     createdAt: row.createdAt.toISOString(),
   };

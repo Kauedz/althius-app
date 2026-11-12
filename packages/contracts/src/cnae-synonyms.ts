@@ -24,6 +24,9 @@ export type CnaeActivityGroup = {
   items: CnaeActivityItem[];
 };
 
+/** From this many letters a typed word may be just the beginning or the middle of a longer one. */
+const MIN_PART_OF_WORD = 3;
+
 const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 /**
@@ -830,10 +833,10 @@ export const CNAE_ACTIVITIES: readonly CnaeActivityItem[] = [
     ],
   },
   {
-    code: "8291101",
+    code: "8291100",
     title: "Cobrança e recuperação de crédito",
     sector: "Facilities e Serviços",
-    formattedCode: "8291-1/01",
+    formattedCode: "8291-1/00",
     description: "Atividades de cobrança e informações cadastrais",
     synonyms: [
       "cobranca",
@@ -1389,13 +1392,19 @@ export function searchCnaeActivities(query: string, limit = 50): CnaeActivityIte
     const foldedDesc = fold(item.description);
     const foldedSynonyms = item.synonyms.map(fold);
 
-    const matchesAllWords = words.every((word) => {
-      if (foldedTitle.includes(word)) return true;
-      if (foldedSector.includes(word)) return true;
-      if (foldedDesc.includes(word)) return true;
-      if (foldedSynonyms.some((s) => s.includes(word))) return true;
-      return false;
-    });
+    // A word of one or two letters ("ti") only counts as a whole word: as a part of other words it would
+    // match nearly every activity ("atividades", "gestao").
+    const found = (text: string, word: string) =>
+      word.length >= MIN_PART_OF_WORD
+        ? text.includes(word)
+        : text.split(/[^a-z0-9]+/).includes(word);
+    const matchesAllWords = words.every(
+      (word) =>
+        found(foldedTitle, word) ||
+        found(foldedSector, word) ||
+        found(foldedDesc, word) ||
+        foldedSynonyms.some((s) => found(s, word)),
+    );
 
     if (matchesAllWords) {
       let score = 0;
@@ -1420,7 +1429,7 @@ export function searchCnaeActivities(query: string, limit = 50): CnaeActivityIte
   const seenCodes = new Set(curatedResults.map((item) => item.code));
   const remainingLimit = limit - curatedResults.length;
 
-  if (remainingLimit > 0) {
+  if (remainingLimit > 0 && trimmed.length >= MIN_PART_OF_WORD) {
     const officialResults = searchCnaes(trimmed, remainingLimit + 20)
       .filter((item) => !seenCodes.has(item.code))
       .slice(0, remainingLimit)

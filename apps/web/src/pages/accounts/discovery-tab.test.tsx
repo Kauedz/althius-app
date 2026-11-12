@@ -606,7 +606,9 @@ describe("the filters", () => {
     await pick("Least rating", "4");
     await click("#has-website");
     await act(async () => button("Save search")?.click());
-    expect(document.body.textContent).toContain("Each run costs 3 credits");
+    expect(document.body.textContent).toContain(
+      "Estimate: 10 credits, only for companies delivered",
+    );
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith({
       name: "Construção de edifícios · Campinas, Sorocaba",

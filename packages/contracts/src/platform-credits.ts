@@ -25,8 +25,6 @@ export const PLATFORM_ACTION_CREDITS = {
   "enrich.committee_member": COMMITTEE_MEMBER_MAX_CREDITS,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
   "signal.source": 0,
-  /** One run of a discovery round: the search and the companies it keeps, up to the round's cap. */
-  "discovery.search": 3,
   /** One hidden-customer test: the message, the wait for the answer and its scoring. */
   "signal.probe": 3,
 } as const;
@@ -46,6 +44,30 @@ export function committeeCreditsCeiling(people: number): number {
 }
 
 export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
+
+/**
+ * What one company found by a discovery search costs. A search is priced by what it delivers, so asking for 5 costs
+ * less than asking for 10. The price per company is a product decision: change it here and nowhere else.
+ */
+export const DISCOVERY_CREDITS_PER_COMPANY = 1;
+
+/**
+ * The credits of a discovery search. `estimate` is what is shown before it starts and held while it runs (the
+ * companies asked for); `charge` is what the companies actually delivered cost; `refund` is the rest, given back.
+ * Without `delivered` nothing has been delivered yet, so the whole estimate is still held.
+ */
+export function discoveryCredits(input: { requested: number; delivered?: number }): {
+  estimate: number;
+  charge: number;
+  refund: number;
+} {
+  const whole = (value: number) => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+  const requested = whole(input.requested);
+  const delivered = Math.min(requested, whole(input.delivered ?? requested));
+  const estimate = requested * DISCOVERY_CREDITS_PER_COMPANY;
+  const charge = delivered * DISCOVERY_CREDITS_PER_COMPANY;
+  return { estimate, charge, refund: estimate - charge };
+}
 
 /** What every workspace gets each month unless its own allowance says otherwise. */
 export const PLATFORM_MONTHLY_ALLOWANCE = 300;

@@ -269,4 +269,4 @@ export function workStatusLineForToolCall(toolName: string, args?: unknown): str
  * by tests over every status line in every shipped language.
  */
 export const WORK_STATUS_FORBIDDEN =
-  /composio|treg|apify|duck\s?duck\s?go|brave|bigdata|apollo|lusha|hunter|\bclay\b|openai|gpt|claude|gemini|llama|internet|\bweb\b|actor|scraper|crawler|provider|webhook|https?:|www\.|[a-z]+_[a-z]+/i;
+  /composio|\btreg\b|apify|duck\s?duck\s?go|brave|bigdata|apollo|lusha|hunter|\bclay\b|openai|\bgpt|claude|gemini|llama|internet|\bweb\b|actor|scraper|crawler|provider|webhook|https?:|www\.|[a-z]+_[a-z]+/i;

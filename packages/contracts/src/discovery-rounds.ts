@@ -116,6 +116,9 @@ export const RoundStatsSchema = z.object({
   added: z.number().int().nonnegative(),
   /** Companies the workspace already had that this run found again: they show in the run, with their own status. */
   known: z.number().int().nonnegative().optional(),
+  /** What the run cost, by the companies it delivered, and what was given back for the ones it did not. */
+  creditsCharged: z.number().int().nonnegative().optional(),
+  creditsRefunded: z.number().int().nonnegative().optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 
@@ -133,8 +136,10 @@ export const RoundSchema = z.object({
   /** How many new companies the last run added. */
   lastRunFound: z.number().int().nonnegative(),
   lastRunStats: RoundStatsSchema.nullable(),
-  /** A run was asked for and is waiting for the worker. */
+  /** A run was asked for and has not finished: it is waiting for the worker, or `running` already. */
   runRequested: z.boolean(),
+  /** The worker holds the run right now, so the search is under way and not waiting. Absent on older servers. */
+  running: z.boolean().optional(),
   createdByBotId: Id.nullable(),
   createdAt: z.string(),
 });

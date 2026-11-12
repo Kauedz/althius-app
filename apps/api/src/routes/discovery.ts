@@ -7,10 +7,10 @@ import {
 } from "@althius/adapters";
 import {
   CreateRoundInput,
+  discoveryCredits,
   LGPD_TERM_VERSION,
   normalizeCnpj,
   normalizePostalCode,
-  PLATFORM_ACTION_CREDITS,
   UpdateRoundInput,
 } from "@althius/contracts";
 import {
@@ -170,7 +170,12 @@ export function discoveryRoutes(ctx: RouterContext) {
         return toRoundDto(row);
       }),
       runRound: authed.discovery.runRound.handler(async ({ context, input }) => {
-        const cost = PLATFORM_ACTION_CREDITS["discovery.search"];
+        const existing = (await listRoundRows(deps.prisma, context.actor.spaceId)).find(
+          (round) => round.id === input.id,
+        );
+        if (!existing) throw refuse("Round not found.");
+        // What the search keeps sets its cost, so the cost is the one of this search.
+        const cost = discoveryCredits({ requested: existing.maxResults }).estimate;
         // The person confirmed a cost on the screen: a run is never asked for at another one.
         if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
         const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);

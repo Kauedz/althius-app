@@ -1,5 +1,5 @@
 import type { CreateRoundInput, Round } from "@althius/contracts";
-import { PLATFORM_ACTION_CREDITS, segmentById } from "@althius/contracts";
+import { discoveryCredits, segmentById } from "@althius/contracts";
 import { discoveryChoices } from "@althius/core/signal-catalog";
 import {
   Button,
@@ -23,7 +23,6 @@ import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 
 type Via = "registry" | "data_service" | "apify";
 
-const CREDITS_PER_RUN = PLATFORM_ACTION_CREDITS["discovery.search"];
 const AMOUNTS = [5, 10, 15, 25];
 
 /** A name made of what the search looks for (its first CNAE, segment or signal) and where. */
@@ -152,9 +151,9 @@ export function SaveSearchDialog({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          {via === "data_service" ? (
+          {via !== "apify" ? (
             <p className="text-xs text-muted-foreground">
-              {t`Each run costs ${CREDITS_PER_RUN} credits, and is given back when nothing is found.`}
+              {t`Estimate: ${discoveryCredits({ requested: maxResults }).estimate} credits, only for companies delivered.`}
             </p>
           ) : null}
           {failed ? (

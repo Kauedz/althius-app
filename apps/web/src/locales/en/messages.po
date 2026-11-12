@@ -296,6 +296,14 @@ msgstr "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {nam
 msgid "{botName}’s computer"
 msgstr "{botName}’s computer"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits"
+msgstr "{charged} credits"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits ({refunded} given back)"
+msgstr "{charged} credits ({refunded} given back)"
+
 #: src/components/VaultSettings.tsx
 msgid "{commandVariable} is reserved and cannot be used as a command variable. Choose another name."
 msgstr "{commandVariable} is reserved and cannot be used as a command variable. Choose another name."
@@ -3957,10 +3965,6 @@ msgstr "Each name can be used once."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr "Each organization's credits. You see numbers only, never what a workspace does."
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
-msgstr "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
-
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4132,6 +4136,13 @@ msgstr "Escreva uma mensagem..."
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
 msgstr "Especialista em"
+
+#. placeholder {0}: discoveryCredits({ requested: exactCount }).estimate
+#. placeholder {0}: discoveryCredits({ requested: maxResults }).estimate
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Estimate: {0} credits, only for companies delivered."
+msgstr "Estimate: {0} credits, only for companies delivered."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Events and conferences"
@@ -8267,6 +8278,7 @@ msgstr "Search: {detail}"
 msgid "Searching for companies…"
 msgstr "Searching for companies…"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"

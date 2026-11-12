@@ -4,6 +4,8 @@ import {
   COMMITTEE_MEMBER_MAX_CREDITS,
   committeeCreditsCeiling,
   committeeMemberCredits,
+  DISCOVERY_CREDITS_PER_COMPANY,
+  discoveryCredits,
   monthStart,
   nextMonthStart,
   PLATFORM_ACTION_CREDITS,
@@ -148,8 +150,40 @@ describe("the price of an action", () => {
     expect(PLATFORM_ACTION_CREDITS["enrich.person"]).toBe(2);
     expect(PLATFORM_ACTION_CREDITS["enrich.company"]).toBe(2);
     expect(PLATFORM_ACTION_CREDITS["enrich.email"]).toBe(3);
-    expect(PLATFORM_ACTION_CREDITS["discovery.search"]).toBe(3);
     expect(PLATFORM_ACTION_CREDITS["signal.probe"]).toBe(3);
     expect(PLATFORM_ACTION_CREDITS["signal.source"]).toBe(0);
+  });
+
+  it("prices a discovery search by the companies it delivers, never a flat fee", () => {
+    expect(DISCOVERY_CREDITS_PER_COMPANY).toBe(1);
+    expect(discoveryCredits({ requested: 5 }).estimate).toBe(5 * DISCOVERY_CREDITS_PER_COMPANY);
+    expect(discoveryCredits({ requested: 10 }).estimate).toBe(10 * DISCOVERY_CREDITS_PER_COMPANY);
+    expect(discoveryCredits({ requested: 20 }).estimate).toBeGreaterThan(
+      discoveryCredits({ requested: 10 }).estimate,
+    );
+    // Everything delivered: nothing is given back.
+    expect(discoveryCredits({ requested: 10, delivered: 10 })).toEqual({
+      estimate: 10,
+      charge: 10,
+      refund: 0,
+    });
+    // Eight of ten: eight are charged and two are given back.
+    expect(discoveryCredits({ requested: 10, delivered: 8 })).toEqual({
+      estimate: 10,
+      charge: 8,
+      refund: 2,
+    });
+    // Nothing found: everything is given back.
+    expect(discoveryCredits({ requested: 10, delivered: 0 })).toEqual({
+      estimate: 10,
+      charge: 0,
+      refund: 10,
+    });
+    // More than asked is never charged.
+    expect(discoveryCredits({ requested: 5, delivered: 9 }).charge).toBe(5);
+    // Nonsense counts are treated as none.
+    expect(discoveryCredits({ requested: -3 }).estimate).toBe(0);
+    expect(discoveryCredits({ requested: Number.NaN }).estimate).toBe(0);
+    expect(discoveryCredits({ requested: 7.9 }).estimate).toBe(7);
   });
 });

@@ -296,6 +296,14 @@ msgstr "{botCount, plural, one {Excluir {name} e seu # bot?} other {Excluir {nam
 msgid "{botName}’s computer"
 msgstr "Computador do {botName}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits"
+msgstr "{charged} créditos"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{charged} credits ({refunded} given back)"
+msgstr "{charged} créditos ({refunded} estornados)"
+
 #: src/components/VaultSettings.tsx
 msgid "{commandVariable} is reserved and cannot be used as a command variable. Choose another name."
 msgstr "{commandVariable} é reservada e não pode ser usada como variável de comando. Escolha outro nome."
@@ -3957,10 +3965,6 @@ msgstr "Cada nome só pode ser usado uma vez."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr "Créditos de cada organização. Você vê só números, nunca o que um workspace faz."
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Each run costs {CREDITS_PER_RUN} credits, and is given back when nothing is found."
-msgstr "Cada execução custa {CREDITS_PER_RUN} créditos, devolvidos se nada for encontrado."
-
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4132,6 +4136,13 @@ msgstr "Escreva uma mensagem..."
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
 msgstr "Especialista em"
+
+#. placeholder {0}: discoveryCredits({ requested: exactCount }).estimate
+#. placeholder {0}: discoveryCredits({ requested: maxResults }).estimate
+#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/save-search-dialog.tsx
+msgid "Estimate: {0} credits, only for companies delivered."
+msgstr "Estimativa: {0} créditos, só das empresas entregues."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Events and conferences"
@@ -8267,6 +8278,7 @@ msgstr "Busca: {detail}"
 msgid "Searching for companies…"
 msgstr "Buscando empresas…"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"

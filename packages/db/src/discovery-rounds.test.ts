@@ -212,4 +212,40 @@ describe("what the screen gets", () => {
       runRequested: true,
     });
   });
+
+  it("tells a search under way from one still waiting for its turn", () => {
+    const row = {
+      id: "r",
+      name: "Logística",
+      criteria: { query: "transportadoras", country: "BR" },
+      frequency: "manual",
+      maxResults: 10,
+      enabled: false,
+      nextRunAt: null,
+      lastRunAt: null,
+      lastRunStatus: null,
+      lastRunFound: 0,
+      createdByBotId: null,
+      createdAt: T0,
+    };
+    const hold = new Date(Date.now() + 60_000);
+    const expired = new Date(Date.now() - 60_000);
+    expect(toRoundDto({ ...row, runRequestedAt: T0, leaseUntil: null } as never)).toMatchObject({
+      runRequested: true,
+      running: false,
+    });
+    expect(toRoundDto({ ...row, runRequestedAt: T0, leaseUntil: hold } as never)).toMatchObject({
+      runRequested: true,
+      running: true,
+    });
+    // A hold that ran out is a search nobody is working on: back to waiting.
+    expect(toRoundDto({ ...row, runRequestedAt: T0, leaseUntil: expired } as never)).toMatchObject({
+      runRequested: true,
+      running: false,
+    });
+    expect(toRoundDto({ ...row, runRequestedAt: null, leaseUntil: hold } as never)).toMatchObject({
+      runRequested: false,
+      running: false,
+    });
+  });
 });
