@@ -180,35 +180,38 @@ export class ChainedEnrichment implements EnrichmentProvider {
   }
 
   /**
-   * The Brazilian company data first (the managers and directors of the company's LinkedIn page, with their title,
-   * profile and e-mail), then the first service, then the Apify actors. Each is asked only when the one before found
-   * nobody or failed, and one whose share of the month's ceiling is spent is skipped. A failure of the first is told only
-   * if the next ones fail too: a clean "nobody" from another service is an answer. A person found with no e-mail or phone
-   * is kept: the e-mail is looked up next, by name and company, at a fraction of what an actor costs. In a measured run of
-   * 24 companies, asking the actors for those people too raised the cost per person found from US$ 0.004 to US$ 0.034 for
-   * 4 points more companies with someone.
+   * The first service, then the Brazilian company data (the managers and directors of the company's LinkedIn page, with
+   * their title, profile and e-mail), then the Apify actors. Each is asked only when the one before found nobody or
+   * failed, and one whose share of the month's ceiling is spent is skipped. The first service costs cents a person and
+   * finds someone at two companies in three; the company data costs about R$ 0,64 a person, so it is the second chance,
+   * for the companies the first service knows nothing of (in a measured run of 30 small companies, putting it first
+   * raised the cost per person from R$ 0,08 to R$ 0,33 for 3 points more companies with a decision maker, and a
+   * LinkedIn profile on 40% of the people). A failure of one is told only if the next ones fail too: a clean "nobody"
+   * from a later service is an answer. A person found with no e-mail or phone is kept: the e-mail is looked up next, by
+   * name and company, at a fraction of what an actor costs. In a measured run of 24 companies, asking the actors for
+   * those people too raised the cost per person found from US$ 0.004 to US$ 0.034 for 4 points more companies with
+   * someone.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
     let failure: unknown;
-    const { kipflow } = this.options;
-    if (kipflow && (await kipflow.configured()) && (await this.allowed("kipflow"))) {
-      try {
-        const found = await this.paid("kipflow", onCost, (cost) => kipflow.people(lookup, cost));
-        if (found.length > 0) return found.slice(0, lookup.limit);
-      } catch (error) {
-        // Not set up, out of balance or unavailable: the other services are asked, and the failure is told only if they fail too.
-        failure = error;
-      }
-    }
     try {
       const found = await this.paid("treg", onCost, (cost) =>
         this.options.primary.people(lookup, cost),
       );
       if (found.length > 0) return found;
-      // The first service answered, with nobody: that, not the failure of the one before it, is what is told.
-      failure = undefined;
     } catch (error) {
       failure = error;
+    }
+    const { kipflow } = this.options;
+    if (kipflow && (await kipflow.configured()) && (await this.allowed("kipflow"))) {
+      try {
+        const found = await this.paid("kipflow", onCost, (cost) => kipflow.people(lookup, cost));
+        if (found.length > 0) return found.slice(0, lookup.limit);
+        // The company data answered, with nobody: that, not the failure of the service before it, is what is told.
+        failure = undefined;
+      } catch (error) {
+        failure ??= error;
+      }
     }
     const { apify } = this.options;
     const asked = lookup.company ?? lookup.domain;

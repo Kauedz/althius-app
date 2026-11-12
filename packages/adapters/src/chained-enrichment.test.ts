@@ -172,16 +172,31 @@ function kipflowSource(over: Partial<KipflowPeopleSource> = {}) {
   } as unknown as KipflowPeopleSource;
 }
 
-describe("ChainedEnrichment with the Brazilian company data in front", () => {
-  it("answers from the company data first, and asks neither of the others when it finds people", async () => {
+describe("ChainedEnrichment with the Brazilian company data as the second chance", () => {
+  it("answers from the first service, and asks neither the company data nor the actors when it finds people", async () => {
     const kipflow = kipflowSource();
-    const first = primary();
+    const first = primary({ people: vi.fn(async () => [ana]) });
     const apify = apifySource();
     const chain = new ChainedEnrichment({ kipflow, primary: first, apify });
     expect(await chain.people(lookup)).toEqual([ana]);
-    expect(kipflow.people).toHaveBeenCalledWith(lookup, expect.any(Function));
-    expect(first.people).not.toHaveBeenCalled();
+    expect(first.people).toHaveBeenCalledTimes(1);
+    expect(kipflow.people).not.toHaveBeenCalled();
     expect(apify.people).not.toHaveBeenCalled();
+  });
+
+  it("asks the company data when the first service finds nobody, and the actors only after it", async () => {
+    const kipflow = kipflowSource();
+    const apify = apifySource();
+    const chain = new ChainedEnrichment({ kipflow, primary: primary(), apify });
+    expect(await chain.people(lookup)).toEqual([ana]);
+    expect(kipflow.people).toHaveBeenCalledWith(lookup, expect.any(Function));
+    expect(apify.people).not.toHaveBeenCalled();
+    const none = kipflowSource({ people: vi.fn(async () => []) });
+    const apify2 = apifySource();
+    await new ChainedEnrichment({ kipflow: none, primary: primary(), apify: apify2 }).people(
+      lookup,
+    );
+    expect(apify2.people).toHaveBeenCalledTimes(1);
   });
 
   it("keeps no more people than were asked for", async () => {
@@ -193,49 +208,60 @@ describe("ChainedEnrichment with the Brazilian company data in front", () => {
     expect(await chain.people({ ...lookup, limit: 2 })).toEqual(more.slice(0, 2));
   });
 
-  it("asks the first service when the company data finds nobody, and the second after it", async () => {
-    const kipflow = kipflowSource({ people: vi.fn(async () => []) });
-    const first = primary();
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({ kipflow, primary: first, apify });
-    expect(await chain.people(lookup)).toEqual([ana]);
-    expect(kipflow.people).toHaveBeenCalledTimes(1);
-    expect(first.people).toHaveBeenCalledTimes(1);
-    expect(apify.people).toHaveBeenCalledTimes(1);
-  });
-
-  it("goes on to the first service when the company data fails, whatever the failure", async () => {
+  it("goes on to the company data when the first service fails, whatever the failure", async () => {
     for (const kind of ["not_configured", "out_of_balance", "unavailable"] as const) {
-      const first = primary({ people: vi.fn(async () => [ana]) });
+      const kipflow = kipflowSource();
       const chain = new ChainedEnrichment({
-        kipflow: kipflowSource({
+        kipflow,
+        primary: primary({
           people: vi.fn(async () => {
             throw new EnrichmentCallError(kind, "x");
           }),
         }),
-        primary: first,
       });
       expect(await chain.people(lookup), kind).toEqual([ana]);
+      expect(kipflow.people).toHaveBeenCalledTimes(1);
     }
   });
 
-  it("says nobody was found, and not that the company data failed, when the others answered cleanly with nobody", async () => {
-    const chain = new ChainedEnrichment({
-      kipflow: kipflowSource({
+  it("goes on to the actors when the company data fails, and tells its failure only if they find nobody either", async () => {
+    const failing = () =>
+      kipflowSource({
         people: vi.fn(async () => {
           throw new EnrichmentCallError("out_of_balance", "x");
         }),
-      }),
+      });
+    const found = new ChainedEnrichment({
+      kipflow: failing(),
       primary: primary(),
+      apify: apifySource(),
+    });
+    expect(await found.people(lookup)).toEqual([ana]);
+    const none = new ChainedEnrichment({
+      kipflow: failing(),
+      primary: primary(),
+      apify: apifySource({ people: vi.fn(async () => []) as never }),
+    });
+    await expect(none.people(lookup)).rejects.toMatchObject({ kind: "out_of_balance" });
+  });
+
+  it("says nobody was found, and not that the first service failed, when the company data answers cleanly with nobody", async () => {
+    const chain = new ChainedEnrichment({
+      kipflow: kipflowSource({ people: vi.fn(async () => []) }),
+      primary: primary({
+        people: vi.fn(async () => {
+          throw new EnrichmentCallError("unavailable", "x");
+        }),
+      }),
     });
     expect(await chain.people(lookup)).toEqual([]);
   });
 
-  it("tells the failure of the company data when the others fail too", async () => {
+  it("tells the failure when the first service and the company data both fail", async () => {
     const chain = new ChainedEnrichment({
       kipflow: kipflowSource({
         people: vi.fn(async () => {
-          throw new EnrichmentCallError("unavailable", "x");
+          throw new EnrichmentCallError("out_of_balance", "x");
         }),
       }),
       primary: primary({
@@ -249,11 +275,8 @@ describe("ChainedEnrichment with the Brazilian company data in front", () => {
 
   it("does not ask a company data service that has no key", async () => {
     const kipflow = kipflowSource({ configured: vi.fn(async () => false) });
-    const chain = new ChainedEnrichment({
-      kipflow,
-      primary: primary({ people: vi.fn(async () => [ana]) }),
-    });
-    expect(await chain.people(lookup)).toEqual([ana]);
+    const chain = new ChainedEnrichment({ kipflow, primary: primary() });
+    expect(await chain.people(lookup)).toEqual([]);
     expect(kipflow.people).not.toHaveBeenCalled();
   });
 
@@ -272,15 +295,15 @@ describe("ChainedEnrichment with the Brazilian company data in front", () => {
     expect(tally.record).toHaveBeenCalledWith("org", "kipflow", 120_000);
   });
 
-  it("skips the company data once its share of the month is spent, and goes on to the others", async () => {
+  it("skips the company data once its share of the month is spent", async () => {
     const share = Math.round(PROVIDER_MONTHLY_COST_CAP_MICROS * 0.6);
     const kipflow = kipflowSource();
     const chain = new ChainedEnrichment({
       kipflow,
-      primary: primary({ people: vi.fn(async () => [ana]) }),
+      primary: primary(),
       budget: budget({ kipflow: share }),
     }).scoped({ organizationId: "org" });
-    expect(await chain.people(lookup)).toEqual([ana]);
+    expect(await chain.people(lookup)).toEqual([]);
     expect(kipflow.people).not.toHaveBeenCalled();
   });
 });
