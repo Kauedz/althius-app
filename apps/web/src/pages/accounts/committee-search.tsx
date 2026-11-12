@@ -98,7 +98,7 @@ function useRequestParts() {
           : `Use these connected apps to find them, in at most one grouped pass: ${appUses.join(", ")}.`
         : null,
       publicRecords
-        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Then call committee_partners with that account id: it records the people listed as the company's partners as suggestions, with their qualification and no cost; if the account has no CNPJ it says so, and you confirm the CNPJ first. Say plainly when no person is listed, and do not add those people again. Do not name any source."
+        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Then call committee_partners with that account id: it records the people listed as the company's partners as suggestions, with their qualification and no cost; if the account has no CNPJ it says so, and you confirm the CNPJ first. Follow its next step: offer to look for the partners' e-mail and phone, and wait for the person's yes. Say plainly when no person is listed, and do not add those people again. Do not name any source."
         : null,
       "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]

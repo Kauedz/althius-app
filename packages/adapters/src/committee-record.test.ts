@@ -25,7 +25,11 @@ function database(known: Array<Record<string, unknown>> = []) {
     ...row,
   });
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
-    Object.entries(where).every(([key, value]) => row[key] === value);
+    Object.entries(where).every(([key, value]) =>
+      value && typeof value === "object" && "in" in value
+        ? (value as { in: unknown[] }).in.includes(row[key])
+        : row[key] === value,
+    );
   return {
     rows,
     prisma: {
@@ -214,5 +218,143 @@ describe("the people the committee search finds are recorded in the account", ()
     })) as { people: Array<{ name: string; contactId?: string }> };
     expect(result.people).toEqual([expect.objectContaining({ name: "Caio Lima" })]);
     expect(result.people[0]?.contactId).toBeUndefined();
+  });
+});
+
+describe("completing the people the account already has", () => {
+  const partner = (over: Record<string, unknown> = {}) => ({
+    id: "c-1",
+    spaceId: "ws_1",
+    accountId: "acc-1",
+    name: "Maria Inventada Souza",
+    role: "Sócio-Administrador",
+    email: null,
+    phone: null,
+    linkedinUrl: null,
+    committeeStatus: "suggested",
+    ...over,
+  });
+
+  const lookupWith = (email: string | null, phone: string | null) =>
+    provider({
+      workEmail: vi.fn(async () => (email ? { email, verified: true } : null)),
+      phone: vi.fn(async () => phone),
+      people: vi.fn(async () => []),
+    });
+
+  it("fills in the e-mail and the phone, charging only those, and never searches for new people", async () => {
+    const db = database([partner()]);
+    const meter = credits();
+    const lookup = lookupWith("maria@acme.com.br", "+5511977776666");
+    const result = (await findCommittee({
+      context: { spaceId: "ws_1", userId: "u1" },
+      botId: "bot-1",
+      runId: "run-1",
+      effectKey: "fx-1",
+      prisma: db.prisma,
+      provider: lookup,
+      credits: meter,
+      args: { accountId: "acc-1", contactIds: ["c-1"] },
+    })) as { people: Array<{ contactId: string }>; creditsSpent: number };
+    expect(lookup.people).not.toHaveBeenCalled();
+    // The e-mail (1) and the phone (2); the profile is not bought again.
+    expect(result.creditsSpent).toBe(3);
+    expect(meter.spend).toHaveBeenCalledTimes(2);
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({
+      name: "Maria Inventada Souza",
+      role: "Sócio-Administrador",
+      email: "maria@acme.com.br",
+      phone: "+5511977776666",
+      provenance: {
+        email: { source: "platform_ai", confidence: "verified" },
+        phone: { source: "platform_ai", confidence: "probable" },
+      },
+    });
+    expect(result.people[0]?.contactId).toBe("c-1");
+  });
+
+  it("charges nothing for a person nothing was found for", async () => {
+    const db = database([partner()]);
+    const meter = credits();
+    const result = (await findCommittee({
+      context: { spaceId: "ws_1", userId: "u1" },
+      botId: "bot-1",
+      runId: "run-1",
+      effectKey: "fx-1",
+      prisma: db.prisma,
+      provider: lookupWith(null, null),
+      credits: meter,
+      args: { accountId: "acc-1", contactIds: ["c-1"] },
+    })) as { found: number; notFound: number; creditsSpent: number };
+    expect(result).toMatchObject({ found: 0, notFound: 1, creditsSpent: 0 });
+    expect(meter.spend).not.toHaveBeenCalled();
+    expect(db.rows[0]).toMatchObject({ email: null, phone: null });
+  });
+
+  it("looks up only what was asked for and only for who is missing it", async () => {
+    const db = database([
+      partner({ id: "c-1", name: "Maria Inventada Souza", email: "maria@acme.com.br" }),
+      partner({ id: "c-2", name: "Carlos Inventado Lima" }),
+    ]);
+    const lookup = lookupWith("carlos@acme.com.br", "+5511955554444");
+    const result = (await findCommittee({
+      context: { spaceId: "ws_1", userId: "u1" },
+      botId: "bot-1",
+      runId: "run-1",
+      effectKey: "fx-1",
+      prisma: db.prisma,
+      provider: lookup,
+      credits: credits(),
+      args: { accountId: "acc-1", contactIds: ["c-1", "c-2"], include: ["email"] },
+    })) as { creditsSpent: number };
+    // The phone was switched off, and Maria already has her e-mail: only Carlos's e-mail is looked up.
+    expect(lookup.phone).not.toHaveBeenCalled();
+    expect(lookup.workEmail).toHaveBeenCalledTimes(1);
+    expect(result.creditsSpent).toBe(1);
+    expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: null });
+    expect(db.rows[1]).toMatchObject({ email: "carlos@acme.com.br", phone: null });
+  });
+
+  it("keeps what the person already had, and does not touch people of another account", async () => {
+    const db = database([
+      partner({ phone: "+5511900000000" }),
+      partner({ id: "c-9", accountId: "acc-2", name: "Outra Pessoa" }),
+    ]);
+    await findCommittee({
+      context: { spaceId: "ws_1", userId: "u1" },
+      botId: "bot-1",
+      runId: "run-1",
+      effectKey: "fx-1",
+      prisma: db.prisma,
+      provider: lookupWith("maria@acme.com.br", "+5511977776666"),
+      credits: credits(),
+      args: { accountId: "acc-1", contactIds: ["c-1", "c-9"] },
+    });
+    expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: "+5511900000000" });
+    expect(db.rows[1]).toMatchObject({ email: null });
+  });
+
+  it("stops charging when the credits run out, keeping only what was paid for", async () => {
+    const db = database([partner()]);
+    const meter = credits();
+    let spends = 0;
+    meter.spend.mockImplementation(async () =>
+      ++spends === 1
+        ? { ok: true as const, entryId: "e1" }
+        : ({ ok: false as const, balance: {} } as never),
+    );
+    const result = (await findCommittee({
+      context: { spaceId: "ws_1", userId: "u1" },
+      botId: "bot-1",
+      runId: "run-1",
+      effectKey: "fx-1",
+      prisma: db.prisma,
+      provider: lookupWith("maria@acme.com.br", "+5511977776666"),
+      credits: meter,
+      args: { accountId: "acc-1", contactIds: ["c-1"] },
+    })) as { noCredits?: boolean };
+    expect(result.noCredits).toBe(true);
+    expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: null });
   });
 });

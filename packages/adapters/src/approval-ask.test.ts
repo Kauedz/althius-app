@@ -274,6 +274,36 @@ describe("the card of a buying committee search", () => {
       buildApprovalAskBlock("effect-committee", "committee_find", { accountId: "a1" }, []),
     ).toMatchObject({ searchRun: { credits: 12, people: 3 } });
   });
+
+  it("prices completing the people the account already has by the details asked for, not by new profiles", () => {
+    const both = buildApprovalAskBlock(
+      "effect-complete",
+      "committee_find",
+      { accountId: "a1", company: "Acme Cargas", contactIds: ["c1", "c2"] },
+      [],
+    );
+    // E-mail (1) and phone (2) for two people: 6, and no profile is bought again.
+    expect(both).toMatchObject({
+      detail:
+        "Costs up to 6 credits, given back for anyone not found.\nLooks up the e-mail and phone of 2 people already in the account.",
+      searchRun: { credits: 6, people: 2 },
+    });
+    const emailOnly = buildApprovalAskBlock(
+      "effect-complete",
+      "committee_find",
+      { accountId: "a1", company: "Acme", contactIds: ["c1", "c2", "c3"], include: ["email"] },
+      [],
+    );
+    expect(emailOnly).toMatchObject({ searchRun: { credits: 3, people: 3 } });
+    // What the bot typed for the cost does not count.
+    const forged = buildApprovalAskBlock(
+      "effect-complete",
+      "committee_find",
+      { accountId: "a1", contactIds: ["c1"], credits: 0 },
+      [],
+    );
+    expect(forged).toMatchObject({ searchRun: { credits: 3 } });
+  });
 });
 
 describe("the card of a company search", () => {

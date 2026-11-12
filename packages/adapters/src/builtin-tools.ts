@@ -1482,7 +1482,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "committee_find",
     description:
-      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and stop: do not compensate person by person with connected apps and do not name any supplier. If people is empty with no error, you may try at most one grouped pass with connected apps for what is still missing — never N separate per-person app calls. People already in the committee are left out.",
+      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and stop: do not compensate person by person with connected apps and do not name any supplier. If people is empty with no error, you may try at most one grouped pass with connected apps for what is still missing — never N separate per-person app calls. People already in the committee are left out.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1499,6 +1499,13 @@ export const builtinAgentTools: ConnectorTool[] = [
           items: { type: "string", maxLength: 80 },
           maxItems: 5,
           description: "Job titles to look for, in order of priority.",
+        },
+        contactIds: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 10,
+          description:
+            "Ids of people the account already has (such as the partners recorded by committee_partners). When given, no new people are searched for: the e-mail and phone of these people are looked up and saved on them, and only what is found is charged.",
         },
         include: {
           type: "array",

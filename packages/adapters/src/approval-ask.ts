@@ -1,6 +1,10 @@
 import type { ToolBatch } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH, committeeCreditsCeiling } from "@althius/contracts";
+import {
+  BOT_INSTRUCTIONS_MAX_LENGTH,
+  COMMITTEE_MEMBER_CREDITS,
+  committeeCreditsCeiling,
+} from "@althius/contracts";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
@@ -167,8 +171,31 @@ function committeePeople(args: Record<string, unknown>): number {
   return Number.isInteger(people) && people >= 1 && people <= 10 ? people : 3;
 }
 
+/** The people of the account whose e-mail and phone are being completed, when the search is for them and not for new ones. */
+function committeeContactIds(args: Record<string, unknown>): string[] {
+  return Array.isArray(args.contactIds)
+    ? args.contactIds
+        .filter((id): id is string => typeof id === "string" && id.length > 0)
+        .slice(0, 10)
+    : [];
+}
+
 /** The most a committee search can cost, from the price list and not from what the bot typed. */
 function committeeRunOf(args: Record<string, unknown>) {
+  const contactIds = committeeContactIds(args);
+  if (contactIds.length > 0) {
+    // Completing people already in the account: no profile is bought again, only the e-mail and the phone asked for.
+    const include = Array.isArray(args.include) ? args.include : ["email", "phone"];
+    const perPerson =
+      (include.includes("email") ? COMMITTEE_MEMBER_CREDITS.email : 0) +
+      (include.includes("phone") ? COMMITTEE_MEMBER_CREDITS.phone : 0);
+    return {
+      name: String(args.company ?? "").slice(0, 200),
+      credits: contactIds.length * perPerson,
+      maxCompanies: 0,
+      people: contactIds.length,
+    };
+  }
   const people = committeePeople(args);
   return {
     name: String(args.company ?? "").slice(0, 200),
@@ -260,9 +287,12 @@ function formatApprovalDetail(
   }
   if (toolName === "committee_find") {
     const run = committeeRunOf(args);
+    // Completing people the account already has asks for their details, not for more people.
     return [
       `Costs up to ${run.credits} credits, given back for anyone not found.`,
-      `Brings up to ${run.people} people.`,
+      committeeContactIds(args).length > 0
+        ? `Looks up the e-mail and phone of ${run.people} people already in the account.`
+        : `Brings up to ${run.people} people.`,
     ].join("\n");
   }
   if (toolName === "create_space") {

@@ -115,6 +115,6 @@ export async function recordPartners(input: {
     found: people.length,
     recorded: people.filter((person) => person.new && person.contactId).length,
     creditsSpent: 0,
-    next: "The partners are recorded in the account as suggestions with their qualification. They have no e-mail or phone yet: offer to look for them with the buying committee search. Do not add them again.",
+    next: "The partners are recorded in the account as suggestions with their qualification, and have no e-mail or phone yet. Now offer, in one short sentence, to look for their e-mail and phone (credits only for what is found), and wait for the yes. When the person agrees, call committee_find with this account id, contactIds set to the contactId of the partners that are new, and the company name; do not search for new people.",
   };
 }

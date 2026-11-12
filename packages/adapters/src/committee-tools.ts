@@ -114,6 +114,142 @@ async function attempt<T>(lookup: () => Promise<T>): Promise<T | undefined> {
 }
 
 /**
+ * Looks up the e-mail and the phone of people the account already has, such as the partners the public registry
+ * listed, and fills them in: the profile is not bought again, so only the e-mail (1 credit) and the phone (2) that are
+ * found are charged, each under its own key so a replayed call is not charged twice. A detail the person already has is
+ * left as it is.
+ */
+async function completeContacts(
+  input: Parameters<typeof findCommittee>[0],
+  account: { id: string; name: string; domain: string | null },
+  contactIds: string[],
+  details: { wantEmail: boolean; wantPhone: boolean },
+) {
+  const rows = await input.prisma.targetContact.findMany({
+    where: { id: { in: contactIds }, accountId: account.id, spaceId: input.context.spaceId },
+    select: { id: true, name: true, role: true, email: true, phone: true, linkedinUrl: true },
+  });
+  // Only who is missing what was asked for is looked up.
+  const todo = rows.filter(
+    (row) => (details.wantEmail && !row.email) || (details.wantPhone && !row.phone),
+  );
+  const organizationId = await input.credits.organizationOf(input.context.spaceId);
+  const provider = input.provider.scoped?.({ organizationId }) ?? input.provider;
+
+  let domain = account.domain ?? undefined;
+  let lookupCost = 0;
+  if (!domain && account.name) {
+    const company = await attempt(async () =>
+      provider.company({ name: account.name }, (micros) => {
+        lookupCost += micros;
+      }),
+    );
+    domain = company?.domain ?? undefined;
+  }
+
+  const people: Array<{ name: string; email?: string; phone?: string; contactId: string }> = [];
+  let creditsSpent = 0;
+  let noCredits = false;
+  let costRecorded = false;
+  for (const [index, row] of todo.entries()) {
+    if (noCredits) break;
+    let cost = 0;
+    const onCost = (micros: number) => {
+      cost += micros;
+    };
+    const lookupBase = {
+      ...(row.linkedinUrl ? { linkedinUrl: row.linkedinUrl } : {}),
+      fullName: row.name,
+      ...(domain ? { domain } : {}),
+    };
+    if (!row.linkedinUrl && !domain) continue;
+
+    let email: string | undefined;
+    let emailVerified = false;
+    if (details.wantEmail && !row.email) {
+      email = await attempt(async () => {
+        const res = await provider.workEmail(lookupBase, onCost);
+        emailVerified = res?.verified === true;
+        return res?.email?.trim() || undefined;
+      });
+    }
+    let phone: string | undefined;
+    if (details.wantPhone && !row.phone) {
+      phone = await attempt(async () => {
+        const res = await provider.phone({ ...lookupBase, ...(email ? { email } : {}) }, onCost);
+        return res?.trim() || undefined;
+      });
+    }
+
+    // What was found is paid for first: a detail that could not be paid for is not kept.
+    const pay = async (kind: "email" | "phone") => {
+      const credits = COMMITTEE_MEMBER_CREDITS[kind];
+      const spent = await input.credits.spend({
+        organizationId,
+        credits,
+        action: "enrich.committee_member",
+        spaceId: input.context.spaceId,
+        userId: input.context.userId,
+        botId: input.botId,
+        runId: input.runId,
+        source: `spend:${input.effectKey}:${index}:${kind}`,
+      });
+      if (!spent.ok) {
+        noCredits = true;
+        return false;
+      }
+      creditsSpent += credits;
+      if (spent.entryId && !costRecorded) {
+        costRecorded = true;
+        await input.credits.recordCost(spent.entryId, BigInt(cost + lookupCost));
+      }
+      return true;
+    };
+    const paidEmail = email ? await pay("email") : false;
+    const paidPhone = phone && !noCredits ? await pay("phone") : false;
+    if (!paidEmail && !paidPhone) continue;
+
+    const origin = (confidence: ContactDatumOrigin["confidence"]): ContactDatumOrigin => ({
+      source: "platform_ai",
+      confidence,
+    });
+    const recorded = await attempt(() =>
+      addContactToAccount(input.prisma, {
+        spaceId: input.context.spaceId,
+        accountId: account.id,
+        name: row.name,
+        ...(paidEmail && email ? { email } : {}),
+        ...(paidPhone && phone ? { phone } : {}),
+        createdByBotId: input.botId,
+        createdByUserId: input.context.userId,
+        provenance: {
+          ...(paidEmail && email ? { email: origin(emailVerified ? "verified" : "probable") } : {}),
+          ...(paidPhone && phone ? { phone: origin("probable") } : {}),
+        },
+      }),
+    );
+    people.push({
+      name: row.name,
+      ...(paidEmail && email ? { email } : {}),
+      ...(paidPhone && phone ? { phone } : {}),
+      contactId: recorded?.id ?? row.id,
+    });
+  }
+
+  return {
+    people,
+    found: people.length,
+    notFound: todo.length - people.length,
+    creditsSpent,
+    ...(rows.length < contactIds.length
+      ? { unknownContacts: contactIds.length - rows.length }
+      : {}),
+    ...(noCredits ? { noCredits: true } : {}),
+    next: "The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none.",
+  };
+}
+
+/**
  * Finds the people of an account's buying committee with the operator's lookups: each is charged on its own, under
  * the tool call's key plus their place in the list, so a replayed call is not charged twice, and the charge is given
  * back for anyone who comes with neither an e-mail nor a phone. The people already in the account's committee are
@@ -147,6 +283,15 @@ export async function findCommittee(input: {
     : [...DETAILS];
   const wantEmail = include.includes("email");
   const wantPhone = include.includes("phone");
+  // People already in the account (the partners of the company, say) get their e-mail and phone looked up, instead of
+  // new people being searched for.
+  const contactIds = (Array.isArray(input.args.contactIds) ? input.args.contactIds : [])
+    .map((id) => optionalText(id, 80))
+    .filter((id): id is string => Boolean(id))
+    .slice(0, MAX_PEOPLE);
+  if (contactIds.length > 0) {
+    return completeContacts(input, account, contactIds, { wantEmail, wantPhone });
+  }
   const roles = (Array.isArray(input.args.roles) ? input.args.roles : [])
     .map((role) => optionalText(role, 80))
     .filter((role): role is string => Boolean(role))

@@ -80,6 +80,20 @@ describe("committee_partners", () => {
     expect(result.creditsSpent).toBe(0);
   });
 
+  it("tells the bot to offer the e-mail and phone search, and how to run it for the new partners only", async () => {
+    const result = (await recordPartners({
+      ...base,
+      prisma: database(ACCOUNT).prisma,
+      registry: registry(async () => [{ name: "CARLOS INVENTADO LIMA", role: "Sócio" }]),
+      args: { accountId: "acc-1" },
+    })) as { next: string };
+    expect(result.next).toContain("offer, in one short sentence");
+    expect(result.next).toContain("wait for the yes");
+    expect(result.next).toContain("committee_find");
+    expect(result.next).toContain("contactIds");
+    expect(result.next).toContain("do not search for new people");
+  });
+
   it("asks for the CNPJ first when the account has none, instead of guessing a company", async () => {
     const lookup = vi.fn();
     const db = database({ ...ACCOUNT, legalIdentifier: null });
