@@ -10,7 +10,12 @@ import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { defaultPostalCodes } from "./geocoder.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
-import { MapsFirstDiscovery, needsMap, platformMapSource } from "./platform-maps-discovery.js";
+import {
+  describedOnly,
+  MapsFirstDiscovery,
+  needsMap,
+  platformMapSource,
+} from "./platform-maps-discovery.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 
 export type DiscoveryDependencies = {
@@ -50,10 +55,11 @@ export function createDiscoveryDependencies(
     bndes: new BndesDiscovery(),
   });
   const provider: DiscoveryProvider = {
-    // A site or a rating is only on the map, so the map goes first and the registry confirms; the rest of the routing
-    // (the registry base, a signal's own source) is unchanged.
+    // A site or a rating is only on the map, so the map goes first and the registry confirms. A search told only in
+    // words is the map's too, on the platform's key. The rest of the routing (the registry base, a signal's own source)
+    // is unchanged.
     search: (criteria, limit, onCost, onStats, scope) =>
-      needsMap(criteria) && !criteria.signal
+      (needsMap(criteria) || describedOnly(criteria)) && !criteria.signal
         ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
         : routed.search(criteria, limit, onCost, onStats, scope),
   };

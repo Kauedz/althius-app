@@ -1,4 +1,4 @@
-import type { AccountStage } from "@althius/contracts";
+import type { AccountStage, DiscoveryCriteria } from "@althius/contracts";
 import {
   AccountLocationSchema,
   AddCandidateInput,
@@ -14,6 +14,7 @@ import {
   MarkInCrmInput,
   normalizeCnpj,
   normalizeDomain,
+  RoundStatsSchema,
   UpdateAccountInput,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -42,6 +43,8 @@ import {
   updateAccount,
 } from "@althius/db";
 import { isGenericContactName } from "./committee-tools.js";
+import type { DiscoverySearchInput } from "./discovery-search-tool.js";
+import { criteriaFromSearchInput, funnelSentence } from "./discovery-search-tool.js";
 
 export type AccountToolDeps = {
   prisma: PrismaClient;
@@ -277,6 +280,23 @@ export async function discoveryPropose(
   };
 }
 
+/** The filters a drafted search may carry, as discovery_search takes them. */
+export type RoundFilters = Omit<
+  DiscoverySearchInput,
+  "spaceId" | "exactCount" | "roles" | "signal" | "segment" | "state"
+>;
+
+/** A drafted search's filters as criteria: only the ones given, never the country or a place twice. */
+function filterCriteria(filters: RoundFilters | undefined): Partial<DiscoveryCriteria> {
+  if (!filters) return {};
+  const { country: _country, ...criteria } = criteriaFromSearchInput({
+    ...filters,
+    spaceId: "",
+    exactCount: 1,
+  });
+  return criteria;
+}
+
 /**
  * A bot drafts a company search for the person to review. The round is created off and manual: nothing is searched or
  * spent until the person turns it on or runs it, so a bot can never spend credits by itself.
@@ -295,6 +315,8 @@ export async function discoveryRoundCreate(
     maxResults?: number | undefined;
     signal?: string | undefined;
     jobRoles?: string[] | undefined;
+    /** The filters the person chose, each in its own field, so the run applies them: words in the name apply nothing. */
+    filters?: RoundFilters | undefined;
   } & Creator,
 ) {
   if (input.signal) {
@@ -319,6 +341,7 @@ export async function discoveryRoundCreate(
       ...(input.country ? { country: input.country } : {}),
       ...(input.signal ? { signal: input.signal } : {}),
       ...(input.jobRoles?.length ? { jobRoles: input.jobRoles } : {}),
+      ...filterCriteria(input.filters),
     },
     ...(input.maxResults !== undefined ? { maxResults: input.maxResults } : {}),
     enabled: false,
@@ -464,6 +487,8 @@ export async function discoveryRoundRun(
   await deps.onAccountChange?.(input.spaceId).catch(() => undefined);
   const updated = await deps.prisma.discoveryRound.findUnique?.({ where: { id: row.id } });
   const found = updated?.lastRunFound ?? row.lastRunFound ?? 0;
+  const explanation =
+    found < row.maxResults ? roundRunExplanation(updated?.lastRunStats, found) : undefined;
 
   return {
     ok: true,
@@ -474,7 +499,22 @@ export async function discoveryRoundRun(
     since,
     view: DISCOVERY_VIEW,
     note: `The search “${row.name}” ran now. Its companies appear in Discovery and in this chat.`,
+    ...(explanation ? { explanation } : {}),
   };
+}
+
+/** Why a run kept fewer companies than asked, from what it saw, for the reply to say which filter left them out. */
+function roundRunExplanation(stats: unknown, found: number): string | undefined {
+  const seen = RoundStatsSchema.safeParse(stats);
+  if (!seen.success) return undefined;
+  const { returned, left } = seen.data;
+  if (returned === 0) {
+    return "The sources listed no company for this search in the place asked. Say so plainly and offer to widen the place or describe the activity in other words. Never say a service failed or returned nothing.";
+  }
+  const sentence = funnelSentence({ listed: returned, left: left ?? {} });
+  return sentence
+    ? `${found} kept. ${sentence}`
+    : `${found} kept of ${returned} listed. Say how many came and offer to loosen the filters.`;
 }
 
 export async function accountUpdate(

@@ -320,6 +320,26 @@ msgstr "{count, plural, one {# mensagem com {peer}} other {# mensagens com {peer
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# linha} other {# linhas}}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are already in your workspace"
+msgstr "{count} já estão no seu espaço"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are closed at the registry"
+msgstr "{count} estão fechadas na Receita"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are not the kind of office asked"
+msgstr "{count} não são o tipo de unidade pedido"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are outside the chosen place"
+msgstr "{count} estão fora do local escolhido"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are registered with another size"
+msgstr "{count} estão registradas com outro porte"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-tab.tsx
@@ -330,13 +350,45 @@ msgstr "{count} empresas"
 msgid "{count} company"
 msgstr "{count} empresa"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} could not be confirmed in the registry"
+msgstr "{count} não foram confirmadas na Receita"
+
 #: src/lib/billing.ts
 msgid "{count} days"
 msgstr "{count} dias"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} did not fit the MEI filter"
+msgstr "{count} não atendem ao filtro de MEI"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} did not fit the Simples filter"
+msgstr "{count} não atendem ao filtro do Simples"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had a lower rating than asked"
+msgstr "{count} têm nota menor que a pedida"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had fewer reviews than asked"
+msgstr "{count} têm menos avaliações que o pedido"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had no website"
+msgstr "{count} não têm site"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} have another activity"
+msgstr "{count} são de outra atividade"
+
 #: src/lib/billing.ts
 msgid "{count} months"
 msgstr "{count} meses"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} opened outside the dates asked"
+msgstr "{count} abriram fora das datas pedidas"
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "{count} selected"
@@ -6953,6 +7005,10 @@ msgid "Notes a lasting fact in the bot's memory."
 msgstr "Anota um fato duradouro na memória do bot."
 
 #: src/pages/accounts/saved-searches.tsx
+msgid "Nothing found with these filters in the chosen place"
+msgstr "Nenhuma empresa com esses filtros no local escolhido"
+
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {inPlace} in the place, none matched the registry filters"
 msgstr "Nada encontrado: {inPlace} no local, nenhuma confirmada nos filtros da Receita"
 
@@ -6961,8 +7017,8 @@ msgid "Nothing found: {returned} returned, none in the chosen place"
 msgstr "Nada encontrado: {returned} devolvidas, nenhuma no lugar escolhido"
 
 #: src/pages/accounts/saved-searches.tsx
-msgid "Nothing found: the service returned no companies"
-msgstr "Nada encontrado: o serviço não devolveu empresas"
+msgid "Nothing found: of {returned} listed, {cutText}"
+msgstr "Nada encontrado: das {returned} listadas, {cutText}"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"

@@ -1,3 +1,5 @@
+import type { CompanySizeCode } from "@althius/contracts";
+import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
   accountList,
@@ -272,6 +274,7 @@ export const taskTools: ToolHandlers = {
         jobRoles: Array.isArray(args.jobRoles)
           ? args.jobRoles.map(String).filter(Boolean).slice(0, 6)
           : undefined,
+        filters: roundFiltersOf(args),
       }),
     );
   },
@@ -724,3 +727,36 @@ export const taskTools: ToolHandlers = {
     );
   },
 };
+
+/** The filters a bot gave a drafted search, each kept only when it has the shape discovery_search takes. */
+function roundFiltersOf(args: Record<string, unknown>): RoundFilters | undefined {
+  const strings = (value: unknown) =>
+    Array.isArray(value) ? value.map(String).filter(Boolean).slice(0, 30) : undefined;
+  const oneOf = <T extends string>(value: unknown, allowed: readonly T[]) =>
+    typeof value === "string" && (allowed as readonly string[]).includes(value)
+      ? (value as T)
+      : undefined;
+  const filters: RoundFilters = {
+    cnaes: strings(args.cnaes)?.slice(0, 10),
+    cnaeScope: oneOf(args.cnaeScope, ["any", "primary"] as const),
+    cities: strings(args.cities),
+    excludeCities: strings(args.excludeCities),
+    sizes: strings(args.sizes)
+      ?.map((size) => size.toLowerCase())
+      .filter((size): size is CompanySizeCode => ["mei", "me", "epp", "demais"].includes(size)),
+    branch: oneOf(args.branch, ["matriz", "filial"] as const),
+    openedFrom: typeof args.openedFrom === "string" ? args.openedFrom : undefined,
+    openedTo: typeof args.openedTo === "string" ? args.openedTo : undefined,
+    simples: oneOf(args.simples, ["yes", "no", "any"] as const),
+    mei: oneOf(args.mei, ["yes", "no", "any"] as const),
+    minRating: typeof args.minRating === "number" ? args.minRating : undefined,
+    hasWebsite: args.hasWebsite === true ? true : undefined,
+    hasPhone: args.hasPhone === true ? true : undefined,
+  };
+  const given = Object.fromEntries(
+    Object.entries(filters).filter(([, value]) =>
+      Array.isArray(value) ? value.length > 0 : value !== undefined,
+    ),
+  ) as RoundFilters;
+  return Object.keys(given).length > 0 ? given : undefined;
+}

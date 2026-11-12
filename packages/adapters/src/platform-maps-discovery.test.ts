@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { FoundCompany } from "./discovery-provider.js";
 import {
   companyOfMapRow,
+  describedOnly,
   type MapSource,
   MapsFirstDiscovery,
   mapCities,
@@ -74,6 +75,15 @@ describe("what only a map answers", () => {
     expect(needsMap({ country: "BR", hasWebsite: true })).toBe(true);
     expect(needsMap({ country: "BR", minRating: 4 })).toBe(true);
     expect(needsMap({ country: "BR", hasPhone: true })).toBe(false);
+  });
+});
+
+describe("a search told only in words", () => {
+  it("is the map's; a code, a segment or a signal go their own way", () => {
+    expect(describedOnly({ country: "BR", query: "escritórios de advocacia" })).toBe(true);
+    expect(describedOnly({ country: "BR", query: "advocacia", cnaes: ["6911701"] })).toBe(false);
+    expect(describedOnly({ country: "BR", query: "x", signal: "abertura-de-vagas" })).toBe(false);
+    expect(describedOnly({ country: "BR", query: "x", via: "registry" })).toBe(false);
   });
 });
 

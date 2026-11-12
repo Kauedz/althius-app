@@ -2,6 +2,7 @@ import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/con
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
@@ -136,6 +137,12 @@ export async function runRound(
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
 
+  getLogger().info("discovery round searched", {
+    roundId: round.id,
+    returned: stats?.returned ?? 0,
+    kept: companies.length,
+    left: JSON.stringify(stats?.left ?? {}),
+  });
   if (companies.length === 0) {
     if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
     return done("empty");
@@ -154,6 +161,11 @@ export async function runRound(
   const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
   // How many passed the registry and place filters, so an empty run can say where companies were lost.
   if (stats) stats = { ...stats, confirmed: fitting.length };
+  getLogger().info("discovery round confirmed", {
+    roundId: round.id,
+    enriched: enriched.length,
+    confirmed: fitting.length,
+  });
   const kept = fitting
     .slice(0, round.maxResults)
     .map((company) =>

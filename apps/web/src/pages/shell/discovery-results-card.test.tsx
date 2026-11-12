@@ -242,7 +242,28 @@ describe("DiscoveryResultsCard", () => {
     api.discovery.list.mockResolvedValue([]);
     await mount();
 
-    expect(container.textContent).toContain("Nothing found: the service returned no companies");
+    expect(container.textContent).toContain("Nothing found with these filters in the chosen place");
+  });
+
+  it("6b. says which filter left the companies out when the run tells", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      roundFixture({
+        lastRunStatus: "empty",
+        lastRunStats: {
+          returned: 8,
+          named: 0,
+          inPlace: 0,
+          added: 0,
+          left: { size: 7, no_site: 1 },
+        },
+      }),
+    ]);
+    api.discovery.list.mockResolvedValue([]);
+    await mount();
+
+    expect(container.textContent).toContain(
+      "Nothing found: of 8 listed, 7 are registered with another size",
+    );
   });
 
   it("7. shows text-destructive when lastRunStatus is error", async () => {

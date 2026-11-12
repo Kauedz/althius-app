@@ -23,6 +23,17 @@ function summaryOf(round: Round): string {
   return [what, places, state].filter(Boolean).join(" · ");
 }
 
+/** The reason that left the most companies out, when the run told. */
+function topCut(
+  left: Record<string, number> | undefined,
+): { reason: string; count: number } | null {
+  const [reason, count] =
+    Object.entries(left ?? {})
+      .filter(([, value]) => value > 0)
+      .sort((a, b) => b[1] - a[1])[0] ?? [];
+  return reason && count ? { reason, count } : null;
+}
+
 export function useRoundLabels() {
   const { t } = useLingui();
   const status = (round: Round): { text: string; problem: boolean } | null => {
@@ -43,12 +54,17 @@ export function useRoundLabels() {
             : refunded > 0
               ? ` · ${t`${charged} credits (${refunded} given back)`}`
               : ` · ${t`${charged} credits`}`;
+        // The filter that left the most companies out, so a short or empty run says what to loosen.
+        const cut = topCut(seen?.left);
+        const cutText = cut ? leftLabel(cut.reason, cut.count) : undefined;
         if (found > 0) {
           return {
             text:
               (found === 1
                 ? t`Last run: ${found} new company`
-                : t`Last run: ${found} new companies`) + spent,
+                : t`Last run: ${found} new companies`) +
+              (found < round.maxResults && cutText ? ` · ${cutText}` : "") +
+              spent,
             problem: false,
           };
         }
@@ -62,6 +78,11 @@ export function useRoundLabels() {
                 : t`${known} already-known companies were updated in this search`,
             problem: false,
           };
+        }
+        // Nothing new: say which filter left the companies out, so the person knows what to change.
+        if (seen && seen.returned > 0 && cutText) {
+          const returned = seen.returned;
+          return { text: t`Nothing found: of ${returned} listed, ${cutText}`, problem: false };
         }
         // Nothing new: say where the companies were lost, so the person knows what to change.
         if (seen && seen.returned > 0 && seen.inPlace === 0) {
@@ -82,7 +103,7 @@ export function useRoundLabels() {
           const known = seen.inPlace;
           return { text: t`Nothing new: all ${known} found were already known`, problem: false };
         }
-        return { text: t`Nothing found: the service returned no companies`, problem: false };
+        return { text: t`Nothing found with these filters in the chosen place`, problem: false };
       }
       case "no_credits":
         return { text: t`Out of credits`, problem: true };
@@ -92,6 +113,39 @@ export function useRoundLabels() {
         return { text: t`Last run failed`, problem: true };
       default:
         return null;
+    }
+  };
+  /** What a reason for leaving companies out reads as, with how many it left out. */
+  const leftLabel = (reason: string, count: number): string | undefined => {
+    switch (reason) {
+      case "no_site":
+        return t`${count} had no website`;
+      case "rating":
+        return t`${count} had a lower rating than asked`;
+      case "reviews":
+        return t`${count} had fewer reviews than asked`;
+      case "not_in_registry":
+        return t`${count} could not be confirmed in the registry`;
+      case "size":
+        return t`${count} are registered with another size`;
+      case "simples":
+        return t`${count} did not fit the Simples filter`;
+      case "mei":
+        return t`${count} did not fit the MEI filter`;
+      case "opened":
+        return t`${count} opened outside the dates asked`;
+      case "branch":
+        return t`${count} are not the kind of office asked`;
+      case "activity":
+        return t`${count} have another activity`;
+      case "place":
+        return t`${count} are outside the chosen place`;
+      case "known":
+        return t`${count} are already in your workspace`;
+      case "closed":
+        return t`${count} are closed at the registry`;
+      default:
+        return undefined;
     }
   };
   const line = (round: Round) =>

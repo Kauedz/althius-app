@@ -856,7 +856,7 @@ describe("the saved searches", () => {
     await mount();
     await openSaved();
     const text = document.body.textContent ?? "";
-    expect(text).toContain("Nothing found: the service returned no companies");
+    expect(text).toContain("Nothing found with these filters in the chosen place");
     expect(text).toContain("Nothing found: 8 returned, none in the chosen place");
     expect(text).toContain("Nothing new: all 6 found were already known");
     expect(text).toContain("3 already-known companies were updated in this search");

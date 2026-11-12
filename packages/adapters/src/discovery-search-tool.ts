@@ -2,6 +2,7 @@ import type { CompanySizeCode, DiscoveryCriteria, YesNoAny } from "@althius/cont
 import { cnpjRootOf, normalizeDomain } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
@@ -339,6 +340,12 @@ export async function discoverySearch(
     throw error;
   }
 
+  getLogger().info("discovery search funnel", {
+    target,
+    listed: funnel.listed,
+    delivered: collected.length,
+    left: JSON.stringify(funnel.left),
+  });
   if (collected.length === 0) {
     const credits = await settle(0);
     return {

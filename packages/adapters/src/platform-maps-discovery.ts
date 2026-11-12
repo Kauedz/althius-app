@@ -64,6 +64,21 @@ export function needsMap(criteria: DiscoveryCriteria): boolean {
   );
 }
 
+/**
+ * Whether a search only describes the companies in words (no activity code, no segment, no signal, no source chosen):
+ * the map lists the businesses the words name, so it is answered there, on the platform's own key.
+ */
+export function describedOnly(criteria: DiscoveryCriteria): boolean {
+  return Boolean(
+    (criteria.query || criteria.industry || criteria.technology) &&
+      !criteria.cnaes?.length &&
+      !criteria.segment &&
+      !criteria.signal &&
+      criteria.via === undefined &&
+      (criteria.country ?? "BR") === "BR",
+  );
+}
+
 /** Whether a search asks something only the Federal Revenue's data answers. */
 export function asksRegistry(criteria: DiscoveryCriteria): boolean {
   return Boolean(
@@ -328,6 +343,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       left[reason] = (left[reason] ?? 0) + 1;
     };
     let returned = 0;
+    let onMap = 0;
     for (const { city, places } of runs) {
       returned += places.length;
       // What the map alone decides: the site, the rating, the reviews.
@@ -336,10 +352,32 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
         leave(mapMiss(place, criteria));
         return false;
       });
-      found.push(
-        ...(await confirmInRegistry(this.deps.prisma, listed, city, criteria, known, leave)),
+      onMap += listed.length;
+      const confirmed = await confirmInRegistry(
+        this.deps.prisma,
+        listed,
+        city,
+        criteria,
+        known,
+        leave,
       );
+      getLogger().info("discovery cascade city", {
+        city: city.name,
+        state: city.state,
+        mapListed: places.length,
+        mapKept: listed.length,
+        registryKept: confirmed.length,
+      });
+      found.push(...confirmed);
     }
+    getLogger().info("discovery cascade", {
+      cities: cities.length,
+      query,
+      mapListed: returned,
+      mapKept: onMap,
+      kept: found.length,
+      left: JSON.stringify(left),
+    });
     onStats?.({ returned, named: found.length, inPlace: found.length, left });
     return found.slice(0, limit * 2);
   }

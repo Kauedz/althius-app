@@ -861,6 +861,37 @@ describe("discoveryRoundCreate", () => {
     expect(result).toMatchObject({ round: { name: "Logística PE", enabled: false } });
   });
 
+  it("keeps each filter the person chose in its own field, so the run applies it", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => created(data));
+    const { deps: d } = deps({ discoveryRound: { create } });
+    await discoveryRoundCreate(d, {
+      spaceId: "ws",
+      name: "Advocacia ME/EPP com site",
+      state: "SP",
+      filters: {
+        cnaes: ["6911-7/01"],
+        cities: ["São Paulo - SP"],
+        sizes: ["me", "epp"],
+        hasWebsite: true,
+        hasPhone: true,
+      },
+      ...creator,
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        criteria: expect.objectContaining({
+          cnaes: ["6911701"],
+          cities: ["São Paulo - SP"],
+          sizes: ["me", "epp"],
+          hasWebsite: true,
+          hasPhone: true,
+          state: "SP",
+          country: "BR",
+        }),
+      }),
+    });
+  });
+
   it("explains a search that describes nothing, without saving it", async () => {
     const create = vi.fn();
     const { deps: d } = deps({ discoveryRound: { create } });

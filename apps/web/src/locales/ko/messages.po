@@ -320,6 +320,26 @@ msgstr "{count, plural, other {{peer}님과 메시지 #개}}"
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# 행} other {# 행}}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are already in your workspace"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are closed at the registry"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are not the kind of office asked"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are outside the chosen place"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} are registered with another size"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-tab.tsx
@@ -330,12 +350,44 @@ msgstr ""
 msgid "{count} company"
 msgstr ""
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} could not be confirmed in the registry"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "{count} days"
 msgstr ""
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} did not fit the MEI filter"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} did not fit the Simples filter"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had a lower rating than asked"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had fewer reviews than asked"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} had no website"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} have another activity"
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "{count} months"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "{count} opened outside the dates asked"
 msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
@@ -6953,6 +7005,10 @@ msgid "Notes a lasting fact in the bot's memory."
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
+msgid "Nothing found with these filters in the chosen place"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {inPlace} in the place, none matched the registry filters"
 msgstr ""
 
@@ -6961,7 +7017,7 @@ msgid "Nothing found: {returned} returned, none in the chosen place"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
-msgid "Nothing found: the service returned no companies"
+msgid "Nothing found: of {returned} listed, {cutText}"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx

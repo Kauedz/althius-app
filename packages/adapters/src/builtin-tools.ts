@@ -1284,7 +1284,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_create",
     description:
-      "Draft a search for new companies for the person to review in Discovery. It is saved off and manual: nothing is searched or charged until the person runs it. Describe the companies in `query` (a sentence, such as 'refrigerated freight carriers'), or give an industry or a technology, and narrow by state and city. Brazil is the default country. Use this when the person says what kind of companies they want to find. To find companies by a buying signal, pass signal (and jobRoles for job postings).",
+      "Draft a search for new companies for the person to review in Discovery. It is saved off and manual: nothing is searched or charged until the person runs it. Describe the companies in `query` (a sentence, such as 'refrigerated freight carriers'), or give an industry or a technology, and narrow by state and city. Brazil is the default country. Use this when the person says what kind of companies they want to find. To find companies by a buying signal, pass signal (and jobRoles for job postings). Put every filter the person chose in its own field (cnaes, sizes, cities, hasWebsite, hasPhone, minRating, simples, mei, openedFrom, openedTo, branch): a filter written only in the name or the query is not applied.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1309,6 +1309,27 @@ export const builtinAgentTools: ConnectorTool[] = [
           description:
             "Job titles to look for, in the language the postings use, when the signal is about job postings. Give two or three variants (for example in Portuguese and English).",
         },
+        cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
+        cnaeScope: { type: "string", enum: ["any", "primary"] },
+        cities: {
+          type: "array",
+          items: { type: "string" },
+          description: "City names, such as 'São Paulo - SP'.",
+        },
+        excludeCities: { type: "array", items: { type: "string" } },
+        sizes: {
+          type: "array",
+          items: { type: "string", enum: ["mei", "me", "epp", "demais"] },
+          description: "Company sizes as the registry keeps them.",
+        },
+        branch: { type: "string", enum: ["matriz", "filial"] },
+        openedFrom: { type: "string", description: "yyyy-mm-dd" },
+        openedTo: { type: "string", description: "yyyy-mm-dd" },
+        simples: { type: "string", enum: ["yes", "no", "any"] },
+        mei: { type: "string", enum: ["yes", "no", "any"] },
+        minRating: { type: "number" },
+        hasWebsite: { type: "boolean" },
+        hasPhone: { type: "boolean" },
       },
       required: ["name"],
     },
