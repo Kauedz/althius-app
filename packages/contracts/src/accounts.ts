@@ -163,7 +163,7 @@ export const CompanyRegistrySchema = z.object({
   mei: z.boolean().optional(),
   /** Share capital, in reais. */
   capital: z.number().optional(),
-  /** How many partners the registry lists; never who they are. */
+  /** How many partners the registry lists. Their names are not kept here: the committee search records the people as contacts. */
   partners: z.number().int().optional(),
   /** The head office, or a branch of it. */
   branch: z.enum(["matriz", "filial"]).optional(),

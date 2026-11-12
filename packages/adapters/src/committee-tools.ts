@@ -16,6 +16,8 @@ const NO_PEOPLE = "people is a number from 1 to 10.";
 const DEFAULT_PEOPLE = 3;
 const MAX_PEOPLE = 10;
 const MAX_ROLES = 5;
+/** What a person's search may bring besides the profile; each one is looked for, and charged, only when asked for. */
+const DETAILS = ["email", "phone"] as const;
 
 /**
  * Whether a contact name is a generic department, role, or generic email (e.g. "Atendimento...", "Contato comercial...", "contato@...").
@@ -138,6 +140,13 @@ export async function findCommittee(input: {
     select: { id: true, name: true, domain: true },
   });
   if (!account) return { error: "Account not found." };
+  // The person may have switched the e-mail or the phone off for the platform's own search: only what is asked for is
+  // looked up and paid for. Without `include`, both are.
+  const include = Array.isArray(input.args.include)
+    ? DETAILS.filter((detail) => (input.args.include as unknown[]).includes(detail))
+    : [...DETAILS];
+  const wantEmail = include.includes("email");
+  const wantPhone = include.includes("phone");
   const roles = (Array.isArray(input.args.roles) ? input.args.roles : [])
     .map((role) => optionalText(role, 80))
     .filter((role): role is string => Boolean(role))
@@ -230,9 +239,9 @@ export async function findCommittee(input: {
           };
           const canAsk = Boolean(member.linkedinUrl || domain);
 
-          let email = member.email?.trim() || undefined;
+          let email = wantEmail ? member.email?.trim() || undefined : undefined;
           let emailVerified = false;
-          if (!email && canAsk) {
+          if (wantEmail && !email && canAsk) {
             email = await attempt(async () => {
               const res = await provider.workEmail(lookupBase, onCost);
               emailVerified = res?.verified === true;
@@ -240,8 +249,8 @@ export async function findCommittee(input: {
             });
           }
 
-          let phone = member.phone?.trim() || undefined;
-          if (!phone && canAsk) {
+          let phone = wantPhone ? member.phone?.trim() || undefined : undefined;
+          if (wantPhone && !phone && canAsk) {
             phone = await attempt(async () => {
               const res = await provider.phone(
                 { ...lookupBase, ...(email ? { email } : {}) },

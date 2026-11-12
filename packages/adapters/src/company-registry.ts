@@ -1,10 +1,33 @@
 import type { CompanyRegistry } from "@althius/contracts";
 
+/** A person who is a partner or officer of a company, as the public registry lists them. */
+export type RegistryPartner = {
+  name: string;
+  /** Their qualification in the company, such as "Sócio-Administrador". */
+  role?: string;
+};
+
 /** Looks a Brazilian company up by CNPJ in a public registry. */
 export interface CompanyRegistryProvider {
   /** The registry's record, or null when it knows no company by that CNPJ. Network and server failures throw. */
   lookup(cnpj: string): Promise<CompanyRegistry | null>;
+  /**
+   * The people (not companies) among the partners the registry lists, or null when it knows no company by that CNPJ.
+   * Asked for only when a person wants the company's partners: the names are not kept with every lookup, and the
+   * registry's masked personal document numbers are never read.
+   */
+  partners?(cnpj: string): Promise<RegistryPartner[] | null>;
 }
+
+/** The qualification without the registry's numeric code ("49-Sócio-Administrador" is "Sócio-Administrador"). */
+function partnerRole(value: unknown): string | undefined {
+  const role = text(value)?.replace(/^\d+\s*-\s*/, "");
+  return role || undefined;
+}
+
+/** A partner name that is a company (a holding, a limited company), which the registry mixes in with the people. */
+const COMPANY_NAME =
+  /\b(ltda|s\.?\/?a\.?|eireli|epp|holding|participa[cç][oõ]es|empreendimentos|investimentos|administradora|incorporadora|fundo|associa[cç][aã]o|cooperativa)\b|\b(me|mei)$/i;
 
 const BRASIL_API = "https://brasilapi.com.br/api/cnpj/v1/";
 
@@ -90,6 +113,27 @@ export class BrasilApiRegistry implements CompanyRegistryProvider {
       ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
     };
   }
+
+  async partners(cnpj: string): Promise<RegistryPartner[] | null> {
+    const response = await this.fetcher(`${BRASIL_API}${cnpj}`, {
+      headers: { accept: "application/json", "user-agent": "Althius/1.0" },
+    });
+    if (response.status === 404 || response.status === 400) return null;
+    if (!response.ok) {
+      throw Object.assign(new Error(`The registry answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const body = (await response.json()) as { qsa?: unknown };
+    const list = Array.isArray(body.qsa) ? (body.qsa as Record<string, unknown>[]) : [];
+    // 2 is a person; 1 is a company and 3 a foreigner, whom the registry names by country only.
+    return list.flatMap((item) => {
+      const name = text(item.nome_socio);
+      if (!name || item.identificador_de_socio !== 2) return [];
+      const role = partnerRole(item.qualificacao_socio);
+      return [{ name, ...(role ? { role } : {}) }];
+    });
+  }
 }
 
 const RECEITA_WS = "https://receitaws.com.br/v1/cnpj/";
@@ -154,6 +198,27 @@ export class ReceitaWsRegistry implements CompanyRegistryProvider {
       ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
     };
   }
+
+  async partners(cnpj: string): Promise<RegistryPartner[] | null> {
+    const response = await this.fetcher(`${RECEITA_WS}${cnpj}`, {
+      headers: { accept: "application/json", "user-agent": "Althius/1.0" },
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error(`The registry answered ${response.status}.`), {
+        status: response.status,
+      });
+    }
+    const body = (await response.json()) as Record<string, unknown>;
+    if (body.status === "ERROR" || !text(body.nome)) return null;
+    const list = Array.isArray(body.qsa) ? (body.qsa as Record<string, unknown>[]) : [];
+    // This registry does not say whether a partner is a person: companies are told apart by their legal form.
+    return list.flatMap((item) => {
+      const name = text(item.nome);
+      if (!name || COMPANY_NAME.test(name)) return [];
+      const role = partnerRole(item.qual);
+      return [{ name, ...(role ? { role } : {}) }];
+    });
+  }
 }
 
 /** Asks the second registry only when the first one is down, never when it simply knows no such company. */
@@ -165,5 +230,14 @@ export class FallbackRegistry implements CompanyRegistryProvider {
 
   lookup(cnpj: string): Promise<CompanyRegistry | null> {
     return this.first.lookup(cnpj).catch(() => this.second.lookup(cnpj));
+  }
+
+  async partners(cnpj: string): Promise<RegistryPartner[] | null> {
+    const second = this.second;
+    return (
+      this.first.partners?.(cnpj).catch(() => second.partners?.(cnpj) ?? null) ??
+      second.partners?.(cnpj) ??
+      null
+    );
   }
 }

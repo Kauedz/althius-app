@@ -2,8 +2,7 @@ import type { AccountDetail, Contact } from "@althius/contracts";
 import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import type { CommitteeMethodId, CommitteeProviderId } from "../../lib/accounts/committee-methods";
 import {
@@ -56,7 +55,11 @@ function useRequestParts() {
       .join("\n");
 
     // The platform's intelligence finds the people; the connected apps fill in what it left missing.
-    const intelligence = chosen.profiles.includes("althius") || chosen.emails.includes("althius");
+    const wantEmail = chosen.emails.includes("althius");
+    const wantPhone = chosen.phones.includes("althius");
+    const intelligence = chosen.profiles.includes("althius") || wantEmail || wantPhone;
+    // What the platform's own search brings besides the profile: only what was left switched on.
+    const include = [wantEmail ? "email" : null, wantPhone ? "phone" : null].filter(Boolean);
     const publicRecords = chosen.public.includes("althius");
     const apps = [
       ...new Set(
@@ -87,7 +90,7 @@ function useRequestParts() {
           ].join("\n")
         : null,
       intelligence
-        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. The people it returns are already recorded in the account as suggestions: do not add them again, and use contact_add with their name and committeeRole only to place one in the committee. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
+        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, include=${JSON.stringify(include)}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. The people it returns are already recorded in the account as suggestions: do not add them again, and use contact_add with their name and committeeRole only to place one in the committee. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
         : null,
       appUses.length > 0
         ? intelligence
@@ -95,7 +98,7 @@ function useRequestParts() {
           : `Use these connected apps to find them, in at most one grouped pass: ${appUses.join(", ")}.`
         : null,
       publicRecords
-        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Do not name any source."
+        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Then call committee_partners with that account id: it records the people listed as the company's partners as suggestions, with their qualification and no cost; if the account has no CNPJ it says so, and you confirm the CNPJ first. Say plainly when no person is listed, and do not add those people again. Do not name any source."
         : null,
       "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]
@@ -121,7 +124,7 @@ function useMethodText() {
       case "public":
         return {
           title: t`Public records`,
-          about: t`Confirms the company's CNPJ, size and address.`,
+          about: t`Confirms the company's CNPJ, size and address, and lists its partners.`,
         };
       case "phones":
         return { title: t`Phone finder`, about: t`Each person's phone.` };
@@ -135,13 +138,17 @@ function ProviderChip({
   name,
   on,
   connected,
+  connecting,
   onToggle,
+  onConnect,
 }: {
   provider: CommitteeProviderId;
   name: string;
   on: boolean;
   connected: boolean;
+  connecting: boolean;
   onToggle: () => void;
+  onConnect?: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   return (
@@ -160,14 +167,16 @@ function ProviderChip({
         )}
         {name}
       </Button>
-      {connected ? null : (
-        <Link
-          to={{ search: "?integrations" }}
-          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+      {connected || !onConnect ? null : (
+        <button
+          type="button"
+          disabled={connecting}
+          onClick={onConnect}
+          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:no-underline"
           aria-label={t`Connect ${name}`}
         >
-          <Trans>Connect</Trans>
-        </Link>
+          {connecting ? <Trans>Connecting…</Trans> : <Trans>Connect</Trans>}
+        </button>
       )}
     </span>
   );
@@ -185,6 +194,7 @@ export function CommitteeSearch({
   connectors,
   lgpd,
   onAsk,
+  onConnect,
 }: {
   account: AccountDetail;
   contacts: Contact[];
@@ -192,6 +202,8 @@ export function CommitteeSearch({
   connectors: CommitteeConnector[];
   lgpd: { remembered: boolean; accept(remember: boolean): Promise<void> };
   onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
+  /** Connects one of the apps from its own authorization; without it the chip only says it is not connected. */
+  onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
 }) {
   const { t } = useLingui();
   const methodText = useMethodText();
@@ -202,6 +214,10 @@ export function CommitteeSearch({
   const [term, setTerm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const connectAbort = useRef<AbortController | null>(null);
+  // Leaving the screen ends the wait for an authorization nobody is looking at.
+  useEffect(() => () => connectAbort.current?.abort(), []);
   const bot = botId || bots[0]?.id;
   if (!bot) return null;
 
@@ -210,7 +226,26 @@ export function CommitteeSearch({
   const chosen = chosenCommitteeProviders(optOut, connected);
   const anything = Object.values(chosen).some((providers) => providers.length > 0);
   // The platform's intelligence is what uses credits, in the methods that find people.
-  const usesCredits = chosen.profiles.includes("althius") || chosen.emails.includes("althius");
+  const usesCredits =
+    chosen.profiles.includes("althius") ||
+    chosen.emails.includes("althius") ||
+    chosen.phones.includes("althius");
+
+  async function connectApp(id: string) {
+    if (!onConnect) return;
+    connectAbort.current?.abort();
+    const controller = new AbortController();
+    connectAbort.current = controller;
+    setConnecting(id);
+    setFailed(false);
+    try {
+      await onConnect(id, controller.signal);
+    } catch {
+      setFailed(true);
+    } finally {
+      if (connectAbort.current === controller) setConnecting(null);
+    }
+  }
 
   async function send() {
     setBusy(true);
@@ -254,6 +289,8 @@ export function CommitteeSearch({
                     name={provider === "althius" ? t`Althius AI` : (appNames[provider] ?? provider)}
                     on={isCommitteeProviderOn(optOut, connected, method.id, provider)}
                     connected={provider === "althius" || connected.has(provider)}
+                    connecting={connecting === provider}
+                    onConnect={onConnect ? () => void connectApp(provider) : undefined}
                     onToggle={() =>
                       setOptOut((current) => toggleCommitteeProvider(current, method.id, provider))
                     }

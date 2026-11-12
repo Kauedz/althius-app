@@ -176,6 +176,32 @@ describe("the people the committee search finds are recorded in the account", ()
     expect(db.rows.map((row) => row.name)).toEqual(["Rita Souza", "Caio Lima"]);
   });
 
+  it("looks up, charges and keeps only the details that were asked for", async () => {
+    const lookup = provider({
+      people: vi.fn(async () => [{ ...caio }]),
+      workEmail: vi.fn(async () => ({ email: "caio@acme.com.br", verified: true })),
+      phone: vi.fn(async () => "+5511988887777"),
+    });
+    const onlyEmail = database();
+    await run(onlyEmail, lookup, { people: 1, include: ["email"] });
+    expect(lookup.phone).not.toHaveBeenCalled();
+    expect(onlyEmail.rows[0]).toMatchObject({ email: "caio@acme.com.br", phone: null });
+
+    const onlyPhone = database();
+    (lookup.workEmail as ReturnType<typeof vi.fn>).mockClear();
+    await run(onlyPhone, lookup, { people: 1, include: ["phone"] });
+    expect(lookup.workEmail).not.toHaveBeenCalled();
+    expect(onlyPhone.rows[0]).toMatchObject({ email: null, phone: "+5511988887777" });
+
+    // Neither: the profile alone, and nothing about e-mail or phone is looked up, even if the search returned them.
+    const profileOnly = database();
+    await run(profileOnly, provider({ people: vi.fn(async () => [rita]) }), {
+      people: 1,
+      include: [],
+    });
+    expect(profileOnly.rows[0]).toMatchObject({ name: "Rita Souza", email: null, phone: null });
+  });
+
   it("still answers with the people when recording fails", async () => {
     const db = database();
     (db.prisma as unknown as { targetContact: { create: unknown } }).targetContact.create = vi.fn(

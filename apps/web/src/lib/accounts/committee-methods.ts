@@ -1,7 +1,8 @@
 /**
  * The ways a committee search can look, and who does each one. Which provider serves which method is a product
  * decision: change it here and nowhere else. "althius" is the platform's own intelligence, always available and
- * covered by credits; the others are apps the workspace connects itself, so they can be named.
+ * covered by credits; the others are apps the workspace connects itself, so they can be named. The platform looks
+ * first; an app is there for what it did not find, and may serve any kind of detail.
  */
 export type CommitteeMethodId = "profiles" | "emails" | "public" | "phones";
 export type CommitteeProviderId = "althius" | "apollo" | "clay";
@@ -13,7 +14,7 @@ export const COMMITTEE_METHODS: ReadonlyArray<{
   { id: "profiles", providers: ["althius", "apollo"] },
   { id: "emails", providers: ["althius", "clay", "apollo"] },
   { id: "public", providers: ["althius"] },
-  { id: "phones", providers: ["apollo"] },
+  { id: "phones", providers: ["althius", "apollo"] },
 ];
 
 /** The apps a method may use that the workspace has to connect, in the order the method lists them. */

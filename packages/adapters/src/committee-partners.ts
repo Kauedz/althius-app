@@ -1,0 +1,120 @@
+import type { PrismaClient } from "@althius/db";
+import { addContactToAccount } from "@althius/db";
+import type { CompanyRegistryProvider } from "./company-registry.js";
+
+const MAX_PARTNERS = 10;
+
+function optionalText(value: unknown, max = 80): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
+}
+
+const fold = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * Records the people the public registry lists as partners or officers of the account's company (its quadro
+ * societário) as suggestions for the buying committee. It is free: the registry is public. Only the name and the
+ * qualification are taken; the registry's masked document numbers are never read. A partner the account already has
+ * is left as it is. The account needs its CNPJ, because the partners are the ones of that company and not of a
+ * homonym.
+ */
+export async function recordPartners(input: {
+  prisma: Pick<PrismaClient, "targetAccount" | "targetContact">;
+  registry: CompanyRegistryProvider | undefined;
+  context: { spaceId: string; userId: string };
+  botId: string;
+  args: Record<string, unknown>;
+}) {
+  const account = await input.prisma.targetAccount.findFirst({
+    where: {
+      id: optionalText(input.args.accountId) ?? "",
+      spaceId: input.context.spaceId,
+      archivedAt: null,
+    },
+    select: { id: true, name: true, legalIdentifier: true },
+  });
+  if (!account) return { error: "Account not found." };
+  if (!account.legalIdentifier) {
+    return {
+      people: [],
+      found: 0,
+      reason: "no_cnpj",
+      guidance:
+        "This account has no CNPJ yet, so its partners cannot be told from those of a company with the same name. Confirm the CNPJ first (account_update, only when it matches without doubt), then ask again. Do not guess a CNPJ.",
+    };
+  }
+  if (!input.registry?.partners) {
+    return {
+      people: [],
+      found: 0,
+      reason: "not_available",
+      guidance:
+        "The company registry is not available here. Tell the person the partners could not be looked up now, without naming any source.",
+    };
+  }
+  let listed: Awaited<ReturnType<NonNullable<CompanyRegistryProvider["partners"]>>>;
+  try {
+    listed = await input.registry.partners(account.legalIdentifier);
+  } catch {
+    return {
+      people: [],
+      found: 0,
+      reason: "unavailable",
+      guidance:
+        "The company registry did not answer. Tell the person the partners could not be looked up now and offer to try again later, without naming any source.",
+    };
+  }
+  if (!listed || listed.length === 0) {
+    return {
+      people: [],
+      found: 0,
+      reason: "none_listed",
+      guidance:
+        "The registry lists no person among this company's partners (a company can be owned by other companies). Say so plainly.",
+    };
+  }
+
+  const known = await input.prisma.targetContact.findMany({
+    where: { accountId: account.id, spaceId: input.context.spaceId },
+    select: { name: true },
+  });
+  const knownNames = new Set(known.map((person) => fold(person.name)));
+
+  const people: Array<{ name: string; role?: string; contactId?: string; new: boolean }> = [];
+  for (const partner of listed.slice(0, MAX_PARTNERS)) {
+    const already = knownNames.has(fold(partner.name));
+    let contactId: string | undefined;
+    try {
+      const recorded = await addContactToAccount(input.prisma, {
+        spaceId: input.context.spaceId,
+        accountId: account.id,
+        name: partner.name,
+        ...(partner.role ? { role: partner.role } : {}),
+        committeeStatus: "suggested",
+        createdByBotId: input.botId,
+        createdByUserId: input.context.userId,
+      });
+      contactId = recorded.id;
+    } catch {
+      // A partner that could not be recorded is still told to the person.
+    }
+    people.push({
+      name: partner.name,
+      ...(partner.role ? { role: partner.role } : {}),
+      ...(contactId ? { contactId } : {}),
+      new: !already,
+    });
+  }
+  return {
+    people,
+    found: people.length,
+    recorded: people.filter((person) => person.new && person.contactId).length,
+    creditsSpent: 0,
+    next: "The partners are recorded in the account as suggestions with their qualification. They have no e-mail or phone yet: offer to look for them with the buying committee search. Do not add them again.",
+  };
+}

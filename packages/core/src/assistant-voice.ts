@@ -44,6 +44,7 @@ const KNOWN_TOOL_NAMES = [
   "web_fetch",
   "signal_collect",
   "committee_find",
+  "committee_partners",
   "signal_record",
   "probe_send",
   "message_send",

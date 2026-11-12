@@ -1500,8 +1500,26 @@ export const builtinAgentTools: ConnectorTool[] = [
           maxItems: 5,
           description: "Job titles to look for, in order of priority.",
         },
+        include: {
+          type: "array",
+          items: { type: "string", enum: ["email", "phone"] },
+          description:
+            "What to look for about each person besides their profile. Leave it out for both; pass only what the person asked for, so nothing else is looked up or charged.",
+        },
       },
       required: ["accountId", "company"],
+    },
+  },
+  {
+    name: "committee_partners",
+    description:
+      "Record the people the public company registry lists as partners or officers of an account's company (its quadro societário), with their qualification, as suggestions for the buying committee. Free. The account needs its CNPJ; when it has none the answer says so and you must confirm the CNPJ first, never guess one. Answers the partners with the contact each was recorded as: do not add them again. They come with no e-mail or phone, so offer the buying committee search for that.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+      },
+      required: ["accountId"],
     },
   },
   {

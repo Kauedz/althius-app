@@ -2466,8 +2466,8 @@ msgid "Confirmed"
 msgstr "Confirmada"
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Confirms the company's CNPJ, size and address."
-msgstr "Confirma o CNPJ, o porte e o endereço da empresa."
+msgid "Confirms the company's CNPJ, size and address, and lists its partners."
+msgstr "Confirma o CNPJ, o porte e o endereço da empresa e lista os sócios."
 
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -2590,6 +2590,7 @@ msgid "Connecting"
 msgstr "Conectando"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx

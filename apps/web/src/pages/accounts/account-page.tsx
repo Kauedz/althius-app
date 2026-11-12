@@ -268,6 +268,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
                 contacts={contacts}
                 bots={actions.bots}
                 connectors={committeeSources.connectors}
+                onConnect={committeeSources.connect}
                 lgpd={committeeSources.lgpd}
                 onAsk={async (botId, text, agentContext) => {
                   await actions.ask(botId, text, agentContext);

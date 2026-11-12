@@ -13,6 +13,7 @@ import {
   interactionList,
   signalAdd,
 } from "./account-tools.js";
+import { recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
 import {
@@ -414,6 +415,17 @@ export const taskTools: ToolHandlers = {
         botId: ctx.bot.id,
         runId: ctx.runId,
         effectKey: call.effectKey,
+        args: call.args,
+      }),
+    );
+  },
+  async committee_partners(ctx, call) {
+    return call.finish(
+      await recordPartners({
+        prisma: ctx.deps.prisma,
+        registry: ctx.deps.discovery?.cascade?.registry,
+        context: ctx.context,
+        botId: ctx.bot.id,
         args: call.args,
       }),
     );

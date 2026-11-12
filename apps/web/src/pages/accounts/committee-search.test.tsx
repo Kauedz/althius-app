@@ -202,7 +202,7 @@ describe("CommitteeSearch", () => {
     expect(providers("profiles")).toEqual(["Althius AI", "Apollo"]);
     expect(providers("emails")).toEqual(["Althius AI", "Clay", "Apollo"]);
     expect(providers("public")).toEqual(["Althius AI"]);
-    expect(providers("phones")).toEqual(["Apollo"]);
+    expect(providers("phones")).toEqual(["Althius AI", "Apollo"]);
   });
 
   it("marks the Althius AI with the Althius logo, not a star", () => {
@@ -214,14 +214,48 @@ describe("CommitteeSearch", () => {
   });
 
   it("leaves an app that is not connected out of reach and offers to connect it", () => {
-    render();
-    const clay = chip("emails", "Clay");
-    expect(clay?.hasAttribute("disabled")).toBe(true);
+    render({ onConnect: vi.fn() });
+    expect(chip("emails", "Clay")?.hasAttribute("disabled")).toBe(true);
     expect(chip("emails", "Apollo")?.hasAttribute("disabled")).toBe(false);
-    const connect = container.querySelector<HTMLAnchorElement>('a[aria-label="Connect Clay"]');
-    expect(connect?.getAttribute("href")).toBe("/?integrations");
-    // A connected app has nothing to connect.
-    expect(container.querySelector('a[aria-label="Connect Apollo"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Connect Clay"]')).not.toBeNull();
+    // A connected app has nothing to connect, and neither does the Althius AI.
+    expect(container.querySelector('button[aria-label="Connect Apollo"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Connect Althius AI"]')).toBeNull();
+  });
+
+  it("connects the app the person picked, from its own authorization, and waits for it", async () => {
+    let finish: (result: "connected") => void = () => {};
+    const onConnect = vi.fn(
+      () =>
+        new Promise<"connected" | "pending" | "aborted">((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render({ onConnect });
+    const connect = container.querySelector<HTMLButtonElement>('button[aria-label="Connect Clay"]');
+    await click(connect ?? undefined);
+    // The app is named, so the person lands on that app's authorization, not on a list of connectors.
+    expect(onConnect).toHaveBeenCalledWith("clay", expect.any(AbortSignal));
+    expect(connect?.textContent).toBe("Connecting…");
+    expect(connect?.hasAttribute("disabled")).toBe(true);
+    // Only the app that is being connected waits.
+    expect(container.querySelector('button[aria-label="Connect Apollo"]')).toBeNull();
+    await act(async () => finish("connected"));
+    expect(container.querySelector('button[aria-label="Connect Clay"]')?.textContent).toBe(
+      "Connect",
+    );
+  });
+
+  it("says so when connecting an app failed", async () => {
+    render({ onConnect: vi.fn(async () => Promise.reject(new Error("down"))) });
+    await click(container.querySelector('button[aria-label="Connect Clay"]') ?? undefined);
+    expect(container.textContent).toContain("Couldn't do it. Try again.");
+  });
+
+  it("offers no way to connect when the screen cannot", () => {
+    render();
+    expect(container.querySelector('button[aria-label="Connect Clay"]')).toBeNull();
+    expect(chip("emails", "Clay")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("asks the bot for the people with a short user-visible text, keeping details in agentContext", async () => {
@@ -299,7 +333,8 @@ describe("CommitteeSearch", () => {
 
   it("uses only the connected apps when the Althius AI is switched off everywhere", async () => {
     const { onAsk } = render();
-    for (const id of ["profiles", "emails", "public"]) await click(chip(id, "Althius AI"));
+    for (const id of ["profiles", "emails", "public", "phones"])
+      await click(chip(id, "Althius AI"));
     await click(button("Find committee"));
     const [, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(text).toBe("Find about 3 people in the buying committee of Acme Cargas.");
@@ -312,7 +347,8 @@ describe("CommitteeSearch", () => {
 
   it("does nothing when every provider is switched off", async () => {
     const { onAsk } = render({ connectors: [{ id: "apollo", name: "Apollo", connected: false }] });
-    for (const id of ["profiles", "emails", "public"]) await click(chip(id, "Althius AI"));
+    for (const id of ["profiles", "emails", "public", "phones"])
+      await click(chip(id, "Althius AI"));
     expect(button("Find committee")?.hasAttribute("disabled")).toBe(true);
     await click(button("Find committee"));
     expect(onAsk).not.toHaveBeenCalled();
@@ -324,11 +360,15 @@ describe("CommitteeSearch", () => {
     const on = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
     expect(on).toContain("public registry data");
     expect(on).toContain("still to be confirmed");
+    // The partners of the company come from the registry, by their own tool, at no cost.
+    expect(on).toContain("committee_partners");
+    expect(on).toContain("with their qualification and no cost");
     onAsk.mockClear();
     await click(chip("public", "Althius AI"));
     await click(button("Find committee"));
     const off = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
     expect(off).not.toContain("public registry data");
+    expect(off).not.toContain("committee_partners");
   });
 
   it("shows the most it can cost, and only while the Althius AI finds people", async () => {
@@ -339,7 +379,33 @@ describe("CommitteeSearch", () => {
     expect(container.textContent).toContain("Up to 20 credits");
     await click(chip("profiles", "Althius AI"));
     await click(chip("emails", "Althius AI"));
+    await click(chip("phones", "Althius AI"));
     expect(container.textContent).not.toContain("credits");
+  });
+
+  it("asks the Althius AI only for what was left switched on", async () => {
+    const { onAsk } = render();
+    const ask = async () => {
+      onAsk.mockClear();
+      await click(button("Find committee"));
+      return (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
+    };
+    expect(await ask()).toContain('include=["email","phone"]');
+    await click(chip("phones", "Althius AI"));
+    expect(await ask()).toContain('include=["email"]');
+    await click(chip("emails", "Althius AI"));
+    expect(await ask()).toContain("include=[]");
+    await click(chip("phones", "Althius AI"));
+    expect(await ask()).toContain('include=["phone"]');
+  });
+
+  it("keeps an app for phones when the Althius AI is switched off there, so it only fills what was missing", async () => {
+    const { onAsk } = render();
+    await click(chip("phones", "Althius AI"));
+    await click(button("Find committee"));
+    const context = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
+    expect(context).toContain("Only if committee_find returned people");
+    expect(context).toContain("phones");
   });
 
   it("asks for the data term before the first search, then sends it", async () => {

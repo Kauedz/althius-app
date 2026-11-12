@@ -12,7 +12,7 @@ describe("committee methods and who serves them", () => {
       profiles: ["althius", "apollo"],
       emails: ["althius", "clay", "apollo"],
       public: ["althius"],
-      phones: ["apollo"],
+      phones: ["althius", "apollo"],
     });
   });
 
@@ -21,13 +21,13 @@ describe("committee methods and who serves them", () => {
       profiles: ["althius"],
       emails: ["althius"],
       public: ["althius"],
-      phones: [],
+      phones: ["althius"],
     });
     expect(chosenCommitteeProviders(new Set(), new Set(["apollo", "clay"]))).toEqual({
       profiles: ["althius", "apollo"],
       emails: ["althius", "clay", "apollo"],
       public: ["althius"],
-      phones: ["apollo"],
+      phones: ["althius", "apollo"],
     });
   });
 
@@ -36,7 +36,7 @@ describe("committee methods and who serves them", () => {
     const chosen = chosenCommitteeProviders(off, new Set(["apollo"]));
     expect(chosen.emails).toEqual(["althius"]);
     expect(chosen.profiles).toEqual(["althius", "apollo"]);
-    expect(chosen.phones).toEqual(["apollo"]);
+    expect(chosen.phones).toEqual(["althius", "apollo"]);
     // Switching it on again.
     expect(
       chosenCommitteeProviders(
@@ -54,5 +54,7 @@ describe("committee methods and who serves them", () => {
 
   it("never reports an app that is not connected as on, even when the person never switched it off", () => {
     expect(isCommitteeProviderOn(new Set(), new Set(), "phones", "apollo")).toBe(false);
+    // The platform looks for phones too, with or without an app.
+    expect(isCommitteeProviderOn(new Set(), new Set(), "phones", "althius")).toBe(true);
   });
 });

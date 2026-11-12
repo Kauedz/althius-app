@@ -224,3 +224,82 @@ describe("FallbackRegistry", () => {
     expect(await registry.lookup(CNPJ)).toEqual(found);
   });
 });
+
+describe("the partners of a company", () => {
+  const brasilAnswer = {
+    razao_social: "ACME CARGAS LTDA",
+    qsa: [
+      {
+        nome_socio: "MARIA INVENTADA SOUZA",
+        qualificacao_socio: "Sócio-Administrador",
+        identificador_de_socio: 2,
+        cnpj_cpf_do_socio: "***123456**",
+      },
+      {
+        nome_socio: "ACME PARTICIPACOES LTDA",
+        qualificacao_socio: "Sócio",
+        identificador_de_socio: 1,
+        cnpj_cpf_do_socio: "11222333000181",
+      },
+      { nome_socio: "JOHN FOREIGN", qualificacao_socio: "Sócio", identificador_de_socio: 3 },
+      { nome_socio: "CARLOS INVENTADO LIMA", identificador_de_socio: 2 },
+    ],
+  };
+
+  it("takes only the people from BrasilAPI, with their qualification, and never reads a document number", async () => {
+    const registry = new BrasilApiRegistry(respond(brasilAnswer));
+    const partners = await registry.partners(CNPJ);
+    expect(partners).toEqual([
+      { name: "MARIA INVENTADA SOUZA", role: "Sócio-Administrador" },
+      { name: "CARLOS INVENTADO LIMA" },
+    ]);
+    expect(JSON.stringify(partners)).not.toMatch(/123456|11222333000181/);
+  });
+
+  it("is null for an unknown company and throws a retryable error when the registry is down", async () => {
+    expect(await new BrasilApiRegistry(respond({}, 404)).partners(CNPJ)).toBeNull();
+    await expect(new BrasilApiRegistry(respond({}, 503)).partners(CNPJ)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("tells people from companies in ReceitaWS by their legal form, and drops the numeric code of the role", async () => {
+    const registry = new ReceitaWsRegistry(
+      respond({
+        nome: "ACME CARGAS LTDA",
+        qsa: [
+          { nome: "MARIA INVENTADA SOUZA", qual: "49-Sócio-Administrador" },
+          { nome: "ACME PARTICIPACOES S.A.", qual: "22-Sócio" },
+          { nome: "HOLDING FAMILIAR EIRELI", qual: "22-Sócio" },
+          { nome: "JOSE INVENTADO PEREIRA", qual: "22-Sócio" },
+        ],
+      }),
+    );
+    expect(await registry.partners(CNPJ)).toEqual([
+      { name: "MARIA INVENTADA SOUZA", role: "Sócio-Administrador" },
+      { name: "JOSE INVENTADO PEREIRA", role: "Sócio" },
+    ]);
+  });
+
+  it("asks the second registry for the partners only when the first fails", async () => {
+    const people = [{ name: "MARIA INVENTADA SOUZA" }];
+    const second = { lookup: vi.fn(), partners: vi.fn(async () => people) };
+    const down = {
+      lookup: vi.fn(),
+      partners: async () => {
+        throw new Error("down");
+      },
+    };
+    expect(await new FallbackRegistry(down, second).partners(CNPJ)).toEqual(people);
+    const first = { lookup: vi.fn(), partners: vi.fn(async () => null) };
+    second.partners.mockClear();
+    expect(await new FallbackRegistry(first, second).partners(CNPJ)).toBeNull();
+    expect(second.partners).not.toHaveBeenCalled();
+  });
+
+  it("is not kept with the registry record: a lookup does not carry the names", async () => {
+    const record = await new BrasilApiRegistry(respond(brasilAnswer)).lookup(CNPJ);
+    expect(JSON.stringify(record)).not.toContain("MARIA INVENTADA");
+    expect(record?.partners).toBe(4);
+  });
+});
