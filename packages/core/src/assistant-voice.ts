@@ -87,6 +87,8 @@ const TRIGGER = new RegExp(
     "\\b[A-Za-z]+_[A-Za-z0-9_]+\\b",
     "chamada(?:s)?\\s+de\\s+ferramenta",
     "tool\\s+calls?",
+    // A half-cleaned name an earlier pass left in a stored message.
+    "integra[c\u00e7][a\u00e3]o\\s+(?:search|load|multi[ _-]?execute)[ _-]+tools?",
     "functions\\.",
     RAW_ERROR_LINE.source,
   ].join("|"),
@@ -204,6 +206,15 @@ function sanitizeProse(input: string): string {
   text = text.replace(/\bApify\s+(?:actor|scraper)\b/gi, "coletor");
 
   text = text.replace(/\bAlthius\s+(?=Treg\b)/gi, "");
+  // The integration's own lookup tools, as a step label writes them ("Composio search tools"), or as an earlier pass
+  // already half-cleaned them ("a integração search tools"): they are a search, whatever they are called.
+  text = text.replace(
+    new RegExp(
+      String.raw`${ARTICLE}(?:\bComposio|\bintegra[cç][aã]o)\s+(?:search|load|get|execute|multi[ _-]?execute|manage)[ _-]+tools?\b`,
+      "gi",
+    ),
+    withNoun("a busca de dados"),
+  );
   // Remaining vendor names. Apify stays only where the person must connect it themselves.
   text = text.replace(
     new RegExp(String.raw`${ARTICLE}\bComposio\b`, "gi"),

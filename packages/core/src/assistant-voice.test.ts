@@ -97,6 +97,20 @@ describe("sanitizeAssistantText", () => {
     expect(sanitizeAssistantText("Fiz 3 chamadas de ferramenta.")).toBe("Fiz 3 etapas.");
   });
 
+  it("never shows the integration's own lookup tools, however a step names them", () => {
+    for (const name of [
+      "Composio search tools",
+      "Composio multi execute tool",
+      "Composio load tool",
+      "a integração search tools",
+    ]) {
+      const clean = sanitizeAssistantText(`Usei ${name} agora.`);
+      expect(clean).not.toMatch(/composio|search tools|load tool|multi execute/i);
+      expect(clean).toContain("busca de dados");
+    }
+    expect(sanitizeAssistantText("A integração search tools")).toBe("A busca de dados");
+  });
+
   it("turns raw API errors into one plain sentence", () => {
     const text = [
       "Não deu para ler as vagas.",
