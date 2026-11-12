@@ -1,0 +1,45 @@
+/* The graph arrives from the company outward: nodes settle into place, connectors draw themselves. The stagger is
+   set per element in --cg-delay (see graph-motion.ts). Opacity and scale are only held while the animation waits and
+   runs, never after, so the highlight can dim a node later. */
+@keyframes cg-node-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes cg-edge-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes cg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.cg-node {
+  animation: cg-node-in 300ms var(--ease-out-soft) var(--cg-delay, 0ms) backwards;
+  /* The pointer moves the nodes a hair, the leaves most and the company not at all (--cg-depth is 0 to 1). */
+  translate: calc(var(--cg-gx, 0px) * var(--cg-depth, 0))
+    calc(var(--cg-gy, 0px) * var(--cg-depth, 0));
+}
+
+/* pathLength is 1 on every connector, so one dash is the whole line. */
+.cg-edge {
+  stroke-dasharray: 1;
+  animation: cg-edge-draw 460ms var(--ease-out-soft) var(--cg-delay, 0ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-node,
+  .cg-edge {
+    animation: cg-fade-in 120ms linear backwards;
+  }
+
+  .cg-edge {
+    stroke-dasharray: none;
+  }
+}

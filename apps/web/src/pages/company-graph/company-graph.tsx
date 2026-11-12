@@ -13,12 +13,15 @@ import { Badge, cn, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from "@a
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useId, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphPanel, useCategoryLabels } from "./company-graph-panel";
+import "./company-graph.css";
 import { clampGraphZoom } from "./graph-camera";
+import { categoryDelay, edgeDelay, INTRO_MS, leafDelay } from "./graph-motion";
 import type { GraphLeafPosition, GraphNodeCategory } from "./layout";
 import {
   CATEGORY_COLOR_CLASS,
@@ -70,6 +73,17 @@ export function OnboardingBadge({
   );
 }
 
+/** Where a node sits, when it arrives (--cg-delay) and how far the pointer moves it (--cg-depth). */
+function nodeStyle(x: number, y: number, delayMs: number, depth: number): CSSProperties {
+  return {
+    left: `${x}px`,
+    top: `${y}px`,
+    transform: "translate(-50%, -50%)",
+    "--cg-delay": `${delayMs}ms`,
+    "--cg-depth": depth,
+  } as CSSProperties;
+}
+
 /** What lights up and dims as a node is pointed at (see use-graph-focus), and the press feedback of every node. */
 const NODE_FOCUS =
   "transition-[opacity,color,border-color,scale] duration-200 ease-out-soft motion-reduce:transition-none active:scale-[0.97] data-[focus=dim]:opacity-35 data-[focus=hot]:border-foreground/40";
@@ -112,6 +126,15 @@ export function CompanyGraph({
   const { camera, viewportRef, planeRef, zoomLabelRef, patternRef, atMin, atMax } =
     useGraphCamera(layout);
 
+  // The entrance is staggered only once; what is added later just appears.
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntro(false), INTRO_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const delay = (ms: number) => (intro ? ms : 0);
+
+  const categoryIndexOf = (id: string) => layout.categories.findIndex((c) => c.id === id);
   const leavesByCategory = useMemo(() => {
     const byCategory = new Map<string, GraphLeafPosition[]>();
     for (const leaf of layout.leaves) {
@@ -171,16 +194,20 @@ export function CompanyGraph({
               aria-hidden="true"
             >
               {/* Curvas que saem e chegam na horizontal: do nó central às categorias e destas aos itens */}
-              {layout.categories.map((cat) => (
+              {layout.categories.map((cat, index) => (
                 <path
                   key={`edge-cat-${cat.id}`}
                   data-testid={`graph-edge-category-${cat.id}`}
                   data-edge-to={cat.id}
                   d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
+                  pathLength={1}
                   fill="none"
                   strokeWidth={1.5}
                   strokeLinecap="round"
-                  className={cn(EDGE_FOCUS, "stroke-muted-foreground/45")}
+                  style={
+                    { "--cg-delay": `${delay(edgeDelay(categoryDelay(index)))}ms` } as CSSProperties
+                  }
+                  className={cn("cg-edge", EDGE_FOCUS, "stroke-muted-foreground/45")}
                 />
               ))}
               {layout.leaves.map((leaf) => (
@@ -189,10 +216,16 @@ export function CompanyGraph({
                   data-testid={`graph-edge-leaf-${leaf.id}`}
                   data-edge-to={leaf.id}
                   d={curvedEdgePath(leaf.fromX, leaf.fromY, leaf.x, leaf.y)}
+                  pathLength={1}
                   fill="none"
                   strokeWidth={1}
                   strokeLinecap="round"
-                  className={cn(EDGE_FOCUS, "stroke-border")}
+                  style={
+                    {
+                      "--cg-delay": `${delay(edgeDelay(leafDelay(categoryIndexOf(leaf.category), leaf)))}ms`,
+                    } as CSSProperties
+                  }
+                  className={cn("cg-edge", EDGE_FOCUS, "stroke-border")}
                 />
               ))}
             </svg>
@@ -205,12 +238,9 @@ export function CompanyGraph({
               aria-label={companyName}
               aria-pressed={selectedCategory === null}
               onClick={() => select(null)}
-              style={{
-                left: `${layout.center.x}px`,
-                top: `${layout.center.y}px`,
-                transform: "translate(-50%, -50%)",
-              }}
+              style={nodeStyle(layout.center.x, layout.center.y, 0, 0)}
               className={cn(
+                "cg-node",
                 NODE_FOCUS,
                 "absolute z-30 inline-flex items-center gap-2 rounded-2xl bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 selectedCategory === null && "ring-2 ring-ring/60",
@@ -220,7 +250,7 @@ export function CompanyGraph({
               <span className="max-w-[184px] truncate">{companyName}</span>
             </button>
 
-            {layout.categories.map((cat) => {
+            {layout.categories.map((cat, index) => {
               const catLabel = labels[cat.id];
               const isSelected = selectedCategory === cat.id;
               const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
@@ -234,12 +264,9 @@ export function CompanyGraph({
                     aria-label={accessibleLabel}
                     aria-pressed={isSelected}
                     onClick={() => select(cat.id)}
-                    style={{
-                      left: `${cat.x}px`,
-                      top: `${cat.y}px`,
-                      transform: "translate(-50%, -50%)",
-                    }}
+                    style={nodeStyle(cat.x, cat.y, delay(categoryDelay(index)), 0.5)}
                     className={cn(
+                      "cg-node",
                       NODE_FOCUS,
                       "absolute z-20 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       isSelected && "ring-2 ring-ring",
@@ -270,12 +297,9 @@ export function CompanyGraph({
                             data-node-id={leaf.id}
                             aria-label={leaf.fullText}
                             onClick={() => select(leaf.category)}
-                            style={{
-                              left: `${leaf.x}px`,
-                              top: `${leaf.y}px`,
-                              transform: "translate(-50%, -50%)",
-                            }}
+                            style={nodeStyle(leaf.x, leaf.y, delay(leafDelay(index, leaf)), 1)}
                             className={cn(
+                              "cg-node",
                               NODE_FOCUS,
                               "absolute z-10 inline-flex max-w-[185px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                               selectedCategory === leaf.category && "border-ring/60",
