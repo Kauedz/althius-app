@@ -79,7 +79,7 @@ async function requestSecretWith(origin: string, extra: Record<string, unknown> 
     spaceId: "space-1",
     userId: "user-1",
     status: "queued",
-    trigger: "message",
+    trigger: "user",
     routineId: null,
     retryOfRunId: null,
     leaseFence: 0,

@@ -180,8 +180,9 @@ export function createRunTrustLoaders(
       );
     return trustedConnectorsPromise;
   };
-  // Channel and webhook text this run took in mid-turn is not the owner's. Rows queued
-  // before origins were recorded are recognized by their channel message.
+  // Text this run took in mid-turn from a webhook, a group channel or anyone but the owner is not the owner's.
+  // The owner's own message from a chat app they linked (a direct chat, no channel) is theirs, whatever app it came
+  // through. Rows queued before origins were recorded are recognized by their channel message.
   const receivedOutsideMessage = async () =>
     Boolean(
       await deps.prisma.steeringMessage.findFirst({
@@ -189,7 +190,8 @@ export function createRunTrustLoaders(
           runId,
           claimedAt: { not: null },
           OR: [
-            { originTrigger: { not: null } },
+            { originTrigger: "webhook" },
+            { originTrigger: { not: null }, userId: { not: run.userId } },
             { message: { blocks: { array_contains: [{ kind: "channel_message" }] } } },
           ],
         },

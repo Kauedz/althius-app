@@ -834,7 +834,7 @@ describe("mutating tool effect idempotency keys", () => {
 });
 
 describe("add_mcp_server", () => {
-  it("never adds a local (stdio) server", async () => {
+  it("holds a request for a local (stdio) server for the owner, and adds nothing", async () => {
     const f = fixture();
     f.setCalls([
       {
@@ -846,8 +846,8 @@ describe("add_mcp_server", () => {
 
     await f.run();
 
-    expect(f.results[0]).toEqual({
-      error: "Bots can't add local (stdio) MCP servers. Ask an admin to add it in Settings.",
-    });
+    // Adding a tool server always waits for the owner first; the refusal of a local server comes with the tool's own
+    // checks once approved, and nothing is added in the meantime.
+    expect(f.results[0]).toMatchObject({ details: { approval: "paused" } });
   });
 });

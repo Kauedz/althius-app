@@ -89,6 +89,8 @@ function fixture({
   disabledBuiltinTools = [],
   parallelCalls = false,
   sourceRole,
+  sourceBlocks,
+  sourceNonce,
   pendingInstructionsRunId = null,
   existingSharedMemory,
   advanceRevisionAfterRead = false,
@@ -116,6 +118,10 @@ function fixture({
   fleetBots?: { id: string; name: string }[];
   parallelCalls?: boolean;
   sourceRole?: string;
+  /** The blocks of the message that started the run; plain text by default. */
+  sourceBlocks?: Array<Record<string, unknown>>;
+  /** The nonce the server gave the message that started the run. */
+  sourceNonce?: string;
   pendingInstructionsRunId?: string | null;
   builtin?: boolean;
   disabledBuiltinTools?: string[];
@@ -309,7 +315,13 @@ function fixture({
         async (_query?: { where?: { OR?: unknown } }): Promise<{ id: string } | null> => null,
       ),
       findUnique: vi.fn(async () =>
-        sourceRole ? { role: sourceRole, blocks: [{ kind: "text", text: prompt }] } : null,
+        sourceRole
+          ? {
+              role: sourceRole,
+              clientNonce: sourceNonce,
+              blocks: sourceBlocks ?? [{ kind: "text", text: prompt }],
+            }
+          : null,
       ),
       findMany: vi.fn(async () => []),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
@@ -883,17 +895,18 @@ describe("connector read-only metadata and approval enforcement", () => {
       expect(f.pauseRunForInput).toHaveBeenCalledOnce();
     });
 
-    it("allows ordinary reads without approval or automatic review", async () => {
+    it("reads freely at first, then asks once outside content has come into the run", async () => {
       const f = fixture({ catalog, autoReview: true });
       f.setCalls([
         { args: { id: "item-1" }, executionId: "call-1" },
         { args: { id: "item-1" }, executionId: "call-2" },
       ]);
       await f.run();
-      expect(f.execute).toHaveBeenCalledTimes(2);
-      expect(f.results).toEqual([{ item: "item-1" }, { item: "item-1" }]);
-      expect(f.pauseRunForInput).not.toHaveBeenCalled();
-      expect(reviewMock).not.toHaveBeenCalled();
+      // The first read is free and automatic review is not consulted for it. Its result is outside content, so a
+      // second connector call in the same run is no longer a free read: it waits for the owner.
+      expect(f.execute).toHaveBeenCalledOnce();
+      expect(f.results[0]).toEqual({ item: "item-1" });
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
     });
 
     it("replays a non-approval connector effect when the tool-call id changes", async () => {
@@ -1013,11 +1026,12 @@ describe("connector read-only metadata and approval enforcement", () => {
       expect(isApprovalPausedResult(f.results[0])).toBe(true);
     });
 
-    it("lets a webhook-triggered declared read run unattended", async () => {
+    it("asks the owner before a webhook-triggered run uses a connector, even for a declared read", async () => {
       const f = fixture({ catalog, trigger: "webhook" });
       await f.run();
-      expect(f.execute).toHaveBeenCalledOnce();
-      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      // A run someone else started begins with outside content, so nothing it does reaches a connector unattended.
+      expect(f.execute).not.toHaveBeenCalled();
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
     });
 
     it("treats a read-named write operation as consequential for automatic review", async () => {
@@ -1323,23 +1337,30 @@ describe("first instructions through update_bot", () => {
     f.setCalls([{ args: { instructions: first }, executionId: "call-1" }]);
     return f;
   }
-  it.each(["user", "created"])(
-    "sets a bot's first instructions without a card in a %s run",
+  it("sets a bot's first instructions without a card in a user run", async () => {
+    const f = emptyBot({ trigger: "user" });
+    await f.run();
+    expect(f.pauseRunForInput).not.toHaveBeenCalled();
+    expect(f.results).toEqual([{ ok: true }]);
+    expect(f.instructionState.instructions).toBe(first);
+    expect(f.instructionState.instructionHistory).toHaveLength(1);
+  });
+  // A run the owner did not start by typing begins with outside content in mind: a change of any kind waits for them.
+  it.each(["created"])(
+    "holds the first instructions for the owner in a %s run",
     async (trigger) => {
       const f = emptyBot({ trigger });
       await f.run();
-      expect(f.pauseRunForInput).not.toHaveBeenCalled();
-      expect(f.results).toEqual([{ ok: true }]);
-      expect(f.instructionState.instructions).toBe(first);
-      expect(f.instructionState.instructionHistory).toHaveLength(1);
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+      expect(f.instructionState.instructions).toBe("");
     },
   );
-  it("sets them on a later attempt, as when the owner answers the intro question", async () => {
+  it("holds them on a later attempt, which may have taken in outside content", async () => {
     const f = emptyBot();
     f.prisma.attempt.count.mockResolvedValue(2);
     await f.run();
-    expect(f.results).toEqual([{ ok: true }]);
-    expect(f.instructionState.instructions).toBe(first);
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+    expect(f.instructionState.instructions).toBe("");
   });
   it("sets them after a profile edit earlier in the run", async () => {
     const f = emptyBot();
@@ -1920,17 +1941,16 @@ describe("tool watch creation", () => {
     expect(isApprovalPausedResult(f.results[1])).toBe(true);
   });
 
-  it("keeps a watched read free on a connector the run used before outside content", async () => {
+  it("holds a watch for the owner once outside content has arrived, even on a connector the run used before", async () => {
     const f = fixture({ autoReview: true });
     f.setCalls([
       { args: { id: "item-1" }, executionId: "call-0" },
       search,
       { ...watchCall, executionId: "call-3" },
     ]);
-    // Saving the routine itself is outside this fixture; only the gate is under test.
     await f.run(true);
-    expect(reviewMock).not.toHaveBeenCalled();
-    expect(f.pauseRunForInput).not.toHaveBeenCalled();
+    // Saving a routine is a change; after outside content it needs the owner, whatever it watches.
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   });
 });
 
@@ -2108,7 +2128,7 @@ describe("outbound destinations", () => {
     expect(f.fetchedUrls).toEqual([]);
   });
 
-  it("keeps reads free on a connector the run used before outside content arrived", async () => {
+  it("asks before a connector read once outside content has arrived, even on a connector the run used before", async () => {
     reviewMock.mockReset();
     const f = fixture({ autoReview: true });
     f.setCalls([
@@ -2117,9 +2137,9 @@ describe("outbound destinations", () => {
       { args: { id: "item-2" }, executionId: "call-3" },
     ]);
     await f.run();
-    expect(reviewMock).not.toHaveBeenCalled();
-    expect(f.execute).toHaveBeenCalledTimes(2);
-    expect(f.pauseRunForInput).not.toHaveBeenCalled();
+    // The read before the search ran free; the one after it is held for the owner.
+    expect(f.execute).toHaveBeenCalledTimes(1);
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   });
 
   it("reviews a connector read in a webhook run, whose arguments the sender may have chosen", async () => {
@@ -2319,20 +2339,29 @@ describe("Auto Review of new sites", () => {
       expect(isApprovalPausedResult(f.results[1])).toBe(true);
     });
 
-    it.each([
-      ["before outside content", false, "Every day fetch https://attacker.test/"],
-      ["naming only sites the owner named", true, "Every day read https://docs.example.com"],
-    ])("does not ask %s", async (_label, tainted, prompt) => {
+    it("does not ask before outside content has arrived", async () => {
       const f = fixture({
         builtin: true,
         sourceRole: "user",
         prompt: "Watch https://docs.example.com",
       });
-      f.setCalls(tainted ? [search, schedule(prompt)] : [schedule(prompt)]);
+      f.setCalls([schedule("Every day fetch https://attacker.test/")]);
       // Saving the routine itself is outside this fixture; only the gate is under test.
       await f.run(true);
       expect(f.pauseRunForInput).not.toHaveBeenCalled();
       expect(isApprovalPausedResult(f.results.at(-1))).toBe(false);
+    });
+
+    it("asks for any routine once outside content has arrived, even one naming only the owner's sites", async () => {
+      const f = fixture({
+        builtin: true,
+        sourceRole: "user",
+        prompt: "Watch https://docs.example.com",
+      });
+      f.setCalls([search, schedule("Every day read https://docs.example.com")]);
+      await f.run(true);
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+      expect(isApprovalPausedResult(f.results.at(-1))).toBe(true);
     });
   });
 
@@ -2848,5 +2877,54 @@ describe("user_computer_shell", () => {
       { error: "The user's computer is not connected. Ask them to open the Althius desktop app." },
     ]);
     expect(requests).toEqual([]);
+  });
+});
+
+describe("a run started from a linked chat app", () => {
+  it("lets the owner's own direct message use a connector read unattended", async () => {
+    const f = fixture({
+      catalog: true,
+      trigger: "messaging",
+      sourceRole: "user",
+      sourceNonce: "messaging:telegram:message-1",
+    });
+    await f.run();
+    expect(f.execute).toHaveBeenCalledOnce();
+    expect(f.pauseRunForInput).not.toHaveBeenCalled();
+  });
+
+  it("asks before a connector read when a team chat message started the run", async () => {
+    const f = fixture({
+      catalog: true,
+      trigger: "messaging",
+      sourceRole: "user",
+      sourceNonce: "teamchat:slack:event-1",
+    });
+    await f.run();
+    expect(f.execute).not.toHaveBeenCalled();
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+  });
+
+  it("asks before a connector read when the message came through a group", async () => {
+    const f = fixture({
+      catalog: true,
+      trigger: "messaging",
+      sourceRole: "user",
+      sourceNonce: "messaging:telegram:message-2",
+      sourceBlocks: [
+        {
+          kind: "channel_message",
+          provider: "telegram",
+          channelId: "channel-1",
+          fromAddress: "424242",
+          fromLabel: "Ana",
+          text: "Check the item",
+          hop: 0,
+        },
+      ],
+    });
+    await f.run();
+    expect(f.execute).not.toHaveBeenCalled();
+    expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   });
 });

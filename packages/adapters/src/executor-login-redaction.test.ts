@@ -45,7 +45,7 @@ async function runAfterFill(
     spaceId: "space-1",
     userId: "user-1",
     status: "queued",
-    trigger: "routine",
+    trigger: "user",
     routineId: "routine-1",
     retryOfRunId: null,
     leaseFence: 0,
