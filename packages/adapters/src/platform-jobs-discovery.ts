@@ -8,11 +8,14 @@ import type {
   DiscoveryProvider,
   FoundCompany,
   LeftReason,
+  SearchScope,
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace, normalizePlace } from "./discovery-provider.js";
 import { asksRegistry, confirmInRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
 
+/** What the job service really billed on 12/11/2026 for each posting listed, in millionths of a US dollar. */
+const JOB_COST_MICROS = 3_000;
 /** The most roles one search looks for. */
 const MAX_ROLES = 3;
 /** The most postings one run of one role lists. */
@@ -40,7 +43,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: SearchStats) => void,
-    scope?: { spaceId: string },
+    scope?: SearchScope,
   ): Promise<FoundCompany[]> {
     const roles = (criteria.jobRoles ?? []).slice(0, MAX_ROLES);
     if (roles.length === 0) {
@@ -67,6 +70,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
         ),
       )
     ).flat();
+    scope?.onProviderCost?.("apify", rows.length * JOB_COST_MICROS);
     const signal = criteria.signal ?? "abertura-de-vagas";
     const named = rows
       .map((row) => companyOfGupyJob(row, signal))

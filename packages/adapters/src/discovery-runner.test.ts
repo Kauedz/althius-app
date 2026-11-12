@@ -57,6 +57,7 @@ function credits(ok = true) {
     ),
     refund: vi.fn(async () => {}),
     recordCost: vi.fn(async () => {}),
+    recordProviderCost: vi.fn(async () => {}),
   };
 }
 
@@ -143,6 +144,23 @@ describe("running a round", () => {
     )();
     expect(run?.credits).toEqual({ charged: 2, refunded: 0 });
     expect(c.refund).not.toHaveBeenCalled();
+  });
+
+  it("writes down what the map and job services billed, on the charge and on the month's tally", async () => {
+    const db = database();
+    const meter = credits();
+    const billed: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit, _onCost, onStats, scope) => {
+        scope?.onProviderCost?.("apify", 200_000);
+        onStats?.({ returned: 1, named: 1, inPlace: 1 });
+        return [acme];
+      }),
+    };
+    await runRound(deps(db, billed, meter), roundRow() as never, NOW);
+    expect(meter.recordCost).toHaveBeenCalledWith("entry-1", 200_000n);
+    expect(meter.recordProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org-1", provider: "apify", costMicros: 200_000 }),
+    );
   });
 
   it("costs less to ask for 5 than for 10", async () => {

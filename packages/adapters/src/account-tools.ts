@@ -23,6 +23,7 @@ import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   addCandidate,
+  cnpjInBase,
   createAccount,
   createContact,
   createInteraction,
@@ -264,6 +265,29 @@ export async function discoveryPropose(
       : {}),
   });
   if (!parsed.success) return { error: inputError(parsed.error) };
+  // A company that cannot be told in the Federal Revenue's data is not proposed: a list written from memory or from a web
+  // search holds names that may not exist. The companies discovery_search brings always carry their CNPJ.
+  const cnpj = normalizeCnpj(input.cnpj ?? "");
+  if (!cnpj) {
+    return {
+      error: "A company needs its CNPJ to be proposed.",
+      stop: true,
+      guidance:
+        "Find companies with discovery_search, which brings each one with its CNPJ confirmed. Do not propose a company from memory or from a web search, and do not guess a CNPJ.",
+    };
+  }
+  const known =
+    typeof deps.prisma.$queryRaw === "function"
+      ? await cnpjInBase(deps.prisma, cnpj).catch(() => undefined)
+      : undefined;
+  if (known === false) {
+    return {
+      error: "This CNPJ is not an active company in the Federal Revenue's data.",
+      stop: true,
+      guidance:
+        "Do not propose it. Find companies with discovery_search instead, and never guess a CNPJ.",
+    };
+  }
   const result = await addCandidate(deps.prisma, input.spaceId, parsed.data, {
     source: "bot",
     createdByBotId: input.createdByBotId ?? null,

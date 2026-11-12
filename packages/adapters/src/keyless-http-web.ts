@@ -83,10 +83,16 @@ export class KeylessHttpWebProvider implements WebProvider {
     };
   }
 
+  /** What recent searches found, by their words: the same question within minutes is answered without asking again. */
+  private readonly recentSearches = new Map<string, { at: number; hits: WebSearchHit[] }>();
+
   async search(request: WebSearchRequest, context: AdapterContext): Promise<WebSearchHit[]> {
     const query = request.query.trim();
     if (!query) throw new Error("query is required");
     const maxResults = clampMaxResults(request.maxResults);
+    const key = `${query.toLowerCase()}|${maxResults}`;
+    const recent = this.recentSearches.get(key);
+    if (recent && Date.now() - recent.at < SEARCH_CACHE_TTL_MS) return recent.hits;
     const searchUrl = new URL(this.searchBackend.endpoint);
     searchUrl.searchParams.set("q", query);
     const { body } = await fetchSafeWebText(searchUrl.href, {
@@ -97,7 +103,16 @@ export class KeylessHttpWebProvider implements WebProvider {
       userAgent: this.userAgent,
       signal: request.signal ?? context.signal,
     });
-    return this.searchBackend.parse(body, maxResults);
+    const hits = this.searchBackend.parse(body, maxResults);
+    // An empty answer may be a block page: it is not kept, so the next try asks again.
+    if (hits.length > 0) {
+      if (this.recentSearches.size >= SEARCH_CACHE_MAX) {
+        const oldest = this.recentSearches.keys().next().value;
+        if (oldest !== undefined) this.recentSearches.delete(oldest);
+      }
+      this.recentSearches.set(key, { at: Date.now(), hits });
+    }
+    return hits;
   }
 
   async fetch(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
@@ -123,6 +138,10 @@ export class KeylessHttpWebProvider implements WebProvider {
     };
   }
 }
+
+/** How long a search's answer is kept, and how many are kept. */
+const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
+const SEARCH_CACHE_MAX = 200;
 
 export function parseDuckDuckGoResults(html: string, maxResults: number): WebSearchHit[] {
   const dom = new JSDOM(html, { url: DEFAULT_SEARCH_ENDPOINT });

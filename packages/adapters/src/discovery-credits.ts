@@ -14,6 +14,15 @@ export type DiscoveryCredits = {
     source: string;
   }): Promise<{ ok: boolean; entryId?: string | null | undefined }>;
   refund(entryId: string): Promise<void>;
+  /** What a lookup really cost, on its charge; absent in a ledger that does not keep it. */
+  recordCost?(entryId: string, costMicros: bigint): Promise<void>;
+  /** What a service billed the platform, on the month's tally, even when nothing was charged. */
+  recordProviderCost?(input: {
+    organizationId: string;
+    provider: "treg" | "apify";
+    costMicros: number;
+    source: string;
+  }): Promise<void>;
 };
 
 export type DiscoveryReservation = {

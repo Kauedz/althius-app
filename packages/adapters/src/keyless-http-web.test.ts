@@ -177,6 +177,29 @@ describe("keyless HTTP web provider", () => {
     ]);
   });
 
+  it("answers the same search twice within minutes with one request, and never keeps an empty answer", async () => {
+    let requests = 0;
+    const html = `<div class="result"><a class="result__a" href="https://example.test/a">Alpha</a><a class="result__snippet">S</a></div>`;
+    const provider = new KeylessHttpWebProvider({
+      fetch: async () => {
+        requests += 1;
+        return new Response(requests === 1 ? "<html></html>" : html, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      },
+      resolveHostname: publicResolver,
+    });
+    // The first answer is empty (it may be a block page): asked again, it goes out again.
+    expect(await provider.search({ query: "Alpha", maxResults: 5 }, ctx)).toEqual([]);
+    const second = await provider.search({ query: "alpha", maxResults: 5 }, ctx);
+    expect(second).toHaveLength(1);
+    expect(requests).toBe(2);
+    // The answer with results is kept: the same words, in any case, are not asked again.
+    expect(await provider.search({ query: "ALPHA", maxResults: 5 }, ctx)).toEqual(second);
+    expect(requests).toBe(2);
+  });
+
   it("fetches readable page text with truncation", async () => {
     const long = Array.from({ length: 100 }, (_, i) => `w${i}`).join(" ");
     const html = `<html><head><title>Doc</title></head><body><article><p>${long}</p></article></body></html>`;

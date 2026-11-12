@@ -17,6 +17,7 @@ function credits(ok = true) {
     ),
     refund: vi.fn(async () => {}),
     recordCost: vi.fn(async () => {}),
+    recordProviderCost: vi.fn(async () => {}),
   };
 }
 
@@ -67,6 +68,13 @@ describe("signal_collect", () => {
       expect.objectContaining({ credits: 0, action: "signal.source", source: "spend:fx-1:news" }),
     );
     expect(meter.recordCost).not.toHaveBeenCalled();
+    // Free for the workspace, but the service billed the platform: that is written on the month's tally.
+    expect(meter.recordProviderCost).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      provider: "treg",
+      costMicros: 800,
+      source: "signal:fx-1:news",
+    });
     expect(meter.refund).not.toHaveBeenCalled();
     expect(collector.collect).toHaveBeenCalledWith(
       { name: "Acme", domain: "acme.com.br", topic: "rodada de investimento captação" },

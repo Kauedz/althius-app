@@ -786,16 +786,68 @@ describe("discoveryPropose", () => {
         spaceId: "ws",
         name: "Acme",
         domain: "acme.example",
+        cnpj: "11.222.333/0001-81",
         ...creator,
       }),
     ).toEqual({ result: "excluded" });
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("refuses a company without a valid CNPJ, so a list from memory or the web never gets in", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      discoveryExclusion: empty(),
+      targetAccount: empty(),
+      discoveryCandidate: { findFirst: vi.fn(async () => null), create },
+    });
+    for (const cnpj of [undefined, "11.222.333/0001-82", "123"]) {
+      const result = await discoveryPropose(d, {
+        spaceId: "ws",
+        name: "Marca Famosa",
+        domain: "marca.example",
+        ...(cnpj ? { cnpj } : {}),
+        ...creator,
+      });
+      expect(result).toMatchObject({
+        error: "A company needs its CNPJ to be proposed.",
+        stop: true,
+      });
+    }
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a valid CNPJ the Federal Revenue's data does not hold as active", async () => {
+    const create = vi.fn();
+    const { deps: d } = deps({
+      // A tagged query: the base is imported for all of Brazil, and does not hold this CNPJ.
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray) =>
+        strings.join("").includes("cnpj_base_imports") ? [{ states: [] }] : [],
+      ),
+      discoveryExclusion: empty(),
+      targetAccount: empty(),
+      discoveryCandidate: { findFirst: vi.fn(async () => null), create },
+    });
+    const result = await discoveryPropose(d, {
+      spaceId: "ws",
+      name: "Inativa",
+      cnpj: "11.222.333/0001-81",
+      ...creator,
+    });
+    expect(result).toMatchObject({ stop: true });
+    expect(String((result as { error: string }).error)).toContain("not an active company");
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("explains an invalid site instead of storing the company", async () => {
     const { deps: d } = deps({});
     expect(
-      await discoveryPropose(d, { spaceId: "ws", name: "Acme", domain: "acme", ...creator }),
+      await discoveryPropose(d, {
+        spaceId: "ws",
+        name: "Acme",
+        domain: "acme",
+        cnpj: "11.222.333/0001-81",
+        ...creator,
+      }),
     ).toEqual({ error: "domain must look like acme.com." });
   });
 

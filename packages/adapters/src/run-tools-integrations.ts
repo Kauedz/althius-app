@@ -66,11 +66,31 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
   return call.finish({ error: `unknown tool ${name}` });
 }
 
+/** How many searches and how many page reads one run may make: past it, the bot answers with what it has. */
+export const WEB_CALLS_PER_RUN = 12;
+const webCalls = new WeakMap<object, { search: number; fetch: number }>();
+
+/** Counts one web call of the run and says whether it is past the run's share. */
+export function overWebBudget(state: object, kind: "search" | "fetch"): boolean {
+  const used = webCalls.get(state) ?? { search: 0, fetch: 0 };
+  used[kind] += 1;
+  webCalls.set(state, used);
+  return used[kind] > WEB_CALLS_PER_RUN;
+}
+
+const WEB_BUDGET_SPENT = {
+  error: "The limit of web lookups for this answer was reached.",
+  stop: true,
+  guidance:
+    "Answer now with what you already have, and say plainly what is still missing. Do not try again with other words. To bring new companies, call discovery_search once instead.",
+} as const;
+
 /** Web, cloud agents, MCP servers, app connections and connector tools. */
 export const integrationTools: ToolHandlers = {
   async web_search(ctx, call) {
     const { context } = ctx;
     const { args } = call;
+    if (overWebBudget(ctx.state, "search")) return call.finish({ ...WEB_BUDGET_SPENT });
     const found = await webSearchFromTool(ctx.providers.web, context, args);
     // A result's exact URL was chosen by the search index, not by text in this run.
     for (const hit of ("results" in found && found.results) || []) {
@@ -96,6 +116,7 @@ export const integrationTools: ToolHandlers = {
   async web_fetch(ctx, call) {
     const { context } = ctx;
     const { args } = call;
+    if (overWebBudget(ctx.state, "fetch")) return call.finish({ ...WEB_BUDGET_SPENT });
     return call.finish(await webFetchFromTool(ctx.providers.web, context, args));
   },
   async add_mcp_server(ctx, call) {

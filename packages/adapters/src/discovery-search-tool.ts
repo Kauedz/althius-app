@@ -231,10 +231,24 @@ export async function discoverySearch(
     }
     held = reserved.reservation;
   }
-  const settle = async (delivered: number) =>
-    deps.credits && held
+  /** What the platform's own map and job services billed for this search. */
+  let apifyMicros = 0;
+  const settle = async (delivered: number) => {
+    if (deps.credits && held?.entryId && apifyMicros > 0) {
+      await deps.credits.recordCost?.(held.entryId, BigInt(apifyMicros)).catch(() => undefined);
+      await deps.credits
+        .recordProviderCost?.({
+          organizationId: await deps.credits.organizationOf(input.spaceId),
+          provider: "apify",
+          costMicros: apifyMicros,
+          source: `discovery_search:${held.entryId}:apify`,
+        })
+        .catch(() => undefined);
+    }
+    return deps.credits && held
       ? await settleDiscoveryCredits(deps.credits, held, delivered).catch(() => undefined)
       : undefined;
+  };
 
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
   const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
@@ -265,7 +279,14 @@ export async function discoverySearch(
               ][])
                 funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
             },
-            { spaceId: input.spaceId, deadlineMs: left },
+            {
+              spaceId: input.spaceId,
+              deadlineMs: left,
+              target,
+              onProviderCost: (_provider, micros) => {
+                apifyMicros += micros;
+              },
+            },
           ),
         );
       } catch (error) {

@@ -124,6 +124,19 @@ export async function cnpjBaseStates(db: Db): Promise<string[]> {
   return [...new Set(rows.flatMap((row) => (row.states.length === 0 ? ["*"] : row.states)))];
 }
 
+/**
+ * Whether the base holds this CNPJ as an active establishment. Nothing is said (`undefined`) when the base is not imported,
+ * or holds only some states and the CNPJ is in none of them: a company is not refused for what the base does not cover.
+ */
+export async function cnpjInBase(db: Db, cnpj: string): Promise<boolean | undefined> {
+  const states = await cnpjBaseStates(db);
+  if (states.length === 0) return undefined;
+  const rows = await db.$queryRaw<{ one: number }[]>`
+    SELECT 1 AS one FROM "cnpj_establishments" WHERE "cnpj" = ${cnpj} LIMIT 1`;
+  if (rows.length > 0) return true;
+  return states.includes("*") ? false : undefined;
+}
+
 /** The registry's size codes of the sizes the product names; an MEI is told by its own flag. */
 const SIZE_CODES: Record<string, string[]> = {
   me: ["01"],

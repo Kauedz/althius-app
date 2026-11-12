@@ -121,6 +121,8 @@ export async function runRound(
   const heldEntryId = held?.entryId ?? null;
 
   let cost = 0;
+  /** What the platform's own map and job services billed, apart from the data service's lookups. */
+  let apifyMicros = 0;
   let added = 0;
   // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
   let known = 0;
@@ -183,6 +185,22 @@ export async function runRound(
     return added + known;
   };
 
+  /** Writes what the run cost: on its charge when it held credits, and the Apify part on the month's tally. */
+  const writeCost = async () => {
+    if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
+    if (apifyMicros > 0) {
+      await deps.credits
+        .recordProviderCost?.({
+          organizationId: await deps.credits.organizationOf(round.spaceId),
+          provider: "apify",
+          costMicros: apifyMicros,
+          source: `discovery:${round.id}:${now.toISOString()}:apify`,
+        })
+        .catch(() => undefined);
+      apifyMicros = 0;
+    }
+  };
+
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
   try {
     companies = await deps.provider.search(
@@ -196,6 +214,11 @@ export async function runRound(
       },
       {
         spaceId: round.spaceId,
+        target: round.maxResults,
+        onProviderCost: (_provider, micros) => {
+          cost += micros;
+          apifyMicros += micros;
+        },
         onFound: deliver,
         onProgress: async (progress) => {
           await reportRoundProgress(deps.prisma, round.id, {
@@ -212,7 +235,7 @@ export async function runRound(
     );
   } catch (error) {
     // What was already delivered is charged; the rest of the hold is given back.
-    if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
+    await writeCost();
     if (added > 0 || known > 0) return done("ok", added, known);
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
@@ -225,7 +248,7 @@ export async function runRound(
     left: JSON.stringify(stats?.left ?? {}),
   });
   if (companies.length === 0 && handed.size === 0) {
-    if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
+    await writeCost();
     return done("empty");
   }
 
@@ -240,7 +263,7 @@ export async function runRound(
     added,
     known,
   });
-  if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
+  await writeCost();
   if (added > 0 || known > 0) await changed(true);
   return done("ok", added, known);
 }

@@ -399,7 +399,9 @@ describe("a search that cannot be answered, or that takes too long", () => {
 
   it("never stays open: a source that does not answer in time counts as one that found nothing", async () => {
     const { prisma } = mockPrisma();
-    const provider: DiscoveryProvider = { search: vi.fn(() => new Promise(() => undefined)) };
+    const provider: DiscoveryProvider = {
+      search: vi.fn(() => new Promise<never>(() => undefined)),
+    };
     const started = Date.now();
     const result = await discoverySearch(
       { prisma, provider, deadlineMs: 60 },

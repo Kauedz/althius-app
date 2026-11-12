@@ -32,7 +32,15 @@ const SEARCH_DEADLINE_MS = 90_000;
 /** A step is not started with less time than this left: a map run takes about that long. */
 const MIN_STEP_MS = 25_000;
 /** Places listed for each company asked: about one in five listed businesses passes the registry's filters. */
-const PLACES_PER_COMPANY = 4;
+const PLACES_PER_COMPANY = 2;
+/** When the search also asks size, MEI or Simples, only about one listed business in four passes. */
+const PLACES_PER_COMPANY_FILTERED = 4;
+/**
+ * What the map service really billed on 12/11/2026, in millionths of a US dollar: 4000 for each place listed and
+ * 200 to start a run. Estimated here because the service answers a run without its cost.
+ */
+const MAPS_PLACE_COST_MICROS = 4_000;
+const MAPS_RUN_COST_MICROS = 200;
 /** The most neighbor cities one widening run looks in. */
 const MAX_NEIGHBORS = 6;
 
@@ -234,7 +242,7 @@ export function platformMapSource(deps: {
         maxCrawledPlacesPerSearch: Math.min(MAX_PLACES_PER_RUN, Math.max(5, limit)),
         language: "pt-BR",
         countryCode: "br",
-        skipClosedPlaces: true,
+        // Not `skipClosedPlaces`: the service bills a filter fee for every place, and a closed one is dropped when read.
         scrapePlaceDetailPage: false,
         scrapeContacts: false,
         maxReviews: 0,
@@ -468,6 +476,12 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
     const now = this.deps.now ?? Date.now;
+    // The number asked for sizes the lists; `limit` is what the caller can take, which may be more.
+    const wanted = scope?.target ?? limit;
+    const perCompany =
+      criteria.sizes?.length || criteria.mei !== undefined || criteria.simples !== undefined
+        ? PLACES_PER_COMPANY_FILTERED
+        : PLACES_PER_COMPANY;
     const deadline = now() + (scope?.deadlineMs ?? SEARCH_DEADLINE_MS);
     const cities = mapCities(criteria);
     const query = mapQuery(criteria);
@@ -514,6 +528,10 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
         if (steps === 1) throw error;
         return;
       }
+      scope?.onProviderCost?.(
+        "apify",
+        MAPS_RUN_COST_MICROS + places.length * MAPS_PLACE_COST_MICROS,
+      );
       const fresh = places.filter((place) => {
         const key = placeKey(place);
         if (seenPlaces.has(key)) return false;
@@ -576,7 +594,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       }
     };
 
-    const short = () => delivered < limit;
+    const short = () => delivered < wanted;
     const canStep = () => steps < MAX_MAP_STEPS && deadline - now() >= MIN_STEP_MS;
 
     // 1. The cities named, with enough places for the number asked.
@@ -585,7 +603,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       places: cities,
       perPlace: Math.min(
         MAX_PLACES_PER_RUN,
-        Math.max(10, Math.ceil((limit * PLACES_PER_COMPANY) / Math.max(1, cities.length))),
+        Math.max(10, Math.ceil((wanted * perCompany) / Math.max(1, cities.length))),
       ),
     });
     // 2. The neighbor cities of the same metropolitan region, unless the search keeps to the cities named.
@@ -608,7 +626,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
           places: neighbors,
           perPlace: Math.min(
             30,
-            Math.max(10, Math.ceil(((limit - delivered) * PLACES_PER_COMPANY) / neighbors.length)),
+            Math.max(10, Math.ceil(((wanted - delivered) * perCompany) / neighbors.length)),
           ),
         });
       }
@@ -619,10 +637,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       await step({
         query: other,
         places: [core],
-        perPlace: Math.min(
-          MAX_PLACES_PER_RUN,
-          Math.max(20, (limit - delivered) * PLACES_PER_COMPANY * 2),
-        ),
+        perPlace: Math.min(MAX_PLACES_PER_RUN, Math.max(20, (wanted - delivered) * perCompany * 2)),
       });
     }
 

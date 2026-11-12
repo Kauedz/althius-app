@@ -1,7 +1,12 @@
-import { PLATFORM_ACTION_CREDITS, type PlatformCreditBalance } from "@althius/contracts";
+import {
+  type DataProvider,
+  PLATFORM_ACTION_CREDITS,
+  type PlatformCreditBalance,
+} from "@althius/contracts";
 import {
   type PrismaClient,
   recordPlatformCost,
+  recordProviderCost,
   refundPlatformCredits,
   spendPlatformCredits,
 } from "@althius/db";
@@ -28,6 +33,16 @@ export type EnrichmentCredits = {
   refund(entryId: string): Promise<void>;
   /** Writes what a lookup really cost on the charge it was made under. */
   recordCost(entryId: string, costMicros: bigint): Promise<void>;
+  /**
+   * Writes what a service billed the platform for a call, on the month's tally of that service, even when nothing was
+   * charged to the workspace. The same `source` is written once.
+   */
+  recordProviderCost?(input: {
+    organizationId: string;
+    provider: DataProvider;
+    costMicros: number;
+    source: string;
+  }): Promise<void>;
 };
 
 /**
@@ -89,5 +104,6 @@ export function platformCreditsOf(prisma: PrismaClient): EnrichmentCredits {
     spend: (input) => spendPlatformCredits(prisma, input, new Date()),
     refund: (entryId) => refundPlatformCredits(prisma, entryId),
     recordCost: (entryId, costMicros) => recordPlatformCost(prisma, entryId, costMicros),
+    recordProviderCost: (input) => recordProviderCost(prisma, input),
   };
 }

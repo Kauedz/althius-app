@@ -749,7 +749,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "web_search",
     description:
-      "Search the public web. Returns titles, URLs, and snippets. Use when you need current information or links; follow with web_fetch to read a page. Does not need a computer.",
+      "Search the public web. Returns titles, URLs, and snippets. Use when you need current information or links; follow with web_fetch to read a page. Does not need a computer. It is for facts about a company or topic, never for making a list of new companies: those come only from discovery_search, which confirms each one. A run has a limited number of web lookups.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1261,13 +1261,13 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_propose",
     description:
-      "Propose a company you found as a possible customer. It waits in Discovery for a person to send it to Accounts, dismiss it or exclude it; it does not become an account by itself. Give company data only: never a person's name, e-mail or phone. Include the CNPJ and the address when you know them. The answer says if it was added, already proposed, already an account or excluded: do not propose an excluded company again.",
+      "Propose a company you found as a possible customer. It waits in Discovery for a person to send it to Accounts, dismiss it or exclude it; it does not become an account by itself. Give company data only: never a person's name, e-mail or phone. The CNPJ is required: a company without a valid CNPJ is refused, and so is one the Federal Revenue's data does not hold as active, so never propose a company from memory or from a web search, and never guess a CNPJ; discovery_search brings every company with its CNPJ confirmed. Include the address when you know it. The answer says if it was added, already proposed, already an account or excluded: do not propose an excluded company again.",
     inputSchema: {
       type: "object",
       properties: {
         name: { type: "string", maxLength: 200, description: "Company name." },
         domain: { type: "string", description: "Website or domain, such as acme.com." },
-        cnpj: { type: "string", description: "The company's CNPJ, when known." },
+        cnpj: { type: "string", description: "The company's CNPJ. Required." },
         segment: { type: "string", maxLength: 120 },
         reason: {
           type: "string",

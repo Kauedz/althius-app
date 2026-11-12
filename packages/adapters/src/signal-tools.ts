@@ -199,6 +199,17 @@ export async function collectSignal(input: {
     if (spent.entryId) {
       await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
       if (result.error) await input.credits.refund(spent.entryId);
+    } else if (result.costMicros > 0) {
+      // Nothing was charged (signals cost the workspace no credit), but the service billed the platform: it is written down,
+      // so the month's ceiling and the real cost per answer can be read.
+      await input.credits
+        .recordProviderCost?.({
+          organizationId,
+          provider: "treg",
+          costMicros: result.costMicros,
+          source: `signal:${input.effectKey}:${sourceId}`,
+        })
+        .catch(() => undefined);
     }
     if (!result.error) creditsSpent += credits;
     sources.push({

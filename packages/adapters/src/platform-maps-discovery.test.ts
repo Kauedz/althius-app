@@ -392,3 +392,45 @@ describe("delivering the number asked", () => {
     expect(asked).toHaveLength(1);
   });
 });
+
+describe("what a map search lists and costs", () => {
+  const plain = { country: "BR", cities: ["São Paulo - SP"], query: "padarias", hasWebsite: true };
+
+  it("lists about two places for each company asked, four when size, MEI or Simples is asked too", async () => {
+    const plainRun = discovery([], []);
+    await plainRun.provider.search(plain, 20, undefined, undefined, { spaceId: "ws", target: 10 });
+    expect(plainRun.asked[0]?.limit).toBe(20);
+    const filtered = discovery([], []);
+    await filtered.provider.search({ ...plain, mei: true }, 20, undefined, undefined, {
+      spaceId: "ws",
+      target: 10,
+    });
+    expect(filtered.asked[0]?.limit).toBe(40);
+  });
+
+  it("sizes the list by the number asked, not by what the caller can take", async () => {
+    const run = discovery([], []);
+    await run.provider.search(plain, 100, undefined, undefined, { spaceId: "ws", target: 5 });
+    expect(run.asked[0]?.limit).toBe(10);
+  });
+
+  it("reports what each map run cost, from the places it listed", async () => {
+    const costs: number[] = [];
+    const run = discovery(
+      [
+        place({ name: "Padaria Pão Bom", domain: "paobom.com.br" }),
+        place({ name: "Padaria Dois", domain: "dois.com.br" }),
+      ],
+      [],
+    );
+    await run.provider.search(plain, 10, undefined, undefined, {
+      spaceId: "ws",
+      target: 5,
+      onProviderCost: (provider, micros) => {
+        expect(provider).toBe("apify");
+        costs.push(micros);
+      },
+    });
+    expect(costs[0]).toBe(200 + 2 * 4_000);
+  });
+});
