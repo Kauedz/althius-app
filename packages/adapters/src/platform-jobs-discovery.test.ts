@@ -104,7 +104,8 @@ describe("companies hiring, through the platform's job search", () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       cnpj: "11222333000181",
-      evidence: { typeId: "abertura-de-vagas" },
+      // The reason is the posting, not what the registry says of the company.
+      evidence: { typeId: "abertura-de-vagas", phrase: "Motorista", source: "vagas" },
       profile: { size: "epp" },
     });
   });

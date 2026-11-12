@@ -6176,6 +6176,7 @@ msgid "Messengers"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
+#: src/lib/signals/signal-source.ts
 msgid "Meta (Facebook and Instagram)"
 msgstr "Meta (Facebook e Instagram)"
 

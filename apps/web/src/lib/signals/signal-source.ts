@@ -12,7 +12,9 @@ export function useSignalSourceLabel() {
         ? t`Federal Revenue data`
         : source === "tenders"
           ? t`Public contracts (PNCP)`
-          : t`BNDES financing`;
+          : source === "ads"
+            ? t`Meta (Facebook and Instagram)`
+            : t`BNDES financing`;
 }
 
 /** The recipe of a prospecting signal, if it has one. */

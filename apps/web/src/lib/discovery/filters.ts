@@ -77,14 +77,17 @@ export function anyFilter(filters: DiscoveryFilters): boolean {
 
 /**
  * Whether the choices say what companies to look for: a CNAE, a segment, or a signal (a signal of job postings with the
- * roles it looks for).
+ * roles it looks for, one of ads with the activity it advertises).
  */
 export function describesSearch(filters: DiscoveryFilters): boolean {
   const recipe = filters.signal ? SIGNAL_DISCOVERY_RECIPES[filters.signal] : undefined;
   return (
     filters.cnaes.length > 0 ||
     Boolean(segmentById(filters.segment)) ||
-    (recipe !== undefined && (recipe.source !== "jobs" || filters.roles.length > 0))
+    // Ads are found by the words of the activity, which a CNAE or a segment gives: the signal alone says nothing.
+    (recipe !== undefined &&
+      recipe.source !== "ads" &&
+      (recipe.source !== "jobs" || filters.roles.length > 0))
   );
 }
 

@@ -9,6 +9,7 @@ import { type DiscoveryProvider, RoutedDiscovery } from "./discovery-provider.js
 import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { defaultPostalCodes } from "./geocoder.js";
+import { PlatformAdsDiscovery } from "./platform-ads-discovery.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
 import {
   describedOnly,
@@ -53,6 +54,7 @@ export function createDiscoveryDependencies(
     registryBase: new RegistryBaseDiscovery({ prisma }),
     tenders: new PncpTenderDiscovery(),
     bndes: new BndesDiscovery(),
+    ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
   });
   const provider: DiscoveryProvider = {
     // A site or a rating is only on the map, so the map goes first and the registry confirms. A search told only in

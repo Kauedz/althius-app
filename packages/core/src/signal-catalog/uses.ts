@@ -11,6 +11,8 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   vagas: "ambos",
   licitacoes: "ambos",
   "financiamento-bndes-finep": "ambos",
+  // The ads library lists every advertiser of a keyword, so it finds companies too, not only watches one.
+  anuncios: "ambos",
 
   // Discover: the Federal Revenue records it about companies the workspace does not know yet.
   registro: "descobrir",
@@ -18,7 +20,6 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   // Follow: they only mean something for a company already known.
   movimentacao: "acompanhar",
   noticias: "acompanhar",
-  anuncios: "acompanhar",
   publicacoes: "acompanhar",
   reputacao: "acompanhar",
   mencoes: "acompanhar",
@@ -40,6 +41,7 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
  *   state than its head office, or CNAE codes (prefixes stand for every subclass under them).
  * - `tenders`: public contracts signed on the national procurement portal (PNCP), by their supplier.
  * - `bndes`: financing BNDES contracted, from its open data.
+ * - `ads`: companies running ads now, from the Meta ads library, for the words of the activity searched.
  */
 export type SignalDiscoveryRecipe =
   | { source: "jobs"; minPostings?: number }
@@ -51,7 +53,8 @@ export type SignalDiscoveryRecipe =
       cnaes?: string[];
     }
   | { source: "tenders"; withinDays: number }
-  | { source: "bndes"; withinDays: number };
+  | { source: "bndes"; withinDays: number }
+  | { source: "ads" };
 
 /**
  * The signals (or kinds of one) a market search can already look for, and where it looks. A search can choose one only
@@ -76,6 +79,8 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   licitacoes: { source: "tenders", withinDays: 30 },
   // Financing BNDES contracted in the last year.
   "financiamento-bndes-finep": { source: "bndes", withinDays: 365 },
+  // Companies with ads running now on Meta (Facebook and Instagram) for the activity searched.
+  "anuncios-meta": { source: "ads" },
 };
 
 /** What leads the signal suggestion when a workspace prospects one segment: its niches and, in order, its signals. */

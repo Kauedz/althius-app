@@ -123,7 +123,7 @@ describe("Signal Catalog", () => {
     }
   });
 
-  it("busca na prospecção o que tem fonte de verdade: vagas, Receita, PNCP e BNDES", () => {
+  it("busca na prospecção o que tem fonte de verdade: vagas, Receita, PNCP, BNDES e anúncios da Meta", () => {
     expect(
       discoveryChoices()
         .map((choice) => choice.id)
@@ -137,13 +137,14 @@ describe("Signal Catalog", () => {
         "expansao-geografica",
         "licitacoes",
         "financiamento-bndes-finep",
+        "anuncios-meta",
       ].sort(),
     );
     expect(
       signalTypesToDiscover()
         .map((type) => type.id)
         .sort(),
-    ).toEqual(["financiamento-bndes-finep", "licitacoes", "registro", "vagas"]);
+    ).toEqual(["anuncios", "financiamento-bndes-finep", "licitacoes", "registro", "vagas"]);
     expect(discoveryChoices().find((choice) => choice.id === "nova-empresa-aberta")?.name).toBe(
       "Registro na Receita: Empresa nova",
     );
@@ -162,6 +163,9 @@ describe("Signal Catalog", () => {
       source: "bndes",
       withinDays: 365,
     });
+    expect(SIGNAL_DISCOVERY_RECIPES["anuncios-meta"]).toEqual({ source: "ads" });
+    // Only the Meta channel has a source: the other channels of the signal stay out of a search.
+    expect(SIGNAL_DISCOVERY_RECIPES["anuncios-google"]).toBeUndefined();
   });
 
   it("só tem receita de descoberta para um sinal ou tipo que existe e que serve para descobrir", () => {

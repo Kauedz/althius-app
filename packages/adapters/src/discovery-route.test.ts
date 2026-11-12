@@ -56,6 +56,16 @@ describe("where a search goes", () => {
     expect(dataService.search).toHaveBeenCalledOnce();
   });
 
+  it("sends a search by ads to the ads source, and finds nothing where this deployment has none", async () => {
+    const dataService = provider();
+    const ads = provider();
+    const signal = DiscoveryCriteriaSchema.parse({ signal: "anuncios-meta", query: "fretes" });
+    await routeDiscovery({ dataService, apify: provider(), ads }).search(signal, 5);
+    expect(ads.search).toHaveBeenCalledOnce();
+    expect(await routeDiscovery({ dataService, apify: provider() }).search(signal, 5)).toEqual([]);
+    expect(dataService.search).not.toHaveBeenCalled();
+  });
+
   it("sends a CNAE search that chose no source to the base once the base holds its state", async () => {
     const dataService = provider();
     const registryBase = base(true);

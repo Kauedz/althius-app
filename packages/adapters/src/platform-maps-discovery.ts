@@ -420,6 +420,8 @@ function merged(place: FoundCompany, row: CnpjBaseResult, signal?: string): Foun
     ...base,
     name: place.name,
     ...(place.domain ? { domain: place.domain } : {}),
+    // The reason the source gave (a posting, an ad) stays: the registry's own is only for a signal the registry records.
+    ...(place.evidence ? { evidence: place.evidence } : {}),
     location: { ...base.location, ...place.location },
     profile: { ...base.profile, ...place.profile },
   };

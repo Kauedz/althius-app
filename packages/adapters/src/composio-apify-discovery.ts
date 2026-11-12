@@ -333,6 +333,8 @@ export function routeDiscovery(providers: {
   tenders?: DiscoveryProvider | undefined;
   /** Financing BNDES contracted, from its open data. */
   bndes?: DiscoveryProvider | undefined;
+  /** Companies running ads now, from the Meta ads library. */
+  ads?: DiscoveryProvider | undefined;
 }): DiscoveryProvider {
   return {
     async search(criteria, limit, onCost, onStats, scope) {
@@ -365,7 +367,9 @@ export function routeDiscovery(providers: {
             ? providers.tenders
             : recipe?.source === "bndes"
               ? providers.bndes
-              : null;
+              : recipe?.source === "ads"
+                ? providers.ads
+                : null;
       if (bySource !== null) {
         return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
       }
