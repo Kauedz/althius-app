@@ -109,6 +109,7 @@ export const BUILTIN_TOOL_NAMES = [
   "skill_delete",
   "run_subagent",
   "propose_instructions_update",
+  "propose_knowledge_update",
   "create_space",
   "spawn_bot",
   "update_bot",

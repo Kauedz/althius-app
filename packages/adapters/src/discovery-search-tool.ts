@@ -9,6 +9,7 @@ import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
+import { NOT_SET_UP } from "./not-set-up.js";
 
 type Db = Pick<
   PrismaClient,
@@ -121,6 +122,7 @@ export async function discoverySearch(
       target,
       companies: [],
       error: "Discovery search is not set up.",
+      ...NOT_SET_UP,
     };
   }
 

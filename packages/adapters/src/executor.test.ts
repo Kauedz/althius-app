@@ -98,11 +98,16 @@ describe("bot tool permissions", () => {
     expect(
       selectBuiltinToolsForRun({
         ...options,
-        disabledBuiltinTools: ["search_history", "read_history", "connect_app", "unknown"],
+        disabledBuiltinTools: ["web_fetch", "connect_app", "unknown"],
       }).map((tool) => tool.name),
-    ).toEqual(
-      baseline.filter((name) => !["search_history", "read_history", "connect_app"].includes(name)),
-    );
+    ).toEqual(baseline.filter((name) => !["web_fetch", "connect_app"].includes(name)));
+    // The history tools are the bot's own plumbing: switching them off changes nothing.
+    expect(
+      selectBuiltinToolsForRun({
+        ...options,
+        disabledBuiltinTools: ["search_history", "read_history"],
+      }).map((tool) => tool.name),
+    ).toEqual(baseline);
   });
 });
 
@@ -393,6 +398,7 @@ describe("run tool selection", () => {
     [true, true],
   ])("gates page browsers (%s) independently of cloud agents (%s)", (page, cloud) => {
     const names = selectBuiltinToolsForRun({
+      removedBuiltinTools: new Set(),
       graphicalToolsAllowed: false,
       pageBrowserAllowed: page,
       cloudAgentEnabled: cloud,
@@ -1850,6 +1856,7 @@ describe("createRunExecutor", () => {
   it("gives a creation intro only its question and its own profile, and normal turns everything", () => {
     const names = (trigger: string, disabledBuiltinTools: string[] = []) =>
       selectBuiltinToolsForRun({
+        removedBuiltinTools: new Set(),
         graphicalToolsAllowed: true,
         pageBrowserAllowed: true,
         groupId: null,
@@ -1863,8 +1870,9 @@ describe("createRunExecutor", () => {
         .map((tool) => tool.name)
         .sort();
     expect(names("created")).toEqual(["ask_user", "update_bot"]);
-    expect(names("created", ["ask_user"])).toEqual(["update_bot"]);
-    expect(names("created", ["ask_user", "update_bot"])).toEqual([]);
+    // Asking and editing its own profile are the bot's plumbing: switching them off changes nothing.
+    expect(names("created", ["ask_user"])).toEqual(["ask_user", "update_bot"]);
+    expect(names("created", ["ask_user", "update_bot"])).toEqual(["ask_user", "update_bot"]);
     // Answering the intro resumes it as the user's turn (see commitAnswerRunInput).
     expect(names("user")).toEqual(
       expect.arrayContaining(["ask_user", "update_bot", "shell", "schedule_create", "spawn_bot"]),
@@ -4161,6 +4169,7 @@ describe("ticket board tool capability", () => {
     trigger: "user",
     semanticMemoryEnabled: false,
     messagingChannelRun: false,
+    removedBuiltinTools: new Set<string>(),
   };
   const ticketNames = [
     "board_tickets",

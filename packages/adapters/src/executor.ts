@@ -7,7 +7,7 @@ import {
   SandboxUnresponsiveError,
 } from "@althius/adapter-kit";
 import type { MessageBlock, ModelRoleChoice, RunStatus } from "@althius/contracts";
-import { disabledBuiltinToolSet } from "@althius/contracts";
+import { disabledBuiltinToolSet, effectiveDisabledBuiltinTools } from "@althius/contracts";
 import {
   assertTransition,
   botMessageAllowsSilence,
@@ -1066,7 +1066,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
         const pageBrowserAllowed =
           graphical && browser.describe().capabilities.page && !heldForTakeover;
-        const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
+        const disabledBuiltinTools = effectiveDisabledBuiltinTools(
+          disabledBuiltinToolSet(bot.disabledBuiltinTools),
+          deps.removedBuiltinTools,
+        );
         const userComputerOwnerId = userComputerOwner({
           trigger: run.trigger,
           sourceRole: sourceMessage?.role,
@@ -1089,6 +1092,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const builtins = [
           ...selectBuiltinToolsForRun({
             ticketBoardEnabled: deps.ticketBoardEnabled,
+            removedBuiltinTools: deps.removedBuiltinTools,
             phoneCallsEnabled: deps.phoneCallsEnabled,
             historyRetrievalEnabled: contextStrategy !== "current",
             graphicalToolsAllowed,

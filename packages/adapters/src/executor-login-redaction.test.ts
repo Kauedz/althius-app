@@ -204,6 +204,8 @@ async function runAfterFill(
     pauseRunForTakeover: vi.fn(async () => false),
   };
   const executor = createRunExecutor({
+    // About how the executor treats a tool, whichever tools the catalog offers a bot.
+    removedBuiltinTools: new Set(),
     prisma: withEmptyModels(prisma),
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },

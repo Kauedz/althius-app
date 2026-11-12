@@ -1,5 +1,6 @@
 import {
   disabledBuiltinToolSet,
+  effectiveDisabledBuiltinTools,
   FLEET_TOOL_NAMES,
   FLEET_WRITE_TOOL_NAMES,
 } from "@althius/contracts";
@@ -61,6 +62,8 @@ const CREATED_RUN_TOOL_NAMES = new Set(["ask_user", "update_bot"]);
 
 export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
+  /** See ExecutorDeps.removedBuiltinTools. */
+  removedBuiltinTools?: ReadonlySet<string>;
   phoneCallsEnabled?: boolean;
   historyRetrievalEnabled?: boolean;
   graphicalToolsAllowed: boolean;
@@ -79,7 +82,7 @@ export function selectBuiltinToolsForRun(options: {
   messagingChannelRun: boolean;
   /** Hanging up is only offered to a turn the caller spoke on a live call. */
   voiceCall?: boolean;
-  /** Built-in names this bot turned off. Unknown names are ignored. */
+  /** Built-in names this bot turned off. Unknown names are ignored; removed tools are left out whatever this says, and hidden ones stay. */
   disabledBuiltinTools?: readonly string[];
   fleetManagement?: boolean;
   /** A follow-up run whose source message the user wrote. */
@@ -87,7 +90,10 @@ export function selectBuiltinToolsForRun(options: {
   /** The person who started this run has their desktop connected (see userComputerOwner). */
   userComputer?: boolean;
 }) {
-  const disabled = disabledBuiltinToolSet(options.disabledBuiltinTools);
+  const disabled = effectiveDisabledBuiltinTools(
+    disabledBuiltinToolSet(options.disabledBuiltinTools),
+    options.removedBuiltinTools,
+  );
   const fleetToolsAllowed = isOwnerStartedRun(options.trigger, Boolean(options.followUpFromUser));
   return selectCloudAgentTools(
     selectMemoryTools(

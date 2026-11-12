@@ -146,6 +146,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   skill_delete: "working",
   run_subagent: "working",
   propose_instructions_update: "working",
+  propose_knowledge_update: "working",
   create_space: "working",
   spawn_bot: "working",
   update_bot: "working",

@@ -173,6 +173,8 @@ async function requestSecretWith(origin: string, extra: Record<string, unknown> 
   ) as ReturnType<typeof Logging.getLogger>;
   vi.spyOn(Logging, "getLogger").mockReturnValue(logger);
   const executor = createRunExecutor({
+    // About how the executor treats a tool, whichever tools the catalog offers a bot.
+    removedBuiltinTools: new Set(),
     prisma,
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },

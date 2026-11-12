@@ -8,6 +8,7 @@ import type {
 } from "@althius/contracts";
 import {
   canonicalPiProviderId,
+  DEFAULT_DISABLED_BUILTIN_TOOLS,
   DEFAULT_NEW_BOT_AVATAR_SET,
   InstructionVersionSchema,
   initialBotMemory,
@@ -544,7 +545,8 @@ export function createRepos(
       let modelProvider = input.modelProvider ?? null;
       let modelId = input.modelId ?? null;
       let thinkingLevel = input.thinkingLevel ?? null;
-      let disabledBuiltinTools = input.disabledBuiltinTools ?? [];
+      // A new bot starts with the tools the catalog switches off by default; a child inherits its parent's below.
+      let disabledBuiltinTools = input.disabledBuiltinTools ?? [...DEFAULT_DISABLED_BUILTIN_TOOLS];
       if (input.parentBotId) {
         const parent = await prisma.bot.findFirst({
           where: {

@@ -269,7 +269,7 @@ it("shows the profile and the Advanced tab's controls", async () => {
   expect(advanced.querySelector('textarea[id$="-instructions"]')).not.toBeNull();
   expect(
     container
-      .querySelector('[id$="-disabled-tools"]')
+      .querySelector('button[role="switch"][id$="-discovery_search"]')
       ?.closest("section")
       ?.getAttribute("data-testid"),
   ).toBe("bot-settings-tools");

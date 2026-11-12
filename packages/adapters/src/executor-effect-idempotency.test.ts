@@ -254,6 +254,8 @@ function fixture(runId = "run-1") {
     yield { type: "done" as const, text: "Done" };
   });
   const executor = createRunExecutor({
+    // About how the executor treats a tool, whichever tools the catalog offers a bot.
+    removedBuiltinTools: new Set(),
     deploymentModelKey: "fixture-model-key",
     prisma: {
       ...prisma,

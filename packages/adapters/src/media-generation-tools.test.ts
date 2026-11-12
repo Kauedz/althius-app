@@ -62,8 +62,14 @@ describe("bot media tools", () => {
       semanticMemoryEnabled: false,
       messagingChannelRun: false,
     };
+    // Video generation is removed from the catalog; these checks are about the capability gates, so they lift that.
     const names = (extra = {}) =>
-      selectBuiltinToolsForRun({ ...base, ...extra }).map((tool) => tool.name);
+      selectBuiltinToolsForRun({ ...base, removedBuiltinTools: new Set(), ...extra }).map(
+        (tool) => tool.name,
+      );
+    expect(
+      selectBuiltinToolsForRun({ ...base, mediaVideoEnabled: true }).map((tool) => tool.name),
+    ).not.toContain("generate_video");
     expect(names()).not.toContain("generate_image");
     expect(names()).not.toContain("generate_video");
     expect(names({ mediaImagesEnabled: true })).toContain("generate_image");

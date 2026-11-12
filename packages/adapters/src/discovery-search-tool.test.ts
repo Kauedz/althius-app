@@ -238,6 +238,9 @@ describe("discoverySearch", () => {
 
     expect(result.ok).toBe(false);
     expect(result.error).toBe("Discovery search is not set up.");
+    // Never a silent zero: the model is told to say it is not connected and to offer what it can still do.
+    expect(result).toMatchObject({ stop: true, reason: "not_configured" });
+    expect(result).toHaveProperty("guidance");
   });
 
   it("refunds credits when candidate persistence throws after spend", async () => {

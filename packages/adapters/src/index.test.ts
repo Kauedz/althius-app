@@ -207,6 +207,7 @@ describe("builtin tools", () => {
       ]),
     );
     const options = {
+      removedBuiltinTools: new Set<string>(),
       graphicalToolsAllowed: true,
       groupId: null,
       trigger: "user",

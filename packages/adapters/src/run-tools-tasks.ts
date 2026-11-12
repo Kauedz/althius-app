@@ -23,6 +23,7 @@ import {
 import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import { messageSend } from "./message-tools.js";
+import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 import {
@@ -311,6 +312,7 @@ export const taskTools: ToolHandlers = {
         target: Number(args.exactCount ?? 10),
         companies: [],
         error: "Discovery search is not set up.",
+        ...NOT_SET_UP,
       });
     }
     const result = await discoverySearch(
@@ -405,7 +407,8 @@ export const taskTools: ToolHandlers = {
     );
   },
   async committee_find(ctx, call) {
-    if (!ctx.providers.enrichment) return call.finish({ error: "Lookup is not set up." });
+    if (!ctx.providers.enrichment)
+      return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
     return call.finish(
       await findCommittee({
         prisma: ctx.deps.prisma,
@@ -452,7 +455,8 @@ export const taskTools: ToolHandlers = {
     );
   },
   async signal_collect(ctx, call) {
-    if (!ctx.providers.signals) return call.finish({ error: "Signal collection is not set up." });
+    if (!ctx.providers.signals)
+      return call.finish({ error: "Signal collection is not set up.", ...NOT_SET_UP });
     return call.finish(
       await collectSignal({
         prisma: ctx.deps.prisma,

@@ -10,8 +10,6 @@ import {
   BOT_COMPUTER_MODES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
-  BUILTIN_TOOL_NAMES,
-  isBuiltinToolName,
   resolveBotAvatarSet,
 } from "@althius/contracts";
 import {
@@ -35,10 +33,9 @@ import {
   Textarea,
   Toggle,
 } from "@althius/ui-web";
-import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Settings, X } from "lucide-react";
+import { Download, Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { ErrorBoundary, SectionLoadFailed } from "../../components/ErrorBoundary";
@@ -49,6 +46,7 @@ import { lazyComponent } from "../../lib/preload-recovery";
 import { useSpaceQueries } from "../../lib/query";
 import { errorText } from "../../lib/user-error";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
+import { BotToolsList } from "./bot-tools-list";
 import { ChatModelPicker } from "./chat-model-picker";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -464,17 +462,6 @@ export function BotSettings({
   }
   executeSaveRef.current = executeSave;
 
-  function disableBuiltinTool(raw: string) {
-    const name = raw.trim();
-    if (!name) return;
-    if (!isBuiltinToolName(name)) return;
-    setError(null);
-    if (disabledBuiltinTools.includes(name)) return;
-    const next = [...disabledBuiltinTools, name];
-    setDisabledBuiltinTools(next);
-    void enqueueSave({ disabledBuiltinTools: next });
-  }
-
   function enqueueSave(patchOverrides?: {
     name?: string;
     description?: string;
@@ -763,48 +750,15 @@ export function BotSettings({
             </SettingsGroup>
             <SettingsGroup label={t`Tools`} plain>
               <section data-testid="bot-settings-tools">
-                <div className="space-y-2 [&>*]:mt-0">
-                  <div>
-                    <NativeSelect
-                      id={`${ids}-disabled-tools`}
-                      aria-label={t`Disable a tool`}
-                      value=""
-                      onChange={(event) => disableBuiltinTool(event.target.value)}
-                      className="w-full"
-                    >
-                      <NativeSelectOption value="">{t`Disable a tool`}</NativeSelectOption>
-                      {BUILTIN_TOOL_NAMES.filter(
-                        (name) => !disabledBuiltinTools.includes(name),
-                      ).map((name) => (
-                        <NativeSelectOption key={name} value={name}>
-                          {humanizeTool(name)}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                  {disabledBuiltinTools.map((toolName) => (
-                    <div
-                      key={toolName}
-                      className="flex min-h-11 items-center justify-between gap-3 text-sm"
-                    >
-                      <span>{humanizeTool(toolName)}</span>
-                      <Button
-                        id={`${ids}-disabled-${toolName}`}
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={t`Enable ${humanizeTool(toolName)}`}
-                        title={t`Enable ${humanizeTool(toolName)}`}
-                        onClick={() => {
-                          const next = disabledBuiltinTools.filter((entry) => entry !== toolName);
-                          setDisabledBuiltinTools(next);
-                          void enqueueSave({ disabledBuiltinTools: next });
-                        }}
-                      >
-                        <X className="size-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+                <BotToolsList
+                  disabled={disabledBuiltinTools}
+                  fleetManagement={fleetManagement}
+                  onChange={(next) => {
+                    setError(null);
+                    setDisabledBuiltinTools(next);
+                    void enqueueSave({ disabledBuiltinTools: next });
+                  }}
+                />
               </section>
             </SettingsGroup>
             <div className="overflow-hidden rounded-xl bg-muted/50 px-4">
@@ -944,9 +898,4 @@ function SettingsGroup({
       </div>
     </section>
   );
-}
-function humanizeTool(name: string) {
-  if (name === "web_search") return t`Research`;
-  const words = name.replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }

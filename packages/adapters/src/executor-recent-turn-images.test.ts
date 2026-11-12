@@ -248,6 +248,8 @@ async function runWithModel(
     await hooks.notificationGate.release.promise;
   });
   const executor = createRunExecutor({
+    // About how the executor treats a tool, whichever tools the catalog offers a bot.
+    removedBuiltinTools: new Set(),
     prisma,
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted } }), run: runtimeRun },

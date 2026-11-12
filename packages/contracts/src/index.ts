@@ -15,6 +15,7 @@ export * from "./bot-secrets.js";
 export * from "./bot-settings-layout.js";
 export * from "./brazil-holidays.js";
 export * from "./brazil-states-list.js";
+export * from "./builtin-tool-catalog.js";
 export * from "./builtin-tools.js";
 export * from "./cadence-playbook.js";
 export * from "./client-build.js";

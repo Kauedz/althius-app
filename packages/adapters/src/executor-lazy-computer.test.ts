@@ -315,6 +315,8 @@ async function runRoutine(
     });
     const resumedFinalize = vi.fn(async () => ({ continuationRunId: null }));
     const resumed = createRunExecutor({
+      // About how the executor treats a tool, whichever tools the catalog offers a bot.
+      removedBuiltinTools: new Set(),
       ...(executorInput as object),
       runtime: { describe: () => ({ capabilities: { scripted: false } }), run: resumedRuntime },
       events: { ...events, finalizeRun: resumedFinalize },

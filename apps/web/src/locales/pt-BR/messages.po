@@ -812,6 +812,10 @@ msgstr "Cofre da conta"
 msgid "Accounts"
 msgstr "Contas"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Accounts and contacts"
+msgstr "Contas e contatos"
+
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Accounts and Contacts"
@@ -907,6 +911,10 @@ msgstr "Adicione um comando para executar"
 msgid "Add a company"
 msgstr "Adicionar empresa"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Add a contact"
+msgstr "Adicionar contato"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Add a file or folder to watch"
 msgstr "Adicione um arquivo ou pasta para monitorar"
@@ -931,6 +939,14 @@ msgstr "Adicione um nome de servidor."
 msgid "Add a stdio command."
 msgstr "Adicione um comando stdio."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Add a to-do"
+msgstr "Anotar pendência"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Add a tool server"
+msgstr "Adicionar servidor de ferramentas"
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/use-routine-editor.ts
 msgid "Add a trigger to run this routine."
@@ -939,6 +955,10 @@ msgstr "Adicione um gatilho para executar esta rotina."
 #: src/lib/tts.ts
 msgid "Add a voice provider key and pick a voice in Voice settings."
 msgstr "Adicione uma chave de provedor de voz e escolha uma voz nas configurações de Voz."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Add an account"
+msgstr "Adicionar conta"
 
 #: src/pages/AdminAccess.tsx
 msgid "Add an e-mail or a whole @domain before the person creates an account."
@@ -1065,6 +1085,14 @@ msgstr "Adicionando"
 #: src/pages/KnowledgeSection.tsx
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr "Anotações e documentos compartilhados adicionais mantidos pelos bots no espaço."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it."
+msgstr "Adiciona uma empresa às contas. Se já existir, completa os campos vazios sem duplicar."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Adds a person to the buying committee of an account."
+msgstr "Inclui uma pessoa no comitê de compra de uma conta."
 
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits"
@@ -1308,6 +1336,10 @@ msgctxt "incoming call"
 msgid "Answer"
 msgstr "Resposta"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Answer a connection request"
+msgstr "Responder pedido de conexão"
+
 #: src/components/AskCard.tsx
 msgid "Answered"
 msgstr "Respondido"
@@ -1419,6 +1451,7 @@ msgid "Approving…"
 msgstr "Aprovando…"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/lib/builtin-tool-text.ts
 #: src/pages/PluginsOverlay.tsx
 msgid "Apps"
 msgstr "Aplicativos"
@@ -1432,6 +1465,10 @@ msgstr "Arquivar"
 msgid "Archive {0}"
 msgstr "Arquivar {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Archive a bot"
+msgstr "Arquivar bot"
+
 #: src/pages/shell/message-view.tsx
 msgid "archived"
 msgstr "arquivado"
@@ -1440,6 +1477,10 @@ msgstr "arquivado"
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "Arquivado"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Archives another bot of the space, keeping its history."
+msgstr "Arquiva outro bot do espaço, preservando o histórico."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Arguments"
@@ -1470,6 +1511,22 @@ msgstr "Regra de aprovação"
 msgid "Ask the bot"
 msgstr "Pedir ao bot"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with options"
+msgstr "Perguntar com opções"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask you for a credential"
+msgstr "Pedir credencial ao usuário"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask you to take over the screen"
+msgstr "Pedir para você assumir a tela"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Asks you to type a login or key in a protected field and keeps it for the bot to use."
+msgstr "Pede que você digite um login ou chave num campo protegido e guarda para o bot usar."
+
 #: src/components/ComputerModeCard.tsx
 msgid "Asleep"
 msgstr "Em repouso"
@@ -1491,6 +1548,10 @@ msgstr "em {0}"
 #: src/pages/RoutineSchedule.tsx
 msgid "at {timeSelect}"
 msgstr "em {timeSelect}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Attach a file"
+msgstr "Anexar arquivo"
 
 #: src/pages/shell/composer.tsx
 msgid "Attach file"
@@ -1689,6 +1750,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Bot inventory"
+msgstr "Inventário do bot"
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Bot is watching, not acting"
 msgstr "O bot está observando, não agindo"
@@ -1714,6 +1779,10 @@ msgstr "Tela do bot"
 msgid "Bot screen preview"
 msgstr "Pré-visualização da tela"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Bot terminal"
+msgstr "Terminal do bot"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Bot's model"
 msgstr "Modelo do bot"
@@ -1722,6 +1791,7 @@ msgstr "Modelo do bot"
 msgid "Both"
 msgstr "Ambos"
 
+#: src/lib/builtin-tool-text.ts
 #: src/pages/Artifacts.tsx
 msgid "Bots"
 msgstr "Bots"
@@ -1767,6 +1837,10 @@ msgstr "Traz até {0} pessoas."
 msgid "Browse MCP servers"
 msgstr "Explorar servidores MCP"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Browser and screen"
+msgstr "Navegador e tela"
+
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
 msgstr "Montando o comitê de compras…"
@@ -1774,6 +1848,10 @@ msgstr "Montando o comitê de compras…"
 #: src/lib/work-status-label.ts
 msgid "Building the chart…"
 msgstr "Montando o gráfico…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Builds an outreach sequence (email, WhatsApp, LinkedIn) that only starts after you approve it."
+msgstr "Monta uma cadência de abordagem (e-mail, WhatsApp, LinkedIn) que só começa depois da sua aprovação."
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
@@ -1787,6 +1865,10 @@ msgstr "Dias úteis"
 #: src/pages/sequences/step-editor.tsx
 msgid "business days after the step before"
 msgstr "dias úteis depois do passo anterior"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Buy"
+msgstr "Comprar"
 
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
@@ -1824,6 +1906,10 @@ msgstr "Preparação de ligação"
 #: src/components/call/CallCard.tsx
 msgid "Call with {0}"
 msgstr "Ligar para {0}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Call you"
+msgstr "Ligar para você"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Calling you…"
@@ -1889,6 +1975,10 @@ msgstr "Não pode ler imagens"
 msgid "Cancel"
 msgstr "Cancelar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Cancel a routine"
+msgstr "Cancelar rotina"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Cancel new bot"
 msgstr "Cancelar novo bot"
@@ -1900,6 +1990,10 @@ msgstr "Cancelar novo grupo"
 #: src/pages/shell/chat-context.tsx
 msgid "Cancel reply"
 msgstr "cancelar resposta"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Cancel the coding agent"
+msgstr "Cancelar agente de código"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
@@ -1913,6 +2007,10 @@ msgstr "cancelado"
 #: src/pages/ActivityList.tsx
 msgid "Cancelled"
 msgstr "Cancelado"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Cancels a routine."
+msgstr "Cancela uma rotina."
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Candidate rule"
@@ -1952,6 +2050,10 @@ msgstr "Alterar {name}"
 msgid "Change {title}"
 msgstr "Alterar {title}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Change another bot's model"
+msgstr "Trocar modelo de outro bot"
+
 #: src/pages/shell/composer-error.tsx
 msgid "Change model"
 msgstr "Trocar modelo"
@@ -1959,6 +2061,18 @@ msgstr "Trocar modelo"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Change password"
 msgstr "Alterar senha"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Changes the AI model of another bot."
+msgstr "Muda o modelo de IA de outro bot."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Changes the name, site, tax ID, size, city, state, segment, fit or stage of an account."
+msgstr "Altera nome, site, CNPJ, porte, cidade, UF, segmento, fit ou etapa de uma conta."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Changes the time or frequency of a routine, or pauses it."
+msgstr "Muda horário, frequência ou pausa uma rotina."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -1997,6 +2111,10 @@ msgstr "Conversas"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Check again"
 msgstr "Verificar de novo"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Check buying signals"
+msgstr "Checar sinais de compra"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Check every"
@@ -2146,6 +2264,18 @@ msgstr "Limpar busca e filtros"
 msgid "Clearing…"
 msgstr "Limpeza"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Click and fill in the page"
+msgstr "Clicar e preencher na página"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Clicks and fills in fields on the open page."
+msgstr "Clica e preenche campos na página aberta."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Clicks, types and scrolls on the bot's computer screen."
+msgstr "Clica, digita e rola na tela do computador do bot."
+
 #: src/pages/AdminCredits.tsx
 msgid "Clients"
 msgstr "Clientes"
@@ -2261,6 +2391,14 @@ msgctxt "email sign-in"
 msgid "Code"
 msgstr "Código"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Coding agent status"
+msgstr "Status do agente de código"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Coding agents"
+msgstr "Agentes de código"
+
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Collapse {0}"
@@ -2315,6 +2453,10 @@ msgstr "Variável de comando"
 #: src/pages/Board.tsx
 msgid "Comment"
 msgstr "Comentário"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Comment on a ticket"
+msgstr "Comentar ticket"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Commercial proposal"
@@ -2377,6 +2519,14 @@ msgstr "Complemento"
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Concluir"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Complete a to-do"
+msgstr "Concluir pendência"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Complete details"
+msgstr "Completar dados"
 
 #: src/pages/accounts/account-location.tsx
 msgid "Complete from CNPJ"
@@ -2514,6 +2664,10 @@ msgstr "Conecte um número de WhatsApp pessoal, não empresarial, para a empresa
 msgid "Connect an account for this channel"
 msgstr "Conecte uma conta para este canal"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Connect an app"
+msgstr "Conectar app"
+
 #: src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Conecte-se com a chave API"
@@ -2554,6 +2708,10 @@ msgstr "Conecte o WhatsApp de teste primeiro."
 #: src/lib/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "Conecte primeiro o provedor deste modelo."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Connect to a third-party agent"
+msgstr "Conectar a agente de terceiro"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect WhatsApp"
@@ -3448,10 +3606,38 @@ msgstr "Contar CNAEs secundários também"
 msgid "Create"
 msgstr "Criar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Create a bot"
+msgstr "Criar bot"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a bot group"
+msgstr "Criar grupo de bots"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a routine for another bot"
+msgstr "Criar rotina para outro bot"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a routine or reminder"
+msgstr "Criar rotina ou lembrete"
+
 #. placeholder {0}: bot.name
 #: src/pages/shell/dialogs.tsx
 msgid "Create a section and move {0} into it."
 msgstr "Crie uma seção e mova {0} para ela."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a skill"
+msgstr "Criar habilidade"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a space"
+msgstr "Criar espaço"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Create a ticket"
+msgstr "Criar ticket"
 
 #: src/pages/Auth.tsx
 msgid "Create account"
@@ -3491,6 +3677,18 @@ msgstr "Criado"
 msgid "Created by {0}"
 msgstr "Criada por {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Creates a group of 2 to 16 bots."
+msgstr "Cria um grupo de 2 a 16 bots."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Creates a new bot in the space."
+msgstr "Cria um novo bot no espaço."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Creates an image from a description."
+msgstr "Cria uma imagem a partir de uma descrição."
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/dialogs.tsx
@@ -3505,6 +3703,10 @@ msgstr "Credencial"
 #: src/pages/PluginsOverlay.tsx
 msgid "Credential saved"
 msgstr "Credencial salva"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Credentials"
+msgstr "Credenciais"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Credentials are encrypted and never sent to the model."
@@ -3710,6 +3912,14 @@ msgstr "Excluir {0} contatos?"
 msgid "Delete {0}?"
 msgstr "Excluir {0}?"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Delete a credential"
+msgstr "Apagar credencial"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Delete a skill"
+msgstr "Apagar habilidade"
+
 #: src/components/AccountAccess.tsx
 msgid "Delete account"
 msgstr "Excluir conta"
@@ -3746,6 +3956,10 @@ msgstr "Excluir as credenciais deste espaço?"
 #: src/pages/shell/message-view.tsx
 msgid "deleted"
 msgstr "excluído"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Deletes a recipe made by the user."
+msgstr "Apaga uma receita criada pelo usuário."
 
 #: src/components/PasskeySettings.tsx
 #: src/pages/Artifacts.tsx
@@ -3806,10 +4020,6 @@ msgstr "Falha no ditado: {code}"
 #: src/lib/dictation.ts
 msgid "Dictation failed."
 msgstr "Falha no ditado."
-
-#: src/pages/shell/bot-panel.tsx
-msgid "Disable a tool"
-msgstr "Desativar uma ferramenta"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
@@ -4002,6 +4212,22 @@ msgstr "Editar"
 msgid "Edit {0}"
 msgstr "Editar {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Edit a group"
+msgstr "Editar grupo"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edit a routine"
+msgstr "Editar rotina"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edit a skill"
+msgstr "Editar habilidade"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edit another bot's instructions"
+msgstr "Editar instruções de outro bot"
+
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Edit contact"
 msgstr "Editar contato"
@@ -4009,6 +4235,10 @@ msgstr "Editar contato"
 #: src/components/AskCard.tsx
 msgid "Edit first"
 msgstr "Editar primeiro"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edit its own profile"
+msgstr "Editar o próprio perfil"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Edit name"
@@ -4021,6 +4251,10 @@ msgstr "Editar Perfil"
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
 msgstr "Editar passos"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edits a recipe made by the user."
+msgstr "Edita uma receita criada pelo usuário."
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
@@ -4062,14 +4296,13 @@ msgstr "E-mail enviado"
 msgid "Email verification required"
 msgstr "É necessário verificar o e-mail"
 
-#. placeholder {0}: humanizeTool(toolName)
-#: src/pages/shell/bot-panel.tsx
-msgid "Enable {0}"
-msgstr "Ativar {0}"
-
 #: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr "Encerrar"
+
+#: src/lib/builtin-tool-text.ts
+msgid "End the call"
+msgstr "Encerrar ligação"
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "Ended"
@@ -4094,6 +4327,10 @@ msgstr "Enriquecer conta"
 #: src/lib/work-status-label.ts
 msgid "Enriching contacts…"
 msgstr "Enriquecendo contatos…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Enrichment"
+msgstr "Enriquecimento"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
@@ -4387,6 +4624,10 @@ msgstr "Campos para comparar, por exemplo id, modifiedTime (opcional)"
 msgid "File"
 msgstr "Arquivo"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Files and media"
+msgstr "Arquivos e mídia"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Files or folders on the computer"
 msgstr "Arquivos ou pastas no computador"
@@ -4442,9 +4683,18 @@ msgstr "Buscar por CNPJ"
 msgid "Find committee"
 msgstr "Buscar comitê"
 
+#: src/lib/builtin-tool-text.ts
 #: src/pages/signals/prospecting-signals.tsx
 msgid "Find companies"
 msgstr "Buscar empresas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Find company partners"
+msgstr "Encontrar sócios da empresa"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Find decision makers"
+msgstr "Encontrar decisores"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -4468,6 +4718,18 @@ msgstr "Procurando empresas…"
 #: src/pages/Onboarding.tsx
 msgid "Finding…"
 msgstr "Localizando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
+msgstr "Encontra o número exato de empresas pedido, por segmento, cidade, porte, atividade ou sinais, e confere os dados em registros públicos."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Finds the partners of a company in the public registry, to add them to the committee."
+msgstr "Acha os sócios de uma empresa no registro público, para incluir no comitê."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Finds the people of an account's buying committee by role, with name, role, email, phone and LinkedIn."
+msgstr "Acha pessoas do comitê de compra de uma conta pelos cargos, com nome, cargo, e-mail, telefone e LinkedIn."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Finish connecting in the window that opened."
@@ -4534,6 +4796,10 @@ msgstr "fez follow-up"
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "Para o que aconteceu fora do Althius: uma ligação, uma reunião, uma mensagem do seu celular."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Forget from memory"
+msgstr "Esquecer da memória"
+
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Esqueceu a senha?"
@@ -4587,6 +4853,18 @@ msgstr "O que denunciou: {0}"
 #: src/pages/SettingsOverlay.tsx
 msgid "General"
 msgstr "Geral"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Generate a password"
+msgstr "Gerar senha"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Generate a video"
+msgstr "Gerar vídeo"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Generate an image"
+msgstr "Gerar imagem"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Generating link code…"
@@ -4661,6 +4939,10 @@ msgstr "Avaliações no Google Maps"
 msgid "Google results"
 msgstr "Resultados do Google"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
+msgstr "Avalia o atendimento da empresa: se foi robô, a qualidade e se a resposta conduziu a venda."
+
 #: src/lib/identity-display.ts
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx
@@ -4677,9 +4959,17 @@ msgstr "Configuração do grupo"
 msgid "Group updates"
 msgstr "Atualizações do grupo"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Hand over to another bot"
+msgstr "Passar a vez para outro bot"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Handle buyer objections: understand, reframe, and propose a next step."
 msgstr "Responder objeção do comprador: entender, reenquadrar, um próximo passo."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Hands the next step to another bot of the group."
+msgstr "Entrega a próxima etapa a outro bot do grupo."
 
 #: src/components/call/CallCard.tsx
 msgid "Hang up"
@@ -5318,6 +5608,10 @@ msgstr "Posts no LinkedIn"
 msgid "LinkedIn type"
 msgstr "Tipo no LinkedIn"
 
+#: src/lib/builtin-tool-text.ts
+msgid "List files"
+msgstr "Ver arquivos"
+
 #: src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "Visualização em lista"
@@ -5334,6 +5628,38 @@ msgstr "Ouvindo"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "Ouvindo…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists calls, meetings and messages with the account, newest first."
+msgstr "Lista ligações, reuniões e mensagens com a conta, das mais novas para as mais antigas."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the accounts of the space with their stage, signals and committee."
+msgstr "Lista as contas do espaço com etapa, sinais e comitê."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the bot's routines."
+msgstr "Lista as rotinas do bot."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the bots and groups of the space."
+msgstr "Lista os bots e grupos do espaço."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the outreach sequences of an account, with their steps and status."
+msgstr "Lista as cadências de uma conta, com etapas e status."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the people of an account with their role, email, phone and LinkedIn."
+msgstr "Lista as pessoas de uma conta com cargo, e-mail, telefone e LinkedIn."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the saved searches, what each one looks for and how many companies it brings."
+msgstr "Lista as buscas salvas, o que cada uma procura e quantas empresas traz."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the tests sent more than a day ago that have no grade yet, with the company's replies."
+msgstr "Lista os testes enviados há mais de um dia que ainda não têm nota, com as respostas da empresa."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Litigation or bankruptcy recovery"
@@ -5433,9 +5759,17 @@ msgstr "Consultar"
 msgid "Looking up company data…"
 msgstr "Buscando dados da empresa…"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Looks in an account for signals such as news, job posts, posts, ads and reviews."
+msgstr "Procura numa conta sinais como notícias, vagas, posts, anúncios e avaliações."
+
 #: src/pages/shell/agent-import.tsx
 msgid "Looks like it contains a key"
 msgstr "Parece conter uma chave"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Looks up a person, a company or a work email: role, company, size, sector and location."
+msgstr "Busca dados de uma pessoa, de uma empresa ou de um e-mail de trabalho, como cargo, empresa, porte, setor e local."
 
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -5471,6 +5805,14 @@ msgstr "CNAE principal"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Modelo principal"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Make a chart"
+msgstr "Criar gráfico"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Makes a chart from a table and attaches it to the chat."
+msgstr "Gera um gráfico a partir de uma tabela e anexa no chat."
 
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
@@ -5524,6 +5866,10 @@ msgstr "Marcar como Lido"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Mark as sent"
 msgstr "Marcar como enviado"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Mark as sent to the CRM"
+msgstr "Marcar como enviada ao CRM"
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Mark as unread"
@@ -5638,6 +5984,7 @@ msgstr "Membros e convites"
 msgid "Membro do LinkedIn"
 msgstr "Membro do LinkedIn"
 
+#: src/lib/builtin-tool-text.ts
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
@@ -5709,6 +6056,14 @@ msgstr "Mensagem"
 msgid "Message {activeName}"
 msgstr "Mensagem {activeName}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Message a third-party agent"
+msgstr "Mandar recado a agente de terceiro"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Message another bot"
+msgstr "Mandar recado a outro bot"
+
 #: src/pages/shell/composer.tsx
 msgid "Message composer"
 msgstr "Campo de mensagem"
@@ -5745,6 +6100,10 @@ msgstr "Mensagem…"
 #: src/pages/shell/message-view.tsx
 msgid "Messaged {peer}"
 msgstr "Enviou mensagem para {peer}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Messages and sequences"
+msgstr "Mensagens e cadências"
 
 #: src/pages/settings-nav.ts
 msgid "Messaging"
@@ -5975,6 +6334,14 @@ msgstr "Remarcado: o limite semanal de envios da conta foi atingido"
 msgid "Moved: this sequence's daily limit was reached"
 msgstr "Remarcado: o limite diário desta sequência foi atingido"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Moves or pins bots and groups in the sidebar."
+msgstr "Move ou fixa bots e grupos na barra lateral."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Moves the account to In CRM once it and its contacts are already in your CRM."
+msgstr "Move a conta para No CRM depois que ela e os contatos já estão no seu CRM."
+
 #: src/components/call/CallCard.tsx
 msgid "Mute"
 msgstr "Silenciar"
@@ -5986,6 +6353,22 @@ msgstr "Silenciado"
 #: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr "Meus sinais"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Mystery customer: candidates"
+msgstr "Cliente oculto: candidatas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Mystery customer: create a test"
+msgstr "Cliente oculto: criar teste"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Mystery customer: grade a test"
+msgstr "Cliente oculto: dar nota"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Mystery customer: waiting for a grade"
+msgstr "Cliente oculto: aguardando nota"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Mystery shopper test"
@@ -6596,6 +6979,14 @@ msgctxt "interaction kind"
 msgid "Note"
 msgstr "Observação"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Notes a buying signal on an account, with its source. A signal under 30 days old makes the account hot."
+msgstr "Anota um sinal de compra numa conta, com a fonte. Sinal com menos de 30 dias deixa a conta quente."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Notes a lasting fact in the bot's memory."
+msgstr "Anota um fato duradouro na memória do bot."
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found: {inPlace} in the place, none matched the registry filters"
 msgstr "Nada encontrado: {inPlace} no local, nenhuma confirmada nos filtros da Receita"
@@ -6763,6 +7154,22 @@ msgstr "Abrir {name}"
 msgid "Open <0>{0}</0> and enter this code:"
 msgstr "Abra <0>{0}</0> e digite este código:"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Open a file or address on screen"
+msgstr "Abrir arquivo ou endereço na tela"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Open a program"
+msgstr "Abrir programa"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Open a site"
+msgstr "Abrir site"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Open a ticket"
+msgstr "Abrir ticket"
+
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
 msgstr "Abrir chamada"
@@ -6860,6 +7267,14 @@ msgstr "Aberta até"
 msgid "Opening copies the message"
 msgstr "Ao abrir, a mensagem é copiada"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Opens a public page and reads its text."
+msgstr "Abre uma página pública e lê o texto."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Opens an address in the bot's browser."
+msgstr "Abre um endereço no navegador do bot."
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Operator"
 msgstr "Operador"
@@ -6912,6 +7327,10 @@ msgstr "Orbe"
 msgid "Organization API key"
 msgstr "Chave da API da organização"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Organize the sidebar"
+msgstr "Organizar barra lateral"
+
 #: src/lib/work-status-label.ts
 msgid "Organizing accounts and contacts…"
 msgstr "Organizando contas e contatos…"
@@ -6937,6 +7356,10 @@ msgstr "Outro modelo..."
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Other numbers, e-mails and profiles"
 msgstr "Outros números, e-mails e perfis"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Other people's agents"
+msgstr "Agentes de terceiros"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Other shared notes"
@@ -6988,6 +7411,10 @@ msgstr "Página não encontrada"
 #: src/pages/RoutineEditor.tsx
 msgid "PagerDuty incident"
 msgstr "Incidente do PagerDuty"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Paid request"
+msgstr "Chamada paga"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Pains"
@@ -7086,6 +7513,10 @@ msgstr "Pausar"
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "Pausado"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Payments"
+msgstr "Pagamentos"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Pedido de conexão"
@@ -7338,6 +7769,15 @@ msgstr "Proposta"
 msgid "Proposed by {0}"
 msgstr "Proposta por {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Proposes changes to the ICP, personas, offer, cases, objections or tone, which you approve in Settings → Memory."
+msgstr "Propõe mudanças em ICP, personas, oferta, cases, objeções ou tom, que você aprova em Configurações → Memória."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Proposes new instructions for the bot itself, which you approve."
+msgstr "Propõe novas instruções para o próprio bot, que você aprova."
+
+#: src/lib/builtin-tool-text.ts
 #: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
 msgstr "Prospecção"
@@ -7381,6 +7821,14 @@ msgstr "Publicações e conteúdo"
 msgid "Pull request"
 msgstr "Solicitação de pull"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Purchase status"
+msgstr "Status da compra"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
+msgstr "Coloca uma empresa encontrada na fila da Descoberta para alguém aprovar, descartar ou excluir."
+
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "quality {0}/5"
@@ -7414,9 +7862,25 @@ msgstr "Reagir"
 msgid "Reactions"
 msgstr "Reações"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Read a file"
+msgstr "Ler arquivo"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Read a page"
+msgstr "Ler página"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Read an old chat"
+msgstr "Ler conversa antiga"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
 msgstr "Leia as respostas em voz alta"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Read the open page"
+msgstr "Ler a página aberta"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Read-only"
@@ -7425,6 +7889,10 @@ msgstr "Somente leitura"
 #: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr "Lendo avaliações…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads the elements of the page open in the bot's browser."
+msgstr "Lê os elementos da página aberta no navegador do bot."
 
 #: src/pages/shell/import-status.ts
 msgid "Ready"
@@ -7442,6 +7910,10 @@ msgstr "Esforço de raciocínio"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
 msgstr "Lembrar e escrever"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Recall from smart memory"
+msgstr "Recordar da memória inteligente"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
@@ -7482,6 +7954,14 @@ msgstr "Reconectando"
 msgid "Record"
 msgstr "Registrar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Record a contact"
+msgstr "Registrar contato"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Record a signal"
+msgstr "Registrar sinal"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Record an interaction"
 msgstr "Registrar interação"
@@ -7502,6 +7982,10 @@ msgstr "Gravação iniciada. Atualize a visualização para continuar."
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Recording: {0}"
 msgstr "Gravação: {0}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Records an email, message, call, meeting or note with the account."
+msgstr "Registra um e-mail, mensagem, ligação, reunião ou anotação com a conta."
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/ComputerUpdateProgress.tsx
@@ -7625,6 +8109,10 @@ msgstr "Liberar o controle"
 msgid "Reload"
 msgstr "Recarregar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Remember a fact"
+msgstr "Lembrar fato"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -7678,6 +8166,10 @@ msgstr "Remover {site}"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Remove {value}"
 msgstr "Remover {value}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Remove a to-do"
+msgstr "Apagar pendência"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove change trigger"
@@ -7735,6 +8227,10 @@ msgstr "Remover webhook"
 msgid "Removed, but list refresh failed"
 msgstr "Removido, mas a atualização da lista falhou"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Removes a saved credential."
+msgstr "Remove uma credencial salva."
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Removing…"
@@ -7749,6 +8245,10 @@ msgstr "Renomear"
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Renomear seção"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Renames a group and changes its members."
+msgstr "Renomeia um grupo e muda os membros."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Renews {date}"
@@ -7778,6 +8278,10 @@ msgstr "Substituir chave"
 #: src/components/VaultSettings.tsx
 msgid "Replace value"
 msgstr "Substituir valor"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Replaces the instructions of another bot of the space."
+msgstr "Troca as instruções de outro bot do espaço."
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -7809,6 +8313,10 @@ msgstr "Responder no LinkedIn"
 msgid "Reply on WhatsApp"
 msgstr "Responder no WhatsApp"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Reply to the coding agent"
+msgstr "Responder agente de código"
+
 #. placeholder {0}: replyNameRef.current
 #: src/pages/shell/composer.tsx
 msgid "Replying to {0}"
@@ -7830,7 +8338,7 @@ msgstr "Solicite um novo código"
 msgid "Requests"
 msgstr "Solicitações"
 
-#: src/pages/shell/bot-panel.tsx
+#: src/lib/builtin-tool-text.ts
 msgid "Research"
 msgstr "Pesquisa"
 
@@ -7970,6 +8478,10 @@ msgstr "Revisão {0}"
 msgid "Revoke"
 msgstr "Revogar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Rings your devices for a voice call."
+msgstr "Toca seus dispositivos para uma chamada de voz."
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -8002,6 +8514,7 @@ msgstr "Rotacionar chave"
 msgid "Routine"
 msgstr "Rotina"
 
+#: src/lib/builtin-tool-text.ts
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Routines"
@@ -8024,6 +8537,10 @@ msgstr "Linha {row}: {0}"
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run {0}"
 msgstr "Executar {0}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Run a saved search"
+msgstr "Rodar busca salva"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Run at"
@@ -8068,6 +8585,10 @@ msgstr "Executando..."
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Runs"
 msgstr "Execuções"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Runs a saved search now, by name. The companies show up in Discovery and in the chat."
+msgstr "Executa agora uma busca salva, pelo nome. As empresas aparecem na Descoberta e no chat."
 
 #: src/components/ComputerModeCard.tsx
 msgid "Runs directly on this computer instead of a private cloud computer."
@@ -8116,6 +8637,14 @@ msgstr "sábado"
 msgid "Save"
 msgstr "Salvar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Save a file"
+msgstr "Salvar arquivo"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Save a search"
+msgstr "Criar busca salva"
+
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
 msgstr "Salvar credencial"
@@ -8133,9 +8662,21 @@ msgstr "Salvar horários"
 msgid "Save search"
 msgstr "Salvar busca"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Save the company profile"
+msgstr "Salvar perfil da empresa"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Save the workspace and install current software."
 msgstr "Salvar o espaço de trabalho e instalar o software atual."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Save to smart memory"
+msgstr "Guardar na memória inteligente"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Save to the space memory"
+msgstr "Salvar memória do espaço"
 
 #: src/components/AskCard.tsx
 msgid "Save to Vault"
@@ -8163,6 +8704,18 @@ msgstr "Salvo."
 #: src/pages/RoutineEditor.tsx
 msgid "Saved. Rotate to reveal."
 msgstr "Salvo. Rotacione para revelar."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Saves a company search to review and run later. Nothing is charged until it runs."
+msgstr "Salva uma busca de empresas para revisar e rodar depois. Nada é cobrado até rodar."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Saves a document that every bot in the space reads."
+msgstr "Salva um documento que todos os bots do espaço leem."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Saves a reusable recipe for a repeated task."
+msgstr "Salva uma receita reutilizável para uma tarefa repetida."
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Saving your workspace"
@@ -8200,6 +8753,14 @@ msgstr "Agenda"
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "Rotinas agendadas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Schedules a reminder or recurring task, such as every Monday, review the hot accounts."
+msgstr "Agenda um lembrete ou tarefa recorrente, como toda segunda, revise as contas quentes."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Schedules a routine that wakes another bot."
+msgstr "Agenda uma rotina que acorda outro bot."
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
@@ -8282,11 +8843,19 @@ msgstr "Buscar sinais novos"
 msgid "Search integrations.sh"
 msgstr "Pesquisar no integrations.sh"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Search memory"
+msgstr "Buscar na memória"
+
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
 msgstr "Pesquisar modelos"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Search old chats"
+msgstr "Buscar conversas antigas"
 
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
@@ -8296,6 +8865,10 @@ msgstr "Buscar execuções"
 msgid "Search service not set up"
 msgstr "Serviço de busca não configurado"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Search the web"
+msgstr "Pesquisar na web"
+
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
@@ -8304,6 +8877,10 @@ msgstr "Pesquisa: {0}"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search: {detail}"
 msgstr "Busca: {detail}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Searches the internet and brings titles, links and excerpts."
+msgstr "Pesquisa na internet e traz títulos, links e trechos."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
@@ -8343,9 +8920,53 @@ msgstr "Segurança e operações"
 msgid "Security incident"
 msgstr "Incidente de segurança"
 
+#: src/lib/builtin-tool-text.ts
+msgid "See accounts"
+msgstr "Ver contas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See contact history"
+msgstr "Ver histórico de contato"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See contacts"
+msgstr "Ver contatos"
+
 #: src/pages/accounts/discovery-map.tsx
 msgid "See details"
 msgstr "Ver detalhes"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See routines"
+msgstr "Ver rotinas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See saved credentials"
+msgstr "Ver credenciais salvas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See saved searches"
+msgstr "Ver buscas salvas"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See sequences"
+msgstr "Ver cadências"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See the bot team"
+msgstr "Ver equipe de bots"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See the screen"
+msgstr "Ver a tela"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See tickets"
+msgstr "Ver tickets"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See to-dos"
+msgstr "Ver pendências"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Seed template"
@@ -8416,6 +9037,10 @@ msgstr "Envie <0>{linkCode}</0> pelo {linkApp} em até 10 minutos."
 msgid "Send <0>{linkCode}</0> to <1>{linkAddress}</1> from {linkApp} within 10 minutes."
 msgstr "Envie <0>{linkCode}</0> para <1>{linkAddress}</1> pelo {linkApp} em até 10 minutos."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Send a message"
+msgstr "Enviar mensagem"
+
 #: src/components/AskCard.tsx
 msgid "Send answer"
 msgstr "Enviar resposta"
@@ -8469,6 +9094,18 @@ msgstr "Contas remetentes"
 #: src/components/AskCard.tsx
 msgid "Sending…"
 msgstr "Enviando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Sends a file the bot made (spreadsheet, report, image) in the chat."
+msgstr "Envia no chat um arquivo gerado pelo bot (planilha, relatório, imagem)."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Sends a one-off WhatsApp, LinkedIn or email message, or a LinkedIn invitation, always after you approve it."
+msgstr "Envia uma mensagem avulsa de WhatsApp, LinkedIn ou e-mail, ou um convite no LinkedIn, sempre depois da sua aprovação."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Sends an update or a question to another bot of yours."
+msgstr "Envia uma atualização ou pergunta para outro bot seu."
 
 #: src/pages/sequences/sequence-card.tsx
 msgid "sent"
@@ -8575,6 +9212,10 @@ msgstr "Forma {0}"
 msgid "Share capital"
 msgstr "Capital social"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Share progress"
+msgstr "Avisar progresso"
+
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -8634,6 +9275,18 @@ msgstr "Mostrar transcrição"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Show when a bot is working"
 msgstr "Mostrar quando um bot está trabalhando"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
+msgstr "Mostra no chat um cartão para conectar um app, como CRM, e-mail ou agenda."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Shows the accounts that can get a service test and how much is left of the month's limit."
+msgstr "Mostra as contas que podem receber um teste de atendimento e quanto resta do limite do mês."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Shows the names of the saved credentials, never the values."
+msgstr "Mostra os nomes das credenciais salvas, nunca os valores."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
@@ -8748,6 +9401,7 @@ msgstr "Habilidade {position}"
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
 #: src/components/SidebarFooter.tsx
+#: src/lib/builtin-tool-text.ts
 #: src/pages/Shell.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Skills"
@@ -8902,6 +9556,10 @@ msgstr "Iniciar"
 msgid "Start {trialDays}-day free trial"
 msgstr "Começar teste grátis de {trialDays} dias"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Start a coding agent"
+msgstr "Iniciar agente de código"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Começar a gravar"
@@ -9030,6 +9688,22 @@ msgstr "Assinar com sua própria IA"
 msgid "Subscription required"
 msgstr "Assinatura necessária"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Suggest a change to its instructions"
+msgstr "Sugerir ajuste nas instruções"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Suggest a change to the knowledge base"
+msgstr "Sugerir ajuste na base de conhecimento"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Suggest a company"
+msgstr "Sugerir empresa"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Suggest a sequence"
+msgstr "Sugerir cadência"
+
 #: src/pages/accounts/contacts-table.tsx
 msgid "Suggested"
 msgstr "Sugerido"
@@ -9078,6 +9752,14 @@ msgstr "Tabela"
 msgid "Take control"
 msgstr "Assumir o controle"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Takes a screenshot of the bot's computer."
+msgstr "Tira um print da tela do computador do bot."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Talking to you"
+msgstr "Conversa com você"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Tax regime"
 msgstr "Regime tributário"
@@ -9113,6 +9795,10 @@ msgstr "Teams não ativado"
 #: src/lib/signals/localized-signals.ts
 msgid "Technology"
 msgstr "Tecnologia"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Temporary helper"
+msgstr "Ajudante temporário"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Test"
@@ -9798,6 +10484,18 @@ msgstr "Até R$ 81 mil por ano"
 msgid "Update"
 msgstr "Atualizar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Update a ticket"
+msgstr "Atualizar ticket"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Update a to-do"
+msgstr "Atualizar pendência"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Update an account"
+msgstr "Atualizar conta"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Update computer"
 msgstr "Atualizar computador"
@@ -9883,6 +10581,14 @@ msgstr "Use {oauthEnvReference} para o token de acesso."
 msgid "Use a found model"
 msgstr "Usar um modelo encontrado"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Use a saved credential in a call"
+msgstr "Usar credencial salva em uma chamada"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Use a skill"
+msgstr "Usar habilidade"
+
 #: src/components/ModelCredits.tsx
 msgid "Use Althius credits"
 msgstr "Usar créditos do Althius"
@@ -9926,6 +10632,10 @@ msgstr "Use a Entrada protegida para senhas."
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Use space default"
 msgstr "Usar o padrão do espaço"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Use the screen"
+msgstr "Usar a tela"
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
@@ -10350,6 +11060,10 @@ msgstr "Escrever e-mail"
 msgid "Write drafts now"
 msgstr "Escrever rascunhos agora"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
+msgstr "Escreve uma mensagem de WhatsApp como se fosse um cliente real, que só sai depois da sua aprovação."
+
 #: src/lib/work-status-label.ts
 msgid "Writing the reply…"
 msgstr "Escrevendo a resposta…"
@@ -10424,6 +11138,10 @@ msgstr "Seus bots usam um computador Linux privado na nuvem, com área de trabal
 #: src/components/ComputerModeCard.tsx
 msgid "Your bots use the computer this app is running on, without a Linux desktop."
 msgstr "Seus bots usam o computador onde este app está rodando, sem área de trabalho Linux."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Your computer's terminal"
+msgstr "Terminal do seu computador"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"

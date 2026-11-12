@@ -1,0 +1,65 @@
+import { FLEET_TOOL_NAMES, listedBuiltinToolsByCategory } from "@althius/contracts";
+import { Switch } from "@althius/ui-web";
+import { useId } from "react";
+import { builtinToolCategoryName, builtinToolText } from "../../lib/builtin-tool-text";
+
+/**
+ * The tools a person can switch for a bot, by category. A switch is on when the bot has the tool. The bot's own
+ * plumbing and the tools the product does not offer are not listed, so what is stored for them is left as it is.
+ */
+export function BotToolsList({
+  disabled,
+  fleetManagement,
+  onChange,
+}: {
+  disabled: readonly string[];
+  /** The bots-it-manages tools are listed only for a bot that can manage bots. */
+  fleetManagement: boolean;
+  onChange: (next: string[]) => void;
+}) {
+  const ids = useId();
+  const off = new Set(disabled);
+  return (
+    <div className="space-y-2">
+      {listedBuiltinToolsByCategory(fleetManagement ? [] : FLEET_TOOL_NAMES).map(
+        ({ category, tools }) => (
+          <details key={category} className="rounded-xl bg-muted/50 px-4">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+              <span>{builtinToolCategoryName(category)}</span>
+              <span className="text-xs text-muted-foreground">
+                {tools.filter((name) => !off.has(name)).length}/{tools.length}
+              </span>
+            </summary>
+            <div className="divide-y divide-border pb-1">
+              {tools.map((name) => {
+                const { name: label, about } = builtinToolText(name);
+                const id = `${ids}-${name}`;
+                return (
+                  <div key={name} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                    <label htmlFor={id} className="min-w-0 flex-1 text-sm">
+                      <span className="block">{label}</span>
+                      {about ? (
+                        <span className="block text-xs text-muted-foreground">{about}</span>
+                      ) : null}
+                    </label>
+                    <Switch
+                      id={id}
+                      checked={!off.has(name)}
+                      onCheckedChange={(checked) =>
+                        onChange(
+                          checked
+                            ? disabled.filter((entry) => entry !== name)
+                            : [...disabled, name],
+                        )
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </details>
+        ),
+      )}
+    </div>
+  );
+}

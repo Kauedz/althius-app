@@ -4,12 +4,12 @@ import type {
   ApprovalMode,
   SettingsScope,
 } from "@althius/contracts";
-import { humanizeToolName } from "@althius/core";
 import { writeSaved } from "@althius/core/query";
 import { Button, ToggleGroup, ToggleGroupItem } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { builtinToolText } from "../lib/builtin-tool-text";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
@@ -209,5 +209,5 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
 
 /** A site reads as itself; a tool, connector or older category by its name. */
 function ruleLabel(rule: ActionApprovalRule): string {
-  return rule.matchKind === "site" ? rule.matchValue : humanizeToolName(rule.matchValue);
+  return rule.matchKind === "site" ? rule.matchValue : builtinToolText(rule.matchValue).name;
 }

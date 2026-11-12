@@ -455,6 +455,8 @@ function fixture({
   });
   const enqueue = vi.fn(async (_job: unknown) => undefined);
   const executor = createRunExecutor({
+    // These tests are about how the executor treats a tool, whichever tools the catalog offers a bot.
+    removedBuiltinTools: new Set(),
     deploymentModelKey: "fixture-model-key",
     prisma: transactionalPrisma,
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },
