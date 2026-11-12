@@ -2642,10 +2642,6 @@ msgstr "Connect {name}"
 msgid "Connect {selectedProviderName}"
 msgstr "Connect {selectedProviderName}"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Connect a chat app"
-msgstr "Connect a chat app"
-
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Connect a model"
@@ -6106,8 +6102,8 @@ msgid "Messages and sequences"
 msgstr "Messages and sequences"
 
 #: src/pages/settings-nav.ts
-msgid "Messaging"
-msgstr "Messaging"
+msgid "Messengers"
+msgstr "Messengers"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Meta (Facebook and Instagram)"
@@ -6675,10 +6671,6 @@ msgstr "No authentication"
 msgid "No bots match"
 msgstr "No bots match"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-msgstr "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
 msgstr "No companies found."
@@ -6912,6 +6904,10 @@ msgstr "Not checked yet"
 msgid "Not configured"
 msgstr "Not configured"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not connected"
+msgstr "Not connected"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr "Not enough credits."
@@ -6951,6 +6947,10 @@ msgstr "Not sent"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Not set"
 msgstr "Not set"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not set up on this server"
+msgstr "Not set up on this server"
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -7828,6 +7828,10 @@ msgstr "Purchase status"
 #: src/lib/builtin-tool-text.ts
 msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
 msgstr "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open Telegram"
+msgstr "QR code to open Telegram"
 
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -10439,10 +10443,6 @@ msgstr "Undo"
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
 msgstr "Uninstall"
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Unlink"
-msgstr "Unlink"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"

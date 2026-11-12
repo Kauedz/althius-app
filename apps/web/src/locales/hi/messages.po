@@ -2642,10 +2642,6 @@ msgstr ""
 msgid "Connect {selectedProviderName}"
 msgstr "{selectedProviderName} कनेक्ट करें"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Connect a chat app"
-msgstr ""
-
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Connect a model"
@@ -6106,7 +6102,7 @@ msgid "Messages and sequences"
 msgstr ""
 
 #: src/pages/settings-nav.ts
-msgid "Messaging"
+msgid "Messengers"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -6675,10 +6671,6 @@ msgstr "कोई प्रमाणीकरण नहीं"
 msgid "No bots match"
 msgstr ""
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-msgstr ""
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
 msgstr ""
@@ -6912,6 +6904,10 @@ msgstr "अभी तक जाँच नहीं हुई"
 msgid "Not configured"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not connected"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -6950,6 +6946,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Not set"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not set up on this server"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -7827,6 +7827,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open Telegram"
 msgstr ""
 
 #. placeholder {0}: score.quality
@@ -10438,10 +10442,6 @@ msgstr "पूर्ववत करें"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
-msgstr ""
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Unlink"
 msgstr ""
 
 #: src/components/call/CallCard.tsx

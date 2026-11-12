@@ -24,7 +24,6 @@ export type SettingsNavItem = {
 
 /** The settings sections this deployment offers, in nav order; Space opens from its own menu. */
 export function useSettingsNavItems(available: {
-  messaging: boolean;
   wallet: boolean;
   computer: boolean;
   billing: boolean;
@@ -37,9 +36,7 @@ export function useSettingsNavItems(available: {
     { id: "voice", label: t`Voice`, icon: SpeakerHigh },
     { id: "confirmations", label: t`Approvals`, icon: ShieldCheck },
     { id: "vault", label: t`Vault`, icon: Key },
-    ...(available.messaging
-      ? [{ id: "messaging" as const, label: t`Messaging`, icon: ChatCircle }]
-      : []),
+    { id: "messaging" as const, label: t`Messengers`, icon: ChatCircle },
     ...(available.wallet ? [{ id: "wallet" as const, label: t`Wallet`, icon: Wallet }] : []),
     { id: "memory", label: t`Memory`, icon: Brain },
     { id: "usage", label: t`Usage`, icon: Gauge },

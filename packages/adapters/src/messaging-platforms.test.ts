@@ -698,7 +698,7 @@ describe("sanitizeOutboundBody", () => {
         whatsappVerifyToken: "wa-verify-token",
       });
       const waPlatform = platforms.find((p) => p.provider === "whatsapp")!;
-      const threadId = await waPlatform.adapter.openDM("+15550001111");
+      const threadId = await waPlatform.adapter.openDM!("+15550001111");
       await waPlatform.adapter.postMessage(threadId, {
         markdown: "# Note\n\nFound via Treg with contact_add.",
       } as any);

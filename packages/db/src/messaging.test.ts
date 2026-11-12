@@ -292,3 +292,100 @@ it("cannot redeem another space's personal link code through a workspace install
   ).toBeNull();
   expect(transaction).not.toHaveBeenCalled();
 });
+
+describe("redeeming a link code", () => {
+  /** A small table: codes by id, identities by provider and address. */
+  function table(
+    codes: Array<Record<string, unknown>>,
+    identities: Array<Record<string, unknown>> = [],
+  ) {
+    const tx = {
+      messagingLinkCode: {
+        deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => {
+          const at = codes.findIndex((row) => row.id === where.id);
+          if (at < 0) return { count: 0 };
+          codes.splice(at, 1);
+          return { count: 1 };
+        }),
+      },
+      messagingIdentity: {
+        findUnique: vi.fn(
+          async ({
+            where,
+          }: {
+            where: { provider_address: { provider: string; address: string } };
+          }) =>
+            identities.find(
+              (row) =>
+                row.provider === where.provider_address.provider &&
+                row.address === where.provider_address.address,
+            ) ?? null,
+        ),
+        update: vi.fn(),
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          const row = { id: `mi-${identities.length + 1}`, ...data };
+          identities.push(row);
+          return row;
+        }),
+      },
+    };
+    const prisma = {
+      messagingLinkCode: {
+        findUnique: vi.fn(
+          async ({ where }: { where: { code: string } }) =>
+            codes.find((row) => row.code === where.code) ?? null,
+        ),
+      },
+      $transaction: async (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    } as unknown as PrismaClient;
+    return { prisma, tx, identities };
+  }
+  const code = (patch: Record<string, unknown> = {}) => ({
+    id: "code-1",
+    code: "ABCD2345",
+    userId: "user-1",
+    spaceId: "space-a",
+    botId: "bot-1",
+    expiresAt: new Date(Date.now() + 60_000),
+    ...patch,
+  });
+  const redeem = (prisma: PrismaClient, address = "424242") =>
+    redeemMessagingLinkCode(prisma, {
+      code: "ABCD2345",
+      provider: "telegram",
+      address,
+      dmThreadId: null,
+    });
+
+  it("links the sender to the code's person, space and bot", async () => {
+    const { prisma, identities } = table([code()]);
+    expect(await redeem(prisma)).toMatchObject({
+      userId: "user-1",
+      spaceId: "space-a",
+      botId: "bot-1",
+    });
+    expect(identities).toHaveLength(1);
+  });
+
+  it("refuses a code that has expired", async () => {
+    const { prisma, identities } = table([code({ expiresAt: new Date(Date.now() - 1_000) })]);
+    expect(await redeem(prisma)).toBeNull();
+    expect(identities).toHaveLength(0);
+  });
+
+  it("works once: the same code does not link a second sender", async () => {
+    const { prisma, identities } = table([code()]);
+    expect(await redeem(prisma, "111")).not.toBeNull();
+    expect(await redeem(prisma, "222")).toBeNull();
+    expect(identities).toHaveLength(1);
+  });
+
+  it("does not take over an address that belongs to someone else", async () => {
+    const { prisma, tx } = table(
+      [code()],
+      [{ id: "mi-9", provider: "telegram", address: "424242", userId: "someone-else" }],
+    );
+    expect(await redeem(prisma)).toBeNull();
+    expect(tx.messagingIdentity.update).not.toHaveBeenCalled();
+  });
+});

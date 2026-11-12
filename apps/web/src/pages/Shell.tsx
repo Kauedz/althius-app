@@ -234,7 +234,6 @@ function SpaceShell() {
     ...queries.messaging.status.queryOptions(),
     enabled: Boolean(session.data?.user),
   }).data;
-  const messagingSurfaceEnabled = messagingStatus?.enabled ?? false;
   const messagingProviders = messagingStatus?.providers ?? NO_PROVIDERS;
   const memoryConfigQuery = useQuery(queries.memory.providerConfig.queryOptions());
   // Undefined while it first loads; null when the space has none or it could not be read.
@@ -701,7 +700,6 @@ function SpaceShell() {
   }
 
   const settingsNavItems = useSettingsNavItems({
-    messaging: messagingSurfaceEnabled,
     wallet: Boolean(bootstrapMe?.paymentWalletProvider),
     computer: computersAreUnavailable(bootstrapMe?.sandboxProvider),
     billing: bootstrapMe?.billingEnabled === true,
@@ -1237,7 +1235,6 @@ function SpaceShell() {
           refetchSession={() => session.refetch({ query: { disableCookieCache: true } })}
           bootstrapMe={bootstrapMe}
           setBootstrapMe={setBootstrapMe}
-          messagingEnabled={messagingSurfaceEnabled}
           memoryConfig={memoryProviderConfig}
           peerConversation={peerConversation}
           setPeerConversation={setPeerConversation}

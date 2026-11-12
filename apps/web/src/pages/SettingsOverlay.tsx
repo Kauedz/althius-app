@@ -51,7 +51,6 @@ export function SettingsOverlay({
   computerIdleMinutes,
   activeBotId,
   onSandboxProviderChange,
-  messagingEnabled = false,
   paymentWalletProvider = null,
   memoryConfig,
   onMemoryConfigChange,
@@ -84,7 +83,6 @@ export function SettingsOverlay({
   computerIdleMinutes?: number | null;
   activeBotId?: string;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
-  messagingEnabled?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   memoryConfig: SpaceMemoryConfig | null | undefined;
@@ -109,7 +107,6 @@ export function SettingsOverlay({
   const section =
     (requestedSection === "computer" && !showComputer) ||
     (requestedSection === "billing" && !billingEnabled) ||
-    (requestedSection === "messaging" && !messagingEnabled) ||
     (requestedSection === "wallet" && !paymentWalletProvider) ||
     (requestedSection === "updates" && !showUpdates)
       ? "general"
@@ -145,7 +142,6 @@ export function SettingsOverlay({
   }, [section, onUsageOpen]);
 
   const navItems = useSettingsNavItems({
-    messaging: messagingEnabled,
     wallet: Boolean(paymentWalletProvider),
     computer: showComputer,
     billing: billingEnabled,
@@ -180,15 +176,7 @@ export function SettingsOverlay({
       nav.removeEventListener("scroll", measure);
       observer?.disconnect();
     };
-  }, [
-    section,
-    showComputer,
-    billingEnabled,
-    messagingEnabled,
-    paymentWalletProvider,
-    showUpdates,
-    i18n.locale,
-  ]);
+  }, [section, showComputer, billingEnabled, paymentWalletProvider, showUpdates, i18n.locale]);
 
   function scrollSections(direction: number) {
     const nav = navRef.current;
@@ -426,7 +414,7 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
-                  {section === "messaging" && messagingEnabled ? <MessagingSettingsPanel /> : null}
+                  {section === "messaging" ? <MessagingSettingsPanel /> : null}
                   {section === "wallet" && paymentWalletProvider ? (
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />
                   ) : null}

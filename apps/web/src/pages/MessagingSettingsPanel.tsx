@@ -1,19 +1,11 @@
 import type { MessagingChannelMembership, MessagingInstallationsStatus } from "@althius/contracts";
 import { isRetryableError, messagingConnectOptions } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  NativeSelect,
-  NativeSelectOption,
-  Spinner,
-} from "@althius/ui-web";
+import { Button, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
@@ -186,6 +178,15 @@ export function MessagingSettingsPanel() {
   );
   const slackInstall = connectOptions.some(({ method }) => method === "install");
   const linkOptions = connectOptions.filter(({ method }) => method === "link");
+  // Telegram and WhatsApp always have a row, so a missing set-up shows instead of the section being absent.
+  const chatApps = [
+    ...new Set([
+      "telegram",
+      "whatsapp",
+      ...linkOptions.map(({ provider }) => provider),
+      ...(status?.identities ?? []).map((identity) => identity.provider),
+    ]),
+  ];
   const slackInstallations = installationStatus.installations.filter(
     (installation) => installation.provider === "slack",
   );
@@ -230,10 +231,20 @@ export function MessagingSettingsPanel() {
 
   function startLink(provider: string, botId: string) {
     setIsLinking(true);
+    // Telegram opens on its own: the window is taken on the click and pointed at the link once it exists.
+    const telegramAddress = provider === "telegram" ? status?.addresses?.telegram : undefined;
+    const popup = telegramAddress ? window.open("about:blank", "althius-telegram-link") : null;
+    if (popup) popup.opener = null;
     void act(async () => {
       try {
         const issued = await rpc.messaging.link.start({ botId });
         setLinkRequest({ ...issued, botId, provider });
+        if (popup && telegramAddress) {
+          popup.location.href = `https://t.me/${telegramAddress.replace(/^@/, "")}?start=${issued.code}`;
+        }
+      } catch (error) {
+        popup?.close();
+        throw error;
       } finally {
         setIsLinking(false);
       }
@@ -445,12 +456,27 @@ export function MessagingSettingsPanel() {
       ) : null}
 
       <section>
-        {status?.identities.length ? (
-          <ul className="mb-4 space-y-3">
-            {status.identities.map((identity) => (
-              <Row
+        {memberLink ? null : botPicker}
+        <SettingsGroup data-testid="messaging-apps">
+          {chatApps.flatMap((provider) => {
+            const linked = (status?.identities ?? []).filter(
+              (identity) => identity.provider === provider,
+            );
+            const canLink = linkOptions.some((option) => option.provider === provider);
+            const rows = linked.map((identity) => (
+              <SettingsRow
                 key={identity.id}
-                actions={
+                label={
+                  <>
+                    <p>{providerLabel(provider)}</p>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">
+                      {[identity.address, identity.botName, resolveSpaceName(identity.botId)]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </>
+                }
+                control={
                   <Button
                     size="sm"
                     variant="ghost"
@@ -458,45 +484,55 @@ export function MessagingSettingsPanel() {
                       void act(() => rpc.messaging.identities.unlink({ identityId: identity.id }))
                     }
                   >
-                    <Trans>Unlink</Trans>
+                    <Trans>Disconnect</Trans>
                   </Button>
                 }
-              >
-                <span className="text-foreground">{providerLabel(identity.provider)}</span>
-                <Meta>
-                  {[identity.address, identity.botName, resolveSpaceName(identity.botId)]
-                    .filter(Boolean)
-                    .join(", ")}
-                </Meta>
-              </Row>
-            ))}
-          </ul>
-        ) : (
-          <p className="mb-4 text-[13px] text-muted-foreground" data-testid="messaging-empty-state">
-            <Trans>
-              No chat app linked yet. Connect one below to reach your bot from Telegram or another
-              app.
-            </Trans>
-          </p>
-        )}
-        {linkOptions.length ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {memberLink ? null : botPicker}
-            <DropdownMenu>
-              <DropdownMenuTrigger disabled={!linkBotId} render={<Button variant="outline" />}>
-                <Trans>Connect a chat app</Trans>
-                <ChevronDownIcon data-icon="inline-end" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-auto min-w-44">
-                {linkOptions.map(({ provider }) => (
-                  <DropdownMenuItem key={provider} onClick={() => startLink(provider, linkBotId)}>
-                    {providerLabel(provider)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ) : null}
+              />
+            ));
+            const boundToSelection = linked.some((identity) => identity.botId === linkBotId);
+            if (canLink && !boundToSelection) {
+              rows.push(
+                <SettingsRow
+                  key={`${provider}-connect`}
+                  label={
+                    <>
+                      <p>{providerLabel(provider)}</p>
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
+                        <Trans>Not connected</Trans>
+                      </p>
+                    </>
+                  }
+                  control={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!linkBotId || isLinking}
+                      onClick={() => startLink(provider, linkBotId)}
+                    >
+                      <Trans>Connect</Trans>
+                    </Button>
+                  }
+                />,
+              );
+            }
+            if (!canLink && linked.length === 0) {
+              rows.push(
+                <SettingsRow
+                  key={`${provider}-unavailable`}
+                  label={
+                    <>
+                      <p>{providerLabel(provider)}</p>
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
+                        <Trans>Not set up on this server</Trans>
+                      </p>
+                    </>
+                  }
+                />,
+              );
+            }
+            return rows;
+          })}
+        </SettingsGroup>
         {isLinking ? (
           <div
             className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground"
@@ -523,7 +559,14 @@ export function MessagingSettingsPanel() {
               )}
             </p>
             {telegramDeepLink ? (
-              <div>
+              <div className="flex items-center gap-3">
+                <QRCodeSVG
+                  value={telegramDeepLink}
+                  size={96}
+                  className="rounded-md bg-white p-1.5"
+                  role="img"
+                  aria-label={t`QR code to open Telegram`}
+                />
                 <Button
                   size="sm"
                   variant="outline"

@@ -159,10 +159,17 @@ afterEach(() => {
   messaging.channels.list.mockResolvedValue([]);
 });
 
-function telegramItem() {
+/** The Connect button on the row of a chat app. */
+function connectButton(app: string) {
   return [...container.querySelectorAll("button")].find(
-    (button) => button.textContent === "Telegram",
+    (button) =>
+      button.textContent === "Connect" &&
+      button.closest('[data-testid="messaging-apps"] > div > *')?.textContent?.startsWith(app),
   );
+}
+
+function telegramItem() {
+  return connectButton("Telegram");
 }
 
 async function startLink() {
@@ -302,11 +309,9 @@ it("connects Slack to the default bot through workspace authorization", async ()
     const buttons = [...container.querySelectorAll("button")];
     expect(container.textContent).toContain("Chat with your bot from Slack.");
     expect(buttons.filter((button) => button.textContent === "Connect")).toHaveLength(1);
-    expect(
-      buttons.some((button) =>
-        ["Slack", "Connect a chat app", "Link DMs"].includes(button.textContent ?? ""),
-      ),
-    ).toBe(false);
+    expect(buttons.some((button) => ["Slack", "Link DMs"].includes(button.textContent ?? ""))).toBe(
+      false,
+    );
     expect(container.querySelector("select")).toBeNull();
     await act(async () => buttons.find((button) => button.textContent === "Connect")!.click());
     expect(messaging.installations.start).toHaveBeenCalledWith({});
@@ -324,18 +329,14 @@ it("shows Slack as its own row, apart from apps linked with a code", async () =>
   await renderOverlay();
   const items = [...container.querySelectorAll("button")].map((button) => button.textContent);
   expect(items).toContain("Connect");
-  expect(items).toContain("Telegram");
+  expect(telegramItem()).toBeDefined();
   expect(items).not.toContain("Slack");
 });
 
 it("keeps code linking for legacy Slack deployments", async () => {
   messaging.status.mockResolvedValue({ ...statusWith([]), providers: ["slack"] });
   await renderOverlay();
-  await act(async () =>
-    [...container.querySelectorAll("button")]
-      .find((button) => button.textContent === "Slack")!
-      .click(),
-  );
+  await act(async () => connectButton("Slack")!.click());
   expect(messaging.link.start).toHaveBeenCalledWith({ botId: "bot-1" });
   expect(messaging.installations.start).not.toHaveBeenCalled();
 });
@@ -408,7 +409,7 @@ it("keeps an unlink when an older status read lands after it", async () => {
   messaging.identities.unlink.mockResolvedValue({ ok: true });
   await renderOverlay();
   const unlink = [...container.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes("Unlink"),
+    button.textContent?.includes("Disconnect"),
   );
   await act(async () => unlink?.click());
   await act(async () => vi.advanceTimersByTimeAsync(0));
@@ -464,10 +465,7 @@ it("says which line to send the code to when the app has one", async () => {
     addresses: { sendblue: "+15550001111" },
   });
   await renderOverlay();
-  const item = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent === "iMessage",
-  );
-  await act(async () => item?.click());
+  await act(async () => connectButton("iMessage")?.click());
   expect(container.querySelector('[data-testid="messaging-link-code"]')?.textContent).toContain(
     "+15550001111",
   );
@@ -513,9 +511,7 @@ it("keeps other apps usable and withholds Slack when its setup method cannot loa
   messaging.installations.list.mockRejectedValue(new Error("unavailable"));
   await renderOverlay();
   const buttons = [...container.querySelectorAll("button")];
-  expect(buttons.find((button) => button.textContent === "Connect a chat app")!.disabled).toBe(
-    false,
-  );
+  expect(telegramItem()!.disabled).toBe(false);
   expect(buttons.some((button) => button.textContent === "Slack")).toBe(false);
   await act(async () => telegramItem()!.click());
   expect(messaging.link.start).toHaveBeenCalledWith({ botId: "bot-1" });
@@ -609,13 +605,6 @@ it("does not show 'Open in Telegram' for WhatsApp", async () => {
   }
 });
 
-it("renders empty state instruction when no chat apps are linked", async () => {
-  messaging.status.mockResolvedValue(statusWith([]));
-  await renderOverlay();
-  expect(container.querySelector('[data-testid="messaging-empty-state"]')).not.toBeNull();
-  expect(container.textContent).toContain("No chat app linked yet.");
-});
-
 it("renders error state with retry button on failure", async () => {
   messaging.status.mockRejectedValue(new Error("Network failed"));
   await renderOverlay();
@@ -629,4 +618,45 @@ it("renders error state with retry button on failure", async () => {
   messaging.status.mockResolvedValue(statusWith([]));
   await act(async () => retryButton!.click());
   expect(messaging.status).toHaveBeenCalled();
+});
+
+it("always shows Telegram and WhatsApp, and says which one this server does not offer", async () => {
+  messaging.status.mockResolvedValue({ ...statusWith([]), enabled: false, providers: [] });
+  await renderOverlay();
+  const apps = container.querySelector('[data-testid="messaging-apps"]')?.textContent ?? "";
+  expect(apps).toContain("Telegram");
+  expect(apps).toContain("WhatsApp");
+  expect(apps).toContain("Not set up on this server");
+  expect(telegramItem()).toBeUndefined();
+});
+
+it("shows what a linked app is connected to, with a way to disconnect", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([identity]),
+    providers: ["telegram", "whatsapp"],
+  });
+  await renderOverlay();
+  const apps = container.querySelector('[data-testid="messaging-apps"]')?.textContent ?? "";
+  expect(apps).toContain("Chief");
+  expect(apps).toContain("Disconnect");
+  // The other app, not linked yet, offers to connect.
+  expect(connectButton("WhatsApp")).toBeDefined();
+});
+
+it("opens Telegram on its own and shows a QR code for the same link", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([]),
+    addresses: { telegram: "@althius_test_bot" },
+  });
+  const popup = { opener: window, location: { href: "about:blank" }, close: vi.fn() };
+  const open = vi.spyOn(window, "open").mockReturnValue(popup as never);
+  try {
+    await renderOverlay();
+    await act(async () => telegramItem()?.click());
+    expect(popup.location.href).toBe("https://t.me/althius_test_bot?start=ABCD-2345");
+    expect(popup.opener).toBeNull();
+    expect(container.querySelector('[data-testid="messaging-link-code"] svg')).not.toBeNull();
+  } finally {
+    open.mockRestore();
+  }
 });

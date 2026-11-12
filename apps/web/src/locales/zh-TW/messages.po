@@ -2643,10 +2643,6 @@ msgstr ""
 msgid "Connect {selectedProviderName}"
 msgstr "連線 {selectedProviderName}"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Connect a chat app"
-msgstr "連結聊天應用程式"
-
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Connect a model"
@@ -6107,8 +6103,8 @@ msgid "Messages and sequences"
 msgstr ""
 
 #: src/pages/settings-nav.ts
-msgid "Messaging"
-msgstr "訊息"
+msgid "Messengers"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Meta (Facebook and Instagram)"
@@ -6676,10 +6672,6 @@ msgstr "無驗證"
 msgid "No bots match"
 msgstr "沒有符合的機器人"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-msgstr ""
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
 msgstr ""
@@ -6913,6 +6905,10 @@ msgstr "尚未檢查"
 msgid "Not configured"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not connected"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -6951,6 +6947,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Not set"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not set up on this server"
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx
@@ -7828,6 +7828,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open Telegram"
 msgstr ""
 
 #. placeholder {0}: score.quality
@@ -10440,10 +10444,6 @@ msgstr "復原"
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
 msgstr "解除安裝"
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Unlink"
-msgstr "取消關聯"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"

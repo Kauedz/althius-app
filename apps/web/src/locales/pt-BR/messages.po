@@ -2642,10 +2642,6 @@ msgstr "Conectar {name}"
 msgid "Connect {selectedProviderName}"
 msgstr "Conectar {selectedProviderName}"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Connect a chat app"
-msgstr "Conectar um app de chat"
-
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Connect a model"
@@ -6106,8 +6102,8 @@ msgid "Messages and sequences"
 msgstr "Mensagens e cadências"
 
 #: src/pages/settings-nav.ts
-msgid "Messaging"
-msgstr "Mensagens"
+msgid "Messengers"
+msgstr "Mensageiros"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Meta (Facebook and Instagram)"
@@ -6675,10 +6671,6 @@ msgstr "Sem autenticação"
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "No chat app linked yet. Connect one below to reach your bot from Telegram or another app."
-msgstr "Nenhum app de conversa vinculado ainda. Conecte um abaixo para falar com o bot pelo Telegram ou por outro app."
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
 msgstr "Nenhuma empresa encontrada."
@@ -6912,6 +6904,10 @@ msgstr "Ainda não verificado"
 msgid "Not configured"
 msgstr "Não configurado"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not connected"
+msgstr "Não conectado"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr "Créditos insuficientes."
@@ -6951,6 +6947,10 @@ msgstr "Não enviado"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Not set"
 msgstr "Não configurada"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Not set up on this server"
+msgstr "Não configurado neste servidor"
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -7828,6 +7828,10 @@ msgstr "Status da compra"
 #: src/lib/builtin-tool-text.ts
 msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
 msgstr "Coloca uma empresa encontrada na fila da Descoberta para alguém aprovar, descartar ou excluir."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open Telegram"
+msgstr "QR code para abrir o Telegram"
 
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -10439,10 +10443,6 @@ msgstr "Desfazer"
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
 msgstr "Desinstalar"
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Unlink"
-msgstr "Desvincular"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"

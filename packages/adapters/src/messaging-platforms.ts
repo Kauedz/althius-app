@@ -360,7 +360,12 @@ function wrapOutboxSanitizer(provider: string, adapter: Adapter): void {
   Object.assign(adapter, {
     postMessage: (threadId: string, message: AdapterPostableMessage, replyToMessageId?: string) => {
       const sanitized = sanitizePostableMessage(provider, message);
-      return postMessage(threadId, sanitized, replyToMessageId);
+      // The reply target is passed on as before; the installed type only declares the first two.
+      return (postMessage as (...args: unknown[]) => ReturnType<typeof postMessage>)(
+        threadId,
+        sanitized,
+        replyToMessageId,
+      );
     },
   });
 }
@@ -479,11 +484,18 @@ function sanitizePostableMessage(
     return sanitizeOutboundBody(provider, message);
   }
   if (typeof message === "object" && message !== null) {
-    if ("text" in message && typeof message.text === "string") {
-      return { ...message, text: sanitizeOutboundBody(provider, message.text) };
+    const body = message as { text?: unknown; markdown?: unknown };
+    if (typeof body.text === "string") {
+      return {
+        ...message,
+        text: sanitizeOutboundBody(provider, body.text),
+      } as unknown as AdapterPostableMessage;
     }
-    if ("markdown" in message && typeof message.markdown === "string") {
-      return { ...message, markdown: sanitizeOutboundBody(provider, message.markdown) };
+    if (typeof body.markdown === "string") {
+      return {
+        ...message,
+        markdown: sanitizeOutboundBody(provider, body.markdown),
+      } as unknown as AdapterPostableMessage;
     }
   }
   return message;
