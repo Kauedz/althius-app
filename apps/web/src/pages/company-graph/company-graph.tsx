@@ -19,7 +19,7 @@ import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphPanel, useCategoryLabels } from "./company-graph-panel";
 import type { GraphNodeCategory } from "./layout";
-import { CATEGORY_COLOR_CLASS, computeCompanyGraphLayout } from "./layout";
+import { CATEGORY_COLOR_CLASS, computeCompanyGraphLayout, curvedEdgePath } from "./layout";
 import { ScribbleDot } from "./scribble-dot";
 
 export const ONBOARDING_CONTINUE_PROMPT = "Quero continuar o onboarding.";
@@ -202,31 +202,27 @@ export function CompanyGraph({
               className="pointer-events-none absolute inset-0 size-full overflow-visible"
               aria-hidden="true"
             >
-              {/* Linhas das categorias até as folhas */}
-              {layout.leaves.map((leaf) => (
-                <line
-                  key={`edge-leaf-${leaf.id}`}
-                  data-testid={`graph-edge-leaf-${leaf.id}`}
-                  x1={leaf.catX}
-                  y1={leaf.catY}
-                  x2={leaf.x}
-                  y2={leaf.y}
-                  strokeWidth={1}
-                  className="stroke-border"
-                />
-              ))}
-
-              {/* Linhas do nó central até todas as categorias */}
+              {/* Curvas que saem e chegam na horizontal: do nó central às categorias e destas aos itens */}
               {layout.categories.map((cat) => (
-                <line
+                <path
                   key={`edge-cat-${cat.id}`}
                   data-testid={`graph-edge-category-${cat.id}`}
-                  x1={layout.center.x}
-                  y1={layout.center.y}
-                  x2={cat.x}
-                  y2={cat.y}
-                  strokeWidth={1.25}
+                  d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
+                  fill="none"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
                   className="stroke-muted-foreground/45"
+                />
+              ))}
+              {layout.leaves.map((leaf) => (
+                <path
+                  key={`edge-leaf-${leaf.id}`}
+                  data-testid={`graph-edge-leaf-${leaf.id}`}
+                  d={curvedEdgePath(leaf.fromX, leaf.fromY, leaf.x, leaf.y)}
+                  fill="none"
+                  strokeWidth={1}
+                  strokeLinecap="round"
+                  className="stroke-border"
                 />
               ))}
             </svg>
@@ -247,12 +243,19 @@ export function CompanyGraph({
                         transform: "translate(-50%, -50%)",
                       }}
                       className={cn(
-                        "absolute z-10 inline-flex max-w-[185px] items-center rounded-full border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground shadow-2xs hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        "absolute z-10 inline-flex max-w-[185px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         selectedCategory === leaf.category && "border-ring/60",
                       )}
                     />
                   }
                 >
+                  <ScribbleDot
+                    className={cn(
+                      "size-2 shrink-0 fill-current",
+                      CATEGORY_COLOR_CLASS[leaf.category],
+                    )}
+                    seed={leaf.id}
+                  />
                   <span className="truncate">{leaf.truncatedText}</span>
                 </TooltipTrigger>
                 <TooltipContent>{leaf.fullText}</TooltipContent>
@@ -279,7 +282,7 @@ export function CompanyGraph({
                     transform: "translate(-50%, -50%)",
                   }}
                   className={cn(
-                    "absolute z-20 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground shadow-2xs hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    "absolute z-20 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                     isSelected && "ring-2 ring-ring",
                   )}
                 >
@@ -313,12 +316,12 @@ export function CompanyGraph({
                 transform: "translate(-50%, -50%)",
               }}
               className={cn(
-                "absolute z-30 inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "absolute z-30 inline-flex items-center gap-2 rounded-2xl bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 selectedCategory === null && "ring-2 ring-ring/60",
               )}
             >
-              <ScribbleDot className="size-3 shrink-0 fill-current" />
-              <span className="max-w-[180px] truncate">{companyName}</span>
+              <ScribbleDot className="size-3.5 shrink-0 fill-current" />
+              <span className="max-w-[184px] truncate">{companyName}</span>
             </button>
           </div>
 

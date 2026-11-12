@@ -50,9 +50,18 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import {
+  CATEGORY_HEIGHT,
+  CATEGORY_WIDTH,
+  CENTER_HEIGHT,
+  CENTER_WIDTH,
   CompanyGraph,
   CompanyGraphSection,
   computeCompanyGraphLayout,
+  curvedEdgePath,
+  groupBounds,
+  LEAF_HEIGHT,
+  litNodeIds,
+  nextNodeInDirection,
   nodesOverlap,
   ONBOARDING_CONTINUE_PROMPT,
   SidebarOnboardingChip,
@@ -121,6 +130,19 @@ async function renderWithProviders(node: ReactNode) {
   await settle();
 }
 
+function expectNoOverlap(layout: ReturnType<typeof computeCompanyGraphLayout>) {
+  const allBoxes = [
+    { x: layout.center.x, y: layout.center.y, w: CENTER_WIDTH, h: CENTER_HEIGHT },
+    ...layout.categories.map((c) => ({ x: c.x, y: c.y, w: CATEGORY_WIDTH, h: CATEGORY_HEIGHT })),
+    ...layout.leaves.map((l) => ({ x: l.x, y: l.y, w: l.width, h: LEAF_HEIGHT })),
+  ];
+  for (let i = 0; i < allBoxes.length; i++) {
+    for (let j = i + 1; j < allBoxes.length; j++) {
+      expect(nodesOverlap(allBoxes[i]!, allBoxes[j]!)).toBe(false);
+    }
+  }
+}
+
 describe("computeCompanyGraphLayout", () => {
   it("computes deterministic positions and prevents node overlaps", () => {
     const profile = parseCompanyProfile(EXAMPLE_MD);
@@ -132,17 +154,89 @@ describe("computeCompanyGraphLayout", () => {
     const second = computeCompanyGraphLayout(profile);
     expect(first).toEqual(second);
 
-    const allBoxes = [
-      { x: first.center.x, y: first.center.y, w: 148, h: 34 },
-      ...first.categories.map((c) => ({ x: c.x, y: c.y, w: 112, h: 28 })),
-      ...first.leaves.map((l) => ({ x: l.x, y: l.y, w: 178, h: 26 })),
-    ];
+    expectNoOverlap(first);
+  });
 
-    for (let i = 0; i < allBoxes.length; i++) {
-      for (let j = i + 1; j < allBoxes.length; j++) {
-        expect(nodesOverlap(allBoxes[i]!, allBoxes[j]!)).toBe(false);
-      }
+  it("keeps a long list readable: it grows more columns instead of one tall stack", () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    for (let i = 0; i < 40; i++) {
+      profile.nodes.pains.push({
+        label: `Dor ${i}`,
+        text: `o fornecedor falha na entrega número ${i}`,
+      });
     }
+    const layout = computeCompanyGraphLayout(profile);
+    expectNoOverlap(layout);
+
+    const pains = layout.leaves.filter((l) => l.category === "pains");
+    expect(pains).toHaveLength(41);
+    expect(new Set(pains.map((l) => Math.round(l.y))).size).toBeLessThanOrEqual(8);
+    // A leaf in a later column hangs off the leaf before it in the same row, not off the category.
+    const later = pains[8]!;
+    expect(later.fromId).toBe(pains[0]!.id);
+    expect(pains[0]!.fromId).toBe("pains");
+    // Nothing leaves the plane.
+    for (const leaf of layout.leaves) {
+      expect(leaf.x - leaf.width / 2).toBeGreaterThanOrEqual(0);
+      expect(leaf.x + leaf.width / 2).toBeLessThanOrEqual(layout.width);
+      expect(leaf.y - LEAF_HEIGHT / 2).toBeGreaterThanOrEqual(0);
+      expect(leaf.y + LEAF_HEIGHT / 2).toBeLessThanOrEqual(layout.height);
+    }
+  });
+
+  it("bows the categories around the company and keeps both sides in use", () => {
+    const layout = computeCompanyGraphLayout(parseCompanyProfile(EXAMPLE_MD));
+    expect(layout.categories.some((c) => c.side === -1)).toBe(true);
+    expect(layout.categories.some((c) => c.side === 1)).toBe(true);
+    for (const category of layout.categories) {
+      expect(Math.sign(category.x - layout.center.x)).toBe(category.side);
+    }
+  });
+
+  it("draws a connector that leaves and arrives horizontally", () => {
+    expect(curvedEdgePath(0, 0, 100, 40)).toBe("M0 0C50 0 50 40 100 40");
+    expect(curvedEdgePath(100, 40, 0, 0)).toBe("M100 40C50 40 50 0 0 0");
+  });
+
+  it("frames a category with its leaves", () => {
+    const layout = computeCompanyGraphLayout(parseCompanyProfile(EXAMPLE_MD));
+    const box = groupBounds(layout, "icp");
+    const category = layout.categories.find((c) => c.id === "icp")!;
+    expect(box.x0).toBeLessThan(category.x);
+    expect(box.x1).toBeGreaterThan(category.x);
+    for (const leaf of layout.leaves.filter((l) => l.category === "icp")) {
+      expect(leaf.x).toBeGreaterThan(box.x0);
+      expect(leaf.x).toBeLessThan(box.x1);
+      expect(leaf.y).toBeGreaterThan(box.y0);
+      expect(leaf.y).toBeLessThan(box.y1);
+    }
+  });
+
+  it("lights a node, the way back to the company and what hangs off it", () => {
+    const layout = computeCompanyGraphLayout(parseCompanyProfile(EXAMPLE_MD));
+    expect(litNodeIds(layout, null)).toBeNull();
+    expect(litNodeIds(layout, "center")).toBeNull();
+    expect([...litNodeIds(layout, "persona")!].sort()).toEqual(
+      ["center", "persona", "persona-0", "persona-1"].sort(),
+    );
+    expect([...litNodeIds(layout, "icp-2")!].sort()).toEqual(["center", "icp", "icp-2"].sort());
+  });
+
+  it("moves between nodes with the arrow keys", () => {
+    const layout = computeCompanyGraphLayout(parseCompanyProfile(EXAMPLE_MD));
+    const right = layout.categories.find((c) => c.side === 1)!;
+    const left = layout.categories.find((c) => c.side === -1)!;
+    expect(nextNodeInDirection(layout, "center", "right")).not.toBeNull();
+    expect(nextNodeInDirection(layout, left.id, "right")).not.toBe(left.id);
+    // Walking away from the company always ends at an edge of the graph.
+    let at: string = right.id;
+    for (let step = 0; step < 40; step++) {
+      const next = nextNodeInDirection(layout, at, "right");
+      if (!next) break;
+      at = next;
+    }
+    expect(nextNodeInDirection(layout, at, "right")).toBeNull();
+    expect(nextNodeInDirection(layout, "unknown", "left")).toBeNull();
   });
 
   it("truncates long leaf text with ellipsis", () => {
