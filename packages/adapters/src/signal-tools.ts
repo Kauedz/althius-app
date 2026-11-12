@@ -1,6 +1,8 @@
 import { PLATFORM_ACTION_CREDITS, PROBE_MESSAGE_MAX_LENGTH } from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
 import {
+  PAID_CHECK_COOLDOWN_DAYS,
+  PAID_CHECKS_PER_RUN,
   SIGNAL_SOURCES,
   signalCollector,
   signalFallbackSources,
@@ -13,6 +15,8 @@ import {
   probePhone,
   probesToScore,
   proposeProbe,
+  recentSignalCheck,
+  recordSignalCheck,
   scoreProbe,
   spaceHasProbeAccount,
 } from "@althius/db";
@@ -72,7 +76,7 @@ export const UNKNOWN_COMPANIES_LIMIT =
 
 export async function collectSignal(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal"> &
-    Partial<Pick<PrismaClient, "discoveryCandidate" | "externalEffect">>;
+    Partial<Pick<PrismaClient, "discoveryCandidate" | "externalEffect" | "signalCheck">>;
   collector: SignalCollectorProvider;
   credits: EnrichmentCredits;
   context: { spaceId: string; userId: string };
@@ -84,7 +88,11 @@ export async function collectSignal(input: {
   const typeId = optionalText(input.args.typeId, 80) ?? "";
   const catalog = signalCollector(typeId);
   if (!catalog) return { error: "typeId is not a signal of the catalog." };
-  if ((catalog.kind !== "treg" && catalog.kind !== "connector") || catalog.sources.length === 0) {
+  const checksCompanyData = catalog.kind === "company-data";
+  if (
+    (catalog.kind !== "treg" && catalog.kind !== "connector" && !checksCompanyData) ||
+    catalog.sources.length === 0
+  ) {
     return {
       error:
         catalog.kind === "active-probe"
@@ -95,7 +103,7 @@ export async function collectSignal(input: {
   const accountId = optionalText(input.args.accountId, 80);
   const company = optionalText(input.args.company, 160);
   if (!accountId && !company) return { error: "Pass accountId or the company's name." };
-  const select = { id: true, name: true, domain: true } as const;
+  const select = { id: true, name: true, domain: true, legalIdentifier: true } as const;
   let account = accountId
     ? await input.prisma.targetAccount.findFirst({
         where: { id: accountId, spaceId: input.context.spaceId, archivedAt: null },
@@ -121,8 +129,13 @@ export async function collectSignal(input: {
     return { error: UNKNOWN_COMPANIES_LIMIT };
   const name = account?.name ?? company ?? "";
   const domain = account?.domain ?? optionalText(input.args.domain, 120);
+  const cnpj = (account?.legalIdentifier ?? optionalText(input.args.cnpj, 30) ?? "").replace(
+    /\D/g,
+    "",
+  );
   const target: SignalTarget = {
     name,
+    ...(cnpj.length === 14 ? { cnpj } : {}),
     ...(domain ? { domain } : {}),
     ...(optionalText(input.args.linkedin) ? { linkedin: optionalText(input.args.linkedin) } : {}),
     ...(optionalText(input.args.instagram, 60)
@@ -149,6 +162,11 @@ export async function collectSignal(input: {
   let creditsSpent = 0;
   let connectApp = false;
   let outOfCredits = false;
+  /** Whether a paid check was left out for want of the company's CNPJ, which the bot may confirm. */
+  let needsCnpj = false;
+  const overPaidLimit = checksCompanyData
+    ? (await paidCallsInRun(input)) > PAID_CHECKS_PER_RUN
+    : false;
   /** Checks one source and says whether the next one may still be tried. */
   const check = async (sourceId: SignalSourceId): Promise<boolean> => {
     if (SIGNAL_SOURCES[sourceId].via === "apify") {
@@ -171,6 +189,7 @@ export async function collectSignal(input: {
       sources.push({ sourceId, items: await fresh(result.items) });
       return true;
     }
+    if (SIGNAL_SOURCES[sourceId].via === "company-data") return checkCompanyData(sourceId);
     if (SIGNAL_SOURCES[sourceId].via !== "treg") {
       sources.push({ sourceId, items: [], skipped: "needs a connector" });
       return true;
@@ -219,6 +238,97 @@ export async function collectSignal(input: {
     });
     return true;
   };
+  /**
+   * One paid check of the company's own records, by its CNPJ. It costs credits whether or not it finds anything, so it is
+   * made once a month per company and source, and only a few per run; a check that fails is given back.
+   */
+  const checkCompanyData = async (sourceId: SignalSourceId): Promise<boolean> => {
+    if (!target.cnpj) {
+      needsCnpj = true;
+      sources.push({ sourceId, items: [], skipped: "needs the company's CNPJ" });
+      return true;
+    }
+    const { signalCheck } = input.prisma;
+    const recent = signalCheck
+      ? await recentSignalCheck(
+          { signalCheck },
+          {
+            spaceId: input.context.spaceId,
+            cnpj: target.cnpj,
+            sourceId,
+            days: PAID_CHECK_COOLDOWN_DAYS,
+          },
+        ).catch(() => null)
+      : null;
+    if (recent) {
+      sources.push({
+        sourceId,
+        items: [],
+        skipped: `already checked on ${recent.checkedAt.toISOString().slice(0, 10)}; it is not paid for again within ${PAID_CHECK_COOLDOWN_DAYS} days`,
+      });
+      return true;
+    }
+    if (overPaidLimit) {
+      sources.push({
+        sourceId,
+        items: [],
+        skipped: `the limit of ${PAID_CHECKS_PER_RUN} paid checks in one answer was reached`,
+      });
+      return false;
+    }
+    const credits = SIGNAL_SOURCES[sourceId].credits;
+    const spent = await input.credits.spend({
+      organizationId,
+      credits,
+      action: "signal.check",
+      spaceId: input.context.spaceId,
+      userId: input.context.userId,
+      botId: input.botId,
+      runId: input.runId,
+      source: `spend:${input.effectKey}:${sourceId}`,
+    });
+    if (!spent.ok) {
+      outOfCredits = true;
+      sources.push({ sourceId, items: [], skipped: "no credits left" });
+      return false;
+    }
+    const result = await input.collector.collect(target, sourceId, tag);
+    if (spent.entryId) {
+      await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
+      if (result.error) await input.credits.refund(spent.entryId);
+    }
+    if (result.costMicros > 0) {
+      // The month's ceiling counts what the service billed the platform, charged to the workspace or not.
+      await input.credits
+        .recordProviderCost?.({
+          organizationId,
+          provider: "kipflow",
+          costMicros: result.costMicros,
+          source: `signal:${input.effectKey}:${sourceId}`,
+        })
+        .catch(() => undefined);
+    }
+    if (!result.error) {
+      creditsSpent += credits;
+      if (signalCheck) {
+        await recordSignalCheck(
+          { signalCheck },
+          {
+            spaceId: input.context.spaceId,
+            cnpj: target.cnpj,
+            sourceId,
+            found: result.items.length,
+          },
+        ).catch(() => undefined);
+      }
+    }
+    sources.push({
+      sourceId,
+      items: await fresh(result.items),
+      ...(result.error ? { error: "The source did not answer." } : {}),
+    });
+    return true;
+  };
   for (const sourceId of catalog.sources) if (!(await check(sourceId))) break;
   const found = () => sources.reduce((total, source) => total + source.items.length, 0);
   // Nothing from the signal's own sources: the workspace's connected sources get their turn.
@@ -244,6 +354,12 @@ export async function collectSignal(input: {
     creditsSpent,
     sources,
     ...(connectApp && found() === 0 ? { connect: "apify" } : {}),
+    ...(needsCnpj
+      ? {
+          cnpjNeeded:
+            "This check is by CNPJ and the company has none yet. If the account matches a company without doubt, record its CNPJ with account_update and check again; otherwise say the check needs it. Do not guess a CNPJ.",
+        }
+      : {}),
     next:
       found() > 0
         ? account
@@ -343,6 +459,26 @@ export async function probeScoreTool(
     createdByBotId: botId,
   });
   return result.ok ? { score: result.score } : { error: result.error };
+}
+
+/**
+ * How many paid checks of a company's own records this run has asked for, this one included: a run that loses its way
+ * cannot spend a workspace's month on them. Without the log of effects, only this call counts.
+ */
+async function paidCallsInRun(input: Parameters<typeof collectSignal>[0]): Promise<number> {
+  const { externalEffect } = input.prisma;
+  if (!externalEffect) return 1;
+  const asked = await externalEffect
+    .findMany({
+      where: { runId: input.runId, kind: "signal_collect" },
+      select: { request: true },
+    })
+    .catch(() => []);
+  const paid = asked.filter((effect) => {
+    const typeId = (effect.request as { typeId?: unknown } | null)?.typeId;
+    return typeof typeId === "string" && signalCollector(typeId).kind === "company-data";
+  }).length;
+  return Math.max(1, paid);
 }
 
 /**

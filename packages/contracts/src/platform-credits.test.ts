@@ -4,6 +4,7 @@ import {
   COMMITTEE_MEMBER_MAX_CREDITS,
   committeeCreditsCeiling,
   committeeMemberCredits,
+  creditsForCostBrl,
   DISCOVERY_CREDITS_PER_COMPANY,
   discoveryCredits,
   monthStart,
@@ -209,5 +210,26 @@ describe("the price of an action", () => {
     expect(discoveryCredits({ requested: 10 }).estimate).toBeGreaterThan(
       SPEND_WITHOUT_CARD_MAX_CREDITS,
     );
+  });
+});
+
+describe("the credits that cover a cost in reais", () => {
+  it("rounds up to a whole credit, so a check never costs more than it charges", () => {
+    expect(creditsForCostBrl(5)).toBe(50);
+    expect(creditsForCostBrl(0.49)).toBe(5);
+    expect(creditsForCostBrl(0.73)).toBe(8);
+    expect(creditsForCostBrl(3.84)).toBe(39);
+    expect(creditsForCostBrl(0.04)).toBe(1);
+  });
+
+  it("does not round up a division that lands a hair above a whole number", () => {
+    expect(creditsForCostBrl(0.3)).toBe(3);
+    expect(creditsForCostBrl(0.7)).toBe(7);
+  });
+
+  it("is nothing for a cost that is nothing or not a number", () => {
+    expect(creditsForCostBrl(0)).toBe(0);
+    expect(creditsForCostBrl(-1)).toBe(0);
+    expect(creditsForCostBrl(Number.NaN)).toBe(0);
   });
 });

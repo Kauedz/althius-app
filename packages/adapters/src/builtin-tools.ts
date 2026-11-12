@@ -37,7 +37,12 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import {
+  PAID_CHECK_COOLDOWN_DAYS,
+  PAID_CHECKS_PER_RUN,
+  SIGNAL_DISCOVERY_RECIPES,
+  SIGNAL_SOURCES,
+} from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -251,6 +256,13 @@ const fleetGroupTargetProperties = {
   group_id: { type: "string", description: "Id of the group." },
   group_name: { type: "string", description: "Exact name of the group." },
 };
+
+/**
+ * What the bot is told about the checks of a company's own records by CNPJ (lawsuits, active debt, tax compensation, the
+ * meal-voucher registry). They are paid by credits whether or not they find anything, so the person hears the price
+ * first; the prices come from the catalog, so what is said is what is charged.
+ */
+const PAID_CHECKS_NOTE = `Some signals check the company's own records by its CNPJ: processos-judiciais costs ${SIGNAL_SOURCES.lawsuits.credits} credits, divida-ativa ${SIGNAL_SOURCES.debts.credits}, compensacao-tributaria ${SIGNAL_SOURCES.perdcomp.credits} and cadastro-pat ${SIGNAL_SOURCES.pat.credits}, each charged even when it finds nothing. Say the price to the person and wait for a yes before running one; a company is not checked for the same signal again within ${PAID_CHECK_COOLDOWN_DAYS} days, and at most ${PAID_CHECKS_PER_RUN} such checks run in one answer. The check needs the company's CNPJ: the account's, or pass cnpj.`;
 
 export const builtinAgentTools: ConnectorTool[] = [
   {
@@ -1615,7 +1627,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run.",
+      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run. " +
+      PAID_CHECKS_NOTE,
     inputSchema: {
       type: "object",
       properties: {
@@ -1627,6 +1640,11 @@ export const builtinAgentTools: ConnectorTool[] = [
         company: {
           type: "string",
           description: "The company's name, when it is not an account yet or its id is unknown.",
+        },
+        cnpj: {
+          type: "string",
+          description:
+            "The company's CNPJ, for the checks by CNPJ, when it is not an account or the account has none. Only a CNPJ that matches the company without doubt.",
         },
         domain: {
           type: "string",

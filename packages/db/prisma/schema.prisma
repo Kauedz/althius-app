@@ -426,6 +426,7 @@ model Space {
   senderAccounts              SenderAccount[]
   matrixChats                 MatrixChat[]
   signalProbes                SignalProbe[]
+  signalChecks                SignalCheck[]
   discoveryCandidates         DiscoveryCandidate[]
   discoveryExclusions         DiscoveryExclusion[]
   lgpdAcceptances             LgpdAcceptance[]
@@ -2739,6 +2740,24 @@ model CnpjBaseImport {
 }
 
 /// A company the workspace never wants proposed again: it and its branches (same CNPJ root), or its site.
+/// A paid check of a company's own records (lawsuits, debts, tax compensation, meal-voucher registry), kept so the
+/// same company is not paid for again for the same source within a month, even when the check found nothing.
+model SignalCheck {
+  id        String   @id @default(cuid())
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  /// The company's CNPJ, digits only.
+  cnpj      String
+  /// The source that was paid: lawsuits | debts | perdcomp | pat.
+  sourceId  String
+  /// How many items the check found.
+  found     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([spaceId, cnpj, sourceId, createdAt])
+  @@map("signal_checks")
+}
+
 model DiscoveryExclusion {
   id              String   @id @default(cuid())
   spaceId         String

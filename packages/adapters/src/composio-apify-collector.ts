@@ -149,13 +149,19 @@ function mapReclameAquiRow(
 
   const rawUrl = (row.url || row.link || row.complaintUrl) as string | undefined;
   const url = httpUrl(rawUrl);
-  const title = String(row.title || row.headline || "Reclamação no Reclame Aqui").trim().slice(0, 200);
+  const title = String(row.title || row.headline || "Reclamação no Reclame Aqui")
+    .trim()
+    .slice(0, 200);
   const status = row.status ? `[${row.status}] ` : "";
   const desc = String(row.description || row.text || row.snippet || "").trim();
   let reply = "";
   if (Array.isArray(row.interactions) && row.interactions.length > 0) {
     const lastInteraction = row.interactions[row.interactions.length - 1];
-    if (lastInteraction && typeof lastInteraction === "object" && "messageText" in lastInteraction) {
+    if (
+      lastInteraction &&
+      typeof lastInteraction === "object" &&
+      "messageText" in lastInteraction
+    ) {
       reply = ` | Resposta da empresa: ${String(lastInteraction.messageText).trim()}`;
     }
   }
@@ -164,7 +170,10 @@ function mapReclameAquiRow(
   const publishedAt = isoDate(row.createdAt || row.created_at || row.date || row.publishedAt);
   const id = row.id
     ? String(row.id)
-    : createHash("sha256").update(url ?? title).digest("hex").slice(0, 20);
+    : createHash("sha256")
+        .update(url ?? title)
+        .digest("hex")
+        .slice(0, 20);
   const dedupeKey = `reclame-aqui:complaint:${id}`;
   const confidence = row.solved ? 0.75 : 0.85;
 
@@ -187,9 +196,10 @@ function mapGupyRow(row: Record<string, unknown>, target: SignalTarget): SignalE
   const title = `${jobTitle} - ${company}`.slice(0, 200);
 
   const workplace = (row.workplaceType || row.modalidade) as string | undefined;
-  const location = row.city || row.local
-    ? `${row.city || row.local}${row.state ? `/${row.state}` : ""}`
-    : undefined;
+  const location =
+    row.city || row.local
+      ? `${row.city || row.local}${row.state ? `/${row.state}` : ""}`
+      : undefined;
   const desc = String(
     row.descriptionPlainText || row.description || row.descricao || row.snippet || "",
   ).trim();
@@ -208,7 +218,10 @@ function mapGupyRow(row: Record<string, unknown>, target: SignalTarget): SignalE
   const dedupeKey = `gupy-jobs:${
     id !== undefined
       ? String(id)
-      : createHash("sha256").update(url ?? title).digest("hex").slice(0, 20)
+      : createHash("sha256")
+          .update(url ?? title)
+          .digest("hex")
+          .slice(0, 20)
   }`;
 
   return {
@@ -232,10 +245,15 @@ export function normalizeApifyEvidence(
   target: SignalTarget,
 ): SignalEvidence[] {
   const rows: Record<string, unknown>[] = Array.isArray(output)
-    ? output.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    : output && typeof output === "object" && "data" in output && Array.isArray((output as { data: unknown }).data)
-      ? (output as { data: unknown[] }).data.filter(
-          (item): item is Record<string, unknown> => Boolean(item && typeof item === "object"),
+    ? output.filter((item): item is Record<string, unknown> =>
+        Boolean(item && typeof item === "object"),
+      )
+    : output &&
+        typeof output === "object" &&
+        "data" in output &&
+        Array.isArray((output as { data: unknown }).data)
+      ? (output as { data: unknown[] }).data.filter((item): item is Record<string, unknown> =>
+          Boolean(item && typeof item === "object"),
         )
       : [];
 
@@ -378,9 +396,21 @@ export function createComposioApifyCollector(deps: {
 export function routeSignalCollectors(collectors: {
   treg: SignalCollectorProvider;
   apify?: SignalCollectorProvider | undefined;
+  /** The platform's Brazilian company data, asked by CNPJ. */
+  companyData?: SignalCollectorProvider | undefined;
 }): SignalCollectorProvider {
   return {
     collect(target, source, tag, onCost) {
+      if (SIGNAL_SOURCES[source].via === "company-data") {
+        return collectors.companyData
+          ? collectors.companyData.collect(target, source, tag, onCost)
+          : Promise.resolve({
+              sourceId: source,
+              items: [],
+              costMicros: 0,
+              error: "not_configured",
+            });
+      }
       if (SIGNAL_SOURCES[source].via === "apify") {
         return collectors.apify
           ? collectors.apify.collect(target, source, tag, onCost)

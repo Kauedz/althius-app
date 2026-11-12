@@ -56,6 +56,7 @@ export * from "./sender-accounts.js";
 export * from "./sequence-plan.js";
 export * from "./sequences.js";
 export * from "./sessions.js";
+export * from "./signal-checks.js";
 export * from "./signal-probes.js";
 export * from "./space-members.js";
 export * from "./space-settings.js";

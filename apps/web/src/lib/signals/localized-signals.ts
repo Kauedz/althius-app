@@ -61,6 +61,22 @@ export function useLocalizedSignals() {
       name: t`BNDES/Finep financing`,
       description: t`Financing agreements contracted with BNDES.`,
     },
+    "processos-judiciais": {
+      name: t`Lawsuits`,
+      description: t`Cases where the company is plaintiff or defendant, in the courts.`,
+    },
+    "divida-ativa": {
+      name: t`Active debt`,
+      description: t`Debts registered against the company and what they add up to, in the official registry.`,
+    },
+    "compensacao-tributaria": {
+      name: t`Tax offsets`,
+      description: t`Refund requests and offset declarations the company filed with the tax authority.`,
+    },
+    "cadastro-pat": {
+      name: t`Meal voucher registry`,
+      description: t`Whether the company is in the Workers' Meal Program, and with what data.`,
+    },
     reengajamento: {
       name: t`Re-engagement`,
       description: t`Accounts that cooled off: stalled negotiations, no replies, or rejected proposals.`,

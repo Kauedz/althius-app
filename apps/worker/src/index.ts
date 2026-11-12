@@ -18,6 +18,8 @@ import {
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
+  KipflowSignalCollector,
+  kipflowSettings,
   matrixConfigFromEnv,
   platformProviderBudget,
   probeOnWhatsApp,
@@ -391,6 +393,9 @@ async function main() {
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      companyData: new KipflowSignalCollector({
+        token: () => kipflowSettings(prisma, secrets).resolve(),
       }),
       apify: createComposioApifyCollector({
         resolve: () => integrationSettings.resolve("composio"),

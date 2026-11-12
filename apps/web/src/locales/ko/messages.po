@@ -916,6 +916,11 @@ msgstr ""
 msgid "Active"
 msgstr "활성"
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Active debt"
+msgstr ""
+
 #: src/pages/signals/my-signals.tsx
 msgid "Active signals"
 msgstr ""
@@ -2073,6 +2078,10 @@ msgstr "변경할 규칙"
 
 #: src/pages/Artifacts.tsx
 msgid "Card view"
+msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
@@ -3870,6 +3879,10 @@ msgstr ""
 msgid "days"
 msgstr "일"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Debts registered against the company and what they add up to, in the official registry."
+msgstr ""
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Decision maker"
 msgstr ""
@@ -5592,6 +5605,11 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Lawsuits"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
 msgstr ""
@@ -5994,6 +6012,11 @@ msgstr ""
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "MCP 서버"
+
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Meal voucher registry"
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8126,6 +8149,10 @@ msgstr "화면 새로고침"
 msgid "Refreshing…"
 msgstr "새로고침 중…"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Refund requests and offset declarations the company filed with the tax authority."
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Registration is closed"
 msgstr "가입이 마감되었습니다"
@@ -9864,6 +9891,11 @@ msgstr ""
 msgid "Talking to you"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Tax offsets"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Tax regime"
 msgstr ""
@@ -11046,6 +11078,10 @@ msgstr "Bot을 어디에서 실행할까요?"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Where to look"
+msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Whether the company is in the Workers' Meal Program, and with what data."
 msgstr ""
 
 #. placeholder {0}: round.name

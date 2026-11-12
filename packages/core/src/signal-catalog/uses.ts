@@ -27,8 +27,14 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   reengajamento: "acompanhar",
   "lead-oculto": "acompanhar",
 
+  // Follow: the company data service answers by CNPJ, one company at a time, so it checks an account and cannot list
+  // companies that have it.
+  "processos-judiciais": "acompanhar",
+  "divida-ativa": "acompanhar",
+  "compensacao-tributaria": "acompanhar",
+  "cadastro-pat": "acompanhar",
+
   // Declared, not collectable yet: they watch any company and, one day, find new ones too.
-  "processos-judiciais": "ambos",
   "diario-oficial": "ambos",
   "licenca-ambiental": "ambos",
   "comercio-exterior": "ambos",
@@ -109,7 +115,7 @@ export const SEGMENT_SUGGESTIONS: Partial<Record<DiscoverySegmentId, SegmentSugg
   // Legal and jurimetrics: lawsuits, the official gazette and judicial recovery.
   legal: {
     nicheIds: ["juridico-empresarial"],
-    signalIds: ["processos-judiciais", "diario-oficial", "processos-e-recuperacao"],
+    signalIds: ["processos-judiciais", "divida-ativa", "diario-oficial", "processos-e-recuperacao"],
   },
   // Importers and foreign trade: what the company declares it imports and exports.
   foreign_trade: {

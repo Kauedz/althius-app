@@ -328,6 +328,31 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     kinds: [],
   },
   {
+    id: "divida-ativa",
+    familyId: "registros-e-contratos",
+    name: "Dívida ativa",
+    description: "Dívidas da empresa inscritas e o quanto devem, segundo o cadastro oficial.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "compensacao-tributaria",
+    familyId: "registros-e-contratos",
+    name: "Compensação de tributos",
+    description:
+      "Pedidos de restituição e declarações de compensação que a empresa enviou à Receita.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "cadastro-pat",
+    familyId: "registros-e-contratos",
+    name: "Cadastro no PAT",
+    description: "Se a empresa está no Programa de Alimentação do Trabalhador, e com que dados.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
     id: "diario-oficial",
     familyId: "registros-e-contratos",
     name: "Diário oficial",

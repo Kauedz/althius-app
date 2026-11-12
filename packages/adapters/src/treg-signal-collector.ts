@@ -15,6 +15,8 @@ export type SignalTarget = {
   facebook?: string;
   /** Words the search adds to the company's name, e.g. "rodada de investimento". */
   topic?: string;
+  /** The company's CNPJ, digits only: what the checks of the registry's own data are asked by. */
+  cnpj?: string;
 };
 
 /** One thing a source found, as evidence for the bot to classify. */

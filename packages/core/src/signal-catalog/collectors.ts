@@ -1,4 +1,4 @@
-import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import { creditsForCostBrl, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 
 // How each signal of the catalog is collected: by which collector, through which Treg endpoints or connectors, at
 // what estimated price in platform credits, and whether it can be turned on today. The signals page reads this to
@@ -8,6 +8,7 @@ import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 /** Where a signal's evidence comes from. */
 export type SignalCollectorKind =
   | "treg"
+  | "company-data"
   | "connector"
   | "active-probe"
   | "internal"
@@ -20,6 +21,24 @@ export type SignalConnectorId = "apify" | "whatsapp-probe" | "crm";
 export type SignalAvailability = "ready" | "beta" | "soon";
 
 const SOURCE = PLATFORM_ACTION_CREDITS["signal.source"];
+
+/**
+ * What the Brazilian company data service charges for one check of one company, in reais (its price list; the answer
+ * says what it really charged). The credits a check costs follow from them, so a price change is made here and nowhere
+ * else. Each check is paid in full whether or not it finds anything.
+ */
+export const COMPANY_DATA_CHECK_PRICE_BRL = {
+  lawsuits: 5,
+  debts: 0.49,
+  perdcomp: 0.73,
+  pat: 0.04,
+} as const;
+
+/** The days a paid check of one company is not made again for the same signal: it answers the same for a while. */
+export const PAID_CHECK_COOLDOWN_DAYS = 30;
+
+/** The most paid checks one run may make, so a run that loses its way cannot spend a workspace's month. */
+export const PAID_CHECKS_PER_RUN = 5;
 
 /** The sources a collector can check for one account, each one call (or two) to one Treg endpoint or connector. */
 export const SIGNAL_SOURCES = {
@@ -51,9 +70,30 @@ export const SIGNAL_SOURCES = {
   // Through the workspace's Apify, connected in Composio: Apify bills the workspace, so no platform credits.
   "reclame-aqui": { via: "apify", endpoints: [], credits: 0 },
   "gupy-jobs": { via: "apify", endpoints: [], credits: 0 },
+  // The platform's Brazilian company data, by the company's CNPJ: paid by credits, one check per company.
+  lawsuits: {
+    via: "company-data",
+    endpoints: [],
+    credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.lawsuits),
+  },
+  debts: {
+    via: "company-data",
+    endpoints: [],
+    credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.debts),
+  },
+  perdcomp: {
+    via: "company-data",
+    endpoints: [],
+    credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.perdcomp),
+  },
+  pat: {
+    via: "company-data",
+    endpoints: [],
+    credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.pat),
+  },
 } as const satisfies Record<
   string,
-  { via: "treg" | "apify"; endpoints: readonly string[]; credits: number }
+  { via: "treg" | "apify" | "company-data"; endpoints: readonly string[]; credits: number }
 >;
 export type SignalSourceId = keyof typeof SIGNAL_SOURCES;
 
@@ -149,8 +189,12 @@ export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
     credits: PROBE_TEST_CREDITS,
     approval: true,
   }),
+  // The platform's company data, by CNPJ: each check is paid by credits and not made again within a month.
+  "processos-judiciais": collector("company-data", ["lawsuits"]),
+  "divida-ativa": collector("company-data", ["debts"]),
+  "compensacao-tributaria": collector("company-data", ["perdcomp"]),
+  "cadastro-pat": collector("company-data", ["pat"]),
   // Declared but not collectable yet: no source, no fetcher, no external call.
-  "processos-judiciais": collector("public-free", [], { availability: "soon" }),
   "diario-oficial": collector("public-free", [], { availability: "soon" }),
   "licenca-ambiental": collector("public-free", [], { availability: "soon" }),
   "comercio-exterior": collector("public-free", [], { availability: "soon" }),

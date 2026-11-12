@@ -79,6 +79,15 @@ export function discoveryCredits(input: { requested: number; delivered?: number 
 /** What one credit stands for, in reais of real cost paid to the data services. */
 export const PLATFORM_CREDIT_VALUE_BRL = 0.1;
 
+/**
+ * The credits that cover a cost in reais, rounded up to a whole credit, so a check never costs the product more than it
+ * charges. A fraction left by the division (0,3 / 0,1 is a hair over 3) is dropped before rounding up.
+ */
+export function creditsForCostBrl(reais: number): number {
+  if (!Number.isFinite(reais) || reais <= 0) return 0;
+  return Math.ceil(Math.round((reais / PLATFORM_CREDIT_VALUE_BRL) * 1_000_000) / 1_000_000);
+}
+
 /** What every workspace gets each month unless its own allowance says otherwise. */
 export const PLATFORM_MONTHLY_ALLOWANCE = 1000;
 

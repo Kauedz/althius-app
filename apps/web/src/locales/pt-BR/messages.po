@@ -916,6 +916,11 @@ msgstr "Ações do espaço"
 msgid "Active"
 msgstr "Ativo"
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Active debt"
+msgstr "Dívida ativa"
+
 #: src/pages/signals/my-signals.tsx
 msgid "Active signals"
 msgstr "Sinais ativos"
@@ -2074,6 +2079,10 @@ msgstr "Regra proposta"
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Visualização em cartões"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Cases where the company is plaintiff or defendant, in the courts."
+msgstr "Ações em que a empresa é autora ou ré, nos tribunais."
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
@@ -3870,6 +3879,10 @@ msgstr "Trabalho do dia a dia"
 msgid "days"
 msgstr "dias"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Debts registered against the company and what they add up to, in the official registry."
+msgstr "Dívidas inscritas contra a empresa e quanto somam, segundo o cadastro oficial."
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Decision maker"
 msgstr "Decisor"
@@ -5592,6 +5605,11 @@ msgstr "Último sinal"
 msgid "Later"
 msgstr "Mais tarde"
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Lawsuits"
+msgstr "Processos judiciais"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
 msgstr "Nota mínima"
@@ -5994,6 +6012,11 @@ msgstr "Servidor MCP"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "Servidores MCP"
+
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Meal voucher registry"
+msgstr "Cadastro no PAT"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8126,6 +8149,10 @@ msgstr "Atualizar visualização"
 msgid "Refreshing…"
 msgstr "Atualizando…"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Refund requests and offset declarations the company filed with the tax authority."
+msgstr "Pedidos de restituição e declarações de compensação que a empresa enviou à Receita."
+
 #: src/lib/user-error.ts
 msgid "Registration is closed"
 msgstr "O cadastro está fechado"
@@ -9864,6 +9891,11 @@ msgstr "Tira um print da tela do computador do bot."
 msgid "Talking to you"
 msgstr "Conversa com você"
 
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Tax offsets"
+msgstr "Compensação de tributos"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Tax regime"
 msgstr "Regime tributário"
@@ -11047,6 +11079,10 @@ msgstr "Onde os bots devem ser executados?"
 #: src/pages/accounts/committee-search.tsx
 msgid "Where to look"
 msgstr "Onde buscar"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Whether the company is in the Workers' Meal Program, and with what data."
+msgstr "Se a empresa está no Programa de Alimentação do Trabalhador, e com que dados."
 
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx

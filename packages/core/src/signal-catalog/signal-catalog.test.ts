@@ -58,10 +58,10 @@ describe("Signal Catalog", () => {
     expect(findSignalType("tipo-inexistente")).toBeUndefined();
   });
 
-  it("mantém o catálogo enxuto: 17 sinais, e cada tipo pertence a um deles", () => {
+  it("mantém o catálogo enxuto: 20 sinais, e cada tipo pertence a um deles", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(5);
     expect(SIGNAL_NICHES).toHaveLength(9);
-    expect(SIGNAL_TYPES).toHaveLength(17);
+    expect(SIGNAL_TYPES).toHaveLength(20);
     expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
     expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
       "anuncios-meta",
@@ -176,13 +176,8 @@ describe("Signal Catalog", () => {
     }
   });
 
-  it("declara os quatro sinais novos como ambos, e nenhum tem kinds", () => {
-    for (const id of [
-      "processos-judiciais",
-      "diario-oficial",
-      "licenca-ambiental",
-      "comercio-exterior",
-    ]) {
+  it("declara os três sinais que ainda não têm fonte como ambos, e nenhum tem kinds", () => {
+    for (const id of ["diario-oficial", "licenca-ambiental", "comercio-exterior"]) {
       const found = resolveSignal(id);
       expect(found, id).toBeDefined();
       expect(found?.type.use).toBe("ambos");
@@ -220,17 +215,35 @@ describe("Signal Catalog", () => {
     expect(sales).not.toContain("processos-judiciais");
   });
 
-  it("sugestiona para jurídico processos, diário oficial e recuperação judicial", () => {
+  it("sugestiona para jurídico processos, dívida ativa, diário oficial e recuperação judicial", () => {
     const legal = suggestedSignalsForSegment("legal");
-    expect(legal.slice(0, 3).map((item) => item.id)).toEqual([
+    expect(legal.slice(0, 4).map((item) => item.id)).toEqual([
       "processos-judiciais",
+      "divida-ativa",
       "diario-oficial",
       "processos-e-recuperacao",
     ]);
-    expect(legal[0]?.soon).toBe(true);
-    expect(legal[1]?.soon).toBe(true);
-    expect(legal[2]?.soon).toBe(false);
-    expect(legal[2]?.name).toBe("Notícias: Processo ou recuperação judicial");
+    expect(legal[0]?.soon).toBe(false);
+    expect(legal[1]?.soon).toBe(false);
+    expect(legal[2]?.soon).toBe(true);
+    expect(legal[3]?.soon).toBe(false);
+    expect(legal[3]?.name).toBe("Notícias: Processo ou recuperação judicial");
+  });
+
+  it("declara os quatro sinais dos dados de empresas como de acompanhar: a consulta é por CNPJ, uma empresa de cada vez", () => {
+    for (const id of [
+      "processos-judiciais",
+      "divida-ativa",
+      "compensacao-tributaria",
+      "cadastro-pat",
+    ]) {
+      const found = resolveSignal(id);
+      expect(found, id).toBeDefined();
+      expect(found?.type.use, id).toBe("acompanhar");
+      expect(found?.type.familyId).toBe("registros-e-contratos");
+      expect(found?.kind).toBeUndefined();
+      expect(SIGNAL_DISCOVERY_RECIPES[id]).toBeUndefined();
+    }
   });
 
   it("sugestiona para indústria filial, licença ambiental e licitações; para importação, comércio exterior", () => {
