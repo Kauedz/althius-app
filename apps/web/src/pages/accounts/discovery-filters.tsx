@@ -713,7 +713,8 @@ export function DiscoveryFiltersPanel({
         </Tick>
       </Group>
 
-      <div className="flex flex-col gap-2 pt-3 border-t border-border mt-3">
+      {/* How many, what it costs and the action stay in sight while the filters above scroll. */}
+      <div className="sticky bottom-0 z-10 mt-3 flex flex-col gap-2 border-t border-border bg-background pb-2 pt-3">
         <span className="text-xs font-medium text-muted-foreground">{t`Exact company count`}</span>
         <div className="flex gap-1.5">
           {EXACT_COUNTS.map((count) => (
@@ -728,12 +729,12 @@ export function DiscoveryFiltersPanel({
             </Button>
           ))}
         </div>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span
+          key={exactCount}
+          className="text-xs text-muted-foreground tabular-nums animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none"
+        >
           {t`Estimate: ${discoveryCredits({ requested: exactCount }).estimate} credits, only for companies delivered.`}
         </span>
-      </div>
-
-      <div className="flex flex-col gap-2 pt-3">
         {bots.length > 1 ? (
           <Popover open={botPickerOpen} onOpenChange={setBotPickerOpen}>
             <PopoverTrigger disabled={!canSearch} render={<Button size="sm" className="w-full" />}>
