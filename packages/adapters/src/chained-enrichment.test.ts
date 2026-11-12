@@ -54,24 +54,16 @@ describe("ChainedEnrichment", () => {
     );
   });
 
-  it("asks the second service too when the first finds people nobody can reach, and puts its own first", async () => {
+  it("keeps people the first service found even with no e-mail or phone, and does not pay an actor for them", async () => {
+    // Their e-mail is looked up next by name and company, which costs a fraction of an actor.
     const nameOnly: EnrichedMember = { fullName: "Pedro Alves", title: "Analista" };
     const apify = apifySource();
     const chain = new ChainedEnrichment({
       primary: primary({ people: vi.fn(async () => [nameOnly]) }),
       apify,
     });
-    expect(await chain.people(lookup)).toEqual([ana, nameOnly]);
-    expect(apify.people).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps what the first service found when the second finds nobody", async () => {
-    const nameOnly: EnrichedMember = { fullName: "Pedro Alves" };
-    const chain = new ChainedEnrichment({
-      primary: primary({ people: vi.fn(async () => [nameOnly]) }),
-      apify: apifySource({ people: vi.fn(async () => []) as never }),
-    });
     expect(await chain.people(lookup)).toEqual([nameOnly]);
+    expect(apify.people).not.toHaveBeenCalled();
   });
 
   it("asks the second service when the first has no credit, which is why it exists", async () => {

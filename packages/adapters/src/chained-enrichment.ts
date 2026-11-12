@@ -177,18 +177,18 @@ export class ChainedEnrichment implements EnrichmentProvider {
   }
 
   /**
-   * The first service's people. When it finds nobody, fails, or finds people with no way to reach them (no e-mail,
-   * phone or profile), the Apify actors are asked too, in the order of their table, and what they find comes first.
+   * The first service's people. Only when it finds nobody, or fails, are the Apify actors asked, in the order of their
+   * table. A person the first service found with no e-mail or phone is kept: the e-mail is looked up next, by name and
+   * company, at a fraction of what an actor costs. In a measured run of 24 companies, asking the actors for those
+   * people too raised the cost per person found from US$ 0.004 to US$ 0.034 for 4 points more companies with someone.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
     let failure: unknown;
-    let weak: EnrichedMember[] = [];
     try {
       const found = await this.paid("treg", onCost, (cost) =>
         this.options.primary.people(lookup, cost),
       );
-      if (found.some(canBeReached)) return found;
-      weak = found;
+      if (found.length > 0) return found;
     } catch (error) {
       failure = error;
     }
@@ -207,18 +207,12 @@ export class ChainedEnrichment implements EnrichmentProvider {
             cost,
           ),
         );
-        if (found.length > 0) return [...found, ...weak].slice(0, lookup.limit);
+        if (found.length > 0) return found.slice(0, lookup.limit);
       } catch (error) {
         failure ??= error;
       }
     }
-    if (weak.length > 0) return weak;
     if (failure) throw failure;
     return [];
   }
-}
-
-/** Whether there is any way to reach the person: an e-mail, a phone or their profile. */
-function canBeReached(member: EnrichedMember): boolean {
-  return Boolean(member.email || member.phone || member.linkedinUrl);
 }
