@@ -158,7 +158,7 @@ export function CompanyGraph({
         <div
           ref={viewportRef}
           data-testid="company-graph-viewport"
-          className="relative h-[440px] flex-none cursor-grab touch-none overflow-hidden bg-muted/30 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
+          className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-hidden bg-muted/30 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
         >
           {/* Grade discreta de pontos no fundo */}
           <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">

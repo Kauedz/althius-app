@@ -85,12 +85,12 @@ const LEAF_PADDING = 36;
 /** Distance between two leaves of one column, between two categories, and from a category to its leaves. */
 const ROW_PITCH = 34;
 const GROUP_GAP = 26;
-const COLUMN_GAP = 34;
+const COLUMN_GAP = 28;
 /** A category with more leaves than this grows a second column, so a long list stays a reasonable height. */
 const COLUMN_ROWS = 8;
 /** How far the categories sit from the company at the top and bottom, and how much farther in the middle. */
-const ARC_BASE = 196;
-const ARC_SWELL = 64;
+const ARC_BASE = 176;
+const ARC_SWELL = 44;
 const GRAPH_PADDING = 36;
 
 export function isListCategory(category: GraphNodeCategory): category is CompanyListNode {
