@@ -1,4 +1,4 @@
-import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
+import { COMMITTEE_MEMBER_CREDITS, COMMITTEE_MEMBER_MAX_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { findCommittee, isGenericContactName } from "./committee-tools.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
@@ -75,7 +75,7 @@ const run = (args: Record<string, unknown>, deps: Partial<Parameters<typeof find
   });
 
 describe("committee_find", () => {
-  it("charges person with email and phone in three stages (profile, email, phone) for 4 credits total", async () => {
+  it("charges person with email and phone in three stages (profile, email, phone), each at its own price", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async (_lookup, onCost) => {
@@ -136,12 +136,12 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: 4,
+      creditsSpent: COMMITTEE_MEMBER_MAX_CREDITS,
       source: "search",
     });
   });
 
-  it("includes person with only LinkedIn in people and charges 1 credit for profile", async () => {
+  it("includes person with only LinkedIn in people and charges only the profile", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async () => [caio]),
@@ -167,7 +167,7 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: 1,
+      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
       source: "search",
     });
   });
@@ -213,7 +213,7 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: 1,
+      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
       noCredits: true,
     });
     const [person] = (result as { people: Array<{ email?: string; phone?: string }> }).people;
@@ -238,7 +238,7 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: 1,
+      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
       source: "linkedin",
       companyLinkedinUrl: "https://linkedin.com/company/acme",
     });
@@ -297,6 +297,23 @@ describe("committee_find", () => {
     expect((result as { guidance?: string }).guidance).toMatch(/paused on our side/i);
     expect((result as { guidance?: string }).guidance).toMatch(/do not name any supplier/i);
     expect(meter.spend).not.toHaveBeenCalled();
+  });
+
+  it("gives the account's CNPJ to the search of people, so the company data can find the company by it", async () => {
+    const lookup = provider({ people: vi.fn(async () => [rita]) });
+    const withCnpj = prisma({
+      account: {
+        id: "acc-1",
+        name: "Acme Cargas",
+        domain: "acme.com.br",
+        legalIdentifier: "11222333000181",
+      },
+    });
+    await run({ people: 1 }, { provider: lookup, prisma: withCnpj });
+    expect(lookup.people).toHaveBeenCalledWith(
+      expect.objectContaining({ cnpj: "11222333000181", domain: "acme.com.br" }),
+      expect.any(Function),
+    );
   });
 
   it("asks for the people already in the committee on top, and leaves them out", async () => {

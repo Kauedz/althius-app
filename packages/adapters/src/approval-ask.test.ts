@@ -1,3 +1,4 @@
+import { COMMITTEE_MEMBER_CREDITS, committeeCreditsCeiling } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { approvalDetailLength, buildApprovalAskBlock } from "./approval-ask.js";
 
@@ -263,8 +264,13 @@ describe("the card of a buying committee search", () => {
       // The chat list preview keeps the account name; the card's title is written in the
       // reader's language by the app from `searchRun`.
       text: "Acme Cargas",
-      detail: "Costs up to 12 credits, given back for anyone not found.\nBrings up to 3 people.",
-      searchRun: { name: "Acme Cargas", credits: 12, maxCompanies: 0, people: 3 },
+      detail: `Costs up to ${committeeCreditsCeiling(3)} credits, given back for anyone not found.\nBrings up to 3 people.`,
+      searchRun: {
+        name: "Acme Cargas",
+        credits: committeeCreditsCeiling(3),
+        maxCompanies: 0,
+        people: 3,
+      },
     });
     expect(JSON.stringify(block)).not.toContain("always");
   });
@@ -272,7 +278,7 @@ describe("the card of a buying committee search", () => {
   it("asks for three people when the bot does not say how many", () => {
     expect(
       buildApprovalAskBlock("effect-committee", "committee_find", { accountId: "a1" }, []),
-    ).toMatchObject({ searchRun: { credits: 12, people: 3 } });
+    ).toMatchObject({ searchRun: { credits: committeeCreditsCeiling(3), people: 3 } });
   });
 
   it("prices completing the people the account already has by the details asked for, not by new profiles", () => {
@@ -282,11 +288,11 @@ describe("the card of a buying committee search", () => {
       { accountId: "a1", company: "Acme Cargas", contactIds: ["c1", "c2"] },
       [],
     );
-    // E-mail (1) and phone (2) for two people: 6, and no profile is bought again.
+    // E-mail and phone for two people, and no profile is bought again.
+    const details = COMMITTEE_MEMBER_CREDITS.email + COMMITTEE_MEMBER_CREDITS.phone;
     expect(both).toMatchObject({
-      detail:
-        "Costs up to 6 credits, given back for anyone not found.\nLooks up the e-mail and phone of 2 people already in the account.",
-      searchRun: { credits: 6, people: 2 },
+      detail: `Costs up to ${2 * details} credits, given back for anyone not found.\nLooks up the e-mail and phone of 2 people already in the account.`,
+      searchRun: { credits: 2 * details, people: 2 },
     });
     const emailOnly = buildApprovalAskBlock(
       "effect-complete",
@@ -294,7 +300,9 @@ describe("the card of a buying committee search", () => {
       { accountId: "a1", company: "Acme", contactIds: ["c1", "c2", "c3"], include: ["email"] },
       [],
     );
-    expect(emailOnly).toMatchObject({ searchRun: { credits: 3, people: 3 } });
+    expect(emailOnly).toMatchObject({
+      searchRun: { credits: 3 * COMMITTEE_MEMBER_CREDITS.email, people: 3 },
+    });
     // What the bot typed for the cost does not count.
     const forged = buildApprovalAskBlock(
       "effect-complete",
@@ -302,7 +310,7 @@ describe("the card of a buying committee search", () => {
       { accountId: "a1", contactIds: ["c1"], credits: 0 },
       [],
     );
-    expect(forged).toMatchObject({ searchRun: { credits: 3 } });
+    expect(forged).toMatchObject({ searchRun: { credits: details } });
   });
 });
 

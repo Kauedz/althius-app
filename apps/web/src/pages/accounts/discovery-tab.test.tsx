@@ -874,6 +874,7 @@ describe("searching by signal", () => {
       "Any signal",
       "Vagas: Abertura de vagas",
       "Vagas: Crescimento de equipe",
+      "Anúncios: Meta (Facebook e Instagram)",
       "Registro na Receita: Empresa nova",
       "Registro na Receita: Nova filial ou mudança de sede",
       "Registro na Receita: Expansão para outro estado",

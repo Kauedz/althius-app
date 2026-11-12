@@ -18,6 +18,7 @@ import {
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
+  KipflowPeopleSource,
   KipflowSignalCollector,
   kipflowSettings,
   matrixConfigFromEnv,
@@ -382,6 +383,9 @@ async function main() {
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
+      }),
+      kipflow: new KipflowPeopleSource({
+        token: () => kipflowSettings(prisma, secrets).resolve(),
       }),
       apify: new ApifyPeopleSource({
         token: () => new ApifySettings(prisma, secrets).resolve(),

@@ -142,12 +142,13 @@ describe("the price of an action", () => {
   });
 
   it("prices a person found for a buying committee by what was found, up to the ceiling", () => {
-    expect(COMMITTEE_MEMBER_CREDITS).toEqual({ profile: 1, email: 1, phone: 2 });
-    expect(committeeMemberCredits({})).toBe(1);
-    expect(committeeMemberCredits({ email: true })).toBe(2);
-    expect(committeeMemberCredits({ email: true, phone: true })).toBe(4);
+    // The profile is what costs (a manager or director found by LinkedIn), the e-mail and the phone are small.
+    expect(COMMITTEE_MEMBER_CREDITS).toEqual({ profile: 5, email: 2, phone: 2 });
+    expect(committeeMemberCredits({})).toBe(5);
+    expect(committeeMemberCredits({ email: true })).toBe(7);
+    expect(committeeMemberCredits({ email: true, phone: true })).toBe(9);
     expect(committeeMemberCredits({ email: true, phone: true })).toBe(COMMITTEE_MEMBER_MAX_CREDITS);
-    expect(committeeCreditsCeiling(3)).toBe(12);
+    expect(committeeCreditsCeiling(3)).toBe(27);
     expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBe(COMMITTEE_MEMBER_MAX_CREDITS);
     expect(PLATFORM_ACTION_CREDITS["enrich.person"]).toBe(2);
     expect(PLATFORM_ACTION_CREDITS["enrich.company"]).toBe(2);

@@ -110,6 +110,7 @@ export * from "./keyless-http-web.js";
 export * from "./kipflow-client.js";
 export * from "./kipflow-discovery.js";
 export * from "./kipflow-filters.js";
+export * from "./kipflow-people.js";
 export * from "./kipflow-signals.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./macos-voice.js";

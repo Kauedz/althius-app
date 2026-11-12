@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { AccountDetail, Contact, Signal } from "@althius/contracts";
+import { committeeCreditsCeiling } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -221,7 +222,7 @@ describe("AccountActions", () => {
 
   it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
     const { onAsk } = render();
-    expect(container.textContent).toContain("Reserves 12 credits");
+    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
     await act(async () => button("Enrich account")?.click());
     expect(onAsk).toHaveBeenCalledTimes(1);
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];

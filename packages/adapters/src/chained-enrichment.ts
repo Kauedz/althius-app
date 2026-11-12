@@ -19,6 +19,7 @@ import {
   type PersonLookup,
   type PhoneLookup,
 } from "./enrichment.js";
+import type { KipflowPeopleSource } from "./kipflow-people.js";
 
 /** What the services cost each workspace this month, and where to write down a new cost. */
 export interface ProviderBudget {
@@ -56,6 +57,8 @@ export class ChainedEnrichment implements EnrichmentProvider {
   constructor(
     private readonly options: {
       primary: EnrichmentProvider;
+      /** The Brazilian company data: asked for people first, since it names who runs the company. */
+      kipflow?: KipflowPeopleSource;
       apify?: ApifyPeopleSource;
       budget?: ProviderBudget;
     },
@@ -177,18 +180,33 @@ export class ChainedEnrichment implements EnrichmentProvider {
   }
 
   /**
-   * The first service's people. Only when it finds nobody, or fails, are the Apify actors asked, in the order of their
-   * table. A person the first service found with no e-mail or phone is kept: the e-mail is looked up next, by name and
-   * company, at a fraction of what an actor costs. In a measured run of 24 companies, asking the actors for those
-   * people too raised the cost per person found from US$ 0.004 to US$ 0.034 for 4 points more companies with someone.
+   * The Brazilian company data first (the managers and directors of the company's LinkedIn page, with their title,
+   * profile and e-mail), then the first service, then the Apify actors. Each is asked only when the one before found
+   * nobody or failed, and one whose share of the month's ceiling is spent is skipped. A failure of the first is told only
+   * if the next ones fail too: a clean "nobody" from another service is an answer. A person found with no e-mail or phone
+   * is kept: the e-mail is looked up next, by name and company, at a fraction of what an actor costs. In a measured run of
+   * 24 companies, asking the actors for those people too raised the cost per person found from US$ 0.004 to US$ 0.034 for
+   * 4 points more companies with someone.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
     let failure: unknown;
+    const { kipflow } = this.options;
+    if (kipflow && (await kipflow.configured()) && (await this.allowed("kipflow"))) {
+      try {
+        const found = await this.paid("kipflow", onCost, (cost) => kipflow.people(lookup, cost));
+        if (found.length > 0) return found.slice(0, lookup.limit);
+      } catch (error) {
+        // Not set up, out of balance or unavailable: the other services are asked, and the failure is told only if they fail too.
+        failure = error;
+      }
+    }
     try {
       const found = await this.paid("treg", onCost, (cost) =>
         this.options.primary.people(lookup, cost),
       );
       if (found.length > 0) return found;
+      // The first service answered, with nobody: that, not the failure of the one before it, is what is told.
+      failure = undefined;
     } catch (error) {
       failure = error;
     }

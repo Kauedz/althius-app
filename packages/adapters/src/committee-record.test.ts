@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
 import { findCommittee } from "./committee-tools.js";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
 
@@ -258,7 +259,9 @@ describe("completing the people the account already has", () => {
     })) as { people: Array<{ contactId: string }>; creditsSpent: number };
     expect(lookup.people).not.toHaveBeenCalled();
     // The e-mail (1) and the phone (2); the profile is not bought again.
-    expect(result.creditsSpent).toBe(3);
+    expect(result.creditsSpent).toBe(
+      COMMITTEE_MEMBER_CREDITS.email + COMMITTEE_MEMBER_CREDITS.phone,
+    );
     expect(meter.spend).toHaveBeenCalledTimes(2);
     expect(db.rows).toHaveLength(1);
     expect(db.rows[0]).toMatchObject({
@@ -311,7 +314,7 @@ describe("completing the people the account already has", () => {
     // The phone was switched off, and Maria already has her e-mail: only Carlos's e-mail is looked up.
     expect(lookup.phone).not.toHaveBeenCalled();
     expect(lookup.workEmail).toHaveBeenCalledTimes(1);
-    expect(result.creditsSpent).toBe(1);
+    expect(result.creditsSpent).toBe(COMMITTEE_MEMBER_CREDITS.email);
     expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: null });
     expect(db.rows[1]).toMatchObject({ email: "carlos@acme.com.br", phone: null });
   });

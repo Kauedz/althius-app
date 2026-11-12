@@ -14,7 +14,7 @@ export const FALLBACK_EMPLOYEE_FINDER = "blitzapi.people.employee-finder";
 
 export async function findCommitteeCandidates(input: {
   provider: EnrichmentProvider;
-  account: { name: string; domain: string | null };
+  account: { name: string; domain: string | null; cnpj?: string | null };
   roles: string[];
   wanted: number;
   knownCount: number;
@@ -57,6 +57,7 @@ export async function findCommitteeCandidates(input: {
       const normalPeople = await input.provider.people(
         {
           ...(input.account.domain ? { domain: input.account.domain } : {}),
+          ...(input.account.cnpj ? { cnpj: input.account.cnpj } : {}),
           company,
           roles: input.roles,
           limit: input.wanted + input.knownCount,

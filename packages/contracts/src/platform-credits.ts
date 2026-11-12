@@ -6,7 +6,7 @@
  * paid prices cover enrichment and discovery. Change a price here and nowhere else.
  */
 /** What one person of a buying committee costs, by what was found about them. Only what is found is charged. */
-export const COMMITTEE_MEMBER_CREDITS = { profile: 1, email: 1, phone: 2 } as const;
+export const COMMITTEE_MEMBER_CREDITS = { profile: 5, email: 2, phone: 2 } as const;
 
 /** The most one person can cost: their profile, their e-mail and their phone. */
 export const COMMITTEE_MEMBER_MAX_CREDITS =

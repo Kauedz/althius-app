@@ -273,7 +273,7 @@ export async function findCommittee(input: {
       spaceId: input.context.spaceId,
       archivedAt: null,
     },
-    select: { id: true, name: true, domain: true },
+    select: { id: true, name: true, domain: true, legalIdentifier: true },
   });
   if (!account) return { error: "Account not found." };
   // The person may have switched the e-mail or the phone off for the platform's own search: only what is asked for is
@@ -310,7 +310,7 @@ export async function findCommittee(input: {
   let searchCost = 0;
   const candidatesResult = await findCommitteeCandidates({
     provider,
-    account: { name: account.name, domain: account.domain },
+    account: { name: account.name, domain: account.domain, cnpj: account.legalIdentifier },
     roles,
     wanted,
     knownCount: known.length,

@@ -50,7 +50,14 @@ export type PhoneLookup = {
   email?: string;
 };
 /** The people to look for at a company: its domain, or else its name, and the roles to try one after the other. */
-export type CommitteeLookup = { domain?: string; company?: string; roles: string[]; limit: number };
+export type CommitteeLookup = {
+  domain?: string;
+  company?: string;
+  /** The company's CNPJ, digits only, when the account has it: what the Brazilian company data finds it by. */
+  cnpj?: string;
+  roles: string[];
+  limit: number;
+};
 
 /** The product's own lookups of people and companies. Each answers null on a miss; failures throw. */
 export interface EnrichmentProvider {

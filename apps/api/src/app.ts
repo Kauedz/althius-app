@@ -72,6 +72,7 @@ import {
   isComposioEnabled,
   isMessagingSurfaceEnabled,
   isPipedreamEnabled,
+  KipflowPeopleSource,
   KipflowSignalCollector,
   kipflowSettings,
   logContextDecision,
@@ -728,6 +729,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     web: createWebProvider(),
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
+      kipflow: new KipflowPeopleSource({ token: () => companyDataSettings.resolve() }),
       apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
       budget: platformProviderBudget(prisma),
     }),
