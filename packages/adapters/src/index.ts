@@ -108,6 +108,8 @@ export * from "./keenable-web.js";
 export * from "./key-provider-factory.js";
 export * from "./keyless-http-web.js";
 export * from "./kipflow-client.js";
+export * from "./kipflow-discovery.js";
+export * from "./kipflow-filters.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./macos-voice.js";
 export * from "./matrix/appservice.js";

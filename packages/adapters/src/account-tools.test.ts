@@ -1035,7 +1035,7 @@ describe("running a company search from a bot", () => {
   it("lists each search with what a run costs and keeps, and the credits the workspace has", async () => {
     const { deps: d } = world([row()]);
     const result = await discoveryRoundList(d, { spaceId: "ws" });
-    expect(result.creditsAvailable).toBe(300);
+    expect(result.creditsAvailable).toBe(1000);
     expect(result.rounds).toEqual([
       expect.objectContaining({
         id: "round-1",

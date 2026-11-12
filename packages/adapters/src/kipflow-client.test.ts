@@ -161,37 +161,35 @@ describe("kipflowSettings", () => {
     expect(await settings.resolve()).toBeUndefined();
   });
 
-  it.each([
-    [404],
-    [400],
-    [402],
-    [200],
-  ])("keeps a key the service lets in (it answers %i), encrypted, under its own row", async (status) => {
-    const fetcher = service(status, { data: {} });
-    const { settings, prisma, vault, rows } = setup(fetcher);
-    await settings.save({ token: `  ${TOKEN}  ` }, context);
-    const [url, init] = asked(fetcher);
-    expect(url).toBe(`${KIPFLOW_BASE_URL}/v2/companies/00000000000000`);
-    expect(init.headers["X-API-Key"]).toBe(TOKEN);
-    expect(JSON.stringify(prisma.integrationProviderConfig.upsert.mock.calls)).not.toContain(TOKEN);
-    expect([...rows.keys()]).toEqual(["kipflow"]);
-    expect(vault.get("ct-1")).toContain(TOKEN);
-    expect(await settings.configured()).toBe(true);
-    expect(await settings.resolve()).toBe(TOKEN);
-  });
+  it.each([[404], [400], [402], [200]])(
+    "keeps a key the service lets in (it answers %i), encrypted, under its own row",
+    async (status) => {
+      const fetcher = service(status, { data: {} });
+      const { settings, prisma, vault, rows } = setup(fetcher);
+      await settings.save({ token: `  ${TOKEN}  ` }, context);
+      const [url, init] = asked(fetcher);
+      expect(url).toBe(`${KIPFLOW_BASE_URL}/v2/companies/00000000000000`);
+      expect(init.headers["X-API-Key"]).toBe(TOKEN);
+      expect(JSON.stringify(prisma.integrationProviderConfig.upsert.mock.calls)).not.toContain(
+        TOKEN,
+      );
+      expect([...rows.keys()]).toEqual(["kipflow"]);
+      expect(vault.get("ct-1")).toContain(TOKEN);
+      expect(await settings.configured()).toBe(true);
+      expect(await settings.resolve()).toBe(TOKEN);
+    },
+  );
 
-  it.each([
-    [401],
-    [403],
-    [429],
-    [500],
-  ])("refuses a key when the service answers %i, in our own words", async (status) => {
-    const { settings, prisma } = setup(service(status));
-    await expect(settings.save({ token: TOKEN }, context)).rejects.toThrow(
-      "Could not verify this key",
-    );
-    expect(prisma.integrationProviderConfig.upsert).not.toHaveBeenCalled();
-  });
+  it.each([[401], [403], [429], [500]])(
+    "refuses a key when the service answers %i, in our own words",
+    async (status) => {
+      const { settings, prisma } = setup(service(status));
+      await expect(settings.save({ token: TOKEN }, context)).rejects.toThrow(
+        "Could not verify this key",
+      );
+      expect(prisma.integrationProviderConfig.upsert).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses a key when the service cannot be reached", async () => {
     const { settings } = setup(

@@ -328,6 +328,7 @@ describe("SignalsPage", () => {
     );
     expect(names).toEqual([
       "Job openings",
+      "Advertisements",
       "Federal Revenue records",
       "Public contracts",
       "BNDES/Finep financing",

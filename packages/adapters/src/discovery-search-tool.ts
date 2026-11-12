@@ -1,4 +1,9 @@
-import type { CompanySizeCode, DiscoveryCriteria, YesNoAny } from "@althius/contracts";
+import type {
+  CompanySizeCode,
+  DataProvider,
+  DiscoveryCriteria,
+  YesNoAny,
+} from "@althius/contracts";
 import { cnpjRootOf, normalizeDomain } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
@@ -231,19 +236,23 @@ export async function discoverySearch(
     }
     held = reserved.reservation;
   }
-  /** What the platform's own map and job services billed for this search. */
-  let apifyMicros = 0;
+  /** What the platform's own paid services billed for this search, by service. */
+  const providerMicros: Partial<Record<DataProvider, number>> = {};
   const settle = async (delivered: number) => {
-    if (deps.credits && held?.entryId && apifyMicros > 0) {
-      await deps.credits.recordCost?.(held.entryId, BigInt(apifyMicros)).catch(() => undefined);
-      await deps.credits
-        .recordProviderCost?.({
-          organizationId: await deps.credits.organizationOf(input.spaceId),
-          provider: "apify",
-          costMicros: apifyMicros,
-          source: `discovery_search:${held.entryId}:apify`,
-        })
-        .catch(() => undefined);
+    const total = Object.values(providerMicros).reduce((sum, micros) => sum + micros, 0);
+    if (deps.credits && held?.entryId && total > 0) {
+      await deps.credits.recordCost?.(held.entryId, BigInt(total)).catch(() => undefined);
+      for (const [name, micros] of Object.entries(providerMicros) as [DataProvider, number][]) {
+        if (micros <= 0) continue;
+        await deps.credits
+          .recordProviderCost?.({
+            organizationId: await deps.credits.organizationOf(input.spaceId),
+            provider: name,
+            costMicros: micros,
+            source: `discovery_search:${held.entryId}:${name}`,
+          })
+          .catch(() => undefined);
+      }
     }
     return deps.credits && held
       ? await settleDiscoveryCredits(deps.credits, held, delivered).catch(() => undefined)
@@ -283,8 +292,8 @@ export async function discoverySearch(
               spaceId: input.spaceId,
               deadlineMs: left,
               target,
-              onProviderCost: (_provider, micros) => {
-                apifyMicros += micros;
+              onProviderCost: (provider, micros) => {
+                providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
               },
             },
           ),

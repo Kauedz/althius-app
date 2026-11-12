@@ -1,6 +1,7 @@
 import type {
   AccountLocation,
   CandidateProfile,
+  DataProvider,
   DiscoveryCriteria,
   Evidence,
   TaxRegime,
@@ -60,7 +61,7 @@ export type SearchScope = {
   /** How many companies the person asked for, so a source sizes what it lists by it and not by `limit`. */
   target?: number;
   /** What a paid source of the platform's own cost, in millionths of a US dollar, as it is used. */
-  onProviderCost?: (provider: "apify", micros: number) => void;
+  onProviderCost?: (provider: DataProvider, micros: number) => void;
 };
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */

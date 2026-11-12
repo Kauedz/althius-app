@@ -1,6 +1,7 @@
 import type { SecretStore } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
 import { ApifySettings } from "./apify-settings.js";
+import { platformProviderBudget } from "./chained-enrichment.js";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
@@ -9,6 +10,8 @@ import { type DiscoveryProvider, RoutedDiscovery } from "./discovery-provider.js
 import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { defaultPostalCodes } from "./geocoder.js";
+import { kipflowSettings } from "./kipflow-client.js";
+import { KipflowDiscovery, withKipflowFirst } from "./kipflow-discovery.js";
 import { PlatformAdsDiscovery } from "./platform-ads-discovery.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
 import {
@@ -45,26 +48,38 @@ export function createDiscoveryDependencies(
     prisma,
     map: platformMapSource({ token: platformKey }),
   });
+  const kipflow = new KipflowDiscovery({
+    prisma,
+    token: () =>
+      secrets ? kipflowSettings(prisma, secrets).resolve() : Promise.resolve(undefined),
+    budget: platformProviderBudget(prisma),
+    organizationOf: (spaceId) => platformCreditsOf(prisma).organizationOf(spaceId),
+  });
+  const registryBase = new RegistryBaseDiscovery({ prisma });
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
     apify: mapsFirst,
     apifyJobs: new PlatformJobsDiscovery({ prisma, token: platformKey }),
-    registryBase: new RegistryBaseDiscovery({ prisma }),
+    registryBase,
     tenders: new PncpTenderDiscovery(),
     bndes: new BndesDiscovery(),
     ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
   });
-  const provider: DiscoveryProvider = {
-    // A site or a rating is only on the map, so the map goes first and the registry confirms. A search told only in
-    // words is the map's too, on the platform's key. The rest of the routing (the registry base, a signal's own source)
-    // is unchanged.
-    search: (criteria, limit, onCost, onStats, scope) =>
-      (needsMap(criteria) || describedOnly(criteria)) && !criteria.signal
-        ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
-        : routed.search(criteria, limit, onCost, onStats, scope),
-  };
+  const provider: DiscoveryProvider = withKipflowFirst(
+    {
+      // A site or a rating is only on the map, so the map goes first and the registry confirms. A search told only in
+      // words is the map's too, on the platform's key. The rest of the routing (the registry base, a signal's own
+      // source) is unchanged.
+      search: (criteria, limit, onCost, onStats, scope) =>
+        (needsMap(criteria) || describedOnly(criteria)) && !criteria.signal
+          ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
+          : routed.search(criteria, limit, onCost, onStats, scope),
+    },
+    kipflow,
+    registryBase,
+  );
 
   const cascade: CascadeDeps = {
     cnpj: new WebSearchCnpjFinder({

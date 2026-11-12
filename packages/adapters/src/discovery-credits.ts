@@ -1,3 +1,4 @@
+import type { DataProvider } from "@althius/contracts";
 import { discoveryCredits } from "@althius/contracts";
 
 /** What the credits need from the ledger. Narrower than the whole ledger so it can be tested without one. */
@@ -19,7 +20,7 @@ export type DiscoveryCredits = {
   /** What a service billed the platform, on the month's tally, even when nothing was charged. */
   recordProviderCost?(input: {
     organizationId: string;
-    provider: "treg" | "apify";
+    provider: DataProvider;
     costMicros: number;
     source: string;
   }): Promise<void>;

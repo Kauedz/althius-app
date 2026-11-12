@@ -1,4 +1,9 @@
-import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/contracts";
+import type {
+  DataProvider,
+  DiscoveryCriteria,
+  RoundRunStatus,
+  RoundStats,
+} from "@althius/contracts";
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, claimDueRounds, finishRound, reportRoundProgress } from "@althius/db";
@@ -121,8 +126,8 @@ export async function runRound(
   const heldEntryId = held?.entryId ?? null;
 
   let cost = 0;
-  /** What the platform's own map and job services billed, apart from the data service's lookups. */
-  let apifyMicros = 0;
+  /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
+  const providerMicros: Partial<Record<DataProvider, number>> = {};
   let added = 0;
   // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
   let known = 0;
@@ -188,16 +193,17 @@ export async function runRound(
   /** Writes what the run cost: on its charge when it held credits, and the Apify part on the month's tally. */
   const writeCost = async () => {
     if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
-    if (apifyMicros > 0) {
+    for (const [name, micros] of Object.entries(providerMicros) as [DataProvider, number][]) {
+      if (micros <= 0) continue;
       await deps.credits
         .recordProviderCost?.({
           organizationId: await deps.credits.organizationOf(round.spaceId),
-          provider: "apify",
-          costMicros: apifyMicros,
-          source: `discovery:${round.id}:${now.toISOString()}:apify`,
+          provider: name,
+          costMicros: micros,
+          source: `discovery:${round.id}:${now.toISOString()}:${name}`,
         })
         .catch(() => undefined);
-      apifyMicros = 0;
+      providerMicros[name] = 0;
     }
   };
 
@@ -215,9 +221,9 @@ export async function runRound(
       {
         spaceId: round.spaceId,
         target: round.maxResults,
-        onProviderCost: (_provider, micros) => {
+        onProviderCost: (provider, micros) => {
           cost += micros;
-          apifyMicros += micros;
+          providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
         },
         onFound: deliver,
         onProgress: async (progress) => {
