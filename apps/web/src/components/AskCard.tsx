@@ -284,16 +284,16 @@ export function AskCard({
           {block.searchRun.people !== undefined ? (
             <>
               <span>
-                {t`Costs up to ${block.searchRun.credits} credits, given back for anyone not found.`}
+                {t`Reserves ${block.searchRun.credits} credits; what is not used is given back.`}
               </span>
-              <span>{t`Brings up to ${block.searchRun.people} people.`}</span>
+              <span>{t`Looks for ${block.searchRun.people} people.`}</span>
             </>
           ) : (
             <>
               <span>
                 {t`Costs ${block.searchRun.credits} credits, given back if nothing is found.`}
               </span>
-              <span>{t`Keeps up to ${block.searchRun.maxCompanies} companies.`}</span>
+              <span>{t`Finds ${block.searchRun.maxCompanies} companies.`}</span>
             </>
           )}
         </div>

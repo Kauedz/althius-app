@@ -169,8 +169,10 @@ async function runWithModel(
       })),
       findMany: vi.fn(async () => []),
     },
+    steeringMessage: { findFirst: vi.fn(async () => null) },
     attempt: {
       create: vi.fn(async () => ({ id: "attempt-1" })),
+      count: vi.fn(async () => 1),
       update: vi.fn(),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },

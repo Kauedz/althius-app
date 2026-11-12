@@ -1069,7 +1069,8 @@ describe("liveActivityLine", () => {
       },
     ];
     expect(liveActivityLine(messages)).toBe("Searching the web: injury news");
-    expect(liveActivityKind(messages)).toBe("company");
+    // Searching the web is research in the one status map, not a company lookup.
+    expect(liveActivityKind(messages)).toBe("research");
   });
 
   it("identifies step kind from legacy or raw activity lines without leaking names", () => {
@@ -1085,7 +1086,7 @@ describe("liveActivityLine", () => {
         ],
       },
     ];
-    expect(liveActivityKind(composioMessages)).toBe("company");
+    expect(liveActivityKind(composioMessages)).toBe("research");
 
     const researchingMessages = [
       {
@@ -1093,7 +1094,7 @@ describe("liveActivityLine", () => {
         blocks: [{ kind: "progress", text: "Researching…", activity: true } as const],
       },
     ];
-    expect(liveActivityKind(researchingMessages)).toBe("company");
+    expect(liveActivityKind(researchingMessages)).toBe("research");
   });
 
   it("is empty while the bot writes text or has no live message", () => {

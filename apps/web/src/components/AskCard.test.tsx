@@ -376,7 +376,7 @@ it("asks to confirm a company search in the reader's words, with its cost and si
     kind: "ask",
     approvalEffectId: "effect-1",
     text: "Review before running the search “AA”",
-    detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
+    detail: "Costs 3 credits, given back if nothing is found.\nFinds 10 companies.",
     searchRun: { name: "AA", credits: 3, maxCompanies: 10 },
     status: "pending",
     actions: [
@@ -387,7 +387,7 @@ it("asks to confirm a company search in the reader's words, with its cost and si
   await render(block);
   expect(container.textContent).toContain("Run the search “AA”?");
   expect(container.textContent).toContain("Costs 3 credits, given back if nothing is found.");
-  expect(container.textContent).toContain("Keeps up to 10 companies.");
+  expect(container.textContent).toContain("Finds 10 companies.");
   expect(container.textContent).not.toContain("Review before");
   expect(button("Run search")).toBeTruthy();
   expect(button("Cancel")).toBeTruthy();
@@ -403,7 +403,7 @@ it("asks to confirm a buying committee search with the most it costs and how man
     kind: "ask",
     approvalEffectId: "effect-1",
     text: "Review before looking for the buying committee of “Acme Cargas”",
-    detail: "Costs up to 30 credits, given back for anyone not found.\nBrings up to 3 people.",
+    detail: "Reserves 30 credits; what is not used is given back.\nLooks for 3 people.",
     searchRun: { name: "Acme Cargas", credits: 30, maxCompanies: 0, people: 3 },
     status: "pending",
     actions: [
@@ -414,9 +414,9 @@ it("asks to confirm a buying committee search with the most it costs and how man
   await render(block);
   expect(container.textContent).toContain("Find the buying committee of “Acme Cargas”?");
   expect(container.textContent).toContain(
-    "Costs up to 30 credits, given back for anyone not found.",
+    "Reserves 30 credits; what is not used is given back.",
   );
-  expect(container.textContent).toContain("Brings up to 3 people.");
+  expect(container.textContent).toContain("Looks for 3 people.");
   expect(container.textContent).not.toContain("companies");
   expect(button("Search")).toBeTruthy();
   expect(button("Cancel")).toBeTruthy();

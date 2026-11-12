@@ -335,7 +335,7 @@ export function CommitteeSearch({
         </Button>
         {usesCredits ? (
           <span className="text-xs text-muted-foreground">
-            {t`Up to ${committeeCreditsCeiling(people)} credits`}
+            {t`Reserves ${committeeCreditsCeiling(people)} credits`}
           </span>
         ) : null}
       </div>

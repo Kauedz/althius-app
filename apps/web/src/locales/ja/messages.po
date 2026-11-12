@@ -1828,11 +1828,6 @@ msgstr ""
 msgid "Brand or competitor"
 msgstr ""
 
-#. placeholder {0}: block.searchRun.people
-#: src/components/AskCard.tsx
-msgid "Brings up to {0} people."
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
 msgstr "MCPサーバーを探す"
@@ -2922,11 +2917,6 @@ msgstr "コスト"
 #. placeholder {0}: block.searchRun.credits
 #: src/components/AskCard.tsx
 msgid "Costs {0} credits, given back if nothing is found."
-msgstr ""
-
-#. placeholder {0}: block.searchRun.credits
-#: src/components/AskCard.tsx
-msgid "Costs up to {0} credits, given back for anyone not found."
 msgstr ""
 
 #: src/pages/AcceptInvitePage.tsx
@@ -4680,6 +4670,7 @@ msgid "Find committee"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/signals/prospecting-signals.tsx
 msgid "Find companies"
 msgstr ""
@@ -4714,6 +4705,11 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Finding…"
 msgstr "検索中…"
+
+#. placeholder {0}: block.searchRun.maxCompanies
+#: src/components/AskCard.tsx
+msgid "Finds {0} companies."
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
@@ -5471,11 +5467,6 @@ msgstr ""
 msgid "Keep memories"
 msgstr "メモリを保持"
 
-#. placeholder {0}: block.searchRun.maxCompanies
-#: src/components/AskCard.tsx
-msgid "Keeps up to {0} companies."
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "キー"
@@ -5753,6 +5744,11 @@ msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Looking up company data…"
+msgstr ""
+
+#. placeholder {0}: block.searchRun.people
+#: src/components/AskCard.tsx
+msgid "Looks for {0} people."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -6622,10 +6618,6 @@ msgstr ""
 msgid "No accounts match"
 msgstr ""
 
-#: src/pages/accounts/accounts-page.tsx
-msgid "No accounts yet"
-msgstr ""
-
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No activity found"
 msgstr ""
@@ -6696,7 +6688,6 @@ msgid "No contacts match"
 msgstr ""
 
 #: src/pages/accounts/account-contacts.tsx
-#: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr ""
 
@@ -8352,6 +8343,18 @@ msgstr "リサーチと執筆"
 
 #: src/lib/work-status-label.ts
 msgid "Researching…"
+msgstr ""
+
+#. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
+#. placeholder {0}: committeeCreditsCeiling(people)
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "Reserves {0} credits"
+msgstr ""
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Reserves {0} credits; what is not used is given back."
 msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
@@ -10461,13 +10464,6 @@ msgstr "サポートされていないファイル形式です: {0}"
 msgid "Until"
 msgstr ""
 
-#. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
-#. placeholder {0}: committeeCreditsCeiling(people)
-#: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
-msgid "Up to {0} credits"
-msgstr ""
-
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
 msgstr "最新です"
@@ -11121,6 +11117,14 @@ msgstr "辞退しました"
 #: src/pages/shell/computer-overlay.tsx
 msgid "You have control"
 msgstr "あなたが操作中"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "You have no accounts yet. Start with a search in Discovery."
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "You have no contacts yet. They appear when you build a company's committee."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

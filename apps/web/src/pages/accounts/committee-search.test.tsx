@@ -373,10 +373,10 @@ describe("CommitteeSearch", () => {
 
   it("shows the most it can cost, and only while the Althius AI finds people", async () => {
     render();
-    expect(container.textContent).toContain(`Up to ${committeeCreditsCeiling(3)} credits`);
-    expect(container.textContent).toContain("Up to 12 credits");
+    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
+    expect(container.textContent).toContain("Reserves 12 credits");
     await choose("People", "5");
-    expect(container.textContent).toContain("Up to 20 credits");
+    expect(container.textContent).toContain("Reserves 20 credits");
     await click(chip("profiles", "Althius AI"));
     await click(chip("emails", "Althius AI"));
     await click(chip("phones", "Althius AI"));

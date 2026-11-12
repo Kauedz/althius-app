@@ -161,8 +161,10 @@ async function runRoutine(
       findUnique: vi.fn(async () => ({ name: "Assistant" })),
       findMany: vi.fn(async () => []),
     },
+    steeringMessage: { findFirst: vi.fn(async () => null) },
     attempt: {
       create: vi.fn(async () => ({ id: "attempt-1" })),
+      count: vi.fn(async () => 1),
       findMany: vi.fn(async () =>
         Array.from({ length: options.priorSetupFailures ?? 0 }, () => ({
           status: "setup_failed",

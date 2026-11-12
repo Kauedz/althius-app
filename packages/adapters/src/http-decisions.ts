@@ -33,8 +33,9 @@ const responseSchema = z.object({
 /** Two implementations of the same decision protocol; endpoint and auth never come from model output. */
 export class HttpDecisionProvider implements DecisionProvider {
   constructor(
-    private readonly provider: "openrouter" | "typesafe",
-    private readonly options: DecisionProviderOptions,
+    private readonly provider: "openrouter" | "typesafe" | "laya",
+    /** `baseUrl` is the operator-chosen address of a self-hosted provider (laya); the hosted ones have fixed addresses. */
+    private readonly options: DecisionProviderOptions & { baseUrl?: string },
   ) {
     if (!options.apiKey.trim()) throw new DecisionProviderError("authentication");
   }
@@ -61,9 +62,11 @@ export class HttpDecisionProvider implements DecisionProvider {
     let usage: AgentUsage | null = null;
     try {
       const response = await (this.options.fetch ?? fetch)(
-        this.provider === "openrouter"
-          ? "https://openrouter.ai/api/alpha/decisions"
-          : "https://api.typesafe.ai/v1/systemone",
+        this.provider === "laya"
+          ? (this.options.baseUrl ?? "")
+          : this.provider === "openrouter"
+            ? "https://openrouter.ai/api/alpha/decisions"
+            : "https://api.typesafe.ai/v1/systemone",
         {
           method: "POST",
           redirect: "error",

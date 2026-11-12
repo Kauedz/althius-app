@@ -6,6 +6,8 @@ import {
   CreateGroupInput,
   CreateRoutineInput,
   canReactToThreadMessage,
+  GROUP_MEMBER_MAX,
+  GROUP_MEMBER_MIN,
   McpServerConfigInput,
   MessageBlock,
   ModelConnectInputSchema,
@@ -331,12 +333,15 @@ describe("contracts", () => {
     ).toBe(false);
   });
 
-  it.each([1, 2, 10, 11])("enforces group member bounds for %i bots", (count) => {
-    const botIds = Array.from({ length: count }, (_, index) => `bot-${index}`);
-    const accepted = count >= 2 && count <= 10;
-    expect(CreateGroupInput.safeParse({ name: "Draft team", botIds }).success).toBe(accepted);
-    expect(UpdateGroupInput.safeParse({ groupId: "group-1", botIds }).success).toBe(accepted);
-  });
+  it.each([1, GROUP_MEMBER_MIN, GROUP_MEMBER_MAX, GROUP_MEMBER_MAX + 1])(
+    "enforces group member bounds for %i bots",
+    (count) => {
+      const botIds = Array.from({ length: count }, (_, index) => `bot-${index}`);
+      const accepted = count >= GROUP_MEMBER_MIN && count <= GROUP_MEMBER_MAX;
+      expect(CreateGroupInput.safeParse({ name: "Draft team", botIds }).success).toBe(accepted);
+      expect(UpdateGroupInput.safeParse({ groupId: "group-1", botIds }).success).toBe(accepted);
+    },
+  );
 
   it("keeps model OAuth start results mode-specific", () => {
     const shared = {

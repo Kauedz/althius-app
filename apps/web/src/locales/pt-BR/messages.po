@@ -1828,11 +1828,6 @@ msgstr "Só filiais"
 msgid "Brand or competitor"
 msgstr "Marca ou concorrente"
 
-#. placeholder {0}: block.searchRun.people
-#: src/components/AskCard.tsx
-msgid "Brings up to {0} people."
-msgstr "Traz até {0} pessoas."
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
 msgstr "Explorar servidores MCP"
@@ -2923,11 +2918,6 @@ msgstr "Custo"
 #: src/components/AskCard.tsx
 msgid "Costs {0} credits, given back if nothing is found."
 msgstr "Custa {0} créditos, devolvidos se nada for encontrado."
-
-#. placeholder {0}: block.searchRun.credits
-#: src/components/AskCard.tsx
-msgid "Costs up to {0} credits, given back for anyone not found."
-msgstr "Custa até {0} créditos, devolvidos por quem não for achado."
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
@@ -4680,6 +4670,7 @@ msgid "Find committee"
 msgstr "Buscar comitê"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/signals/prospecting-signals.tsx
 msgid "Find companies"
 msgstr "Buscar empresas"
@@ -4714,6 +4705,11 @@ msgstr "Procurando empresas…"
 #: src/pages/Onboarding.tsx
 msgid "Finding…"
 msgstr "Localizando…"
+
+#. placeholder {0}: block.searchRun.maxCompanies
+#: src/components/AskCard.tsx
+msgid "Finds {0} companies."
+msgstr "Busca {0} empresas."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
@@ -5471,11 +5467,6 @@ msgstr "Kanban"
 msgid "Keep memories"
 msgstr "Manter memórias"
 
-#. placeholder {0}: block.searchRun.maxCompanies
-#: src/components/AskCard.tsx
-msgid "Keeps up to {0} companies."
-msgstr "Traz até {0} empresas."
-
 #: src/pages/RoutineEditor.tsx
 msgid "key"
 msgstr "chave"
@@ -5754,6 +5745,11 @@ msgstr "Consultar"
 #: src/lib/work-status-label.ts
 msgid "Looking up company data…"
 msgstr "Buscando dados da empresa…"
+
+#. placeholder {0}: block.searchRun.people
+#: src/components/AskCard.tsx
+msgid "Looks for {0} people."
+msgstr "Busca {0} pessoas."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Looks in an account for signals such as news, job posts, posts, ads and reviews."
@@ -6622,10 +6618,6 @@ msgstr "Não"
 msgid "No accounts match"
 msgstr "Nenhuma conta encontrada"
 
-#: src/pages/accounts/accounts-page.tsx
-msgid "No accounts yet"
-msgstr "Nenhuma conta ainda"
-
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No activity found"
 msgstr "Nenhuma atividade encontrada"
@@ -6696,7 +6688,6 @@ msgid "No contacts match"
 msgstr "Nenhum contato encontrado"
 
 #: src/pages/accounts/account-contacts.tsx
-#: src/pages/accounts/accounts-page.tsx
 msgid "No contacts yet"
 msgstr "Nenhum contato ainda"
 
@@ -8353,6 +8344,18 @@ msgstr "Pesquisa e redação"
 #: src/lib/work-status-label.ts
 msgid "Researching…"
 msgstr "Buscando informações…"
+
+#. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
+#. placeholder {0}: committeeCreditsCeiling(people)
+#: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/committee-search.tsx
+msgid "Reserves {0} credits"
+msgstr "Reserva {0} créditos"
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
+msgid "Reserves {0} credits; what is not used is given back."
+msgstr "Reserva {0} créditos; o que não for usado é devolvido."
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -10461,13 +10464,6 @@ msgstr "Tipo de arquivo não suportado: {0}"
 msgid "Until"
 msgstr "Até"
 
-#. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
-#. placeholder {0}: committeeCreditsCeiling(people)
-#: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
-msgid "Up to {0} credits"
-msgstr "Até {0} créditos"
-
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
 msgstr "Atualizado"
@@ -11121,6 +11117,14 @@ msgstr "Você recusou"
 #: src/pages/shell/computer-overlay.tsx
 msgid "You have control"
 msgstr "Você tem o controle"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "You have no accounts yet. Start with a search in Discovery."
+msgstr "Você ainda não tem contas. Comece por uma busca na Descoberta."
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "You have no contacts yet. They appear when you build a company's committee."
+msgstr "Você ainda não tem contatos. Eles aparecem quando você monta o comitê de uma empresa."
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

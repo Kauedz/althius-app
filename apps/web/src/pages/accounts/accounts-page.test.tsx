@@ -369,7 +369,7 @@ describe("AccountsPage", () => {
       return account("a1", "First");
     });
     await mount();
-    expect(document.body.textContent).toContain("No accounts yet");
+    expect(document.body.textContent).toContain("You have no accounts yet");
     await click(buttonByText("New account"));
     await typeInto("Name", "First");
     await act(async () => {
@@ -380,7 +380,7 @@ describe("AccountsPage", () => {
     await settle();
     expect(api.accounts.create).toHaveBeenCalledWith({ name: "First" });
     expect(document.body.textContent).toContain("First");
-    expect(document.body.textContent).not.toContain("No accounts yet");
+    expect(document.body.textContent).not.toContain("You have no accounts yet");
   });
 
   it("shows a card in its new column after a move from its menu", async () => {
@@ -395,7 +395,7 @@ describe("AccountsPage", () => {
     await settle();
     expect(api.accounts.move).toHaveBeenCalledWith({ id: "a1", stage: "meeting" });
     expect(document.body.querySelector('section[aria-label="Meeting, 1"]')).not.toBeNull();
-    expect(document.body.querySelector('section[aria-label="Discovery, 0"]')).not.toBeNull();
+    expect(document.body.querySelector('section[aria-label="New, 0"]')).not.toBeNull();
   });
 
   it("searches and sorts the contacts", async () => {
@@ -446,7 +446,7 @@ describe("AccountsPage", () => {
       return contacts[0];
     });
     await mount("/app/contas?tab=contacts");
-    expect(document.body.textContent).toContain("No contacts yet");
+    expect(document.body.textContent).toContain("You have no contacts yet");
     await click(buttonByText("New contact"));
     await typeInto("Name", "Rita");
     await act(async () => {

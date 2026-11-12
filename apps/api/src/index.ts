@@ -43,6 +43,13 @@ try {
     await logger.flush({ timeoutMs: 2_000 });
   };
   stopOnShutdownSignals(shutdown);
+  // A failure nobody handled is written to the log, with its stack, before the process goes: it never dies silently.
+  for (const event of ["uncaughtException", "unhandledRejection"] as const) {
+    process.on(event, (reason) => {
+      logger.error(event, reason);
+      void shutdown().finally(() => process.exit(1));
+    });
+  }
 } catch (error) {
   logger.error("api startup failed", error);
   await logger.flush({ timeoutMs: 2_000 });

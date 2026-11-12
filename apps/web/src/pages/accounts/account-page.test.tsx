@@ -363,7 +363,7 @@ describe("AccountPage", () => {
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
     api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
     await mount();
-    expect(container.textContent).toContain("Up to 12 credits");
+    expect(container.textContent).toContain("Reserves 12 credits");
     const enrich = [...container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Enrich account"),
     );

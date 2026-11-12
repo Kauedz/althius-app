@@ -221,7 +221,7 @@ describe("AccountActions", () => {
 
   it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
     const { onAsk } = render();
-    expect(container.textContent).toContain("Up to 12 credits");
+    expect(container.textContent).toContain("Reserves 12 credits");
     await act(async () => button("Enrich account")?.click());
     expect(onAsk).toHaveBeenCalledTimes(1);
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];

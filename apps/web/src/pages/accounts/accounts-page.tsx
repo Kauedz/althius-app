@@ -313,9 +313,14 @@ export function AccountsPage() {
 
       {tab === "accounts" && loaded && !data.error ? (
         data.accounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <Trans>No accounts yet</Trans>
-          </p>
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">
+              <Trans>You have no accounts yet. Start with a search in Discovery.</Trans>
+            </p>
+            <Button onClick={() => setParam("tab", "discovery")}>
+              <Trans>Find companies</Trans>
+            </Button>
+          </div>
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">
@@ -364,7 +369,9 @@ export function AccountsPage() {
       {tab === "contacts" && loaded && !data.error ? (
         data.contacts.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            <Trans>No contacts yet</Trans>
+            <Trans>
+              You have no contacts yet. They appear when you build a company's committee.
+            </Trans>
           </p>
         ) : shownContacts.length === 0 ? (
           <div className="flex flex-col items-start gap-3">

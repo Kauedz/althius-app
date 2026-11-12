@@ -182,7 +182,7 @@ export function AccountActions({
               <Trans>Enrich account</Trans>
             </Button>
             <span className="text-xs text-muted-foreground">
-              {t`Up to ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+              {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
             </span>
           </div>
         ) : null}

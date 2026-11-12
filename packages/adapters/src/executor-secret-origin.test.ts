@@ -124,8 +124,10 @@ async function requestSecretWith(origin: string, extra: Record<string, unknown> 
         }),
         findMany: async () => [],
       },
+      steeringMessage: { findFirst: async () => null },
       attempt: {
         create: async () => ({ id: "attempt-1" }),
+        count: async () => 1,
         updateMany: async () => ({ count: 1 }),
       },
       thread: {
