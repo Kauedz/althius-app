@@ -80,7 +80,7 @@ describe("the credits of a search in the chat follow the companies delivered", (
     expect(result.found).toBe(8);
     expect(spent).toBe(8);
     expect(result.credits).toEqual({ charged: 8, refunded: 2 });
-    expect(result.explanation).toContain("Only the 8 delivered are charged");
+    expect(result.explanation).toContain("Only new companies are charged");
   });
 
   it("gives everything back when nothing is found", async () => {
@@ -115,5 +115,24 @@ describe("the credits of a search in the chat follow the companies delivered", (
     expect(result).toMatchObject({ ok: false, error: "Not enough credits to run search." });
     expect(provider.search).not.toHaveBeenCalled();
     expect(m.left()).toBe(4);
+  });
+
+  it("does not charge a company the workspace already had", async () => {
+    const m = meter();
+    const db = database() as unknown as {
+      discoveryCandidate: { findFirst: (...args: unknown[]) => unknown };
+    };
+    // Two of the three companies are already candidates of this workspace.
+    let calls = 0;
+    db.discoveryCandidate.findFirst = vi.fn(async () =>
+      ++calls <= 2 ? { id: "known", createdAt: new Date(), status: "new" } : null,
+    );
+    const result = await discoverySearch(
+      { prisma: db as never, provider: finds(3), credits: m.credits },
+      { spaceId: "space-1", exactCount: 3 },
+    );
+    expect(result.found).toBe(3);
+    expect(result.credits).toEqual({ charged: 1, refunded: 2 });
+    expect(100 - m.left()).toBe(1);
   });
 });

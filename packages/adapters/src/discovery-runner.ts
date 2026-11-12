@@ -66,7 +66,7 @@ export async function runRound(
   let held: DiscoveryReservation | undefined;
   const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
     const credits = held
-      ? await settleDiscoveryCredits(deps.credits, held, found + known).catch(() => undefined)
+      ? await settleDiscoveryCredits(deps.credits, held, found).catch(() => undefined)
       : undefined;
     await finishRound(
       deps.prisma,

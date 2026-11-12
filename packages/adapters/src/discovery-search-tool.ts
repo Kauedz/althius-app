@@ -149,6 +149,7 @@ export async function discoverySearch(
       : undefined;
 
   const collected: FoundCompany[] = [];
+  const alreadyKnown = new Set<FoundCompany>();
   const seenKeys = new Set<string>();
 
   try {
@@ -253,8 +254,9 @@ export async function discoverySearch(
         if ("result" in candidateResult && candidateResult.result === "added") {
           collected.push(company);
         } else if ("result" in candidateResult && candidateResult.result === "exists") {
-          // Already exists in candidate pool
+          // Already exists in candidate pool: shown, but not new, so it is not charged.
           collected.push(company);
+          alreadyKnown.add(company);
         }
       }
     }
@@ -277,10 +279,12 @@ export async function discoverySearch(
   }
 
   const finalCompanies = collected.slice(0, target);
-  const credits = await settle(finalCompanies.length);
+  const credits = await settle(
+    finalCompanies.filter((company) => !alreadyKnown.has(company)).length,
+  );
   const explanation =
     finalCompanies.length < target
-      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only the ${finalCompanies.length} delivered are charged; the rest of the ${target} asked for is given back.`
+      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`
       : undefined;
 
   return {

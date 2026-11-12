@@ -206,7 +206,7 @@ describe("running a round", () => {
       status: "ok",
       found: 0,
       known: 1,
-      credits: { charged: 1, refunded: 9 },
+      credits: { charged: 0, refunded: 10 },
     });
     expect(db.created).toHaveLength(0);
     expect(db.candidate.updateMany).toHaveBeenCalledWith({
