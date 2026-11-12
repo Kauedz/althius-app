@@ -1281,6 +1281,10 @@ msgstr "Already connected"
 msgid "Already have an account?"
 msgstr "Already have an account?"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Also looked in {widened}."
+msgstr "Also looked in {widened}."
+
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Althius AI"
@@ -2211,6 +2215,10 @@ msgstr "Checking computer setup…"
 #: src/components/McpServerHealthLine.tsx
 msgid "Checking connection…"
 msgstr "Checking connection…"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Checking the registry…"
+msgstr "Checking the registry…"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/DesktopUpdates.tsx
@@ -3611,6 +3619,10 @@ msgstr "Couldn't look it up. Check the CNPJ and try again."
 msgid "Couldn't save. Try again."
 msgstr "Couldn't save. Try again."
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Couldn't start the search. Try again."
+msgstr "Couldn't start the search. Try again."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Couldn't update messaging settings"
@@ -4835,6 +4847,14 @@ msgstr "Forgot password?"
 msgid "Forward in {title}"
 msgstr "Forward in {title}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Found {found} of {max}"
+msgstr "Found {found} of {max}"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Found none of {max}"
+msgstr "Found none of {max}"
+
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
 msgid "Free"
@@ -5093,6 +5113,10 @@ msgstr "Hidden customer"
 msgid "Hide"
 msgstr "Hide"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Hide details"
+msgstr "Hide details"
+
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Hide message"
 msgstr "Hide message"
@@ -5311,6 +5335,14 @@ msgstr "Inbox & email"
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
 msgstr "Include API keys"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Include companies without a website"
+msgstr "Include companies without a website"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Include every size"
+msgstr "Include every size"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Incoming call"
@@ -5775,6 +5807,14 @@ msgstr "Look for new buying signals about {label} with the signal monitors you h
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr "Look up"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Looking for companies in {place}…"
+msgstr "Looking for companies in {place}…"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Looking in the nearby cities…"
+msgstr "Looking in the nearby cities…"
 
 #: src/lib/work-status-label.ts
 msgid "Looking up company data…"
@@ -8240,6 +8280,10 @@ msgstr "Remove skill {0}"
 msgid "Remove skills"
 msgstr "Remove skills"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Remove the minimum rating"
+msgstr "Remove the minimum rating"
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Remove this key?"
 msgstr "Remove this key?"
@@ -8395,6 +8439,10 @@ msgstr "Reserves {0} credits; only the companies delivered are charged."
 #: src/components/AskCard.tsx
 msgid "Reserves {0} credits; what is not used is given back."
 msgstr "Reserves {0} credits; what is not used is given back."
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Reserves {cost} credits; only the new companies found are charged."
+msgstr "Reserves {cost} credits; only the new companies found are charged."
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -8983,6 +9031,7 @@ msgid "See contacts"
 msgstr "See contacts"
 
 #: src/pages/accounts/discovery-map.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "See details"
 msgstr "See details"
 
@@ -11047,6 +11096,10 @@ msgstr "Who wrote"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Why"
 msgstr "Why"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Widen to {name}"
+msgstr "Widen to {name}"
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"

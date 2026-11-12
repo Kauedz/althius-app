@@ -286,20 +286,26 @@ export type CnpjPlaceLookup = {
   phones: string[];
   /** ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used only with CNAEs, which narrow the scan. */
   namePatterns: string[];
+  /** CEPs (eight digits) of the places: with CNAEs, the companies of the activity at the same CEP. */
+  postalCodes?: string[];
   limit: number;
 };
 
 /**
  * The active establishments of one city that may be the businesses a map listed there: the same phone, or, among the
- * companies of the activity asked, a name with the same words. The caller decides which one each place is.
+ * companies of the activity asked, a name with the same words or the same CEP. The caller decides which one each place is.
  */
 export async function cnpjCandidatesForPlaces(
   db: Db,
   lookup: CnpjPlaceLookup,
 ): Promise<CnpjBaseResult[]> {
   const phones = [...new Set(lookup.phones.filter((phone) => /^\d{10,11}$/.test(phone)))];
-  const patterns = lookup.cnaes.length > 0 ? lookup.namePatterns.slice(0, 200) : [];
-  if (phones.length === 0 && patterns.length === 0) return [];
+  const patterns = lookup.cnaes.length > 0 ? lookup.namePatterns.slice(0, 600) : [];
+  const postalCodes =
+    lookup.cnaes.length > 0
+      ? [...new Set((lookup.postalCodes ?? []).filter((code) => /^\d{8}$/.test(code)))]
+      : [];
+  if (phones.length === 0 && patterns.length === 0 && postalCodes.length === 0) return [];
   const where: Prisma.Sql[] = [
     Prisma.sql`e."state" = ${lookup.state}`,
     Prisma.sql`ci."nameKey" = ${lookup.cityKey}`,
@@ -316,6 +322,9 @@ export async function cnpjCandidatesForPlaces(
   if (patterns.length > 0) {
     matches.push(Prisma.sql`e."tradeName" ILIKE ANY(${patterns}::text[])`);
     matches.push(Prisma.sql`c."legalName" ILIKE ANY(${patterns}::text[])`);
+  }
+  if (postalCodes.length > 0) {
+    matches.push(Prisma.sql`e."postalCode" = ANY(${postalCodes}::text[])`);
   }
   where.push(Prisma.sql`(${Prisma.join(matches, " OR ")})`);
   return db.$queryRaw<CnpjBaseResult[]>`

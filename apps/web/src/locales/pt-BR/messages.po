@@ -1281,6 +1281,10 @@ msgstr "Já conectado"
 msgid "Already have an account?"
 msgstr "Você já tem cadastro?"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Also looked in {widened}."
+msgstr "Também procurei em {widened}."
+
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Althius AI"
@@ -2211,6 +2215,10 @@ msgstr "Verificando a configuração do computador…"
 #: src/components/McpServerHealthLine.tsx
 msgid "Checking connection…"
 msgstr "Verificando a conexão…"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Checking the registry…"
+msgstr "Conferindo na Receita…"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/DesktopUpdates.tsx
@@ -3611,6 +3619,10 @@ msgstr "Não foi possível consultar. Confira o CNPJ e tente de novo."
 msgid "Couldn't save. Try again."
 msgstr "Não foi possível salvar. Tente de novo."
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Couldn't start the search. Try again."
+msgstr "Não consegui iniciar a busca. Tente de novo."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Não foi possível atualizar as configurações de mensagens"
@@ -4835,6 +4847,14 @@ msgstr "Esqueceu a senha?"
 msgid "Forward in {title}"
 msgstr "Avançar em {title}"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Found {found} of {max}"
+msgstr "Achei {found} de {max}"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Found none of {max}"
+msgstr "Não achei nenhuma das {max}"
+
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
 msgid "Free"
@@ -5093,6 +5113,10 @@ msgstr "Cliente oculto"
 msgid "Hide"
 msgstr "Ocultar"
 
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Hide details"
+msgstr "Ocultar detalhes"
+
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Hide message"
 msgstr "Ocultar mensagem"
@@ -5311,6 +5335,14 @@ msgstr "Caixa de entrada e e-mail"
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
 msgstr "Incluir chaves de API"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Include companies without a website"
+msgstr "Incluir empresas sem site"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Include every size"
+msgstr "Incluir todos os portes"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Incoming call"
@@ -5775,6 +5807,14 @@ msgstr "Procure sinais de compra novos de {label} com os monitores de sinais que
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr "Consultar"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Looking for companies in {place}…"
+msgstr "Procurando empresas em {place}…"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Looking in the nearby cities…"
+msgstr "Procurando nas cidades vizinhas…"
 
 #: src/lib/work-status-label.ts
 msgid "Looking up company data…"
@@ -8240,6 +8280,10 @@ msgstr "Remover habilidade {0}"
 msgid "Remove skills"
 msgstr "Remover habilidades"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Remove the minimum rating"
+msgstr "Tirar a nota mínima"
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Remove this key?"
 msgstr "Remover esta chave?"
@@ -8395,6 +8439,10 @@ msgstr "Reserva {0} créditos; só as empresas entregues são cobradas."
 #: src/components/AskCard.tsx
 msgid "Reserves {0} credits; what is not used is given back."
 msgstr "Reserva {0} créditos; o que não for usado é devolvido."
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Reserves {cost} credits; only the new companies found are charged."
+msgstr "Reserva {cost} créditos; só as empresas novas achadas são cobradas."
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -8983,6 +9031,7 @@ msgid "See contacts"
 msgstr "Ver contatos"
 
 #: src/pages/accounts/discovery-map.tsx
+#: src/pages/shell/discovery-results-card.tsx
 msgid "See details"
 msgstr "Ver detalhes"
 
@@ -11047,6 +11096,10 @@ msgstr "Quem escreveu"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Why"
 msgstr "Por quê"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Widen to {name}"
+msgstr "Ampliar para {name}"
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"

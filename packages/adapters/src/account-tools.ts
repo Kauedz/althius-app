@@ -10,8 +10,10 @@ import {
   CreateContactInput,
   CreateInteractionInput,
   CreateRoundInput,
+  DiscoveryCriteriaSchema,
   discoveryCredits,
   MarkInCrmInput,
+  metroRegionOf,
   normalizeCnpj,
   normalizeDomain,
   RoundStatsSchema,
@@ -488,7 +490,14 @@ export async function discoveryRoundRun(
   const updated = await deps.prisma.discoveryRound.findUnique?.({ where: { id: row.id } });
   const found = updated?.lastRunFound ?? row.lastRunFound ?? 0;
   const explanation =
-    found < row.maxResults ? roundRunExplanation(updated?.lastRunStats, found) : undefined;
+    found < row.maxResults
+      ? roundRunExplanation(
+          updated?.lastRunStats,
+          found,
+          row.maxResults,
+          updated?.criteria ?? row.criteria,
+        )
+      : undefined;
 
   return {
     ok: true,
@@ -504,17 +513,35 @@ export async function discoveryRoundRun(
 }
 
 /** Why a run kept fewer companies than asked, from what it saw, for the reply to say which filter left them out. */
-function roundRunExplanation(stats: unknown, found: number): string | undefined {
+function roundRunExplanation(
+  stats: unknown,
+  found: number,
+  max: number,
+  criteria: unknown,
+): string | undefined {
   const seen = RoundStatsSchema.safeParse(stats);
   if (!seen.success) return undefined;
-  const { returned, left } = seen.data;
+  const { returned, left, widenedTo } = seen.data;
+  const rules =
+    "Reply in one sentence with the count, then offer exactly one next step; the card under your message has it as a button. Never name a service or tool, never list the steps of the search unless asked.";
   if (returned === 0) {
-    return "The sources listed no company for this search in the place asked. Say so plainly and offer to widen the place or describe the activity in other words. Never say a service failed or returned nothing.";
+    return `Nothing was listed for this search in the place asked. ${rules} The next step: widen the place or describe the activity in other words.`;
   }
+  const parsed = DiscoveryCriteriaSchema.safeParse(criteria);
+  const place = parsed.success ? (parsed.data.city ?? parsed.data.cities?.[0]) : undefined;
+  const region =
+    parsed.success && parsed.data.strictPlace
+      ? metroRegionOf(place, parsed.data.state)?.name
+      : undefined;
   const sentence = funnelSentence({ listed: returned, left: left ?? {} });
-  return sentence
-    ? `${found} kept. ${sentence}`
-    : `${found} kept of ${returned} listed. Say how many came and offer to loosen the filters.`;
+  return [
+    `${found} of ${max} found${widenedTo ? `, already looking in ${widenedTo} too` : ""}.`,
+    rules,
+    region ? `The next step: widen to ${region}.` : undefined,
+    sentence ? `For reference only: ${sentence}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export async function accountUpdate(

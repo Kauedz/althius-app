@@ -1330,6 +1330,11 @@ export const builtinAgentTools: ConnectorTool[] = [
         minRating: { type: "number" },
         hasWebsite: { type: "boolean" },
         hasPhone: { type: "boolean" },
+        strictPlace: {
+          type: "boolean",
+          description:
+            "Only when the person said only these cities: a short run then never widens to the neighbor cities of the same metropolitan region.",
+        },
       },
       required: ["name"],
     },
@@ -1408,6 +1413,11 @@ export const builtinAgentTools: ConnectorTool[] = [
         minRating: { type: "number" },
         hasWebsite: { type: "boolean" },
         hasPhone: { type: "boolean" },
+        strictPlace: {
+          type: "boolean",
+          description:
+            "Only when the person said only these cities: a short run then never widens to the neighbor cities of the same metropolitan region.",
+        },
         excludeAlreadyInAccounts: { type: "boolean" },
         excludeDismissedAndSimilar: { type: "boolean" },
         savedSearchId: { type: "string" },

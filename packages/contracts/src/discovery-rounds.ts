@@ -80,6 +80,8 @@ export const DiscoveryCriteriaSchema = z
     minReviews: z.number().int().nonnegative().optional(),
     hasWebsite: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
+    /** Only the cities named: a short run never widens to the neighbor cities of the same metropolitan region. */
+    strictPlace: z.boolean().optional(),
     /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
     via: z.enum(["data_service", "apify", "registry"]).optional(),
     /** ISO 3166-1 alpha-2. */
@@ -121,6 +123,11 @@ export const RoundStatsSchema = z.object({
   creditsRefunded: z.number().int().nonnegative().optional(),
   /** Why companies a source listed were left out, by reason, so an empty run can say what was missing. */
   left: z.record(z.string().max(40), z.number().int().nonnegative()).optional(),
+  /** While a run goes: the step it is in (listing businesses, checking the registry) and the place it looks in. */
+  stage: z.enum(["map", "registry"]).optional(),
+  place: z.string().max(120).optional(),
+  /** The cities the run looked in, when it widened past the ones named, such as the metropolitan region. */
+  widenedTo: z.string().max(120).optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 

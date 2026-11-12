@@ -1,5 +1,5 @@
-import type { Round } from "@althius/contracts";
-import { segmentById } from "@althius/contracts";
+import type { DiscoveryCriteria, Round } from "@althius/contracts";
+import { metroRegionOf, segmentById } from "@althius/contracts";
 import {
   BotAvatar,
   Button,
@@ -34,11 +34,82 @@ function topCut(
   return reason && count ? { reason, count } : null;
 }
 
+/** The first city a round names, where a short run can widen from. */
+function firstCity(criteria: DiscoveryCriteria): string | undefined {
+  return criteria.city ?? criteria.cities?.[0];
+}
+
+/** The one change a short run suggests, and the criteria it runs with. */
+export type RoundNextStep = { label: string; criteria: DiscoveryCriteria };
+
 export function useRoundLabels() {
   const { t } = useLingui();
+  /** What a running search is doing, in words: where it looks, or that it checks the registry. */
+  const running = (round: Round): string => {
+    if (!round.running) return t`Waiting to run`;
+    const seen = round.lastRunStats;
+    if (seen?.stage === "registry") return t`Checking the registry…`;
+    if (seen?.stage === "map" && seen.place) {
+      // Several cities at once are the neighbors of the one named.
+      if (seen.place.includes(",")) return t`Looking in the nearby cities…`;
+      const place = seen.place;
+      return t`Looking for companies in ${place}…`;
+    }
+    return t`Searching…`;
+  };
+  /** A short run in a few words: how many of the number asked came (at least the `shown` ones on screen). */
+  const short = (round: Round, shown = 0): string | null => {
+    if (round.runRequested || (round.lastRunStatus !== "ok" && round.lastRunStatus !== "empty")) {
+      return null;
+    }
+    const found = Math.max(shown, round.lastRunFound + (round.lastRunStats?.known ?? 0));
+    const max = round.maxResults;
+    if (found >= max) return null;
+    return found === 0 ? t`Found none of ${max}` : t`Found ${found} of ${max}`;
+  };
+  /**
+   * The one next step for a short run: widen to the metropolitan region when the search kept to its cities, else
+   * loosen the filter that left the most companies out. None when nothing simple would help.
+   */
+  const nextStep = (round: Round, shown = 0): RoundNextStep | null => {
+    if (!short(round, shown)) return null;
+    const { criteria } = round;
+    const region = metroRegionOf(firstCity(criteria), criteria.state);
+    if (criteria.strictPlace && region) {
+      const { strictPlace: _kept, ...rest } = criteria;
+      const name = region.name;
+      return { label: t`Widen to ${name}`, criteria: rest as DiscoveryCriteria };
+    }
+    // The reasons that left companies out, most first: the first one a filter of the search caused is loosened.
+    const reasons = Object.entries(round.lastRunStats?.left ?? {})
+      .filter(([, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([reason]) => reason);
+    for (const reason of reasons) {
+      if (reason === "size" && criteria.sizes?.length) {
+        const { sizes: _sizes, ...rest } = criteria;
+        return { label: t`Include every size`, criteria: rest as DiscoveryCriteria };
+      }
+      if (reason === "no_site" && criteria.hasWebsite) {
+        const { hasWebsite: _site, ...rest } = criteria;
+        return {
+          label: t`Include companies without a website`,
+          criteria: rest as DiscoveryCriteria,
+        };
+      }
+      if (
+        (reason === "rating" || reason === "reviews") &&
+        (criteria.minRating !== undefined || criteria.minReviews !== undefined)
+      ) {
+        const { minRating: _rating, minReviews: _reviews, ...rest } = criteria;
+        return { label: t`Remove the minimum rating`, criteria: rest as DiscoveryCriteria };
+      }
+    }
+    return null;
+  };
   const status = (round: Round): { text: string; problem: boolean } | null => {
     if (round.runRequested) {
-      return { text: round.running ? t`Searching…` : t`Waiting to run`, problem: false };
+      return { text: running(round), problem: false };
     }
     switch (round.lastRunStatus) {
       case "ok":
@@ -150,7 +221,7 @@ export function useRoundLabels() {
   };
   const line = (round: Round) =>
     [summaryOf(round), t`${round.maxResults} companies`].filter(Boolean).join(" · ");
-  return { status, line };
+  return { status, line, short, nextStep };
 }
 
 function Status({ round }: { round: Round }) {

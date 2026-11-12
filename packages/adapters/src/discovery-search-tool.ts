@@ -1,5 +1,6 @@
 import type { CompanySizeCode, DiscoveryCriteria, YesNoAny } from "@althius/contracts";
 import { cnpjRootOf, normalizeDomain } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -27,6 +28,8 @@ export type DiscoverySearchDeps = {
   providers?: DiscoveryProvider[];
   provider?: DiscoveryProvider;
   cascade?: CascadeDeps;
+  /** How long one search may keep looking before it answers with what it has. */
+  deadlineMs?: number;
 };
 
 export type DiscoverySearchInput = {
@@ -51,6 +54,7 @@ export type DiscoverySearchInput = {
   minRating?: number;
   hasWebsite?: boolean;
   hasPhone?: boolean;
+  strictPlace?: boolean;
   excludeAlreadyInAccounts?: boolean;
   excludeDismissedAndSimilar?: boolean;
   savedSearchId?: string;
@@ -93,6 +97,7 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
     ...(minRating !== undefined ? { minRating } : {}),
     ...(input.hasWebsite ? { hasWebsite: true } : {}),
     ...(input.hasPhone ? { hasPhone: true } : {}),
+    ...(input.strictPlace ? { strictPlace: true } : {}),
   } as DiscoveryCriteria;
 }
 
@@ -136,8 +141,26 @@ export function funnelSentence(funnel: {
     .sort((a, b) => b[1] - a[1])
     .map(([reason, count]) => `${count} ${LEFT_REASONS[reason]}`);
   return funnel.listed > 0 && parts.length > 0
-    ? `The sources listed ${funnel.listed} companies; ${parts.join("; ")}. Tell the person which filter left them out and offer to loosen it.`
+    ? `The sources listed ${funnel.listed} companies; ${parts.join("; ")}. Reply in one sentence with how many came, then offer one next step: loosen the filter that left the most out, or widen the place. Give these numbers only if asked.`
     : undefined;
+}
+
+/** The longest one search runs: past it, it answers with what it has, so a call never stays open. */
+const SEARCH_DEADLINE_MS = 110_000;
+
+/** Waits for a source at most `ms`: a source that takes longer counts as one that found nothing. */
+async function withinTime<T>(ms: number, work: Promise<T[]>): Promise<T[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+    // A search that finishes after its time has nobody waiting: its failure must not stop the process.
+    work.catch(() => undefined);
+  }
 }
 
 /** Whether the Receita still has a company as active. Unknown, or a lookup that fails, counts as active. */
@@ -175,6 +198,20 @@ export async function discoverySearch(
     };
   }
 
+  // A signal with no way to find companies by it answers at once: nothing is held, nothing is searched.
+  if (input.signal && !SIGNAL_DISCOVERY_RECIPES[input.signal]) {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error: `The signal "${input.signal}" cannot be used to find new companies yet.`,
+      stop: true,
+      reason: "signal_not_available",
+      guidance: `Tell the person in plain words that finding companies by this signal is not available yet. Offer what works now: ${Object.keys(SIGNAL_DISCOVERY_RECIPES).join(", ")}, or the same search with the activity, place and registry filters and no signal. Never build the list with web searches or from memory, and do not call this again with another name for the same signal.`,
+    } as DiscoverySearchResult;
+  }
+
   // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
   let held: DiscoveryReservation | undefined;
   if (deps.credits) {
@@ -199,6 +236,7 @@ export async function discoverySearch(
       ? await settleDiscoveryCredits(deps.credits, held, delivered).catch(() => undefined)
       : undefined;
 
+  const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
   const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
   const collected: FoundCompany[] = [];
   const alreadyKnown = new Set<FoundCompany>();
@@ -210,20 +248,25 @@ export async function discoverySearch(
       const remaining = target - collected.length;
 
       let batch: FoundCompany[] = [];
+      const left = deadline - Date.now();
+      if (left <= 0) break;
       try {
-        batch = await provider.search(
-          criteria,
-          remaining * 2,
-          undefined,
-          (stats) => {
-            funnel.listed += stats.returned;
-            for (const [reason, count] of Object.entries(stats.left ?? {}) as [
-              LeftReason,
-              number,
-            ][])
-              funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
-          },
-          { spaceId: input.spaceId },
+        batch = await withinTime(
+          left,
+          provider.search(
+            criteria,
+            remaining * 2,
+            undefined,
+            (stats) => {
+              funnel.listed += stats.returned;
+              for (const [reason, count] of Object.entries(stats.left ?? {}) as [
+                LeftReason,
+                number,
+              ][])
+                funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
+            },
+            { spaceId: input.spaceId, deadlineMs: left },
+          ),
         );
       } catch (error) {
         if (isDisconnectedError(error)) {

@@ -8,8 +8,11 @@ import {
   MapsFirstDiscovery,
   mapCities,
   mapQuery,
+  matchOf,
   matchScore,
   needsMap,
+  otherMapQuery,
+  phoneVariants,
   registryPhone,
 } from "./platform-maps-discovery.js";
 
@@ -180,7 +183,7 @@ describe("a search that asks for a site", () => {
       ],
     );
     const found = await provider.search(criteria, 10, undefined, undefined, { spaceId: "ws" });
-    expect(asked[0]).toMatchObject({ city: { name: "São Paulo", state: "SP" } });
+    expect(asked[0]).toMatchObject({ places: [{ name: "São Paulo", state: "SP" }] });
     expect(found.map((company) => [company.name, company.cnpj, company.domain])).toEqual([
       ["Silva & Souza Advogados", "11222333000181", "silvasouza.adv.br"],
       // Told by its name: the same distinctive word, in the same city and activity.
@@ -222,5 +225,170 @@ describe("a search that asks for a site", () => {
         spaceId: "ws",
       }),
     ).toEqual([]);
+  });
+});
+
+describe("telling more map businesses in the registry", () => {
+  it("knows a mobile with or without the ninth digit", () => {
+    expect(phoneVariants("11988887777")).toEqual(["11988887777", "1188887777"]);
+    expect(phoneVariants("1188887777")).toEqual(["1188887777", "11988887777"]);
+    expect(phoneVariants("1133334444")).toEqual(["1133334444"]);
+    const listed = place({ name: "Outro Nome", phone: "+5511988887777" });
+    expect(matchOf(listed, row({ phone: "1188887777" }))).toMatchObject({
+      method: "phone_variant",
+    });
+  });
+
+  it("tells a business by its CEP and one distinctive word, or by its CEP and street number", () => {
+    const listed = place({
+      name: "Dra. Mariana Teixeira Advocacia Trabalhista",
+      location: {
+        city: "São Paulo",
+        state: "SP",
+        postalCode: "01310100",
+        street: "Av. Paulista, 1000",
+      },
+    });
+    expect(
+      matchOf(
+        listed,
+        row({
+          postalCode: "01310100",
+          number: "900",
+          legalName: "M TEIXEIRA SOCIEDADE INDIVIDUAL DE ADVOCACIA",
+        }),
+      ),
+    ).toMatchObject({ method: "postal_code" });
+    expect(
+      matchOf(
+        listed,
+        row({ postalCode: "01310100", number: "1000", legalName: "TEIXEIRA ADVOGADOS" }),
+      ),
+    ).toMatchObject({ method: "address" });
+    // The same building alone is not the same company.
+    expect(
+      matchScore(listed, row({ postalCode: "01310100", legalName: "PEREIRA ADVOGADOS" })),
+    ).toBe(0);
+  });
+
+  it("tells a business by its site holding the registry's name", () => {
+    const listed = place({ name: "Escritório Central", domain: "torressantiago.adv.br" });
+    expect(
+      matchOf(listed, row({ legalName: "TORRES E SANTIAGO ADVOGADOS ASSOCIADOS" })),
+    ).toMatchObject({ method: "domain" });
+    expect(matchScore(listed, row({ legalName: "TORRES CONTABILIDADE" }))).toBe(0);
+  });
+
+  it("keeps the original rules first, so what they told is counted apart", () => {
+    const listed = place({ name: "Silva & Souza Advogados", phone: "+551133334444" });
+    expect(matchOf(listed, row({ phone: "1133334444" }))).toMatchObject({ method: "phone" });
+    expect(matchOf(listed, row({ legalName: "SILVA E SOUZA ADVOGADOS" }))).toMatchObject({
+      method: "name",
+    });
+  });
+
+  it("looks again in the other words people use for the activity", () => {
+    expect(otherMapQuery({ country: "BR", cnaes: ["6911701"] }, "Serviços advocatícios")).toBe(
+      "Advocacia",
+    );
+    expect(otherMapQuery({ country: "BR", cnaes: ["6911701"] }, "advocacia")).toBe(
+      "escritorio de advocacia",
+    );
+    expect(otherMapQuery({ country: "BR", query: "padarias" }, "padarias")).toBeUndefined();
+  });
+});
+
+describe("delivering the number asked", () => {
+  const criteria = {
+    country: "BR",
+    cnaes: ["6911701"],
+    cities: ["São Paulo - SP"],
+    hasWebsite: true,
+  };
+  const firm = (name: string, city: string, phone: string) =>
+    place({
+      name,
+      domain: `${phone}.adv.br`,
+      phone: `+55${phone}`,
+      city,
+      location: { city, state: "SP" },
+    });
+
+  function widening(strictPlace?: boolean) {
+    const asked: Parameters<MapSource>[0][] = [];
+    const map: MapSource = async (request) => {
+      asked.push(request);
+      if (asked.length === 1) return [firm("Alfa Advogados", "São Paulo", "1130000001")];
+      if (asked.length === 2) return [firm("Beta Advogados", "Guarulhos", "1130000002")];
+      return [firm("Gama Advogados", "São Paulo", "1130000003")];
+    };
+    const rows = ["1130000001", "1130000002", "1130000003"].map((phone, index) =>
+      row({ cnpj: `${index}1222333000181`, root: `${index}1222333`, phone }),
+    );
+    const prisma = {
+      $queryRaw: async () => rows,
+      $executeRaw: async () => 0,
+      discoveryCandidate: { findMany: async () => [] },
+      discoveryExclusion: { findMany: async () => [] },
+      targetAccount: { findMany: async () => [] },
+    };
+    const provider = new MapsFirstDiscovery({ prisma: prisma as never, map });
+    return { provider, asked, criteria: { ...criteria, ...(strictPlace ? { strictPlace } : {}) } };
+  }
+
+  it("widens to the neighbor cities of the metropolitan region, then the city in other words, until it has enough", async () => {
+    const { provider, asked, criteria: wanted } = widening();
+    const handed: string[][] = [];
+    const progress: string[] = [];
+    let stats: { widenedTo?: string } = {};
+    const found = await provider.search(
+      wanted,
+      3,
+      undefined,
+      (seen) => {
+        stats = seen;
+      },
+      {
+        spaceId: "ws",
+        onFound: async (companies) => {
+          handed.push(companies.map((company) => company.name));
+          return handed.flat().length;
+        },
+        onProgress: (step) => {
+          progress.push(`${step.stage}:${step.place.split(",")[0]}`);
+        },
+      },
+    );
+    expect(asked).toHaveLength(3);
+    expect(asked[1]?.places.map((city) => city.name)).toContain("Guarulhos");
+    expect(asked[2]).toMatchObject({ query: "Advocacia", places: [{ name: "São Paulo" }] });
+    expect(handed).toEqual([["Alfa Advogados"], ["Beta Advogados"], ["Gama Advogados"]]);
+    expect(found).toHaveLength(3);
+    expect(stats.widenedTo).toBe("Grande São Paulo");
+    expect(progress.slice(0, 3)).toEqual(["map:São Paulo", "registry:São Paulo", "map:Guarulhos"]);
+  });
+
+  it("stops as soon as it has the number asked", async () => {
+    const { provider, asked, criteria: wanted } = widening();
+    await provider.search(wanted, 1, undefined, undefined, {
+      spaceId: "ws",
+      onFound: async (companies) => companies.length,
+    });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("keeps to the cities named when the search says so", async () => {
+    const { provider, asked, criteria: wanted } = widening(true);
+    await provider.search(wanted, 3, undefined, undefined, { spaceId: "ws" });
+    expect(asked.map((request) => request.places.map((city) => city.name))).toEqual([
+      ["São Paulo"],
+      ["São Paulo"],
+    ]);
+  });
+
+  it("gives what it has when the time is up", async () => {
+    const { provider, asked, criteria: wanted } = widening();
+    await provider.search(wanted, 3, undefined, undefined, { spaceId: "ws", deadlineMs: 10_000 });
+    expect(asked).toHaveLength(1);
   });
 });

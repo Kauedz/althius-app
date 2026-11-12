@@ -40,9 +40,24 @@ export interface DiscoveryProvider {
     onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
     /** Whose workspace asks, for providers that search through the workspace's own connections. */
-    scope?: { spaceId: string },
+    scope?: SearchScope,
   ): Promise<FoundCompany[]>;
 }
+
+/** What a search is being done in, while it goes. */
+export type SearchProgress = { stage: "map" | "registry"; place: string };
+
+/**
+ * Whose workspace asks, and, for a search that looks in steps, where to hand each step's companies as soon as they are
+ * confirmed (it answers how many were delivered so far, so the search stops at the number asked) and what it is doing.
+ */
+export type SearchScope = {
+  spaceId: string;
+  onFound?: (companies: FoundCompany[]) => Promise<number | undefined>;
+  onProgress?: (progress: SearchProgress) => Promise<void> | void;
+  /** How long the search may keep looking. */
+  deadlineMs?: number;
+};
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */
 /** Why a company a source listed was left out. */
@@ -67,6 +82,8 @@ export type SearchStats = {
   inPlace: number;
   /** How many were left out, by reason, when the source tells. */
   left?: Partial<Record<LeftReason, number>>;
+  /** The region the search widened to past the cities named, when it did. */
+  widenedTo?: string;
 };
 
 /** The most cities (or neighborhoods) one search looks in. */

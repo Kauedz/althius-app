@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
     list: vi.fn(),
     exclusions: vi.fn(),
     rounds: vi.fn(),
+    updateRound: vi.fn(),
+    runRound: vi.fn(),
     send: vi.fn(),
     dismiss: vi.fn(),
     exclude: vi.fn(),
@@ -136,6 +138,7 @@ const button = (label: string, within: ParentNode = container) =>
 describe("DiscoveryResultsCard", () => {
   it("1. shows searching spinner when round is runRequested and no lines", async () => {
     api.discovery.rounds.mockResolvedValue([roundFixture({ runRequested: true })]);
+    api.discovery.list.mockResolvedValue([]);
     await mount();
 
     expect(container.textContent).toContain("Searching for companies…");
@@ -355,5 +358,87 @@ describe("DiscoveryResultsCard", () => {
 
     expect(container.textContent).toContain("13.266.729/0001-56");
     expect(container.textContent).toContain("Micro (ME)");
+  });
+
+  it("13. shows the companies already confirmed while the search runs, with what it is doing", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      roundFixture({
+        runRequested: true,
+        running: true,
+        lastRunStats: {
+          returned: 20,
+          named: 3,
+          inPlace: 3,
+          added: 1,
+          stage: "map",
+          place: "São Paulo",
+        },
+      }),
+    ]);
+    await mount();
+
+    expect(container.textContent).toContain("Looking for companies in São Paulo…");
+    expect(container.querySelector('[data-testid="discovery-result-cand-1"]')).not.toBeNull();
+  });
+
+  it("14. says how many of the number asked came and widens to the region in one click, at the cost shown", async () => {
+    const round = roundFixture({
+      criteria: {
+        country: "BR",
+        cities: ["São Paulo - SP"],
+        cnaes: ["6911701"],
+        strictPlace: true,
+      },
+      lastRunFound: 1,
+      lastRunStats: {
+        returned: 20,
+        named: 1,
+        inPlace: 1,
+        added: 1,
+        left: { not_in_registry: 9, size: 7 },
+      },
+    });
+    api.discovery.rounds.mockResolvedValue([round]);
+    api.discovery.updateRound.mockResolvedValue({});
+    api.discovery.runRound.mockResolvedValue({});
+    await mount();
+
+    expect(container.textContent).toContain("Found 1 of 10.");
+    expect(container.textContent).toContain(
+      "Reserves 10 credits; only the new companies found are charged.",
+    );
+    // Where the companies were lost stays behind the details.
+    expect(container.textContent).not.toContain("could not be confirmed in the registry");
+    await act(async () => button("See details")?.click());
+    expect(container.textContent).toContain("9 could not be confirmed in the registry");
+
+    await act(async () => button("Widen to Grande São Paulo")?.click());
+    expect(api.discovery.updateRound).toHaveBeenCalledWith({
+      id: "round-1",
+      criteria: { country: "BR", cities: ["São Paulo - SP"], cnaes: ["6911701"] },
+    });
+    expect(api.discovery.runRound).toHaveBeenCalledWith({ id: "round-1", credits: 10 });
+  });
+
+  it("15. offers to loosen the filter that left the most out when the place was already widened", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      roundFixture({
+        criteria: { country: "BR", cities: ["São Paulo - SP"], cnaes: ["6911701"], sizes: ["me"] },
+        lastRunFound: 1,
+        lastRunStats: {
+          returned: 20,
+          named: 1,
+          inPlace: 1,
+          added: 1,
+          widenedTo: "Grande São Paulo",
+          left: { not_in_registry: 9, size: 7 },
+        },
+      }),
+    ]);
+    await mount();
+
+    expect(button("Include every size")).toBeDefined();
+    await act(async () => button("See details")?.click());
+    expect(container.textContent).toContain("Also looked in Grande São Paulo.");
   });
 });

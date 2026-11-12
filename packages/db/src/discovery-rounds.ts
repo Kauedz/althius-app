@@ -181,4 +181,15 @@ export async function finishRound(
   });
 }
 
+/**
+ * What a run is doing while it goes (the step, the place, what it has so far), for the screen to say. Written only
+ * while the run holds its lease, so a finished run's numbers are never overwritten.
+ */
+export async function reportRoundProgress(db: Db, id: string, stats: RoundStats): Promise<void> {
+  await db.discoveryRound.updateMany({
+    where: { id, leaseUntil: { not: null } },
+    data: { lastRunStats: stats },
+  });
+}
+
 export type { DiscoveryCriteria };

@@ -1,5 +1,5 @@
-import type { Candidate } from "@althius/contracts";
-import { formatCnpj, ROUND_MAX_RESULTS } from "@althius/contracts";
+import type { Candidate, Round } from "@althius/contracts";
+import { discoveryCredits, formatCnpj, ROUND_MAX_RESULTS } from "@althius/contracts";
 import { Button, cn, Skeleton } from "@althius/ui-web";
 import {
   Table,
@@ -88,6 +88,83 @@ function RowActions({ busy, failed, onSend, onDismiss, onExclude }: CandidateAct
   );
 }
 
+/** How often the companies are read again while a search is still finding them. */
+const LIVE_POLL_MS = 4_000;
+
+/**
+ * A short run in one line: how many of the number asked came, and the one next step, which runs the search again at the
+ * cost shown. Where the companies were lost stays behind "See details".
+ */
+function ShortRun({ round, shown }: { round: Round; shown: number }) {
+  const { t } = useLingui();
+  const labels = useRoundLabels();
+  const rounds = useRounds();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const headline = labels.short(round, shown);
+  if (!headline) return null;
+  const next = labels.nextStep(round, shown);
+  const widened = round.lastRunStats?.widenedTo;
+  const details = [labels.status(round)?.text, widened ? t`Also looked in ${widened}.` : undefined]
+    .filter(Boolean)
+    .join(" · ");
+  const cost = discoveryCredits({ requested: round.maxResults }).estimate;
+
+  async function widen() {
+    if (!next || state === "busy") return;
+    setState("busy");
+    try {
+      await rounds.update({ id: round.id, criteria: next.criteria });
+      await rounds.run(round.id, cost);
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1 px-1" data-testid="discovery-short-run">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-[13px] font-medium text-foreground">{headline}.</span>
+        {next ? (
+          <Button size="sm" variant="outline" disabled={state === "busy"} onClick={widen}>
+            {state === "busy" ? (
+              <Loader2
+                aria-hidden="true"
+                className="mr-1.5 size-3.5 animate-spin motion-reduce:animate-none"
+              />
+            ) : null}
+            {next.label}
+          </Button>
+        ) : null}
+        {next && details ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+            className="rounded-sm text-[12px] text-muted-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {open ? t`Hide details` : t`See details`}
+          </button>
+        ) : null}
+      </div>
+      {next ? (
+        <span className="text-[12px] text-muted-foreground">
+          {t`Reserves ${cost} credits; only the new companies found are charged.`}
+        </span>
+      ) : null}
+      {details && (open || !next) ? (
+        <p className="text-[12px] text-muted-foreground">{details}</p>
+      ) : null}
+      {state === "failed" ? (
+        <span role="alert" className="text-[13px] text-destructive">
+          <Trans>Couldn't start the search. Try again.</Trans>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function DiscoveryResultsCard({ roundId, since }: { roundId: string; since: string }) {
   const { t } = useLingui();
   const rounds = useRounds();
@@ -98,9 +175,13 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
   const sizeLabel = useSizeLabel();
 
   const queries = useSpaceQueries();
-  const candidatesQuery = useQuery(queries.discovery.list.queryOptions({ input: {} }));
-
   const waiting = Boolean(round?.runRequested);
+  // While the search runs, its companies are read again, so each shows as soon as it is confirmed.
+  const candidatesQuery = useQuery({
+    ...queries.discovery.list.queryOptions({ input: {} }),
+    refetchInterval: waiting ? LIVE_POLL_MS : false,
+  });
+
   const wasWaiting = useRef(false);
   useEffect(() => {
     if (wasWaiting.current && !waiting) void discovery.reload();
@@ -167,19 +248,19 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
     );
   }
 
-  if (round.runRequested) {
-    return (
-      <div
-        className="flex items-center gap-2 text-[13px] text-muted-foreground"
-        data-testid="discovery-results"
-      >
-        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-        <span>
-          <Trans>Searching for companies…</Trans>
-        </span>
-      </div>
-    );
-  }
+  // What the search is doing while it runs: where it looks, or that it checks the registry.
+  const progress = round.runRequested ? (
+    <div
+      role="status"
+      className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground"
+      data-testid="discovery-progress"
+    >
+      <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+      <span>
+        {round.running ? roundLabels.status(round)?.text : <Trans>Searching for companies…</Trans>}
+      </span>
+    </div>
+  ) : null;
 
   if (candidatesQuery.isError) {
     return (
@@ -199,6 +280,18 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, ROUND_MAX_RESULTS);
+
+  if (roundCandidates.length === 0 && progress) {
+    return <div data-testid="discovery-results">{progress}</div>;
+  }
+
+  if (roundCandidates.length === 0 && roundLabels.short(round)) {
+    return (
+      <div data-testid="discovery-results">
+        <ShortRun round={round} shown={0} />
+      </div>
+    );
+  }
 
   if (roundCandidates.length === 0) {
     const roundStatus = roundLabels.status(round);
@@ -243,6 +336,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
 
   return (
     <div className="@container/card flex w-full flex-col gap-2" data-testid="discovery-results">
+      {progress ?? <ShortRun round={round} shown={roundCandidates.length} />}
       {/* The sticky header and first column take the card's background, so no seam shows inside it. */}
       <div className="max-w-full overflow-x-auto rounded-xl border border-border bg-card">
         <Table className="w-full table-fixed min-w-[28rem]">

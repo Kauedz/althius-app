@@ -32,6 +32,7 @@ export const DiscoverySearchRequestSchema = z.object({
   minGoogleRating: z.number().min(0).max(5).optional(),
   hasWebsite: z.boolean().optional(),
   hasPhone: z.boolean().optional(),
+  strictPlace: z.boolean().optional(),
   excludeAlreadyInAccounts: z.boolean(),
   excludeDismissedAndSimilar: z.boolean(),
   savedSearchId: z.string().optional(),
@@ -72,6 +73,7 @@ export type GenericFiltersInput = {
   minRating?: number | undefined;
   hasWebsite?: boolean | undefined;
   hasPhone?: boolean | undefined;
+  strictPlace?: boolean | undefined;
 };
 
 export function filtersToSearchRequest(
@@ -108,6 +110,7 @@ export function filtersToSearchRequest(
     ...(filters.minRating !== undefined ? { minGoogleRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
+    ...(filters.strictPlace ? { strictPlace: true } : {}),
     excludeAlreadyInAccounts: options?.excludeAlreadyInAccounts ?? true,
     excludeDismissedAndSimilar: options?.excludeDismissedAndSimilar ?? true,
     ...(options?.savedSearchId ? { savedSearchId: options.savedSearchId } : {}),

@@ -40,7 +40,13 @@ function database(rounds: unknown[] = [roundRow()]) {
       }),
     },
   };
-  return { prisma: prisma as never, candidate: prisma.discoveryCandidate, created, finished };
+  return {
+    prisma: prisma as never,
+    candidate: prisma.discoveryCandidate,
+    round: prisma.discoveryRound,
+    created,
+    finished,
+  };
 }
 
 function credits(ok = true) {
@@ -466,5 +472,47 @@ describe("running a round", () => {
     })();
     expect(runFiltered).toMatchObject({ found: 0 });
     expect(db.created).toHaveLength(0);
+  });
+
+  it("hands each step's companies over as they are confirmed, says what it is doing, and never passes the number asked", async () => {
+    const db = database([roundRow({ maxResults: 2 })]);
+    const onChange = vi.fn(async () => {});
+    const beta = { ...acme, name: "Beta", domain: "beta.example" };
+    const gama = { ...acme, name: "Gama", domain: "gama.example" };
+    const answers: (number | undefined)[] = [];
+    const search: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit, _onCost, onStats, scope) => {
+        await scope?.onProgress?.({ stage: "map", place: "Recife" });
+        onStats?.({ returned: 3, named: 3, inPlace: 3 });
+        answers.push(await scope?.onFound?.([acme]));
+        // Created while the search still goes: the screen shows it before the run ends.
+        expect(db.created).toHaveLength(1);
+        answers.push(await scope?.onFound?.([beta, gama]));
+        return [acme, beta, gama];
+      }),
+    };
+    const [run] = await createDiscoveryRunner({ ...deps(db, search), onChange })();
+    expect(answers).toEqual([1, 2]);
+    expect(db.created.map((row) => row.name)).toEqual(["Acme Cargas", "Beta"]);
+    expect(run).toMatchObject({ status: "ok", found: 2 });
+    expect(db.round.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { lastRunStats: expect.objectContaining({ stage: "map", place: "Recife" }) },
+      }),
+    );
+    expect(onChange).toHaveBeenCalledWith("ws");
+  });
+
+  it("keeps what was delivered when a later step of the search breaks", async () => {
+    const db = database();
+    const c = credits();
+    const search: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit, _onCost, _onStats, scope) => {
+        await scope?.onFound?.([acme]);
+        throw new Error("down");
+      }),
+    };
+    const [run] = await createDiscoveryRunner(deps(db, search, c))();
+    expect(run).toMatchObject({ status: "ok", found: 1, credits: { charged: 1, refunded: 9 } });
   });
 });

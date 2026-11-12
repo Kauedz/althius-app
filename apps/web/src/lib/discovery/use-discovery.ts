@@ -33,11 +33,20 @@ export interface DiscoveryData {
   reload(): Promise<void>;
 }
 
-/** The companies waiting for a decision, and the ones the workspace excluded. */
-export function useDiscovery(): DiscoveryData {
+/** How often the companies are read again while a search is still finding them. */
+const LIVE_POLL_MS = 4_000;
+
+/**
+ * The companies waiting for a decision, and the ones the workspace excluded. `live`: a search is running, so the list
+ * is read again and each company shows as soon as it is confirmed.
+ */
+export function useDiscovery(options: { live?: boolean } = {}): DiscoveryData {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const candidates = useQuery(queries.discovery.list.queryOptions({ input: { status: "new" } }));
+  const candidates = useQuery({
+    ...queries.discovery.list.queryOptions({ input: { status: "new" } }),
+    refetchInterval: options.live ? LIVE_POLL_MS : false,
+  });
   const exclusions = useQuery(queries.discovery.exclusions.queryOptions());
   const refresh = async () => {
     await Promise.all([

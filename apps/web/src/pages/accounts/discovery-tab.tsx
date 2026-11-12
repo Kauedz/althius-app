@@ -63,13 +63,13 @@ export function DiscoveryTab({
   initialSignal?: string | undefined;
 }) {
   const { t, i18n } = useLingui();
-  const discovery = useDiscovery();
-  const lgpd = useLgpd("discovery_send");
   const rounds = useRounds();
+  // While a search runs, its companies show as they are confirmed; when it finishes, the rest are read in.
+  const waiting = rounds.rounds.some((round) => round.runRequested);
+  const discovery = useDiscovery({ live: waiting });
+  const lgpd = useLgpd("discovery_send");
   const runner = useSearchRunner();
   const wide = useWide();
-  // When a search that was waiting for the worker finishes, the companies it found are read in.
-  const waiting = rounds.rounds.some((round) => round.runRequested);
   const wasWaiting = useRef(false);
   useEffect(() => {
     if (wasWaiting.current && !waiting) void discovery.reload();

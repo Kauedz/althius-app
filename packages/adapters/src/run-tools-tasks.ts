@@ -752,6 +752,7 @@ function roundFiltersOf(args: Record<string, unknown>): RoundFilters | undefined
     minRating: typeof args.minRating === "number" ? args.minRating : undefined,
     hasWebsite: args.hasWebsite === true ? true : undefined,
     hasPhone: args.hasPhone === true ? true : undefined,
+    strictPlace: args.strictPlace === true ? true : undefined,
   };
   const given = Object.fromEntries(
     Object.entries(filters).filter(([, value]) =>

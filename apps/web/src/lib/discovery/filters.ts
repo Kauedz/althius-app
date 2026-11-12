@@ -38,6 +38,8 @@ export type DiscoveryFilters = {
   minRating?: number | undefined;
   hasWebsite: boolean;
   hasPhone: boolean;
+  /** Only the cities named: a short run never widens to the neighbor cities. */
+  strictPlace: boolean;
 };
 
 export const NO_FILTERS: DiscoveryFilters = {
@@ -59,6 +61,7 @@ export const NO_FILTERS: DiscoveryFilters = {
   mei: "",
   hasWebsite: false,
   hasPhone: false,
+  strictPlace: false,
 };
 
 /** Whether anything was picked. */
@@ -119,6 +122,7 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
     ...(filters.minRating !== undefined ? { minRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
+    ...(filters.strictPlace ? { strictPlace: true } : {}),
     country: "BR",
   } as CreateRoundInput["criteria"];
 }
@@ -147,6 +151,7 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     minRating: criteria.minRating,
     hasWebsite: criteria.hasWebsite ?? false,
     hasPhone: criteria.hasPhone ?? false,
+    strictPlace: criteria.strictPlace ?? false,
   };
 }
 

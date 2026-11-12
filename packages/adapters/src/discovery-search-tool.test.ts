@@ -375,3 +375,37 @@ describe("what a direct search delivers", () => {
     expect(result.explanation).toContain("2 had no website on the map");
   });
 });
+
+describe("a search that cannot be answered, or that takes too long", () => {
+  it("answers at once for a signal that cannot find companies, holding no credit and searching nothing", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const credits = { spend: vi.fn(), refund: vi.fn() } as never;
+    const result = await discoverySearch(
+      { prisma, provider, credits },
+      { spaceId: "ws", exactCount: 10, signal: "anuncios" },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      found: 0,
+      stop: true,
+      reason: "signal_not_available",
+    });
+    expect(provider.search).not.toHaveBeenCalled();
+    expect(
+      (credits as unknown as { spend: ReturnType<typeof vi.fn> }).spend,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("never stays open: a source that does not answer in time counts as one that found nothing", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(() => new Promise(() => undefined)) };
+    const started = Date.now();
+    const result = await discoverySearch(
+      { prisma, provider, deadlineMs: 60 },
+      { spaceId: "ws", exactCount: 5 },
+    );
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(result).toMatchObject({ ok: true, found: 0 });
+  });
+});

@@ -1,6 +1,7 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain, splitCityPlace } from "@althius/contracts";
+import { BRAZIL_STATES, metroRegionOf, normalizeDomain, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
+import { activityByCode } from "@althius/contracts/cnae-synonyms";
 import type { CnpjBaseResult, PrismaClient } from "@althius/db";
 import { cnpjCandidatesForPlaces, knownCnpjRoots } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -10,6 +11,7 @@ import type {
   DiscoveryProvider,
   FoundCompany,
   LeftReason,
+  SearchScope,
   SearchStats,
 } from "./discovery-provider.js";
 import { fitsProfile, fitsRegistry, inPlace, stateCodeOf } from "./discovery-provider.js";
@@ -23,6 +25,16 @@ const MAX_MAP_CITIES = 6;
 /** What one run of the map may cost at most, in US dollars: the least the service accepts. It bills only the places listed. */
 const MAX_CHARGE_PER_MAP_RUN_USD = 0.5;
 const MAP_TIMEOUT_SECONDS = 120;
+/** The most map runs one search makes: the city, its neighbors, the city again in other words. */
+const MAX_MAP_STEPS = 3;
+/** How long one search may keep looking before it gives what it has. */
+const SEARCH_DEADLINE_MS = 90_000;
+/** A step is not started with less time than this left: a map run takes about that long. */
+const MIN_STEP_MS = 25_000;
+/** Places listed for each company asked: about one in five listed businesses passes the registry's filters. */
+const PLACES_PER_COMPANY = 4;
+/** The most neighbor cities one widening run looks in. */
+const MAX_NEIGHBORS = 6;
 
 /** The capital of each state: where a search over a whole state, or Brazil, looks on the map. */
 const CAPITALS: Record<string, string> = {
@@ -182,11 +194,17 @@ export function companyOfMapRow(row: unknown): FoundCompany | null {
   };
 }
 
-/** Lists the businesses of one search in one city, through the platform's own map service. */
+type City = { name: string; state: string };
+
+/**
+ * Lists the businesses of one search in one or more cities, through the platform's own map service, in one run:
+ * `limit` places in each city. Each business says its own city.
+ */
 export type MapSource = (request: {
   query: string;
-  city: { name: string; state: string };
+  places: City[];
   limit: number;
+  timeoutSeconds?: number;
 }) => Promise<FoundCompany[]>;
 
 /** The map through the platform's key: the Althius intelligence, paid by credits, never the workspace's own apps. */
@@ -194,16 +212,25 @@ export function platformMapSource(deps: {
   token: () => Promise<string | undefined>;
   fetcher?: typeof fetch;
 }): MapSource {
-  return async ({ query, city, limit }) => {
+  return async ({ query, places, limit, timeoutSeconds }) => {
     const token = await deps.token();
     if (!token) throw new Error("Discovery map is not set up");
-    const stateName = BRAZIL_STATES.find((state) => state.code === city.state)?.name ?? city.state;
+    const stateName = (state: string) =>
+      BRAZIL_STATES.find((item) => item.code === state)?.name ?? state;
+    const [only] = places;
+    // One city is searched at its place; several in one run, each named in its own search.
+    const where =
+      places.length === 1 && only
+        ? {
+            searchStringsArray: [query],
+            locationQuery: `${only.name}, ${stateName(only.state)}, Brasil`,
+          }
+        : { searchStringsArray: places.map((city) => `${query} em ${city.name} - ${city.state}`) };
     const rows = await runApifyActor({
       token,
       actorId: MAPS_ACTOR,
       input: {
-        searchStringsArray: [query],
-        locationQuery: `${city.name}, ${stateName}, Brasil`,
+        ...where,
         maxCrawledPlacesPerSearch: Math.min(MAX_PLACES_PER_RUN, Math.max(5, limit)),
         language: "pt-BR",
         countryCode: "br",
@@ -213,12 +240,26 @@ export function platformMapSource(deps: {
         maxReviews: 0,
         maxImages: 0,
       },
-      timeoutSeconds: MAP_TIMEOUT_SECONDS,
+      timeoutSeconds: Math.min(MAP_TIMEOUT_SECONDS, timeoutSeconds ?? MAP_TIMEOUT_SECONDS),
       maxChargeUsd: MAX_CHARGE_PER_MAP_RUN_USD,
       ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
     });
     return rows.map(companyOfMapRow).filter((company): company is FoundCompany => company !== null);
   };
+}
+
+/**
+ * Other words people type for the activity asked, for a second look in the same city: the activity's own name and its
+ * longer synonyms ("escritório de advocacia"), never the words already searched.
+ */
+export function otherMapQuery(criteria: DiscoveryCriteria, used: string): string | undefined {
+  const code = criteria.cnaes?.[0];
+  const activity = code && code.length === 7 ? activityByCode(code) : undefined;
+  if (!activity) return undefined;
+  const usedKey = foldKey(used);
+  return [activity.title, ...activity.synonyms.filter((word) => word.includes(" "))].find(
+    (word) => foldKey(word) !== usedKey && foldKey(word).length > 3,
+  );
 }
 
 /** Words of a business name that tell it apart: no legal suffixes, articles or the activity's own common words. */
@@ -255,6 +296,9 @@ const COMMON_WORDS = new Set(
     "advogado",
     "advogada",
     "individual",
+    "dra",
+    "doutor",
+    "doutora",
   ].map((word) => foldKey(word)),
 );
 
@@ -265,8 +309,45 @@ export function nameWords(name: string): string[] {
     .filter((word) => word.length >= 3 && !COMMON_WORDS.has(word));
 }
 
-/** How sure a registry row is the map's business: the same phone is enough; else the distinctive words must agree. */
-export function matchScore(place: FoundCompany, row: CnpjBaseResult): number {
+/**
+ * The ways a registry may keep a phone: as written, and a mobile with or without the ninth digit that came in 2012-2016,
+ * since many companies never updated it.
+ */
+export function phoneVariants(phone: string | undefined): string[] {
+  if (!phone) return [];
+  const ddd = phone.slice(0, 2);
+  const number = phone.slice(2);
+  if (number.length === 9 && number.startsWith("9")) return [phone, ddd + number.slice(1)];
+  if (number.length === 8 && /^[6-9]/.test(number)) return [phone, `${ddd}9${number}`];
+  return [phone];
+}
+
+/** How a map business was told in the registry: the first two are the original rules, the rest came after. */
+export type MatchMethod = "phone" | "name" | "phone_variant" | "postal_code" | "domain" | "address";
+
+/** The number of a map address ("Av. Paulista, 1000 - Bela Vista" gives "1000"). */
+function streetNumber(street: string | undefined): string | undefined {
+  return street?.match(/,\s*(\d{1,6})\b/)?.[1];
+}
+
+/** The site's own name without its endings: "silvasouza.adv.br" gives "silvasouza". */
+function domainLabel(domain: string | undefined): string | undefined {
+  const label = domain
+    ?.replace(/^www\./, "")
+    .split(".")[0]
+    ?.replace(/[^a-z0-9]/g, "");
+  return label && label.length >= 4 ? label : undefined;
+}
+
+/**
+ * How sure a registry row is the map's business, and by what. The original rules: the same phone, or the distinctive
+ * words of the name agreeing. Added: the phone with or without the mobile's ninth digit; the same CEP and one
+ * distinctive word; the site's name holding a distinctive word of the registry's name; the same CEP and street number.
+ */
+export function matchOf(
+  place: FoundCompany,
+  row: CnpjBaseResult,
+): { score: number; method?: MatchMethod } {
   const phone = registryPhone(place.profile?.phone);
   const samePhone = Boolean(phone && row.phone && row.phone === phone);
   const placeWords = new Set(nameWords(place.name));
@@ -276,13 +357,52 @@ export function matchScore(place: FoundCompany, row: CnpjBaseResult): number {
     placeWords.size > 0 && shared >= Math.min(2, placeWords.size)
       ? 1 + shared / placeWords.size
       : 0;
-  return (samePhone ? 3 : 0) + nameScore;
+  const original = (samePhone ? 3 : 0) + nameScore;
+  if (original >= 1) return { score: original, method: samePhone ? "phone" : "name" };
+  if (row.phone && phoneVariants(phone).includes(row.phone)) {
+    return { score: 2.5, method: "phone_variant" };
+  }
+  const postal = place.location?.postalCode;
+  const samePostal = Boolean(postal && row.postalCode && row.postalCode === postal);
+  const number = streetNumber(place.location?.street);
+  const sameNumber = Boolean(
+    number && row.number && row.number.replace(/\D/g, "") === number.replace(/^0+/, ""),
+  );
+  if (samePostal && sameNumber && (shared >= 1 || placeWords.size === 0)) {
+    return { score: 1.6, method: "address" };
+  }
+  if (samePostal && shared >= 1) return { score: 1.4, method: "postal_code" };
+  const label = domainLabel(place.domain);
+  if (label) {
+    const inSite = [...rowWords].filter((word) => word.length >= 4 && label.includes(word));
+    // Two words of the registry's name in the site, or one with a word of the map's name too.
+    if (inSite.length >= 2 || (inSite.length === 1 && (shared >= 1 || samePostal))) {
+      return { score: 1.2, method: "domain" };
+    }
+  }
+  return { score: 0 };
 }
 
-/** ILIKE patterns for the base: the distinctive words of the name, in order, in capitals as the registry writes. */
-function namePattern(name: string): string | undefined {
+/** How sure a registry row is the map's business; 1 or more is a match. */
+export function matchScore(place: FoundCompany, row: CnpjBaseResult): number {
+  return matchOf(place, row).score;
+}
+
+/**
+ * ILIKE patterns for the base: the distinctive words of the name in order, and
+ * each pair of the first three in either order, so an extra word on the map ("Dr.", the specialty) does not hide it.
+ */
+function namePatterns(name: string): string[] {
   const words = nameWords(name).slice(0, 3);
-  return words.length > 0 ? `%${words.join("%")}%` : undefined;
+  if (words.length === 0) return [];
+  const patterns = new Set([`%${words.slice(0, 3).join("%")}%`]);
+  for (let i = 0; i < words.length; i += 1) {
+    for (let j = i + 1; j < words.length; j += 1) {
+      patterns.add(`%${words[i]}%${words[j]}%`);
+      patterns.add(`%${words[j]}%${words[i]}%`);
+    }
+  }
+  return [...patterns];
 }
 
 /** The map's business with the registry's facts on top: CNPJ, activity, size, Simples, opening, the full address. */
@@ -303,12 +423,39 @@ export type MapsFirstDeps = {
     "$queryRaw" | "$executeRaw" | "discoveryCandidate" | "discoveryExclusion" | "targetAccount"
   >;
   map: MapSource;
+  /** The clock, for the search's time limit. */
+  now?: () => number;
 };
 
+/** A map business's own key, so one listed again by a later run is not counted twice. */
+function placeKey(place: FoundCompany): string {
+  return (
+    place.profile?.mapsUrl ??
+    `${foldKey(place.name)}|${registryPhone(place.profile?.phone) ?? ""}|${place.domain ?? ""}`
+  );
+}
+
+/** The city of the search a business is told in: its own, when the map says and it is of the same state. */
+function cityOfPlace(place: FoundCompany, cities: City[]): City | undefined {
+  const own = place.location?.city ?? place.city;
+  const state = place.location?.state ?? place.state;
+  const fallback = cities[0];
+  if (!own) return fallback;
+  const named = cities.find((city) => foldKey(city.name) === foldKey(own));
+  if (named) return named;
+  if (state && fallback && state !== fallback.state) return undefined;
+  return { name: own, state: state ?? fallback?.state ?? "" };
+}
+
 /**
- * A search that asks what only a map shows (a site, a rating): the map lists the businesses of the activity in each city,
- * and each one is told in the Federal Revenue's data by its phone or its name. When the search also asks registry facts
- * (activity, size, Simples, MEI, opening date), only the businesses the registry confirms are kept, with those facts.
+ * A search that asks what only a map shows (a site, a rating): the map lists the businesses of the activity, and each
+ * one is told in the Federal Revenue's data by its phone, its name, its CEP, its address or its site. When the search
+ * also asks registry facts (activity, size, Simples, MEI, opening date), only the businesses the registry confirms are
+ * kept, with those facts.
+ *
+ * It looks until it has the number asked, in steps: the cities named; then, unless the search keeps to them, the
+ * neighbor cities of the same metropolitan region; then the city again in the other words people use for the activity.
+ * At most three map runs and about ninety seconds; each step's companies are handed over as soon as they are confirmed.
  */
 export class MapsFirstDiscovery implements DiscoveryProvider {
   constructor(private readonly deps: MapsFirstDeps) {}
@@ -318,75 +465,196 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: SearchStats) => void,
-    scope?: { spaceId: string },
+    scope?: SearchScope,
   ): Promise<FoundCompany[]> {
+    const now = this.deps.now ?? Date.now;
+    const deadline = now() + (scope?.deadlineMs ?? SEARCH_DEADLINE_MS);
     const cities = mapCities(criteria);
     const query = mapQuery(criteria);
     const known = new Set(scope ? await knownCnpjRoots(this.deps.prisma, scope.spaceId) : []);
-    const share = Math.max(5, Math.ceil((limit * 2) / Math.max(1, cities.length)));
-    const runs = await Promise.all(
-      cities.map(async (city) => {
-        try {
-          return { city, places: await this.deps.map({ query, city, limit: share }) };
-        } catch (error) {
-          getLogger().warn("discovery map run failed", {
-            name: error instanceof Error ? error.name : "unknown",
-          });
-          if (cities.length === 1) throw error;
-          return { city, places: [] as FoundCompany[] };
-        }
-      }),
-    );
     const found: FoundCompany[] = [];
     const left: Partial<Record<LeftReason, number>> = {};
     const leave = (reason: LeftReason) => {
       left[reason] = (left[reason] ?? 0) + 1;
     };
+    const methods: Partial<Record<MatchMethod, number>> = {};
+    const seenPlaces = new Set<string>();
+    const seenRoots = new Set<string>();
     let returned = 0;
     let onMap = 0;
-    for (const { city, places } of runs) {
-      returned += places.length;
+    let steps = 0;
+    let delivered = 0;
+    let widenedTo: string | undefined;
+    const report = () =>
+      onStats?.({
+        returned,
+        named: found.length,
+        inPlace: found.length,
+        left: { ...left },
+        ...(widenedTo ? { widenedTo } : {}),
+      });
+
+    const step = async (request: { query: string; places: City[]; perPlace: number }) => {
+      steps += 1;
+      const label = request.places.map((city) => city.name).join(", ");
+      await scope?.onProgress?.({ stage: "map", place: label });
+      let places: FoundCompany[];
+      try {
+        places = await this.deps.map({
+          query: request.query,
+          places: request.places,
+          limit: request.perPlace,
+          timeoutSeconds: Math.max(20, Math.floor((deadline - now()) / 1000)),
+        });
+      } catch (error) {
+        getLogger().warn("discovery map run failed", {
+          name: error instanceof Error ? error.name : "unknown",
+        });
+        // The first look failing is the search failing; a later one only stops the widening.
+        if (steps === 1) throw error;
+        return;
+      }
+      const fresh = places.filter((place) => {
+        const key = placeKey(place);
+        if (seenPlaces.has(key)) return false;
+        seenPlaces.add(key);
+        return true;
+      });
+      returned += fresh.length;
       // What the map alone decides: the site, the rating, the reviews.
-      const listed = places.filter((place) => {
+      const listed = fresh.filter((place) => {
         if (fitsProfile(place, { ...criteria, hasPhone: false })) return true;
         leave(mapMiss(place, criteria));
         return false;
       });
       onMap += listed.length;
-      const confirmed = await confirmInRegistry(
-        this.deps.prisma,
-        listed,
-        city,
-        criteria,
-        known,
-        leave,
+      await scope?.onProgress?.({ stage: "registry", place: label });
+      // Each business is told in the registry of its own city, so a neighbor's is not looked for in the core city.
+      const byCity = new Map<string, { city: City; places: FoundCompany[] }>();
+      for (const place of listed) {
+        const city = cityOfPlace(place, request.places);
+        if (!city) {
+          leave("place");
+          continue;
+        }
+        const key = `${city.state}|${foldKey(city.name)}`;
+        const group = byCity.get(key) ?? { city, places: [] };
+        group.places.push(place);
+        byCity.set(key, group);
+      }
+      const batch: FoundCompany[] = [];
+      for (const { city, places: group } of byCity.values()) {
+        const confirmed = await confirmInRegistry(
+          this.deps.prisma,
+          group,
+          city,
+          criteria,
+          known,
+          leave,
+          methods,
+        );
+        for (const company of confirmed) {
+          const root = company.cnpj?.slice(0, 8);
+          if (root && seenRoots.has(root)) continue;
+          if (root) seenRoots.add(root);
+          batch.push(company);
+        }
+        getLogger().info("discovery cascade city", {
+          city: city.name,
+          state: city.state,
+          mapListed: group.length,
+          registryKept: confirmed.length,
+        });
+      }
+      found.push(...batch);
+      report();
+      if (scope?.onFound && batch.length > 0) {
+        const total = await scope.onFound(batch);
+        delivered = typeof total === "number" ? total : found.length;
+      } else if (!scope?.onFound) {
+        delivered = found.length;
+      }
+    };
+
+    const short = () => delivered < limit;
+    const canStep = () => steps < MAX_MAP_STEPS && deadline - now() >= MIN_STEP_MS;
+
+    // 1. The cities named, with enough places for the number asked.
+    await step({
+      query,
+      places: cities,
+      perPlace: Math.min(
+        MAX_PLACES_PER_RUN,
+        Math.max(10, Math.ceil((limit * PLACES_PER_COMPANY) / Math.max(1, cities.length))),
+      ),
+    });
+    // 2. The neighbor cities of the same metropolitan region, unless the search keeps to the cities named.
+    const core = cities[0];
+    const region = core && !criteria.strictPlace ? metroRegionOf(core.name, core.state) : undefined;
+    if (region && short() && canStep()) {
+      const named = new Set(cities.map((city) => foldKey(city.name)));
+      const excluded = new Set(
+        (criteria.excludeCities ?? []).map((city) => foldKey(splitCityPlace(city).name)),
       );
-      getLogger().info("discovery cascade city", {
-        city: city.name,
-        state: city.state,
-        mapListed: places.length,
-        mapKept: listed.length,
-        registryKept: confirmed.length,
-      });
-      found.push(...confirmed);
+      const neighbors = region.neighbors
+        .map(splitCityPlace)
+        .flatMap((city) => (city.state ? [{ name: city.name, state: city.state }] : []))
+        .filter((city) => !named.has(foldKey(city.name)) && !excluded.has(foldKey(city.name)))
+        .slice(0, MAX_NEIGHBORS);
+      if (neighbors.length > 0) {
+        widenedTo = region.name;
+        await step({
+          query,
+          places: neighbors,
+          perPlace: Math.min(
+            30,
+            Math.max(10, Math.ceil(((limit - delivered) * PLACES_PER_COMPANY) / neighbors.length)),
+          ),
+        });
+      }
     }
+    // 3. The city again, in the other words people use for the activity.
+    const other = otherMapQuery(criteria, query);
+    if (core && other && short() && canStep()) {
+      await step({
+        query: other,
+        places: [core],
+        perPlace: Math.min(
+          MAX_PLACES_PER_RUN,
+          Math.max(20, (limit - delivered) * PLACES_PER_COMPANY * 2),
+        ),
+      });
+    }
+
+    const viaOriginal = (methods.phone ?? 0) + (methods.name ?? 0);
+    const matched = Object.values(methods).reduce((sum, count) => sum + (count ?? 0), 0);
     getLogger().info("discovery cascade", {
       cities: cities.length,
       query,
+      steps,
+      widenedTo: widenedTo ?? "",
       mapListed: returned,
       mapKept: onMap,
       kept: found.length,
       left: JSON.stringify(left),
     });
-    onStats?.({ returned, named: found.length, inPlace: found.length, left });
+    getLogger().info("discovery match", {
+      mapKept: onMap,
+      matched,
+      matchedByOriginalRules: viaOriginal,
+      methods: JSON.stringify(methods),
+      elapsedMs: (scope?.deadlineMs ?? SEARCH_DEADLINE_MS) - (deadline - now()),
+    });
+    report();
     return found.slice(0, limit * 2);
   }
 }
 
 /**
- * Tells each business a source listed in one city apart in the Federal Revenue's data, by its phone or its name, and
- * keeps the ones that fit the search: with the registry's facts when it is found there; only when registry facts were
- * asked, the ones it confirms. What is left out is counted by reason.
+ * Tells each business a source listed in one city apart in the Federal Revenue's data, by its phone, its name, its
+ * CEP, its address or its site, and keeps the ones that fit the search: with the registry's facts when it is found
+ * there; only when registry facts were asked, the ones it confirms. What is left out is counted by reason, and what
+ * told each business apart by method.
  */
 export async function confirmInRegistry(
   prisma: MapsFirstDeps["prisma"],
@@ -395,6 +663,7 @@ export async function confirmInRegistry(
   criteria: DiscoveryCriteria,
   known: ReadonlySet<string>,
   leave: (reason: LeftReason) => void,
+  methods?: Partial<Record<MatchMethod, number>>,
 ): Promise<FoundCompany[]> {
   const registry = asksRegistry(criteria);
   const rows = await cnpjCandidatesForPlaces(prisma, {
@@ -402,13 +671,12 @@ export async function confirmInRegistry(
     cityKey: foldKey(city.name),
     cnaes: subclassesOf(criteria.cnaes ?? []),
     anyCnae: criteria.cnaeScope !== "primary",
-    phones: listed
-      .map((place) => registryPhone(place.profile?.phone))
-      .filter((phone): phone is string => Boolean(phone)),
-    namePatterns: listed
-      .map((place) => namePattern(place.name))
-      .filter((pattern): pattern is string => Boolean(pattern))
-      .flatMap((pattern) => [pattern, pattern.toUpperCase()]),
+    phones: listed.flatMap((place) => phoneVariants(registryPhone(place.profile?.phone))),
+    // ILIKE ignores case: each pattern once.
+    namePatterns: [...new Set(listed.flatMap((place) => namePatterns(place.name)))],
+    postalCodes: listed
+      .map((place) => place.location?.postalCode)
+      .filter((code): code is string => Boolean(code)),
     limit: 2000,
   }).catch((error) => {
     getLogger().warn("discovery registry match failed", {
@@ -419,10 +687,11 @@ export async function confirmInRegistry(
   const kept: FoundCompany[] = [];
   for (const place of listed) {
     const best = rows
-      .map((row) => ({ row, score: matchScore(place, row) }))
+      .map((row) => ({ row, ...matchOf(place, row) }))
       .filter((candidate) => candidate.score >= 1)
-      .sort((a, b) => b.score - a.score)[0]?.row;
-    if (best && known.has(best.root)) {
+      .sort((a, b) => b.score - a.score)[0];
+    if (best?.method && methods) methods[best.method] = (methods[best.method] ?? 0) + 1;
+    if (best && known.has(best.row.root)) {
       leave("known");
       continue;
     }
@@ -432,7 +701,7 @@ export async function confirmInRegistry(
       continue;
     }
     const company = best
-      ? merged(place, best, criteria.signal)
+      ? merged(place, best.row, criteria.signal)
       : { ...place, state: place.state ?? city.state };
     if (!fitsRegistry(company, criteria)) {
       leave(registryMiss(company, criteria));

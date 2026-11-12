@@ -1,7 +1,7 @@
 import type { DiscoveryCriteria, RoundRunStatus, RoundStats } from "@althius/contracts";
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { addCandidate, claimDueRounds, finishRound } from "@althius/db";
+import { addCandidate, claimDueRounds, finishRound, reportRoundProgress } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
@@ -9,7 +9,7 @@ import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
-import type { DiscoveryProvider } from "./discovery-provider.js";
+import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type { PostalCodeProvider } from "./postal-code.js";
@@ -62,7 +62,9 @@ export async function runRound(
   round: Round,
   now: Date,
 ): Promise<RoundRun> {
-  let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed" | "left"> | undefined;
+  let stats:
+    | Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed" | "left" | "widenedTo">
+    | undefined;
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
   const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
@@ -119,6 +121,68 @@ export async function runRound(
   const heldEntryId = held?.entryId ?? null;
 
   let cost = 0;
+  let added = 0;
+  // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
+  let known = 0;
+  let confirmed = 0;
+  const handed = new Set<string>();
+  const keyOf = (company: FoundCompany) =>
+    company.cnpj ?? `${company.name.toLowerCase()}|${company.domain ?? ""}`;
+  let lastChange = 0;
+  const changed = async (force = false) => {
+    const at = Date.now();
+    if (!force && at - lastChange < CHANGE_THROTTLE_MS) return;
+    lastChange = at;
+    await deps.onChange?.(round.spaceId);
+  };
+
+  /**
+   * Hands companies to the workspace as they come: the cascade, the ICP filters, then the candidate, never past the
+   * number asked. Answers how many were delivered so far.
+   */
+  const deliver = async (batch: FoundCompany[]): Promise<number> => {
+    const fresh = batch.filter((company) => !handed.has(keyOf(company)));
+    for (const company of fresh) handed.add(keyOf(company));
+    const enriched =
+      deps.cascade && criteria.country === "BR" && fresh.length > 0
+        ? await enrichAll(fresh, {
+            ...deps.cascade,
+            onCost: (micros) => {
+              cost += micros;
+            },
+          })
+        : fresh;
+    const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
+    confirmed += fitting.length;
+    let delivered = 0;
+    for (const company of fitting) {
+      if (added + known >= round.maxResults) break;
+      const result = await addCandidate(
+        deps.prisma,
+        round.spaceId,
+        candidateOf(
+          isSizeUnconfirmed(company, criteria)
+            ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
+            : company,
+          round,
+        ),
+        {
+          source: "round",
+          createdByBotId: round.createdByBotId,
+          createdByUserId: round.createdByUserId,
+        },
+      );
+      if ("error" in result) continue;
+      if (result.result === "added") added += 1;
+      else if (result.inRound) known += 1;
+      else continue;
+      delivered += 1;
+    }
+    // Each company shows on the open screens as it is confirmed.
+    if (delivered > 0) await changed();
+    return added + known;
+  };
+
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
   try {
     companies = await deps.provider.search(
@@ -130,10 +194,26 @@ export async function runRound(
       (seen) => {
         stats = seen;
       },
-      { spaceId: round.spaceId },
+      {
+        spaceId: round.spaceId,
+        onFound: deliver,
+        onProgress: async (progress) => {
+          await reportRoundProgress(deps.prisma, round.id, {
+            returned: stats?.returned ?? 0,
+            named: stats?.named ?? 0,
+            inPlace: stats?.inPlace ?? 0,
+            added,
+            stage: progress.stage,
+            place: progress.place.slice(0, 120),
+          }).catch(() => undefined);
+          await changed(true).catch(() => undefined);
+        },
+      },
     );
   } catch (error) {
-    // Nothing was delivered: the whole hold is given back.
+    // What was already delivered is charged; the rest of the hold is given back.
+    if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
+    if (added > 0 || known > 0) return done("ok", added, known);
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
 
@@ -141,97 +221,73 @@ export async function runRound(
     roundId: round.id,
     returned: stats?.returned ?? 0,
     kept: companies.length,
+    streamed: handed.size,
     left: JSON.stringify(stats?.left ?? {}),
   });
-  if (companies.length === 0) {
+  if (companies.length === 0 && handed.size === 0) {
     if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
     return done("empty");
   }
 
-  // The cascade: each company's CNPJ and the registry's facts, then the ICP filters that need them.
-  const enriched =
-    deps.cascade && criteria.country === "BR"
-      ? await enrichAll(companies, {
-          ...deps.cascade,
-          onCost: (micros) => {
-            cost += micros;
-          },
-        })
-      : companies;
-  const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
+  // What the search did not hand over as it went goes now.
+  await deliver(companies);
   // How many passed the registry and place filters, so an empty run can say where companies were lost.
-  if (stats) stats = { ...stats, confirmed: fitting.length };
+  if (stats) stats = { ...stats, confirmed };
   getLogger().info("discovery round confirmed", {
     roundId: round.id,
-    enriched: enriched.length,
-    confirmed: fitting.length,
+    handed: handed.size,
+    confirmed,
+    added,
+    known,
   });
-  const kept = fitting
-    .slice(0, round.maxResults)
-    .map((company) =>
-      isSizeUnconfirmed(company, criteria)
-        ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
-        : company,
-    );
   if (heldEntryId && cost > 0) await deps.credits.recordCost(heldEntryId, BigInt(cost));
-
-  let added = 0;
-  // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
-  let known = 0;
-  for (const company of kept) {
-    const result = await addCandidate(
-      deps.prisma,
-      round.spaceId,
-      {
-        name: company.name,
-        ...(company.domain ? { domain: company.domain } : {}),
-        ...(company.industry ? { segment: company.industry } : {}),
-        ...(company.evidence ? { evidence: company.evidence } : {}),
-        ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
-        ...(company.employees !== undefined ? { employees: company.employees } : {}),
-        ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
-        reason: round.name,
-        roundId: round.id,
-        ...(company.cnpj ? { cnpj: company.cnpj } : {}),
-        ...(company.profile && Object.keys(company.profile).length > 0
-          ? { profile: company.profile }
-          : {}),
-        ...(company.location || company.city || company.state
-          ? {
-              location: {
-                ...(company.city ? { city: company.city } : {}),
-                ...(company.state ? { state: company.state } : {}),
-                ...(company.country ? { country: company.country } : {}),
-                ...(company.location ?? {}),
-                ...(() => {
-                  const loc = company.location ?? {};
-                  const norm = normalizePlace(
-                    loc.city ?? company.city,
-                    loc.state ?? company.state,
-                    loc.country ?? company.country,
-                  );
-                  return {
-                    ...(norm.city ? { city: norm.city } : {}),
-                    ...(norm.state ? { state: norm.state } : {}),
-                    ...(norm.country ? { country: norm.country } : {}),
-                  };
-                })(),
-              },
-            }
-          : {}),
-      },
-      {
-        source: "round",
-        createdByBotId: round.createdByBotId,
-        createdByUserId: round.createdByUserId,
-      },
-    );
-    if ("error" in result) continue;
-    if (result.result === "added") added += 1;
-    else if (result.inRound) known += 1;
-  }
-  if (added > 0 || known > 0) await deps.onChange?.(round.spaceId);
+  if (added > 0 || known > 0) await changed(true);
   return done("ok", added, known);
+}
+
+/** How often the open screens are told of new companies while a run goes. */
+const CHANGE_THROTTLE_MS = 1_500;
+
+/** A found company as a candidate of the round's run. */
+function candidateOf(company: FoundCompany, round: Round): Parameters<typeof addCandidate>[2] {
+  return {
+    name: company.name,
+    ...(company.domain ? { domain: company.domain } : {}),
+    ...(company.industry ? { segment: company.industry } : {}),
+    ...(company.evidence ? { evidence: company.evidence } : {}),
+    ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
+    ...(company.employees !== undefined ? { employees: company.employees } : {}),
+    ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
+    reason: round.name,
+    roundId: round.id,
+    ...(company.cnpj ? { cnpj: company.cnpj } : {}),
+    ...(company.profile && Object.keys(company.profile).length > 0
+      ? { profile: company.profile }
+      : {}),
+    ...(company.location || company.city || company.state
+      ? {
+          location: {
+            ...(company.city ? { city: company.city } : {}),
+            ...(company.state ? { state: company.state } : {}),
+            ...(company.country ? { country: company.country } : {}),
+            ...(company.location ?? {}),
+            ...(() => {
+              const loc = company.location ?? {};
+              const norm = normalizePlace(
+                loc.city ?? company.city,
+                loc.state ?? company.state,
+                loc.country ?? company.country,
+              );
+              return {
+                ...(norm.city ? { city: norm.city } : {}),
+                ...(norm.state ? { state: norm.state } : {}),
+                ...(norm.country ? { country: norm.country } : {}),
+              };
+            })(),
+          },
+        }
+      : {}),
+  };
 }
 
 /**
