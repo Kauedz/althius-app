@@ -214,7 +214,8 @@ export function DiscoveryTab({
 
   return (
     <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
-      <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1.5">
+      {/* The column scrolls; its padding keeps the fields' focus ring from being cut at its edges. */}
+      <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:p-1 lg:pr-2.5">
         <CnpjLookup
           onAdd={async (cnpj) => {
             const result = await discovery.addByCnpj(cnpj);

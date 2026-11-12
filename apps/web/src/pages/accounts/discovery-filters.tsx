@@ -133,7 +133,11 @@ function MultiSelectInput({
           }}
         />
         {open && matchingSuggestions.length > 0 ? (
-          <ul className="absolute top-full z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-md">
+          <ul
+            className="absolute top-full z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-md"
+            // Dragging the list's scrollbar would take the focus from the field and close the list.
+            onMouseDown={(event) => event.preventDefault()}
+          >
             {matchingSuggestions.map((item) => (
               <li key={item}>
                 <button

@@ -55,7 +55,13 @@ export function CnpjLookup({
             setMessage(null);
           }}
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!valid || busy}>
+        <Button
+          type="submit"
+          size="lg"
+          variant="outline"
+          className="shrink-0"
+          disabled={!valid || busy}
+        >
           <Trans>Find</Trans>
         </Button>
       </div>
