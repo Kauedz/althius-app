@@ -7,6 +7,7 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { normalizeDomain, segmentById } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { getLogger } from "@althius/logging";
 import {
   APIFY_RUN_ACTOR_TOOL,
   APIFY_TIMEOUT_SECONDS,
@@ -32,6 +33,12 @@ export const DEFAULT_APIFY_ACTOR_COMPANIES = "compass~crawler-google-places";
 
 /** The key the runner reads to tell a missing connection from a failed search. */
 export const APIFY_DISCOVERY_NOT_CONNECTED = "Apify is not connected";
+
+/** Whether an error means a source has no key: the search found nothing there, it did not fail. */
+function isNotSetUpError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /not set up/i.test(message) || isDisconnectedError(error);
+}
 
 /** Tells whether an error means a discovery provider's connection is absent or inactive. */
 export function isDisconnectedError(error: unknown): boolean {
@@ -174,14 +181,15 @@ export function gupyDiscoveryInput(role: string, limit: number): Record<string, 
 export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany | null {
   const item = record(row);
   if (!item) return null;
+  // The job board names the company by its career page; older layouts by `companyName`.
   const name =
-    first(item.companyName, item.empresa) ??
+    first(item.companyName, item.empresa, item.careerPageDisplayName, item.careerPageName) ??
     (typeof item.company === "string" ? first(item.company) : undefined);
   const title = first(item.title, item.name, item.cargo);
   if (!name || !title) return null;
 
   const rawPlace = first(item.city, item.local);
-  const rawState = first(item.state);
+  const rawState = first(item.stateCode, item.state);
   const parsed = parsePlace(rawPlace);
   const state = rawState ? stateCodeOf(rawState) : parsed.state;
   const city = parsed.city ?? (rawPlace ? rawPlace.trim() : undefined);
@@ -193,6 +201,7 @@ export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany |
     item.companyUrl,
     item.website_url,
     item.company_website,
+    item.careerPageWebsite,
   );
   const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
 
@@ -331,19 +340,23 @@ export function routeDiscovery(providers: {
       // somewhere the person did not choose.
       const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
       if (recipe?.source === "jobs") {
-        const found = await providers.dataService.search(criteria, limit, onCost, onStats, scope);
-        if (found.length > 0) return found;
+        // The platform's own job search first; the data service when it finds none or cannot run.
         if (providers.apifyJobs) {
           try {
-            return await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
+            const found = await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
+            if (found.length > 0) return found;
           } catch (error) {
-            if (isDisconnectedError(error)) {
-              return found;
-            }
-            throw error;
+            getLogger().warn("discovery jobs search failed", {
+              name: error instanceof Error ? error.name : "unknown",
+            });
           }
         }
-        return found;
+        try {
+          return await providers.dataService.search(criteria, limit, onCost, onStats, scope);
+        } catch (error) {
+          if (providers.apifyJobs && isNotSetUpError(error)) return [];
+          throw error;
+        }
       }
       const bySource =
         recipe?.source === "registry" || criteria.via === "registry"

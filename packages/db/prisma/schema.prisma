@@ -2709,6 +2709,8 @@ model CnpjEstablishment {
   @@index([mainCnae])
   @@index([secondaryCnaes], type: Gin)
   @@index([root])
+  /// A map place is told by its phone: finding the company behind it is a lookup by phone.
+  @@index([phone])
   @@map("cnpj_establishments")
 }
 

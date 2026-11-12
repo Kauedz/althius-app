@@ -2914,11 +2914,6 @@ msgstr ""
 msgid "Cost"
 msgstr "Kosten"
 
-#. placeholder {0}: block.searchRun.credits
-#: src/components/AskCard.tsx
-msgid "Costs {0} credits, given back if nothing is found."
-msgstr ""
-
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr ""
@@ -3786,14 +3781,6 @@ msgstr ""
 msgid "Data key"
 msgstr ""
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Data source"
-msgstr ""
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Data source (not connected)"
-msgstr ""
-
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr ""
@@ -4585,10 +4572,6 @@ msgstr ""
 msgid "Federal Revenue data"
 msgstr ""
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Federal Revenue data (every company)"
-msgstr ""
-
 #: src/lib/signals/localized-signals.ts
 msgid "Federal Revenue records"
 msgstr ""
@@ -4919,7 +4902,6 @@ msgid "Google ads"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/accounts/save-search-dialog.tsx
 msgid "Google Maps"
 msgstr ""
 
@@ -6446,14 +6428,6 @@ msgstr ""
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
 msgstr "Benötigt: {names}"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Neighborhoods"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Neighborhoods to leave out"
-msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
@@ -8354,6 +8328,11 @@ msgstr ""
 
 #. placeholder {0}: block.searchRun.credits
 #: src/components/AskCard.tsx
+msgid "Reserves {0} credits; only the companies delivered are charged."
+msgstr ""
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
 msgid "Reserves {0} credits; what is not used is given back."
 msgstr ""
 
@@ -8564,6 +8543,10 @@ msgstr ""
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Run the search “{0}”?"
+msgstr ""
+
+#: src/components/AskCard.tsx
+msgid "Run this search?"
 msgstr ""
 
 #: src/pages/shell/use-routine-editor.ts
@@ -10948,7 +10931,6 @@ msgid "Where should bots run?"
 msgstr "Wo sollen Bots ausgeführt werden?"
 
 #: src/pages/accounts/committee-search.tsx
-#: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr ""
 

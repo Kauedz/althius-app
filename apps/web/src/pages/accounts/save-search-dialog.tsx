@@ -19,9 +19,6 @@ import { criteriaOf, type DiscoveryFilters } from "../../lib/discovery/filters";
 import { type CnaeCatalog, useCnaeCatalog } from "../../lib/discovery/use-cnae-catalog";
 import { useSpaceQueries } from "../../lib/query";
 import { recipeOf, useSignalSourceLabel } from "../../lib/signals/signal-source";
-import { useSignalConnections } from "../../lib/signals/use-signal-setup";
-
-type Via = "registry" | "data_service" | "apify";
 
 const AMOUNTS = [5, 10, 15, 25];
 
@@ -52,32 +49,22 @@ export function SaveSearchDialog({
   onCreate: (input: CreateRoundInput) => Promise<Round>;
 }) {
   const { t } = useLingui();
-  const signals = useSignalConnections();
-  const apify = signals.connected.has("apify");
   const [name, setName] = useState("");
   const queries = useSpaceQueries();
   const base = useQuery(queries.discovery.registryBase.queryOptions());
   const states = base.data?.states ?? [];
-  // The Federal Revenue's own data answers a search by CNAE in a state it holds, with every company of the activity.
   const holdsState =
     states.includes("*") || (filters.state !== "" && states.includes(filters.state));
-  const covered = filters.cnaes.length > 0 && !filters.signal && holdsState;
   // A signal is looked for where its recipe says; one of the registry needs that data imported for its state.
   const recipe = recipeOf(filters.signal);
   const sourceLabel = useSignalSourceLabel();
   const signalReady = recipe?.source !== "registry" || holdsState;
-  const [chosen, setVia] = useState<Via | null>(null);
-  const via: Via =
-    chosen && (chosen !== "registry" || covered) ? chosen : covered ? "registry" : "data_service";
-  // The map is written down only when the person picked it: one it fell back to because the data was not imported
-  // yet leaves the search free to use that data once it is.
-  const written = via === chosen || via === "registry" ? via : undefined;
   const [maxResults, setMaxResults] = useState(10);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const catalog = useCnaeCatalog();
   const suggestion = suggestedName(filters, catalog);
-  const valid = recipe ? signalReady : via !== "apify" || apify;
+  const valid = !recipe || signalReady;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -87,7 +74,8 @@ export function SaveSearchDialog({
     try {
       await onCreate({
         name: name.trim() || suggestion,
-        criteria: criteriaOf(filters, recipe ? undefined : written),
+        // Where to look is decided per search: the registry, the map and a signal's own source, as the filters need.
+        criteria: criteriaOf(filters),
         frequency: "manual",
         maxResults,
         enabled: true,
@@ -117,29 +105,13 @@ export function SaveSearchDialog({
             onChange={(event) => setName(event.target.value)}
             autoFocus
           />
-          {recipe ? (
+          {recipe && !signalReady ? (
             <p className="text-sm text-muted-foreground">
-              {signalReady
-                ? sourceLabel(recipe.source)
-                : t`The Federal Revenue data is not imported for this state yet.`}
+              {t`The Federal Revenue data is not imported for this state yet.`}
             </p>
-          ) : (
-            <NativeSelect
-              aria-label={t`Where to look`}
-              value={via}
-              onChange={(event) => setVia(event.target.value as Via)}
-            >
-              {covered ? (
-                <NativeSelectOption value="registry">
-                  {t`Federal Revenue data (every company)`}
-                </NativeSelectOption>
-              ) : null}
-              <NativeSelectOption value="data_service">{t`Google Maps`}</NativeSelectOption>
-              <NativeSelectOption value="apify" disabled={!apify}>
-                {apify ? t`Data source` : t`Data source (not connected)`}
-              </NativeSelectOption>
-            </NativeSelect>
-          )}
+          ) : recipe ? (
+            <p className="text-sm text-muted-foreground">{sourceLabel(recipe.source)}</p>
+          ) : null}
           <NativeSelect
             aria-label={t`Companies`}
             value={String(maxResults)}
@@ -151,11 +123,9 @@ export function SaveSearchDialog({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          {via !== "apify" ? (
-            <p className="text-xs text-muted-foreground">
-              {t`Estimate: ${discoveryCredits({ requested: maxResults }).estimate} credits, only for companies delivered.`}
-            </p>
-          ) : null}
+          <p className="text-xs text-muted-foreground">
+            {t`Estimate: ${discoveryCredits({ requested: maxResults }).estimate} credits, only for companies delivered.`}
+          </p>
           {failed ? (
             <p role="alert" className="text-[13px] text-destructive">
               <Trans>Couldn't do that. Try again.</Trans>

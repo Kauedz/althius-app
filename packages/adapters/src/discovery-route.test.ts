@@ -106,7 +106,7 @@ describe("where a search goes", () => {
     expect(registryBase.covers).not.toHaveBeenCalled();
   });
 
-  it("abertura-de-vagas calls apifyJobs once when dataService returns empty", async () => {
+  it("asks the platform's job search first, and the data service not at all when it finds companies", async () => {
     const dataService = provider();
     const apifyJobs: DiscoveryProvider = {
       search: vi.fn(async () => [
@@ -125,12 +125,12 @@ describe("where a search goes", () => {
       }),
       5,
     );
-    expect(dataService.search).toHaveBeenCalledOnce();
     expect(apifyJobs.search).toHaveBeenCalledOnce();
+    expect(dataService.search).not.toHaveBeenCalled();
     expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
   });
 
-  it("does not call apifyJobs when dataService finds companies", async () => {
+  it("falls back to the data service when the platform's job search finds none", async () => {
     const dataService: DiscoveryProvider = {
       search: vi.fn(async () => [
         {
@@ -149,7 +149,7 @@ describe("where a search goes", () => {
       5,
     );
     expect(found.map((c) => c.name)).toEqual(["Acme"]);
-    expect(apifyJobs.search).not.toHaveBeenCalled();
+    expect(apifyJobs.search).toHaveBeenCalledOnce();
   });
 
   it("returns empty list without throwing when apifyJobs throws APIFY_DISCOVERY_NOT_CONNECTED", async () => {

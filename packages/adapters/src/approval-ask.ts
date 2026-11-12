@@ -4,6 +4,7 @@ import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   COMMITTEE_MEMBER_CREDITS,
   committeeCreditsCeiling,
+  discoveryCredits,
 } from "@althius/contracts";
 import {
   batchActions,
@@ -141,6 +142,7 @@ export function buildApprovalAskBlock(
     ...(fetchSite ? { site: fetchSite } : {}),
     // The numbers themselves, so each app writes the card in its reader's language.
     ...(toolName === "discovery_round_run" ? { searchRun: searchRunOf(args) } : {}),
+    ...(toolName === "discovery_search" ? { searchRun: directSearchRunOf(args) } : {}),
     ...(toolName === "committee_find" ? { searchRun: committeeRunOf(args) } : {}),
     status: "pending",
     actions:
@@ -202,6 +204,17 @@ function committeeRunOf(args: Record<string, unknown>) {
     credits: committeeCreditsCeiling(people),
     maxCompanies: 0,
     people,
+  };
+}
+
+/** A direct search: no saved name, the count asked for, and what it reserves from the price list. */
+function directSearchRunOf(args: Record<string, unknown>) {
+  const asked = Number(args.exactCount ?? 10);
+  const count = Number.isFinite(asked) ? Math.min(100, Math.max(1, Math.floor(asked))) : 10;
+  return {
+    name: "",
+    credits: discoveryCredits({ requested: count }).estimate,
+    maxCompanies: count,
   };
 }
 
@@ -281,8 +294,8 @@ function formatApprovalDetail(
   if (toolName === "discovery_round_run") {
     // What the run costs and brings, so the person decides with the numbers in front of them.
     return [
-      `Costs ${String(args.credits ?? "?")} credits, given back if nothing is found.`,
-      `Keeps up to ${String(args.maxCompanies ?? "?")} companies.`,
+      `Reserves ${String(args.credits ?? "?")} credits; only the companies delivered are charged.`,
+      `Finds ${String(args.maxCompanies ?? "?")} companies.`,
     ].join("\n");
   }
   if (toolName === "committee_find") {

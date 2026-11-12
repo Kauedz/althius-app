@@ -61,7 +61,7 @@ export async function runRound(
   round: Round,
   now: Date,
 ): Promise<RoundRun> {
-  let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed"> | undefined;
+  let stats: Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed" | "left"> | undefined;
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
   const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
@@ -102,20 +102,17 @@ export async function runRound(
   if (!parsed.success) return done("error");
   const criteria: DiscoveryCriteria = parsed.data;
 
-  // A search through the workspace's own Apify is billed by Apify, so it takes no platform credits.
-  const ownApify = criteria.via === "apify";
-  const spent = ownApify
-    ? { ok: true as const, entryId: null }
-    : await reserveDiscoveryCredits(deps.credits, {
-        spaceId: round.spaceId,
-        // What the search may keep is what is held: only the companies delivered are charged in the end.
-        requested: round.maxResults,
-        userId: round.createdByUserId ?? undefined,
-        botId: round.createdByBotId ?? undefined,
-        runId: round.id,
-        // The same run, asked for twice, is the same charge.
-        source: `discovery:${round.id}:${now.toISOString()}`,
-      });
+  // Every search runs on the platform's own intelligence, so every one is paid in credits, by the companies delivered.
+  const spent = await reserveDiscoveryCredits(deps.credits, {
+    spaceId: round.spaceId,
+    // What the search may keep is what is held: only the companies delivered are charged in the end.
+    requested: round.maxResults,
+    userId: round.createdByUserId ?? undefined,
+    botId: round.createdByBotId ?? undefined,
+    runId: round.id,
+    // The same run, asked for twice, is the same charge.
+    source: `discovery:${round.id}:${now.toISOString()}`,
+  });
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;

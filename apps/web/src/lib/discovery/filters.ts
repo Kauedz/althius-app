@@ -94,10 +94,7 @@ const list = <T>(key: string, values: T[]) => (values.length > 0 ? { [key]: valu
  * The choices as the criteria of a search. The source the person chose is written down, the map included, so a search
  * that chose none (a signal's goes where its recipe says) can be sent to the best source there is when it runs.
  */
-export function criteriaOf(
-  filters: DiscoveryFilters,
-  via?: "data_service" | "apify" | "registry",
-): CreateRoundInput["criteria"] {
+export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteria"] {
   const segment = segmentById(filters.segment);
   const simples = choice(filters.simples);
   const mei = choice(filters.mei);
@@ -122,7 +119,6 @@ export function criteriaOf(
     ...(filters.minRating !== undefined ? { minRating: filters.minRating } : {}),
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
-    ...(via ? { via } : {}),
     country: "BR",
   } as CreateRoundInput["criteria"];
 }

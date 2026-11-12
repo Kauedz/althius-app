@@ -5,7 +5,7 @@ import type {
   Evidence,
   TaxRegime,
 } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
+import { BRAZIL_STATES, normalizeDomain, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
@@ -45,7 +45,29 @@ export interface DiscoveryProvider {
 }
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */
-export type SearchStats = { returned: number; named: number; inPlace: number };
+/** Why a company a source listed was left out. */
+export type LeftReason =
+  | "no_site"
+  | "rating"
+  | "reviews"
+  | "not_in_registry"
+  | "size"
+  | "simples"
+  | "mei"
+  | "opened"
+  | "branch"
+  | "activity"
+  | "place"
+  | "known"
+  | "closed";
+
+export type SearchStats = {
+  returned: number;
+  named: number;
+  inPlace: number;
+  /** How many were left out, by reason, when the source tells. */
+  left?: Partial<Record<LeftReason, number>>;
+};
 
 /** The most cities (or neighborhoods) one search looks in. */
 const MAX_MAP_PLACES = 5;
@@ -524,7 +546,14 @@ export function placeMatchesCriteria(
   if (wantedCities.length > 0) {
     if (!place.city) return false;
     const fPlaceCity = foldPlace(place.city);
-    const matchesCity = wantedCities.some((c) => foldPlace(c) === fPlaceCity);
+    // A city named with its state ("São Paulo - SP") is that one only.
+    const matchesCity = wantedCities.some((wanted) => {
+      const named = splitCityPlace(wanted);
+      return (
+        foldPlace(named.name) === fPlaceCity &&
+        (!named.state || !place.state || stateCodeOf(place.state) === named.state)
+      );
+    });
     if (!matchesCity) return false;
   }
 
@@ -608,7 +637,10 @@ function mapPlaces(criteria: DiscoveryCriteria): string[] {
   );
   const areas =
     cities.length > 0
-      ? cities.map((city) => [city, criteria.state].filter(Boolean).join(", "))
+      ? cities.map((city) => {
+          const named = splitCityPlace(city);
+          return [named.name, named.state ?? criteria.state].filter(Boolean).join(", ");
+        })
       : criteria.state
         ? [criteria.state]
         : [];
@@ -630,7 +662,8 @@ const folded = (value: string | undefined) =>
   (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 const among = (value: string | undefined, list: string[] | undefined) =>
-  Boolean(value) && (list ?? []).some((item) => folded(item) === folded(value));
+  Boolean(value) &&
+  (list ?? []).some((item) => folded(splitCityPlace(item).name) === folded(value));
 
 /** True when the search asked for size and the registry did not confirm this company's size. */
 export function isSizeUnconfirmed(company: FoundCompany, criteria: DiscoveryCriteria): boolean {

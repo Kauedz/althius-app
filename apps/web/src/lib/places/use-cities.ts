@@ -1,3 +1,4 @@
+import { cityPlaceLabel } from "@althius/contracts";
 import { useEffect, useState } from "react";
 
 type Cities = Record<string, string[]>;
@@ -9,17 +10,23 @@ const load = () => {
   return loaded;
 };
 
-/** The cities of a state, in alphabetical order; empty until they are read, and for no state. */
+/** Every city of Brazil with its state, "São Paulo - SP", in alphabetical order: many names repeat between states. */
+export function allCities(all: Cities): string[] {
+  return Object.entries(all)
+    .flatMap(([state, names]) => names.map((name) => cityPlaceLabel(name, state)))
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/**
+ * The cities of a state, in alphabetical order, or every city of Brazil with its state when no state is chosen. Empty
+ * until they are read.
+ */
 export function useCities(state: string): string[] {
   const [cities, setCities] = useState<string[]>([]);
   useEffect(() => {
     let current = true;
-    if (!state) {
-      setCities([]);
-      return;
-    }
     void load().then((all) => {
-      if (current) setCities(all[state] ?? []);
+      if (current) setCities(state ? (all[state] ?? []) : allCities(all));
     });
     return () => {
       current = false;

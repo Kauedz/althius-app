@@ -376,7 +376,7 @@ it("asks to confirm a company search in the reader's words, with its cost and si
     kind: "ask",
     approvalEffectId: "effect-1",
     text: "Review before running the search “AA”",
-    detail: "Costs 3 credits, given back if nothing is found.\nFinds 10 companies.",
+    detail: "Reserves 3 credits; only the companies delivered are charged.\nFinds 10 companies.",
     searchRun: { name: "AA", credits: 3, maxCompanies: 10 },
     status: "pending",
     actions: [
@@ -386,7 +386,9 @@ it("asks to confirm a company search in the reader's words, with its cost and si
   };
   await render(block);
   expect(container.textContent).toContain("Run the search “AA”?");
-  expect(container.textContent).toContain("Costs 3 credits, given back if nothing is found.");
+  expect(container.textContent).toContain(
+    "Reserves 3 credits; only the companies delivered are charged.",
+  );
   expect(container.textContent).toContain("Finds 10 companies.");
   expect(container.textContent).not.toContain("Review before");
   expect(button("Run search")).toBeTruthy();
@@ -413,9 +415,7 @@ it("asks to confirm a buying committee search with the most it costs and how man
   };
   await render(block);
   expect(container.textContent).toContain("Find the buying committee of “Acme Cargas”?");
-  expect(container.textContent).toContain(
-    "Reserves 30 credits; what is not used is given back.",
-  );
+  expect(container.textContent).toContain("Reserves 30 credits; what is not used is given back.");
   expect(container.textContent).toContain("Looks for 3 people.");
   expect(container.textContent).not.toContain("companies");
   expect(button("Search")).toBeTruthy();

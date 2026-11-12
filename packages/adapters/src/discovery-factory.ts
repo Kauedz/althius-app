@@ -1,18 +1,16 @@
 import type { SecretStore } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
+import { ApifySettings } from "./apify-settings.js";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
-import {
-  type ApifyDiscoveryConnections,
-  createComposioApifyDiscovery,
-  createComposioApifyJobsDiscovery,
-  routeDiscovery,
-} from "./composio-apify-discovery.js";
+import { routeDiscovery } from "./composio-apify-discovery.js";
 import { type CascadeDeps, WebSearchCnpjFinder } from "./discovery-cascade.js";
 import { type DiscoveryProvider, RoutedDiscovery } from "./discovery-provider.js";
 import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { defaultPostalCodes } from "./geocoder.js";
+import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
+import { MapsFirstDiscovery, needsMap, platformMapSource } from "./platform-maps-discovery.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 
 export type DiscoveryDependencies = {
@@ -24,61 +22,41 @@ export type DiscoveryDependencies = {
 export type CreateDiscoveryDependenciesOptions = {
   prisma: PrismaClient;
   secrets?: SecretStore | undefined;
-  integrationSettings?:
-    | {
-        resolve(connectorId: string): Promise<any>;
-      }
-    | undefined;
-  apifyConnections?: ApifyDiscoveryConnections | undefined;
 };
-
-export function defaultApifyDiscoveryConnections(prisma: PrismaClient): ApifyDiscoveryConnections {
-  return {
-    async forSpace(spaceId: string) {
-      const row = await prisma.connection.findFirst({
-        where: { spaceId, connectorId: "composio", provider: "apify", status: "connected" },
-        orderBy: { updatedAt: "desc" },
-        select: {
-          id: true,
-          userId: true,
-          provider: true,
-          displayName: true,
-          providerRef: true,
-        },
-      });
-      return row ? { userId: row.userId, connection: row } : null;
-    },
-  };
-}
 
 export function createDiscoveryDependencies(
   options: CreateDiscoveryDependenciesOptions,
 ): DiscoveryDependencies {
-  const { prisma, secrets, integrationSettings } = options;
-  const apifyConnections = options.apifyConnections ?? defaultApifyDiscoveryConnections(prisma);
+  const { prisma, secrets } = options;
 
   const enrichmentCredentials = () =>
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
-  const composioResolve = () =>
-    integrationSettings ? integrationSettings.resolve("composio") : Promise.resolve(undefined);
-
-  const provider = routeDiscovery({
+  // Discovery uses only the platform's own intelligence, paid by credits: never the workspace's connected apps.
+  const platformKey = () =>
+    secrets ? new ApifySettings(prisma, secrets).resolve() : Promise.resolve(undefined);
+  const mapsFirst = new MapsFirstDiscovery({
+    prisma,
+    map: platformMapSource({ token: platformKey }),
+  });
+  const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
-    apify: createComposioApifyDiscovery({
-      resolve: composioResolve,
-      connections: apifyConnections,
-    }),
-    apifyJobs: createComposioApifyJobsDiscovery({
-      resolve: composioResolve,
-      connections: apifyConnections,
-    }),
+    apify: mapsFirst,
+    apifyJobs: new PlatformJobsDiscovery({ prisma, token: platformKey }),
     registryBase: new RegistryBaseDiscovery({ prisma }),
     tenders: new PncpTenderDiscovery(),
     bndes: new BndesDiscovery(),
   });
+  const provider: DiscoveryProvider = {
+    // A site or a rating is only on the map, so the map goes first and the registry confirms; the rest of the routing
+    // (the registry base, a signal's own source) is unchanged.
+    search: (criteria, limit, onCost, onStats, scope) =>
+      needsMap(criteria) && !criteria.signal
+        ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
+        : routed.search(criteria, limit, onCost, onStats, scope),
+  };
 
   const cascade: CascadeDeps = {
     cnpj: new WebSearchCnpjFinder({

@@ -18,6 +18,7 @@ export * from "./brazil-states-list.js";
 export * from "./builtin-tool-catalog.js";
 export * from "./builtin-tools.js";
 export * from "./cadence-playbook.js";
+export * from "./city-place.js";
 export * from "./client-build.js";
 export * from "./cloudflare-ai-gateway.js";
 export * from "./company-profile.js";

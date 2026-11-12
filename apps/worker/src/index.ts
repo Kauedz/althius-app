@@ -313,7 +313,7 @@ async function main() {
       },
     },
   };
-  /** The workspace's active Apify, connected in Composio: used by signal sources and by discovery searches. */
+  /** The workspace's active Apify, connected in Composio: used by signal sources. */
   const apifyConnections: ApifyConnections & ApifyDiscoveryConnections = {
     async forSpace(spaceId) {
       const row = await prisma.connection.findFirst({
@@ -330,12 +330,7 @@ async function main() {
       return row ? { userId: row.userId, connection: row } : null;
     },
   };
-  const discovery = createDiscoveryDependencies({
-    prisma,
-    secrets,
-    integrationSettings,
-    apifyConnections,
-  });
+  const discovery = createDiscoveryDependencies({ prisma, secrets });
   const executor = createRunExecutor({
     discovery,
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),

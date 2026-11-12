@@ -671,11 +671,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const userDevices = userDeviceHub
     ? new UserDevices({ prisma, forwardSecret: userDeviceSecret, hub: userDeviceHub })
     : undefined;
-  const discovery = createDiscoveryDependencies({
-    prisma,
-    secrets,
-    integrationSettings,
-  });
+  const discovery = createDiscoveryDependencies({ prisma, secrets });
   const executor = createRunExecutor({
     discovery,
     billingEnabled: modelCreditsEnabled,

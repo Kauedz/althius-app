@@ -98,7 +98,8 @@ describe("discovery-search-request", () => {
     expect(context).toContain('"alreadyConfirmed": true');
     expect(context).toContain("Target exact count: Find exactly 5 companies");
     expect(context).toContain('Never say "up to 5" or "até 5"');
-    expect(context).toContain("Primary sources: Use connected integrations/sources");
+    expect(context).toContain("One call does it all: call discovery_search once");
+    expect(context).toContain("Never search with the person's connected apps");
     expect(context).toContain(
       "Exclusions: Strictly exclude companies that already exist in Accounts",
     );

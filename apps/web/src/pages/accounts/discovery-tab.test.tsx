@@ -8,8 +8,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseOption,
-  closeMenu,
-  openOption,
   optionValues,
   selectedValue,
   selectTrigger,
@@ -575,12 +573,15 @@ describe("the filters", () => {
     expect(button("Save search")).toBeDefined();
   });
 
-  it("offer only the cities of the chosen state, and none before a state is chosen", async () => {
+  it("offer every city of Brazil with its state, and only the state's own once one is chosen", async () => {
     await mount();
-    expect(document.querySelector('input[aria-label="Search cities"]')).toBeNull();
+    await typeInto("Search cities", "Recife");
+    await vi.waitFor(() => expect(document.getElementById("city-Recife - PE")).not.toBeNull());
+    await typeInto("Search cities", "");
     await pick("State", "PE");
-    await vi.waitFor(() => expect(document.querySelector("#city-Recife")).not.toBeNull());
-    expect(document.querySelector("#city-Campinas")).toBeNull();
+    await vi.waitFor(() => expect(document.getElementById("city-Recife")).not.toBeNull());
+    expect(document.getElementById("city-Campinas")).toBeNull();
+    expect(document.querySelector('input[aria-label="Neighborhoods"]')).toBeNull();
   });
 
   it("save as a search with every choice, the cost in plain sight, turned on", async () => {
@@ -592,11 +593,6 @@ describe("the filters", () => {
     await vi.waitFor(() => expect(document.querySelector("#city-Campinas")).not.toBeNull());
     await click("#city-Campinas");
     await click("#city-Sorocaba");
-    await act(async () => {
-      const form = document.querySelector('input[aria-label="Neighborhoods"]')!.closest("form")!;
-      await typeInto("Neighborhoods", "Centro");
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    });
     await click("#size-me");
     await click("#size-epp");
     await pick("Head office or branch", "matriz");
@@ -617,7 +613,6 @@ describe("the filters", () => {
         cnaeScope: "primary",
         state: "SP",
         cities: ["Campinas", "Sorocaba"],
-        districts: ["Centro"],
         sizes: ["me", "epp"],
         branch: "matriz",
         openedFrom: "2010-01-01",
@@ -631,28 +626,6 @@ describe("the filters", () => {
       maxResults: 10,
       enabled: true,
     });
-  });
-
-  it("offer the Federal Revenue's data, first, for a CNAE search in a state it holds", async () => {
-    api.discovery.registryBase.mockResolvedValue({ states: ["RS"] });
-    api.discovery.createRound.mockResolvedValue({});
-    await mount();
-    await chooseCnae("arroz", "0111301");
-    await act(async () => button("Save search")?.click());
-    expect(await optionValues("Where to look")).not.toContain("registry");
-    await act(async () =>
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
-    );
-    await act(async () => button("Cancel", document.body)?.click());
-    await pick("State", "RS");
-    await act(async () => button("Save search")?.click());
-    await vi.waitFor(() => expect(selectedValue("Where to look")).toBe("registry"));
-    await act(async () => button("Save", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith(
-      expect.objectContaining({
-        criteria: expect.objectContaining({ cnaes: ["0111301"], state: "RS", via: "registry" }),
-      }),
-    );
   });
 
   it("start a search directly via bot chat with hidden agentContext and no runRound call", async () => {
@@ -676,54 +649,14 @@ describe("the filters", () => {
     expect(onOpenBot).toHaveBeenCalledWith("bot-1");
   });
 
-  it("send the source the person picked", async () => {
-    api.signalConnectors.get.mockResolvedValue({
-      apify: true,
-      apifyAvailable: true,
-      whatsappProbe: false,
-      canManage: true,
-    });
-    api.discovery.createRound.mockResolvedValue({});
-    await mount();
-    await chooseCnae("transporte rodoviario carga", "4930202");
-    await act(async () => button("Save search")?.click());
-    await vi.waitFor(async () => {
-      await optionValues("Where to look");
-      expect(openOption("apify")?.disabled).toBe(false);
-    });
-    await closeMenu();
-    await pick("Where to look", "apify");
-    expect(document.body.textContent).not.toContain("Each run costs");
-    await act(async () => button("Save", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith(
-      expect.objectContaining({
-        criteria: expect.objectContaining({ via: "apify" }),
-      }),
-    );
-  });
-
-  it("keep a search on Google Maps when the person picks it over the Federal Revenue's data", async () => {
-    api.discovery.registryBase.mockResolvedValue({ states: ["*"] });
+  it("save a search without a source: each run picks the registry, the map or a signal's source as it needs", async () => {
     api.discovery.createRound.mockResolvedValue({});
     await mount();
     await chooseCnae("arroz", "0111301");
     await act(async () => button("Save search")?.click());
-    await vi.waitFor(() => expect(selectedValue("Where to look")).toBe("registry"));
-    await pick("Where to look", "data_service");
+    expect(document.querySelector('[aria-label="Where to look"]')).toBeNull();
     await act(async () => button("Save", document.body)?.click());
-    expect(api.discovery.createRound).toHaveBeenCalledWith(
-      expect.objectContaining({
-        criteria: expect.objectContaining({ via: "data_service" }),
-      }),
-    );
-  });
-
-  it("do not let a search go to Apify while it is not connected", async () => {
-    await mount();
-    await chooseCnae("transporte rodoviario carga", "4930202");
-    await act(async () => button("Save search")?.click());
-    await optionValues("Where to look");
-    expect(openOption("apify")).toEqual({ label: "Data source (not connected)", disabled: true });
+    expect(api.discovery.createRound.mock.calls[0]?.[0].criteria).not.toHaveProperty("via");
   });
 });
 

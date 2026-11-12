@@ -319,11 +319,21 @@ describe("the card of a company search", () => {
       // The chat list preview keeps the search name; the card's title is written in the
       // reader's language by the app from `searchRun`.
       text: "Logística PE",
-      detail: "Costs 3 credits, given back if nothing is found.\nKeeps up to 10 companies.",
+      detail: "Reserves 3 credits; only the companies delivered are charged.\nFinds 10 companies.",
       // The numbers themselves, so each app writes the card in its reader's language.
       searchRun: { name: "Logística PE", credits: 3, maxCompanies: 10 },
     });
     expect(JSON.stringify(block)).not.toContain("always");
     expect(JSON.stringify(block)).toContain("Allow once");
+  });
+
+  it("prices a direct search from the count asked for", () => {
+    const block = buildApprovalAskBlock(
+      "effect-direct",
+      "discovery_search",
+      { exactCount: 20 },
+      [],
+    );
+    expect(block).toMatchObject({ searchRun: { name: "", credits: 20, maxCompanies: 20 } });
   });
 });

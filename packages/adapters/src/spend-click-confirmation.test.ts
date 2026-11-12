@@ -1,7 +1,7 @@
 import { toolConfirmsSpend, toolRequiresExplicitApproval } from "@althius/core";
 import { issueSpendConfirmation } from "@althius/db";
 import { describe, expect, it } from "vitest";
-import { applyClickConfirmation } from "./run-tool-gate.js";
+import { applyClickConfirmation, withSavedSearchFacts } from "./run-tool-gate.js";
 
 /**
  * The cost card of a search is skipped only when a person clicked. These run the gate's own check with the real token
@@ -196,5 +196,25 @@ describe("a search skips its cost card only for a click a person made", () => {
       args: { confirmationToken: token },
     });
     expect(toolConfirmsSpend("discovery_round_run", none)).toBe(true);
+  });
+});
+
+describe("a saved search's card", () => {
+  it("shows the search's own name, cap and price, not what the model typed", async () => {
+    const db = database([{ id: "r1", name: "Advocacia SP", spaceId: "ws", maxResults: 20 }]);
+    const args = await withSavedSearchFacts(db.prisma, "ws", { roundId: "r1", credits: 0 });
+    expect(args).toMatchObject({
+      roundId: "r1",
+      name: "Advocacia SP",
+      maxCompanies: 20,
+      credits: 20,
+    });
+    const byName = await withSavedSearchFacts(db.prisma, "ws", { name: "Advocacia SP" });
+    expect(byName).toMatchObject({ roundId: "r1", credits: 20 });
+  });
+
+  it("leaves a call to a search that is not there as it was", async () => {
+    const db = database();
+    expect(await withSavedSearchFacts(db.prisma, "ws", { roundId: "x" })).toEqual({ roundId: "x" });
   });
 });

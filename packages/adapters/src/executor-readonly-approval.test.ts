@@ -417,6 +417,9 @@ function fixture({
     steeringMessage: {
       findFirst: vi.fn(async (_query: unknown) => (outsideSteering ? { id: "steer-1" } : null)),
     },
+    discoveryRound: {
+      findFirst: vi.fn(async () => ({ id: "round-1", name: "Logística PE", maxResults: 10 })),
+    },
     externalEffect,
   };
   const transactionalPrisma = Object.assign(prisma, {
@@ -1326,6 +1329,8 @@ describe("discovery_round_run", () => {
     await f.run();
     expect(f.pauseRunForInput).toHaveBeenCalledOnce();
     expect(isApprovalPausedResult(f.results[0])).toBe(true);
+    // The card carries the search's own numbers: 10 companies at 1 credit each, not the 3 the model wrote.
+    expect(JSON.stringify(f.pauseRunForInput.mock.calls)).toContain('"credits":10');
   });
 });
 

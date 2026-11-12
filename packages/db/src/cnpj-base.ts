@@ -142,6 +142,8 @@ export type CnpjBaseQuery = {
   state?: string | undefined;
   /** Folded city names (lower case, no accents) to look in, and to leave out. */
   cityKeys: string[];
+  /** Cities named with their state ("São Paulo - SP"), folded: one of the same name in another state is not it. */
+  cityPlaces?: { key: string; state: string }[] | undefined;
   excludeCityKeys: string[];
   districtKeys: string[];
   excludeDistrictKeys: string[];
@@ -188,8 +190,22 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     )`);
   }
   if (query.state) where.push(Prisma.sql`e."state" = ${query.state}`);
-  if (query.cityKeys.length > 0)
-    where.push(Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`);
+  const places = query.cityPlaces ?? [];
+  if (query.cityKeys.length > 0 || places.length > 0) {
+    where.push(
+      Prisma.sql`(${Prisma.join(
+        [
+          ...(query.cityKeys.length > 0
+            ? [Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`]
+            : []),
+          ...places.map(
+            (place) => Prisma.sql`(ci."nameKey" = ${place.key} AND e."state" = ${place.state})`,
+          ),
+        ],
+        " OR ",
+      )})`,
+    );
+  }
   if (query.excludeCityKeys.length > 0) {
     where.push(Prisma.sql`NOT (ci."nameKey" = ANY(${query.excludeCityKeys}::text[]))`);
   }
@@ -257,4 +273,58 @@ export async function knownCnpjRoots(
       ...accounts.map((row) => row.legalIdentifier?.slice(0, 8)),
     ]),
   ].filter((root): root is string => Boolean(root));
+}
+
+/** What a map place can be told by in the registry: its phone numbers (DDD and number) and words of its name. */
+export type CnpjPlaceLookup = {
+  state: string;
+  /** The folded name of the city it is in. */
+  cityKey: string;
+  /** Seven-digit CNAE subclasses the company must have; none: any activity, and only a phone can match it. */
+  cnaes: string[];
+  anyCnae: boolean;
+  phones: string[];
+  /** ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used only with CNAEs, which narrow the scan. */
+  namePatterns: string[];
+  limit: number;
+};
+
+/**
+ * The active establishments of one city that may be the businesses a map listed there: the same phone, or, among the
+ * companies of the activity asked, a name with the same words. The caller decides which one each place is.
+ */
+export async function cnpjCandidatesForPlaces(
+  db: Db,
+  lookup: CnpjPlaceLookup,
+): Promise<CnpjBaseResult[]> {
+  const phones = [...new Set(lookup.phones.filter((phone) => /^\d{10,11}$/.test(phone)))];
+  const patterns = lookup.cnaes.length > 0 ? lookup.namePatterns.slice(0, 200) : [];
+  if (phones.length === 0 && patterns.length === 0) return [];
+  const where: Prisma.Sql[] = [
+    Prisma.sql`e."state" = ${lookup.state}`,
+    Prisma.sql`ci."nameKey" = ${lookup.cityKey}`,
+  ];
+  if (lookup.cnaes.length > 0) {
+    where.push(
+      lookup.anyCnae
+        ? Prisma.sql`(e."mainCnae" = ANY(${lookup.cnaes}::text[]) OR e."secondaryCnaes" && ${lookup.cnaes}::text[])`
+        : Prisma.sql`e."mainCnae" = ANY(${lookup.cnaes}::text[])`,
+    );
+  }
+  const matches: Prisma.Sql[] = [];
+  if (phones.length > 0) matches.push(Prisma.sql`e."phone" = ANY(${phones}::text[])`);
+  if (patterns.length > 0) {
+    matches.push(Prisma.sql`e."tradeName" ILIKE ANY(${patterns}::text[])`);
+    matches.push(Prisma.sql`c."legalName" ILIKE ANY(${patterns}::text[])`);
+  }
+  where.push(Prisma.sql`(${Prisma.join(matches, " OR ")})`);
+  return db.$queryRaw<CnpjBaseResult[]>`
+    SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
+      e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
+      e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
+    FROM "cnpj_establishments" e
+    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE ${Prisma.join(where, " AND ")}
+    LIMIT ${lookup.limit}`;
 }

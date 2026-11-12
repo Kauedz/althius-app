@@ -1,4 +1,5 @@
 import type { CompanySize, DiscoveryCriteria } from "@althius/contracts";
+import { splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import type { SignalDiscoveryRecipe } from "@althius/core/signal-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -239,6 +240,17 @@ function subclassesOf(codes: string[]): string[] {
 
 const keys = (values: string[] | undefined) => (values ?? []).map(foldKey);
 
+/** The cities of a search for the base: a name alone matches in any state asked, one with its state only there. */
+function citiesOf(values: (string | undefined)[]) {
+  const named = values.filter((value): value is string => Boolean(value)).map(splitCityPlace);
+  return {
+    cityKeys: named.filter((city) => !city.state).map((city) => foldKey(city.name)),
+    cityPlaces: named.flatMap((city) =>
+      city.state ? [{ key: foldKey(city.name), state: city.state }] : [],
+    ),
+  };
+}
+
 /**
  * The Federal Revenue's own open CNPJ data, imported into the database: a search by CNAE finds every active company of
  * that activity in the place asked, whether or not it is on a map, with every registry filter answered by the data.
@@ -285,10 +297,8 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       cnaes: subclassesOf(criteria.cnaes?.length ? criteria.cnaes : (recipe?.cnaes ?? [])),
       anyCnae: criteria.cnaeScope !== "primary",
       state: criteria.state,
-      cityKeys: keys(
-        [criteria.city, ...(criteria.cities ?? [])].filter((city): city is string => Boolean(city)),
-      ),
-      excludeCityKeys: keys(criteria.excludeCities),
+      ...citiesOf([criteria.city, ...(criteria.cities ?? [])]),
+      excludeCityKeys: keys(criteria.excludeCities?.map((city) => splitCityPlace(city).name)),
       districtKeys: keys(criteria.districts),
       excludeDistrictKeys: keys(criteria.excludeDistricts),
       sizes: criteria.sizes ?? [],

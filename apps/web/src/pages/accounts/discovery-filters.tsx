@@ -20,7 +20,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Play, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
@@ -30,7 +30,6 @@ import {
 } from "../../lib/discovery/filters";
 import { useCnaeSynonyms } from "../../lib/discovery/use-cnae-synonyms";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
-import { districtSuggestions } from "../../lib/places/br-districts";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
 import { useRevenueBand, useSizeLabel } from "./candidate-facts";
@@ -499,12 +498,8 @@ export function DiscoveryFiltersPanel({
   const { t } = useLingui();
   const sizeLabel = useSizeLabel();
   const revenueBand = useRevenueBand();
+  // The cities of the state chosen, or every city of Brazil with its state.
   const cities = useCities(filters.state);
-  // Once a city is chosen its neighborhoods are suggested; the person can still type any other name.
-  const districts = useMemo(
-    () => districtSuggestions(filters.state, filters.cities),
-    [filters.state, filters.cities],
-  );
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
   const segment = segmentById(filters.segment);
   const suggestedSignals = suggestedSignalsForSegment(filters.segment || undefined);
@@ -575,13 +570,7 @@ export function DiscoveryFiltersPanel({
 
       <Group
         title={t`Where`}
-        picked={
-          (filters.state ? 1 : 0) +
-          filters.cities.length +
-          filters.districts.length +
-          filters.excludeCities.length +
-          filters.excludeDistricts.length
-        }
+        picked={(filters.state ? 1 : 0) + filters.cities.length + filters.excludeCities.length}
         defaultOpen
       >
         <NativeSelect
@@ -597,18 +586,10 @@ export function DiscoveryFiltersPanel({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {filters.state ? (
-          <CityPicker
-            cities={cities}
-            chosen={filters.cities}
-            onChange={(next) => set({ cities: next })}
-          />
-        ) : null}
-        <MultiSelectInput
-          label={t`Neighborhoods`}
-          values={filters.districts}
-          onChange={(districts) => set({ districts })}
-          suggestions={districts}
+        <CityPicker
+          cities={cities}
+          chosen={filters.cities}
+          onChange={(next) => set({ cities: next })}
         />
         <Legend>
           <Trans>Leave out</Trans>
@@ -618,12 +599,6 @@ export function DiscoveryFiltersPanel({
           values={filters.excludeCities}
           onChange={(excludeCities) => set({ excludeCities })}
           suggestions={cities}
-        />
-        <MultiSelectInput
-          label={t`Neighborhoods to leave out`}
-          values={filters.excludeDistricts}
-          onChange={(excludeDistricts) => set({ excludeDistricts })}
-          suggestions={districts}
         />
       </Group>
 

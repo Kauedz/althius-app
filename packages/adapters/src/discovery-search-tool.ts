@@ -7,7 +7,7 @@ import type { CascadeDeps } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
-import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
+import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 
@@ -104,7 +104,55 @@ export type DiscoverySearchResult = {
   error?: string;
   /** What the companies delivered cost and what was given back for the ones not delivered. */
   credits?: { charged: number; refunded: number };
+  /** How many the sources listed and why the rest were left out, so the reply can say what was missing. */
+  funnel?: { listed: number; left: Partial<Record<LeftReason, number>> };
 };
+
+/** What each reason means, for the model to put in the person's words. */
+const LEFT_REASONS: Record<LeftReason, string> = {
+  no_site: "had no website on the map",
+  rating: "had a lower map rating than asked",
+  reviews: "had fewer map reviews than asked",
+  not_in_registry: "could not be confirmed in the Federal Revenue's data",
+  size: "were of another company size than asked",
+  simples: "did not fit the Simples Nacional filter",
+  mei: "did not fit the MEI filter",
+  opened: "were opened outside the dates asked",
+  branch: "were not the kind of office asked (head office or branch)",
+  activity: "were of another activity",
+  closed: "were closed at the Federal Revenue since the last import",
+  place: "were outside the place asked",
+  known: "are already in the workspace",
+};
+
+/** The funnel in one sentence, for an empty or short answer. */
+export function funnelSentence(funnel: {
+  listed: number;
+  left: Partial<Record<LeftReason, number>>;
+}): string | undefined {
+  const parts = (Object.entries(funnel.left) as [LeftReason, number][])
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([reason, count]) => `${count} ${LEFT_REASONS[reason]}`);
+  return funnel.listed > 0 && parts.length > 0
+    ? `The sources listed ${funnel.listed} companies; ${parts.join("; ")}. Tell the person which filter left them out and offer to loosen it.`
+    : undefined;
+}
+
+/** Whether the Receita still has a company as active. Unknown, or a lookup that fails, counts as active. */
+async function stillActive(registry: CascadeDeps["registry"], cnpj: string): Promise<boolean> {
+  const record = await Promise.race([
+    registry.lookup(cnpj).catch(() => undefined),
+    new Promise<undefined>((resolve) =>
+      setTimeout(() => resolve(undefined), LIVE_CHECK_TIMEOUT_MS),
+    ),
+  ]);
+  const status = record?.status;
+  return !status || status === "unknown" || /ativa/i.test(status);
+}
+
+/** How long the live check of one company may take before the import's word is kept. */
+const LIVE_CHECK_TIMEOUT_MS = 4_000;
 
 export async function discoverySearch(
   deps: DiscoverySearchDeps,
@@ -150,6 +198,7 @@ export async function discoverySearch(
       ? await settleDiscoveryCredits(deps.credits, held, delivered).catch(() => undefined)
       : undefined;
 
+  const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
   const collected: FoundCompany[] = [];
   const alreadyKnown = new Set<FoundCompany>();
   const seenKeys = new Set<string>();
@@ -161,9 +210,20 @@ export async function discoverySearch(
 
       let batch: FoundCompany[] = [];
       try {
-        batch = await provider.search(criteria, remaining * 2, undefined, undefined, {
-          spaceId: input.spaceId,
-        });
+        batch = await provider.search(
+          criteria,
+          remaining * 2,
+          undefined,
+          (stats) => {
+            funnel.listed += stats.returned;
+            for (const [reason, count] of Object.entries(stats.left ?? {}) as [
+              LeftReason,
+              number,
+            ][])
+              funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
+          },
+          { spaceId: input.spaceId },
+        );
       } catch (error) {
         if (isDisconnectedError(error)) {
           // Fall back to subsequent primary provider gracefully without aborting
@@ -221,6 +281,17 @@ export async function discoverySearch(
           if (inAccounts) continue;
         }
 
+        // The monthly import may be weeks old: a company it lists is asked of the Receita now, and one closed since is not
+        // delivered. A lookup that fails leaves the import's word.
+        if (
+          deps.cascade &&
+          company.cnpj &&
+          !(await stillActive(deps.cascade.registry, company.cnpj))
+        ) {
+          funnel.left.closed = (funnel.left.closed ?? 0) + 1;
+          continue;
+        }
+
         // Persist as candidate
         const candidateResult = await addCandidate(
           deps.prisma as unknown as Parameters<typeof addCandidate>[0],
@@ -275,7 +346,9 @@ export async function discoverySearch(
       found: 0,
       target,
       companies: [],
-      explanation: "No companies found matching the criteria in available sources.",
+      explanation:
+        funnelSentence(funnel) ?? "No companies found matching the criteria in available sources.",
+      ...(funnel.listed > 0 ? { funnel } : {}),
       ...(credits ? { credits } : {}),
     };
   }
@@ -286,7 +359,12 @@ export async function discoverySearch(
   );
   const explanation =
     finalCompanies.length < target
-      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`
+      ? [
+          `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`,
+          funnelSentence(funnel),
+        ]
+          .filter(Boolean)
+          .join(" ")
       : undefined;
 
   return {

@@ -2914,11 +2914,6 @@ msgstr "Diretrizes comerciais e estratégicas da empresa. Documentos no cofre s�
 msgid "Cost"
 msgstr "Custo"
 
-#. placeholder {0}: block.searchRun.credits
-#: src/components/AskCard.tsx
-msgid "Costs {0} credits, given back if nothing is found."
-msgstr "Custa {0} créditos, devolvidos se nada for encontrado."
-
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr "Não foi possível aceitar o convite"
@@ -3786,14 +3781,6 @@ msgstr "Dados"
 msgid "Data key"
 msgstr "Chave de dados"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Data source"
-msgstr "Fonte de dados"
-
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Data source (not connected)"
-msgstr "Fonte de dados (não conectada)"
-
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Fonte de dados conectada"
@@ -4585,10 +4572,6 @@ msgstr "Receita Federal"
 msgid "Federal Revenue data"
 msgstr "Base da Receita Federal"
 
-#: src/pages/accounts/save-search-dialog.tsx
-msgid "Federal Revenue data (every company)"
-msgstr "Base da Receita Federal (todas as empresas)"
-
 #: src/lib/signals/localized-signals.ts
 msgid "Federal Revenue records"
 msgstr "Registro na Receita"
@@ -4919,7 +4902,6 @@ msgid "Google ads"
 msgstr "Anúncios no Google"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/accounts/save-search-dialog.tsx
 msgid "Google Maps"
 msgstr "Google Maps"
 
@@ -6446,14 +6428,6 @@ msgstr "Precisa de você"
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
 msgstr "Precisa de: {names}"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Neighborhoods"
-msgstr "Bairros"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Neighborhoods to leave out"
-msgstr "Bairros a excluir"
 
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
@@ -8354,6 +8328,11 @@ msgstr "Reserva {0} créditos"
 
 #. placeholder {0}: block.searchRun.credits
 #: src/components/AskCard.tsx
+msgid "Reserves {0} credits; only the companies delivered are charged."
+msgstr "Reserva {0} créditos; só as empresas entregues são cobradas."
+
+#. placeholder {0}: block.searchRun.credits
+#: src/components/AskCard.tsx
 msgid "Reserves {0} credits; what is not used is given back."
 msgstr "Reserva {0} créditos; o que não for usado é devolvido."
 
@@ -8565,6 +8544,10 @@ msgstr "Executar busca"
 #: src/components/AskCard.tsx
 msgid "Run the search “{0}”?"
 msgstr "Executar a busca “{0}”?"
+
+#: src/components/AskCard.tsx
+msgid "Run this search?"
+msgstr "Executar esta busca?"
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Run time must be in the future."
@@ -10948,7 +10931,6 @@ msgid "Where should bots run?"
 msgstr "Onde os bots devem ser executados?"
 
 #: src/pages/accounts/committee-search.tsx
-#: src/pages/accounts/save-search-dialog.tsx
 msgid "Where to look"
 msgstr "Onde buscar"
 

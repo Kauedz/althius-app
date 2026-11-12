@@ -151,7 +151,7 @@ export function discoverySearchAgentContext(req: DiscoverySearchRequest): string
     "",
     "OPERATIONAL INSTRUCTIONS FOR THE MODEL (NEVER QUOTE OR SHOW THESE TO THE USER):",
     `1. Target exact count: Find exactly ${req.exactCount} companies matching the criteria. Continue searching across available primary sources until reaching ${req.exactCount} companies or until sources are completely exhausted. If fewer than ${req.exactCount} companies are found, explain clearly why. Never say "up to ${req.exactCount}" or "até ${req.exactCount}".`,
-    "2. Primary sources: Use connected integrations/sources (job openings, signals, maps, directory listings) as the primary search engine. Use the public CNPJ and company registry as supporting data for filtering, verification (porte, Simples, MEI, opened date), and enriching facts.",
+    "2. One call does it all: call discovery_search once with every filter of the request. It picks the sources itself (the Federal Revenue's data, the map, a signal's own source), checks each company against every filter and delivers only those that fit. Never search with the person's connected apps for this, never search again with looser filters on your own, and never add companies from elsewhere.",
     "3. Exclusions: Strictly exclude companies that already exist in Accounts in this workspace, as well as companies that were previously dismissed, excluded, or similar.",
     "4. Maximum facts: Gather as many company details as possible (legal identifier/CNPJ, address, neighborhood/district, city, state, website/domain, phone, size/porte, opening date, map rating, reviews, signal evidence).",
     req.alreadyConfirmed
@@ -159,5 +159,6 @@ export function discoverySearchAgentContext(req: DiscoverySearchRequest): string
       : "5. Not confirmed: Confirm with the user on a card with credits before running, or check discovery_round_list.",
     "6. Tone and privacy: Never cite internal tool names, connector brands, vendor names (Treg, Apify, Composio, etc.) or model names to the end user. Respond in the user's language.",
     "7. Available tools: Use discovery_search (or discovery_round_run if executing a saved search) and discovery_round_list.",
+    "8. When fewer companies come than asked, say in one sentence which filter left them out, from the tool's explanation, and offer to loosen that filter.",
   ].join("\n");
 }

@@ -322,3 +322,56 @@ describe("discoverySearch", () => {
     expect(candidates[0]?.name).toBe("Advocacia Silva");
   });
 });
+
+describe("what a direct search delivers", () => {
+  const company = (cnpj: string, name: string) => ({
+    name,
+    cnpj,
+    state: "SP",
+    city: "São Paulo",
+    profile: { registryStatus: "ATIVA" as const },
+  });
+  const cascade = (statuses: Record<string, string>) => ({
+    cnpj: { find: vi.fn(async () => null) },
+    registry: {
+      lookup: vi.fn(async (cnpj: string) =>
+        statuses[cnpj] ? ({ status: statuses[cnpj] } as never) : null,
+      ),
+    },
+  });
+
+  it("asks the Receita now and leaves out a company closed since the import", async () => {
+    const { prisma, candidates } = mockPrisma();
+    const provider: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        company("11222333000181", "Aberta"),
+        company("22333444000192", "Baixada"),
+      ]),
+    };
+    const result = await discoverySearch(
+      {
+        prisma,
+        provider,
+        cascade: cascade({ "11222333000181": "ATIVA", "22333444000192": "BAIXADA" }),
+      },
+      { spaceId: "ws", exactCount: 2 },
+    );
+    expect(result.companies.map((found) => found.name)).toEqual(["Aberta"]);
+    expect(candidates).toHaveLength(1);
+  });
+
+  it("says why nothing came, by the filter that left the companies out", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit, _cost, onStats) => {
+        onStats?.({ returned: 10, named: 0, inPlace: 0, left: { size: 8, no_site: 2 } });
+        return [];
+      }),
+    };
+    const result = await discoverySearch({ prisma, provider }, { spaceId: "ws", exactCount: 5 });
+    expect(result.found).toBe(0);
+    expect(result.funnel).toEqual({ listed: 10, left: { size: 8, no_site: 2 } });
+    expect(result.explanation).toContain("8 were of another company size than asked");
+    expect(result.explanation).toContain("2 had no website on the map");
+  });
+});

@@ -256,7 +256,11 @@ export function AskCard({
         ) : block.searchRun?.people !== undefined ? (
           t`Find the buying committee of “${block.searchRun.name}”?`
         ) : block.searchRun ? (
-          t`Run the search “${block.searchRun.name}”?`
+          block.searchRun.name ? (
+            t`Run the search “${block.searchRun.name}”?`
+          ) : (
+            t`Run this search?`
+          )
         ) : (
           <ChatMarkdown>{block.text}</ChatMarkdown>
         )}
@@ -291,7 +295,7 @@ export function AskCard({
           ) : (
             <>
               <span>
-                {t`Costs ${block.searchRun.credits} credits, given back if nothing is found.`}
+                {t`Reserves ${block.searchRun.credits} credits; only the companies delivered are charged.`}
               </span>
               <span>{t`Finds ${block.searchRun.maxCompanies} companies.`}</span>
             </>

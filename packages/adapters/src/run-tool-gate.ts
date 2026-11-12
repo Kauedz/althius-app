@@ -174,6 +174,36 @@ async function clickSpendOf(
  * issued to this person for this space, good once and up to the credits the button showed, and only on a run no outside
  * content has touched. The result carries `alreadyConfirmed` only then; the token itself is never passed on.
  */
+/**
+ * A saved search call with the facts of the search it names: its id and name, how many companies it keeps and what that
+ * costs from the price list. A search that cannot be found is left as the model wrote it; the tool answers that it is not
+ * there.
+ */
+export async function withSavedSearchFacts(
+  prisma: Pick<ExecutorDeps["prisma"], "discoveryRound">,
+  spaceId: string,
+  args: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const roundId = typeof args.roundId === "string" && args.roundId ? args.roundId : undefined;
+  const roundName = typeof args.name === "string" && args.name ? args.name : undefined;
+  if (!roundId && !roundName) return args;
+  // A read that fails leaves the call as written: the tool checks the numbers against the search again.
+  const round = await prisma.discoveryRound
+    .findFirst({
+      where: { spaceId, ...(roundId ? { id: roundId } : { name: roundName }) },
+      select: { id: true, name: true, maxResults: true },
+    })
+    .catch(() => null);
+  if (!round) return args;
+  return {
+    ...args,
+    roundId: round.id,
+    name: round.name,
+    maxCompanies: round.maxResults,
+    credits: discoveryCredits({ requested: round.maxResults }).estimate,
+  };
+}
+
 export async function applyClickConfirmation(input: {
   prisma: Pick<ExecutorDeps["prisma"], "discoveryRound" | "spendConfirmation">;
   spaceId: string;
@@ -321,6 +351,12 @@ export async function gateToolCall(
       name,
       args,
     });
+    if (sameEffect) effectRequest = args;
+  }
+  // A saved search's card and run use the search's own name, cap and price, never the numbers the model typed.
+  if (name === "discovery_round_run") {
+    const sameEffect = effectRequest === args;
+    args = await withSavedSearchFacts(deps.prisma, run.spaceId, args);
     if (sameEffect) effectRequest = args;
   }
   // The flag is honored only on a clean run, and only the gate sets it (above).

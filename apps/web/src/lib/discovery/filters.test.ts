@@ -74,7 +74,7 @@ describe("the choices as a search", () => {
       hasWebsite: true,
       hasPhone: true,
     });
-    const criteria = criteriaOf(filters, "apify");
+    const criteria = criteriaOf(filters);
     expect(criteria).toEqual({
       cnaes: ["4120400"],
       cnaeScope: "primary",
@@ -92,16 +92,13 @@ describe("the choices as a search", () => {
       minRating: 4,
       hasWebsite: true,
       hasPhone: true,
-      via: "apify",
       country: "BR",
     });
     expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
   });
 
-  it("writes down the source the person chose, the map included, and none for a signal", () => {
-    const cnae = choose({ cnaes: ["4299599"], state: "SP" });
-    expect(criteriaOf(cnae, "data_service")).toMatchObject({ via: "data_service" });
-    expect(criteriaOf(cnae, "registry")).toMatchObject({ via: "registry" });
+  it("writes down no source: each search picks the registry, the map or a signal's own source as it needs", () => {
+    expect(criteriaOf(choose({ cnaes: ["4299599"], state: "SP" }))).not.toHaveProperty("via");
     expect(criteriaOf(choose({ signal: "licitacoes" }))).not.toHaveProperty("via");
   });
 

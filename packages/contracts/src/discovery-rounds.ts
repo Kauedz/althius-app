@@ -119,6 +119,8 @@ export const RoundStatsSchema = z.object({
   /** What the run cost, by the companies it delivered, and what was given back for the ones it did not. */
   creditsCharged: z.number().int().nonnegative().optional(),
   creditsRefunded: z.number().int().nonnegative().optional(),
+  /** Why companies a source listed were left out, by reason, so an empty run can say what was missing. */
+  left: z.record(z.string().max(40), z.number().int().nonnegative()).optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 
