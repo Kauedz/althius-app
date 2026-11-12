@@ -1,5 +1,6 @@
 import type { Candidate, Round } from "@althius/contracts";
 import {
+  discoveryCredits,
   discoverySearchAgentContext,
   filtersToSearchRequest,
   segmentById,
@@ -135,6 +136,11 @@ export function DiscoveryTab({
       botId,
       text,
       agentContext: discoverySearchAgentContext(request),
+      // The click, with what the button showed: the server turns it into the proof the cost card is skipped on.
+      spendConfirmation: {
+        kind: "discovery",
+        credits: discoveryCredits({ requested: count }).estimate,
+      },
       clientNonce: crypto.randomUUID(),
     });
     onOpenBot(botId);

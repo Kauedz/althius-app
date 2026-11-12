@@ -46,6 +46,13 @@ export function committeeCreditsCeiling(people: number): number {
 export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 
 /**
+ * A lookup that costs this many credits or fewer asks for no cost card each time: one person, one company or one
+ * e-mail looked up, and the checks of a signal. Anything dearer, such as a search of companies or of a committee, asks
+ * first. The limit is stated here so that a price change that crosses it fails a test instead of spending quietly.
+ */
+export const SPEND_WITHOUT_CARD_MAX_CREDITS = 3;
+
+/**
  * What one company found by a discovery search costs. A search is priced by what it delivers, so asking for 5 costs
  * less than asking for 10. The price per company is a product decision: change it here and nowhere else.
  */

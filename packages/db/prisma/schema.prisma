@@ -437,6 +437,8 @@ model Space {
   messagingInstallSessions    MessagingInstallSession[]
   invitations                 Invitation[]
 
+  spendConfirmations SpendConfirmation[]
+
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
   @@index([createdByUserId])
@@ -2804,4 +2806,23 @@ model DiscoveryRound {
   @@index([spaceId, createdAt])
   @@index([enabled, nextRunAt])
   @@map("discovery_rounds")
+}
+
+/// The proof that a person clicked a button that spends credits. The model is handed the token with the request and
+/// the gate accepts it once; only its hash is kept.
+model SpendConfirmation {
+  id                String    @id @default(cuid())
+  spaceId           String
+  space             Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId            String
+  kind              String
+  maxCredits        Int
+  tokenHash         String    @unique
+  expiresAt         DateTime
+  usedAt            DateTime?
+  usedByExecutionId String?
+  createdAt         DateTime  @default(now())
+
+  @@index([spaceId, expiresAt])
+  @@map("spend_confirmations")
 }

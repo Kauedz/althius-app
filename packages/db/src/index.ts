@@ -60,6 +60,7 @@ export * from "./signal-probes.js";
 export * from "./space-members.js";
 export * from "./space-settings.js";
 export * from "./spaces.js";
+export * from "./spend-confirmations.js";
 export { primaryActiveRun } from "./thread-listing.js";
 export * from "./transaction-retry.js";
 export * from "./unread-inbox-chats.js";

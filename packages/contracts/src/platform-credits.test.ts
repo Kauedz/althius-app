@@ -11,6 +11,7 @@ import {
   PLATFORM_ACTION_CREDITS,
   planPlatformSpend,
   platformCreditBalance,
+  SPEND_WITHOUT_CARD_MAX_CREDITS,
 } from "./platform-credits.js";
 
 const none = {
@@ -185,5 +186,28 @@ describe("the price of an action", () => {
     expect(discoveryCredits({ requested: -3 }).estimate).toBe(0);
     expect(discoveryCredits({ requested: Number.NaN }).estimate).toBe(0);
     expect(discoveryCredits({ requested: 7.9 }).estimate).toBe(7);
+  });
+
+  it("lets only the small lookups spend without a cost card", () => {
+    for (const action of [
+      "enrich.person",
+      "enrich.company",
+      "enrich.email",
+      "signal.source",
+    ] as const) {
+      expect(PLATFORM_ACTION_CREDITS[action], action).toBeLessThanOrEqual(
+        SPEND_WITHOUT_CARD_MAX_CREDITS,
+      );
+    }
+    // What costs more asks first: a committee person and a search of companies (a hidden-customer test needs a person to approve it anyway).
+    expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBeGreaterThan(
+      SPEND_WITHOUT_CARD_MAX_CREDITS,
+    );
+    expect(PLATFORM_ACTION_CREDITS["signal.probe"]).toBeLessThanOrEqual(
+      SPEND_WITHOUT_CARD_MAX_CREDITS,
+    );
+    expect(discoveryCredits({ requested: 10 }).estimate).toBeGreaterThan(
+      SPEND_WITHOUT_CARD_MAX_CREDITS,
+    );
   });
 });

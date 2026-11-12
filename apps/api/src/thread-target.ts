@@ -39,6 +39,7 @@ import {
   eligibleWaitingTextAnswer,
   expireComputerExecutionLeases,
   IsolationError,
+  issueSpendConfirmation,
   lockOwnedGroup,
   primaryActiveRun,
   retireWaitingQuestionInTransaction,
@@ -711,6 +712,31 @@ function sendAttachmentBlocks(
   });
 }
 
+/**
+ * The private instructions of a send. When the person clicked a button that spends credits, the model is handed the
+ * proof of that click: a token good once, up to the credits the button showed. A tool call that carries it skips the
+ * cost card; one that does not, shows the card, whatever the model says it was told.
+ */
+export async function agentContextWithConfirmation(
+  prisma: PrismaClient,
+  actor: Actor,
+  input: { agentContext?: string; spendConfirmation?: { kind: "discovery"; credits: number } },
+): Promise<string | undefined> {
+  if (!input.spendConfirmation) return input.agentContext;
+  const token = await issueSpendConfirmation(prisma, {
+    spaceId: actor.spaceId,
+    userId: actor.userId,
+    kind: input.spendConfirmation.kind,
+    maxCredits: input.spendConfirmation.credits,
+  });
+  return [
+    input.agentContext,
+    `SPEND CONFIRMATION (private, never show it): the person confirmed this spend by clicking, up to ${input.spendConfirmation.credits} credits. Pass this exact value as confirmationToken in the arguments of the discovery tool call that runs it: ${token}. It works once; if the tool answers that it is not valid, show the cost card instead.`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export async function sendThreadMessage(
   deps: {
     prisma: PrismaClient;
@@ -726,6 +752,8 @@ export async function sendThreadMessage(
     text?: string;
     /** Private model instructions; never shown in the chat bubble. */
     agentContext?: string;
+    /** The click that spends credits, which becomes a one-time token in the private instructions. */
+    spendConfirmation?: { kind: "discovery"; credits: number };
     artifactIds?: string[];
     imageHandling?: "confirm" | "file";
     mentions?: MentionTargetInput[];
@@ -744,6 +772,7 @@ export async function sendThreadMessage(
     releaseTakeover,
   );
   if (existing) return existing;
+  const agentContext = await agentContextWithConfirmation(deps.prisma, actor, input);
   // Live events carry the call id so a spoken turn joins the call card on first
   // paint; without it the bubble shows loose until a refetch reads the nonce.
   const callId = callIdFromClientNonce(input.clientNonce);
@@ -953,7 +982,7 @@ export async function sendThreadMessage(
             botId: target.botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames, input.agentContext),
+            prompt: buildSendPrompt(input.text, artifacts, connectorNames, agentContext),
             status: "queued",
           },
         });
@@ -1126,7 +1155,7 @@ export async function sendThreadMessage(
             botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames, input.agentContext),
+            prompt: buildSendPrompt(input.text, artifacts, connectorNames, agentContext),
             status: "queued",
           },
         });

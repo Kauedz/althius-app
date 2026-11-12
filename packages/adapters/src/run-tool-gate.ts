@@ -6,6 +6,7 @@ import type {
   ToolBatch,
 } from "@althius/adapter-kit";
 import { runContinueJob } from "@althius/adapter-kit";
+import { discoveryCredits } from "@althius/contracts";
 import {
   applyJudgeDecision,
   approvalModeFromPreference,
@@ -32,7 +33,7 @@ import {
   approvalEffectKey,
   toolEffectIdempotencyKey,
 } from "@althius/core/node/approval-effect-key";
-import { runSecretKind } from "@althius/db";
+import { claimSpendConfirmation, runSecretKind } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { FleetCardSummary } from "./approval-ask.js";
 import { buildApprovalAskBlock, MAX_FETCH_URL_LENGTH, SITE_SENDING_TOOLS } from "./approval-ask.js";
@@ -135,6 +136,71 @@ type ToolReview = {
  * Decide whether a resolved call runs, asks the owner, is reviewed, or is refused, and record
  * the effect it claims. Returns the result to hand back when the call stops here.
  */
+/** The searches a person starts with a click, whose cost card that click replaces. */
+const CLICK_CONFIRMED_TOOLS: ReadonlySet<string> = new Set([
+  "discovery_search",
+  "discovery_round_run",
+]);
+
+/**
+ * What the call would spend, from the price list and the call's own arguments, never from a number the model wrote.
+ * A saved search costs what its own cap sets; one that cannot be found gives nothing, so nothing is confirmed.
+ */
+async function clickSpendOf(
+  prisma: Pick<ExecutorDeps["prisma"], "discoveryRound">,
+  spaceId: string,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<number | undefined> {
+  if (name === "discovery_search") {
+    const requested = Number(args.exactCount ?? 10);
+    return Number.isFinite(requested)
+      ? discoveryCredits({ requested: Math.max(1, Math.floor(requested)) }).estimate
+      : undefined;
+  }
+  const roundId = typeof args.roundId === "string" && args.roundId ? args.roundId : undefined;
+  const roundName = typeof args.name === "string" && args.name ? args.name : undefined;
+  if (!roundId && !roundName) return undefined;
+  const round = await prisma.discoveryRound.findFirst({
+    where: { spaceId, ...(roundId ? { id: roundId } : { name: roundName }) },
+    select: { maxResults: true },
+  });
+  return round ? discoveryCredits({ requested: round.maxResults }).estimate : undefined;
+}
+
+/**
+ * The arguments of a search a person may have started with a click. A flag the model writes means nothing: it can set it
+ * as easily as anyone who got into its context. What skips the cost card is the proof of a click, a token the server
+ * issued to this person for this space, good once and up to the credits the button showed, and only on a run no outside
+ * content has touched. The result carries `alreadyConfirmed` only then; the token itself is never passed on.
+ */
+export async function applyClickConfirmation(input: {
+  prisma: Pick<ExecutorDeps["prisma"], "discoveryRound" | "spendConfirmation">;
+  spaceId: string;
+  userId: string;
+  executionId: string;
+  tainted: boolean;
+  name: string;
+  args: Record<string, unknown>;
+}): Promise<Record<string, unknown>> {
+  const { confirmationToken, alreadyConfirmed: _flag, ...rest } = input.args;
+  const credits = input.tainted
+    ? undefined
+    : await clickSpendOf(input.prisma, input.spaceId, input.name, rest);
+  const clicked =
+    typeof confirmationToken === "string" &&
+    credits !== undefined &&
+    (await claimSpendConfirmation(input.prisma, {
+      token: confirmationToken,
+      spaceId: input.spaceId,
+      userId: input.userId,
+      kind: "discovery",
+      credits,
+      executionId: input.executionId,
+    }).catch(() => false));
+  return { ...rest, ...(clicked ? { alreadyConfirmed: true } : {}) };
+}
+
 export async function gateToolCall(
   ctx: RunContext,
   request: ToolRequest,
@@ -241,8 +307,23 @@ export async function gateToolCall(
     (await ctx.trust.routineNamesNewSite(String(args.prompt ?? "")));
   const taintedMutatingAction =
     tainted && approvalToolNames.some((toolName) => !READ_ONLY_AGENT_TOOLS.has(toolName));
-  // Honor alreadyConfirmed only on a clean run: the model can set the flag, so tainted
-  // content must not skip the spend/approval card.
+  // A flag the model writes in a tool call means nothing: it can set it as easily as anyone who got into its context.
+  // What skips the cost card of a search is the proof of a click, a token the server issued to this person for this
+  // space and spend, good once and up to the credits the button showed. Anything else about the call is dropped.
+  if (CLICK_CONFIRMED_TOOLS.has(name)) {
+    const sameEffect = effectRequest === args;
+    args = await applyClickConfirmation({
+      prisma: deps.prisma,
+      spaceId: run.spaceId,
+      userId: run.userId,
+      executionId,
+      tainted,
+      name,
+      args,
+    });
+    if (sameEffect) effectRequest = args;
+  }
+  // The flag is honored only on a clean run, and only the gate sets it (above).
   const confirmationArgs =
     !tainted && (args as Record<string, unknown> | undefined)?.alreadyConfirmed === true
       ? (args as Record<string, unknown>)

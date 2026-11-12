@@ -1323,7 +1323,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's saved company searches now by name or id. Resolves and executes the search immediately. When alreadyConfirmed is true, it runs directly without asking for confirmation.",
+      "Run one of the workspace's saved company searches now by name or id. Resolves and executes the search immediately, after the person confirms its cost on a card. When the person already confirmed it by clicking, the request carries a confirmation token: pass it as confirmationToken and the search runs without a card.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1331,9 +1331,10 @@ export const builtinAgentTools: ConnectorTool[] = [
         name: { type: "string", description: "The search's name, as listed." },
         credits: { type: "integer", description: "The search's creditsPerRun, as listed." },
         maxCompanies: { type: "integer", description: "The search's maxCompanies, as listed." },
-        alreadyConfirmed: {
-          type: "boolean",
-          description: "True when the user already confirmed the search in the UI.",
+        confirmationToken: {
+          type: "string",
+          description:
+            "The one-time token handed to you with the request when the person confirmed the cost by clicking. Never invent one.",
         },
       },
     },
@@ -1380,7 +1381,11 @@ export const builtinAgentTools: ConnectorTool[] = [
         excludeDismissedAndSimilar: { type: "boolean" },
         savedSearchId: { type: "string" },
         savedSearchName: { type: "string" },
-        alreadyConfirmed: { type: "boolean" },
+        confirmationToken: {
+          type: "string",
+          description:
+            "The one-time token handed to you with the request when the person confirmed the cost by clicking. Never invent one.",
+        },
       },
       required: ["exactCount"],
     },

@@ -280,6 +280,13 @@ const threadSendFields = threadTarget.safeExtend({
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
+  /**
+   * The person clicked a button that spends credits, and what it showed. The server turns this into a one-time token
+   * that goes to the model privately, so the gate can tell a real click from a flag the model wrote itself.
+   */
+  spendConfirmation: z
+    .object({ kind: z.literal("discovery"), credits: z.number().int().min(1).max(10_000) })
+    .optional(),
   artifactIds: z.array(Id).max(ATTACHMENT_COUNT_CEILING).optional(),
   /** Bare bot ids (legacy) or typed mention chips from the composer. */
   mentions: z

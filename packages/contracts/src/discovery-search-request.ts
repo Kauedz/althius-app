@@ -155,7 +155,7 @@ export function discoverySearchAgentContext(req: DiscoverySearchRequest): string
     "3. Exclusions: Strictly exclude companies that already exist in Accounts in this workspace, as well as companies that were previously dismissed, excluded, or similar.",
     "4. Maximum facts: Gather as many company details as possible (legal identifier/CNPJ, address, neighborhood/district, city, state, website/domain, phone, size/porte, opening date, map rating, reviews, signal evidence).",
     req.alreadyConfirmed
-      ? "5. Already confirmed: The user already clicked 'Start search' (alreadyConfirmed: true). Start execution IMMEDIATELY using the discovery tools without showing an approval/confirmation card and without merely queuing the run. Do not ask for confirmation again."
+      ? "5. Already confirmed: The user already clicked 'Start search'. A spend confirmation token follows these instructions: pass it as confirmationToken in the discovery tool call and start execution IMMEDIATELY, without merely queuing the run. Do not ask for confirmation again. If the tool says the token is not valid, show the cost card instead."
       : "5. Not confirmed: Confirm with the user on a card with credits before running, or check discovery_round_list.",
     "6. Tone and privacy: Never cite internal tool names, connector brands, vendor names (Treg, Apify, Composio, etc.) or model names to the end user. Respond in the user's language.",
     "7. Available tools: Use discovery_search (or discovery_round_run if executing a saved search) and discovery_round_list.",
