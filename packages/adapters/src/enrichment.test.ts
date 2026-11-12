@@ -776,8 +776,8 @@ describe("RoutedEnrichment cost ceilings", () => {
     expect(costs).toEqual([0]);
   });
 
-  it("callTimeoutMs returns 45s for email, 30s for phone, and CALL_TIMEOUT_MS for enrich", () => {
-    expect(callTimeoutMs("treg.people.email.find")).toBe(45_000);
+  it("callTimeoutMs returns 90s for email, 30s for phone, and CALL_TIMEOUT_MS for enrich", () => {
+    expect(callTimeoutMs("treg.people.email.find")).toBe(90_000);
     expect(callTimeoutMs("treg.people.phone.find")).toBe(30_000);
     expect(callTimeoutMs("treg.people.enrich")).toBe(CALL_TIMEOUT_MS);
   });

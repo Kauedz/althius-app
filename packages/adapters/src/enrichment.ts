@@ -112,9 +112,12 @@ const MAX_PARALLEL_ROLES = 3;
 /** Timeout in milliseconds for an enrichment call. */
 export const CALL_TIMEOUT_MS = 20_000;
 
-/** Lookups that try many sources one after the other need longer than the rest; measured on 2026-11-10. */
+/**
+ * Lookups that try many sources one after the other need longer than the rest. The e-mail lookup took from 9 to over 45
+ * seconds in a run of 6 on 2026-11-12, and one in three was dropped at 45 and answered nothing; the answer was likely paid for.
+ */
 const CALL_TIMEOUT_MS_BY_ENDPOINT: Record<string, number> = {
-  "treg.people.email.find": 45_000,
+  "treg.people.email.find": 90_000,
   "treg.people.phone.find": 30_000,
 };
 
