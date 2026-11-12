@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { cnpjCandidatesForPlaces, cnpjNameIndexReady } from "./cnpj-base.js";
+
+/** The text of a tagged raw query, with the nested fragments written out, so a test can read what would be asked. */
+function textOf(strings: ReadonlyArray<string>, values: unknown[]): string {
+  return strings
+    .map((part, index) => {
+      const value = values[index];
+      const inner = (value as { strings?: string[]; values?: unknown[] } | undefined)?.strings;
+      return `${part}${inner ? textOf(inner, (value as { values: unknown[] }).values) : ""}`;
+    })
+    .join("");
+}
+
+function fakeDb(answer: (text: string) => unknown) {
+  const asked: string[] = [];
+  const db = {
+    $queryRaw: async (strings: ReadonlyArray<string>, ...values: unknown[]) => {
+      const text = textOf(strings, values);
+      asked.push(text);
+      return answer(text);
+    },
+    $executeRaw: async () => 0,
+  };
+  return { db: db as never, asked };
+}
+
+const lookup = {
+  state: "SP",
+  cityKey: "sao paulo",
+  cnaes: [] as string[],
+  anyCnae: true,
+  phones: [] as string[],
+  namePatterns: ["%translog%"],
+  limit: 100,
+};
+
+describe("the registry's name indexes", () => {
+  it("are ready once both trigram indexes are built and valid", async () => {
+    const { db, asked } = fakeDb(() => [{ ready: 2 }]);
+    expect(await cnpjNameIndexReady(db)).toBe(true);
+    // A ready answer holds: the check is not asked again.
+    expect(await cnpjNameIndexReady(db)).toBe(true);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("indisvalid");
+  });
+
+  it("are not ready with one index missing or still building, and are asked again after a minute", async () => {
+    let built = 1;
+    const { db, asked } = fakeDb(() => [{ ready: built }]);
+    expect(await cnpjNameIndexReady(db, 0)).toBe(false);
+    expect(await cnpjNameIndexReady(db, 30_000)).toBe(false);
+    expect(asked).toHaveLength(1);
+    built = 2;
+    expect(await cnpjNameIndexReady(db, 61_000)).toBe(true);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("are not ready when the check fails", async () => {
+    const { db } = fakeDb(() => {
+      throw new Error("down");
+    });
+    expect(await cnpjNameIndexReady(db)).toBe(false);
+  });
+});
+
+describe("candidates for a place with no activity chosen", () => {
+  it("looks the names up in the trade names and the legal names, each on its own, when the names are indexed", async () => {
+    const { db, asked } = fakeDb(() => []);
+    await cnpjCandidatesForPlaces(db, { ...lookup, nameIndexed: true });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(`e."tradeName" ILIKE ANY`);
+    expect(asked[0]).toContain(`c."legalName" ILIKE ANY`);
+    expect(asked[0]).toContain("UNION");
+  });
+
+  it("does not look names up when they are not indexed, since that reads the whole table", async () => {
+    const { db, asked } = fakeDb(() => []);
+    await cnpjCandidatesForPlaces(db, { ...lookup, phones: ["11999998888"] });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).not.toContain("ILIKE");
+    expect(asked[0]).toContain(`e."phone" = ANY`);
+  });
+
+  it("asks nothing when there is neither a phone nor an indexed name", async () => {
+    const { db, asked } = fakeDb(() => []);
+    expect(await cnpjCandidatesForPlaces(db, lookup)).toEqual([]);
+    expect(asked).toHaveLength(0);
+  });
+
+  it("keeps the old query when an activity is chosen", async () => {
+    const { db, asked } = fakeDb(() => []);
+    await cnpjCandidatesForPlaces(db, { ...lookup, cnaes: ["6911701"] });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).not.toContain("UNION");
+    expect(asked[0]).toContain(`e."mainCnae" = ANY`);
+  });
+});

@@ -297,8 +297,13 @@ export type CnpjPlaceLookup = {
   cnaes: string[];
   anyCnae: boolean;
   phones: string[];
-  /** ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used only with CNAEs, which narrow the scan. */
+  /**
+   * ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used with CNAEs, which narrow the scan, or, with no
+   * CNAE, only when `nameIndexed` says the names have their trigram indexes.
+   */
   namePatterns: string[];
+  /** The names can be looked up in the whole city with no CNAE: true only when `cnpjNameIndexReady` is. */
+  nameIndexed?: boolean;
   /** CEPs (eight digits) of the places: with CNAEs, the companies of the activity at the same CEP. */
   postalCodes?: string[];
   limit: number;
@@ -313,12 +318,14 @@ export async function cnpjCandidatesForPlaces(
   lookup: CnpjPlaceLookup,
 ): Promise<CnpjBaseResult[]> {
   const phones = [...new Set(lookup.phones.filter((phone) => /^\d{10,11}$/.test(phone)))];
-  const patterns = lookup.cnaes.length > 0 ? lookup.namePatterns.slice(0, 600) : [];
+  const byName = lookup.cnaes.length > 0 || lookup.nameIndexed === true;
+  const patterns = byName ? lookup.namePatterns.slice(0, 600) : [];
   const postalCodes =
     lookup.cnaes.length > 0
       ? [...new Set((lookup.postalCodes ?? []).filter((code) => /^\d{8}$/.test(code)))]
       : [];
   if (phones.length === 0 && patterns.length === 0 && postalCodes.length === 0) return [];
+  if (lookup.cnaes.length === 0) return cnpjCandidatesByNameInCity(db, lookup, phones, patterns);
   const where: Prisma.Sql[] = [
     Prisma.sql`e."state" = ${lookup.state}`,
     Prisma.sql`ci."nameKey" = ${lookup.cityKey}`,
@@ -349,4 +356,72 @@ export async function cnpjCandidatesForPlaces(
     LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
     WHERE ${Prisma.join(where, " AND ")}
     LIMIT ${lookup.limit}`;
+}
+
+/** The columns a candidate carries, from `cnpj_establishments e`, `cnpj_cities ci` and `cnpj_companies c`. */
+const CANDIDATE_COLUMNS = Prisma.sql`e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae",
+  e."secondaryCnaes", e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
+  e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
+
+/**
+ * With no activity to narrow the scan, a name is looked up through the trigram indexes of the trade names and the legal
+ * names, each branch on its own so each uses its index, and only then kept to the city. Without those indexes this
+ * scans the whole table: the caller asks `cnpjNameIndexReady` first.
+ */
+async function cnpjCandidatesByNameInCity(
+  db: Db,
+  lookup: CnpjPlaceLookup,
+  phones: string[],
+  patterns: string[],
+): Promise<CnpjBaseResult[]> {
+  const inCity = Prisma.sql`e."state" = ${lookup.state}
+    AND e."cityCode" IN (SELECT "code" FROM "cnpj_cities" WHERE "nameKey" = ${lookup.cityKey})`;
+  const branches: Prisma.Sql[] = [];
+  if (phones.length > 0) {
+    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${inCity} AND e."phone" = ANY(${phones}::text[])`);
+  }
+  if (patterns.length > 0) {
+    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${inCity} AND e."tradeName" ILIKE ANY(${patterns}::text[])`);
+    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_companies" c
+      JOIN "cnpj_establishments" e ON e."root" = c."root"
+      WHERE c."legalName" ILIKE ANY(${patterns}::text[]) AND ${inCity}`);
+  }
+  return db.$queryRaw<CnpjBaseResult[]>`
+    SELECT ${CANDIDATE_COLUMNS}
+    FROM "cnpj_establishments" e
+    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE e."cnpj" IN (${Prisma.join(branches, " UNION ")})
+    LIMIT ${lookup.limit}`;
+}
+
+/** The trigram indexes that let a name be looked up in a city with no activity chosen. */
+const NAME_INDEXES = [
+  "cnpj_establishments_tradeName_trgm_idx",
+  "cnpj_companies_legalName_trgm_idx",
+];
+/** How long an answer of "not ready" holds: an index takes a while to build, and the check is a query. */
+const NAME_INDEX_RECHECK_MS = 60_000;
+const nameIndexChecks = new WeakMap<object, { at: number; ready: boolean }>();
+
+/**
+ * Whether the trigram indexes of the registry's names are built and valid. Until they are, a search with no activity
+ * chosen does not look names up in a city, since that would read the whole table.
+ */
+export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Promise<boolean> {
+  const last = nameIndexChecks.get(db);
+  if (last && (last.ready || now - last.at < NAME_INDEX_RECHECK_MS)) return last.ready;
+  let ready = false;
+  try {
+    const rows = await db.$queryRaw<{ ready: number }[]>`
+      SELECT count(*)::int AS "ready" FROM pg_class c JOIN pg_index i ON i."indexrelid" = c."oid"
+      WHERE c."relname" = ANY(${NAME_INDEXES}::text[]) AND i."indisvalid" AND i."indisready"`;
+    ready = Number(rows[0]?.ready) === NAME_INDEXES.length;
+  } catch {
+    ready = false;
+  }
+  nameIndexChecks.set(db, { at: now, ready });
+  return ready;
 }

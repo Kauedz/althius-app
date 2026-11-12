@@ -3,7 +3,7 @@ import { BRAZIL_STATES, metroRegionOf, normalizeDomain, splitCityPlace } from "@
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { activityByCode } from "@althius/contracts/cnae-synonyms";
 import type { CnpjBaseResult, PrismaClient } from "@althius/db";
-import { cnpjCandidatesForPlaces, knownCnpjRoots } from "@althius/db";
+import { cnpjCandidatesForPlaces, cnpjNameIndexReady, knownCnpjRoots } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { runApifyActor } from "./apify-client.js";
 import { companyOfBase, foldKey } from "./cnpj-base.js";
@@ -681,14 +681,18 @@ export async function confirmInRegistry(
   methods?: Partial<Record<MatchMethod, number>>,
 ): Promise<FoundCompany[]> {
   const registry = asksRegistry(criteria);
+  const cnaes = subclassesOf(criteria.cnaes ?? []);
+  // With no activity chosen, names are looked up in the city only once their trigram indexes are built.
+  const nameIndexed = cnaes.length === 0 && (await cnpjNameIndexReady(prisma));
   const rows = await cnpjCandidatesForPlaces(prisma, {
     state: city.state,
     cityKey: foldKey(city.name),
-    cnaes: subclassesOf(criteria.cnaes ?? []),
+    cnaes,
     anyCnae: criteria.cnaeScope !== "primary",
     phones: listed.flatMap((place) => phoneVariants(registryPhone(place.profile?.phone))),
     // ILIKE ignores case: each pattern once.
     namePatterns: [...new Set(listed.flatMap((place) => namePatterns(place.name)))],
+    nameIndexed,
     postalCodes: listed
       .map((place) => place.location?.postalCode)
       .filter((code): code is string => Boolean(code)),

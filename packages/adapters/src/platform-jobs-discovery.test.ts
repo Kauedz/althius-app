@@ -45,6 +45,33 @@ function jobs(rows: unknown[], base: CnpjBaseResult[]) {
   return { provider, fetcher };
 }
 
+/** The text of a tagged raw query with its nested fragments written out, to read what would be asked of the registry. */
+function textOf(strings: ReadonlyArray<string>, values: unknown[]): string {
+  return strings
+    .map((part, index) => {
+      const value = values[index] as { strings?: string[]; values?: unknown[] } | undefined;
+      return `${part}${value?.strings ? textOf(value.strings, value.values ?? []) : ""}`;
+    })
+    .join("");
+}
+
+/** A registry whose name indexes are built (or not): it answers the check, and the name lookup with `base`. */
+function registry(base: CnpjBaseResult[], indexed: boolean) {
+  const asked: string[] = [];
+  const prisma = {
+    $queryRaw: async (strings: ReadonlyArray<string>, ...values: unknown[]) => {
+      const text = textOf(strings, values);
+      asked.push(text);
+      return text.includes("indisvalid") ? [{ ready: indexed ? 2 : 0 }] : base;
+    },
+    $executeRaw: async () => 0,
+    discoveryCandidate: { findMany: async () => [] },
+    discoveryExclusion: { findMany: async () => [] },
+    targetAccount: { findMany: async () => [] },
+  };
+  return { prisma, asked };
+}
+
 describe("companies hiring, through the platform's job search", () => {
   const posting = (company: string, title: string) => ({
     companyName: company,
@@ -102,5 +129,36 @@ describe("companies hiring, through the platform's job search", () => {
     await expect(
       keyless.search({ country: "BR", signal: "abertura-de-vagas", jobRoles: ["Motorista"] }, 5),
     ).rejects.toThrow("not set up");
+  });
+
+  describe("with no activity chosen", () => {
+    const search = (prisma: unknown) =>
+      new PlatformJobsDiscovery({
+        prisma: prisma as never,
+        token: async () => "fake-token",
+        fetcher: (async () => Response.json([posting("Translog", "Motorista")])) as never,
+      }).search(
+        { country: "BR", signal: "abertura-de-vagas", jobRoles: ["Motorista"], sizes: ["epp"] },
+        5,
+        undefined,
+        undefined,
+        { spaceId: "ws" },
+      );
+
+    it("tells the company by its name in the city once the registry's name indexes are built", async () => {
+      const { prisma, asked } = registry([baseRow({})], true);
+      const found = await search(prisma);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatchObject({ cnpj: "11222333000181", profile: { size: "epp" } });
+      const lookup = asked.find((text) => text.includes("ILIKE"));
+      expect(lookup).toContain(`e."tradeName" ILIKE ANY`);
+      expect(lookup).toContain(`c."legalName" ILIKE ANY`);
+    });
+
+    it("never reads the registry by name before the indexes are built, and leaves the company out", async () => {
+      const { prisma, asked } = registry([baseRow({})], false);
+      expect(await search(prisma)).toEqual([]);
+      expect(asked.some((text) => text.includes("ILIKE"))).toBe(false);
+    });
   });
 });
