@@ -24,6 +24,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
+  criteriaOf,
   type DiscoveryFilters,
   describesSearch,
   NO_FILTERS,
@@ -737,7 +738,7 @@ export function DiscoveryFiltersPanel({
           key={exactCount}
           className="text-xs text-muted-foreground tabular-nums animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none"
         >
-          {t`Estimate: ${discoveryCredits({ requested: exactCount }).estimate} credits, only for companies delivered.`}
+          {t`Estimate: ${discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate} credits, only for companies delivered.`}
         </span>
         {bots.length > 1 ? (
           <Popover open={botPickerOpen} onOpenChange={setBotPickerOpen}>

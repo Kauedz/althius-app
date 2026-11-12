@@ -59,11 +59,71 @@ export const SPEND_WITHOUT_CARD_MAX_CREDITS = 3;
 export const DISCOVERY_CREDITS_PER_COMPANY = 1;
 
 /**
+ * What one company costs when the search asks something the Federal Revenue's imported data cannot answer for free: a
+ * site, the head count of the company's group, its taxation beyond Simples, a map rating or reviews, or only words. A
+ * paid source answers it (the Brazilian company data costs R$ 0,12 to R$ 0,24 a company delivered, the map R$ 0,11 to
+ * R$ 0,22), which one credit (R$ 0,10) does not cover.
+ */
+export const DISCOVERY_CREDITS_PER_COMPANY_PAID = 2;
+
+/** The parts of a search that decide whether a paid source answers it. */
+export type DiscoveryPriceInput = {
+  signal?: string | undefined;
+  cnaes?: readonly string[] | undefined;
+  segment?: string | undefined;
+  query?: string | undefined;
+  industry?: string | undefined;
+  technology?: string | undefined;
+  via?: string | undefined;
+  country?: string | undefined;
+  hasWebsite?: boolean | undefined;
+  minRating?: number | undefined;
+  minReviews?: number | undefined;
+  employeesMin?: number | undefined;
+  employeesMax?: number | undefined;
+  taxRegimes?: readonly string[] | undefined;
+};
+
+/** Whether the search is answered by a source that charges the platform for each company. */
+export function discoveryUsesPaidSource(criteria: DiscoveryPriceInput | undefined): boolean {
+  if (!criteria || criteria.signal) return false;
+  const describedOnly =
+    Boolean(criteria.query || criteria.industry || criteria.technology) &&
+    !criteria.cnaes?.length &&
+    !criteria.segment &&
+    criteria.via === undefined &&
+    (criteria.country ?? "BR") === "BR";
+  return Boolean(
+    criteria.hasWebsite === true ||
+      criteria.minRating !== undefined ||
+      criteria.minReviews !== undefined ||
+      criteria.employeesMin !== undefined ||
+      criteria.employeesMax !== undefined ||
+      criteria.taxRegimes?.some((regime) => regime !== "simples") ||
+      describedOnly,
+  );
+}
+
+/** What one company of this search costs, in credits. A search with no criteria is the free kind. */
+export function discoveryCreditsPerCompany(criteria?: DiscoveryPriceInput): number {
+  return discoveryUsesPaidSource(criteria)
+    ? DISCOVERY_CREDITS_PER_COMPANY_PAID
+    : DISCOVERY_CREDITS_PER_COMPANY;
+}
+
+/**
  * The credits of a discovery search. `estimate` is what is shown before it starts and held while it runs (the
  * companies asked for); `charge` is what the companies actually delivered cost; `refund` is the rest, given back.
  * Without `delivered` nothing has been delivered yet, so the whole estimate is still held.
  */
-export function discoveryCredits(input: { requested: number; delivered?: number }): {
+export function discoveryCredits(input: {
+  requested: number;
+  delivered?: number;
+  /** What the search asks, which decides the price of each company. */
+  criteria?: DiscoveryPriceInput | undefined;
+  /** The price of each company, when it is already known (a hold made before). It wins over the criteria. */
+  perCompany?: number | undefined;
+}): {
   estimate: number;
   charge: number;
   refund: number;
@@ -71,8 +131,9 @@ export function discoveryCredits(input: { requested: number; delivered?: number 
   const whole = (value: number) => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
   const requested = whole(input.requested);
   const delivered = Math.min(requested, whole(input.delivered ?? requested));
-  const estimate = requested * DISCOVERY_CREDITS_PER_COMPANY;
-  const charge = delivered * DISCOVERY_CREDITS_PER_COMPANY;
+  const price = input.perCompany ?? discoveryCreditsPerCompany(input.criteria);
+  const estimate = requested * price;
+  const charge = delivered * price;
   return { estimate, charge, refund: estimate - charge };
 }
 

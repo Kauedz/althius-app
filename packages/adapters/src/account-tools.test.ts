@@ -1010,7 +1010,7 @@ describe("running a company search from a bot", () => {
   const row = (over: Record<string, unknown> = {}) => ({
     id: "round-1",
     name: "Logística PE",
-    criteria: { query: "transportadoras", country: "BR" },
+    criteria: { query: "transportadoras", via: "data_service", country: "BR" },
     frequency: "manual",
     maxResults: 10,
     enabled: true,

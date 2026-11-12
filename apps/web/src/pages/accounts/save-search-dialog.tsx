@@ -124,7 +124,7 @@ export function SaveSearchDialog({
             ))}
           </NativeSelect>
           <p className="text-xs text-muted-foreground">
-            {t`Estimate: ${discoveryCredits({ requested: maxResults }).estimate} credits, only for companies delivered.`}
+            {t`Estimate: ${discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate} credits, only for companies delivered.`}
           </p>
           {failed ? (
             <p role="alert" className="text-[13px] text-destructive">

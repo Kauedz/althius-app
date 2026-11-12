@@ -204,7 +204,7 @@ describe("discovery rounds", () => {
     id: "round-1",
     spaceId: "space-1",
     name: "Logística PE",
-    criteria: { query: "transportadoras", country: "BR" },
+    criteria: { query: "transportadoras", via: "data_service", country: "BR" },
     frequency: "daily",
     maxResults: 10,
     enabled: true,

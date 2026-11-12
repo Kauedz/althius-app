@@ -6,6 +6,7 @@ import type {
   ToolBatch,
 } from "@althius/adapter-kit";
 import { runContinueJob } from "@althius/adapter-kit";
+import type { DiscoveryPriceInput } from "@althius/contracts";
 import { discoveryCredits } from "@althius/contracts";
 import {
   applyJudgeDecision,
@@ -52,6 +53,8 @@ import {
 } from "./auto-review.js";
 import { reviewWithBackups } from "./auto-review-backups.js";
 import { confirmedSearchStillOpen, shapeDiscoverySearchArgs } from "./discovery-search-approval.js";
+import type { DiscoverySearchInput } from "./discovery-search-tool.js";
+import { criteriaFromSearchInput } from "./discovery-search-tool.js";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 import { paidRequestEffect } from "./paid-request.js";
@@ -156,7 +159,10 @@ async function clickSpendOf(
   if (name === "discovery_search") {
     const requested = Number(args.exactCount ?? 10);
     return Number.isFinite(requested)
-      ? discoveryCredits({ requested: Math.max(1, Math.floor(requested)) }).estimate
+      ? discoveryCredits({
+          requested: Math.max(1, Math.floor(requested)),
+          criteria: criteriaFromSearchInput(args as unknown as DiscoverySearchInput),
+        }).estimate
       : undefined;
   }
   const roundId = typeof args.roundId === "string" && args.roundId ? args.roundId : undefined;
@@ -164,9 +170,14 @@ async function clickSpendOf(
   if (!roundId && !roundName) return undefined;
   const round = await prisma.discoveryRound.findFirst({
     where: { spaceId, ...(roundId ? { id: roundId } : { name: roundName }) },
-    select: { maxResults: true },
+    select: { maxResults: true, criteria: true },
   });
-  return round ? discoveryCredits({ requested: round.maxResults }).estimate : undefined;
+  return round
+    ? discoveryCredits({
+        requested: round.maxResults,
+        criteria: round.criteria as DiscoveryPriceInput,
+      }).estimate
+    : undefined;
 }
 
 /**
@@ -192,7 +203,7 @@ export async function withSavedSearchFacts(
   const round = await prisma.discoveryRound
     .findFirst({
       where: { spaceId, ...(roundId ? { id: roundId } : { name: roundName }) },
-      select: { id: true, name: true, maxResults: true },
+      select: { id: true, name: true, maxResults: true, criteria: true },
     })
     .catch(() => null);
   if (!round) return args;
@@ -201,7 +212,10 @@ export async function withSavedSearchFacts(
     roundId: round.id,
     name: round.name,
     maxCompanies: round.maxResults,
-    credits: discoveryCredits({ requested: round.maxResults }).estimate,
+    credits: discoveryCredits({
+      requested: round.maxResults,
+      criteria: round.criteria as DiscoveryPriceInput,
+    }).estimate,
   };
 }
 

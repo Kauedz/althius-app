@@ -1,5 +1,5 @@
-import type { DataProvider } from "@althius/contracts";
-import { discoveryCredits } from "@althius/contracts";
+import type { DataProvider, DiscoveryPriceInput } from "@althius/contracts";
+import { discoveryCredits, discoveryCreditsPerCompany } from "@althius/contracts";
 
 /** What the credits need from the ledger. Narrower than the whole ledger so it can be tested without one. */
 export type DiscoveryCredits = {
@@ -30,6 +30,8 @@ export type DiscoveryReservation = {
   /** The held charge, or null when the search is free (nothing was held). */
   entryId: string | null;
   requested: number;
+  /** What each company was priced at when the hold was made, so what is settled is what was held. */
+  perCompany: number;
   /** The settle charge is its own entry, under this key plus ":settled". */
   source: string;
   organizationId: string;
@@ -57,6 +59,8 @@ export async function reserveDiscoveryCredits(
   input: {
     spaceId: string;
     requested: number;
+    /** What the search asks: it sets the price of each company. */
+    criteria?: DiscoveryPriceInput | undefined;
     source: string;
     userId?: string | undefined;
     botId?: string | undefined;
@@ -64,7 +68,8 @@ export async function reserveDiscoveryCredits(
   },
 ): Promise<{ ok: true; reservation: DiscoveryReservation } | { ok: false }> {
   const organizationId = await credits.organizationOf(input.spaceId);
-  const { estimate } = discoveryCredits({ requested: input.requested });
+  const perCompany = discoveryCreditsPerCompany(input.criteria);
+  const { estimate } = discoveryCredits({ requested: input.requested, perCompany });
   const spent = await credits.spend({
     organizationId,
     credits: estimate,
@@ -81,6 +86,7 @@ export async function reserveDiscoveryCredits(
     reservation: {
       entryId: spent.entryId ?? null,
       requested: Math.max(0, Math.floor(input.requested)),
+      perCompany,
       source: input.source,
       organizationId,
       spaceId: input.spaceId,
@@ -105,6 +111,7 @@ export async function settleDiscoveryCredits(
   const { estimate, charge } = discoveryCredits({
     requested: reservation.requested,
     delivered,
+    perCompany: reservation.perCompany,
   });
   if (!reservation.entryId) return { charged: 0, refunded: 0 };
   if (charge === estimate) return { charged: charge, refunded: 0 };

@@ -406,7 +406,10 @@ export async function discoveryRoundList(deps: AccountToolDeps, input: { spaceId
         name: round.name,
         criteria: round.criteria,
         maxCompanies: round.maxResults,
-        creditsPerRun: discoveryCredits({ requested: round.maxResults }).estimate,
+        creditsPerRun: discoveryCredits({
+          requested: round.maxResults,
+          criteria: round.criteria,
+        }).estimate,
         frequency: round.frequency,
         enabled: round.enabled,
         lastRun: round.lastRunStatus,
@@ -476,7 +479,10 @@ export async function discoveryRoundRun(
       ? input.maxCompanies
       : undefined;
 
-  const actualCredits = discoveryCredits({ requested: row.maxResults }).estimate;
+  const actualCredits = discoveryCredits({
+    requested: row.maxResults,
+    criteria: toRoundDto(row).criteria,
+  }).estimate;
   if (
     !input.alreadyConfirmed &&
     credits !== undefined &&

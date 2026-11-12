@@ -108,7 +108,10 @@ function ShortRun({ round, shown }: { round: Round; shown: number }) {
   const details = [labels.status(round)?.text, widened ? t`Also looked in ${widened}.` : undefined]
     .filter(Boolean)
     .join(" · ");
-  const cost = discoveryCredits({ requested: round.maxResults }).estimate;
+  const cost = discoveryCredits({
+    requested: round.maxResults,
+    criteria: round.criteria,
+  }).estimate;
 
   async function widen() {
     if (!next || state === "busy") return;

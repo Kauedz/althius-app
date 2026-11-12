@@ -115,6 +115,7 @@ export async function runRound(
     spaceId: round.spaceId,
     // What the search may keep is what is held: only the companies delivered are charged in the end.
     requested: round.maxResults,
+    criteria,
     userId: round.createdByUserId ?? undefined,
     botId: round.createdByBotId ?? undefined,
     runId: round.id,

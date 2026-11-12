@@ -175,7 +175,10 @@ export function discoveryRoutes(ctx: RouterContext) {
         );
         if (!existing) throw refuse("Round not found.");
         // What the search keeps sets its cost, so the cost is the one of this search.
-        const cost = discoveryCredits({ requested: existing.maxResults }).estimate;
+        const cost = discoveryCredits({
+          requested: existing.maxResults,
+          criteria: toRoundDto(existing).criteria,
+        }).estimate;
         // The person confirmed a cost on the screen: a run is never asked for at another one.
         if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
         const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);

@@ -8,7 +8,7 @@ const roundRow = (over: Record<string, unknown> = {}) => ({
   id: "round-1",
   spaceId: "ws",
   name: "Logística PE",
-  criteria: { query: "transportadoras", state: "PE", country: "BR" },
+  criteria: { query: "transportadoras", via: "data_service", state: "PE", country: "BR" },
   frequency: "daily",
   maxResults: 10,
   enabled: true,
@@ -130,6 +130,31 @@ describe("running a round", () => {
       leaseUntil: null,
     });
     expect(db.finished[0]?.lastRunStats).toMatchObject({ creditsCharged: 2, creditsRefunded: 8 });
+  });
+
+  it("holds and charges two credits a company when the search asks something only a paid source answers", async () => {
+    // A site is not in the Federal Revenue's data: the company data or the map answers it, and each company costs more.
+    const db = database([
+      roundRow({
+        criteria: {
+          query: "transportadoras",
+          via: "data_service",
+          hasWebsite: true,
+          state: "PE",
+          country: "BR",
+        },
+      }),
+    ]);
+    const c = credits();
+    const search = provider([acme], 1500);
+    const [run] = await createDiscoveryRunner(deps(db, search, c))();
+    // Ten at two credits are held; one is delivered: two are charged and eighteen given back.
+    expect(c.spend).toHaveBeenNthCalledWith(1, expect.objectContaining({ credits: 20 }));
+    expect(c.spend).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ credits: 2, source: expect.stringMatching(/:settled$/) }),
+    );
+    expect(run).toMatchObject({ credits: { charged: 2, refunded: 18 } });
   });
 
   it("charges the whole hold, and gives nothing back, when every company asked for is delivered", async () => {
@@ -352,7 +377,13 @@ describe("running a round", () => {
   it("adds each company's CNPJ and registry facts, and drops those whose size is not wanted", async () => {
     const db = database([
       roundRow({
-        criteria: { query: "transportadoras", state: "PE", country: "BR", sizes: ["me"] },
+        criteria: {
+          query: "transportadoras",
+          via: "data_service",
+          state: "PE",
+          country: "BR",
+          sizes: ["me"],
+        },
       }),
     ]);
     const beta = { name: "Beta Transportes", domain: "beta.example", city: "Recife", state: "PE" };
@@ -398,7 +429,13 @@ describe("running a round", () => {
   it("keeps a company without CNPJ in a search with sizes and marks sizeUnconfirmed: true in profile", async () => {
     const db = database([
       roundRow({
-        criteria: { query: "transportadoras", state: "PE", country: "BR", sizes: ["epp"] },
+        criteria: {
+          query: "transportadoras",
+          via: "data_service",
+          state: "PE",
+          country: "BR",
+          sizes: ["epp"],
+        },
       }),
     ]);
     const cascade = {

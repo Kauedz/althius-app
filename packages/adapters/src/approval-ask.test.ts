@@ -344,4 +344,21 @@ describe("the card of a company search", () => {
     );
     expect(block).toMatchObject({ searchRun: { name: "", credits: 20, maxCompanies: 20 } });
   });
+
+  it("prices a search that asks for a site, or a map rating, at two credits a company", () => {
+    const withSite = buildApprovalAskBlock(
+      "effect-site",
+      "discovery_search",
+      { exactCount: 10, cnaes: ["4120400"], hasWebsite: true },
+      [],
+    );
+    expect(withSite).toMatchObject({ searchRun: { credits: 20, maxCompanies: 10 } });
+    const rated = buildApprovalAskBlock(
+      "effect-rated",
+      "discovery_search",
+      { exactCount: 5, cnaes: ["4120400"], minRating: 4 },
+      [],
+    );
+    expect(rated).toMatchObject({ searchRun: { credits: 10, maxCompanies: 5 } });
+  });
 });

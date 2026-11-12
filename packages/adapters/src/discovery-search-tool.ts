@@ -223,6 +223,7 @@ export async function discoverySearch(
     const reserved = await reserveDiscoveryCredits(deps.credits, {
       spaceId: input.spaceId,
       requested: target,
+      criteria,
       source: `discovery_search:${input.spaceId}:${now.toISOString()}`,
     });
     if (!reserved.ok) {

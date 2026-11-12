@@ -16,6 +16,7 @@ import {
   toolRequiresExplicitApproval,
 } from "@althius/core";
 import { urlSite } from "@althius/core/egress";
+import { criteriaFromSearchInput, type DiscoverySearchInput } from "./discovery-search-tool.js";
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
 export const MAX_APPROVAL_DETAIL_LENGTH = 4_000;
@@ -213,7 +214,10 @@ function directSearchRunOf(args: Record<string, unknown>) {
   const count = Number.isFinite(asked) ? Math.min(100, Math.max(1, Math.floor(asked))) : 10;
   return {
     name: "",
-    credits: discoveryCredits({ requested: count }).estimate,
+    credits: discoveryCredits({
+      requested: count,
+      criteria: criteriaFromSearchInput(args as unknown as DiscoverySearchInput),
+    }).estimate,
     maxCompanies: count,
   };
 }

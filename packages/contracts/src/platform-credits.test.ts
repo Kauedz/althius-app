@@ -6,7 +6,9 @@ import {
   committeeMemberCredits,
   creditsForCostBrl,
   DISCOVERY_CREDITS_PER_COMPANY,
+  DISCOVERY_CREDITS_PER_COMPANY_PAID,
   discoveryCredits,
+  discoveryCreditsPerCompany,
   monthStart,
   nextMonthStart,
   PLATFORM_ACTION_CREDITS,
@@ -155,6 +157,63 @@ describe("the price of an action", () => {
     expect(PLATFORM_ACTION_CREDITS["enrich.email"]).toBe(3);
     expect(PLATFORM_ACTION_CREDITS["signal.probe"]).toBe(3);
     expect(PLATFORM_ACTION_CREDITS["signal.source"]).toBe(0);
+  });
+
+  describe("what a company costs by what the search asks", () => {
+    it("is one credit for what the Federal Revenue's data answers for free, and two for what a paid source answers", () => {
+      expect(DISCOVERY_CREDITS_PER_COMPANY_PAID).toBe(2);
+      // Registry filters only: free.
+      expect(discoveryCreditsPerCompany({ cnaes: ["4120400"] })).toBe(1);
+      expect(discoveryCreditsPerCompany({ cnaes: ["4120400"], taxRegimes: ["simples"] })).toBe(1);
+      expect(discoveryCreditsPerCompany(undefined)).toBe(1);
+      expect(discoveryCreditsPerCompany({})).toBe(1);
+      // A site, the group's head count, taxation beyond Simples, a map rating or reviews: paid.
+      for (const asked of [
+        { cnaes: ["4120400"], hasWebsite: true },
+        { cnaes: ["4120400"], employeesMin: 20 },
+        { cnaes: ["4120400"], employeesMax: 99 },
+        { cnaes: ["4120400"], taxRegimes: ["real"] },
+        { cnaes: ["4120400"], taxRegimes: ["simples", "presumido"] },
+        { cnaes: ["4120400"], minRating: 4 },
+        { cnaes: ["4120400"], minReviews: 10 },
+      ]) {
+        expect(discoveryCreditsPerCompany(asked), JSON.stringify(asked)).toBe(2);
+      }
+      // Asking for no site is not asking for one.
+      expect(discoveryCreditsPerCompany({ cnaes: ["4120400"], hasWebsite: false })).toBe(1);
+    });
+
+    it("is two for a search told only in words, which the map answers, and one when an activity, a segment or a source is chosen", () => {
+      expect(discoveryCreditsPerCompany({ query: "transportadoras de carga" })).toBe(2);
+      expect(discoveryCreditsPerCompany({ industry: "Logística" })).toBe(2);
+      expect(discoveryCreditsPerCompany({ query: "transportadoras", cnaes: ["4930201"] })).toBe(1);
+      expect(discoveryCreditsPerCompany({ query: "transportadoras", segment: "logistics" })).toBe(
+        1,
+      );
+      expect(discoveryCreditsPerCompany({ query: "transportadoras", via: "registry" })).toBe(1);
+      expect(discoveryCreditsPerCompany({ query: "transportadoras", country: "US" })).toBe(1);
+    });
+
+    it("keeps the price of a search by signal at one, whatever else it asks: its source is the signal's own", () => {
+      expect(discoveryCreditsPerCompany({ signal: "abertura-de-vagas", hasWebsite: true })).toBe(1);
+    });
+
+    it("prices the estimate, the charge and the refund by that price, and a hold keeps its own", () => {
+      const asked = { cnaes: ["4120400"], hasWebsite: true };
+      expect(discoveryCredits({ requested: 10, criteria: asked })).toEqual({
+        estimate: 20,
+        charge: 20,
+        refund: 0,
+      });
+      expect(discoveryCredits({ requested: 10, delivered: 6, criteria: asked })).toEqual({
+        estimate: 20,
+        charge: 12,
+        refund: 8,
+      });
+      // The price held wins over the criteria, so what is settled is what was held.
+      expect(discoveryCredits({ requested: 10, delivered: 6, perCompany: 2 }).charge).toBe(12);
+      expect(discoveryCredits({ requested: 10, perCompany: 1, criteria: asked }).estimate).toBe(10);
+    });
   });
 
   it("prices a discovery search by the companies it delivers, never a flat fee", () => {

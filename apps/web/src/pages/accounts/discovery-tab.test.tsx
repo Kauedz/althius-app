@@ -603,7 +603,7 @@ describe("the filters", () => {
     await click("#has-website");
     await act(async () => button("Save search")?.click());
     expect(document.body.textContent).toContain(
-      "Estimate: 10 credits, only for companies delivered",
+      "Estimate: 20 credits, only for companies delivered",
     );
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith({

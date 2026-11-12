@@ -1,4 +1,8 @@
-import { DISCOVERY_CREDITS_PER_COMPANY, PLATFORM_ACTION_CREDITS } from "@althius/contracts";
+import {
+  DISCOVERY_CREDITS_PER_COMPANY,
+  DISCOVERY_CREDITS_PER_COMPANY_PAID,
+  PLATFORM_ACTION_CREDITS,
+} from "@althius/contracts";
 
 // Which tool answers each kind of data question, with its cost and what to try when it comes back
 // empty. It guides the bot to pick a source by itself instead of asking the person, and to exhaust
@@ -31,7 +35,7 @@ export const DATA_SOURCE_CATALOG: readonly DataSourceCatalogEntry[] = [
     bestSource: {
       name: "Busca de empresas",
       tool: "discovery_search",
-      cost: `${credits(DISCOVERY_CREDITS_PER_COMPANY)} por empresa entregue`,
+      cost: `${credits(DISCOVERY_CREDITS_PER_COMPANY)} por empresa entregue, ${credits(DISCOVERY_CREDITS_PER_COMPANY_PAID)} quando a busca pede site, nota do mapa, funcionários ou tributação`,
       description: "Encontra a quantidade exata de empresas pedida, com os dados cadastrais.",
     },
     reserveSource: {

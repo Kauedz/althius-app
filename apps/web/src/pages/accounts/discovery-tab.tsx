@@ -8,7 +8,13 @@ import {
 import { discoveryChoices } from "@althius/core/signal-catalog";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { type DiscoveryFilters, filtersOf, fits, NO_FILTERS } from "../../lib/discovery/filters";
+import {
+  criteriaOf,
+  type DiscoveryFilters,
+  filtersOf,
+  fits,
+  NO_FILTERS,
+} from "../../lib/discovery/filters";
 import {
   useDiscovery,
   useLgpd,
@@ -139,7 +145,8 @@ export function DiscoveryTab({
       // The click, with what the button showed: the server turns it into the proof the cost card is skipped on.
       spendConfirmation: {
         kind: "discovery",
-        credits: discoveryCredits({ requested: count }).estimate,
+        credits: discoveryCredits({ requested: count, criteria: criteriaOf(searchFilters) })
+          .estimate,
       },
       clientNonce: crypto.randomUUID(),
     });
