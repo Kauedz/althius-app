@@ -1884,6 +1884,10 @@ msgstr ""
 msgid "Brand or competitor"
 msgstr "Marca o competidor"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Brazilian company data key"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
 msgstr "Explorar servidores MCP"

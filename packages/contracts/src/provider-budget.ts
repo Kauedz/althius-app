@@ -1,13 +1,20 @@
+import { PLATFORM_CREDIT_VALUE_BRL, PLATFORM_MONTHLY_ALLOWANCE } from "./platform-credits.js";
+
 /**
  * What the product's data services may cost it in a month, per workspace: a safety ceiling on the real money paid to
  * the services, apart from the credits a customer spends. The ceiling is shared by the services so none of them eats
  * the whole of it. Change a number here and nowhere else.
  */
-export const DATA_PROVIDERS = ["treg", "apify"] as const;
+export const DATA_PROVIDERS = ["kipflow", "treg", "apify"] as const;
 export type DataProvider = (typeof DATA_PROVIDERS)[number];
 
-/** The most the services may cost the product for one workspace in one credit month, in reais. */
-export const PROVIDER_MONTHLY_COST_CAP_BRL = 30;
+/**
+ * The most the services may cost the product for one workspace in one credit month, in reais: what the default
+ * monthly allowance of credits stands for, so one number sets both.
+ */
+export const PROVIDER_MONTHLY_COST_CAP_BRL = Math.round(
+  PLATFORM_MONTHLY_ALLOWANCE * PLATFORM_CREDIT_VALUE_BRL,
+);
 
 /** Reais per US dollar, to turn what the services bill in dollars into the ceiling. */
 export const BRL_PER_USD = 5.5;
@@ -17,10 +24,13 @@ export const PROVIDER_SHARE_OF_CAP = 0.6;
 
 const MICROS_PER_USD = 1_000_000;
 
+/** A cost billed in reais, in the millionths of a US dollar the cost ledger keeps. */
+export function brlToCostMicros(reais: number): number {
+  return Math.max(0, Math.round((reais / BRL_PER_USD) * MICROS_PER_USD));
+}
+
 /** The ceiling in millionths of a US dollar. */
-export const PROVIDER_MONTHLY_COST_CAP_MICROS = Math.round(
-  (PROVIDER_MONTHLY_COST_CAP_BRL / BRL_PER_USD) * MICROS_PER_USD,
-);
+export const PROVIDER_MONTHLY_COST_CAP_MICROS = brlToCostMicros(PROVIDER_MONTHLY_COST_CAP_BRL);
 
 export type ProviderCostSums = Partial<Record<DataProvider, number>>;
 

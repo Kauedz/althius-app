@@ -1,8 +1,8 @@
 /**
  * Platform credits: what the product's own services cost a workspace (data lookups), apart from AI usage. A
  * workspace gets a monthly allowance that resets, and may hold top-ups that do not expire. A spend draws on the
- * month first and then on top-ups. One credit is worth R$ 0,10; the monthly allowance (~R$ 30) is sized to the
- * real cost budget per workspace. Monitoring (`signal.source`) is free so routines do not burn the allowance;
+ * month first and then on top-ups. One credit stands for R$ 0,10 of what the data services cost the product, and
+ * the monthly allowance is the real cost budget per workspace (see `provider-budget`). Monitoring (`signal.source`) is free so routines do not burn the allowance;
  * paid prices cover enrichment and discovery. Change a price here and nowhere else.
  */
 /** What one person of a buying committee costs, by what was found about them. Only what is found is charged. */
@@ -76,8 +76,11 @@ export function discoveryCredits(input: { requested: number; delivered?: number 
   return { estimate, charge, refund: estimate - charge };
 }
 
+/** What one credit stands for, in reais of real cost paid to the data services. */
+export const PLATFORM_CREDIT_VALUE_BRL = 0.1;
+
 /** What every workspace gets each month unless its own allowance says otherwise. */
-export const PLATFORM_MONTHLY_ALLOWANCE = 300;
+export const PLATFORM_MONTHLY_ALLOWANCE = 1000;
 
 /**
  * The credit month is the calendar month in this zone, so it turns at midnight in Brasília for everyone and every

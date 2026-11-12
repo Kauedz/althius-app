@@ -72,6 +72,7 @@ import {
   isComposioEnabled,
   isMessagingSurfaceEnabled,
   isPipedreamEnabled,
+  kipflowSettings,
   logContextDecision,
   McpConnector,
   McpOAuthBroker,
@@ -513,6 +514,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   integrationSettings.warmDirectories();
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const apifySettings = new ApifySettings(prisma, secrets);
+  const companyDataSettings = kipflowSettings(prisma, secrets);
   const matrixConfig = matrixConfigFromEnv(process.env);
   const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
   const matrix =
@@ -819,6 +821,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     accountEvents,
     enrichment,
     secondEnrichment: apifySettings,
+    companyData: companyDataSettings,
     deleteAccount: async (userId) => {
       await tearDownAccount(userId);
       await removeAccountRecords(prisma, userId);

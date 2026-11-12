@@ -24,6 +24,7 @@ import type {
   McpOAuthBroker,
   MemoryProviderResolver,
   MessagingInstallations,
+  OperatorKey,
   PiOAuthLogins,
   PluginRepoFetcher,
   PostalCodeProvider,
@@ -98,6 +99,8 @@ export interface RouterDeps {
   deleteAccount?: (userId: string) => Promise<void>;
   /** The operator's key for the second data service, saved the same way. */
   secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
+  /** The operator's key for the Brazilian company data service, saved the same way. */
+  companyData?: Pick<OperatorKey, "configured" | "save" | "remove">;
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   ticketChanges: TicketChangeNotifier;

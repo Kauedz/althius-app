@@ -1884,6 +1884,10 @@ msgstr "Branches only"
 msgid "Brand or competitor"
 msgstr "Brand or competitor"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Brazilian company data key"
+msgstr "Brazilian company data key"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
 msgstr "Browse MCP servers"

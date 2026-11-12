@@ -196,6 +196,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         canConfigure: await isAdmin(deps, context.actor.userId),
         configured: (await deps.enrichment?.configured()) ?? false,
         secondConfigured: (await deps.secondEnrichment?.configured()) ?? false,
+        companyDataConfigured: (await deps.companyData?.configured()) ?? false,
       })),
       save: authed.enrichmentSetup.save.handler(async ({ context, input }) => {
         if (!deps.enrichment || !(await isAdmin(deps, context.actor.userId))) {
@@ -244,6 +245,30 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           throw new ORPCError("FORBIDDEN", { message: "Admins only" });
         }
         await deps.secondEnrichment.remove();
+        return { ok: true as const };
+      }),
+      saveCompanyData: authed.enrichmentSetup.saveCompanyData.handler(async ({ context, input }) => {
+        if (!deps.companyData || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        try {
+          await deps.companyData.save(input, {
+            operationId: "enrichmentSetup.saveCompanyData",
+            traceId: "enrichmentSetup.saveCompanyData",
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            signal: context.signal ?? new AbortController().signal,
+          });
+        } catch (error) {
+          throw refuse(error instanceof Error ? error.message : "Could not save this key");
+        }
+        return { ok: true as const };
+      }),
+      removeCompanyData: authed.enrichmentSetup.removeCompanyData.handler(async ({ context }) => {
+        if (!deps.companyData || !(await isAdmin(deps, context.actor.userId))) {
+          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+        }
+        await deps.companyData.remove();
         return { ok: true as const };
       }),
     },

@@ -204,6 +204,18 @@ export function AdminIntelligencePage() {
             await refresh();
           }}
         />
+        <KeySection
+          title={t`Brazilian company data key`}
+          active={Boolean(setup.data?.companyDataConfigured)}
+          onSave={async (token) => {
+            await rpc.enrichmentSetup.saveCompanyData({ token });
+            await refresh();
+          }}
+          onRemove={async () => {
+            await rpc.enrichmentSetup.removeCompanyData();
+            await refresh();
+          }}
+        />
         <AdminCompanies />
         <AdminAccess />
         <AdminCredits />
