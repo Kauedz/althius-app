@@ -45,6 +45,9 @@ function formatAnsweredState(
   return t`Answered: ${answer}`;
 }
 
+/** A cost card the person moved past by writing a new message: withdrawn, never denied. */
+const SUPERSEDED_ANSWER = "superseded";
+
 /** The server's label on the user's-computer approval, whose "allow" covers the rest of the chat. */
 const ALLOW_FOR_CHAT = "Allow for this chat";
 
@@ -359,6 +362,7 @@ export function AskCard({
       ) : answered ? (
         <div className="mt-3.5 flex items-center gap-1.5 text-[13.5px] font-medium text-muted-foreground">
           {displayedAnswer === "deny" ||
+          displayedAnswer === SUPERSEDED_ANSWER ||
           displayedDismissed ||
           approvalActions?.find((action) => action.id === displayedAnswer)?.outcome ===
             "cancelled" ? null : (
@@ -368,19 +372,21 @@ export function AskCard({
             ? displayedAnswer === "deny"
               ? t`Dismissed`
               : t`Allowed once`
-            : block.searchRun && (displayedAnswer === "allow" || displayedAnswer === "deny")
-              ? displayedAnswer === "allow"
-                ? t`Confirmed`
-                : t`Cancelled`
-              : formatAnsweredState(
-                  displayedAnswer,
-                  Boolean(approvalActions),
-                  secretInput,
-                  approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
-                  askActions,
-                  displayedDismissed,
-                  displayedRemembered,
-                )}
+            : block.searchRun && displayedAnswer === SUPERSEDED_ANSWER
+              ? t`Replaced by your new message`
+              : block.searchRun && (displayedAnswer === "allow" || displayedAnswer === "deny")
+                ? displayedAnswer === "allow"
+                  ? t`Confirmed`
+                  : t`Cancelled`
+                : formatAnsweredState(
+                    displayedAnswer,
+                    Boolean(approvalActions),
+                    secretInput,
+                    approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
+                    askActions,
+                    displayedDismissed,
+                    displayedRemembered,
+                  )}
         </div>
       ) : !canAnswer ? (
         <div className="mt-3.5 text-[13.5px] font-medium text-muted-foreground">

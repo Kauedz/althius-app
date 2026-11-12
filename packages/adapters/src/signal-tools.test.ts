@@ -165,6 +165,39 @@ describe("signal_collect", () => {
     expect(collector.collect).not.toHaveBeenCalled();
   });
 
+  it("checks only a few companies outside the workspace per run: a list of new companies is a search", async () => {
+    const asked = ["Vizzela", "Simple Organic", "Boca Rosa", "Mari Maria", "Ruby Rose"].map(
+      (company) => ({
+        request: { typeId: "anuncios", company },
+      }),
+    );
+    const db = {
+      targetAccount: { findFirst: vi.fn(), findMany: vi.fn(async () => []) },
+      targetAccountSignal: { findMany: vi.fn(async () => []) },
+      discoveryCandidate: {
+        findFirst: vi.fn(async (query: { where: { name: { equals: string } } }) =>
+          query.where.name.equals === "Ruby Rose" ? { id: "c1" } : null,
+        ),
+      },
+      externalEffect: { findMany: vi.fn(async () => asked) },
+    } as never;
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({ sourceId: "news" as const, items: [], costMicros: 0 })),
+    };
+    const run = (company: string) =>
+      collectSignal({
+        ...base,
+        prisma: db,
+        collector,
+        credits: credits(),
+        args: { typeId: "anuncios", company },
+      });
+    expect(await run("Simple Organic")).not.toHaveProperty("error");
+    expect(await run("Mari Maria")).toEqual({ error: expect.stringContaining("discovery_search") });
+    // A company Discovery already delivered is in the workspace: checking it is always fine.
+    expect(await run("Ruby Rose")).not.toHaveProperty("error");
+  });
+
   it("sends the hidden-customer signal to its own tools", async () => {
     const result = await collectSignal({
       ...base,

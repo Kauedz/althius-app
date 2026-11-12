@@ -51,6 +51,7 @@ import {
   resolveAutoReviewChecker,
 } from "./auto-review.js";
 import { reviewWithBackups } from "./auto-review-backups.js";
+import { confirmedSearchStillOpen, shapeDiscoverySearchArgs } from "./discovery-search-approval.js";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 import { paidRequestEffect } from "./paid-request.js";
@@ -351,6 +352,25 @@ export async function gateToolCall(
       name,
       args,
     });
+    if (sameEffect) effectRequest = args;
+  }
+  // A search in the shape it runs with, checked before any card: a signal no source can look for is refused here.
+  // The retries and filter changes of a request the person already confirmed in this chat use that confirmation.
+  if (name === "discovery_search") {
+    const sameEffect = effectRequest === args;
+    const shaped = shapeDiscoverySearchArgs(args);
+    if ("error" in shaped) return { result: { error: shaped.error } };
+    args = shaped.args;
+    if (
+      !tainted &&
+      args.alreadyConfirmed !== true &&
+      (await confirmedSearchStillOpen(
+        deps.prisma,
+        { spaceId: run.spaceId, threadId: run.threadId, userId: run.userId },
+        args,
+      ).catch(() => false))
+    )
+      args = { ...args, alreadyConfirmed: true };
     if (sameEffect) effectRequest = args;
   }
   // A saved search's card and run use the search's own name, cap and price, never the numbers the model typed.

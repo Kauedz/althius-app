@@ -47,6 +47,9 @@ describe("how Althius bots talk", () => {
     ["offers the next step", "offer the one next step"],
     ["gives exact numbers", 'Never write "up to N"'],
     ["uses its sources before giving up", "Never answer that you could not verify"],
+    ["adapts a filter by itself and says so", "use the closest one yourself"],
+    ["never asks twice for what was asked", "Never ask again for what the person already asked"],
+    ["never narrates internal failures", "Never narrate internal failures"],
   ])("%s", (_rule, text) => {
     expect(ALTHIUS_VOICE_INSTRUCTION).toContain(text);
   });

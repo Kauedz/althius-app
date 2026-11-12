@@ -1363,7 +1363,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_search",
     description:
-      "Search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Collects the exact target count of companies without exceeding, and explains if sources exhaust earlier. Never cites vendor names to the user.",
+      "Search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Collects the exact target count of companies without exceeding, and explains if sources exhaust earlier. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1376,7 +1376,12 @@ export const builtinAgentTools: ConnectorTool[] = [
           items: { type: "string" },
           description: "Job roles or titles to look for.",
         },
-        signal: { type: "string", description: "Signal identifier, e.g. abertura-de-vagas." },
+        signal: {
+          type: "string",
+          enum: Object.keys(SIGNAL_DISCOVERY_RECIPES),
+          description:
+            "A buying signal a search can look for. Running ads are not one: search without it, then check the ads of the companies delivered.",
+        },
         segment: { type: "string", description: "Segment identifier or name." },
         cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
         cnaeScope: { type: "string", enum: ["any", "primary"] },
@@ -1389,7 +1394,12 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
         excludeCities: { type: "array", items: { type: "string" } },
         excludeDistricts: { type: "array", items: { type: "string" } },
-        sizes: { type: "array", items: { type: "string" } },
+        sizes: {
+          type: "array",
+          items: { type: "string", enum: ["mei", "me", "epp", "demais"] },
+          description:
+            "Company sizes as the registry keeps them. A head count such as 2 to 20 people is me and epp; say so in one short sentence.",
+        },
         branch: { type: "string", enum: ["matriz", "filial"] },
         openedFrom: { type: "string" },
         openedTo: { type: "string" },
@@ -1595,7 +1605,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Costs 1 credit per source checked, so check each company once per run.",
+      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run.",
     inputSchema: {
       type: "object",
       properties: {

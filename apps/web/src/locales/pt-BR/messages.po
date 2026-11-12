@@ -8304,6 +8304,10 @@ msgstr "Substituir chave"
 msgid "Replace value"
 msgstr "Substituir valor"
 
+#: src/components/AskCard.tsx
+msgid "Replaced by your new message"
+msgstr "Substituído pela sua nova mensagem"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Replaces the instructions of another bot of the space."
 msgstr "Troca as instruções de outro bot do espaço."

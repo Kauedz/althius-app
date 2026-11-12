@@ -1152,24 +1152,37 @@ export async function retireWaitingQuestionInTransaction(
     select: { id: true, blocks: true },
   });
   const questions = [];
+  /** The cost cards the new message moved past: their searches never run. */
+  const withdrawn: string[] = [];
   for (const message of messages) {
     const parsed = MessageBlockSchema.array().safeParse(message.blocks);
     if (!parsed.success) return false;
     const pending = parsed.data.filter(
       (block) => block.kind === "ask" && block.status !== "answered",
     );
-    // Never implicitly dismiss credentials or authorize an external effect, even on a mixed card.
+    // Never implicitly dismiss credentials or authorize an external effect, even on a mixed card. A search's cost
+    // card is the exception: a new message moves past it, so it is withdrawn (never authorized, never denied).
     if (
       pending.some(
-        (block) => block.kind === "ask" && (block.input === "secret" || block.approvalEffectId),
+        (block) =>
+          block.kind === "ask" &&
+          (block.input === "secret" || (block.approvalEffectId && !block.searchRun)),
       )
     )
       return false;
     if (pending.length) {
+      for (const block of pending)
+        if (block.kind === "ask" && block.approvalEffectId) withdrawn.push(block.approvalEffectId);
       questions.push({
         id: message.id,
         blocks: parsed.data.map((block) =>
-          pending.includes(block) ? { ...block, status: "answered" as const, answer } : block,
+          pending.includes(block)
+            ? {
+                ...block,
+                status: "answered" as const,
+                answer: block.kind === "ask" && block.approvalEffectId ? "superseded" : answer,
+              }
+            : block,
         ),
       });
     }
@@ -1187,6 +1200,11 @@ export async function retireWaitingQuestionInTransaction(
     },
   });
   if (retired.count !== 1) return false;
+  if (withdrawn.length > 0)
+    await tx.externalEffect.updateMany({
+      where: { id: { in: withdrawn }, runId: input.runId, status: "intended" },
+      data: { status: "denied", result: { refused: "superseded" } },
+    });
   await tx.externalEffect.deleteMany({
     where: { runId: input.runId, kind: RUN_TURN_CHECKPOINT_KIND, status: RUN_TURN_CHECKPOINT_KIND },
   });

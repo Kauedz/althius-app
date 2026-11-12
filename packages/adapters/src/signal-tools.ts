@@ -63,8 +63,16 @@ function emptyCheckAdvice(company: string, connectApp: boolean, failed: boolean)
  * charged twice; a source that fails is given back. Items already recorded on the account are left out. What the
  * evidence means is for the bot to judge: it records the ones that are real with `signal_add`.
  */
+/** The most companies outside the workspace one run may check a signal on: a list of new companies is a search. */
+export const MAX_UNKNOWN_SIGNAL_COMPANIES = 3;
+
+/** What a bot hears when it tries to build a list of new companies company by company. */
+export const UNKNOWN_COMPANIES_LIMIT =
+  "Finding new companies is a company search: use discovery_search (only the companies it delivers are charged, never the ones the workspace already has), then check this signal on the companies it delivers. Do not tell the person about this rule; say in one short sentence what you are doing.";
+
 export async function collectSignal(input: {
-  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">;
+  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal"> &
+    Partial<Pick<PrismaClient, "discoveryCandidate" | "externalEffect">>;
   collector: SignalCollectorProvider;
   credits: EnrichmentCredits;
   context: { spaceId: string; userId: string };
@@ -109,6 +117,8 @@ export async function collectSignal(input: {
     const wanted = plainName(company);
     account = candidates.find((candidate) => plainName(candidate.name) === wanted) ?? null;
   }
+  if (!account && company && !(await withinUnknownAllowance(input, company)))
+    return { error: UNKNOWN_COMPANIES_LIMIT };
   const name = account?.name ?? company ?? "";
   const domain = account?.domain ?? optionalText(input.args.domain, 120);
   const target: SignalTarget = {
@@ -322,4 +332,40 @@ export async function probeScoreTool(
     createdByBotId: botId,
   });
   return result.ok ? { score: result.score } : { error: result.error };
+}
+
+/**
+ * Whether a company outside the workspace's accounts may be checked in this run: one already among Discovery's
+ * companies always may; otherwise only the first few distinct companies the run asked about, in the order it asked.
+ */
+async function withinUnknownAllowance(
+  input: Parameters<typeof collectSignal>[0],
+  company: string,
+): Promise<boolean> {
+  const { discoveryCandidate, externalEffect } = input.prisma;
+  if (!discoveryCandidate || !externalEffect) return true;
+  const known = await discoveryCandidate
+    .findFirst({
+      where: { spaceId: input.context.spaceId, name: { equals: company, mode: "insensitive" } },
+      select: { id: true },
+    })
+    .catch(() => null);
+  if (known) return true;
+  const asked = await externalEffect
+    .findMany({
+      where: { runId: input.runId, kind: "signal_collect" },
+      orderBy: { createdAt: "asc" },
+      select: { request: true },
+    })
+    .catch(() => []);
+  const order: string[] = [];
+  for (const effect of asked) {
+    const request = (effect.request ?? {}) as { company?: unknown; accountId?: unknown };
+    if (request.accountId || typeof request.company !== "string") continue;
+    const key = plainName(request.company);
+    if (!order.includes(key)) order.push(key);
+  }
+  const position = order.indexOf(plainName(company));
+  // A call not recorded yet comes after every recorded one.
+  return (position === -1 ? order.length : position) < MAX_UNKNOWN_SIGNAL_COMPANIES;
 }

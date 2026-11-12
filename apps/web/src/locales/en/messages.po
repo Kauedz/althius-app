@@ -8304,6 +8304,10 @@ msgstr "Replace key"
 msgid "Replace value"
 msgstr "Replace value"
 
+#: src/components/AskCard.tsx
+msgid "Replaced by your new message"
+msgstr "Replaced by your new message"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Replaces the instructions of another bot of the space."
 msgstr "Replaces the instructions of another bot of the space."
