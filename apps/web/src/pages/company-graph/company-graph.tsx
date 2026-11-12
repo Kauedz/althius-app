@@ -13,25 +13,26 @@ import { Badge, cn, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from "@a
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphPanel, useCategoryLabels } from "./company-graph-panel";
+import { clampGraphZoom } from "./graph-camera";
 import type { GraphNodeCategory } from "./layout";
-import { CATEGORY_COLOR_CLASS, computeCompanyGraphLayout, curvedEdgePath } from "./layout";
+import {
+  CATEGORY_COLOR_CLASS,
+  computeCompanyGraphLayout,
+  curvedEdgePath,
+  groupBounds,
+} from "./layout";
 import { ScribbleDot } from "./scribble-dot";
+import { useGraphCamera } from "./use-graph-camera";
+
+export { clampGraphZoom };
 
 export const ONBOARDING_CONTINUE_PROMPT = "Quero continuar o onboarding.";
 const MEMORY_REVISION_CONFLICT_ERROR = "memory_revision_conflict";
-
-const MIN_ZOOM = 50;
-const MAX_ZOOM = 200;
-const ZOOM_STEP = 10;
-
-export function clampGraphZoom(value: number): number {
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value)));
-}
 
 export function findPrimaryBotId(bots: readonly Pick<Bot, "id" | "spawnKey">[]): string | null {
   const primary =
@@ -100,65 +101,14 @@ export function CompanyGraph({
   const layout = useMemo(() => computeCompanyGraphLayout(effectiveProfile), [effectiveProfile]);
 
   const [selectedCategory, setSelectedCategory] = useState<GraphNodeCategory | null>(null);
-  const [zoom, setZoom] = useState(100);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  // 100% é o grafo inteiro encaixado na área visível; o zoom parte daí.
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(1);
-  useEffect(() => {
-    const element = viewportRef.current;
-    if (!element) return;
-    const measure = () => {
-      const { clientWidth, clientHeight } = element;
-      if (clientWidth === 0 || clientHeight === 0) return;
-      setFit(Math.min(1, clientWidth / layout.width, clientHeight / layout.height));
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [layout.width, layout.height]);
+  const { camera, viewportRef, planeRef, zoomLabelRef, patternRef, atMin, atMax } =
+    useGraphCamera(layout);
 
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
-
-  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement).closest("button")) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: pan.x,
-      originY: pan.y,
-    };
-  }
-
-  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    setPan({
-      x: drag.originX + (e.clientX - drag.startX),
-      y: drag.originY + (e.clientY - drag.startY),
-    });
-  }
-
-  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.pointerId === e.pointerId) {
-      dragRef.current = null;
-    }
-  }
-
-  function handleWheel(e: React.WheelEvent<HTMLDivElement>) {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
-    setZoom((current) => clampGraphZoom(current + delta));
+  // Choosing a category brings it and its items into frame; choosing the company shows the whole graph again.
+  function select(category: GraphNodeCategory | null) {
+    setSelectedCategory(category);
+    if (category === null) camera.fit();
+    else camera.frame(groupBounds(layout, category));
   }
 
   return (
@@ -168,17 +118,18 @@ export function CompanyGraph({
         <div
           ref={viewportRef}
           data-testid="company-graph-viewport"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
-          className="relative flex h-[440px] flex-1 items-center justify-center overflow-hidden bg-muted/30 select-none @5xl:h-[500px]"
+          className="relative h-[440px] flex-none cursor-grab touch-none overflow-hidden bg-muted/30 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
         >
           {/* Grade discreta de pontos no fundo */}
           <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
             <defs>
-              <pattern id={patternId} width="18" height="18" patternUnits="userSpaceOnUse">
+              <pattern
+                ref={patternRef}
+                id={patternId}
+                width="18"
+                height="18"
+                patternUnits="userSpaceOnUse"
+              >
                 <circle cx="2" cy="2" r="1" className="fill-muted-foreground/25" />
               </pattern>
             </defs>
@@ -188,13 +139,13 @@ export function CompanyGraph({
           {/* Plano transformável (pan + zoom) */}
           <div
             data-testid="company-graph-plane"
+            ref={planeRef}
             style={{
               width: `${layout.width}px`,
               height: `${layout.height}px`,
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${(fit * zoom) / 100})`,
-              transformOrigin: "center center",
+              transformOrigin: "0 0",
             }}
-            className="relative shrink-0"
+            className="absolute start-0 top-0"
           >
             {/* Arestas do grafo em SVG */}
             <svg
@@ -236,7 +187,7 @@ export function CompanyGraph({
                       type="button"
                       data-testid={`graph-leaf-${leaf.id}`}
                       aria-label={leaf.fullText}
-                      onClick={() => setSelectedCategory(leaf.category)}
+                      onClick={() => select(leaf.category)}
                       style={{
                         left: `${leaf.x}px`,
                         top: `${leaf.y}px`,
@@ -275,7 +226,7 @@ export function CompanyGraph({
                   data-testid={`graph-category-${cat.id}`}
                   aria-label={accessibleLabel}
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => select(cat.id)}
                   style={{
                     left: `${cat.x}px`,
                     top: `${cat.y}px`,
@@ -309,7 +260,7 @@ export function CompanyGraph({
               data-testid="graph-center-node"
               aria-label={companyName}
               aria-pressed={selectedCategory === null}
-              onClick={() => setSelectedCategory(null)}
+              onClick={() => select(null)}
               style={{
                 left: `${layout.center.x}px`,
                 top: `${layout.center.y}px`,
@@ -334,30 +285,32 @@ export function CompanyGraph({
           {/* Controle de zoom no canto inferior direito */}
           <div
             data-testid="graph-zoom-controls"
-            className=" absolute end-4 bottom-4 z-30 inline-flex items-center rounded-xl border border-border bg-card shadow-xs"
+            data-graph-control
+            className="absolute end-4 bottom-4 z-30 inline-flex items-center rounded-xl border border-border bg-card shadow-xs"
           >
             <button
               type="button"
               data-testid="graph-zoom-out"
               aria-label={t`Zoom out`}
-              disabled={zoom <= MIN_ZOOM}
-              onClick={() => setZoom((z) => clampGraphZoom(z - ZOOM_STEP))}
+              disabled={atMin}
+              onClick={() => camera.zoomBy(-1)}
               className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
             >
               −
             </button>
             <span
+              ref={zoomLabelRef}
               data-testid="graph-zoom-value"
               className="min-w-[48px] border-x border-border px-2 py-1.5 text-center text-xs font-medium text-foreground tabular-nums"
             >
-              {zoom}%
+              100%
             </span>
             <button
               type="button"
               data-testid="graph-zoom-in"
               aria-label={t`Zoom in`}
-              disabled={zoom >= MAX_ZOOM}
-              onClick={() => setZoom((z) => clampGraphZoom(z + ZOOM_STEP))}
+              disabled={atMax}
+              onClick={() => camera.zoomBy(1)}
               className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
             >
               +
