@@ -18,8 +18,8 @@ export type CompanyDataSource = (typeof COMPANY_DATA_SOURCES)[number];
 export const isCompanyDataSource = (source: SignalSourceId): source is CompanyDataSource =>
   (COMPANY_DATA_SOURCES as readonly string[]).includes(source);
 
-/** The most lawsuits listed in one answer: the price is by the check, so only the size of the answer is chosen. */
-const LAWSUITS_LISTED = 50;
+/** The most lawsuits listed in one answer: the price is by the check, so the longest list is asked. */
+const LAWSUITS_LISTED = 100;
 
 type Row = Record<string, unknown>;
 
@@ -46,11 +46,11 @@ function listIn(data: unknown): Row[] {
 const ISO_DATE = /^(\d{4}-\d{2}-\d{2})/;
 
 /** The latest date any field of the items names as a date, or null. */
-function latestDate(items: Row[]): string | null {
+function latestDate(items: Row[], field: RegExp = /date|data/i): string | null {
   let latest: string | null = null;
   for (const item of items) {
     for (const [name, value] of Object.entries(item)) {
-      if (!/date|data/i.test(name) || typeof value !== "string") continue;
+      if (!field.test(name) || typeof value !== "string") continue;
       const day = ISO_DATE.exec(value)?.[1];
       if (day && (!latest || day > latest)) latest = day;
     }
@@ -115,6 +115,70 @@ function evidence(
   ];
 }
 
+/** The text of a field of a case, in upper case. */
+const upperText = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "");
+
+/**
+ * The lawsuits of a company as one piece of evidence: how many, on which side, in which areas, how many are still going
+ * and what the claims add up to. The side is the one of the party that carries the company's CNPJ root. The service
+ * lists at most 100 cases, so a full list says "at least".
+ */
+function lawsuitsEvidence(
+  cnpj: string,
+  data: unknown,
+  items: Row[],
+  latest: string | null,
+): SignalEvidence[] {
+  const root = cnpj.slice(0, 8);
+  let plaintiff = 0;
+  let defendant = 0;
+  let going = 0;
+  let claims = 0;
+  let anyClaim = false;
+  const areas = new Map<string, number>();
+  for (const item of items) {
+    const parties = Array.isArray(item.parties) ? rowsOf(item.parties) : [];
+    const own = parties.find(
+      (party) =>
+        String(party.cnpj_raiz ?? "") === root || String(party.cnpj ?? "").startsWith(root),
+    );
+    const side = upperText(own?.side);
+    if (side === "ATIVO") plaintiff += 1;
+    else if (side === "PASSIVO") defendant += 1;
+    const claim = record(item.claim_value)?.valor;
+    if (typeof claim === "number" && Number.isFinite(claim)) {
+      claims += claim;
+      anyClaim = true;
+    }
+    if (!record(item.provider_status)?.data_arquivamento) going += 1;
+    const area = typeof item.area === "string" ? item.area.trim() : "";
+    if (area) areas.set(area, (areas.get(area) ?? 0) + 1);
+  }
+  const returned = Number(record(data)?.returned);
+  const count = Number.isFinite(returned) && returned > items.length ? returned : items.length;
+  const topAreas = [...areas.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([name, n]) => `${name} ${n}`);
+  const sides = [
+    plaintiff ? `${plaintiff} como autora` : "",
+    defendant ? `${defendant} como ré` : "",
+  ].filter(Boolean);
+  const since = latest
+    ? `, o mais recente distribuído em ${latest.split("-").reverse().join("/")}`
+    : "";
+  return evidence("lawsuits", cnpj, {
+    title: "Processos judiciais",
+    snippet: `${count >= LAWSUITS_LISTED ? "Pelo menos " : ""}${plural(count, "processo", "processos")} como parte${
+      sides.length > 0 ? ` (${sides.join(", ")})` : ""
+    }${since}; ${going} sem arquivamento${topAreas.length > 0 ? `; áreas: ${topAreas.join(", ")}` : ""}${
+      anyClaim ? `; valor somado das causas ${reais(claims)}` : ""
+    }.`,
+    count,
+    latest,
+  });
+}
+
 /** What each check asks of the service and how its answer reads as evidence. */
 export function companyDataEvidence(
   source: CompanyDataSource,
@@ -125,30 +189,21 @@ export function companyDataEvidence(
   const latest = latestDate(items);
   const since = latest ? `, o mais recente em ${latest.split("-").reverse().join("/")}` : "";
   switch (source) {
-    case "lawsuits": {
-      const sides = countByValue(items, /side|polo|party/i, ["ATIVO", "PASSIVO"]);
-      const claim = sumOf(items, /claim.*value|valor.*causa|value/i);
-      const detail = [
-        sides.ATIVO ? `${sides.ATIVO} como autora` : "",
-        sides.PASSIVO ? `${sides.PASSIVO} como ré` : "",
-      ].filter(Boolean);
-      return evidence(source, cnpj, {
-        title: "Processos judiciais",
-        snippet: `${plural(items.length, "processo", "processos")} como parte${
-          detail.length > 0 ? ` (${detail.join(", ")})` : ""
-        }${since}${claim !== null ? `; valor somado das causas ${reais(claim)}` : ""}.`,
-        count: items.length,
-        latest,
-      });
-    }
+    case "lawsuits":
+      // Only the dates the case was distributed or filed on: the others are when the service processed it.
+      return lawsuitsEvidence(cnpj, data, items, latestDate(items, /^(distribution|filing)_date$/));
     case "debts": {
-      const total = sumOf(items, /total|value|valor/i);
+      // The answer carries its own summary; the list of debts may be empty while it says how many there are.
+      const summary = record(record(data)?.summary);
+      const count = typeof summary?.count === "number" ? summary.count : items.length;
+      const total =
+        typeof summary?.total === "number" ? summary.total : sumOf(items, /total|value|valor/i);
       return evidence(source, cnpj, {
         title: "Dívida ativa",
-        snippet: `${plural(items.length, "inscrição em dívida", "inscrições em dívida")}${
-          total !== null ? `, no valor de ${reais(total)}` : ""
+        snippet: `${plural(count, "inscrição em dívida", "inscrições em dívida")}${
+          total !== null && total !== undefined ? `, no valor de ${reais(total)}` : ""
         }${since}.`,
-        count: items.length,
+        count,
         latest,
       });
     }

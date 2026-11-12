@@ -293,9 +293,11 @@ export async function collectSignal(input: {
       return false;
     }
     const result = await input.collector.collect(target, sourceId, tag);
+    // Only what the service charged is charged: a check it answered for nothing (no debt, no registry entry) is given back.
+    const free = !result.error && result.costMicros === 0;
     if (spent.entryId) {
       await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
-      if (result.error) await input.credits.refund(spent.entryId);
+      if (result.error || free) await input.credits.refund(spent.entryId);
     }
     if (result.costMicros > 0) {
       // The month's ceiling counts what the service billed the platform, charged to the workspace or not.
@@ -309,7 +311,7 @@ export async function collectSignal(input: {
         .catch(() => undefined);
     }
     if (!result.error) {
-      creditsSpent += credits;
+      if (!free) creditsSpent += credits;
       if (signalCheck) {
         await recordSignalCheck(
           { signalCheck },

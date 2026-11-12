@@ -2,6 +2,7 @@ import type { DiscoveryCriteria } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import {
   asksBeyondRegistry,
+  headcountRanges,
   KIPFLOW_DISCOVERY_COMPANY_BRL,
   kipflowCanAnswer,
   kipflowFilterOf,
@@ -64,15 +65,10 @@ describe("the filter a search asks of the company data service", () => {
     });
   });
 
-  it("leaves out the cities and neighborhoods excluded", () => {
-    const all = conditions({
-      cnaes: ["4120400"],
-      state: "SP",
-      excludeCities: ["Santos - SP"],
-      excludeDistricts: ["Centro"],
-    });
+  it("leaves out the cities excluded; a neighborhood cannot be asked, so it is not asked", () => {
+    const all = conditions({ cnaes: ["4120400"], state: "SP", excludeCities: ["Santos - SP"] });
     expect(all).toContainEqual({ municipio: { $nin: ["SANTOS"] } });
-    expect(all).toContainEqual({ bairro: { $nin: ["CENTRO"] } });
+    expect(all.some((item) => "bairro" in item)).toBe(false);
   });
 
   it("asks size, Simples and MEI in the service's own words", () => {
@@ -90,10 +86,20 @@ describe("the filter a search asks of the company data service", () => {
     });
   });
 
-  it("asks the head count of the group and the taxation, which the imported registry lacks", () => {
+  it("asks the head count of the group by the ranges the service names, which overlap what was asked", () => {
     expect(conditions({ cnaes: ["4120400"], employeesMin: 20, employeesMax: 99 })).toContainEqual({
-      qtde_funcionarios_grupo: { $gte: 20, $lte: 99 },
+      faixa_funcionarios_grupo: { $in: ["20 A 49", "50 A 99"] },
     });
+    expect(conditions({ cnaes: ["4120400"], employeesMin: 1000 })).toContainEqual({
+      faixa_funcionarios_grupo: {
+        $in: ["1000 A 1999", "2000 A 4999", "5000 A 9999", "10000 A 29999", "30000 OU MAIS"],
+      },
+    });
+    expect(headcountRanges(undefined, 5)).toEqual(["0", "1", "02 A 05"]);
+    expect(headcountRanges(30, 40)).toEqual(["20 A 49"]);
+  });
+
+  it("asks the taxation in the service's own words", () => {
     expect(conditions({ cnaes: ["4120400"], taxRegimes: ["presumido", "simples"] })).toContainEqual(
       {
         $or: [
@@ -108,14 +114,13 @@ describe("the filter a search asks of the company data service", () => {
     );
   });
 
-  it("asks the opening dates and a site", () => {
+  it("asks the opening dates, and never a site, which the service refuses to filter by", () => {
     expect(
       conditions({ cnaes: ["4120400"], openedFrom: "2024-01-01", openedTo: "2025-12-31" }),
     ).toContainEqual({ data_inicio_atividade: { $gte: "2024-01-01", $lte: "2025-12-31" } });
-    expect(conditions({ cnaes: ["4120400"], hasWebsite: true })).toContainEqual({
-      sites: { $exists: true },
-    });
-    expect(conditions({ cnaes: ["4120400"] }).some((item) => "sites" in item)).toBe(false);
+    const withSite = conditions({ cnaes: ["4120400"], hasWebsite: true });
+    expect(withSite.some((item) => "sites" in item)).toBe(false);
+    expect(JSON.stringify(withSite)).not.toContain("sites");
   });
 });
 
@@ -132,6 +137,8 @@ describe("when the company data service is the one to ask", () => {
     ["a phone", { cnaes: ["4120400"], hasPhone: true }],
     ["companies without a site", { cnaes: ["4120400"], hasWebsite: false }],
     ["secondary activities", { cnaes: ["4120400"], cnaeScope: "any" as const }],
+    ["a neighborhood", { cnaes: ["4120400"], districts: ["Centro"] }],
+    ["a neighborhood left out", { cnaes: ["4120400"], excludeDistricts: ["Centro"] }],
     ["another country", { cnaes: ["4120400"], country: "US" }],
   ])("does not answer %s", (_name, own) => {
     expect(kipflowCanAnswer(criteria(own as Partial<DiscoveryCriteria>))).toBe(false);

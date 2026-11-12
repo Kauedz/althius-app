@@ -81,13 +81,36 @@ function placeConditions(criteria: DiscoveryCriteria): Condition[] {
     upperPlace(splitCityPlace(city).name),
   );
   if (excluded.length > 0) conditions.push({ municipio: { $nin: excluded } });
-  if (criteria.districts?.length) {
-    conditions.push({ bairro: { $in: criteria.districts.map(upperPlace) } });
-  }
-  if (criteria.excludeDistricts?.length) {
-    conditions.push({ bairro: { $nin: criteria.excludeDistricts.map(upperPlace) } });
-  }
   return conditions;
+}
+
+/**
+ * The group's head count ranges, as the service names them: it filters by these and not by a number (a measured fact:
+ * a number is refused, whatever its documentation lists). A range is asked when it overlaps what the person wants.
+ */
+const HEADCOUNT_RANGES = [
+  { label: "0", from: 0, to: 0 },
+  { label: "1", from: 1, to: 1 },
+  { label: "02 A 05", from: 2, to: 5 },
+  { label: "06 A 09", from: 6, to: 9 },
+  { label: "10 A 19", from: 10, to: 19 },
+  { label: "20 A 49", from: 20, to: 49 },
+  { label: "50 A 99", from: 50, to: 99 },
+  { label: "100 A 249", from: 100, to: 249 },
+  { label: "250 A 499", from: 250, to: 499 },
+  { label: "500 A 999", from: 500, to: 999 },
+  { label: "1000 A 1999", from: 1000, to: 1999 },
+  { label: "2000 A 4999", from: 2000, to: 4999 },
+  { label: "5000 A 9999", from: 5000, to: 9999 },
+  { label: "10000 A 29999", from: 10000, to: 29999 },
+  { label: "30000 OU MAIS", from: 30000, to: Number.POSITIVE_INFINITY },
+] as const;
+
+/** The head count ranges that overlap what was asked. */
+export function headcountRanges(min: number | undefined, max: number | undefined): string[] {
+  return HEADCOUNT_RANGES.filter(
+    (range) => range.to >= (min ?? 0) && range.from <= (max ?? Number.POSITIVE_INFINITY),
+  ).map((range) => range.label);
 }
 
 const PORTE = { me: "MICRO EMPRESA", epp: "PEQUENO PORTE", demais: "DEMAIS" } as const;
@@ -114,9 +137,8 @@ function sizeConditions(criteria: DiscoveryCriteria): Condition[] {
   }
   if (criteria.employeesMin !== undefined || criteria.employeesMax !== undefined) {
     conditions.push({
-      qtde_funcionarios_grupo: {
-        ...(criteria.employeesMin !== undefined ? { $gte: criteria.employeesMin } : {}),
-        ...(criteria.employeesMax !== undefined ? { $lte: criteria.employeesMax } : {}),
+      faixa_funcionarios_grupo: {
+        $in: headcountRanges(criteria.employeesMin, criteria.employeesMax),
       },
     });
   }
@@ -135,7 +157,7 @@ function sizeConditions(criteria: DiscoveryCriteria): Condition[] {
 /**
  * Whether the data service can answer a search by itself: it needs activity codes to start from (a state alone would
  * list every company of it), and nothing only a map or a signal's own source knows (a rating, reviews, a phone, a
- * signal, a company without a site, a secondary activity).
+ * signal, a company without a site, a neighborhood, a secondary activity).
  */
 export function kipflowCanAnswer(criteria: DiscoveryCriteria): boolean {
   return Boolean(
@@ -146,6 +168,8 @@ export function kipflowCanAnswer(criteria: DiscoveryCriteria): boolean {
       criteria.minReviews === undefined &&
       !criteria.hasPhone &&
       criteria.hasWebsite !== false &&
+      !criteria.districts?.length &&
+      !criteria.excludeDistricts?.length &&
       criteria.cnaeScope !== "any",
   );
 }
@@ -179,7 +203,7 @@ export function kipflowFilterOf(criteria: DiscoveryCriteria): Condition {
       },
     });
   }
-  if (criteria.hasWebsite === true) conditions.push({ sites: { $exists: true } });
+  // A site is not asked of the service, which does not filter by it: the search keeps the companies that have one.
   return { $and: conditions };
 }
 

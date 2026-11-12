@@ -459,6 +459,24 @@ describe("signal_collect of a company's own records, by CNPJ", () => {
     expect(result).toMatchObject({ found: 0, creditsSpent: 50 });
   });
 
+  it("gives the credits back when the service answered for nothing, and still writes the check", async () => {
+    const meter = credits();
+    const { database, create } = paidPrisma();
+    const result = await collectSignal({
+      ...base,
+      prisma: database,
+      collector: collector([], 0),
+      credits: meter,
+      args: { typeId: "divida-ativa", accountId: "acc-1" },
+    });
+    expect(meter.refund).toHaveBeenCalledWith("e1");
+    expect(meter.recordProviderCost).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledWith({
+      data: { spaceId: "ws_1", cnpj: CNPJ, sourceId: "debts", found: 0 },
+    });
+    expect(result).toMatchObject({ found: 0, creditsSpent: 0 });
+  });
+
   it("does not pay again for a company checked within a month, and says when it was", async () => {
     const meter = credits();
     const source = collector();

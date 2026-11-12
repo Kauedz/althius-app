@@ -28,7 +28,7 @@ describe("what a check of a company's own records asks", () => {
   it("is by the CNPJ, at the path of the service, with the price list's value to stand in for the charge", () => {
     expect(companyDataCall("lawsuits", CNPJ)).toEqual({
       path: `/v2/legal/parties/cnpj/${CNPJ}`,
-      query: { size: 50 },
+      query: { size: 100 },
       referenceBrl: 5,
     });
     expect(companyDataCall("debts", CNPJ)).toMatchObject({
@@ -52,29 +52,73 @@ describe("what a check of a company's own records asks", () => {
 });
 
 describe("what an answer says as evidence", () => {
+  const ROOT_OF = CNPJ.slice(0, 8);
+  const lawsuit = (own: {
+    side: string;
+    distributed: string;
+    valor?: number;
+    area?: string;
+    archived?: string;
+  }) => ({
+    case_number: "0001234-56.2024.8.26.0100",
+    area: own.area ?? "CIVEL",
+    court: "TJSP",
+    distribution_date: own.distributed,
+    filing_date: own.distributed,
+    data_processamento: "2026-11-01T00:00:00",
+    claim_value: { moeda: "BRL", valor: own.valor ?? 0 },
+    provider_status: own.archived ? { data_arquivamento: own.archived } : {},
+    parties: [
+      {
+        type: "PJ",
+        name: "OUTRA PARTE",
+        side: own.side === "ATIVO" ? "PASSIVO" : "ATIVO",
+        cnpj: "99999999000199",
+        cnpj_raiz: "99999999",
+      },
+      { type: "PJ", name: "A EMPRESA", side: own.side, cnpj: CNPJ, cnpj_raiz: ROOT_OF },
+    ],
+  });
   const lawsuits = {
     returned: 3,
     results: [
-      { side: "PASSIVO", distribution_date: "2024-03-10T00:00:00", claim_value: 10000 },
-      { side: "PASSIVO", distribution_date: "2025-08-01", claim_value: 2500.5 },
-      { side: "ATIVO", distribution_date: "2023-01-20", claim_value: 500 },
+      lawsuit({ side: "PASSIVO", distributed: "2024-03-10T00:00:00", valor: 10000 }),
+      lawsuit({ side: "PASSIVO", distributed: "2025-08-01", valor: 2500.5, area: "TRABALHISTA" }),
+      lawsuit({ side: "ATIVO", distributed: "2023-01-20", valor: 500, archived: "2024-01-01" }),
     ],
   };
 
-  it("counts the lawsuits, the sides, the latest date and the value of the claims", () => {
+  it("counts the lawsuits, the side of the company, the areas, the ones still going and the value of the claims", () => {
     const [item] = companyDataEvidence("lawsuits", CNPJ, lawsuits);
     expect(item).toMatchObject({
       sourceId: "lawsuits",
       title: "Processos judiciais",
       url: null,
+      // The date the case was distributed, not the day the service processed it.
       publishedAt: "2025-08-01T00:00:00.000Z",
       confidence: 0.9,
     });
     expect(item!.snippet).toContain("3 processos como parte");
     expect(item!.snippet).toContain("1 como autora");
     expect(item!.snippet).toContain("2 como ré");
-    expect(item!.snippet).toContain("o mais recente em 01/08/2025");
-    expect(item!.snippet).toContain("R$");
+    expect(item!.snippet).toContain("distribuído em 01/08/2025");
+    expect(item!.snippet).toContain("2 sem arquivamento");
+    expect(item!.snippet).toContain("CIVEL 2");
+    expect(item!.snippet).toContain("TRABALHISTA 1");
+    expect(item!.snippet).toContain("R$ 13.000,50");
+    expect(item!.snippet).not.toContain("Pelo menos");
+  });
+
+  it("says 'at least' when the list is as long as the service gives", () => {
+    const full = {
+      returned: 100,
+      results: Array.from({ length: 100 }, () =>
+        lawsuit({ side: "PASSIVO", distributed: "2025-01-01" }),
+      ),
+    };
+    expect(companyDataEvidence("lawsuits", CNPJ, full)[0]!.snippet).toContain(
+      "Pelo menos 100 processos",
+    );
   });
 
   it("finds the list whatever the service named it, and says nothing when it is empty", () => {
@@ -88,7 +132,7 @@ describe("what an answer says as evidence", () => {
     const first = companyDataEvidence("lawsuits", CNPJ, lawsuits)[0]!.dedupeKey;
     const same = companyDataEvidence("lawsuits", CNPJ, structuredClone(lawsuits))[0]!.dedupeKey;
     const more = companyDataEvidence("lawsuits", CNPJ, {
-      results: [...lawsuits.results, { side: "PASSIVO", distribution_date: "2025-09-09" }],
+      results: [...lawsuits.results, lawsuit({ side: "PASSIVO", distributed: "2025-09-09" })],
     })[0]!.dedupeKey;
     expect(same).toBe(first);
     expect(more).not.toBe(first);
@@ -97,17 +141,38 @@ describe("what an answer says as evidence", () => {
     );
   });
 
-  it("reads the debt, the tax compensation and the meal-voucher registry", () => {
+  it("reads the debt from the summary the service gives, and says nothing when there is none", () => {
+    expect(
+      companyDataEvidence("debts", CNPJ, {
+        cnpj: CNPJ,
+        summary: { count: 0, total: null },
+        debts: [],
+      }),
+    ).toEqual([]);
     const debt = companyDataEvidence("debts", CNPJ, {
-      registrations: [{ total_value: 1500.25 }, { total_value: 100 }],
+      cnpj: CNPJ,
+      summary: { count: 2, total: 1600.25, fgts_total: null },
+      debts: [{ number: "1" }, { number: "2" }],
     })[0]!;
     expect(debt.title).toBe("Dívida ativa");
     expect(debt.snippet).toContain("2 inscrições em dívida");
-    expect(debt.snippet).toContain("R$");
+    expect(debt.snippet).toContain("R$ 1.600,25");
+    // With no summary, the list is counted.
+    expect(
+      companyDataEvidence("debts", CNPJ, { registrations: [{ total_value: 1 }] })[0]!.snippet,
+    ).toContain("1 inscrição em dívida");
+  });
+
+  it("reads the tax compensation filings and the meal-voucher registry", () => {
     const filings = companyDataEvidence("perdcomp", CNPJ, {
-      documents: [{ transmission_date: "2025-05-05" }],
+      cnpj: CNPJ,
+      declarations: [
+        { number: "1", transmission_date: "2025-05-05", status: "A" },
+        { number: "2", transmission_date: "2008-11-27", status: "B" },
+      ],
     })[0]!;
-    expect(filings.snippet).toContain("1 declaração");
+    expect(filings.snippet).toContain("2 declarações");
+    expect(filings.snippet).toContain("o mais recente em 05/05/2025");
     expect(filings.publishedAt).toBe("2025-05-05T00:00:00.000Z");
     const pat = companyDataEvidence("pat", CNPJ, { registered: true, status: "ATIVO" })[0]!;
     expect(pat.title).toBe("Cadastro no PAT");
@@ -128,7 +193,7 @@ describe("the collector of the company data", () => {
       tag,
       onCost,
     );
-    expect(calls[0]!.url).toContain(`/v2/legal/parties/cnpj/${CNPJ}?size=50`);
+    expect(calls[0]!.url).toContain(`/v2/legal/parties/cnpj/${CNPJ}?size=100`);
     expect(calls[0]!.headers["X-API-Key"]).toBe("kf-key");
     expect(result.items).toHaveLength(1);
     expect(result.error).toBeUndefined();

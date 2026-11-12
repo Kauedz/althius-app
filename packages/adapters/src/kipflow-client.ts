@@ -11,6 +11,9 @@ export const KIPFLOW_BASE_URL = "https://api.kipflow.io";
 /** A call that does not answer within this is dropped. */
 export const KIPFLOW_TIMEOUT_MS = 30_000;
 
+/** How long to wait before asking again after the service says the request limit was reached. */
+const RATE_LIMIT_PAUSE_MS = 1_200;
+
 /** A CNPJ no company has: asking for it costs nothing, and only a key the service accepts gets past the door. */
 const CHECK_PATH = "/v2/companies/00000000000000";
 
@@ -32,15 +35,16 @@ export async function kipflowCall(input: {
   onCost?: CostReport;
   fetcher?: typeof fetch;
   timeoutMs?: number;
+  /** How long to wait before asking again after a 429. */
+  retryAfterMs?: number;
 }): Promise<unknown | null> {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(input.query ?? {})) {
     if (value !== undefined) query.set(name, String(value));
   }
   const url = `${KIPFLOW_BASE_URL}${input.path}${query.size > 0 ? `?${query}` : ""}`;
-  let response: Response;
-  try {
-    response = await (input.fetcher ?? fetch)(url, {
+  const ask = () =>
+    (input.fetcher ?? fetch)(url, {
       method: input.method ?? "GET",
       headers: {
         accept: "application/json",
@@ -50,6 +54,16 @@ export async function kipflowCall(input: {
       ...(input.body !== undefined ? { body: JSON.stringify(input.body) } : {}),
       signal: AbortSignal.timeout(input.timeoutMs ?? KIPFLOW_TIMEOUT_MS),
     });
+  let response: Response;
+  try {
+    response = await ask();
+    // The service allows 5 requests a second to the whole workspace: a call over it is asked once more after a beat.
+    if (response.status === 429) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, input.retryAfterMs ?? RATE_LIMIT_PAUSE_MS),
+      );
+      response = await ask();
+    }
   } catch (error) {
     getLogger().warn("company data call network error", {
       path: input.path,
@@ -62,8 +76,9 @@ export async function kipflowCall(input: {
     cost?: unknown;
   } | null;
   // A miss can cost too: what the service says it charged is kept whatever the status.
-  const charged = typeof body?.cost === "number" && body.cost > 0 ? body.cost : undefined;
-  if (charged !== undefined) input.onCost?.(brlToCostMicros(charged));
+  // A cost of zero is an answer too (a check that found nothing is not charged): only a missing one is replaced.
+  const charged = typeof body?.cost === "number" && body.cost >= 0 ? body.cost : undefined;
+  if (charged !== undefined && charged > 0) input.onCost?.(brlToCostMicros(charged));
   if (response.status === 404) return null;
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {

@@ -205,6 +205,7 @@ export class KipflowDiscovery implements DiscoveryProvider {
     const seen = new Set<string>();
     let returned = 0;
     let alreadyKnown = 0;
+    let withoutSite = 0;
     for (let page = 0; page < MAX_PAGES && found.length < target; page += 1) {
       if (deadline !== undefined && Date.now() >= deadline) break;
       if (spent && !providerHasBudget(spent, "kipflow")) {
@@ -242,6 +243,11 @@ export class KipflowDiscovery implements DiscoveryProvider {
         if (!listed?.cnpj) continue;
         const company = completedByFilters(listed, criteria);
         if (!company.cnpj) continue;
+        // The service does not filter by site: a company without one is paid for and left out.
+        if (criteria.hasWebsite === true && !company.domain) {
+          withoutSite += 1;
+          continue;
+        }
         if (known.has(company.cnpj.slice(0, 8)) || seen.has(company.cnpj.slice(0, 8))) {
           alreadyKnown += 1;
           continue;
@@ -257,7 +263,14 @@ export class KipflowDiscovery implements DiscoveryProvider {
       returned,
       named: returned,
       inPlace: returned,
-      ...(alreadyKnown > 0 ? { left: { known: alreadyKnown } } : {}),
+      ...(alreadyKnown > 0 || withoutSite > 0
+        ? {
+            left: {
+              ...(alreadyKnown > 0 ? { known: alreadyKnown } : {}),
+              ...(withoutSite > 0 ? { no_site: withoutSite } : {}),
+            },
+          }
+        : {}),
     });
     return delivered;
   }

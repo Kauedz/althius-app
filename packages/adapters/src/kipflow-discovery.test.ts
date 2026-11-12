@@ -250,6 +250,29 @@ describe("the search by the company data service", () => {
     });
   });
 
+  it("pays for and leaves out the companies without a site when one was asked, since the service cannot filter by it", async () => {
+    const noSite = (n: number) =>
+      row(n, { digital_presence: { websites: [], social_profiles: [] } });
+    const { fetcher } = service([[row(1), noSite(2), noSite(3), row(4)]]);
+    const onStats = vi.fn();
+    const found = await discovery(fetcher).search(
+      criteria({ hasWebsite: true }),
+      2,
+      undefined,
+      onStats,
+      { spaceId: "ws", target: 2 },
+    );
+    expect(found.map((company) => company.cnpj?.slice(0, 8))).toEqual(["10000001", "10000004"]);
+    expect(onStats).toHaveBeenCalledWith(
+      expect.objectContaining({ returned: 4, left: { no_site: 2 } }),
+    );
+    // The filter sent does not ask for a site: the service refuses it.
+    const sent = JSON.stringify(
+      (fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body,
+    );
+    expect(sent).not.toContain("sites");
+  });
+
   it("stops at the number the person asked for", async () => {
     const { fetcher } = service([Array.from({ length: 6 }, (_, i) => row(i + 1))]);
     const found = await discovery(fetcher).search(criteria({}), 3, undefined, undefined, {

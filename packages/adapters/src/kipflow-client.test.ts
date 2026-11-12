@@ -76,6 +76,18 @@ describe("kipflowCall", () => {
     expect(onCost).toHaveBeenCalledWith(brlToCostMicros(0.07));
   });
 
+  it("takes a cost of zero as the answer: nothing is charged, and the price list does not stand in for it", async () => {
+    const onCost = vi.fn();
+    await kipflowCall({
+      token: TOKEN,
+      path: "/v2/companies/1/debts",
+      referenceBrl: 0.49,
+      onCost,
+      fetcher: service(200, { data: {}, cost: 0 }) as never,
+    });
+    expect(onCost).not.toHaveBeenCalled();
+  });
+
   it("answers null for what the service does not know, at no cost", async () => {
     const onCost = vi.fn();
     const data = await kipflowCall({
@@ -100,11 +112,39 @@ describe("kipflowCall", () => {
       token: TOKEN,
       path: "/v2/companies/1",
       fetcher: service(status, { error: { message: `secret detail ${TOKEN}` } }) as never,
+      retryAfterMs: 1,
     }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(EnrichmentCallError);
     expect((failure as EnrichmentCallError).kind).toBe(kind);
     expect((failure as EnrichmentCallError).status).toBe(status);
     expect((failure as Error).message).not.toContain(TOKEN);
+  });
+
+  it("asks again once, after a beat, when the service says the request limit was reached", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { ok: true } }), { status: 200 }));
+    const data = await kipflowCall({
+      token: TOKEN,
+      path: "/v2/companies/1",
+      fetcher: fetcher as never,
+      retryAfterMs: 1,
+    });
+    expect(data).toEqual({ ok: true });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up with 'unavailable' when the limit is still reached after the second ask", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 429 }));
+    const failure = await kipflowCall({
+      token: TOKEN,
+      path: "/v2/companies/1",
+      fetcher: fetcher as never,
+      retryAfterMs: 1,
+    }).catch((error: unknown) => error);
+    expect((failure as EnrichmentCallError).kind).toBe("unavailable");
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("is unavailable when the service cannot be reached", async () => {
