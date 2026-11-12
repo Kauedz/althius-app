@@ -335,7 +335,11 @@ describe("contacts", () => {
     }));
     const { deps: d } = deps({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
-      targetContact: { findFirst: vi.fn(async () => null), create },
+      targetContact: {
+        findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+        create,
+      },
     });
     const result = await contactAdd(d, {
       spaceId: "ws",
@@ -636,7 +640,7 @@ describe("interactionAdd", () => {
     );
   });
 
-  it("does not overwrite already filled account fields when enriching from note", async () => {
+  it("does not overwrite filled fields, nor attach a CNPJ that comes with a different site, when enriching from a note", async () => {
     const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "i-1",
       occurredAt: new Date(),
@@ -663,14 +667,9 @@ describe("interactionAdd", () => {
       note: "Site: https://novo.com, CNPJ: 13.266.729/0001-56, porte Grande",
       ...creator,
     });
-    expect(updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: "acc-1", spaceId: "ws" },
-        data: {
-          legalIdentifier: "13266729000156",
-        },
-      }),
-    );
+    // The note names another site than the account's: it may be another company of the same name, so the CNPJ is
+    // left empty to be confirmed, and nothing already filled is overwritten.
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
 

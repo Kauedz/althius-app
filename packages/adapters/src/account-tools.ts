@@ -1,8 +1,10 @@
 import type { AccountStage } from "@althius/contracts";
 import {
+  AccountLocationSchema,
   AddCandidateInput,
   AddSignalInput,
   AssignableAccountStageSchema,
+  CompanyRegistrySchema,
   CRM_STAGE,
   CreateAccountInput,
   CreateContactInput,
@@ -25,6 +27,7 @@ import {
   createSignal,
   enrichAccount,
   getPlatformCredits,
+  isConfidentCompanyMatch,
   listAccountRows,
   listContactRows,
   listInteractionRows,
@@ -39,144 +42,6 @@ import {
   updateAccount,
 } from "@althius/db";
 import { isGenericContactName } from "./committee-tools.js";
-
-/**
- * Checks whether public registry data / candidate match safely belongs to the target account,
- * preventing homônima mismatches when enriching with CNPJ or company size.
- */
-export function isConfidentCompanyMatch(
-  account: {
-    name: string;
-    domain?: string | null;
-    legalIdentifier?: string | null;
-    location?: { city?: string | null; state?: string | null } | null;
-    registryData?: { legalName?: string | null; tradeName?: string | null } | null;
-  },
-  candidate: {
-    cnpj?: string | null;
-    name?: string | null;
-    legalName?: string | null;
-    tradeName?: string | null;
-    domain?: string | null;
-    city?: string | null;
-    state?: string | null;
-  },
-): boolean {
-  if (account.legalIdentifier && candidate.cnpj) {
-    const accCnpj = normalizeCnpj(account.legalIdentifier);
-    const candCnpj = normalizeCnpj(candidate.cnpj);
-    if (accCnpj && candCnpj) return accCnpj === candCnpj;
-  }
-
-  if (account.domain && candidate.domain) {
-    const accDomain = normalizeDomain(account.domain);
-    const candDomain = normalizeDomain(candidate.domain);
-    if (accDomain && candDomain) {
-      if (
-        accDomain === candDomain ||
-        accDomain.endsWith(`.${candDomain}`) ||
-        candDomain.endsWith(`.${accDomain}`)
-      ) {
-        return true;
-      }
-      return false;
-    }
-  }
-
-  const accState = account.location?.state?.toUpperCase();
-  const candState = candidate.state?.toUpperCase();
-  if (accState && candState && accState !== candState) {
-    return false;
-  }
-
-  const foldStr = (s: string) =>
-    s
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9 ]+/g, " ");
-  const compactStr = (s: string) => foldStr(s).replace(/\s+/g, "");
-
-  const cAccName = compactStr(account.name);
-  const cAccLegal = account.registryData?.legalName
-    ? compactStr(account.registryData.legalName)
-    : "";
-  const cCandName = candidate.name ? compactStr(candidate.name) : "";
-  const cCandLegal = candidate.legalName ? compactStr(candidate.legalName) : "";
-  const cCandTrade = candidate.tradeName ? compactStr(candidate.tradeName) : "";
-
-  if (cAccName) {
-    if (
-      cCandName &&
-      (cAccName === cCandName || cCandName.includes(cAccName) || cAccName.includes(cCandName))
-    ) {
-      return true;
-    }
-    if (
-      cCandTrade &&
-      (cAccName === cCandTrade || cCandTrade.includes(cAccName) || cAccName.includes(cCandTrade))
-    ) {
-      return true;
-    }
-    if (
-      cCandLegal &&
-      (cAccName === cCandLegal || cCandLegal.includes(cAccName) || cAccLegal.includes(cCandLegal))
-    ) {
-      return true;
-    }
-  }
-
-  if (
-    cAccLegal &&
-    (cAccLegal === cCandLegal || cAccLegal === cCandTrade || cCandLegal.includes(cAccLegal))
-  ) {
-    return true;
-  }
-
-  const COMMON = new Set([
-    "ltda",
-    "sa",
-    "eireli",
-    "me",
-    "epp",
-    "comercio",
-    "industria",
-    "servicos",
-    "brasil",
-    "grupo",
-    "cia",
-    "de",
-    "da",
-    "do",
-    "em",
-    "e",
-  ]);
-
-  const wordsOf = (s: string) =>
-    foldStr(s)
-      .split(/\s+/)
-      .filter((w) => w.length >= 2 && !COMMON.has(w));
-
-  const accWords = new Set([
-    ...wordsOf(account.name),
-    ...(account.registryData?.legalName ? wordsOf(account.registryData.legalName) : []),
-  ]);
-  const candWords = [
-    ...(candidate.name ? wordsOf(candidate.name) : []),
-    ...(candidate.tradeName ? wordsOf(candidate.tradeName) : []),
-    ...(candidate.legalName ? wordsOf(candidate.legalName) : []),
-  ];
-
-  if (accWords.size > 0 && candWords.some((w) => accWords.has(w))) {
-    return true;
-  }
-
-  if (candidate.cnpj && !account.legalIdentifier && !candidate.domain && !candidate.state) {
-    return true;
-  }
-
-  return false;
-}
 
 export type AccountToolDeps = {
   prisma: PrismaClient;
@@ -311,6 +176,24 @@ export async function accountList(
   };
 }
 
+/** What the account holds of the facts a bot can set, read back from the stored row: what "saved" means. */
+export function savedAccountFacts(row: {
+  domain: string | null;
+  legalIdentifier: string | null;
+  registryData: unknown;
+  location: unknown;
+}) {
+  const registry = CompanyRegistrySchema.safeParse(row.registryData).data;
+  const location = AccountLocationSchema.safeParse(row.location).data;
+  return {
+    domain: row.domain ?? null,
+    cnpj: row.legalIdentifier ?? null,
+    size: registry?.size ?? null,
+    city: location?.city ?? null,
+    state: location?.state ?? null,
+  };
+}
+
 export async function accountCreate(
   deps: AccountToolDeps,
   input: {
@@ -340,7 +223,10 @@ export async function accountCreate(
   });
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);
-  return { account: toAccountDto(result.value, new Date()) };
+  return {
+    account: toAccountDto(result.value, new Date()),
+    saved: savedAccountFacts(result.value),
+  };
 }
 
 /**
@@ -641,7 +527,7 @@ export async function accountUpdate(
       if (!isMatch) {
         return {
           error:
-            "Company data does not match the account's verified domain or location without ambiguity.",
+            "Company data does not match the account's verified domain or location without ambiguity. Nothing was saved: tell the person the CNPJ is still to be confirmed and leave it empty.",
         };
       }
     }
@@ -656,7 +542,10 @@ export async function accountUpdate(
   });
   if (!result.ok) return { error: result.error };
   await changed(deps, input.spaceId);
-  return { account: toAccountDto(result.value, new Date()) };
+  return {
+    account: toAccountDto(result.value, new Date()),
+    saved: savedAccountFacts(result.value),
+  };
 }
 
 export async function contactList(

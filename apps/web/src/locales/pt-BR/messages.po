@@ -1052,6 +1052,10 @@ msgstr "Adicionar workspace"
 msgid "Added"
 msgstr "Adicionado"
 
+#: src/lib/accounts/contact-origin.ts
+msgid "Added by hand"
+msgstr "Adicionado à mão"
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1197,12 +1201,16 @@ msgstr "Já conectado"
 msgid "Already have an account?"
 msgstr "Você já tem cadastro?"
 
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
+msgid "Althius AI"
+msgstr "IA da Althius"
+
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
 msgstr "Créditos do Althius"
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr "Inteligência Althius"
@@ -2349,10 +2357,6 @@ msgstr "Dossiê da empresa antes da abordagem: fit, sinais, comitê e ângulo."
 msgid "Company name"
 msgstr "Nome da empresa"
 
-#: src/lib/accounts/use-committee-sources.ts
-msgid "Company website"
-msgstr "Site da empresa"
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
 msgstr "Site da empresa."
@@ -2461,8 +2465,13 @@ msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste n
 msgid "Confirmed"
 msgstr "Confirmada"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Confirms the company's CNPJ, size and address."
+msgstr "Confirma o CNPJ, o porte e o endereço da empresa."
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -2474,6 +2483,10 @@ msgstr "Confirmada"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "Conectar"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect {name}"
+msgstr "Conectar {name}"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Connect {selectedProviderName}"
@@ -3965,6 +3978,14 @@ msgstr "Cada nome só pode ser usado uma vez."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr "Créditos de cada organização. Você vê só números, nunca o que um workspace faz."
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's phone."
+msgstr "O telefone de cada pessoa."
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's work e-mail."
+msgstr "O e-mail de trabalho de cada pessoa."
+
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4012,7 +4033,7 @@ msgstr "Editar passos"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Email finder"
 msgstr "Localizador de e-mail"
 
@@ -4542,6 +4563,10 @@ msgstr "De"
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
 msgstr "De {0}"
+
+#: src/lib/accounts/contact-origin.ts
+msgid "From a note"
+msgstr "De uma nota"
 
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
@@ -6503,10 +6528,6 @@ msgstr "Ainda não verificado"
 msgid "Not configured"
 msgstr "Não configurado"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Not connected"
-msgstr "Não conectado"
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr "Créditos insuficientes."
@@ -6555,6 +6576,10 @@ msgstr "Não compatível com o Althius"
 #: src/pages/shell/agent-import.tsx
 msgid "Not used by Althius"
 msgstr "Não usado pelo Althius"
+
+#: src/lib/accounts/contact-origin.ts
+msgid "not verified"
+msgstr "não verificado"
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
@@ -7137,7 +7162,7 @@ msgstr "Telefone"
 msgid "Phone call"
 msgstr "Ligação telefônica"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Phone finder"
 msgstr "Localizador de telefone"
 
@@ -7267,6 +7292,10 @@ msgstr "Só seu: outras pessoas deste espaço e de outros espaços não veem seu
 msgid "Private workspace with its own bots and groups."
 msgstr "Espaço de trabalho privado, com bots e grupos próprios."
 
+#: src/lib/accounts/contact-origin.ts
+msgid "probable"
+msgstr "provável"
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
 msgstr "Problemas que a empresa enfrenta antes de comprar."
@@ -7283,7 +7312,7 @@ msgstr "Lançamento de produto"
 msgid "Productivity"
 msgstr "Produtividade"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Professional profiles"
 msgstr "Perfis profissionais"
 
@@ -7338,7 +7367,8 @@ msgstr "Contratos públicos (PNCP)"
 msgid "Public data"
 msgstr "Dados públicos"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Public records"
 msgstr "Registros públicos"
 
@@ -8999,6 +9029,10 @@ msgstr "Assinar com sua própria IA"
 msgid "Subscription required"
 msgstr "Assinatura necessária"
 
+#: src/pages/accounts/contacts-table.tsx
+msgid "Suggested"
+msgstr "Sugerido"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Suggested activities"
 msgstr "Atividades sugeridas"
@@ -9953,6 +9987,10 @@ msgstr "Cofre"
 msgid "Vendor replacement"
 msgstr "Troca de fornecedor"
 
+#: src/lib/accounts/contact-origin.ts
+msgid "verified"
+msgstr "verificado"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verify and add"
 msgstr "Verificar e adicionar"
@@ -10243,6 +10281,10 @@ msgstr "Qual perfil?"
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
 msgstr "Quem pode criar conta"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Who decides, influences and champions the purchase, with their role and LinkedIn."
+msgstr "Quem decide, influencia e defende a compra, com cargo e LinkedIn."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Who joins, leaves, or changes roles at the company and among its buyers."

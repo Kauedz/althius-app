@@ -212,6 +212,41 @@ export const ContactHandleSchema = z.object({
 });
 export type ContactHandle = z.infer<typeof ContactHandleSchema>;
 
+/**
+ * Where a contact detail came from. `platform_ai` is the platform's own intelligence; `apollo` and `clay` are the
+ * connections the workspace made itself; `public_records` is open data about the company; `manual` is a person typing
+ * it in; `note` is a fact read from a note.
+ */
+export const CONTACT_DATA_SOURCES = [
+  "platform_ai",
+  "apollo",
+  "clay",
+  "public_records",
+  "manual",
+  "note",
+] as const;
+export const ContactDataSourceSchema = z.enum(CONTACT_DATA_SOURCES);
+export type ContactDataSource = z.infer<typeof ContactDataSourceSchema>;
+
+/** `verified`: confirmed by the source; `probable`: found, not confirmed; `unverified`: given, never checked. */
+export const CONTACT_DATA_CONFIDENCES = ["verified", "probable", "unverified"] as const;
+export const ContactDataConfidenceSchema = z.enum(CONTACT_DATA_CONFIDENCES);
+export type ContactDataConfidence = z.infer<typeof ContactDataConfidenceSchema>;
+
+export const ContactDatumOriginSchema = z.object({
+  source: ContactDataSourceSchema,
+  confidence: ContactDataConfidenceSchema,
+});
+export type ContactDatumOrigin = z.infer<typeof ContactDatumOriginSchema>;
+
+/** The origin and confidence of each detail of a person. A detail with no entry has no recorded origin. */
+export const ContactProvenanceSchema = z.object({
+  email: ContactDatumOriginSchema.optional(),
+  phone: ContactDatumOriginSchema.optional(),
+  linkedinUrl: ContactDatumOriginSchema.optional(),
+});
+export type ContactProvenance = z.infer<typeof ContactProvenanceSchema>;
+
 export const ContactSchema = z.object({
   id: Id,
   accountId: Id,
@@ -225,6 +260,8 @@ export const ContactSchema = z.object({
   handles: z.array(ContactHandleSchema).optional(),
   /** The person's picture as a data URL, when one was found from their profile. */
   photo: z.string().nullable().optional(),
+  /** Where the e-mail, the phone and the profile came from, and how sure each is. Absent for older contacts. */
+  provenance: ContactProvenanceSchema.nullable().optional(),
   /** The place suggested or chosen in the buying committee. */
   committeeRole: CommitteeRoleSchema.nullable(),
   /** null for a person added by hand, who counts in the committee right away. */

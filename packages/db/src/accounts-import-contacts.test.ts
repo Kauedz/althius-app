@@ -16,7 +16,11 @@ function setup(options: { account?: { id: string } | null; contact?: { id: strin
       findFirst: vi.fn(async () => options.account ?? null),
       create: accountCreate,
     },
-    targetContact: { findFirst: contactFind, create: contactCreate },
+    targetContact: {
+      findFirst: contactFind,
+      findMany: vi.fn(async () => []),
+      create: contactCreate,
+    },
   };
   return { prisma: prisma as never, accountCreate, contactCreate, contactFind };
 }

@@ -8,6 +8,7 @@ import type {
   CommitteeStatus,
   CompanyRegistry,
   Contact,
+  ContactProvenance,
   CreateAccountInput,
   CreateContactInput,
   DecideContactInput,
@@ -22,6 +23,7 @@ import {
   COMMITTEE_ROLES,
   CONTACT_HANDLE_KINDS,
   CompanyRegistrySchema,
+  ContactProvenanceSchema,
   CRM_STAGE,
   isRegistrySignal,
   isSignalValid,
@@ -281,41 +283,34 @@ export function isConfidentCompanyMatch(
       .replace(/[^a-z0-9 ]+/g, " ");
   const compactStr = (s: string) => foldStr(s).replace(/\s+/g, "");
 
-  const cAccName = compactStr(account.name);
-  const cAccLegal = account.registryData?.legalName
-    ? compactStr(account.registryData.legalName)
-    : "";
-  const cCandName = candidate.name ? compactStr(candidate.name) : "";
-  const cCandLegal = candidate.legalName ? compactStr(candidate.legalName) : "";
-  const cCandTrade = candidate.tradeName ? compactStr(candidate.tradeName) : "";
-
-  if (cAccName) {
-    if (
-      cCandName &&
-      (cAccName === cCandName || cCandName.includes(cAccName) || cAccName.includes(cCandName))
-    ) {
-      return true;
-    }
-    if (
-      cCandTrade &&
-      (cAccName === cCandTrade || cCandTrade.includes(cAccName) || cAccName.includes(cCandTrade))
-    ) {
-      return true;
-    }
-    if (
-      cCandLegal &&
-      (cAccName === cCandLegal || cCandLegal.includes(cAccName) || cAccName.includes(cCandLegal))
-    ) {
-      return true;
-    }
+  // The same state is not enough: two companies of one name in two cities of a state are two companies.
+  const accCity = account.location?.city ? compactStr(account.location.city) : "";
+  const candCity = candidate.city ? compactStr(candidate.city) : "";
+  if (accCity && candCity && accCity !== candCity) {
+    return false;
   }
 
-  if (
-    cAccLegal &&
-    (cAccLegal === cCandLegal || cAccLegal === cCandTrade || cCandLegal.includes(cAccLegal))
-  ) {
+  const namesOf = (...names: (string | null | undefined)[]) =>
+    names.map((name) => (name ? compactStr(name) : "")).filter(Boolean);
+  const accNames = namesOf(
+    account.name,
+    account.registryData?.legalName,
+    account.registryData?.tradeName,
+  );
+  const candNames = namesOf(candidate.name, candidate.tradeName, candidate.legalName);
+
+  // The same name, whole: nothing above contradicts it, so it is the same company.
+  if (accNames.some((name) => candNames.includes(name))) {
     return true;
   }
+
+  // A name that only contains the other, or shares a word with it, is a guess: it counts only where the place
+  // backs it (the same state, and the same city when both give one). "Acme Cargas" and "Acme Logistica" are
+  // different companies until something says otherwise.
+  const placeConfirmed = Boolean(accState && candState);
+  const nameOverlaps = accNames.some((acc) =>
+    candNames.some((cand) => cand.includes(acc) || acc.includes(cand)),
+  );
 
   const COMMON = new Set([
     "ltda",
@@ -341,21 +336,30 @@ export function isConfidentCompanyMatch(
       .split(/\s+/)
       .filter((w) => w.length >= 2 && !COMMON.has(w));
 
-  const accWords = new Set([
-    ...wordsOf(account.name),
-    ...(account.registryData?.legalName ? wordsOf(account.registryData.legalName) : []),
-  ]);
-  const candWords = [
-    ...(candidate.name ? wordsOf(candidate.name) : []),
-    ...(candidate.tradeName ? wordsOf(candidate.tradeName) : []),
-    ...(candidate.legalName ? wordsOf(candidate.legalName) : []),
-  ];
+  const accWords = new Set(
+    [account.name, account.registryData?.legalName, account.registryData?.tradeName]
+      .filter((name): name is string => Boolean(name))
+      .flatMap(wordsOf),
+  );
+  const candWords = [candidate.name, candidate.tradeName, candidate.legalName]
+    .filter((name): name is string => Boolean(name))
+    .flatMap(wordsOf);
+  const sharesWord = accWords.size > 0 && candWords.some((w) => accWords.has(w));
 
-  if (accWords.size > 0 && candWords.some((w) => accWords.has(w))) {
-    return true;
+  if (nameOverlaps || sharesWord) {
+    return placeConfirmed;
   }
 
-  if (candidate.cnpj && !account.legalIdentifier && !candidate.domain && !candidate.state) {
+  // Facts handed over about this very account, with no name of their own, are a statement by whoever gave them,
+  // not a record that was found. Anything that contradicted the account (its site, its state, its city) was
+  // refused above, so what is left has nothing against it.
+  if (
+    candidate.cnpj &&
+    !account.legalIdentifier &&
+    !candidate.name &&
+    !candidate.tradeName &&
+    !candidate.legalName
+  ) {
     return true;
   }
 
@@ -502,6 +506,7 @@ export function toContactDto(row: ContactWithAccount): Contact {
     phone: row.phone,
     linkedinUrl: row.linkedinUrl,
     photo: row.photo,
+    provenance: ContactProvenanceSchema.safeParse(row.provenance).data ?? null,
     committeeRole: coerceCommitteeRole(row.committeeRole),
     committeeStatus: coerceCommitteeStatus(row.committeeStatus),
     createdAt: row.createdAt.toISOString(),
@@ -697,7 +702,47 @@ export async function createAccountWithDomain(
   }
 }
 
-/** Adds the contact, or returns the one the account already has for that e-mail. */
+const foldPerson = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** A LinkedIn profile address without the host, the query or a trailing slash, so two spellings compare equal. */
+function linkedinKey(url: string | null | undefined): string {
+  if (!url) return "";
+  return url
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "");
+}
+
+/** The origins already recorded on a contact, with new ones added only for details they now fill. */
+function mergedProvenance(
+  current: unknown,
+  added: ContactProvenance | undefined,
+  filled: ReadonlyArray<keyof ContactProvenance>,
+): ContactProvenance | undefined {
+  const base = ContactProvenanceSchema.safeParse(current).data ?? {};
+  if (!added) return Object.keys(base).length > 0 ? base : undefined;
+  const next: ContactProvenance = { ...base };
+  for (const key of filled) {
+    const origin = added[key];
+    if (origin) next[key] = origin;
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+/**
+ * Adds the person to the account, or completes the one the account already has: the same e-mail, the same LinkedIn
+ * profile or the same name is the same person. A detail the person already has is never replaced, only filled in
+ * when empty, so what a human typed is not overwritten by what a lookup found. `provenance` says where each detail
+ * given here came from and how sure it is.
+ */
 export async function addContactToAccount(
   prisma: Pick<PrismaClient, "targetContact">,
   data: {
@@ -709,17 +754,73 @@ export async function addContactToAccount(
     phone?: string | undefined;
     linkedinUrl?: string | undefined;
     committeeRole?: CommitteeRole | undefined;
+    /** The status to start the person in when there is no role to suggest. */
+    committeeStatus?: CommitteeStatus | undefined;
+    provenance?: ContactProvenance | undefined;
   } & Creator,
 ): Promise<ContactWithAccount> {
   const email = data.email?.trim().toLowerCase() || null;
   const include = contactInclude;
-  if (email) {
-    const existing = await prisma.targetContact.findFirst({
-      where: { accountId: data.accountId, spaceId: data.spaceId, email },
-      include,
-    });
-    if (existing) return existing;
+  const where = { accountId: data.accountId, spaceId: data.spaceId };
+
+  let existing = email
+    ? await prisma.targetContact.findFirst({ where: { ...where, email }, include })
+    : null;
+  if (!existing) {
+    const key = linkedinKey(data.linkedinUrl);
+    const name = foldPerson(data.name);
+    const people = await prisma.targetContact.findMany({ where, include });
+    existing =
+      (key ? people.find((person) => linkedinKey(person.linkedinUrl) === key) : undefined) ??
+      (name ? people.find((person) => foldPerson(person.name) === name) : undefined) ??
+      null;
   }
+
+  if (existing) {
+    const fills: Prisma.TargetContactUpdateInput = {};
+    const filled: Array<keyof ContactProvenance> = [];
+    if (email && !existing.email) {
+      fills.email = email;
+      filled.push("email");
+    }
+    if (data.phone && !existing.phone) {
+      fills.phone = data.phone;
+      filled.push("phone");
+    }
+    if (data.linkedinUrl && !existing.linkedinUrl) {
+      fills.linkedinUrl = data.linkedinUrl;
+      filled.push("linkedinUrl");
+    }
+    if (data.role && !existing.role) fills.role = data.role;
+    if (data.committeeRole && !existing.committeeRole) {
+      fills.committeeRole = data.committeeRole;
+      if (!existing.committeeStatus) fills.committeeStatus = "suggested";
+    }
+    if (filled.length > 0) {
+      const provenance = mergedProvenance(existing.provenance, data.provenance, filled);
+      if (provenance) fills.provenance = provenance;
+    }
+    if (Object.keys(fills).length === 0) return existing;
+    try {
+      return await prisma.targetContact.update({
+        where: { id: existing.id },
+        data: fills,
+        include,
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Another contact holds that e-mail: keep the person as they were.
+      return existing;
+    }
+  }
+
+  const provenance = mergedProvenance(
+    null,
+    data.provenance,
+    (["email", "phone", "linkedinUrl"] as const).filter((key) =>
+      key === "email" ? Boolean(email) : Boolean(data[key]),
+    ),
+  );
   try {
     return await prisma.targetContact.create({
       data: {
@@ -731,7 +832,8 @@ export async function addContactToAccount(
         phone: data.phone ?? null,
         linkedinUrl: data.linkedinUrl ?? null,
         committeeRole: data.committeeRole ?? null,
-        committeeStatus: data.committeeRole ? "suggested" : null,
+        committeeStatus: data.committeeRole ? "suggested" : (data.committeeStatus ?? null),
+        ...(provenance ? { provenance } : {}),
         createdByBotId: data.createdByBotId ?? null,
         createdByUserId: data.createdByUserId ?? null,
       },
@@ -739,10 +841,7 @@ export async function addContactToAccount(
     });
   } catch (error) {
     if (!email || !isUniqueViolation(error)) throw error;
-    return prisma.targetContact.findFirstOrThrow({
-      where: { accountId: data.accountId, spaceId: data.spaceId, email },
-      include,
-    });
+    return prisma.targetContact.findFirstOrThrow({ where: { ...where, email }, include });
   }
 }
 

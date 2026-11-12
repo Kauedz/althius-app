@@ -1052,6 +1052,10 @@ msgstr "Çalışma alanı ekle"
 msgid "Added"
 msgstr ""
 
+#: src/lib/accounts/contact-origin.ts
+msgid "Added by hand"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1197,12 +1201,16 @@ msgstr "Zaten bağlı"
 msgid "Already have an account?"
 msgstr "Zaten hesabın var mı?"
 
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
+msgid "Althius AI"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr ""
@@ -2349,10 +2357,6 @@ msgstr ""
 msgid "Company name"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
-msgid "Company website"
-msgstr ""
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
 msgstr ""
@@ -2461,8 +2465,13 @@ msgstr "URL'nin bu tarayıcı oturumundan erişilebilir olduğunu doğrula, sonr
 msgid "Confirmed"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Confirms the company's CNPJ, size and address."
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -2474,6 +2483,10 @@ msgstr ""
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "Bağlan"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect {name}"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Connect {selectedProviderName}"
@@ -3965,6 +3978,14 @@ msgstr "Her ad yalnızca bir kez kullanılabilir."
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's phone."
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's work e-mail."
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4012,7 +4033,7 @@ msgstr ""
 msgid "Email"
 msgstr "E-posta"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Email finder"
 msgstr ""
 
@@ -4541,6 +4562,10 @@ msgstr ""
 #. placeholder {0}: filters.dateRange.from
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
+msgstr ""
+
+#: src/lib/accounts/contact-origin.ts
+msgid "From a note"
 msgstr ""
 
 #: src/pages/WindowChrome.tsx
@@ -6503,10 +6528,6 @@ msgstr "Henüz kontrol edilmedi"
 msgid "Not configured"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Not connected"
-msgstr ""
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -6555,6 +6576,10 @@ msgstr "Althius'da desteklenmiyor"
 #: src/pages/shell/agent-import.tsx
 msgid "Not used by Althius"
 msgstr "Althius tarafından kullanılmıyor"
+
+#: src/lib/accounts/contact-origin.ts
+msgid "not verified"
+msgstr ""
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
@@ -7137,7 +7162,7 @@ msgstr ""
 msgid "Phone call"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Phone finder"
 msgstr ""
 
@@ -7267,6 +7292,10 @@ msgstr ""
 msgid "Private workspace with its own bots and groups."
 msgstr ""
 
+#: src/lib/accounts/contact-origin.ts
+msgid "probable"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
 msgstr ""
@@ -7283,7 +7312,7 @@ msgstr ""
 msgid "Productivity"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Professional profiles"
 msgstr ""
 
@@ -7338,7 +7367,8 @@ msgstr ""
 msgid "Public data"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Public records"
 msgstr ""
 
@@ -8999,6 +9029,10 @@ msgstr "Kendi yapay zekânla abone ol"
 msgid "Subscription required"
 msgstr ""
 
+#: src/pages/accounts/contacts-table.tsx
+msgid "Suggested"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Suggested activities"
 msgstr ""
@@ -9953,6 +9987,10 @@ msgstr "Kasa"
 msgid "Vendor replacement"
 msgstr ""
 
+#: src/lib/accounts/contact-origin.ts
+msgid "verified"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verify and add"
 msgstr "Doğrula ve ekle"
@@ -10242,6 +10280,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Who decides, influences and champions the purchase, with their role and LinkedIn."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts

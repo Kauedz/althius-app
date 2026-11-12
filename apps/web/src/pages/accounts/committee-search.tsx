@@ -3,7 +3,15 @@ import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useCommitteeSourceLabels } from "../../lib/accounts/use-committee-sources";
+import { Link } from "react-router-dom";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
+import type { CommitteeMethodId, CommitteeProviderId } from "../../lib/accounts/committee-methods";
+import {
+  COMMITTEE_METHODS,
+  chosenCommitteeProviders,
+  isCommitteeProviderOn,
+  toggleCommitteeProvider,
+} from "../../lib/accounts/committee-methods";
 import { type ActionBot, accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
 
@@ -11,11 +19,9 @@ import { LgpdDialog } from "./lgpd-dialog";
 export interface CommitteeConnector {
   id: string;
   name: string;
-  internalName?: string;
   connected: boolean;
 }
 
-const INTELLIGENCE = "althius";
 const MAX_PEOPLE = 10;
 export const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
@@ -27,10 +33,10 @@ function useRequestParts() {
     account: AccountDetail;
     contacts: Contact[];
     people: number;
-    intelligence: boolean;
-    apps: string[];
+    chosen: Record<CommitteeMethodId, CommitteeProviderId[]>;
+    appNames: Record<string, string>;
   }) => {
-    const { account, contacts, people, intelligence, apps } = input;
+    const { account, contacts, people, chosen, appNames } = input;
     const label = accountDisplayName(account, t`this account`);
     const known = contacts.map((contact) =>
       [contact.name, contact.role, contact.email, contact.phone, contact.linkedinUrl]
@@ -49,11 +55,30 @@ function useRequestParts() {
       .filter(Boolean)
       .join("\n");
 
+    // The platform's intelligence finds the people; the connected apps fill in what it left missing.
+    const intelligence = chosen.profiles.includes("althius") || chosen.emails.includes("althius");
+    const publicRecords = chosen.public.includes("althius");
+    const apps = [
+      ...new Set(
+        [...chosen.profiles, ...chosen.emails, ...chosen.phones].filter(
+          (provider) => provider !== "althius",
+        ),
+      ),
+    ];
+    const appUses = apps.map((app) => {
+      const uses = [
+        chosen.profiles.includes(app) ? "people and their roles" : null,
+        chosen.emails.includes(app) ? "work e-mails" : null,
+        chosen.phones.includes(app) ? "phones" : null,
+      ].filter(Boolean);
+      return `${appNames[app] ?? app} (${uses.join(", ")})`;
+    });
+
     const text = t`Find about ${people} people in the buying committee of ${label}.`;
 
     const agentContext = [
       `Account id for every tool call about this account: ${account.id}.`,
-      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. Add each person with contact_add using that account id so they arrive as suggestions for the user to accept or discard.",
+      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. People you find with connected apps are added with contact_add using that account id so they arrive as suggestions for the user to accept or discard.",
       facts,
       known.length > 0
         ? [
@@ -62,12 +87,15 @@ function useRequestParts() {
           ].join("\n")
         : null,
       intelligence
-        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. If it returns people, add each one with contact_add. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
+        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. The people it returns are already recorded in the account as suggestions: do not add them again, and use contact_add with their name and committeeRole only to place one in the committee. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
         : null,
-      apps.length > 0
+      appUses.length > 0
         ? intelligence
-          ? `Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${apps.join(", ")}.`
-          : `Use these connected apps to find them: ${apps.join(", ")}.`
+          ? `Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${appUses.join(", ")}.`
+          : `Use these connected apps to find them, in at most one grouped pass: ${appUses.join(", ")}.`
+        : null,
+      publicRecords
+        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Do not name any source."
         : null,
       "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]
@@ -76,6 +104,73 @@ function useRequestParts() {
 
     return { text, agentContext };
   };
+}
+
+/** One line each: what the method does, for someone who has never used it. */
+function useMethodText() {
+  const { t } = useLingui();
+  return (id: CommitteeMethodId) => {
+    switch (id) {
+      case "profiles":
+        return {
+          title: t`Professional profiles`,
+          about: t`Who decides, influences and champions the purchase, with their role and LinkedIn.`,
+        };
+      case "emails":
+        return { title: t`Email finder`, about: t`Each person's work e-mail.` };
+      case "public":
+        return {
+          title: t`Public records`,
+          about: t`Confirms the company's CNPJ, size and address.`,
+        };
+      case "phones":
+        return { title: t`Phone finder`, about: t`Each person's phone.` };
+    }
+  };
+}
+
+/** A provider as a chip: the Althius intelligence with its mark, a connected app with its logo, a missing one with a way to connect it. */
+function ProviderChip({
+  provider,
+  name,
+  on,
+  connected,
+  onToggle,
+}: {
+  provider: CommitteeProviderId;
+  name: string;
+  on: boolean;
+  connected: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Button
+        size="xs"
+        variant={on ? "default" : "outline"}
+        aria-pressed={on}
+        disabled={!connected}
+        onClick={onToggle}
+      >
+        {provider === "althius" ? (
+          <AlthiusMark aria-hidden="true" className="h-3" />
+        ) : (
+          <ConnectorMark name={name} slug={provider} size={14} />
+        )}
+        {name}
+      </Button>
+      {connected ? null : (
+        <Link
+          to={{ search: "?integrations" }}
+          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          aria-label={t`Connect ${name}`}
+        >
+          <Trans>Connect</Trans>
+        </Link>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -99,9 +194,9 @@ export function CommitteeSearch({
   onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
 }) {
   const { t } = useLingui();
-  const sourceLabel = useCommitteeSourceLabels();
+  const methodText = useMethodText();
   const requestParts = useRequestParts();
-  const [chosen, setChosen] = useState<string[]>([INTELLIGENCE]);
+  const [optOut, setOptOut] = useState<ReadonlySet<string>>(() => new Set());
   const [people, setPeople] = useState(DEFAULT_PEOPLE);
   const [botId, setBotId] = useState("");
   const [term, setTerm] = useState(false);
@@ -110,12 +205,12 @@ export function CommitteeSearch({
   const bot = botId || bots[0]?.id;
   if (!bot) return null;
 
-  const intelligence = chosen.includes(INTELLIGENCE);
-  const apps = connectors.filter((app) => app.connected && chosen.includes(app.id));
-  const toggle = (id: string) =>
-    setChosen((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+  const connected = new Set(connectors.filter((app) => app.connected).map((app) => app.id));
+  const appNames = Object.fromEntries(connectors.map((app) => [app.id, app.name]));
+  const chosen = chosenCommitteeProviders(optOut, connected);
+  const anything = Object.values(chosen).some((providers) => providers.length > 0);
+  // The platform's intelligence is what uses credits, in the methods that find people.
+  const usesCredits = chosen.profiles.includes("althius") || chosen.emails.includes("althius");
 
   async function send() {
     setBusy(true);
@@ -125,8 +220,8 @@ export function CommitteeSearch({
         account,
         contacts,
         people,
-        intelligence,
-        apps: apps.map((app) => app.internalName ?? app.name),
+        chosen,
+        appNames,
       });
       await onAsk(bot as string, text, agentContext);
     } catch {
@@ -138,38 +233,37 @@ export function CommitteeSearch({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <fieldset
-        aria-label={t`Where to look`}
-        className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
-      >
-        <Button
-          size="sm"
-          variant={intelligence ? "default" : "outline"}
-          aria-pressed={intelligence}
-          onClick={() => toggle(INTELLIGENCE)}
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-5 place-items-center rounded-md bg-background text-foreground"
-          >
-            <AlthiusMark className="h-3.5" />
-          </span>
-          <Trans>Althius intelligence</Trans>
-        </Button>
-        {connectors.map((app) => (
-          <Button
-            key={app.id}
-            size="sm"
-            variant={chosen.includes(app.id) && app.connected ? "default" : "outline"}
-            aria-pressed={chosen.includes(app.id) && app.connected}
-            disabled={!app.connected}
-            title={app.connected ? undefined : t`Not connected`}
-            onClick={() => toggle(app.id)}
-          >
-            {sourceLabel(app.id) ?? app.name}
-          </Button>
-        ))}
-      </fieldset>
+      <ul aria-label={t`Where to look`} className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {COMMITTEE_METHODS.map((method) => {
+          const text = methodText(method.id);
+          return (
+            <li
+              key={method.id}
+              data-method={method.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium">{text.title}</span>
+                <span className="text-xs text-muted-foreground">{text.about}</span>
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                {method.providers.map((provider) => (
+                  <ProviderChip
+                    key={provider}
+                    provider={provider}
+                    name={provider === "althius" ? t`Althius AI` : (appNames[provider] ?? provider)}
+                    on={isCommitteeProviderOn(optOut, connected, method.id, provider)}
+                    connected={provider === "althius" || connected.has(provider)}
+                    onToggle={() =>
+                      setOptOut((current) => toggleCommitteeProvider(current, method.id, provider))
+                    }
+                  />
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect
           aria-label={t`People`}
@@ -197,12 +291,12 @@ export function CommitteeSearch({
         ) : null}
         <Button
           size="sm"
-          disabled={busy || (!intelligence && apps.length === 0)}
+          disabled={busy || !anything}
           onClick={() => (lgpd.remembered ? void send() : setTerm(true))}
         >
           <Trans>Find committee</Trans>
         </Button>
-        {intelligence ? (
+        {usesCredits ? (
           <span className="text-xs text-muted-foreground">
             {t`Up to ${committeeCreditsCeiling(people)} credits`}
           </span>

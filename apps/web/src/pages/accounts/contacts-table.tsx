@@ -13,6 +13,7 @@ import type { LucideIcon } from "lucide-react";
 import { Link2, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import { webAddress } from "../../lib/accounts/contact-links";
+import { useContactOriginLabel } from "../../lib/accounts/contact-origin";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import { ContactLink } from "./account-parts";
@@ -29,6 +30,12 @@ function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
 
 function Channels({ contact }: { contact: Contact }) {
   const { t } = useLingui();
+  const originLabel = useContactOriginLabel();
+  // The value, and under what name it was found: shown when the person points at the icon.
+  const titled = (value: string | null, origin: Parameters<typeof originLabel>[0]) => {
+    const from = originLabel(origin);
+    return value ? (from ? `${value} · ${from}` : value) : undefined;
+  };
   const linkedin = contact.linkedinUrl ? webAddress(contact.linkedinUrl) : null;
   const channels = [
     {
@@ -37,6 +44,7 @@ function Channels({ contact }: { contact: Contact }) {
       Icon: Mail,
       label: t`Email`,
       external: false,
+      title: titled(contact.email, contact.provenance?.email),
     },
     {
       value: contact.phone,
@@ -44,6 +52,7 @@ function Channels({ contact }: { contact: Contact }) {
       Icon: Phone,
       label: t`Phone`,
       external: false,
+      title: titled(contact.phone, contact.provenance?.phone),
     },
     {
       value: contact.linkedinUrl,
@@ -51,24 +60,25 @@ function Channels({ contact }: { contact: Contact }) {
       Icon: Link2,
       label: t`LinkedIn`,
       external: true,
+      title: titled(contact.linkedinUrl, contact.provenance?.linkedinUrl),
     },
   ].filter((channel) => channel.value);
   if (channels.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <span className="flex items-center gap-2 text-muted-foreground">
-      {channels.map(({ Icon, label, value, href, external }) => {
+      {channels.map(({ Icon, label, value, href, external, title }) => {
         return href ? (
           <a
             key={label}
             href={href}
-            title={value ?? undefined}
+            title={title ?? value ?? undefined}
             {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <ChannelIcon Icon={Icon} label={label} />
           </a>
         ) : (
-          <span key={label} title={value ?? undefined}>
+          <span key={label} title={title ?? value ?? undefined}>
             <ChannelIcon Icon={Icon} label={label} />
           </span>
         );
@@ -200,6 +210,11 @@ export function ContactsTable({
                 ) : (
                   <span className="truncate">{contact.name}</span>
                 )}
+                {contact.committeeStatus === "suggested" ? (
+                  <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                    <Trans>Suggested</Trans>
+                  </span>
+                ) : null}
               </span>
             </TableCell>
             <TableCell className="text-muted-foreground">{contact.role ?? "—"}</TableCell>

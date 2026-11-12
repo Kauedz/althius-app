@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
@@ -115,7 +116,6 @@ const contact = (over: Partial<Contact>): Contact => ({
 
 const CONNECTORS = [
   { id: "apollo", name: "Apollo", connected: true },
-  { id: "hunter", name: "Hunter", connected: true },
   { id: "clay", name: "Clay", connected: false },
 ];
 
@@ -140,15 +140,17 @@ function render(over: Partial<Parameters<typeof CommitteeSearch>[0]> = {}, remem
   const accept = vi.fn(async () => {});
   act(() =>
     root.render(
-      <CommitteeSearch
-        account={account}
-        contacts={[contact({})]}
-        bots={[{ id: "bot-1", name: "Prospector" }]}
-        connectors={CONNECTORS}
-        lgpd={{ remembered, accept }}
-        onAsk={onAsk}
-        {...over}
-      />,
+      <MemoryRouter>
+        <CommitteeSearch
+          account={account}
+          contacts={[contact({})]}
+          bots={[{ id: "bot-1", name: "Prospector" }]}
+          connectors={CONNECTORS}
+          lgpd={{ remembered, accept }}
+          onAsk={onAsk}
+          {...over}
+        />
+      </MemoryRouter>,
     ),
   );
   return { onAsk, accept };
@@ -162,12 +164,64 @@ async function click(element: Element | undefined) {
 
 const choose = (label: string, value: string) => chooseOption(label, value, container);
 
+const method = (id: string) => container.querySelector<HTMLElement>(`[data-method="${id}"]`);
+const chip = (methodId: string, label: string) =>
+  [...(method(methodId)?.querySelectorAll("button") ?? [])].find((b) =>
+    b.textContent?.includes(label),
+  );
+
 describe("CommitteeSearch", () => {
-  it("marks the Althius intelligence with the Althius logo, not a star", () => {
+  it("lists four methods, each with one line saying what it does", () => {
     render();
-    const intelligence = button("Althius intelligence");
-    expect(intelligence?.querySelector('svg[aria-label="Althius"]')).not.toBeNull();
-    expect(intelligence?.querySelector("svg.lucide-sparkles")).toBeNull();
+    const titles = ["profiles", "emails", "public", "phones"].map(
+      (id) => method(id)?.querySelector("span.font-medium")?.textContent,
+    );
+    expect(titles).toEqual([
+      "Professional profiles",
+      "Email finder",
+      "Public records",
+      "Phone finder",
+    ]);
+    for (const id of ["profiles", "emails", "public", "phones"]) {
+      expect(method(id)?.textContent?.length).toBeGreaterThan(30);
+    }
+    // The old generic labels that did not say who does what are gone.
+    expect(container.textContent).not.toContain("Althius intelligence");
+    expect(container.textContent).not.toContain("Company website");
+  });
+
+  it("shows which providers serve each method", () => {
+    render({
+      connectors: [
+        { id: "apollo", name: "Apollo", connected: true },
+        { id: "clay", name: "Clay", connected: true },
+      ],
+    });
+    const providers = (id: string) =>
+      [...(method(id)?.querySelectorAll("button") ?? [])].map((b) => b.textContent?.trim());
+    expect(providers("profiles")).toEqual(["Althius AI", "Apollo"]);
+    expect(providers("emails")).toEqual(["Althius AI", "Clay", "Apollo"]);
+    expect(providers("public")).toEqual(["Althius AI"]);
+    expect(providers("phones")).toEqual(["Apollo"]);
+  });
+
+  it("marks the Althius AI with the Althius logo, not a star", () => {
+    render();
+    const althius = chip("profiles", "Althius AI");
+    expect(althius?.querySelector('svg[aria-label="Althius"]')).not.toBeNull();
+    expect(althius?.querySelector("svg.lucide-sparkles")).toBeNull();
+    expect(althius?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("leaves an app that is not connected out of reach and offers to connect it", () => {
+    render();
+    const clay = chip("emails", "Clay");
+    expect(clay?.hasAttribute("disabled")).toBe(true);
+    expect(chip("emails", "Apollo")?.hasAttribute("disabled")).toBe(false);
+    const connect = container.querySelector<HTMLAnchorElement>('a[aria-label="Connect Clay"]');
+    expect(connect?.getAttribute("href")).toBe("/?integrations");
+    // A connected app has nothing to connect.
+    expect(container.querySelector('a[aria-label="Connect Apollo"]')).toBeNull();
   });
 
   it("asks the bot for the people with a short user-visible text, keeping details in agentContext", async () => {
@@ -179,90 +233,112 @@ describe("CommitteeSearch", () => {
         }),
       ],
     });
-    await click(button("Professional profiles"));
-    await click(button("Email finder"));
     await choose("People", "4");
     await click(button("Find committee"));
     expect(onAsk).toHaveBeenCalledOnce();
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("bot-1");
 
-    // 1. Text is short (< 140 chars) and contains company name and number of people
+    // The text is short and carries only the company and the number of people.
     expect(text).toBe("Find about 4 people in the buying committee of Acme Cargas.");
     expect(text.length).toBeLessThan(140);
+    for (const hidden of [
+      "acc-1",
+      "11222333000181",
+      "11.222.333/0001-81",
+      "acme.com.br",
+      "Rita Souza",
+      "rita@acme.com.br",
+      "+55 11 99999-9999",
+      "https://linkedin.com/in/ritasouza",
+      "committee_find",
+      "contact_add",
+      "tool",
+      "Apollo",
+    ]) {
+      expect(text).not.toContain(hidden);
+    }
 
-    // 2. Text does NOT contain sensitive details, contact info, or tool names
-    expect(text).not.toContain("acc-1");
-    expect(text).not.toContain("11222333000181");
-    expect(text).not.toContain("11.222.333/0001-81");
-    expect(text).not.toContain("acme.com.br");
-    expect(text).not.toContain("Rita Souza");
-    expect(text).not.toContain("rita@acme.com.br");
-    expect(text).not.toContain("+55 11 99999-9999");
-    expect(text).not.toContain("https://linkedin.com/in/ritasouza");
-    expect(text).not.toContain("committee_find");
-    expect(text).not.toContain("contact_add");
-    expect(text).not.toContain("tool");
-
-    // 3. agentContext contains operational and account details
+    // The operational detail goes in the context.
     expect(agentContext).toContain("acc-1");
     expect(agentContext).toContain("11.222.333/0001-81");
     expect(agentContext).toContain("acme.com.br");
     expect(agentContext).toContain("Rita Souza");
     expect(agentContext).toContain("rita@acme.com.br");
     expect(agentContext).toContain("do not add them again");
-
-    // 4. agentContext contains new guidance
     expect(agentContext).toContain("Follow the guidance in the committee_find result");
     expect(agentContext).toContain("in the language the user writes in");
-
-    // 5. agentContext does not contain old "stop and tell" about unavailable lookup
     expect(agentContext).not.toMatch(/stop and tell/i);
-    expect(agentContext).not.toMatch(/unavailable right now/i);
 
-    // Ordering and connected apps
-    expect(agentContext).toContain("Apollo, Hunter");
+    // The people the platform finds are already recorded; the apps fill in what is missing, once, by use.
+    expect(agentContext).toContain("already recorded in the account as suggestions");
     expect(agentContext).toMatch(/at most one grouped pass/i);
-    expect(agentContext.indexOf("committee_find")).toBeLessThan(
-      agentContext.indexOf("Apollo, Hunter"),
-    );
+    expect(agentContext).toContain("Apollo (people and their roles, work e-mails, phones)");
+    expect(agentContext.indexOf("committee_find")).toBeLessThan(agentContext.indexOf("Apollo ("));
     expect(agentContext).toContain(
       "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     );
+    // Never a supplier the person did not connect.
+    expect(agentContext).not.toMatch(/treg|composio|hunter|lusha|apify/i);
   });
 
-  it("leaves a connector that is not connected out of reach", async () => {
-    render();
-    const clay = button("Public records");
-    expect(clay?.hasAttribute("disabled")).toBe(true);
-    expect(button("Professional profiles")?.hasAttribute("disabled")).toBe(false);
+  it("tells the bot what each app is for, by what the person left switched on", async () => {
+    const { onAsk } = render({
+      connectors: [
+        { id: "apollo", name: "Apollo", connected: true },
+        { id: "clay", name: "Clay", connected: true },
+      ],
+    });
+    // Apollo only for phones; Clay for e-mails.
+    await click(chip("profiles", "Apollo"));
+    await click(chip("emails", "Apollo"));
+    await click(button("Find committee"));
+    const [, , agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
+    expect(agentContext).toContain("Clay (work e-mails), Apollo (phones)");
   });
 
-  it("uses only the connected apps when the intelligence is switched off, and does nothing with no source", async () => {
+  it("uses only the connected apps when the Althius AI is switched off everywhere", async () => {
     const { onAsk } = render();
-    await click(button("Althius intelligence"));
-    expect(button("Find committee")?.hasAttribute("disabled")).toBe(true);
-    await click(button("Professional profiles"));
+    for (const id of ["profiles", "emails", "public"]) await click(chip(id, "Althius AI"));
     await click(button("Find committee"));
     const [, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(text).toBe("Find about 3 people in the buying committee of Acme Cargas.");
-    expect(text).not.toContain("committee_find");
-    expect(text).not.toContain("Apollo");
-    expect(text).not.toContain("acc-1");
     expect(agentContext).not.toContain("committee_find");
-    expect(agentContext).toContain("acc-1");
-    expect(agentContext).toContain("Apollo");
-    expect(agentContext).toContain("Use these connected apps to find them: Apollo.");
+    expect(agentContext).not.toContain("account_update");
+    expect(agentContext).toContain("Use these connected apps to find them");
+    expect(agentContext).toContain("Apollo (people and their roles, work e-mails, phones)");
+    expect(container.textContent).not.toContain("credits");
   });
 
-  it("shows the most it can cost, and only while the intelligence is chosen", async () => {
+  it("does nothing when every provider is switched off", async () => {
+    const { onAsk } = render({ connectors: [{ id: "apollo", name: "Apollo", connected: false }] });
+    for (const id of ["profiles", "emails", "public"]) await click(chip(id, "Althius AI"));
+    expect(button("Find committee")?.hasAttribute("disabled")).toBe(true);
+    await click(button("Find committee"));
+    expect(onAsk).not.toHaveBeenCalled();
+  });
+
+  it("asks the bot to confirm the company's registry data only when Public records is on", async () => {
+    const { onAsk } = render();
+    await click(button("Find committee"));
+    const on = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
+    expect(on).toContain("public registry data");
+    expect(on).toContain("still to be confirmed");
+    onAsk.mockClear();
+    await click(chip("public", "Althius AI"));
+    await click(button("Find committee"));
+    const off = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
+    expect(off).not.toContain("public registry data");
+  });
+
+  it("shows the most it can cost, and only while the Althius AI finds people", async () => {
     render();
     expect(container.textContent).toContain(`Up to ${committeeCreditsCeiling(3)} credits`);
     expect(container.textContent).toContain("Up to 12 credits");
     await choose("People", "5");
-    expect(container.textContent).toContain(`Up to ${committeeCreditsCeiling(5)} credits`);
     expect(container.textContent).toContain("Up to 20 credits");
-    await click(button("Althius intelligence"));
+    await click(chip("profiles", "Althius AI"));
+    await click(chip("emails", "Althius AI"));
     expect(container.textContent).not.toContain("credits");
   });
 

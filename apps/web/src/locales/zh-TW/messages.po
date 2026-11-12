@@ -1053,6 +1053,10 @@ msgstr "新增工作區"
 msgid "Added"
 msgstr "已新增"
 
+#: src/lib/accounts/contact-origin.ts
+msgid "Added by hand"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1198,12 +1202,16 @@ msgstr "已連結"
 msgid "Already have an account?"
 msgstr "已有帳號？"
 
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
+msgid "Althius AI"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
 msgstr "Althius 額度"
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
 msgstr ""
@@ -2350,10 +2358,6 @@ msgstr ""
 msgid "Company name"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
-msgid "Company website"
-msgstr ""
-
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Company website."
 msgstr ""
@@ -2462,8 +2466,13 @@ msgstr "請確認此瀏覽器工作階段可以存取該 URL，然後重新測�
 msgid "Confirmed"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Confirms the company's CNPJ, size and address."
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -2475,6 +2484,10 @@ msgstr ""
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
 msgstr "連線"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect {name}"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Connect {selectedProviderName}"
@@ -3966,6 +3979,14 @@ msgstr "每個名稱只能使用一次。"
 msgid "Each organization's credits. You see numbers only, never what a workspace does."
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's phone."
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Each person's work e-mail."
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4013,7 +4034,7 @@ msgstr ""
 msgid "Email"
 msgstr "電子信箱"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Email finder"
 msgstr ""
 
@@ -4543,6 +4564,10 @@ msgstr "從"
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
 msgstr "自 {0} 起"
+
+#: src/lib/accounts/contact-origin.ts
+msgid "From a note"
+msgstr ""
 
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
@@ -6504,10 +6529,6 @@ msgstr "尚未檢查"
 msgid "Not configured"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Not connected"
-msgstr ""
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -6556,6 +6577,10 @@ msgstr "Althius 不支援"
 #: src/pages/shell/agent-import.tsx
 msgid "Not used by Althius"
 msgstr "Althius 不使用"
+
+#: src/lib/accounts/contact-origin.ts
+msgid "not verified"
+msgstr ""
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Not working"
@@ -7138,7 +7163,7 @@ msgstr ""
 msgid "Phone call"
 msgstr "語音通話"
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Phone finder"
 msgstr ""
 
@@ -7268,6 +7293,10 @@ msgstr ""
 msgid "Private workspace with its own bots and groups."
 msgstr "擁有專屬機器人與群組的私人工作空間。"
 
+#: src/lib/accounts/contact-origin.ts
+msgid "probable"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
 msgstr ""
@@ -7284,7 +7313,7 @@ msgstr ""
 msgid "Productivity"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Professional profiles"
 msgstr ""
 
@@ -7339,7 +7368,8 @@ msgstr ""
 msgid "Public data"
 msgstr ""
 
-#: src/lib/accounts/use-committee-sources.ts
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
 msgid "Public records"
 msgstr ""
 
@@ -9000,6 +9030,10 @@ msgstr "使用自己的 AI 訂閱"
 msgid "Subscription required"
 msgstr "需要訂閱"
 
+#: src/pages/accounts/contacts-table.tsx
+msgid "Suggested"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Suggested activities"
 msgstr ""
@@ -9954,6 +9988,10 @@ msgstr "保管庫"
 msgid "Vendor replacement"
 msgstr ""
 
+#: src/lib/accounts/contact-origin.ts
+msgid "verified"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verify and add"
 msgstr "驗證並新增"
@@ -10243,6 +10281,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Who decides, influences and champions the purchase, with their role and LinkedIn."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts

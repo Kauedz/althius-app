@@ -1,9 +1,11 @@
+import type { ContactDatumOrigin } from "@althius/contracts";
 import {
   COMMITTEE_MEMBER_CREDITS,
   normalizeCompanyName,
   normalizeDomain,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
+import { addContactToAccount } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { findCommitteeCandidates } from "./committee-fallback.js";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
@@ -194,6 +196,8 @@ export async function findCommittee(input: {
     linkedinUrl?: string;
     email?: string;
     phone?: string;
+    /** The contact the person was recorded as in the account, where they wait to be accepted into the committee. */
+    contactId?: string;
   }> = [];
   let creditsSpent = 0;
   let noCredits = false;
@@ -227,9 +231,11 @@ export async function findCommittee(input: {
           const canAsk = Boolean(member.linkedinUrl || domain);
 
           let email = member.email?.trim() || undefined;
+          let emailVerified = false;
           if (!email && canAsk) {
             email = await attempt(async () => {
               const res = await provider.workEmail(lookupBase, onCost);
+              emailVerified = res?.verified === true;
               return res?.email?.trim() || undefined;
             });
           }
@@ -245,7 +251,7 @@ export async function findCommittee(input: {
             });
           }
 
-          return { member, index, email, phone, cost };
+          return { member, index, email, emailVerified, phone, cost };
         }),
       );
 
@@ -314,12 +320,40 @@ export async function findCommittee(input: {
           }
         }
 
+        const email = paidEmail ? item.email : undefined;
+        const phone = paidPhone ? item.phone : undefined;
+        // The people found are recorded here, not left for the model to remember to add: what was paid for is kept,
+        // with where each detail came from and how sure it is, and waits for a person to accept it into the committee.
+        const origin = (confidence: ContactDatumOrigin["confidence"]): ContactDatumOrigin => ({
+          source: "platform_ai",
+          confidence,
+        });
+        const recorded = await attempt(() =>
+          addContactToAccount(input.prisma, {
+            spaceId: input.context.spaceId,
+            accountId: account.id,
+            name: item.member.fullName,
+            ...(item.member.title ? { role: item.member.title } : {}),
+            ...(email ? { email } : {}),
+            ...(phone ? { phone } : {}),
+            ...(item.member.linkedinUrl ? { linkedinUrl: item.member.linkedinUrl } : {}),
+            committeeStatus: "suggested",
+            createdByBotId: input.botId,
+            createdByUserId: input.context.userId,
+            provenance: {
+              ...(email ? { email: origin(item.emailVerified ? "verified" : "probable") } : {}),
+              ...(phone ? { phone: origin("probable") } : {}),
+              ...(item.member.linkedinUrl ? { linkedinUrl: origin("probable") } : {}),
+            },
+          }),
+        );
         people.push({
           name: item.member.fullName,
           ...(item.member.title ? { title: item.member.title } : {}),
           ...(item.member.linkedinUrl ? { linkedinUrl: item.member.linkedinUrl } : {}),
-          ...(paidEmail && item.email ? { email: item.email } : {}),
-          ...(paidPhone && item.phone ? { phone: item.phone } : {}),
+          ...(email ? { email } : {}),
+          ...(phone ? { phone } : {}),
+          ...(recorded ? { contactId: recorded.id } : {}),
         });
 
         if (noCredits) {

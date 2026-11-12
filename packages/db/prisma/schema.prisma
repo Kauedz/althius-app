@@ -2269,6 +2269,8 @@ model TargetContact {
   committeeRole   String?
   /// suggested | accepted | discarded; null for a person added by hand.
   committeeStatus String?
+  /// Where each contact detail came from and how sure it is, as the ContactProvenance contract shapes it.
+  provenance      Json?
   createdByBotId  String?
   createdByBot    Bot?                 @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
