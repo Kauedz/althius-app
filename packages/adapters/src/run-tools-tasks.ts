@@ -15,7 +15,7 @@ import {
   interactionList,
   signalAdd,
 } from "./account-tools.js";
-import { recordPartners } from "./committee-partners.js";
+import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
 import {
@@ -412,16 +412,28 @@ export const taskTools: ToolHandlers = {
   async committee_find(ctx, call) {
     if (!ctx.providers.enrichment)
       return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
+    const provider = ctx.providers.enrichment;
     return call.finish(
-      await findCommittee({
-        prisma: ctx.deps.prisma,
-        provider: ctx.providers.enrichment,
-        credits: platformCreditsOf(ctx.deps.prisma),
-        context: ctx.context,
-        botId: ctx.bot.id,
-        runId: ctx.runId,
-        effectKey: call.effectKey,
-        args: call.args,
+      await committeeWithPartners({
+        partners: {
+          prisma: ctx.deps.prisma,
+          registry: ctx.deps.discovery?.cascade?.registry,
+          context: ctx.context,
+          botId: ctx.bot.id,
+          args: call.args,
+        },
+        completing: Array.isArray(call.args.contactIds) && call.args.contactIds.length > 0,
+        find: async () =>
+          (await findCommittee({
+            prisma: ctx.deps.prisma,
+            provider,
+            credits: platformCreditsOf(ctx.deps.prisma),
+            context: ctx.context,
+            botId: ctx.bot.id,
+            runId: ctx.runId,
+            effectKey: call.effectKey,
+            args: call.args,
+          })) as Record<string, unknown>,
       }),
     );
   },

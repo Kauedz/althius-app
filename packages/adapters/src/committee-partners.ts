@@ -118,3 +118,29 @@ export async function recordPartners(input: {
     next: "The partners are recorded in the account as suggestions with their qualification, and have no e-mail or phone yet. Now offer, in one short sentence, to look for their e-mail and phone (credits only for what is found), and wait for the yes. When the person agrees, call committee_find with this account id, contactIds set to the contactId of the partners that are new, and the company name; do not search for new people.",
   };
 }
+
+/**
+ * A committee search that also records the company's partners, which cost nothing: in a small company the partner who
+ * administers it is the decision maker, and the public registry lists them for every company with a CNPJ. The partners are
+ * recorded first, so they come even when the paid search finds nobody or cannot be paid. A search for people the account
+ * already has, or an account with no CNPJ, is left as it is.
+ */
+export async function committeeWithPartners(input: {
+  partners: Parameters<typeof recordPartners>[0];
+  completing: boolean;
+  find: () => Promise<Record<string, unknown>>;
+}): Promise<Record<string, unknown>> {
+  const recorded = input.completing
+    ? undefined
+    : await recordPartners(input.partners).catch(() => undefined);
+  const result = await input.find();
+  const people = recorded && "people" in recorded ? recorded.people : undefined;
+  if (!people || people.length === 0) return result;
+  return {
+    ...result,
+    partners: {
+      people,
+      note: "These are the company's partners from the public registry, recorded in the account as suggestions at no cost, each with their qualification. In a small company the partner who administers it usually decides. Tell the person who they are first, then the people the search found. They have no e-mail or phone yet: offer to look for them (credits only for what is found), and call committee_find again with contactIds set to the contactId of the new partners only after a yes.",
+    },
+  };
+}

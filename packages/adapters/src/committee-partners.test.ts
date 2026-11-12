@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { recordPartners } from "./committee-partners.js";
+import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 
 function database(
@@ -159,5 +159,77 @@ describe("committee_partners", () => {
       args: { accountId: "acc-1" },
     });
     expect(db.rows).toHaveLength(10);
+  });
+});
+
+describe("a committee search that also brings the company's partners", () => {
+  const partners = (
+    db: ReturnType<typeof database>,
+    list: Array<{ name: string; role: string }>,
+  ) => ({
+    ...base,
+    prisma: db.prisma,
+    registry: registry(async () => list),
+    args: { accountId: "acc-1" },
+  });
+  const search = { people: [{ name: "Ana Compras" }], creditsSpent: 3 };
+
+  it("records the partners for free and hands them over with what the paid search found", async () => {
+    const db = database(ACCOUNT);
+    const result = await committeeWithPartners({
+      partners: partners(db, [{ name: "MARIA INVENTADA SOUZA", role: "Sócio-Administrador" }]),
+      completing: false,
+      find: async () => search,
+    });
+    expect(result).toMatchObject({
+      ...search,
+      partners: { people: [{ name: "MARIA INVENTADA SOUZA" }] },
+    });
+    expect(db.rows).toHaveLength(1);
+  });
+
+  it("brings the partners even when the paid search could not be done", async () => {
+    const db = database(ACCOUNT);
+    const result = await committeeWithPartners({
+      partners: partners(db, [{ name: "MARIA INVENTADA SOUZA", role: "Sócio-Administrador" }]),
+      completing: false,
+      find: async () => ({ error: "Not enough credits." }),
+    });
+    expect(result).toMatchObject({ error: "Not enough credits.", partners: { people: [{}] } });
+  });
+
+  it("leaves the search as it was for people the account already has, and for an account with no CNPJ", async () => {
+    const completing = database(ACCOUNT);
+    expect(
+      await committeeWithPartners({
+        partners: partners(completing, [{ name: "X Y", role: "Sócio" }]),
+        completing: true,
+        find: async () => search,
+      }),
+    ).toEqual(search);
+    expect(completing.rows).toHaveLength(0);
+    const noCnpj = database({ ...ACCOUNT, legalIdentifier: null });
+    expect(
+      await committeeWithPartners({
+        partners: partners(noCnpj, [{ name: "X Y", role: "Sócio" }]),
+        completing: false,
+        find: async () => search,
+      }),
+    ).toEqual(search);
+  });
+
+  it("is not stopped by a registry that fails", async () => {
+    const db = database(ACCOUNT);
+    const result = await committeeWithPartners({
+      partners: {
+        ...partners(db, []),
+        registry: registry(async () => {
+          throw new Error("down");
+        }),
+      },
+      completing: false,
+      find: async () => search,
+    });
+    expect(result).toEqual(search);
   });
 });
