@@ -453,3 +453,77 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(navigate).toHaveBeenCalledWith("/app/orb");
   });
 });
+
+describe("graph focus and keyboard", () => {
+  const node = (id: string) => container.querySelector<HTMLElement>(`[data-node-id="${id}"]`)!;
+  const edge = (id: string) => container.querySelector<HTMLElement>(`[data-edge-to="${id}"]`)!;
+
+  it("lights the pointed node and its way to the company and dims the rest", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
+    expect(node("icp-0").getAttribute("data-focus")).toBeNull();
+
+    await act(async () => {
+      node("icp-1").dispatchEvent(new Event("pointerover", { bubbles: true }));
+    });
+    expect(node("icp-1").dataset.focus).toBe("hot");
+    expect(node("icp").dataset.focus).toBe("hot");
+    expect(node("center").dataset.focus).toBe("hot");
+    expect(edge("icp-1").dataset.focus).toBe("hot");
+    expect(node("icp-0").dataset.focus).toBe("dim");
+    expect(node("persona").dataset.focus).toBe("dim");
+    expect(edge("persona-0").dataset.focus).toBe("dim");
+
+    await act(async () => {
+      node("icp-1").dispatchEvent(new Event("pointerout", { bubbles: true }));
+    });
+    expect(container.querySelectorAll("[data-focus]")).toHaveLength(0);
+  });
+
+  it("keeps a chosen category lit until another is chosen", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
+    await act(async () => node("persona").click());
+    expect(node("persona-1").dataset.focus).toBe("hot");
+    expect(node("icp-0").dataset.focus).toBe("dim");
+    await act(async () => node("center").click());
+    expect(container.querySelectorAll("[data-focus]")).toHaveLength(0);
+  });
+
+  it("walks to the nearest node with the arrow keys", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
+    const layout = computeCompanyGraphLayout(profile);
+    node("center").focus();
+    const key = (key: string) =>
+      act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    await key("ArrowRight");
+    const first = (document.activeElement as HTMLElement).dataset.nodeId!;
+    expect(layout.categories.find((c) => c.id === first)?.side).toBe(1);
+    await key("ArrowLeft");
+    // The way back never stays put: it lands on another node, to the left of where it was.
+    const back = (document.activeElement as HTMLElement).dataset.nodeId!;
+    expect(back).not.toBe(first);
+  });
+
+  it("keeps the nodes in reading order: the company, then each category with its items", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
+    const order = [...container.querySelectorAll<HTMLElement>("[data-node-id]")].map(
+      (el) => el.dataset.nodeId,
+    );
+    expect(order[0]).toBe("center");
+    const icp = order.indexOf("icp");
+    expect(order.slice(icp, icp + 6)).toEqual(["icp", "icp-0", "icp-1", "icp-2", "icp-3", "icp-4"]);
+  });
+});

@@ -13,21 +13,23 @@ import { Badge, cn, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from "@a
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphPanel, useCategoryLabels } from "./company-graph-panel";
 import { clampGraphZoom } from "./graph-camera";
-import type { GraphNodeCategory } from "./layout";
+import type { GraphLeafPosition, GraphNodeCategory } from "./layout";
 import {
   CATEGORY_COLOR_CLASS,
   computeCompanyGraphLayout,
   curvedEdgePath,
+  GRAPH_CENTER_ID,
   groupBounds,
 } from "./layout";
 import { ScribbleDot } from "./scribble-dot";
 import { useGraphCamera } from "./use-graph-camera";
+import { useGraphFocus } from "./use-graph-focus";
 
 export { clampGraphZoom };
 
@@ -68,6 +70,12 @@ export function OnboardingBadge({
   );
 }
 
+/** What lights up and dims as a node is pointed at (see use-graph-focus), and the press feedback of every node. */
+const NODE_FOCUS =
+  "transition-[opacity,color,border-color,scale] duration-200 ease-out-soft motion-reduce:transition-none active:scale-[0.97] data-[focus=dim]:opacity-35 data-[focus=hot]:border-foreground/40";
+const EDGE_FOCUS =
+  "transition-[opacity,stroke] duration-200 ease-out-soft motion-reduce:transition-none data-[focus=dim]:opacity-20 data-[focus=hot]:stroke-foreground/55";
+
 /** Componente puro/controlado do grafo da empresa e painel lateral. */
 export function CompanyGraph({
   profile,
@@ -103,6 +111,15 @@ export function CompanyGraph({
   const [selectedCategory, setSelectedCategory] = useState<GraphNodeCategory | null>(null);
   const { camera, viewportRef, planeRef, zoomLabelRef, patternRef, atMin, atMax } =
     useGraphCamera(layout);
+
+  const leavesByCategory = useMemo(() => {
+    const byCategory = new Map<string, GraphLeafPosition[]>();
+    for (const leaf of layout.leaves) {
+      byCategory.set(leaf.category, [...(byCategory.get(leaf.category) ?? []), leaf]);
+    }
+    return byCategory;
+  }, [layout]);
+  useGraphFocus({ viewportRef, planeRef, layout, selected: selectedCategory, camera });
 
   // Choosing a category brings it and its items into frame; choosing the company shows the whole graph again.
   function select(category: GraphNodeCategory | null) {
@@ -158,106 +175,33 @@ export function CompanyGraph({
                 <path
                   key={`edge-cat-${cat.id}`}
                   data-testid={`graph-edge-category-${cat.id}`}
+                  data-edge-to={cat.id}
                   d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
                   fill="none"
                   strokeWidth={1.5}
                   strokeLinecap="round"
-                  className="stroke-muted-foreground/45"
+                  className={cn(EDGE_FOCUS, "stroke-muted-foreground/45")}
                 />
               ))}
               {layout.leaves.map((leaf) => (
                 <path
                   key={`edge-leaf-${leaf.id}`}
                   data-testid={`graph-edge-leaf-${leaf.id}`}
+                  data-edge-to={leaf.id}
                   d={curvedEdgePath(leaf.fromX, leaf.fromY, leaf.x, leaf.y)}
                   fill="none"
                   strokeWidth={1}
                   strokeLinecap="round"
-                  className="stroke-border"
+                  className={cn(EDGE_FOCUS, "stroke-border")}
                 />
               ))}
             </svg>
 
-            {/* Folhas (itens) */}
-            {layout.leaves.map((leaf) => (
-              <Tooltip key={leaf.id}>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      data-testid={`graph-leaf-${leaf.id}`}
-                      aria-label={leaf.fullText}
-                      onClick={() => select(leaf.category)}
-                      style={{
-                        left: `${leaf.x}px`,
-                        top: `${leaf.y}px`,
-                        transform: "translate(-50%, -50%)",
-                      }}
-                      className={cn(
-                        "absolute z-10 inline-flex max-w-[185px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        selectedCategory === leaf.category && "border-ring/60",
-                      )}
-                    />
-                  }
-                >
-                  <ScribbleDot
-                    className={cn(
-                      "size-2 shrink-0 fill-current",
-                      CATEGORY_COLOR_CLASS[leaf.category],
-                    )}
-                    seed={leaf.id}
-                  />
-                  <span className="truncate">{leaf.truncatedText}</span>
-                </TooltipTrigger>
-                <TooltipContent>{leaf.fullText}</TooltipContent>
-              </Tooltip>
-            ))}
-
-            {/* Nós de categoria */}
-            {layout.categories.map((cat) => {
-              const catLabel = labels[cat.id];
-              const isSelected = selectedCategory === cat.id;
-              const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
-
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  data-testid={`graph-category-${cat.id}`}
-                  aria-label={accessibleLabel}
-                  aria-pressed={isSelected}
-                  onClick={() => select(cat.id)}
-                  style={{
-                    left: `${cat.x}px`,
-                    top: `${cat.y}px`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  className={cn(
-                    "absolute z-20 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    isSelected && "ring-2 ring-ring",
-                  )}
-                >
-                  <ScribbleDot
-                    className={cn("size-2.5 shrink-0 fill-current", CATEGORY_COLOR_CLASS[cat.id])}
-                    seed={cat.id}
-                  />
-                  <span>{catLabel}</span>
-                  {cat.isList ? (
-                    <sup
-                      data-testid={`graph-category-count-${cat.id}`}
-                      className="ms-0.5 text-[10px] font-normal text-muted-foreground tabular-nums"
-                    >
-                      {cat.count}
-                    </sup>
-                  ) : null}
-                </button>
-              );
-            })}
-
-            {/* Nó central (empresa) */}
+            {/* Nó central (empresa), depois cada categoria seguida dos seus itens: é a ordem do teclado */}
             <button
               type="button"
               data-testid="graph-center-node"
+              data-node-id={GRAPH_CENTER_ID}
               aria-label={companyName}
               aria-pressed={selectedCategory === null}
               onClick={() => select(null)}
@@ -267,6 +211,7 @@ export function CompanyGraph({
                 transform: "translate(-50%, -50%)",
               }}
               className={cn(
+                NODE_FOCUS,
                 "absolute z-30 inline-flex items-center gap-2 rounded-2xl bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 selectedCategory === null && "ring-2 ring-ring/60",
               )}
@@ -274,6 +219,85 @@ export function CompanyGraph({
               <ScribbleDot className="size-3.5 shrink-0 fill-current" />
               <span className="max-w-[184px] truncate">{companyName}</span>
             </button>
+
+            {layout.categories.map((cat) => {
+              const catLabel = labels[cat.id];
+              const isSelected = selectedCategory === cat.id;
+              const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
+
+              return (
+                <Fragment key={cat.id}>
+                  <button
+                    type="button"
+                    data-testid={`graph-category-${cat.id}`}
+                    data-node-id={cat.id}
+                    aria-label={accessibleLabel}
+                    aria-pressed={isSelected}
+                    onClick={() => select(cat.id)}
+                    style={{
+                      left: `${cat.x}px`,
+                      top: `${cat.y}px`,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                    className={cn(
+                      NODE_FOCUS,
+                      "absolute z-20 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      isSelected && "ring-2 ring-ring",
+                    )}
+                  >
+                    <ScribbleDot
+                      className={cn("size-2.5 shrink-0 fill-current", CATEGORY_COLOR_CLASS[cat.id])}
+                      seed={cat.id}
+                    />
+                    <span>{catLabel}</span>
+                    {cat.isList ? (
+                      <sup
+                        data-testid={`graph-category-count-${cat.id}`}
+                        className="ms-0.5 text-[10px] font-normal text-muted-foreground tabular-nums"
+                      >
+                        {cat.count}
+                      </sup>
+                    ) : null}
+                  </button>
+
+                  {(leavesByCategory.get(cat.id) ?? []).map((leaf) => (
+                    <Tooltip key={leaf.id}>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            type="button"
+                            data-testid={`graph-leaf-${leaf.id}`}
+                            data-node-id={leaf.id}
+                            aria-label={leaf.fullText}
+                            onClick={() => select(leaf.category)}
+                            style={{
+                              left: `${leaf.x}px`,
+                              top: `${leaf.y}px`,
+                              transform: "translate(-50%, -50%)",
+                            }}
+                            className={cn(
+                              NODE_FOCUS,
+                              "absolute z-10 inline-flex max-w-[185px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                              selectedCategory === leaf.category && "border-ring/60",
+                            )}
+                          />
+                        }
+                      >
+                        <ScribbleDot
+                          className={cn(
+                            "size-2 shrink-0 fill-current",
+                            CATEGORY_COLOR_CLASS[leaf.category],
+                          )}
+                          seed={leaf.id}
+                        />
+                        <span className="truncate">{leaf.truncatedText}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>{leaf.fullText}</TooltipContent>
+                    </Tooltip>
+                  ))}
+                </Fragment>
+              );
+            })}
           </div>
 
           {progress.percent < 100 ? (

@@ -95,6 +95,8 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
   --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+  /* The one easing curve for motion that settles into place: quick off the mark, soft landing. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   @keyframes caret-blink {
     0%,
