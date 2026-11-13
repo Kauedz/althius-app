@@ -2850,6 +2850,10 @@ msgstr "AI 모델 연결"
 msgid "Connect a model in Settings before running bots."
 msgstr "봇을 실행하기 전에 설정에서 모델을 연결하세요."
 
+#: src/pages/shell/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "실행을 시작하려면 모델을 연결하세요."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr ""

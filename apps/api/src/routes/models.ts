@@ -30,6 +30,7 @@ import {
   comparePreferenceOrder,
   defaultModelCredentialCandidates,
   deleteUnreferencedCredentialSecret,
+  endEmptyModelOverrides,
   findModelCredential,
   getModelRole,
   modelCredentialProviderFilter,
@@ -623,6 +624,9 @@ export function modelsRoutes(ctx: RouterContext) {
                 "disconnect a model connection from every Space",
                 async () => {
                   await tx.spaceModelRoleChoice.deleteMany({ where: roleRows });
+                  // A Space left with no models of its own follows the account's again, instead
+                  // of keeping an empty copy that hides the models the member connects next.
+                  await endEmptyModelOverrides(tx, context.actor.userId);
                 },
               );
               if (existing.length === 0) return;

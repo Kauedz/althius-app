@@ -2850,6 +2850,10 @@ msgstr "एक मॉडल कनेक्ट करें"
 msgid "Connect a model in Settings before running bots."
 msgstr "बॉट चलाने से पहले सेटिंग्स में एक मॉडल कनेक्ट करें।"
 
+#: src/pages/shell/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "रन शुरू करने के लिए एक मॉडल कनेक्ट करें।"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr ""

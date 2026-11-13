@@ -85,14 +85,44 @@ export async function modelRoleTarget(
   };
 }
 
-/** The member's ordered models for a purpose as they apply in the Space, or in `requested`. */
+/**
+ * The member's ordered models for a purpose as they apply in the Space, or in `requested`.
+ * A Space that keeps its own models but holds none at all for the purpose would leave the member
+ * with nothing to run while their account has one, so it follows the account's. A Space's list
+ * with anything in it, and a copy asked for by name, are returned as they are.
+ */
 export async function appliedModelRole(
   prisma: RoleClient & Pick<PrismaClient, "spaceSettingOverride">,
   scope: Scope,
   role: ModelRole,
   requested?: SettingsScope,
 ): Promise<ModelRoleSettings> {
-  return getModelRole(prisma, await modelRoleTarget(prisma, scope, requested), role);
+  const target = await modelRoleTarget(prisma, scope, requested);
+  const own = await getModelRole(prisma, target, role);
+  if (requested || target.scope !== "space" || own.primary || own.backups.length > 0) return own;
+  return getModelRole(prisma, { ...target, scope: "account" }, role);
+}
+
+/**
+ * Ends a member's own copy of the models in every Space where it was left empty, so those Spaces
+ * follow the account's again. Run after connections are removed, which empties Space copies but
+ * leaves the choice to keep them. The caller runs it with access to every Space.
+ */
+export async function endEmptyModelOverrides(
+  tx: Pick<Prisma.TransactionClient, "spaceSettingOverride" | "spaceModelRoleChoice">,
+  userId: string,
+): Promise<void> {
+  const overrides = await tx.spaceSettingOverride.findMany({
+    where: { userId, setting: "models" },
+    select: { spaceId: true },
+  });
+  for (const { spaceId } of overrides) {
+    const kept = await tx.spaceModelRoleChoice.count({ where: { userId, spaceId } });
+    if (kept > 0) continue;
+    await tx.spaceSettingOverride.delete({
+      where: { spaceId_userId_setting: { spaceId, userId, setting: "models" } },
+    });
+  }
 }
 
 /** The member's own ordered models for a purpose; empty when the deployment's defaults apply. */

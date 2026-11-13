@@ -2851,6 +2851,10 @@ msgstr "連線模型"
 msgid "Connect a model in Settings before running bots."
 msgstr "執行機器人前，請先在設定中連接模型。"
 
+#: src/pages/shell/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "連接模型以開始執行。"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr ""

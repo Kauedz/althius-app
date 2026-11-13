@@ -163,7 +163,8 @@ it.each([MODEL_REQUIRED_SEND_ERROR, `  ${MODEL_REQUIRED_SEND_ERROR}  `])(
     const link = container?.querySelector<HTMLButtonElement>(
       '[data-testid="composer-error-open-models"]',
     );
-    expect(link?.textContent).toBe(sendError);
+    // The words are the reader's own language, not the server's English, and they do not carry the padding.
+    expect(link?.textContent).toBe(MODEL_REQUIRED_SEND_ERROR);
     act(() => link?.click());
     expect(onOpenModels).toHaveBeenCalledOnce();
 
