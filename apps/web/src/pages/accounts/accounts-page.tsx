@@ -34,10 +34,12 @@ import {
   withColumnFilter,
 } from "../../lib/column-filters";
 import { useCopyText } from "../../lib/copy-text";
+import { useCrm } from "../../lib/crm/use-crm";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
 import { ContactsTable, useContactColumns } from "./contacts-table";
+import { CrmImportDialog } from "./crm-import-dialog";
 import { CrmSendMenu } from "./crm-send-menu";
 import { DeleteContactsDialog } from "./delete-contacts-dialog";
 import { DiscoveryTab } from "./discovery-tab";
@@ -72,6 +74,8 @@ export function AccountsPage() {
   const [proposing, setProposing] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importingFromCrm, setImportingFromCrm] = useState(false);
+  const crm = useCrm();
   const [contactQuery, setContactQuery] = useState("");
   const [contactOrder, setContactOrder] = useState<ContactOrder>("name");
   const [contactFilters, setContactFilters] = useState<ColumnFilters>({});
@@ -201,6 +205,12 @@ export function AccountsPage() {
             <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
             <Trans>Import CSV</Trans>
           </Button>
+          {crm.destinations.length > 0 ? (
+            <Button variant="outline" onClick={() => setImportingFromCrm(true)}>
+              <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Import from CRM</Trans>
+            </Button>
+          ) : null}
           {shown.length > 0 ? (
             <Button
               variant="outline"
@@ -453,6 +463,12 @@ export function AccountsPage() {
         onCreate={data.createAccount}
       />
       <ImportDialog open={importing} onOpenChange={setImporting} onImport={data.importAccounts} />
+      <CrmImportDialog
+        open={importingFromCrm}
+        onOpenChange={setImportingFromCrm}
+        destinations={crm.destinations}
+        onImport={crm.importFrom}
+      />
       <NewContactDialog
         open={creating === "contacts"}
         onOpenChange={(open) => setCreating(open ? "contacts" : null)}

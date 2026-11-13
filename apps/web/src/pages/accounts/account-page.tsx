@@ -3,8 +3,9 @@ import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
   useAccount,
   useAccountActions,
@@ -14,6 +15,7 @@ import {
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { authClient } from "../../lib/auth";
+import { useCrm } from "../../lib/crm/use-crm";
 import { useSpaceQueries } from "../../lib/query";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
@@ -21,12 +23,15 @@ import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
+import { AccountCrm } from "./account-crm";
 import { AccountInteractions } from "./account-interactions";
 import { AccountLocationSection } from "./account-location";
+import { AccountNotes } from "./account-notes";
 import { CompanyMark, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSignals } from "./account-signals";
+import { AccountSite } from "./account-site";
 import { CommitteeSearch } from "./committee-search";
 
 const LIST_PATH = "/app/contas";
@@ -36,11 +41,16 @@ function Header({
   members = [],
   canTransfer = false,
   onTransfer,
+  onSite,
+  crmSlot,
 }: {
   account: AccountDetail;
   members?: Array<{ userId: string; name: string }>;
   canTransfer?: boolean;
   onTransfer?: (userId: string) => Promise<void>;
+  onSite: (domain: string | null) => Promise<void>;
+  /** Where the account stands in the CRM, in the line under the name. */
+  crmSlot?: ReactNode;
 }) {
   const { t } = useLingui();
   const [transferring, setTransferring] = useState(false);
@@ -55,17 +65,13 @@ function Header({
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <h2 className="truncate text-4xl leading-none font-medium">{account.name}</h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-          {account.domain ? (
-            <a
-              href={`https://${account.domain}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-3 hover:text-foreground"
-            >
-              {account.domain}
-            </a>
-          ) : null}
+          <AccountSite
+            domain={account.domain}
+            archived={Boolean(account.archivedAt)}
+            onSave={onSite}
+          />
           {account.segment ? <span>{account.segment}</span> : null}
+          {crmSlot}
           <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
           <FitLabel fit={account.fit} />
         </div>
@@ -152,13 +158,16 @@ export function AccountPage({ accountId }: { accountId: string }) {
     refreshRegistry,
     clearRegistry,
     setLocation,
+    setSite,
     lookupLocation,
     transfer,
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
-  const { interactions, createInteraction } = useAccountInteractions(accountId);
+  const { interactions, createInteraction, flipInteraction } = useAccountInteractions(accountId);
   const gmail = useGmailConnected();
+  const crm = useCrm();
+  const accountNotes = useAccountNotes(accountId);
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
   const activeContacts = contacts.filter((contact) => contact.committeeStatus !== "suggested");
   const location = useLocation();
@@ -211,6 +220,16 @@ export function AccountPage({ accountId }: { accountId: string }) {
             members={members}
             canTransfer={isOwnerOrAdmin}
             onTransfer={transfer}
+            onSite={setSite}
+            crmSlot={
+              <AccountCrm
+                link={account.crmLink}
+                connected={crm.destinations.length > 0}
+                archived={archived}
+                onCheck={() => crm.check(account.id)}
+                onConfirm={(provider, externalId) => crm.confirm(account.id, provider, externalId)}
+              />
+            }
           />
           <AccountActions
             account={account}
@@ -289,7 +308,23 @@ export function AccountPage({ accountId }: { accountId: string }) {
               contacts={contacts}
               archived={archived}
               onCreate={createInteraction}
+              onFlip={flipInteraction}
               gmail={gmail}
+            />
+          </AccountSection>
+          <AccountSection
+            id="notes"
+            title={<Trans>Notes</Trans>}
+            count={accountNotes.notes.length || undefined}
+          >
+            <AccountNotes
+              notes={accountNotes.notes}
+              archived={archived}
+              inCrm={account.crmLink?.status === "active"}
+              onAdd={accountNotes.add}
+              onEdit={accountNotes.edit}
+              onRemove={accountNotes.remove}
+              onRefresh={accountNotes.refresh}
             />
           </AccountSection>
           <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>

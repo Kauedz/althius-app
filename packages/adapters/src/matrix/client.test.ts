@@ -264,6 +264,23 @@ describe("createMatrixClient", () => {
     expect(urlOf(fetcher)).toContain("login_id=L1");
   });
 
+  it("answers with the other person's Matrix user when the bridge names it", async () => {
+    const fetcher = reply({
+      dm_room_mxid: "!r:althius.local",
+      mxid: "@whatsapp_5511999998888:althius.local",
+    });
+    const chat = await createMatrixClient(config, { fetcher }).startChat(
+      "u1",
+      "whatsapp",
+      "L1",
+      "+5511999998888",
+    );
+    expect(chat).toEqual({
+      roomId: "!r:althius.local",
+      personMxid: "@whatsapp_5511999998888:althius.local",
+    });
+  });
+
   it("tells whether a number is on the network, and a number that is not", async () => {
     const found = reply({ id: "5511999998888@s.whatsapp.net" });
     expect(

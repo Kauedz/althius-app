@@ -183,7 +183,8 @@ describe("accounts API", () => {
         createdByUser: null,
       }),
     );
-    const { client } = setup({ targetAccount: { findFirst } });
+    const accountCrmLink = { findFirst: vi.fn(async () => null) };
+    const { client } = setup({ targetAccount: { findFirst }, accountCrmLink });
     const account = await client.accounts.get({ id: "acc-1" });
     expect(account).toMatchObject({ id: "acc-1", createdByName: "Prospectora" });
     expect(account.archivedAt).not.toBeNull();
@@ -261,6 +262,7 @@ describe("accounts API", () => {
         note: "Asked for a quote",
         address: "(11) 98765-4321",
         origin: "manual",
+        author: null,
       },
     ]);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];

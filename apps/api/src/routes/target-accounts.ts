@@ -13,6 +13,7 @@ import {
   normalizePostalCode,
 } from "@althius/contracts";
 import {
+  activeCrmLink,
   addContactHandle,
   clearAccountRegistry,
   createAccount,
@@ -20,6 +21,7 @@ import {
   createInteraction,
   decideContact,
   deleteContacts,
+  flipBridgedInteraction,
   getAccountDetailRow,
   importAccounts,
   listAccountRows,
@@ -35,6 +37,7 @@ import {
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
+  toCrmLinkDto,
   toInteractionDto,
   toSignalDto,
   transferAccount,
@@ -76,7 +79,11 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       get: authed.accounts.get.handler(async ({ context, input }) => {
         const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Account not found.");
-        return toAccountDetailDto(row, new Date());
+        const link = await activeCrmLink(deps.prisma, context.actor.spaceId, input.id);
+        return {
+          ...toAccountDetailDto(row, new Date()),
+          crmLink: link ? toCrmLinkDto(link) : null,
+        };
       }),
       refreshRegistry: authed.accounts.refreshRegistry.handler(async ({ context, input }) => {
         const { spaceId } = context.actor;
@@ -287,6 +294,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           createdByUserId: context.actor.userId,
           origin: "manual",
         });
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return toInteractionDto(result.value);
+      }),
+      flip: authed.interactions.flip.handler(async ({ context, input }) => {
+        const result = await flipBridgedInteraction(deps.prisma, context.actor.spaceId, input.id);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toInteractionDto(result.value);

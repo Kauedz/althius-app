@@ -96,7 +96,9 @@ const api = vi.hoisted(() => ({
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
-  interactions: { list: vi.fn(), create: vi.fn() },
+  interactions: { list: vi.fn(), create: vi.fn(), flip: vi.fn() },
+  notes: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), sync: vi.fn() },
+  crm: { destinations: vi.fn(), check: vi.fn(), confirm: vi.fn(), import: vi.fn() },
   bots: { list: vi.fn() },
   sequences: { list: vi.fn(), approve: vi.fn() },
   threads: { send: vi.fn() },
@@ -168,6 +170,8 @@ beforeEach(() => {
     api.contacts,
     api.signals,
     api.interactions,
+    api.notes,
+    api.crm,
     api.bots,
     api.threads,
     api.sequences,
@@ -178,6 +182,8 @@ beforeEach(() => {
   api.contacts.list.mockResolvedValue([]);
   api.signals.list.mockResolvedValue([]);
   api.interactions.list.mockResolvedValue([]);
+  api.notes.list.mockResolvedValue([]);
+  api.crm.destinations.mockResolvedValue([]);
   api.bots.list.mockResolvedValue([]);
   api.sequences.list.mockResolvedValue([]);
   api.accounts.subscribe.mockResolvedValue({

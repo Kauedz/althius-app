@@ -601,6 +601,71 @@ describe("AccountInteractions", () => {
   });
 });
 
+describe("who sent what", () => {
+  const mine = (overrides: Partial<Interaction>) =>
+    interaction({
+      kind: "message_sent",
+      channel: "whatsapp",
+      contactId: "c-1",
+      note: "Oi, Rita",
+      ...overrides,
+    });
+  const theirs = (overrides: Partial<Interaction>) =>
+    interaction({
+      id: "i-2",
+      kind: "message_received",
+      channel: "whatsapp",
+      contactId: "c-1",
+      note: "Oi!",
+      occurredAt: "2026-10-20T00:05:00.000Z",
+      ...overrides,
+    });
+
+  it("puts what the workspace wrote on its side and what the person wrote on theirs", () => {
+    render({ interactions: [theirs({}), mine({ origin: "bridge" })] });
+    const sides = [...container.querySelectorAll("[data-speaker]")].map((bubble) =>
+      bubble.getAttribute("data-speaker"),
+    );
+    // Oldest first inside the conversation, each on its own side.
+    expect(sides).toEqual(["workspace", "person"]);
+  });
+
+  it("names the bot that wrote to the person, and says You for a person of the workspace", () => {
+    render({
+      interactions: [mine({ author: { kind: "bot", name: "Sofia" } })],
+    });
+    expect(container.querySelector('[data-testid="interaction-entry"]')?.textContent).toContain(
+      "Sofia",
+    );
+    render({ interactions: [mine({ author: { kind: "user", name: "Ana" } })] });
+    const entry = container.querySelector('[data-testid="interaction-entry"]');
+    expect(entry?.textContent).toContain("You");
+    expect(entry?.textContent).not.toContain("Ana ");
+  });
+
+  it("offers to move a bridged message to the other side, and no other", async () => {
+    const onFlip = vi.fn(async () => undefined);
+    render({
+      onFlip,
+      interactions: [
+        theirs({ origin: "bridge" }),
+        mine({ id: "i-3", origin: "bot", occurredAt: "2026-10-20T00:10:00.000Z" }),
+      ],
+    });
+    const flips = [
+      ...container.querySelectorAll<HTMLButtonElement>("button[aria-label^='Written by']"),
+    ];
+    expect(flips.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Written by me"]);
+    await act(async () => flips[0]?.click());
+    expect(onFlip).toHaveBeenCalledWith("i-2");
+  });
+
+  it("offers nothing on an archived account", () => {
+    render({ archived: true, onFlip: vi.fn(), interactions: [theirs({ origin: "bridge" })] });
+    expect(container.querySelector("button[aria-label^='Written by']")).toBeNull();
+  });
+});
+
 describe("draftToInput", () => {
   const now = new Date(2026, 9, 20, 14, 30);
   const rita: Contact = { ...contact, phone: "(11) 91234-5678", email: "rita@acme.test" };

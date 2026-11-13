@@ -40,6 +40,7 @@ import type { NavLink, SequenceChannel } from "@althius/contracts";
 import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@althius/db";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
+import { accountNoteRoutes } from "./routes/account-notes.js";
 import { approvalsRoutes } from "./routes/approvals.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
@@ -204,6 +205,7 @@ export function createRouter(deps: RouterDeps) {
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),
     ...crmRoutes(ctx),
+    ...accountNoteRoutes(ctx),
     ...approvalsRoutes(ctx),
     ...targetSequencesRoutes(ctx),
     ...senderAccountsRoutes(ctx),

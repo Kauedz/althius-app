@@ -631,3 +631,55 @@ export interface AutoReviewProvider {
   describe(): AdapterDescriptor<AutoReviewCapabilities>;
   review(request: AutoReviewRequest, context: AdapterContext): Promise<AutoReviewResult>;
 }
+
+/** A company as a CRM holds it, in the words of this product and not of any one CRM. */
+export interface CrmCompany {
+  /** Its id in the CRM. */
+  externalId: string;
+  name: string;
+  /** The site, as the CRM wrote it; the caller normalizes it. */
+  website: string | null;
+  /** A CNPJ the CRM keeps in a field of its own, as written. */
+  cnpj: string | null;
+  sector: string | null;
+  /** Where the company stands in the CRM, as the CRM names it. */
+  stage: string | null;
+  /** The page of the company in the CRM, when it can be told. */
+  url: string | null;
+  /** The e-mail of the person who owns it in the CRM, when the CRM tells. */
+  ownerEmail: string | null;
+}
+
+/** A note a CRM holds about a company. */
+export interface CrmNote {
+  externalId: string;
+  /** Plain text: a CRM that keeps notes as HTML is read down to its words. */
+  body: string;
+  authorName: string | null;
+  occurredAt: string;
+}
+
+/** One page of a CRM's answer. `next` is what to ask for the following page, null at the end. */
+export interface CrmPage<T> {
+  items: T[];
+  next: string | null;
+}
+
+/**
+ * A CRM the workspace connected, behind what the product needs of it: find a company, read its record, list the
+ * companies and read the notes of one. Nothing here names a CRM; each adapter translates its own.
+ */
+export interface CrmProvider {
+  /** The CRM's app, like `hubspot`. */
+  readonly provider: string;
+  readonly label: string;
+  /** Companies that may be the one with this site or this name; the caller decides which is it. */
+  find(query: { domain?: string | null; name?: string | null }): Promise<CrmCompany[]>;
+  /** The company by its id; null when the CRM no longer has it. */
+  get(externalId: string): Promise<CrmCompany | null>;
+  list(page: { cursor?: string | null; limit: number }): Promise<CrmPage<CrmCompany>>;
+  notes(
+    externalId: string,
+    page: { cursor?: string | null; limit: number },
+  ): Promise<CrmPage<CrmNote>>;
+}

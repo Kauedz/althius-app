@@ -1,4 +1,10 @@
-import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
+import type {
+  Contact,
+  Interaction,
+  InteractionAuthor,
+  InteractionChannel,
+  InteractionKind,
+} from "@althius/contracts";
 import { inferredChannel } from "./contact-links";
 
 /** A run of messages with the same person, on the same channel, close together, shown as one conversation. */
@@ -13,6 +19,10 @@ export interface TimelineNote {
   note: string;
   /** The side that wrote this note. */
   voice: Exclude<TimelineVoice, "both">;
+  /** Who wrote it down, when it was a person or a bot of the workspace. */
+  author: InteractionAuthor | null;
+  /** A message that came in through a bridge can be moved to the other side by hand. */
+  origin: Interaction["origin"] | null;
 }
 
 export interface TimelineEntry {
@@ -36,6 +46,8 @@ export interface TimelineEntry {
   address: string | null;
   /** Who wrote the newest touch down; a manual one says so. */
   origin: Interaction["origin"] | null;
+  /** The person or the bot of the workspace that wrote the newest touch down. */
+  author: InteractionAuthor | null;
 }
 
 export interface TimelineDay {
@@ -58,6 +70,21 @@ function voiceOf(kind: InteractionKind): Exclude<TimelineVoice, "both"> {
   if (kind === "email_sent" || kind === "message_sent") return "workspace";
   if (kind === "email_received" || kind === "message_received") return "person";
   return "event";
+}
+
+function noteOf(
+  interaction: Interaction,
+  note: string,
+  voice: Exclude<TimelineVoice, "both">,
+): TimelineNote {
+  return {
+    id: interaction.id,
+    at: interaction.occurredAt,
+    note,
+    voice,
+    author: interaction.author ?? null,
+    origin: interaction.origin ?? null,
+  };
 }
 
 function mergeVoice(current: TimelineVoice, next: Exclude<TimelineVoice, "both">): TimelineVoice {
@@ -113,8 +140,7 @@ export function buildTimeline(
       previous.count += 1;
       previous.earliestAt = interaction.occurredAt;
       previous.voice = mergeVoice(previous.voice, voice);
-      if (note)
-        previous.notes.push({ id: interaction.id, at: interaction.occurredAt, note, voice });
+      if (note) previous.notes.push(noteOf(interaction, note, voice));
     } else {
       group.entries.push({
         id: interaction.id,
@@ -124,10 +150,11 @@ export function buildTimeline(
         at: interaction.occurredAt,
         earliestAt: interaction.occurredAt,
         voice,
-        notes: note ? [{ id: interaction.id, at: interaction.occurredAt, note, voice }] : [],
+        notes: note ? [noteOf(interaction, note, voice)] : [],
         count: 1,
         address: interaction.address ?? null,
         origin: interaction.origin ?? null,
+        author: interaction.author ?? null,
       });
     }
   }

@@ -1,7 +1,7 @@
 import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
 import { cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ChevronDown } from "lucide-react";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { addressText, replyTargets } from "../../lib/accounts/contact-links";
@@ -129,12 +129,45 @@ function ChannelMarker({
   );
 }
 
+/**
+ * Moves a message that came in through a bridge to the other side. The bridge could not always tell whose it was, and
+ * only the person who was there can: nothing else about a message is ever changed by hand.
+ */
+function FlipButton({
+  note,
+  onFlip,
+  className,
+}: {
+  note: TimelineNote;
+  onFlip: ((id: string) => Promise<void>) | undefined;
+  className?: string;
+}) {
+  const { t } = useLingui();
+  if (!onFlip || note.origin !== "bridge") return null;
+  const label = note.voice === "workspace" ? t`Written by them` : t`Written by me`;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => void onFlip(note.id).catch(() => undefined)}
+      className={cn(
+        "rounded-full p-1 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-hover/message:opacity-100",
+        className,
+      )}
+    >
+      <ArrowLeftRight size={12} strokeWidth={1.8} aria-hidden="true" />
+    </button>
+  );
+}
+
 function NoteBubble({
   note,
   speaker,
   mine,
   locale,
   quiet = false,
+  onFlip,
 }: {
   note: TimelineNote;
   speaker: string;
@@ -142,15 +175,21 @@ function NoteBubble({
   locale?: string;
   /** The entry already names both sides; the speaker stays for screen readers only. */
   quiet?: boolean;
+  onFlip?: (id: string) => Promise<void>;
 }) {
   return (
     <li
       data-speaker={mine ? "workspace" : "person"}
       className={cn(
-        "flex w-fit max-w-[85%] flex-col gap-0.5 rounded-2xl px-3 py-1.5",
+        "group/message relative flex w-fit max-w-[85%] flex-col gap-0.5 rounded-2xl px-3 py-1.5",
         mine ? cn("self-end", MINE) : cn("self-start", THEIRS),
       )}
     >
+      <FlipButton
+        note={note}
+        onFlip={onFlip}
+        className={cn("absolute top-1/2 -translate-y-1/2", mine ? "-left-7" : "-right-7")}
+      />
       {speaker ? (
         <span className={cn("text-xs font-medium", mine && "opacity-80", quiet && "sr-only")}>
           {speaker}
@@ -194,6 +233,18 @@ function EntryTitle({
       </span>
     );
   }
+  if (entry.voice === "workspace" && entry.author?.kind === "bot") {
+    const bot = entry.author.name;
+    return person ? (
+      <Trans>
+        <span className={NAME}>{bot}</span>
+        <span className={QUIET}> to </span>
+        <span className={NAME}>{person}</span>
+      </Trans>
+    ) : (
+      <span className={NAME}>{bot}</span>
+    );
+  }
   if (entry.voice === "workspace") {
     return person ? (
       <Trans>
@@ -233,6 +284,7 @@ function Entry({
   last,
   gmail,
   pickerOpen,
+  onFlip,
 }: {
   entry: TimelineEntry;
   contact: Contact | undefined;
@@ -240,6 +292,7 @@ function Entry({
   gmail: boolean;
   /** Preview only: the address picker of this entry starts open. */
   pickerOpen?: boolean;
+  onFlip?: (id: string) => Promise<void>;
 }) {
   const { t, i18n } = useLingui();
   const kindLabel = useKindLabel();
@@ -321,14 +374,22 @@ function Entry({
           </div>
         </div>
         {first && entry.voice !== "event" ? (
-          <p
+          <div
             className={cn(
-              "mt-1.5 line-clamp-3 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 text-[13px] whitespace-pre-line",
-              entry.voice === "workspace" ? cn("ml-auto", MINE) : THEIRS,
+              "group/message mt-1.5 flex items-center gap-1",
+              entry.voice === "workspace" && "flex-row-reverse",
             )}
           >
-            {first.note}
-          </p>
+            <p
+              className={cn(
+                "line-clamp-3 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 text-[13px] whitespace-pre-line",
+                entry.voice === "workspace" ? MINE : THEIRS,
+              )}
+            >
+              {first.note}
+            </p>
+            <FlipButton note={first} onFlip={onFlip} />
+          </div>
         ) : first ? (
           <p className="mt-1 line-clamp-3 text-[13px] whitespace-pre-line text-muted-foreground">
             {first.note}
@@ -350,8 +411,15 @@ function Entry({
                   note={note}
                   locale={locale}
                   mine={note.voice === "workspace"}
-                  speaker={note.voice === "workspace" ? you : person}
+                  speaker={
+                    note.voice === "workspace"
+                      ? note.author?.kind === "bot"
+                        ? note.author.name
+                        : you
+                      : person
+                  }
                   quiet
+                  {...(onFlip ? { onFlip } : {})}
                 />
               ))}
             </ul>
@@ -394,9 +462,12 @@ export function InteractionTimeline({
   sources = [],
   gmail = false,
   pickerOpenFor,
+  onFlip,
 }: {
   interactions: Interaction[];
   contacts: Contact[];
+  /** Moves a bridged message to the other side. */
+  onFlip?: (id: string) => Promise<void>;
   /** The person has Gmail connected, so writing an e-mail opens it. */
   gmail?: boolean;
   /** Preview only: the entry whose address picker starts open. */
@@ -446,6 +517,7 @@ export function InteractionTimeline({
                 contact={entry.contactId ? byId.get(entry.contactId) : undefined}
                 last={index === day.entries.length - 1}
                 gmail={gmail}
+                {...(onFlip ? { onFlip } : {})}
                 {...(pickerOpenFor === entry.id ? { pickerOpen: true } : {})}
               />
             ))}

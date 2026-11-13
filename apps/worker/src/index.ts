@@ -25,6 +25,7 @@ import {
   platformProviderBudget,
   probeOnWhatsApp,
   RoutedEnrichment,
+  reconcileCrm,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
@@ -479,6 +480,8 @@ async function main() {
     paymentWallet,
     notifications,
   });
+  let lastCrmPassAt = 0;
+  const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;
   // The steps of approved sequences that fell due go out from the approver's connected account.
   const dispatchSequences = createSequenceDispatcher({ prisma, ...senderRoutes });
   // The discovery rounds that fell due search through the operator's data service, charged to the workspace.
@@ -524,6 +527,17 @@ async function main() {
     },
     reconcileDiscovery: async () => {
       await runDiscoverySafely();
+    },
+    // The companies of the CRMs people connected are asked about a few at a time, not on every pass.
+    reconcileCrm: async () => {
+      if (Date.now() - lastCrmPassAt < CRM_PASS_INTERVAL_MS) return;
+      lastCrmPassAt = Date.now();
+      const done = await reconcileCrm({
+        prisma,
+        composio: async () =>
+          (await integrationSettings.resolve("composio").catch(() => undefined)) ?? undefined,
+      });
+      if (done.verified + done.checked + done.notes > 0) logger.info("crm reconciled", { ...done });
     },
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
