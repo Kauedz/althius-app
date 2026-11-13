@@ -11,6 +11,7 @@ export function AdminAccess() {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const list = useQuery(queries.signupAccess.list.queryOptions());
+  const waiting = useQuery(queries.signupAccess.waitlist.queryOptions());
   const [entry, setEntry] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -21,7 +22,10 @@ export function AdminAccess() {
     setFailed(false);
     try {
       await action();
-      await queryClient.invalidateQueries({ queryKey: queries.signupAccess.list.key() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.signupAccess.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.signupAccess.waitlist.key() }),
+      ]);
     } catch {
       setFailed(true);
     } finally {
@@ -40,7 +44,7 @@ export function AdminAccess() {
   }
 
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-8">
+    <section className="flex flex-col gap-3">
       <h2 className="font-medium">
         <Trans>Who can sign up</Trans>
       </h2>
@@ -83,6 +87,42 @@ export function AdminAccess() {
           </li>
         ))}
       </ul>
+      {(waiting.data?.entries ?? []).length > 0 ? (
+        <>
+          <h2 className="mt-4 font-medium">
+            <Trans>Waiting list</Trans>
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {(waiting.data?.entries ?? []).map((item) => (
+              <li key={item.email} className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate">{item.email}</span>
+                <span className="flex shrink-0 gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={t`Approve ${item.email}`}
+                    onClick={() => void run(() => rpc.signupAccess.approve({ email: item.email }))}
+                  >
+                    <Trans>Approve</Trans>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-label={t`Dismiss ${item.email}`}
+                    onClick={() => void run(() => rpc.signupAccess.dismiss({ email: item.email }))}
+                  >
+                    <Trans>Dismiss</Trans>
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

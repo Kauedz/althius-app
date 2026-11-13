@@ -31,6 +31,37 @@ export async function hasPendingInvitation(
   return Boolean(invite);
 }
 
+/** The deployment lets in only the e-mails an operator approved: no open sign-up, and an invitation alone is not enough. */
+export function approvedOnly(env: Pick<AuthEnv, "signupApprovedOnly">): boolean {
+  return env.signupApprovedOnly === "true" || env.signupApprovedOnly === "1";
+}
+
+/** The most people the waiting list keeps, so strangers cannot fill the table. */
+const WAITLIST_LIMIT = 10_000;
+
+/** Writes down an e-mail that asked to come in and was not approved, so the operator can approve it later. */
+export async function recordWaitlistAttempt(
+  prisma: Pick<PrismaClient, "waitlistEntry">,
+  email: string,
+): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || normalized.length > 254 || !normalized.includes("@")) return;
+  try {
+    const known = await prisma.waitlistEntry.findUnique({
+      where: { email: normalized },
+      select: { id: true },
+    });
+    if (!known && (await prisma.waitlistEntry.count()) >= WAITLIST_LIMIT) return;
+    await prisma.waitlistEntry.upsert({
+      where: { email: normalized },
+      create: { email: normalized },
+      update: { attempts: { increment: 1 }, lastAttemptAt: new Date() },
+    });
+  } catch {
+    // The list is a convenience for the operator: a failure here never changes the answer to the person.
+  }
+}
+
 export async function checkAdmission(
   prisma: Pick<PrismaClient, "invitation">,
   env: AuthEnv,
@@ -38,6 +69,18 @@ export async function checkAdmission(
 ): Promise<AdmissionResult> {
   const normalized = email.trim().toLowerCase();
   const policy = signupPolicyFromEnv(env);
+
+  if (approvedOnly(env)) {
+    if (!policy.enabled) {
+      return { admitted: false, requireEmailVerification: false, reason: "REGISTRATION_CLOSED" };
+    }
+    const approved =
+      (env.adminEmails ?? []).includes(normalized) ||
+      (policy.allowlist.length > 0 && emailAllowed(normalized, policy.allowlist));
+    return approved
+      ? { admitted: true, requireEmailVerification: true, reason: "allowlist" }
+      : { admitted: false, requireEmailVerification: false, reason: "EMAIL_NOT_ALLOWED" };
+  }
 
   if (policy.enabled && emailAllowed(normalized, policy.allowlist)) {
     const inviteExists = await hasPendingInvitation(prisma, normalized);

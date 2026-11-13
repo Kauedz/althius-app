@@ -12,6 +12,11 @@ SIGNUP_ALLOWLIST=you@example.com,@company.com
 
 `SIGNUPS_ENABLED` and `SIGNUP_ALLOWLIST` come from the operator's environment on every start. An empty allowlist clears any old stored list; signup order never grants privileges.
 
+To let in only approved e-mails, set `SIGNUP_APPROVED_ONLY=true`. An empty list then lets in nobody except the
+`ALTHIUS_ADMIN_EMAILS` accounts, an invitation no longer opens the door, and taking an e-mail off the list also ends
+its sessions. A refused e-mail is written to a waiting list the operator can approve from the app. Every approved
+e-mail proves its mailbox with a code or a verification link, so the deployment needs e-mail delivery.
+
 Server configuration belongs in the operator's environment. App accounts cannot change signup policy,
 server integration credentials, or deployment updates, and cannot read deployment security logs.
 

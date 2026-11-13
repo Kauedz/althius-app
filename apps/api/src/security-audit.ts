@@ -63,6 +63,44 @@ export const AUDITED_PROCEDURES: Record<string, AuditedProcedure> = {
   // Starting a sign-in replaces any wallet already connected.
   "paymentWallet.connect": { type: "credential.changed", kind: "payment_wallet" },
   "paymentWallet.disconnect": { type: "credential.deleted", kind: "payment_wallet" },
+  // The operator's own actions. Who was approved, which workspace, and what was typed never go in the record.
+  "signupAccess.add": { type: "deployment.settings.changed", kind: "signup_access" },
+  "signupAccess.remove": { type: "deployment.settings.changed", kind: "signup_access" },
+  "signupAccess.approve": { type: "deployment.settings.changed", kind: "signup_access" },
+  "signupAccess.dismiss": { type: "deployment.settings.changed", kind: "signup_waitlist" },
+  "costSettings.save": { type: "deployment.settings.changed", kind: "provider_cost" },
+  "creditsAdmin.setCostCap": {
+    type: "deployment.settings.changed",
+    kind: "provider_cost",
+    fields: ["organizationId"],
+  },
+  "creditsAdmin.grant": {
+    type: "deployment.settings.changed",
+    kind: "credits",
+    fields: ["organizationId"],
+  },
+  "creditsAdmin.setAllowance": {
+    type: "deployment.settings.changed",
+    kind: "credits",
+    fields: ["organizationId"],
+  },
+  "companiesAdmin.create": { type: "deployment.settings.changed", kind: "company" },
+  "companiesAdmin.update": {
+    type: "deployment.settings.changed",
+    kind: "company",
+    fields: ["organizationId"],
+  },
+  "companiesAdmin.remove": {
+    type: "deployment.settings.changed",
+    kind: "company",
+    fields: ["organizationId"],
+  },
+  "enrichmentSetup.save": { type: "credential.changed", kind: "data_service_key" },
+  "enrichmentSetup.saveSecond": { type: "credential.changed", kind: "data_service_key" },
+  "enrichmentSetup.saveCompanyData": { type: "credential.changed", kind: "data_service_key" },
+  "enrichmentSetup.remove": { type: "credential.deleted", kind: "data_service_key" },
+  "enrichmentSetup.removeSecond": { type: "credential.deleted", kind: "data_service_key" },
+  "enrichmentSetup.removeCompanyData": { type: "credential.deleted", kind: "data_service_key" },
   "deployment.update": {
     type: "deployment.settings.changed",
     fields: ["signupsEnabled", "computerHost"],

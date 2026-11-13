@@ -522,6 +522,15 @@ export async function findCommittee(input: {
   }
 
   if (people.length === 0) {
+    if (candidatesResult.failure === "limit_reached") {
+      return {
+        error: enrichmentBotError("limit_reached"),
+        stop: true,
+        reason: "out_of_balance",
+        guidance:
+          "Tell the person, in natural language, that the monthly limit for the product's own data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. Their own connected apps keep working. Do not name any supplier.",
+      };
+    }
     if (candidatesResult.failure === "out_of_balance") {
       return {
         error: enrichmentBotError("out_of_balance"),

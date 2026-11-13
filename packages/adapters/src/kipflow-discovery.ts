@@ -1,5 +1,5 @@
 import type { DiscoveryCriteria, TaxRegime } from "@althius/contracts";
-import { normalizeDomain, providerHasBudget, splitCityPlace } from "@althius/contracts";
+import { brlToCostMicros, normalizeDomain, splitCityPlace } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { knownCnpjRoots } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -19,6 +19,7 @@ import {
   kipflowCanAnswer,
   kipflowFilterOf,
 } from "./kipflow-filters.js";
+import { underCeiling } from "./provider-hold.js";
 
 /** The service lists at most this many companies a page. */
 const PAGE_SIZE_MAX = 50;
@@ -303,8 +304,6 @@ export class KipflowDiscovery implements DiscoveryProvider {
       this.options.budget && scope && this.options.organizationOf
         ? await this.options.organizationOf(scope.spaceId)
         : undefined;
-    let spent = organizationId ? await this.options.budget?.spent(organizationId) : undefined;
-    const cap = organizationId ? await this.options.budget?.cap?.(organizationId) : undefined;
     const deadline = scope?.deadlineMs ? Date.now() + scope.deadlineMs : undefined;
 
     const found: FoundCompany[] = [];
@@ -315,37 +314,52 @@ export class KipflowDiscovery implements DiscoveryProvider {
     const { variant } = this;
     for (let page = 0; page < variant.maxPages && found.length < target; page += 1) {
       if (deadline !== undefined && Date.now() >= deadline) break;
-      if (spent && !providerHasBudget(spent, "kipflow", cap)) {
-        getLogger().warn("company data search stopped at the monthly ceiling");
-        break;
-      }
       const missing = target - found.length;
       // A search of every company asks a little more than is missing, some being known; a dear one asks no more than is.
       const size = variant.exactPageCap
         ? Math.min(variant.exactPageCap, missing)
         : Math.min(PAGE_SIZE_MAX, Math.max(5, Math.ceil(missing * SPARE)));
       let pageCost = 0;
-      const answer = await kipflowCall({
-        token,
-        method: "POST",
-        path: variant.path,
-        body: {
-          $filter: filter,
-          $page: page,
-          $size: size,
-          datasets: [...variant.datasets],
-          ...variant.extraBody,
-        },
-        referenceBrl: size * variant.unitBrl,
-        onCost: (micros) => {
-          pageCost += micros;
-        },
-        ...(this.options.fetcher ? { fetcher: this.options.fetcher } : {}),
-      });
+      let answer: Awaited<ReturnType<typeof kipflowCall>>;
+      try {
+        // The page's price is known before it is asked for: that much room is kept under the ceiling, and the real cost replaces it.
+        answer = await underCeiling(
+          this.options.budget?.hold,
+          organizationId,
+          "kipflow",
+          brlToCostMicros(size * variant.unitBrl),
+          (report) =>
+            kipflowCall({
+              token,
+              method: "POST",
+              path: variant.path,
+              body: {
+                $filter: filter,
+                $page: page,
+                $size: size,
+                datasets: [...variant.datasets],
+                ...variant.extraBody,
+              },
+              referenceBrl: size * variant.unitBrl,
+              onCost: (micros) => {
+                pageCost += micros;
+                report(micros);
+              },
+              ...(this.options.fetcher ? { fetcher: this.options.fetcher } : {}),
+            }),
+        );
+      } catch (error) {
+        if (error instanceof EnrichmentCallError && error.kind === "limit_reached") {
+          getLogger().warn("company data search stopped at the monthly ceiling");
+          // What was found before is still given: only a search that found nothing tells the person.
+          if (found.length === 0) throw error;
+          break;
+        }
+        throw error;
+      }
       if (pageCost > 0) {
         onCost?.(pageCost);
         scope?.onProviderCost?.("kipflow", pageCost);
-        if (spent) spent = { ...spent, kipflow: (spent.kipflow ?? 0) + pageCost };
       }
       const rows = Array.isArray(answer) ? answer : [];
       returned += rows.length;

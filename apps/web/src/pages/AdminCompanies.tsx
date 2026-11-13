@@ -208,10 +208,7 @@ export function AdminCompanies() {
   }
 
   return (
-    <section
-      className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-8"
-      data-testid="admin-companies"
-    >
+    <section className="flex flex-col gap-3" data-testid="admin-companies">
       <h2 className="font-medium">
         <Trans>Companies</Trans>
       </h2>

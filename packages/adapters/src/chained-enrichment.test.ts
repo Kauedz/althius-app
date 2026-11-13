@@ -1,4 +1,4 @@
-import { PROVIDER_MONTHLY_COST_CAP_MICROS } from "@althius/contracts";
+import { providerCallEstimateMicros } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
 import { ChainedEnrichment, type ProviderBudget } from "./chained-enrichment.js";
@@ -28,10 +28,25 @@ function apifySource(over: Partial<ApifyPeopleSource> = {}) {
   } as unknown as ApifyPeopleSource;
 }
 
-function budget(
-  spent: Record<string, number> = {},
-): ProviderBudget & { record: ReturnType<typeof vi.fn> } {
-  return { spent: vi.fn(async () => spent), record: vi.fn(async () => {}) };
+/** A ceiling with `room` left in millionths of a US dollar, and the services it refuses outright; `record` sees what each call cost. */
+function budget(options: { room?: number; refuse?: string[] } = {}) {
+  let room = options.room ?? Number.POSITIVE_INFINITY;
+  const record = vi.fn(async (_organizationId: string, _provider: string, _micros: number) => {});
+  const hold = vi.fn(
+    async (input: { organizationId: string; provider: string; estimateMicros: number }) => {
+      if (options.refuse?.includes(input.provider) || input.estimateMicros > room) return null;
+      room -= input.estimateMicros;
+      return {
+        settle: async (micros: number) => {
+          if (micros > 0) await record(input.organizationId, input.provider, micros);
+        },
+      };
+    },
+  );
+  return { hold, record } as unknown as ProviderBudget & {
+    hold: typeof hold;
+    record: typeof record;
+  };
 }
 
 describe("ChainedEnrichment", () => {
@@ -125,49 +140,38 @@ describe("ChainedEnrichment", () => {
     expect(await chain.people(lookup)).toEqual([ana]);
     expect(ledger.record).toHaveBeenCalledWith("org_1", "treg", 2_000);
     expect(ledger.record).toHaveBeenCalledWith("org_1", "apify", 50_000);
-    expect(ledger.spent).toHaveBeenCalledTimes(1);
+    expect(ledger.hold).toHaveBeenCalledTimes(2);
   });
 
-  it("skips a service whose share of the month is spent, and stops them all at the ceiling", async () => {
-    const share = Math.round(PROVIDER_MONTHLY_COST_CAP_MICROS * 0.6);
+  it("asks the next service when one is refused for lack of room, and ends with the limit when all are", async () => {
     const apify = apifySource();
-    const tregSpent = new ChainedEnrichment({
+    const tregRefused = new ChainedEnrichment({
       primary: primary({ people: vi.fn(async () => [ana]) }),
       apify,
-      budget: budget({ treg: share }),
+      budget: budget({ refuse: ["treg"] }),
     }).scoped?.({ organizationId: "org_1" }) as EnrichmentProvider;
-    expect(await tregSpent.people(lookup)).toEqual([ana]);
+    expect(await tregRefused.people(lookup)).toEqual([ana]);
     expect(apify.people).toHaveBeenCalledTimes(1);
 
-    const allSpent = new ChainedEnrichment({
+    const allRefused = new ChainedEnrichment({
       primary: primary({ people: vi.fn(async () => [ana]) }),
       apify: apifySource(),
-      budget: budget({ treg: share - 1, apify: PROVIDER_MONTHLY_COST_CAP_MICROS - share + 1 }),
+      budget: budget({ refuse: ["treg", "apify"] }),
     }).scoped?.({ organizationId: "org_1" }) as EnrichmentProvider;
-    await expect(allSpent.people(lookup)).rejects.toMatchObject({ kind: "out_of_balance" });
+    await expect(allRefused.people(lookup)).rejects.toMatchObject({ kind: "limit_reached" });
   });
 
-  it("stops at the ceiling of a workspace's own allowance, not at the default one", async () => {
-    const spent = { treg: PROVIDER_MONTHLY_COST_CAP_MICROS };
+  it("keeps room for each call in turn, so the next is refused when the last room went to the one before", async () => {
+    const first = primary();
     const apify = apifySource();
-    const withDefault = new ChainedEnrichment({
-      primary: primary(),
+    const chain = new ChainedEnrichment({
+      primary: first,
       apify,
-      budget: budget(spent),
+      budget: budget({ room: providerCallEstimateMicros("treg") }),
     }).scoped({ organizationId: "org" });
-    // At the default ceiling the services are stopped.
-    await expect(withDefault.people(lookup)).rejects.toMatchObject({ kind: "out_of_balance" });
-    // On a plan five times bigger, the same spending leaves room.
-    const bigger = {
-      ...budget(spent),
-      cap: vi.fn(async () => 5 * PROVIDER_MONTHLY_COST_CAP_MICROS),
-    };
-    const first = primary({ people: vi.fn(async () => [ana]) });
-    const chain = new ChainedEnrichment({ primary: first, apify, budget: bigger }).scoped({
-      organizationId: "org",
-    });
-    expect(await chain.people(lookup)).toEqual([ana]);
-    expect(bigger.cap).toHaveBeenCalledWith("org");
+    await expect(chain.people(lookup)).rejects.toMatchObject({ kind: "limit_reached" });
+    expect(first.people).toHaveBeenCalledTimes(1);
+    expect(apify.people).not.toHaveBeenCalled();
   });
 
   it("does not meter anything when it is not scoped to a workspace", async () => {
@@ -183,7 +187,7 @@ describe("ChainedEnrichment", () => {
     });
     await chain.people(lookup);
     expect(ledger.record).not.toHaveBeenCalled();
-    expect(ledger.spent).not.toHaveBeenCalled();
+    expect(ledger.hold).not.toHaveBeenCalled();
   });
 });
 
@@ -318,15 +322,14 @@ describe("ChainedEnrichment with the Brazilian company data as the second chance
     expect(tally.record).toHaveBeenCalledWith("org", "kipflow", 120_000);
   });
 
-  it("skips the company data once its share of the month is spent", async () => {
-    const share = Math.round(PROVIDER_MONTHLY_COST_CAP_MICROS * 0.6);
+  it("does not ask the company data when the ceiling has no room for it, and tells the limit", async () => {
     const kipflow = kipflowSource();
     const chain = new ChainedEnrichment({
       kipflow,
       primary: primary(),
-      budget: budget({ kipflow: share }),
+      budget: budget({ refuse: ["kipflow"] }),
     }).scoped({ organizationId: "org" });
-    expect(await chain.people(lookup)).toEqual([]);
+    await expect(chain.people(lookup)).rejects.toMatchObject({ kind: "limit_reached" });
     expect(kipflow.people).not.toHaveBeenCalled();
   });
 });
@@ -407,13 +410,12 @@ describe("ChainedEnrichment.workEmail", () => {
     expect(apify.siteContacts).not.toHaveBeenCalled();
   });
 
-  it("does not call siteContacts and returns null when Apify budget share is spent", async () => {
+  it("does not call siteContacts and returns null when the ceiling has no room for the site actor", async () => {
     const apify = apifySource();
-    const apifyShare = Math.round(PROVIDER_MONTHLY_COST_CAP_MICROS * 0.6);
     const chain = new ChainedEnrichment({
       primary: primary({ workEmail: vi.fn(async () => null) }),
       apify,
-      budget: budget({ apify: apifyShare }),
+      budget: budget({ refuse: ["apify"] }),
     }).scoped({ organizationId: "org-1" });
     const result = await chain.workEmail({ fullName: "Ana Souza", domain: "exemplo.com.br" });
     expect(result).toBeNull();

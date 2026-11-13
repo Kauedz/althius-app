@@ -13,6 +13,7 @@ import type {
 } from "./discovery-provider.js";
 import { inPlace, normalizePlace } from "./discovery-provider.js";
 import { asksRegistry, confirmInRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
+import { underCeiling } from "./provider-hold.js";
 
 /** What the job service really billed on 12/11/2026 for each posting listed, in millionths of a US dollar. */
 const JOB_COST_MICROS = 3_000;
@@ -56,20 +57,31 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       MAX_POSTINGS_PER_RUN,
       Math.max(10, Math.ceil((limit * 4) / roles.length)),
     );
-    const rows = (
-      await Promise.all(
-        roles.map((role) =>
-          runApifyActor({
-            token,
-            actorId: this.deps.actorId ?? DEFAULT_APIFY_ACTOR_GUPY,
-            input: gupyDiscoveryInput(role, share),
-            timeoutSeconds: JOBS_TIMEOUT_SECONDS,
-            maxChargeUsd: MAX_CHARGE_PER_JOBS_RUN_USD,
-            ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
-          }),
-        ),
-      )
-    ).flat();
+    // Each run may bill up to its own limit: that much room is kept under the monthly ceiling, and the cost replaces it.
+    const rows = await underCeiling(
+      scope?.ceiling?.hold,
+      scope?.ceiling?.organizationId,
+      "apify",
+      Math.round(roles.length * MAX_CHARGE_PER_JOBS_RUN_USD * 1_000_000),
+      async (spend) => {
+        const found = (
+          await Promise.all(
+            roles.map((role) =>
+              runApifyActor({
+                token,
+                actorId: this.deps.actorId ?? DEFAULT_APIFY_ACTOR_GUPY,
+                input: gupyDiscoveryInput(role, share),
+                timeoutSeconds: JOBS_TIMEOUT_SECONDS,
+                maxChargeUsd: MAX_CHARGE_PER_JOBS_RUN_USD,
+                ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+              }),
+            ),
+          )
+        ).flat();
+        spend(found.length * JOB_COST_MICROS);
+        return found;
+      },
+    );
     scope?.onProviderCost?.("apify", rows.length * JOB_COST_MICROS);
     const signal = criteria.signal ?? "abertura-de-vagas";
     const named = rows

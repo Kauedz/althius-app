@@ -23,6 +23,7 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { fitsProfile, fitsRegistry, inPlace, stateCodeOf } from "./discovery-provider.js";
+import { underCeiling } from "./provider-hold.js";
 
 /** The map actor: businesses of a search in a place, with site, phone, address and rating. */
 export const MAPS_ACTOR = "compass~crawler-google-places";
@@ -534,12 +535,22 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       await scope?.onProgress?.({ stage: "map", place: label });
       let places: FoundCompany[];
       try {
-        places = await this.deps.map({
-          query: request.query,
-          places: request.places,
-          limit: request.perPlace,
-          timeoutSeconds: Math.max(20, Math.floor((deadline - now()) / 1000)),
-        });
+        places = await underCeiling(
+          scope?.ceiling?.hold,
+          scope?.ceiling?.organizationId,
+          "apify",
+          MAPS_RUN_COST_MICROS + request.perPlace * request.places.length * MAPS_PLACE_COST_MICROS,
+          async (spend) => {
+            const listed = await this.deps.map({
+              query: request.query,
+              places: request.places,
+              limit: request.perPlace,
+              timeoutSeconds: Math.max(20, Math.floor((deadline - now()) / 1000)),
+            });
+            spend(MAPS_RUN_COST_MICROS + listed.length * MAPS_PLACE_COST_MICROS);
+            return listed;
+          },
+        );
       } catch (error) {
         getLogger().warn("discovery map run failed", {
           name: error instanceof Error ? error.name : "unknown",

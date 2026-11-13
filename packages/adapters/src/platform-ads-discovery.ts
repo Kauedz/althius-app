@@ -16,6 +16,7 @@ import {
   mapCities,
   mapQuery,
 } from "./platform-maps-discovery.js";
+import { underCeiling } from "./provider-hold.js";
 
 /** The Meta ads library actor: Apify's own, the most used of its kind in the store. */
 export const ADS_ACTOR = "apify~facebook-ads-scraper";
@@ -151,14 +152,25 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     if (!token) throw new Error("Discovery ads is not set up");
     const wanted = scope?.target ?? limit;
     const asked = Math.min(MAX_ADS, Math.max(MIN_ADS, wanted * ADS_PER_COMPANY));
-    const rows = await runApifyActor({
-      token,
-      actorId: this.deps.actorId ?? ADS_ACTOR,
-      input: adsInput(mapQuery(criteria), asked),
-      timeoutSeconds: ADS_TIMEOUT_SECONDS,
-      maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
-      ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
-    });
+    // The run may bill up to its limit: that much room is kept under the monthly ceiling, and the cost replaces it.
+    const rows = await underCeiling(
+      scope?.ceiling?.hold,
+      scope?.ceiling?.organizationId,
+      "apify",
+      Math.round(MAX_CHARGE_PER_ADS_RUN_USD * 1_000_000),
+      async (spend) => {
+        const found = await runApifyActor({
+          token,
+          actorId: this.deps.actorId ?? ADS_ACTOR,
+          input: adsInput(mapQuery(criteria), asked),
+          timeoutSeconds: ADS_TIMEOUT_SECONDS,
+          maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
+          ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+        });
+        spend(found.length * ADS_AD_COST_MICROS);
+        return found;
+      },
+    );
     scope?.onProviderCost?.("apify", rows.length * ADS_AD_COST_MICROS);
     const signal = criteria.signal ?? "anuncios-meta";
 

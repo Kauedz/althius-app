@@ -1,8 +1,9 @@
-import { Button, Input } from "@althius/ui-web";
+import { Button, Input, Meter, MeterIndicator, MeterTrack } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { PageLoading } from "../components/PageLoading";
+import { formatBrl } from "../lib/money";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 
@@ -61,6 +62,96 @@ function MonthlyForm({
   );
 }
 
+type RowCost = {
+  kipflow: number;
+  treg: number;
+  apify: number;
+  total: number;
+  cap: number;
+  ownCap: boolean;
+};
+
+/** This client's own monthly limit for what the paid data services may cost, in reais, or the deployment's again. */
+function CostCapForm({
+  organizationId,
+  name,
+  cost,
+  busy,
+  run,
+}: {
+  organizationId: string;
+  name: string;
+  cost: RowCost;
+  busy: boolean;
+  run: (action: () => Promise<unknown>) => void;
+}) {
+  const { t } = useLingui();
+  const [cap, setCap] = useState(String(cost.cap));
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const value = Number(cap);
+    if (!Number.isFinite(value) || value < 0) return;
+    run(() => rpc.creditsAdmin.setCostCap({ organizationId, capBrl: value }));
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+      <Input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="0.01"
+        aria-label={t`Data limit for ${name}, in reais`}
+        value={cap}
+        onChange={(event) => setCap(event.target.value)}
+        className="max-w-32"
+      />
+      <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+        <Trans>Set limit</Trans>
+      </Button>
+      {cost.ownCap ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => run(() => rpc.creditsAdmin.setCostCap({ organizationId, capBrl: null }))}
+        >
+          <Trans>Use default</Trans>
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+/** What the paid data services cost this client this month, against its limit, with each service's share. */
+function CostMeter({ name, cost }: { name: string; cost: RowCost }) {
+  const { t, i18n } = useLingui();
+  const money = (reais: number) => formatBrl(reais, i18n.locale);
+  const near = cost.cap > 0 && cost.total >= cost.cap * 0.9;
+  return (
+    <div className="flex flex-col gap-1">
+      <Meter
+        value={Math.min(cost.total, cost.cap)}
+        min={0}
+        max={Math.max(cost.cap, 0.01)}
+        aria-label={t`Data cost this month for ${name}`}
+      >
+        <MeterTrack>
+          <MeterIndicator className={near ? "bg-destructive" : undefined} />
+        </MeterTrack>
+      </Meter>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground tabular-nums">
+        <span>{t`${money(cost.total)} of ${money(cost.cap)} in data this month`}</span>
+        <span>
+          Kipflow {money(cost.kipflow)} · Treg.to {money(cost.treg)} · Apify {money(cost.apify)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function CreditsRow({
   row,
   onChanged,
@@ -73,6 +164,7 @@ function CreditsRow({
     monthlyRemaining: number;
     topup: number;
     total: number;
+    cost: RowCost;
   };
   onChanged: () => Promise<void>;
 }) {
@@ -159,9 +251,10 @@ function CreditsRow({
           {t`${used} of ${row.monthlyAllowance} used this month`}
         </span>
       </div>
+      <CostMeter name={row.name} cost={row.cost} />
       <details className="group">
         <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-          <Trans>Adjust credits</Trans>
+          <Trans>Adjust credits and limit</Trans>
         </summary>
         <div className="mt-2 flex flex-col gap-2">
           <form onSubmit={add} className="flex items-center gap-2">
@@ -191,6 +284,15 @@ function CreditsRow({
             busy={busy}
             run={run}
           />
+          <CostCapForm
+            // A new limit from the server starts the field over, so it never shows a stale number.
+            key={`${row.cost.cap}:${row.cost.ownCap}`}
+            organizationId={row.organizationId}
+            name={row.name}
+            cost={row.cost}
+            busy={busy}
+            run={run}
+          />
         </div>
       </details>
       {failed ? (
@@ -210,15 +312,7 @@ export function AdminCredits() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queries.creditsAdmin.list.key() });
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-8">
-      <h2 className="font-medium">
-        <Trans>Clients</Trans>
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        <Trans>
-          Each organization's credits. You see numbers only, never what a workspace does.
-        </Trans>
-      </p>
+    <section className="flex flex-col gap-3">
       {list.isPending ? <PageLoading /> : null}
       {list.isError ? (
         <p role="alert" className="text-sm text-destructive">

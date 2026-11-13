@@ -180,6 +180,8 @@ export function useRoundLabels() {
         return { text: t`Out of credits`, problem: true };
       case "no_key":
         return { text: t`Search service not set up`, problem: true };
+      case "limit":
+        return { text: t`Monthly data limit reached`, problem: true };
       case "error":
         return { text: t`Last run failed`, problem: true };
       default:

@@ -238,6 +238,12 @@ msgstr ""
 msgid "{0} of {1} contacts"
 msgstr ""
 
+#. placeholder {0}: money(cost.total)
+#. placeholder {1}: money(cost.cap)
+#: src/pages/AdminCredits.tsx
+msgid "{0} of {1} in data this month"
+msgstr ""
+
 #. placeholder {0}: data.seats.used
 #. placeholder {1}: data.seats.limit
 #: src/pages/SpaceMembersSection.tsx
@@ -291,6 +297,11 @@ msgstr ""
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
 msgstr "{0} TB"
+
+#. placeholder {0}: formatBrl(spent, i18n.locale)
+#: src/pages/AdminIntelligencePage.tsx
+msgid "{0} this month"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -852,6 +863,14 @@ msgstr ""
 msgid "Accepting invitation…"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Access"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "Access is by approval only. Your email is on the list."
+msgstr "승인된 사용자만 이용할 수 있습니다. 이메일이 대기자 명단에 있습니다."
+
 #: src/components/VaultSettings.tsx
 msgid "Access token"
 msgstr ""
@@ -1202,7 +1221,7 @@ msgid "Adds a person to the buying committee of an account."
 msgstr ""
 
 #: src/pages/AdminCredits.tsx
-msgid "Adjust credits"
+msgid "Adjust credits and limit"
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
@@ -1542,6 +1561,7 @@ msgstr "승인 모델"
 msgid "Approvals"
 msgstr "승인"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -1549,6 +1569,11 @@ msgstr "승인"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Approve"
 msgstr "승인"
+
+#. placeholder {0}: item.email
+#: src/pages/AdminAccess.tsx
+msgid "Approve {0}"
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Approve and send"
@@ -1951,10 +1976,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
-msgstr ""
-
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Brazilian company data key"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -2424,7 +2445,7 @@ msgstr ""
 msgid "Clicks, types and scrolls on the bot's computer screen."
 msgstr ""
 
-#: src/pages/AdminCredits.tsx
+#: src/pages/AdminIntelligencePage.tsx
 msgid "Clients"
 msgstr ""
 
@@ -3503,6 +3524,7 @@ msgstr "루틴을 실행할 수 없습니다"
 
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCostSettings.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -3965,8 +3987,12 @@ msgstr "다크"
 msgid "Data"
 msgstr ""
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Data key"
+#: src/pages/AdminCredits.tsx
+msgid "Data cost this month for {name}"
+msgstr ""
+
+#: src/pages/AdminCredits.tsx
+msgid "Data limit for {name}, in reais"
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -4243,11 +4269,17 @@ msgstr ""
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "닫기"
+
+#. placeholder {0}: item.email
+#: src/pages/AdminAccess.tsx
+msgid "Dismiss {0}"
+msgstr ""
 
 #: src/pages/shell/composer-error.tsx
 msgid "Dismiss error"
@@ -4345,10 +4377,6 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "각 이름은 한 번만 사용할 수 있습니다."
-
-#: src/pages/AdminCredits.tsx
-msgid "Each organization's credits. You see numbers only, never what a workspace does."
-msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Each person's phone."
@@ -5702,6 +5730,10 @@ msgstr "key"
 msgid "Key"
 msgstr ""
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key for {name}"
+msgstr ""
+
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Kind of address"
 msgstr ""
@@ -6532,6 +6564,14 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Monthly credits for {name}"
+msgstr ""
+
+#: src/pages/AdminCostSettings.tsx
+msgid "Monthly data limit per client, in reais"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Monthly data limit reached"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -8982,6 +9022,7 @@ msgstr "토요일"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCostSettings.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9268,10 +9309,6 @@ msgstr "검색 중…"
 msgid "Seats"
 msgstr ""
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Second data key"
-msgstr ""
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr ""
@@ -9539,6 +9576,14 @@ msgstr "서버 이름"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Server URL"
 msgstr "서버 URL"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Services"
+msgstr ""
+
+#: src/pages/AdminCredits.tsx
+msgid "Set limit"
+msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
@@ -10296,10 +10341,6 @@ msgstr ""
 msgid "The file needs a Company or Name column."
 msgstr ""
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "The key behind the product's searches and lookups. It is saved once and never shown again."
-msgstr ""
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The message did not go out. Try again."
 msgstr ""
@@ -10971,6 +11012,10 @@ msgstr "업로드"
 msgid "Urgent"
 msgstr ""
 
+#: src/pages/AdminCostSettings.tsx
+msgid "US$ 1 in reais"
+msgstr ""
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/settings-nav.ts
 msgid "Usage"
@@ -11195,6 +11240,10 @@ msgstr ""
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "줄에서 기다리는 중…"
+
+#: src/pages/AdminAccess.tsx
+msgid "Waiting list"
+msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Waiting to run"
@@ -11593,6 +11642,10 @@ msgstr ""
 #: src/pages/accounts/accounts-page.tsx
 msgid "You have no contacts yet. They appear when you build a company's committee."
 msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "You’re on the waiting list"
+msgstr "대기자 명단에 등록되었습니다"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

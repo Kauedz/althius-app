@@ -5,6 +5,7 @@ import {
   listCreditsAsAdmin,
   MAX_ORGANIZATIONS,
   setAllowanceAsAdmin,
+  setCostCapAsAdmin,
 } from "./credits-admin.js";
 
 const NOW = new Date("2026-11-21T00:00:00Z");
@@ -13,6 +14,15 @@ function deps(options: { admin?: boolean; organizations?: number; known?: boolea
   const create = vi.fn().mockResolvedValue({});
   const upsert = vi.fn().mockResolvedValue({});
   const groupBy = vi.fn().mockResolvedValue([]);
+  const costGroupBy = vi.fn(async (args: { where: { costBrlMicros?: unknown } }) =>
+    // Reais-priced rows first; a row written before the rate was kept is priced in dollars.
+    args.where.costBrlMicros === null
+      ? []
+      : [
+          { organizationId: "o1", provider: "kipflow", _sum: { costBrlMicros: 12_500_000n } },
+          { organizationId: "o1", provider: "treg", _sum: { costBrlMicros: 2_250_000n } },
+        ],
+  );
   const total = options.organizations ?? 2;
   const organizations = Array.from({ length: total }, (_, index) => ({
     id: `o${index + 1}`,
@@ -37,6 +47,8 @@ function deps(options: { admin?: boolean; organizations?: number; known?: boolea
       upsert,
     },
     platformCreditEntry: { groupBy, create },
+    platformProviderCost: { groupBy: costGroupBy },
+    deploymentSettings: { findUnique: vi.fn().mockResolvedValue(null) },
   };
   return {
     deps: {
@@ -64,6 +76,8 @@ describe("credits administration", () => {
           monthlyRemaining: 1000,
           topup: 0,
           total: 1000,
+          // R$ 14,75 of R$ 100: what each paid service cost, in reais, and the default ceiling.
+          cost: { kipflow: 12.5, treg: 2.25, apify: 0, total: 14.75, cap: 100, ownCap: false },
         },
         {
           organizationId: "o2",
@@ -73,9 +87,35 @@ describe("credits administration", () => {
           monthlyRemaining: 1000,
           topup: 0,
           total: 1000,
+          cost: { kipflow: 0, treg: 0, apify: 0, total: 0, cap: 100, ownCap: false },
         },
       ],
     });
+  });
+
+  it("sets one organization's ceiling for the data services in centavos, or clears it to follow the deployment's", async () => {
+    const { deps: d, upsert } = deps();
+    await setCostCapAsAdmin(d, "u1", { organizationId: "o1", capBrl: 250.5 });
+    expect(upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ update: { providerCostCapBrlCents: 25_050 } }),
+    );
+    await setCostCapAsAdmin(d, "u1", { organizationId: "o1", capBrl: null });
+    expect(upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ update: { providerCostCapBrlCents: null } }),
+    );
+  });
+
+  it("refuses to set a ceiling for someone who is not an admin, or for an organization that does not exist", async () => {
+    const stranger = deps({ admin: false });
+    await expect(
+      setCostCapAsAdmin(stranger.deps, "u1", { organizationId: "o1", capBrl: 1 }),
+    ).rejects.toBeInstanceOf(ORPCError);
+    const missing = deps({ known: false });
+    await expect(
+      setCostCapAsAdmin(missing.deps, "u1", { organizationId: "nope", capBrl: 1 }),
+    ).rejects.toBeInstanceOf(ORPCError);
+    expect(stranger.upsert).not.toHaveBeenCalled();
+    expect(missing.upsert).not.toHaveBeenCalled();
   });
 
   it("reads only the owner's name and e-mail of an organization, nothing of its workspace", async () => {
@@ -95,7 +135,9 @@ describe("credits administration", () => {
     const large = deps({ organizations: MAX_ORGANIZATIONS });
     await listCreditsAsAdmin(large.deps, "u1", NOW);
     expect(large.groupBy).toHaveBeenCalledTimes(small.groupBy.mock.calls.length);
-    expect(large.prisma.platformCreditAccount.findMany).toHaveBeenCalledTimes(1);
+    // One read of the accounts for the credits and one for the ceilings, however many organizations.
+    expect(large.prisma.platformCreditAccount.findMany).toHaveBeenCalledTimes(2);
+    expect(large.prisma.platformProviderCost.groupBy).toHaveBeenCalledTimes(2);
   });
 
   it("says when there are more organizations than it shows", async () => {

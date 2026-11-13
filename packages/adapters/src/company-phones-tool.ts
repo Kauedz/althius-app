@@ -1,4 +1,5 @@
 import {
+  brlToCostMicros,
   COMPANY_PHONE_COST_BRL,
   COMPANY_PHONE_CREDITS,
   COMPANY_PHONES_MAX,
@@ -12,10 +13,16 @@ import {
   recentSignalCheck,
   recordSignalCheck,
 } from "@althius/db";
-import { EnrichmentCallError, enrichmentBotError, enrichmentFailureKind } from "./enrichment.js";
+import {
+  CEILING_MESSAGE,
+  EnrichmentCallError,
+  enrichmentBotError,
+  enrichmentFailureKind,
+} from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import { kipflowCall } from "./kipflow-client.js";
 import { NOT_SET_UP } from "./not-set-up.js";
+import { holdFor } from "./provider-hold.js";
 
 /** How many times one run may ask for company phones: each phone is billed, so a run that loses its way is stopped. */
 export const COMPANY_PHONE_LOOKUPS_PER_RUN = 3;
@@ -160,6 +167,13 @@ export async function companyPhones(input: {
   }
 
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
+  const room = await holdFor(
+    input.credits.holdProviderCost,
+    organizationId,
+    "kipflow",
+    brlToCostMicros(asked * COMPANY_PHONE_COST_BRL),
+  );
+  if (room === null) return { error: CEILING_MESSAGE, stop: true };
   const hold = await input.credits.spend({
     organizationId,
     credits: asked * COMPANY_PHONE_CREDITS,
@@ -170,7 +184,10 @@ export async function companyPhones(input: {
     runId: input.runId,
     source: `spend:${input.effectKey}:phones`,
   });
-  if (!hold.ok) return { error: NO_CREDITS };
+  if (!hold.ok) {
+    await room?.settle(0).catch(() => undefined);
+    return { error: NO_CREDITS };
+  }
 
   let micros = 0;
   let phones: CompanyPhone[];
@@ -187,15 +204,18 @@ export async function companyPhones(input: {
     });
     phones = data === null ? [] : companyPhonesOf(data).slice(0, asked);
   } catch (error) {
+    await room?.settle(micros).catch(() => undefined);
     if (hold.entryId) await input.credits.refund(hold.entryId);
     return {
       error: enrichmentBotError(enrichmentFailureKind(error)),
-      ...(error instanceof EnrichmentCallError && error.kind === "out_of_balance"
+      ...(error instanceof EnrichmentCallError &&
+      (error.kind === "out_of_balance" || error.kind === "limit_reached")
         ? { stop: true }
         : {}),
     };
   }
 
+  await room?.settle(micros).catch(() => undefined);
   // Only the phones found are charged: the hold is given back and what was found is charged on its own.
   let entryId = hold.entryId;
   if (hold.entryId && phones.length !== asked) {
@@ -216,7 +236,7 @@ export async function companyPhones(input: {
     }
   }
   if (entryId) await input.credits.recordCost(entryId, BigInt(micros));
-  if (micros > 0) {
+  if (!room && micros > 0) {
     await input.credits
       .recordProviderCost?.({
         organizationId,

@@ -36,7 +36,12 @@ import {
   sessionForAuthHook,
   signedBearer,
 } from "./account-security.js";
-import { checkAdmission, hasPendingInvitation } from "./admission.js";
+import {
+  approvedOnly,
+  checkAdmission,
+  hasPendingInvitation,
+  recordWaitlistAttempt,
+} from "./admission.js";
 import { breachedPasswordCheck } from "./breached-password.js";
 import { passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
@@ -107,6 +112,10 @@ export interface AuthEnv {
   webOrigin: string;
   signupsEnabled: string | undefined;
   signupAllowlist: string | undefined;
+  /** "true": only approved e-mails (the list above and the operators) can come in; an invitation does not open the door. */
+  signupApprovedOnly?: string | undefined;
+  /** Operators, who are always approved when the deployment lets in approved e-mails only. */
+  adminEmails?: string[];
   extraOrigins?: string[];
   /** SHA-256 signing certificate fingerprints of Android apps allowed to use this server's passkeys. */
   androidAppCertFingerprints?: string[];
@@ -443,6 +452,19 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           if (!(await ctx.context.internalAdapter.findUserByEmail(email))) {
             const admission = await checkAdmission(prisma, env, email);
             if (!admission.admitted) {
+              // Approved-only: the person is told they wait, and the operator sees them in the waiting list.
+              if (approvedOnly(env)) {
+                if (admission.reason === "EMAIL_NOT_ALLOWED") {
+                  await recordWaitlistAttempt(prisma, email);
+                }
+                throw new APIError("BAD_REQUEST", {
+                  code: admission.reason,
+                  message:
+                    admission.reason === "REGISTRATION_CLOSED"
+                      ? "Registration is closed"
+                      : "Email is not allowed to register",
+                });
+              }
               if (ctx.path === SEND_SIGN_IN_CODE_PATH) return ctx.json({ success: true });
               throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
             }
@@ -456,6 +478,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             .toLowerCase();
           const admission = await checkAdmission(prisma, env, email);
           if (!admission.admitted) {
+            if (approvedOnly(env) && admission.reason === "EMAIL_NOT_ALLOWED") {
+              await recordWaitlistAttempt(prisma, email);
+            }
             throw new APIError("BAD_REQUEST", {
               code: admission.reason,
               message:
@@ -510,13 +535,23 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 findSession: async (token: string) => {
                   const session = await findSession(token);
                   if (!session || isMessagingEmail(session.user.email)) return null;
-                  if (session.user.emailVerified) return session;
-                  if (env.oidc?.allowSignupBypass) {
+                  const viaOidcBypass = async () => {
+                    if (!env.oidc?.allowSignupBypass) return false;
                     const accounts = await ctx.context.internalAdapter.findAccounts(
                       session.user.id,
                     );
-                    if (accounts.some((account) => account.providerId === "oidc")) return session;
+                    return accounts.some((account) => account.providerId === "oidc");
+                  };
+                  // Approved-only: taking an e-mail off the list also ends its sessions, not only its sign-up.
+                  if (
+                    approvedOnly(env) &&
+                    !(await checkAdmission(prisma, env, session.user.email)).admitted &&
+                    !(await viaOidcBypass())
+                  ) {
+                    return null;
                   }
+                  if (session.user.emailVerified) return session;
+                  if (await viaOidcBypass()) return session;
                   const admission = await checkAdmission(prisma, env, session.user.email);
                   return admission.admitted && !admission.requireEmailVerification ? session : null;
                 },
@@ -584,6 +619,18 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               });
             }
             const admission = await checkAdmission(prisma, env, user.email);
+            if (approvedOnly(env) && !admission.admitted && !bypassAllowlist) {
+              if (admission.reason === "EMAIL_NOT_ALLOWED") {
+                await recordWaitlistAttempt(prisma, user.email);
+              }
+              throw new APIError("FORBIDDEN", {
+                code: admission.reason,
+                message:
+                  admission.reason === "REGISTRATION_CLOSED"
+                    ? "Registration is closed"
+                    : "Email is not allowed to register",
+              });
+            }
             if (
               !user.emailVerified &&
               (policy.allowlist.length > 0 ||

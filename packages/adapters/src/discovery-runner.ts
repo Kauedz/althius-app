@@ -16,6 +16,7 @@ import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
+import { EnrichmentCallError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
@@ -208,6 +209,10 @@ export async function runRound(
     }
   };
 
+  const { holdProviderCost } = deps.credits;
+  const ceiling = holdProviderCost
+    ? { organizationId: await deps.credits.organizationOf(round.spaceId), hold: holdProviderCost }
+    : undefined;
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
   try {
     companies = await deps.provider.search(
@@ -222,9 +227,11 @@ export async function runRound(
       {
         spaceId: round.spaceId,
         target: round.maxResults,
+        ...(ceiling ? { ceiling } : {}),
         onProviderCost: (provider, micros) => {
           cost += micros;
-          providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
+          // With a ceiling the source wrote the cost itself, as the call ended: it is not written twice.
+          if (!ceiling) providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
         },
         onFound: deliver,
         onProgress: async (progress) => {
@@ -244,6 +251,8 @@ export async function runRound(
     // What was already delivered is charged; the rest of the hold is given back.
     await writeCost();
     if (added > 0 || known > 0) return done("ok", added, known);
+    if (error instanceof EnrichmentCallError && error.kind === "limit_reached")
+      return done("limit");
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
 

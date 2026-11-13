@@ -21,14 +21,24 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({ t: (strings: TemplateStringsArray) => strings.join("") }),
+  useLingui: () => ({
+    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+      strings.reduce((text, part, at) => text + part + String(values[at] ?? ""), ""),
+    i18n: { locale: "en" },
+  }),
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@althius/ui-web", () => ({
   Button: (props: React.ComponentProps<"button">) => <button {...props} />,
   buttonVariants: () => "",
   Input: (props: React.ComponentProps<"input">) => <input {...props} />,
+  Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  TabsList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  TabsTrigger: ({ children }: { children: ReactNode }) => <button type="button">{children}</button>,
+  TabsContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("./AdminCostSettings", () => ({ AdminCostSettings: () => null }));
 vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</div> }));
 vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));
@@ -50,6 +60,30 @@ vi.mock("../lib/query", () => ({
   useSpaceQueries: () => ({
     me: {
       queryOptions: () => ({ queryKey: ["me"], queryFn: async () => ({ isAdmin: state.isAdmin }) }),
+    },
+    creditsAdmin: {
+      list: {
+        key: () => ["credits"],
+        queryOptions: () => ({
+          queryKey: ["credits"],
+          queryFn: async () => ({
+            truncated: false,
+            organizations: [
+              {
+                cost: {
+                  kipflow: 12.5,
+                  treg: 2.25,
+                  apify: 0,
+                  total: 14.75,
+                  cap: 100,
+                  ownCap: false,
+                },
+              },
+              { cost: { kipflow: 1, treg: 0, apify: 3, total: 4, cap: 100, ownCap: false } },
+            ],
+          }),
+        }),
+      },
     },
     enrichmentSetup: {
       get: {
@@ -145,10 +179,16 @@ it("shows that the key is active once one is saved", async () => {
   expect(host.textContent).toContain("Active");
 });
 
-it("says the key is not set yet, and never names the data service", async () => {
+it("names each paid service by its own name, with what it cost this month across clients", async () => {
   await show();
   expect(host.textContent).toContain("Not set");
-  expect(host.textContent?.toLowerCase()).not.toContain("treg");
+  const cards = [...host.querySelectorAll("section")].map((section) => section.textContent ?? "");
+  expect(cards[0]).toContain("Treg.to");
+  expect(cards[0]).toContain("R$2.25 this month");
+  expect(cards[1]).toContain("Apify");
+  expect(cards[1]).toContain("R$3.00 this month");
+  expect(cards[2]).toContain("Kipflow");
+  expect(cards[2]).toContain("R$13.50 this month");
 });
 
 it("offers nothing to someone who is not an admin", async () => {
@@ -237,7 +277,7 @@ it("asks before removing a key, and removes only the one it was asked about", as
 it("saves the Brazilian company data key on its own", async () => {
   await show();
   const sections = [...host.querySelectorAll("section")];
-  expect(sections[2]!.textContent).toContain("Brazilian company data key");
+  expect(sections[2]!.textContent).toContain("Kipflow");
   expect(sections[2]!.textContent).toContain("Not set");
   const input = sections[2]!.querySelector("input")!;
   await act(async () => {

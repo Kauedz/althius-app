@@ -8,22 +8,31 @@ import {
 } from "@althius/adapters";
 import { teamInviteEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
-import { WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
+import { setBrlPerUsd, WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
 import {
   CompanyNotFoundError,
   connectedMailbox,
   listCompanies,
   listSenderAccounts,
+  listWaitlist,
   personalWhatsappLogin,
+  providerCostSettings,
   provisionCompany,
+  removeFromWaitlist,
   removeSenderAccount,
   saveMatrixAccount,
+  saveProviderCostSettings,
   senderMatrixLogins,
   updateCompany,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../admins.js";
-import { grantCreditsAsAdmin, listCreditsAsAdmin, setAllowanceAsAdmin } from "../credits-admin.js";
+import {
+  grantCreditsAsAdmin,
+  listCreditsAsAdmin,
+  setAllowanceAsAdmin,
+  setCostCapAsAdmin,
+} from "../credits-admin.js";
 import {
   deleteOrganizationWithAccounts,
   OrganizationDeletionError,
@@ -317,8 +326,55 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         await deps.signupAllowlist?.remove(input.entry);
         return { ok: true as const };
       }),
+      waitlist: authed.signupAccess.waitlist.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const rows = await listWaitlist(deps.prisma);
+        return {
+          entries: rows.map((row) => ({
+            email: row.email,
+            attempts: row.attempts,
+            lastAttemptAt: row.lastAttemptAt.toISOString(),
+          })),
+        };
+      }),
+      approve: authed.signupAccess.approve.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        try {
+          await deps.signupAllowlist?.add(input.email, context.actor.userId);
+        } catch (error) {
+          throw refuse(error instanceof Error ? error.message : "Could not save this entry");
+        }
+        await removeFromWaitlist(deps.prisma, input.email);
+        return { ok: true as const };
+      }),
+      dismiss: authed.signupAccess.dismiss.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        await removeFromWaitlist(deps.prisma, input.email);
+        return { ok: true as const };
+      }),
+    },
+    costSettings: {
+      get: authed.costSettings.get.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const settings = await providerCostSettings(deps.prisma);
+        return { brlPerUsd: settings.brlPerUsd, capBrl: settings.capBrlCents / 100 };
+      }),
+      save: authed.costSettings.save.handler(async ({ context, input }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        await saveProviderCostSettings(deps.prisma, {
+          ...(input.brlPerUsd !== undefined ? { brlPerUsd: input.brlPerUsd } : {}),
+          ...(input.capBrl !== undefined ? { capBrlCents: Math.round(input.capBrl * 100) } : {}),
+        });
+        // This process uses the new rate at once; the others read it within their refresh.
+        if (input.brlPerUsd !== undefined) setBrlPerUsd(input.brlPerUsd);
+        return { ok: true as const };
+      }),
     },
     creditsAdmin: {
+      setCostCap: authed.creditsAdmin.setCostCap.handler(async ({ context, input }) => {
+        await setCostCapAsAdmin(deps, context.actor.userId, input);
+        return { ok: true as const };
+      }),
       list: authed.creditsAdmin.list.handler(({ context }) =>
         listCreditsAsAdmin(deps, context.actor.userId, new Date()),
       ),

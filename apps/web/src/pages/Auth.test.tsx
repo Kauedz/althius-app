@@ -90,10 +90,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
   delete window.althiusDesktop;
 });
-async function render(mode: "in" | "up" | "forgot" = "in") {
+async function render(mode: "in" | "up" | "forgot" = "in", at = "/") {
   await act(async () =>
     root.render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <AuthPage mode={mode} />
       </MemoryRouter>,
     ),
@@ -360,4 +360,38 @@ it("informs user if account exists after requesting password reset", async () =>
   });
   expect(host.textContent).toContain("If an account exists for this email, we sent a reset link.");
   expect(host.querySelector('a[href="/sign-in"]')).not.toBeNull();
+});
+
+it("tells an e-mail that is not approved it is on the waiting list, asking for no code, and lets it go back", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
+  vi.mocked(authClient.emailOtp.sendVerificationOtp).mockResolvedValue({
+    data: null,
+    error: { code: "EMAIL_NOT_ALLOWED", message: "Email is not allowed to register" },
+  } as never);
+  await render();
+  await enter(host.querySelector('input[name="email"]'), "stranger@example.com");
+  await submit();
+  expect(host.querySelector("h1")!.textContent).toBe("You’re on the waiting list");
+  expect(host.textContent).toContain("Access is by approval only.");
+  expect(host.querySelector('input[aria-label="Code"]')).toBeNull();
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  await act(async () => button("Back").click());
+  expect(host.querySelector('input[name="email"]')).not.toBeNull();
+});
+
+it("tells a refused sign-up the same, and a provider that sends the person back with the same reason", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({ ...capabilities, passwordAuth: true });
+  vi.mocked(authClient.signIn.email).mockResolvedValue({
+    data: null,
+    error: { code: "EMAIL_NOT_ALLOWED" },
+  } as never);
+  await render();
+  await enter(host.querySelector('input[name="email"]'), "stranger@example.com");
+  await enter(host.querySelector('input[name="password"]'), "a-long-enough-password");
+  await submit();
+  expect(host.querySelector("h1")!.textContent).toBe("You’re on the waiting list");
+
+  await act(async () => root.render(null));
+  await render("in", "/sign-in?error=EMAIL_NOT_ALLOWED");
+  expect(host.querySelector("h1")!.textContent).toBe("You’re on the waiting list");
 });
