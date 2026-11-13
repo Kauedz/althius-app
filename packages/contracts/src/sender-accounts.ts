@@ -17,7 +17,8 @@ export type SenderAccount = z.infer<typeof SenderAccountSchema>;
  * What a bridge login is for: the person's sequence sender, or the hidden-customer WhatsApp of the signals, a
  * separate number that only sends approved tests. Absent is a sequence sender, as before.
  */
-export const SenderPurposeSchema = z.enum(["sequence", "signal_probe"]);
+/** sequence: a person's own sender; signal_probe: the hidden-customer WhatsApp; bot_line: the deployment's WhatsApp for talking to bots. */
+export const SenderPurposeSchema = z.enum(["sequence", "signal_probe", "bot_line"]);
 export type SenderPurpose = z.infer<typeof SenderPurposeSchema>;
 
 /** Connecting through a bridge needs the person to have accepted the risk first. */

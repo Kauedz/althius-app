@@ -101,6 +101,7 @@ import {
   telegramSettings,
   UserDevices,
   userDeviceForwardSecret,
+  whatsappLineSurfaces,
   withRunWorker,
   withSecretPersistence,
 } from "@althius/adapters";
@@ -230,8 +231,11 @@ async function main() {
     messagingPlatformsFromEnv(values).filter(
       (platform) => platform.provider !== "slack" || !process.env.SLACK_CLIENT_ID,
     );
-  // The Telegram bot an admin saved in the app joins the environment's platforms, and a save reloads them here too.
+  // The Telegram bot an admin saved in the app, and the WhatsApp line connected through the bridge, join the
+  // environment's platforms, and a change reloads them here too: the bots' answers go out from this process.
   const telegramKey = telegramSettings(prisma, secrets);
+  const lineConfig = matrixConfigFromEnv(process.env);
+  const lineClient = lineConfig ? createMatrixClient(lineConfig) : undefined;
   const legacyMessaging =
     process.env.MESSAGING_OPEN_SIGNUP === "true" && !deploymentModelConfigured
       ? undefined
@@ -242,6 +246,7 @@ async function main() {
               ...messagingEnv,
               ...(await telegramFromVault(telegramKey, messagingEnv)),
             }),
+          extra: () => whatsappLineSurfaces({ prisma, client: lineClient }),
         });
   void legacyMessaging?.reload();
   const stopConfigWatch = legacyMessaging

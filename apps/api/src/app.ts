@@ -24,6 +24,7 @@ import {
 import type {
   ComposioProvider,
   ConnectorRegistry,
+  MatrixLineSurface,
   PluginRepoFetcher,
   RemoteConnectorDependencies,
   UserDeviceGateway,
@@ -77,6 +78,7 @@ import {
   KipflowSignalCollector,
   kipflowSettings,
   logContextDecision,
+  MATRIX_LINE_USER,
   McpConnector,
   McpOAuthBroker,
   MESSAGING_CONFIG_TOPIC,
@@ -117,6 +119,7 @@ import {
   userDeviceForwardSecret,
   userDeviceInternalAddress,
   verifyModelServesAgents,
+  whatsappLineSurfaces,
   withSecretPersistence,
 } from "@althius/adapters";
 import { createAuth, isBlockedAuthPath, loopbackTwinOrigins } from "@althius/auth";
@@ -452,9 +455,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     messagingPlatformsFromEnv(values, { pollInboundMessages: true }).filter(
       (platform) => platform.provider !== "slack" || !env.slackClientId,
     );
-  // The Telegram bot can also be saved by an admin from the app; saving it reloads the platforms here and in the
-  // other processes, without a restart.
+  const matrixConfig = matrixConfigFromEnv(process.env);
+  const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
+  // The Telegram bot can also be saved by an admin from the app, and the WhatsApp line connected through the bridge;
+  // either reloads the platforms here and in the other processes, without a restart.
   const telegramKey = telegramSettings(prisma, secrets);
+  let whatsappLine: MatrixLineSurface | undefined;
   const deploymentSurface =
     messagingOverride ||
     isVitestRuntime() ||
@@ -464,11 +470,25 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           initial: platformsOf(env),
           build: async () =>
             platformsOf({ ...env, ...(await telegramFromVault(telegramKey, env)) }),
+          extra: () =>
+            whatsappLineSurfaces({
+              prisma,
+              client: matrixClient,
+              onLine: (line) => {
+                whatsappLine = line;
+              },
+            }),
         });
   void deploymentSurface?.reload();
   const processId = randomUUID();
   const stopConfigWatch = deploymentSurface
     ? reloadOnConfigChange(realtime, deploymentSurface, processId)
+    : undefined;
+  const reloadMessaging = deploymentSurface
+    ? async () => {
+        await deploymentSurface.reload();
+        await realtime.publish(MESSAGING_CONFIG_TOPIC, processId).catch(() => undefined);
+      }
     : undefined;
   const legacyMessaging = messagingOverride ?? deploymentSurface;
   const { messaging, installations: messagingInstallations } = messagingOverride
@@ -535,8 +555,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const apifySettings = new ApifySettings(prisma, secrets);
   const companyDataSettings = kipflowSettings(prisma, secrets);
-  const matrixConfig = matrixConfigFromEnv(process.env);
-  const matrixClient = matrixConfig ? createMatrixClient(matrixConfig) : undefined;
   const matrix =
     matrixConfig && matrixClient
       ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
@@ -893,15 +911,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       },
       openSignup: env.messagingOpenSignup,
     },
-    telegram: deploymentSurface
-      ? {
-          settings: telegramKey,
-          reload: async () => {
-            await deploymentSurface.reload();
-            await realtime.publish(MESSAGING_CONFIG_TOPIC, processId).catch(() => undefined);
-          },
-        }
-      : undefined,
+    telegram: reloadMessaging ? { settings: telegramKey, reload: reloadMessaging } : undefined,
+    reloadMessaging,
     env: {
       phoneCallsEnabled: env.phoneCallsEnabled,
       phoneCallRingSeconds: env.phoneCallRingSeconds,
@@ -1129,6 +1140,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       hsToken: matrixConfig.hsToken,
       ownPrefix: "@althius_",
       db: { recordReply: (reply) => recordMatrixReply(prisma, reply) },
+      ...(matrixClient
+        ? {
+            line: {
+              userMxid: matrixClient.userMxid(MATRIX_LINE_USER),
+              receive: async (reply) => {
+                await whatsappLine?.receive(reply);
+              },
+              invited: async (roomId) => {
+                await whatsappLine?.invited(roomId);
+              },
+            },
+          }
+        : {}),
     });
   }
   if (billing && billingProvider) {

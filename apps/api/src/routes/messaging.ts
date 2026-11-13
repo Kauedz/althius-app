@@ -1,11 +1,14 @@
 import { messagingDeliverJob } from "@althius/adapter-kit";
+import { MATRIX_LINE_USER } from "@althius/adapters";
 import { displayName } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import {
   crossSpaceCommunicationAllowed,
   formatMessagingLinkCode,
   issueMessagingLinkCode,
+  removeWhatsappLine,
   runAsSystem,
+  whatsappLineLogin,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
@@ -76,6 +79,28 @@ export function messagingRoutes(ctx: RouterContext) {
           }
           await deps.telegram.settings.remove();
           await deps.telegram.reload();
+          return { ok: true as const };
+        }),
+      },
+      whatsappLine: {
+        get: authed.messaging.whatsappLine.get.handler(async ({ context }) => ({
+          canConfigure:
+            Boolean(deps.matrix?.channels.includes("whatsapp")) &&
+            (await isAdmin(deps, context.actor.userId)),
+          connected: Boolean(await whatsappLineLogin(deps.prisma).catch(() => null)),
+        })),
+        remove: authed.messaging.whatsappLine.remove.handler(async ({ context }) => {
+          if (!(await isAdmin(deps, context.actor.userId))) {
+            throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+          }
+          const logins = await removeWhatsappLine(deps.prisma);
+          for (const loginId of logins) {
+            // A login the bridge no longer has is already gone.
+            await deps.matrix?.client
+              .logout(MATRIX_LINE_USER, "whatsapp", loginId)
+              .catch(() => undefined);
+          }
+          await deps.reloadMessaging?.();
           return { ok: true as const };
         }),
       },

@@ -6,10 +6,24 @@ export interface MatrixReply {
   roomId: string;
   eventId: string;
   text: string;
+  /** Who wrote it: the bridge's user for the person on the network, like `@whatsapp_5511999990000:server`. */
+  sender: string;
 }
 
 export interface MatrixReplyDb {
+  /** Records a reply in a chat Althius opened; `"unknown_room"` when the room is none of those. */
   recordReply(reply: MatrixReply): Promise<unknown>;
+}
+
+/**
+ * The deployment's WhatsApp line, the number people message to talk to their bot: a message in one of its rooms is a
+ * conversation with the bot, and an invitation to a new one is accepted so its messages arrive.
+ */
+export interface MatrixLineInbound {
+  /** The Matrix id of the line's user. */
+  userMxid: string;
+  receive(reply: MatrixReply): Promise<void>;
+  invited(roomId: string): Promise<void>;
 }
 
 function sameToken(given: string | null, expected: string): boolean {
@@ -31,7 +45,23 @@ function replyOf(event: unknown, ownPrefix: string): MatrixReply | null {
   if (typeof e.event_id !== "string" || typeof e.room_id !== "string") return null;
   if (typeof e.sender !== "string" || e.sender.startsWith(ownPrefix)) return null;
   if (e.content?.msgtype !== "m.text" || typeof e.content.body !== "string") return null;
-  return { roomId: e.room_id, eventId: e.event_id, text: e.content.body };
+  return { roomId: e.room_id, eventId: e.event_id, text: e.content.body, sender: e.sender };
+}
+
+/** The room the line's user was invited to, when the event is that invitation. */
+function invitationOf(event: unknown, userMxid: string): string | null {
+  const e = event as {
+    type?: unknown;
+    room_id?: unknown;
+    state_key?: unknown;
+    content?: { membership?: unknown };
+  };
+  return e?.type === "m.room.member" &&
+    e.state_key === userMxid &&
+    e.content?.membership === "invite" &&
+    typeof e.room_id === "string"
+    ? e.room_id
+    : null;
 }
 
 /**
@@ -45,6 +75,7 @@ export async function handleMatrixTransaction(input: {
   ownPrefix: string;
   body: unknown;
   db: MatrixReplyDb;
+  line?: MatrixLineInbound | undefined;
 }): Promise<{ status: 200 | 400 | 403 | 500; body: Record<string, unknown> }> {
   const bearer = /^Bearer (.+)$/.exec(input.authorization ?? "")?.[1] ?? null;
   if (!sameToken(bearer, input.hsToken)) {
@@ -56,8 +87,16 @@ export async function handleMatrixTransaction(input: {
   }
   try {
     for (const event of events) {
+      const invitation = input.line ? invitationOf(event, input.line.userMxid) : null;
+      if (invitation && input.line) {
+        await input.line.invited(invitation);
+        continue;
+      }
       const reply = replyOf(event, input.ownPrefix);
-      if (reply) await input.db.recordReply(reply);
+      if (!reply) continue;
+      // A chat Althius opened records the reply; any other room may be the line's, which tells for itself.
+      const outcome = await input.db.recordReply(reply);
+      if (outcome === "unknown_room" && input.line) await input.line.receive(reply);
     }
   } catch {
     return { status: 500, body: { errcode: "M_UNKNOWN", error: "Could not handle the events" } };

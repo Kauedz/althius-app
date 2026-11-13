@@ -16,6 +16,10 @@ const messaging = vi.hoisted(() => ({
   channels: { list: vi.fn(async () => []), respond: vi.fn(), leave: vi.fn() },
   connections: { list: vi.fn(async () => []), respond: vi.fn(), revoke: vi.fn() },
   identities: { unlink: vi.fn() },
+  whatsappLine: {
+    get: vi.fn(async () => ({ canConfigure: false, connected: false })),
+    remove: vi.fn(async () => ({ ok: true })),
+  },
   telegramSetup: {
     get: vi.fn(async () => ({ canConfigure: false, configured: false })),
     save: vi.fn(async () => ({ ok: true })),
@@ -41,6 +45,13 @@ vi.mock("../lib/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 vi.mock("./ExternalConversationSettings", () => ({ ExternalConversationSettings: () => null }));
+const bridgeDialog = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
+vi.mock("./sequences/bridge-connect-dialog", () => ({
+  BridgeConnectDialog: (props: Record<string, unknown>) => {
+    bridgeDialog.props = props;
+    return props.open ? <div data-testid="bridge-dialog">{String(props.title)}</div> : null;
+  },
+}));
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce(
@@ -164,6 +175,7 @@ afterEach(() => {
   messaging.channels.list.mockReset();
   messaging.channels.list.mockResolvedValue([]);
   messaging.telegramSetup.get.mockResolvedValue({ canConfigure: false, configured: false });
+  messaging.whatsappLine.get.mockResolvedValue({ canConfigure: false, connected: false });
 });
 
 /** The Connect button on the row of a chat app. */
@@ -661,6 +673,37 @@ it("lets an admin set up the deployment's Telegram bot from the row, and then of
   expect(messaging.telegramSetup.save).toHaveBeenCalledWith({ token: "123:abc" });
   expect(container.querySelector('[data-testid="telegram-setup"]')).toBeNull();
   expect(telegramItem()).toBeDefined();
+});
+
+it("lets an admin connect the WhatsApp line with the bridge's QR code, as the line for talking to bots", async () => {
+  messaging.whatsappLine.get.mockResolvedValue({ canConfigure: true, connected: false });
+  messaging.status.mockResolvedValue({ ...statusWith([]), enabled: true, providers: [] });
+  await renderOverlay();
+  const setUp = [...container.querySelectorAll("button")].find(
+    (button) =>
+      button.textContent === "Set up" &&
+      button
+        .closest('[data-testid="messaging-apps"] > div > *')
+        ?.textContent?.startsWith("WhatsApp"),
+  );
+  expect(setUp).toBeDefined();
+  await act(async () => setUp?.click());
+  expect(container.querySelector('[data-testid="bridge-dialog"]')?.textContent).toBe(
+    "WhatsApp for talking to bots",
+  );
+  expect(bridgeDialog.props?.channel).toBe("whatsapp");
+});
+
+it("opens WhatsApp on the line's chat with the code typed, once the line is connected", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([]),
+    providers: ["whatsapp"],
+    addresses: { whatsapp: "5511999990000" },
+  });
+  await renderOverlay();
+  await act(async () => connectButton("WhatsApp")?.click());
+  const link = container.querySelector<HTMLAnchorElement>('[data-testid="messaging-link-code"] a');
+  expect(link?.getAttribute("href")).toBe("https://wa.me/5511999990000?text=ABCD-2345");
 });
 
 it("does not offer to set up Telegram to someone who is not an admin", async () => {

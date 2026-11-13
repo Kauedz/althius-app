@@ -7319,6 +7319,10 @@ msgstr "Open in Google Maps"
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Open in WhatsApp"
+msgstr "Open in WhatsApp"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr "Open in your email app"
@@ -7948,6 +7952,10 @@ msgstr "Puts a company it found in the Discovery queue for someone to approve, d
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "QR code to open Telegram"
 msgstr "QR code to open Telegram"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open WhatsApp"
+msgstr "QR code to open WhatsApp"
 
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -8899,6 +8907,10 @@ msgstr "Saving…"
 #: src/lib/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Say yes or no, or answer in a sentence."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Scan with the WhatsApp of the number people will message. The connection is unofficial and WhatsApp may block the number, so use one set aside for this."
+msgstr "Scan with the WhatsApp of the number people will message. The connection is unofficial and WhatsApp may block the number, so use one set aside for this."
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Scan with your phone"
@@ -11098,6 +11110,10 @@ msgstr "What was written"
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr "WhatsApp"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "WhatsApp for talking to bots"
+msgstr "WhatsApp for talking to bots"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "WhatsApp is not available on this server."

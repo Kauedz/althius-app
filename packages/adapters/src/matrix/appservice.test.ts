@@ -38,11 +38,13 @@ describe("handleMatrixTransaction", () => {
   it("records what someone else wrote in a room as a reply", async () => {
     const { result, recordReply } = run({ events: [message()] });
     expect(await result).toEqual({ status: 200, body: {} });
-    expect(recordReply).toHaveBeenCalledWith({
-      roomId: "!r:althius.local",
-      eventId: "$e1",
-      text: "Oi, pode ser!",
-    });
+    expect(recordReply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        roomId: "!r:althius.local",
+        eventId: "$e1",
+        text: "Oi, pode ser!",
+      }),
+    );
   });
 
   it("does not take a message of an Althius user for a reply", async () => {

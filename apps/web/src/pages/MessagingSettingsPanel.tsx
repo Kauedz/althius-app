@@ -1,4 +1,9 @@
-import type { MessagingChannelMembership, MessagingInstallationsStatus } from "@althius/contracts";
+import type {
+  MessagingChannelMembership,
+  MessagingInstallationsStatus,
+  SenderPurpose,
+  SequenceChannel,
+} from "@althius/contracts";
 import { isRetryableError, messagingConnectOptions } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import { Button, Input, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
@@ -7,15 +12,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { FormEvent, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { providerLabel } from "../lib/messaging";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 import { ExternalConversationSettings } from "./ExternalConversationSettings";
+import { BridgeConnectDialog } from "./sequences/bridge-connect-dialog";
 
 const LINK_POLL_MS = 3_000;
+const LINE: SenderPurpose = "bot_line";
 const NO_INSTALLATIONS: MessagingInstallationsStatus = { available: false, installations: [] };
 
 function Row({ children, actions }: { children: ReactNode; actions: ReactNode }) {
@@ -47,6 +54,7 @@ export function MessagingSettingsPanel() {
   const [telegramToken, setTelegramToken] = useState("");
   const [telegramFailed, setTelegramFailed] = useState(false);
   const [savingTelegram, setSavingTelegram] = useState(false);
+  const [connectingLine, setConnectingLine] = useState(false);
 
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -57,6 +65,7 @@ export function MessagingSettingsPanel() {
   const spacesOptions = queries.spaces.list.queryOptions();
   const installationsOptions = queries.messaging.installations.list.queryOptions();
   const telegramSetupOptions = queries.messaging.telegramSetup.get.queryOptions();
+  const whatsappLineOptions = queries.messaging.whatsappLine.get.queryOptions();
   const statusQuery = useQuery(statusOptions);
   const channelsQuery = useQuery(channelsOptions);
   const connectionsQuery = useQuery(connectionsOptions);
@@ -65,6 +74,27 @@ export function MessagingSettingsPanel() {
   const installationsQuery = useQuery(installationsOptions);
   const telegramSetupQuery = useQuery(telegramSetupOptions);
   const canSetUpTelegram = telegramSetupQuery.data?.canConfigure ?? false;
+  const whatsappLineQuery = useQuery(whatsappLineOptions);
+  const canSetUpLine = whatsappLineQuery.data?.canConfigure ?? false;
+  // The number people message to talk to their bot is connected through the bridge, by an admin, with its QR code.
+  const lineBridge = useMemo(
+    () => ({
+      start: (channel: SequenceChannel) =>
+        rpc.senderAccounts.matrixStart({ channel, acceptedRisk: true as const, purpose: LINE }),
+      submit: (
+        channel: SequenceChannel,
+        loginId: string,
+        stepId: string,
+        values: Record<string, string>,
+      ) => rpc.senderAccounts.matrixSubmit({ channel, loginId, stepId, values, purpose: LINE }),
+      wait: (channel: SequenceChannel, loginId: string, stepId: string) =>
+        rpc.senderAccounts.matrixWait({ channel, loginId, stepId, purpose: LINE }),
+      cancel: async (channel: SequenceChannel, loginId: string) => {
+        await rpc.senderAccounts.matrixCancel({ channel, loginId, purpose: LINE });
+      },
+    }),
+    [],
+  );
   const status = statusQuery.data ?? null;
   const channels = channelsQuery.data ?? [];
   const connections = connectionsQuery.data ?? [];
@@ -92,6 +122,7 @@ export function MessagingSettingsPanel() {
       fetchFresh(queryClient, spacesOptions),
       fetchFresh(queryClient, installationsOptions),
       fetchFresh(queryClient, telegramSetupOptions),
+      fetchFresh(queryClient, whatsappLineOptions),
     ]);
   }
 
@@ -238,6 +269,14 @@ export function MessagingSettingsPanel() {
     linkRequest?.provider === "telegram" && linkAddress ? linkAddress.replace(/^@/, "") : undefined;
   const telegramDeepLink =
     botUsername && linkCode ? `https://t.me/${botUsername}?start=${linkCode}` : null;
+  // WhatsApp opens on the line's chat with the code already typed.
+  const lineNumber =
+    linkRequest?.provider === "whatsapp" && linkAddress ? linkAddress.replace(/\D/g, "") : "";
+  const appDeepLink =
+    telegramDeepLink ??
+    (lineNumber && linkCode
+      ? `https://wa.me/${lineNumber}?text=${encodeURIComponent(linkCode)}`
+      : null);
 
   const resolveSpaceName = (botId: string): string | undefined => {
     const bot = bots.find((candidate) => candidate.id === botId);
@@ -560,6 +599,10 @@ export function MessagingSettingsPanel() {
                       >
                         <Trans>Set up</Trans>
                       </Button>
+                    ) : provider === "whatsapp" && canSetUpLine ? (
+                      <Button size="sm" variant="outline" onClick={() => setConnectingLine(true)}>
+                        <Trans>Set up</Trans>
+                      </Button>
                     ) : undefined
                   }
                 />,
@@ -631,27 +674,50 @@ export function MessagingSettingsPanel() {
                 </Trans>
               )}
             </p>
-            {telegramDeepLink ? (
+            {appDeepLink ? (
               <div className="flex items-center gap-3">
                 <QRCodeSVG
-                  value={telegramDeepLink}
+                  value={appDeepLink}
                   size={96}
                   className="rounded-md bg-white p-1.5"
                   role="img"
-                  aria-label={t`QR code to open Telegram`}
+                  aria-label={
+                    telegramDeepLink ? t`QR code to open Telegram` : t`QR code to open WhatsApp`
+                  }
                 />
                 <Button
                   size="sm"
                   variant="outline"
-                  render={<a href={telegramDeepLink} target="_blank" rel="noopener noreferrer" />}
+                  render={<a href={appDeepLink} target="_blank" rel="noopener noreferrer" />}
                 >
-                  <Trans>Open in Telegram</Trans>
+                  {telegramDeepLink ? (
+                    <Trans>Open in Telegram</Trans>
+                  ) : (
+                    <Trans>Open in WhatsApp</Trans>
+                  )}
                 </Button>
               </div>
             ) : null}
           </div>
         ) : null}
       </section>
+
+      <BridgeConnectDialog
+        channel="whatsapp"
+        open={connectingLine}
+        onOpenChange={setConnectingLine}
+        api={lineBridge}
+        onConnected={() => void refresh().catch(() => undefined)}
+        title={t`WhatsApp for talking to bots`}
+        notice={
+          <p className="text-sm text-muted-foreground">
+            <Trans>
+              Scan with the WhatsApp of the number people will message. The connection is unofficial
+              and WhatsApp may block the number, so use one set aside for this.
+            </Trans>
+          </p>
+        }
+      />
 
       {hasConversations ? (
         <section>

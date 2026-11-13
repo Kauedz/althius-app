@@ -101,6 +101,8 @@ export interface RouterDeps {
   secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
   /** The operator's key for the Brazilian company data service, saved the same way. */
   companyData?: Pick<OperatorKey, "configured" | "save" | "remove">;
+  /** Builds the messaging platforms again, in this process and the others, after their set-up changed. */
+  reloadMessaging?: () => Promise<void>;
   /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */
   telegram?: {
     settings: Pick<OperatorKey, "configured" | "save" | "remove">;

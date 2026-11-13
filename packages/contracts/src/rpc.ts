@@ -1468,6 +1468,15 @@ export const appContract = {
         .output(z.object({ ok: z.literal(true) })),
       remove: oc.output(z.object({ ok: z.literal(true) })),
     },
+    /**
+     * The deployment's WhatsApp line through the Matrix bridge: a number an admin connects with the bridge's QR code,
+     * which people message to talk to their bot. The connection itself goes through senderAccounts with purpose
+     * bot_line.
+     */
+    whatsappLine: {
+      get: oc.output(z.object({ canConfigure: z.boolean(), connected: z.boolean() })),
+      remove: oc.output(z.object({ ok: z.literal(true) })),
+    },
     link: {
       /** Issue a short-lived code the user sends to the line from a chat app. */
       start: oc

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SenderAccount, SenderPurpose, SequenceChannel } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
+import { runAsSystem } from "./row-security.js";
 
 type SenderDb = Pick<PrismaClient, "senderAccount" | "targetSequence">;
 
@@ -194,5 +195,41 @@ export async function removeProbeAccount(
 ): Promise<void> {
   await prisma.senderAccount.deleteMany({
     where: { spaceId, userId, channel: "whatsapp", purpose: "signal_probe" },
+  });
+}
+
+/**
+ * The deployment's WhatsApp line: the newest bridge login an admin connected for it, whichever workspace they were in.
+ * Null when there is none.
+ */
+export async function whatsappLineLogin(
+  prisma: Pick<PrismaClient, "senderAccount">,
+): Promise<{ loginId: string } | null> {
+  const row = await runAsSystem("find the deployment's WhatsApp line", () =>
+    prisma.senderAccount.findFirst({
+      where: {
+        channel: "whatsapp",
+        purpose: "bot_line",
+        status: "connected",
+        matrixLoginId: { not: null },
+      },
+      orderBy: { updatedAt: "desc" },
+      select: { matrixLoginId: true },
+    }),
+  );
+  return row?.matrixLoginId ? { loginId: row.matrixLoginId } : null;
+}
+
+/** Drops every row of the deployment's WhatsApp line; nothing depended on it but the conversations with the bots. */
+export async function removeWhatsappLine(
+  prisma: Pick<PrismaClient, "senderAccount">,
+): Promise<string[]> {
+  return runAsSystem("remove the deployment's WhatsApp line", async () => {
+    const rows = await prisma.senderAccount.findMany({
+      where: { channel: "whatsapp", purpose: "bot_line" },
+      select: { matrixLoginId: true },
+    });
+    await prisma.senderAccount.deleteMany({ where: { channel: "whatsapp", purpose: "bot_line" } });
+    return rows.flatMap((row) => (row.matrixLoginId ? [row.matrixLoginId] : []));
   });
 }

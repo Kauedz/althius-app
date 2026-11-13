@@ -7320,6 +7320,10 @@ msgstr ""
 msgid "Open in Telegram"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Open in WhatsApp"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open in your email app"
 msgstr ""
@@ -7948,6 +7952,10 @@ msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "QR code to open Telegram"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "QR code to open WhatsApp"
 msgstr ""
 
 #. placeholder {0}: score.quality
@@ -8900,6 +8908,10 @@ msgstr "正在儲存…"
 #: src/lib/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "回答是或否，或一句話說明。"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Scan with the WhatsApp of the number people will message. The connection is unofficial and WhatsApp may block the number, so use one set aside for this."
+msgstr ""
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Scan with your phone"
@@ -11098,6 +11110,10 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "WhatsApp for talking to bots"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx

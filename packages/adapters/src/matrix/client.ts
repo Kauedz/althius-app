@@ -96,6 +96,8 @@ export interface MatrixClient {
     identifier: string,
   ): Promise<boolean>;
   joinRoom(userId: string, roomId: string): Promise<void>;
+  /** The rooms the user has joined. */
+  joinedRooms(userId: string): Promise<string[]>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
   /** Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. */
   sendConnectionRequest(
@@ -336,6 +338,15 @@ export function createMatrixClient(
         token: config.asToken,
         body: {},
       });
+    },
+
+    async joinedRooms(userId) {
+      const body = await call(`${home}/_matrix/client/v3/joined_rooms?${asUser(userId)}`, {
+        token: config.asToken,
+      });
+      return Array.isArray(body.joined_rooms)
+        ? body.joined_rooms.filter((room): room is string => typeof room === "string")
+        : [];
     },
 
     async sendText(userId, roomId, text, txnId) {

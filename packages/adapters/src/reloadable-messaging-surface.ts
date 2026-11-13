@@ -138,13 +138,23 @@ export function deploymentMessaging(input: {
   initial: MessagingPlatform[];
   /** The platforms of the environment and the vault, read again on each reload. */
   build: () => Promise<MessagingPlatform[]>;
+  /** Surfaces of their own, such as the WhatsApp line through the Matrix bridge, read again on each reload. */
+  extra?: () => Promise<MessagingSurface[]>;
 }): ReloadableMessagingSurface {
   const surfaceOf = (platforms: MessagingPlatform[]): MessagingSurface =>
     platforms.length > 0 ? new ChatSdkMessagingSurface(platforms) : emptyMessagingSurface();
-  return new ReloadableMessagingSurface(
-    async () => surfaceOf(await input.build()),
-    surfaceOf(input.initial),
-  );
+  return new ReloadableMessagingSurface(async () => {
+    const [platforms, extra] = await Promise.all([
+      input.build(),
+      input.extra?.() ?? Promise.resolve([]),
+    ]);
+    // A provider the environment already hosts keeps it: the extra surfaces only add what is missing.
+    const hosted = new Set(platforms.map((platform) => platform.provider));
+    const added = extra.filter((part) =>
+      part.platforms().every((platform) => !hosted.has(platform.provider)),
+    );
+    return combineMessagingSurfaces([surfaceOf(platforms), ...added]);
+  }, surfaceOf(input.initial));
 }
 
 /** The realtime topic a process publishes when it saved the Telegram bot, so the others reload theirs. */
@@ -166,4 +176,53 @@ export async function reloadOnConfigChange(
       if (payload !== self) void surface.reload();
     })
     .catch(() => undefined);
+}
+
+/**
+ * Several surfaces as one: each provider is hosted by the first surface that lists it, and a conversation goes to the
+ * surface of the provider its id starts with.
+ */
+export function combineMessagingSurfaces(parts: MessagingSurface[]): MessagingSurface {
+  if (parts.length === 1 && parts[0]) return parts[0];
+  const hostOf = (provider: string) =>
+    parts.find((part) => part.platforms().some((platform) => platform.provider === provider));
+  const hostOfThread = (threadId: string) => hostOf(threadId.slice(0, threadId.indexOf(":")));
+  const none = (): never => {
+    throw new Error("No messaging platform hosts this conversation");
+  };
+  return {
+    describe: () => ({
+      id: "combined",
+      contractVersion: "1",
+      adapterVersion: "0.1.0",
+      capabilities: { providers: parts.flatMap((part) => part.describe().capabilities.providers) },
+    }),
+    platforms: () => {
+      const seen = new Set<string>();
+      return parts.flatMap((part) =>
+        part
+          .platforms()
+          .filter((platform) => !seen.has(platform.provider) && seen.add(platform.provider)),
+      );
+    },
+    handleWebhook: (provider, request) =>
+      hostOf(provider)?.handleWebhook(provider, request) ?? null,
+    onInbound: (sink) => {
+      for (const part of parts) part.onInbound(sink);
+    },
+    sendToThread: async (request, context) =>
+      (hostOfThread(request.threadId) ?? none()).sendToThread(request, context),
+    openDirectThread: async (provider, address, context) =>
+      (hostOf(provider) ?? none()).openDirectThread(provider, address, context),
+    acknowledge: async (threadId, handle, context) =>
+      hostOfThread(threadId)?.acknowledge(threadId, handle, context),
+    fetchThreadHistory: async (threadId, options, context) =>
+      (await hostOfThread(threadId)?.fetchThreadHistory?.(threadId, options, context)) ?? [],
+    initialize: async () => {
+      await Promise.all(parts.map((part) => part.initialize?.()));
+    },
+    shutdown: async () => {
+      await Promise.all(parts.map((part) => part.shutdown?.()));
+    },
+  };
 }

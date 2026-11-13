@@ -117,6 +117,7 @@ export * from "./kipflow-signals.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./macos-voice.js";
 export * from "./matrix/appservice.js";
+export * from "./matrix/bot-line.js";
 export * from "./matrix/client.js";
 export * from "./matrix/probe-sender.js";
 export * from "./matrix/sender.js";

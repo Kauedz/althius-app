@@ -2,6 +2,7 @@ import type { LoginStep } from "@althius/adapters";
 import {
   CHANNEL_NETWORK,
   LOGIN_FLOW,
+  MATRIX_LINE_USER,
   MatrixRequestError,
   probeMatrixUser,
 } from "@althius/adapters";
@@ -64,6 +65,10 @@ export function senderAccountsRoutes(ctx: RouterContext) {
    * mix with the sequences'; it is WhatsApp only.
    */
   const matrixUserFor = (userId: string, channel: SequenceChannel, purpose?: SenderPurpose) => {
+    if (purpose === "bot_line") {
+      if (channel !== "whatsapp") throw refuse("The line for talking to bots is WhatsApp only.");
+      return MATRIX_LINE_USER;
+    }
     if (purpose !== "signal_probe") return userId;
     if (channel !== "whatsapp") throw refuse("The hidden-customer test connects WhatsApp only.");
     return probeMatrixUser(userId);
@@ -97,6 +102,8 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         new Date(),
         purpose,
       );
+      // The deployment's WhatsApp line starts answering at once, in every process.
+      if (purpose === "bot_line") await deps.reloadMessaging?.();
       return { status: "connected" as const };
     }
     throw refuse("This connection needs a step that is not supported.");
@@ -117,6 +124,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       bridged: authed.senderAccounts.bridged.handler(() => [...(deps.matrix?.channels ?? [])]),
       matrixStart: authed.senderAccounts.matrixStart.handler(async ({ context, input }) => {
+        if (input.purpose === "bot_line") await requireAdminAccess(deps, context.actor.userId);
         const { client, network } = bridged(input.channel);
         const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
@@ -129,6 +137,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         }
       }),
       matrixWait: authed.senderAccounts.matrixWait.handler(async ({ context, input }) => {
+        if (input.purpose === "bot_line") await requireAdminAccess(deps, context.actor.userId);
         const { client, network } = bridged(input.channel);
         const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
@@ -143,6 +152,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       }),
       // What the person typed goes to the bridge and nowhere else: it is not stored, logged or put in an error.
       matrixSubmit: authed.senderAccounts.matrixSubmit.handler(async ({ context, input }) => {
+        if (input.purpose === "bot_line") await requireAdminAccess(deps, context.actor.userId);
         const { client, network } = bridged(input.channel);
         const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
@@ -160,6 +170,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         }
       }),
       matrixCancel: authed.senderAccounts.matrixCancel.handler(async ({ context, input }) => {
+        if (input.purpose === "bot_line") await requireAdminAccess(deps, context.actor.userId);
         const { client, network } = bridged(input.channel);
         // Cancelling something already over is not a failure.
         await client
@@ -247,23 +258,25 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         await deps.secondEnrichment.remove();
         return { ok: true as const };
       }),
-      saveCompanyData: authed.enrichmentSetup.saveCompanyData.handler(async ({ context, input }) => {
-        if (!deps.companyData || !(await isAdmin(deps, context.actor.userId))) {
-          throw new ORPCError("FORBIDDEN", { message: "Admins only" });
-        }
-        try {
-          await deps.companyData.save(input, {
-            operationId: "enrichmentSetup.saveCompanyData",
-            traceId: "enrichmentSetup.saveCompanyData",
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-            signal: context.signal ?? new AbortController().signal,
-          });
-        } catch (error) {
-          throw refuse(error instanceof Error ? error.message : "Could not save this key");
-        }
-        return { ok: true as const };
-      }),
+      saveCompanyData: authed.enrichmentSetup.saveCompanyData.handler(
+        async ({ context, input }) => {
+          if (!deps.companyData || !(await isAdmin(deps, context.actor.userId))) {
+            throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+          }
+          try {
+            await deps.companyData.save(input, {
+              operationId: "enrichmentSetup.saveCompanyData",
+              traceId: "enrichmentSetup.saveCompanyData",
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              signal: context.signal ?? new AbortController().signal,
+            });
+          } catch (error) {
+            throw refuse(error instanceof Error ? error.message : "Could not save this key");
+          }
+          return { ok: true as const };
+        },
+      ),
       removeCompanyData: authed.enrichmentSetup.removeCompanyData.handler(async ({ context }) => {
         if (!deps.companyData || !(await isAdmin(deps, context.actor.userId))) {
           throw new ORPCError("FORBIDDEN", { message: "Admins only" });
