@@ -1,9 +1,10 @@
 import { useLinkFavicon } from "@althius/chat-ui/web";
-import type { AccountStage, Fit, HeatItem } from "@althius/contracts";
+import type { AccountStage, CommitteeMember, Fit, HeatItem } from "@althius/contracts";
 import { accountHeat } from "@althius/contracts";
 import { Badge, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Flame } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
 
@@ -234,24 +235,53 @@ export function FitLabel({ fit }: { fit: Fit | null }) {
   );
 }
 
-/** Up to three people's initials, overlapped, and how many more there are. */
-export function CommitteeStack({ names, total }: { names: string[]; total: number }) {
+function StackAvatar({
+  name,
+  photo,
+}: {
+  name: string;
+  photo?: string | null | undefined;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      title={name}
+      className="-ml-1.5 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-muted text-[10px] font-medium text-muted-foreground first:ml-0"
+    >
+      {photo && !failed ? (
+        <img
+          src={photo}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        initials(name)
+      )}
+    </span>
+  );
+}
+
+/** Up to three people's pictures or initials, overlapped, and how many more there are. */
+export function CommitteeStack({
+  names,
+  total,
+}: {
+  names: CommitteeMember[];
+  total: number;
+}) {
   if (total <= 0) return <span className="text-muted-foreground">—</span>;
   const shown = names.slice(0, COMMITTEE_VISIBLE);
   const rest = total - shown.length;
   return (
     <span className="flex items-center">
-      {shown.map((name) => (
-        <span
-          key={name}
-          role="img"
-          aria-label={name}
-          title={name}
-          className="-ml-1.5 flex size-6 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-medium text-muted-foreground first:ml-0"
-        >
-          {initials(name)}
-        </span>
-      ))}
+      {shown.map((item, index) => {
+        const name = typeof item === "string" ? item : item.name;
+        const photo = typeof item === "string" ? null : item.photo;
+        return <StackAvatar key={`${name}-${index}`} name={name} photo={photo} />;
+      })}
       {rest > 0 ? <span className="ml-1.5 text-xs text-muted-foreground">+{rest}</span> : null}
     </span>
   );

@@ -79,6 +79,12 @@ export async function addContactHandle(
       input.label || null,
       contact.handles.length,
     );
+    if (input.kind === "linkedin" && !contact.linkedinUrl) {
+      await prisma.targetContact.updateMany({
+        where: { id: contact.id, spaceId },
+        data: { linkedinUrl: value, photoCheckedAt: null },
+      });
+    }
   }
   return reloadContact(prisma, spaceId, contact.id);
 }

@@ -1,6 +1,10 @@
 import { isRetryableError } from "@althius/core";
 import { describe, expect, it, vi } from "vitest";
-import { EnrichmentProfilePhoto, type ProfilePhotoProvider } from "./profile-photo.js";
+import {
+  EnrichmentProfilePhoto,
+  normalizeLinkedinUrl,
+  type ProfilePhotoProvider,
+} from "./profile-photo.js";
 
 const PROFILE = "https://www.linkedin.com/in/ada-example";
 const PHOTO_URL = "https://media.example.com/photos/ada.jpg";
@@ -22,7 +26,37 @@ function provider(fetcher: typeof fetch): ProfilePhotoProvider {
   });
 }
 
+describe("normalizeLinkedinUrl", () => {
+  it("normalizes different LinkedIn profile formats into canonical https://www.linkedin.com/in/... addresses", () => {
+    expect(normalizeLinkedinUrl("https://www.linkedin.com/in/ada-example")).toBe(
+      "https://www.linkedin.com/in/ada-example",
+    );
+    expect(normalizeLinkedinUrl("linkedin.com/in/ada-example")).toBe(
+      "https://www.linkedin.com/in/ada-example",
+    );
+    expect(normalizeLinkedinUrl("www.linkedin.com/in/ada-example/")).toBe(
+      "https://www.linkedin.com/in/ada-example",
+    );
+    expect(normalizeLinkedinUrl("https://br.linkedin.com/in/ada-example?locale=pt_BR")).toBe(
+      "https://www.linkedin.com/in/ada-example",
+    );
+    expect(normalizeLinkedinUrl("ada-example")).toBe("https://www.linkedin.com/in/ada-example");
+  });
+});
+
 describe("EnrichmentProfilePhoto", () => {
+  it("normalizes the LinkedIn URL before asking the enrichment service", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(json({ tmp_profile_pic_url: PHOTO_URL }))
+      .mockResolvedValueOnce(image());
+
+    await provider(fetcher as never).lookup("linkedin.com/in/ada-example/");
+    const [url] = fetcher.mock.calls[0] as [string];
+    expect(url).toBe(
+      `https://enrich.example/call/enrichlayer.person.profile-picture?person_profile_url=${encodeURIComponent(PROFILE)}`,
+    );
+  });
   it("looks nothing up before an admin has saved a key", async () => {
     const fetcher = vi.fn();
     const none = new EnrichmentProfilePhoto({

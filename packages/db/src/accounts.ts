@@ -47,7 +47,7 @@ import { Prisma } from "./generated/prisma/client.js";
 const COMMITTEE_PREVIEW = 3;
 
 export type AccountRowWithRelations = AccountRow & {
-  contacts: Pick<ContactRow, "name" | "committeeStatus">[];
+  contacts: Pick<ContactRow, "id" | "name" | "photo" | "linkedinUrl" | "committeeStatus">[];
   signals: Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId">[];
   interactions: Pick<InteractionRow, "occurredAt">[];
 };
@@ -60,7 +60,7 @@ const notDiscarded = {
 const accountInclude = {
   contacts: {
     where: notDiscarded,
-    select: { name: true, committeeStatus: true },
+    select: { id: true, name: true, photo: true, linkedinUrl: true, committeeStatus: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
   signals: {
@@ -121,7 +121,10 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
       : null,
     lastContactAt: row.interactions[0]?.occurredAt.toISOString() ?? null,
     contactCount: members.length,
-    committee: members.slice(0, COMMITTEE_PREVIEW).map((contact) => contact.name),
+    committee: members.slice(0, COMMITTEE_PREVIEW).map((contact) => ({
+      name: contact.name,
+      photo: contact.photo ?? null,
+    })),
     createdByBotId: row.createdByBotId,
     createdByUserId: row.createdByUserId,
     assignedUserId: row.assignedUserId ?? null,
@@ -791,6 +794,7 @@ export async function addContactToAccount(
     }
     if (data.linkedinUrl && !existing.linkedinUrl) {
       fills.linkedinUrl = data.linkedinUrl;
+      fills.photoCheckedAt = null;
       filled.push("linkedinUrl");
     }
     if (data.role && !existing.role) fills.role = data.role;

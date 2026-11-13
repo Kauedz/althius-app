@@ -111,6 +111,16 @@ export const AccountSignalSummarySchema = z.object({
   source: z.string().nullable(),
 });
 
+/** One person in the committee avatar stack, with their name and optional photo. String accepted for backward compatibility. */
+export const CommitteeMemberSchema = z.union([
+  z.string(),
+  z.object({
+    name: z.string(),
+    photo: z.string().nullable().optional(),
+  }),
+]);
+export type CommitteeMember = z.infer<typeof CommitteeMemberSchema>;
+
 export const AccountSchema = z.object({
   id: Id,
   spaceId: Id,
@@ -126,8 +136,8 @@ export const AccountSchema = z.object({
   /** When the newest interaction happened; null until there is one. */
   lastContactAt: z.string().nullable(),
   contactCount: z.number().int().nonnegative(),
-  /** Up to three contact names, for the avatar stack. */
-  committee: z.array(z.string()),
+  /** Up to three contacts, for the avatar stack. */
+  committee: z.array(CommitteeMemberSchema),
   createdByBotId: Id.nullable(),
   createdByUserId: Id.nullable(),
   assignedUserId: Id.nullable().optional(),

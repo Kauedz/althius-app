@@ -140,6 +140,21 @@ describe("CommitteeStack", () => {
     await show(<CommitteeStack names={[]} total={0} />);
     expect(container.textContent).toBe("—");
   });
+
+  it("renders photos for members that have one and initials for those without", async () => {
+    await show(
+      <CommitteeStack
+        names={[
+          { name: "Ana Lima", photo: "data:image/png;base64,AA==" },
+          { name: "Bruno Reis", photo: null },
+        ]}
+        total={2}
+      />,
+    );
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("data:image/png;base64,AA==");
+    expect(container.textContent).toContain("BR");
+  });
 });
 
 describe("useStageLabel", () => {

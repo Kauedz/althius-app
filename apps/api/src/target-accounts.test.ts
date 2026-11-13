@@ -124,6 +124,8 @@ describe("accounts API", () => {
     expect(result).toEqual({
       created: 1,
       existing: 1,
+      contactsCreated: 0,
+      contactsExisting: 0,
       rejected: [{ row: 3, reason: "Missing name" }],
     });
     expect(notify).toHaveBeenCalledOnce();

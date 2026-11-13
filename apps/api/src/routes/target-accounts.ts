@@ -69,6 +69,8 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           ACCOUNT_LIST_LIMIT,
         );
         const now = new Date();
+        const allContacts = rows.flatMap((row) => row.contacts);
+        void ensureContactPhotos(deps, context.actor.spaceId, allContacts, now);
         return rows.map((row) => toAccountDto(row, now));
       }),
       get: authed.accounts.get.handler(async ({ context, input }) => {
@@ -328,6 +330,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const result = await addContactHandle(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
+        void ensureContactPhotos(deps, context.actor.spaceId, [result.value]);
         return toContactDto(result.value);
       }),
       removeHandle: authed.contacts.removeHandle.handler(async ({ context, input }) => {
