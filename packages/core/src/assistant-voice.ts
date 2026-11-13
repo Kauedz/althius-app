@@ -45,6 +45,7 @@ const KNOWN_TOOL_NAMES = [
   "signal_collect",
   "committee_find",
   "committee_partners",
+  "company_phones",
   "signal_record",
   "probe_send",
   "message_send",

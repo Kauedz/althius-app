@@ -9,6 +9,8 @@ import {
   BotSecretName,
   botSecretDestinationSchema,
   COMMITTEE_ROLES,
+  COMPANY_PHONE_CREDITS,
+  COMPANY_PHONES_MAX,
   CRM_NAME_MAX_LENGTH,
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
@@ -1583,6 +1585,28 @@ export const builtinAgentTools: ConnectorTool[] = [
       type: "object",
       properties: {
         accountId: { type: "string", description: "Account id." },
+      },
+      required: ["accountId"],
+    },
+  },
+  {
+    name: "company_phones",
+    description: `Look up the company's own phones by its CNPJ, with the kind of each (mobile or landline) and whether it takes WhatsApp, and record them on the account's company contact. Only when the person asks for the company's phone: the registry phone every company has is free and already on the account. Each phone found costs ${COMPANY_PHONE_CREDITS} credits (nothing when none is found); say that price, for the number of phones you will ask for, and wait for a yes before calling. Ask for one phone unless the person wants more (at most ${COMPANY_PHONES_MAX}). The account needs its CNPJ. These are the company's phones, not a person's: do not present them as a decision maker's. A company already looked up in the last 30 days is not charged again.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        count: {
+          type: "integer",
+          minimum: 1,
+          maximum: COMPANY_PHONES_MAX,
+          description: "How many phones to look for. Defaults to 1.",
+        },
+        type: {
+          type: "string",
+          enum: ["mobile", "landline"],
+          description: "Only mobile or only landline phones. Leave it out for either.",
+        },
       },
       required: ["accountId"],
     },

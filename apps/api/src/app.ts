@@ -737,6 +737,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
       companyData: new KipflowSignalCollector({ token: () => companyDataSettings.resolve() }),
     }),
+    companyData: { token: () => companyDataSettings.resolve() },
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,
     paymentWallet,

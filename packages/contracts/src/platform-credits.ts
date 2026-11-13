@@ -164,6 +164,14 @@ export function creditsForCostBrl(reais: number): number {
   return Math.ceil(Math.round((reais / PLATFORM_CREDIT_VALUE_BRL) * 1_000_000) / 1_000_000);
 }
 
+/**
+ * The company's own phones, looked up by its CNPJ at a person's request: the service charges R$ 0,74 for each phone it
+ * returns, so each costs this many credits, found or not: only the phones found are charged. At most this many in one lookup.
+ */
+export const COMPANY_PHONE_COST_BRL = 0.74;
+export const COMPANY_PHONE_CREDITS = creditsForCostBrl(COMPANY_PHONE_COST_BRL);
+export const COMPANY_PHONES_MAX = 3;
+
 /** What every workspace gets each month unless its own allowance says otherwise. */
 export const PLATFORM_MONTHLY_ALLOWANCE = 1000;
 

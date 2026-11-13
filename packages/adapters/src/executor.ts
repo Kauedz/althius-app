@@ -1258,6 +1258,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             web,
             enrichment: executorDeps.enrichment,
             signals: executorDeps.signals,
+            companyData: executorDeps.companyData,
             mediaGeneration,
             browser,
             cloudAgent,

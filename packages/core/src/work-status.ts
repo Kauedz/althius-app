@@ -121,6 +121,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   contact_add: "accounts",
   committee_find: "committee",
   committee_partners: "committee",
+  company_phones: "committee",
   company_profile_set: "company",
   signal_add: "signals",
   signal_collect: "signals",

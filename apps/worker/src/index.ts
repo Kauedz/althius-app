@@ -407,6 +407,7 @@ async function main() {
         connections: apifyConnections,
       }),
     }),
+    companyData: { token: () => kipflowSettings(prisma, secrets).resolve() },
     // Hidden-customer drafts are checked on WhatsApp through the workspace's test WhatsApp before a person sees them.
     probeWhatsApp: senderRoutes.matrix
       ? async (spaceId, phone) => {

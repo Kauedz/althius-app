@@ -83,6 +83,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Find company partners`,
     about: t`Finds the partners of a company in the public registry, to add them to the committee.`,
   }),
+  company_phones: () => ({
+    name: t`Find company phones`,
+    about: t`Looks up the company's own phones, and which take WhatsApp, only when you ask.`,
+  }),
   sequence_list: () => ({
     name: t`See sequences`,
     about: t`Lists the outreach sequences of an account, with their steps and status.`,

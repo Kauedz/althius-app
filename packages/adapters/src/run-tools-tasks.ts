@@ -17,6 +17,7 @@ import {
 } from "./account-tools.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
+import { companyPhones } from "./company-phones-tool.js";
 import { companyProfileSet } from "./company-profile-tools.js";
 import {
   desktopProtectionGuardMessage,
@@ -446,6 +447,22 @@ export const taskTools: ToolHandlers = {
         registry: ctx.deps.discovery?.cascade?.registry,
         context: ctx.context,
         botId: ctx.bot.id,
+        args: call.args,
+      }),
+    );
+  },
+  async company_phones(ctx, call) {
+    if (!ctx.providers.companyData)
+      return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
+    return call.finish(
+      await companyPhones({
+        prisma: ctx.deps.prisma,
+        token: ctx.providers.companyData.token,
+        credits: platformCreditsOf(ctx.deps.prisma),
+        context: ctx.context,
+        botId: ctx.bot.id,
+        runId: ctx.runId,
+        effectKey: call.effectKey,
         args: call.args,
       }),
     );

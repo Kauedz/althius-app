@@ -4748,6 +4748,10 @@ msgid "Find company partners"
 msgstr "Find company partners"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Find company phones"
+msgstr "Find company phones"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Find decision makers"
 msgstr "Find decision makers"
 
@@ -5862,6 +5866,10 @@ msgstr "Looks like it contains a key"
 #: src/lib/builtin-tool-text.ts
 msgid "Looks up a person, a company or a work email: role, company, size, sector and location."
 msgstr "Looks up a person, a company or a work email: role, company, size, sector and location."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Looks up the company's own phones, and which take WhatsApp, only when you ask."
+msgstr "Looks up the company's own phones, and which take WhatsApp, only when you ask."
 
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx

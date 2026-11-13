@@ -21,6 +21,7 @@ const WRITE = [
   "contact_add",
   "committee_find",
   "committee_partners",
+  "company_phones",
   "company_profile_set",
   "signal_add",
   "interaction_add",
