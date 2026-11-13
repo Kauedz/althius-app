@@ -7480,6 +7480,7 @@ msgid "Or paste an API key"
 msgstr "또는 API 키 붙여넣기"
 
 #: src/lib/localized-provider-hint.ts
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr ""

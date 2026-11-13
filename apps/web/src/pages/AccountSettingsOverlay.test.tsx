@@ -25,6 +25,9 @@ vi.mock("@althius/ui-web", async (importOriginal) => ({
     </button>
   ),
   buttonVariants: (await importOriginal<typeof UiWeb>()).buttonVariants,
+  Meter: (await importOriginal<typeof UiWeb>()).Meter,
+  MeterIndicator: (await importOriginal<typeof UiWeb>()).MeterIndicator,
+  MeterTrack: (await importOriginal<typeof UiWeb>()).MeterTrack,
   Field: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   FieldLabel: ({ children, htmlFor }: { children?: ReactNode; htmlFor?: string }) => (
     <label htmlFor={htmlFor}>{children}</label>
@@ -335,8 +338,8 @@ it("shows usage totals and a per-model breakdown", async () => {
         [...row.querySelectorAll("td")].map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ["Orb", "2", "1,000", "30", "$0.50"],
-      ["Orb", "1", "200", "4", "—"],
+      // Both are named alike, so they are one line; the cost of one is not known, so the line's is not either.
+      ["Orb", "3", "1,200", "34", "—"],
     ]);
   } finally {
     await act(async () => root.unmount());
@@ -578,6 +581,87 @@ it("shows the platform credits left and when they renew, apart from AI usage", a
   expect(card.textContent).toContain("85");
   expect(card.textContent).toContain("Monthly 60 · Top-ups 25");
   expect(card.textContent).toContain("Renews Dec 1");
+  await act(async () => root.unmount());
+});
+
+it("shows what is left of the month's allowance as a bar that warns when it runs low", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const render = async (monthlyRemaining: number) =>
+    act(async () =>
+      root.render(
+        <UsageSettingsPanel
+          usage={null}
+          credits={{
+            monthlyAllowance: 100,
+            monthlyRemaining,
+            topup: 25,
+            total: monthlyRemaining + 25,
+            resetsAt: "2026-12-01T03:00:00.000Z",
+          }}
+        />,
+      ),
+    );
+  await render(60);
+  const meter = host.querySelector('[role="meter"]');
+  expect(meter?.getAttribute("aria-label")).toBe("Credits");
+  expect(meter?.getAttribute("aria-valuenow")).toBe("60");
+  expect(meter?.getAttribute("aria-valuemax")).toBe("100");
+  expect(host.querySelector('[data-slot="meter-indicator"]')?.className).not.toContain(
+    "bg-warning",
+  );
+  await render(12);
+  expect(host.querySelector('[data-slot="meter-indicator"]')?.className).toContain("bg-warning");
+  await act(async () => root.unmount());
+});
+
+it("draws no bar when the plan gives no monthly allowance", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <UsageSettingsPanel
+        usage={null}
+        credits={{
+          monthlyAllowance: 0,
+          monthlyRemaining: 0,
+          topup: 40,
+          total: 40,
+          resetsAt: "2026-12-01T03:00:00.000Z",
+        }}
+      />,
+    ),
+  );
+  expect(host.querySelector('[role="meter"]')).toBeNull();
+  expect(host.textContent).toContain("Monthly 0 · Top-ups 40");
+  await act(async () => root.unmount());
+});
+
+it("adds up the lines of models the product names alike, so one name is one line", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const figures = { inputTokens: 100, outputTokens: 10, totalTokens: 110, costUsd: 0.25 };
+  await act(async () =>
+    root.render(
+      <UsageSettingsPanel
+        usage={{
+          runs: 3,
+          inputTokens: 300,
+          outputTokens: 30,
+          modelCalls: 9,
+          models: [
+            { provider: "openai", model: "model-a", modelCalls: 5, ...figures },
+            { provider: "anthropic", model: "model-b", modelCalls: 3, ...figures },
+            { provider: "voice-x", model: "tts-1", modelCalls: 1, ...figures },
+          ],
+        }}
+      />,
+    ),
+  );
+  const rows = [...host.querySelectorAll("tbody tr")].map((row) =>
+    [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+  );
+  expect(rows).toEqual([["Orb", "9", "300", "30", "$0.75"]]);
   await act(async () => root.unmount());
 });
 

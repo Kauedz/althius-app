@@ -17,6 +17,9 @@ import {
   FieldLabel,
   Input,
   Label,
+  Meter,
+  MeterIndicator,
+  MeterTrack,
   NativeSelect,
   NativeSelectOption,
   OptionSelect,
@@ -48,6 +51,7 @@ import {
   computersAreUnavailable,
 } from "../components/ComputersUnavailableHint";
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
+import { InfoTooltip } from "../components/InfoTooltip";
 import { PasskeySettings } from "../components/PasskeySettings";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
@@ -65,6 +69,7 @@ import {
   subscribeComposerEnterToSend,
 } from "../lib/composer-enter-to-send-pref";
 import { computerModeFor } from "../lib/computer-sandbox";
+import { useAfterFirstFrame, useCountUp } from "../lib/count-up";
 import { getActiveUiLocale, setUiLocale } from "../lib/i18n";
 import { localTimezone, sameTimeZone, timezoneOptions } from "../lib/local-timezone";
 import { neutralProductLabel } from "../lib/localized-provider-hint";
@@ -519,10 +524,18 @@ export function GeneralSettingsPanels({
   );
 }
 
-/** What is left of the platform credits: the total, where it comes from, and when the month's part comes back. */
+/** The share of the month's allowance left at which the bar warns that it is running out. */
+const CREDITS_LOW_SHARE = 0.15;
+
+/**
+ * What is left of the platform credits: the total counting up, a bar for what is left of the month's allowance, where
+ * the total comes from, and when the month's part comes back.
+ */
 function PlatformCreditsCard({ credits }: { credits: PlatformCreditsSummary }) {
   const { t, i18n } = useLingui();
   const count = new Intl.NumberFormat(i18n.locale);
+  const counted = useCountUp(credits.total);
+  const grown = useAfterFirstFrame();
   const date = new Intl.DateTimeFormat(i18n.locale, {
     day: "numeric",
     month: "short",
@@ -533,17 +546,65 @@ function PlatformCreditsCard({ credits }: { credits: PlatformCreditsSummary }) {
   }
   const monthly = count.format(credits.monthlyRemaining);
   const topup = count.format(credits.topup);
+  const low =
+    credits.monthlyAllowance > 0 &&
+    credits.monthlyRemaining / credits.monthlyAllowance <= CREDITS_LOW_SHARE;
   return (
-    <>
-      <p className="text-[18px] font-medium tabular-nums text-foreground">
-        {count.format(credits.total)}
+    <div className="flex flex-col gap-3">
+      <p className="text-[28px] leading-none font-medium tabular-nums text-foreground">
+        <span className="sr-only">{count.format(credits.total)}</span>
+        <span aria-hidden="true">{count.format(counted)}</span>
       </p>
-      <p className="mt-1 text-[12.5px] text-muted-foreground">
-        {t`Monthly ${monthly} · Top-ups ${topup}`}
-      </p>
-      <p className="text-[12.5px] text-muted-foreground">{t`Renews ${date}`}</p>
-    </>
+      {credits.monthlyAllowance > 0 ? (
+        <Meter
+          aria-label={t`Credits`}
+          value={Math.min(credits.monthlyRemaining, credits.monthlyAllowance)}
+          min={0}
+          max={credits.monthlyAllowance}
+        >
+          <MeterTrack>
+            <MeterIndicator
+              className={low ? "bg-warning" : undefined}
+              style={grown ? undefined : { width: 0 }}
+            />
+          </MeterTrack>
+        </Meter>
+      ) : null}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
+        <span>{t`Monthly ${monthly} · Top-ups ${topup}`}</span>
+        <span>{t`Renews ${date}`}</span>
+      </div>
+    </div>
   );
+}
+
+type UsageRow = NonNullable<UsageSummary["models"]>[number];
+
+/** A figure is unknown when either part of it is, as in the totals above. */
+const addFigure = (left: number | null, right: number | null) =>
+  left === null || right === null ? null : left + right;
+
+/** Models the product names alike are one line, with their calls, tokens and cost added up. */
+function mergeAlike(rows: UsageRow[], keyOf: (row: UsageRow) => string): UsageRow[] {
+  const merged = new Map<string, UsageRow>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const seen = merged.get(key);
+    merged.set(
+      key,
+      seen
+        ? {
+            ...seen,
+            modelCalls: seen.modelCalls + row.modelCalls,
+            inputTokens: addFigure(seen.inputTokens, row.inputTokens),
+            outputTokens: addFigure(seen.outputTokens, row.outputTokens),
+            totalTokens: addFigure(seen.totalTokens, row.totalTokens),
+            costUsd: addFigure(seen.costUsd, row.costUsd),
+          }
+        : row,
+    );
+  }
+  return [...merged.values()];
 }
 
 export function UsageSettingsPanel({
@@ -564,20 +625,25 @@ export function UsageSettingsPanel({
   const number = (value: number | null | undefined) => (value == null ? "—" : count.format(value));
   const cost = (value: number | null | undefined) =>
     value == null ? "—" : value > 0 && value < 0.01 ? `<${usd.format(0.01)}` : usd.format(value);
-  const models = usage?.models ?? [];
+  const models = mergeAlike(
+    usage?.models ?? [],
+    (row) =>
+      `${neutralProductLabel(row.model, "model")}|${neutralProductLabel(row.provider, "provider")}`,
+  );
+  const product = t`Orb`;
   return (
     <div ref={panelRef} tabIndex={-1} data-testid="usage-settings" className="outline-none">
       {credits || creditsError ? (
         <section data-testid="platform-credits" className="mb-6">
-          <SettingsSectionHeading>
-            <Trans>Credits</Trans>
-          </SettingsSectionHeading>
-          <p className="mb-3 text-[12.5px] text-muted-foreground">
-            <Trans>
-              Credits belong to the workspace. Private spaces spend from the same allowance.
-            </Trans>
-          </p>
-          <div className="rounded-xl border border-border px-4 py-3">
+          <div className="mb-3 flex items-center gap-2">
+            <SettingsSectionHeading className="mb-0">
+              <Trans>Credits</Trans>
+            </SettingsSectionHeading>
+            <InfoTooltip label={t`Credits`}>
+              {t`Credits belong to the workspace. Private spaces spend from the same allowance.`}
+            </InfoTooltip>
+          </div>
+          <div className="rounded-xl border border-border px-4 py-4">
             {credits ? (
               <PlatformCreditsCard credits={credits} />
             ) : (
@@ -630,7 +696,7 @@ export function UsageSettingsPanel({
               {models.map((row) => {
                 const modelLabel = neutralProductLabel(row.model, "model");
                 const providerLabel = neutralProductLabel(row.provider, "provider");
-                const showProvider = providerLabel !== modelLabel && providerLabel !== "Orb";
+                const showProvider = providerLabel !== modelLabel && providerLabel !== product;
                 return (
                   <TableRow key={`${row.provider}:${row.model}`} className="hover:bg-transparent">
                     <TableCell>
