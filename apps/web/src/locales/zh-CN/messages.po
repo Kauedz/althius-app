@@ -515,10 +515,18 @@ msgstr "{name} 问：{text}"
 msgid "{name} failed"
 msgstr "{name} 失败"
 
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} finished"
+msgstr "{name} 已完成"
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} finished"
 msgstr "{name} 已完成"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} needs your answer"
+msgstr "{name} 需要你的回答"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "{name} options"
@@ -532,6 +540,10 @@ msgstr ""
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} 已停止"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} stopped with an error"
+msgstr "{name} 因错误而停止"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
@@ -1143,6 +1155,10 @@ msgstr "正在添加…"
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Address"
+msgstr "地址"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it."
 msgstr ""
@@ -1328,6 +1344,10 @@ msgstr "始终允许"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "始终打开 {site}"
+
+#: src/components/approval-ask-text.ts
+msgid "Amount"
+msgstr "金额"
 
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
@@ -1731,6 +1751,10 @@ msgstr "基本认证"
 msgid "Basic auth ({username})"
 msgstr "基本认证（{username}）"
 
+#: src/components/approval-ask-text.ts
+msgid "Bcc"
+msgstr "密送"
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
@@ -1801,6 +1825,7 @@ msgstr "Bot"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 #: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
@@ -2090,6 +2115,10 @@ msgstr "卡片视图"
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Cc"
+msgstr "抄送"
+
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP"
@@ -2152,6 +2181,7 @@ msgstr ""
 msgid "Changing…"
 msgstr "正在修改…"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
@@ -2485,6 +2515,10 @@ msgstr "折叠 {0}"
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Collection"
+msgstr "集合"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3737,6 +3771,10 @@ msgstr "新建例行任务"
 msgid "Create space"
 msgstr "创建工作区"
 
+#: src/components/approval-ask-text.ts
+msgid "Create the space “{name}”?"
+msgstr "创建空间“{name}”？"
+
 #: src/pages/Auth.tsx
 msgid "Create your Althius"
 msgstr "创建你的 Althius"
@@ -4048,10 +4086,6 @@ msgstr "已拒绝"
 msgid "Deny"
 msgstr "拒绝"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Describe a signal"
-msgstr ""
-
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -4325,6 +4359,7 @@ msgstr ""
 msgid "Edits a recipe made by the user."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -5675,6 +5710,7 @@ msgstr "关联私信"
 msgid "Link SSO"
 msgstr "关联 SSO"
 
+#: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -6152,6 +6188,7 @@ msgstr "提到：{mentions}"
 msgid "Merger or acquisition"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -6233,6 +6270,10 @@ msgstr ""
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Method"
+msgstr "方法"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Micro (ME)"
@@ -7123,6 +7164,10 @@ msgstr "暂无记忆"
 msgid "Nothing waiting for you"
 msgstr ""
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Notification sound"
+msgstr "通知提示音"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "通知"
@@ -7256,6 +7301,7 @@ msgstr ""
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 msgid "Open"
 msgstr "打开"
 
@@ -7294,8 +7340,10 @@ msgstr ""
 msgid "Open call"
 msgstr "打开通话"
 
+#. placeholder {0}: approval.botName
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Open chat with {0}"
 msgstr "打开与 {0} 的对话"
 
@@ -7424,6 +7472,7 @@ msgid "Or paste an API key"
 msgstr "或粘贴 API 密钥"
 
 #: src/lib/localized-provider-hint.ts
+#: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr ""
 
@@ -8629,6 +8678,22 @@ msgstr "返回与 {0} 的通话"
 #: src/pages/KnowledgeSection.tsx
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names}"
+msgstr "在 {names} 之前审核"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names} → {target}"
+msgstr "在 {names} → {target} 之前审核"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a {channel} message to {target}"
+msgstr "在向 {target} 发送 {channel} 消息之前审核"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a LinkedIn connection request to {target}"
+msgstr "在向 {target} 发送 LinkedIn 连接请求之前审核"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -9837,6 +9902,7 @@ msgstr ""
 msgid "subagent"
 msgstr "子 Agent"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -10039,6 +10105,10 @@ msgstr ""
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "The automatic review could not run."
+msgstr "自动审核无法运行。"
 
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -10317,6 +10387,10 @@ msgstr ""
 msgid "This file is not valid UTF-8 text."
 msgstr "这个文件不是有效的 UTF-8 文本。"
 
+#: src/components/approval-ask-text.ts
+msgid "This goes beyond what you asked for."
+msgstr "这超出了你的要求。"
+
 #: src/lib/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
 msgstr "此导入已使用过。请重新选择文件。"
@@ -10395,6 +10469,10 @@ msgstr ""
 msgid "This signal needs a data source. Connect one above to monitor it."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "This site was not part of your request."
+msgstr "此网站不在你的请求范围内。"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr ""
@@ -10443,12 +10521,14 @@ msgstr "时区"
 msgid "Timing may differ"
 msgstr "运行时间可能不同"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "标题"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/ActivityList.tsx
 msgid "To"
 msgstr "到"
@@ -10604,6 +10684,7 @@ msgstr ""
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "类型"
@@ -10658,6 +10739,10 @@ msgstr "不支持的文件类型：{0}"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Until"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Untitled"
+msgstr "无标题"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
@@ -11118,6 +11203,7 @@ msgstr ""
 msgid "What was written"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"

@@ -599,7 +599,8 @@ export type AutoReviewJudgeDecision = "pass" | "ask" | "error";
  * asks, except in Never ask, which never waits: there it runs when the owner started the run and no
  * outside content entered it, and is refused otherwise, since outside text could have asked for
  * it. Otherwise Never ask runs it, an ask rule asks, and anything that would ask goes to the approval
- * model in Auto, falling back to asking when no model is set up.
+ * model in Auto, falling back to asking when no model is set up. A new site in the owner's own clean run needs no
+ * review in Auto: the person's choice of Auto is not interrupted for what only they could have asked for.
  */
 export function planActionGate(input: {
   resolved: ActionApprovalResolved;
@@ -619,6 +620,11 @@ export function planActionGate(input: {
   checkerConfigured: boolean;
   /** A fetch to a site the run was not given (see outboundSiteGate). */
   newDestination?: boolean;
+  /**
+   * The owner started this run and no outside content has entered it, so nothing but the owner's own words could have
+   * chosen what the bot does. Auto lets a new site through then, since only injected text makes it a risk.
+   */
+  cleanOwnerRun?: boolean;
   /** Action already confirmed by the user in UI, skipping second card. */
   alreadyConfirmed?: boolean;
 }): "ask" | "allow" | "judge" | "deny" {
@@ -640,7 +646,7 @@ export function planActionGate(input: {
   // rule does, and that makes the site no longer new. The approval model judges a new site on the
   // owner's own words and the full URL: it never sees tool results or inbound messages, so text
   // injected there cannot argue for the site.
-  if (input.newDestination) return review;
+  if (input.newDestination) return input.mode === "auto" && input.cleanOwnerRun ? "allow" : review;
   if (input.resolved.source === "always_allow") return "allow";
   if (input.consequential) return review;
   return input.reviewOnly && review === "judge" ? "judge" : "allow";

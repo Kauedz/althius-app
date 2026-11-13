@@ -1,0 +1,55 @@
+import type { PendingApproval } from "@althius/contracts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSpaceQueries } from "../query";
+import { rpc } from "../rpc";
+import { useSequences } from "../sequences/use-sequences";
+
+/** How often the list looks again: a bot may start waiting while any page is open. */
+const REFRESH_MS = 10_000;
+
+/** The chat route of an approval: the bot's own chat, or the group's. */
+export function approvalChatPath(approval: Pick<PendingApproval, "botId" | "groupId">): string {
+  return approval.groupId
+    ? `/app/g/${encodeURIComponent(approval.groupId)}`
+    : `/app/${encodeURIComponent(approval.botId)}`;
+}
+
+/** What the bots wait on the person to allow, from every chat, and the answer that sets one going. */
+export function usePendingApprovals(): {
+  approvals: PendingApproval[];
+  loading: boolean;
+  error: boolean;
+  answer(approval: PendingApproval, answer: string): Promise<void>;
+} {
+  const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...queries.approvals.list.queryOptions(),
+    refetchInterval: REFRESH_MS,
+  });
+  return {
+    approvals: query.data ?? [],
+    loading: query.isPending,
+    error: query.isError,
+    async answer(approval, answer) {
+      try {
+        await rpc.threads.answer({
+          ...(approval.groupId ? { groupId: approval.groupId } : { botId: approval.botId }),
+          runId: approval.runId,
+          messageId: approval.messageId,
+          answer,
+        });
+      } finally {
+        // Someone else may have answered first, so the list is read again either way.
+        await queryClient.invalidateQueries({ queryKey: queries.approvals.list.key() });
+      }
+    },
+  };
+}
+
+/** How many things wait on the person on the Approvals page: what chats ask, and the sequences bots proposed. */
+export function useWaitingApprovals(): number {
+  const { approvals } = usePendingApprovals();
+  const { sequences } = useSequences({ status: "proposed" });
+  return approvals.length + sequences.length;
+}

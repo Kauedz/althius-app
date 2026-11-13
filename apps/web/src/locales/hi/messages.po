@@ -515,10 +515,18 @@ msgstr "{name} का अनुरोध: {text}"
 msgid "{name} failed"
 msgstr "{name} विफल रहा"
 
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} finished"
+msgstr "{name} पूरा हो गया"
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} finished"
 msgstr "{name} पूरा हुआ"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} needs your answer"
+msgstr "{name} को आपके उत्तर की ज़रूरत है"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "{name} options"
@@ -532,6 +540,10 @@ msgstr ""
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} रोक दिया गया"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} stopped with an error"
+msgstr "{name} एक त्रुटि के साथ रुक गया"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
@@ -1143,6 +1155,10 @@ msgstr "जोड़ा जा रहा है…"
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Address"
+msgstr "पता"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it."
 msgstr ""
@@ -1328,6 +1344,10 @@ msgstr "हमेशा अनुमत"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "{site} हमेशा खोलें"
+
+#: src/components/approval-ask-text.ts
+msgid "Amount"
+msgstr "राशि"
 
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
@@ -1731,6 +1751,10 @@ msgstr ""
 msgid "Basic auth ({username})"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Bcc"
+msgstr "बीसीसी"
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
@@ -1801,6 +1825,7 @@ msgstr "बॉट"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 #: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
@@ -2090,6 +2115,10 @@ msgstr ""
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Cc"
+msgstr "सीसी"
+
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP"
@@ -2152,6 +2181,7 @@ msgstr ""
 msgid "Changing…"
 msgstr "बदला जा रहा है…"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
@@ -2485,6 +2515,10 @@ msgstr ""
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Collection"
+msgstr "संग्रह"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3737,6 +3771,10 @@ msgstr ""
 msgid "Create space"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "Create the space “{name}”?"
+msgstr "स्पेस “{name}” बनाएँ?"
+
 #: src/pages/Auth.tsx
 msgid "Create your Althius"
 msgstr "अपना Althius बनाएं"
@@ -4048,10 +4086,6 @@ msgstr "अस्वीकृत"
 msgid "Deny"
 msgstr "अस्वीकार करें"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Describe a signal"
-msgstr ""
-
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -4325,6 +4359,7 @@ msgstr ""
 msgid "Edits a recipe made by the user."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -5675,6 +5710,7 @@ msgstr "निजी संदेश लिंक करें"
 msgid "Link SSO"
 msgstr "SSO लिंक करें"
 
+#: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -6152,6 +6188,7 @@ msgstr "ज़िक्र: {mentions}"
 msgid "Merger or acquisition"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -6233,6 +6270,10 @@ msgstr ""
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Method"
+msgstr "तरीका"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Micro (ME)"
@@ -7123,6 +7164,10 @@ msgstr "अभी तक कुछ याद नहीं किया गया
 msgid "Nothing waiting for you"
 msgstr ""
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Notification sound"
+msgstr "सूचना की ध्वनि"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "सूचनाएं"
@@ -7256,6 +7301,7 @@ msgstr ""
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 msgid "Open"
 msgstr "खोलें"
 
@@ -7294,8 +7340,10 @@ msgstr ""
 msgid "Open call"
 msgstr "कॉल खोलें"
 
+#. placeholder {0}: approval.botName
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Open chat with {0}"
 msgstr "{0} के साथ चैट खोलें"
 
@@ -7424,6 +7472,7 @@ msgid "Or paste an API key"
 msgstr "या एक API कुंजी पेस्ट करें"
 
 #: src/lib/localized-provider-hint.ts
+#: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr ""
 
@@ -8629,6 +8678,22 @@ msgstr "{0} के साथ कॉल पर लौटें"
 #: src/pages/KnowledgeSection.tsx
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names}"
+msgstr "{names} से पहले जाँचें"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names} → {target}"
+msgstr "{names} → {target} से पहले जाँचें"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a {channel} message to {target}"
+msgstr "{target} को {channel} संदेश भेजने से पहले जाँचें"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a LinkedIn connection request to {target}"
+msgstr "{target} को LinkedIn कनेक्शन अनुरोध भेजने से पहले जाँचें"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -9837,6 +9902,7 @@ msgstr ""
 msgid "subagent"
 msgstr "सबएजेंट"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -10039,6 +10105,10 @@ msgstr ""
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "The automatic review could not run."
+msgstr "स्वचालित जाँच नहीं चल सकी।"
 
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -10317,6 +10387,10 @@ msgstr ""
 msgid "This file is not valid UTF-8 text."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "This goes beyond what you asked for."
+msgstr "यह आपके अनुरोध से आगे जाता है।"
+
 #: src/lib/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
 msgstr "यह इंपोर्ट पहले ही इस्तेमाल हो चुका है। फ़ाइलें फिर से चुनें।"
@@ -10395,6 +10469,10 @@ msgstr ""
 msgid "This signal needs a data source. Connect one above to monitor it."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
+msgid "This site was not part of your request."
+msgstr "यह साइट आपके अनुरोध का हिस्सा नहीं थी।"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr ""
@@ -10443,12 +10521,14 @@ msgstr ""
 msgid "Timing may differ"
 msgstr "समय अलग हो सकता है"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "शीर्षक"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/ActivityList.tsx
 msgid "To"
 msgstr ""
@@ -10604,6 +10684,7 @@ msgstr ""
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr ""
@@ -10658,6 +10739,10 @@ msgstr "असमर्थित फ़ाइल प्रकार: {0}"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Until"
 msgstr ""
+
+#: src/components/approval-ask-text.ts
+msgid "Untitled"
+msgstr "बिना शीर्षक"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
@@ -11118,6 +11203,7 @@ msgstr ""
 msgid "What was written"
 msgstr ""
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"

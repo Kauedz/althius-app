@@ -282,6 +282,8 @@ export function SidebarRoster({
                       ? item.chat.preview || (item.chat.status !== "idle" ? item.chat.status : "")
                       : item.chat.preview ||
                         item.chat.members.map((member) => member.name).join(", ")));
+                // A bot waiting on the person's answer carries the same dot as unread: it is what they have to open.
+                const needsAnswer = item.kind === "bot" && item.chat.status === "waiting_input";
                 const rowDropTarget: RosterDropTarget | null =
                   item.chat.spaceId !== bootstrapMe?.spaceId
                     ? null
@@ -418,19 +420,21 @@ export function SidebarRoster({
                             {compactStatusLabel}
                           </span>
                         ) : null}
-                        {item.chat.unread ? (
+                        {item.chat.unread || needsAnswer ? (
                           <>
                             <span
                               aria-hidden="true"
                               data-roster-unread-dot
                               className="absolute -end-0.5 top-0 size-2 rounded-full bg-unread ring-2 ring-sidebar"
                             />
-                            <span
-                              id={`roster-unread-${item.kind}-${item.chat.id}`}
-                              className="sr-only"
-                            >
-                              <Trans> (unread)</Trans>
-                            </span>
+                            {item.chat.unread ? (
+                              <span
+                                id={`roster-unread-${item.kind}-${item.chat.id}`}
+                                className="sr-only"
+                              >
+                                <Trans> (unread)</Trans>
+                              </span>
+                            ) : null}
                           </>
                         ) : null}
                       </span>
@@ -465,7 +469,7 @@ export function SidebarRoster({
                                 {formatRosterTime(item.chat.updatedAt)}
                               </span>
                             ) : null}
-                            {item.chat.unread ? (
+                            {item.chat.unread || needsAnswer ? (
                               <span
                                 aria-hidden="true"
                                 data-roster-unread-dot

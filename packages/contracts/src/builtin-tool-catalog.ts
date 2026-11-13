@@ -4,7 +4,6 @@ import { BUILTIN_TOOL_NAMES, type BuiltinToolName } from "./builtin-tools.js";
  * What the product does with each built-in tool, apart from what the tool does. The screen that lists a bot's tools
  * groups them by `category`; `placement` says whether a bot gets the tool and how it can be changed:
  * - `on`: offered to a new bot; a person can switch it off.
- * - `off`: not offered to a new bot; a person can switch it on.
  * - `hidden`: the bot's own plumbing (memory, files, to-dos, asking questions). Always offered, never listed.
  * - `removed`: never offered to any bot, whatever its settings say. The code stays for what already depends on it.
  * Every name in BUILTIN_TOOL_NAMES needs an entry here: the type below fails the build for one that is missing.
@@ -30,7 +29,7 @@ export const BUILTIN_TOOL_CATEGORIES = [
 ] as const;
 export type BuiltinToolCategory = (typeof BUILTIN_TOOL_CATEGORIES)[number];
 
-export type BuiltinToolPlacement = "on" | "off" | "hidden" | "removed";
+export type BuiltinToolPlacement = "on" | "hidden" | "removed";
 
 export const BUILTIN_TOOL_CATALOG = {
   // prospecting
@@ -59,10 +58,10 @@ export const BUILTIN_TOOL_CATALOG = {
   sequence_list: { category: "outreach", placement: "on" },
   sequence_propose: { category: "outreach", placement: "on" },
   message_send: { category: "outreach", placement: "on" },
-  probe_candidates: { category: "outreach", placement: "off" },
-  probe_propose: { category: "outreach", placement: "off" },
-  probe_pending: { category: "outreach", placement: "off" },
-  probe_score: { category: "outreach", placement: "off" },
+  probe_candidates: { category: "outreach", placement: "on" },
+  probe_propose: { category: "outreach", placement: "on" },
+  probe_pending: { category: "outreach", placement: "on" },
+  probe_score: { category: "outreach", placement: "on" },
   // research
   web_search: { category: "research", placement: "on" },
   web_fetch: { category: "research", placement: "on" },
@@ -70,7 +69,7 @@ export const BUILTIN_TOOL_CATALOG = {
   ask_user: { category: "interaction", placement: "hidden" },
   message_user: { category: "interaction", placement: "hidden" },
   request_takeover: { category: "interaction", placement: "hidden" },
-  call_user: { category: "interaction", placement: "off" },
+  call_user: { category: "interaction", placement: "on" },
   end_call: { category: "interaction", placement: "hidden" },
   // files
   attach_file: { category: "files", placement: "on" },
@@ -78,23 +77,23 @@ export const BUILTIN_TOOL_CATALOG = {
   list_files: { category: "files", placement: "hidden" },
   read_file: { category: "files", placement: "hidden" },
   write_file: { category: "files", placement: "hidden" },
-  generate_image: { category: "files", placement: "off" },
+  generate_image: { category: "files", placement: "on" },
   generate_video: { category: "files", placement: "removed" },
   // connectors
   connect_app: { category: "connectors", placement: "on" },
   add_mcp_server: { category: "connectors", placement: "removed" },
   // secrets
-  request_secret: { category: "secrets", placement: "off" },
-  list_secrets: { category: "secrets", placement: "off" },
-  forget_secret: { category: "secrets", placement: "off" },
+  request_secret: { category: "secrets", placement: "on" },
+  list_secrets: { category: "secrets", placement: "on" },
+  forget_secret: { category: "secrets", placement: "on" },
   generate_secret: { category: "secrets", placement: "removed" },
   secret_request: { category: "secrets", placement: "removed" },
   // computer
-  browser_navigate: { category: "computer", placement: "off" },
-  browser_snapshot: { category: "computer", placement: "off" },
-  browser_act: { category: "computer", placement: "off" },
-  computer_observe: { category: "computer", placement: "off" },
-  computer_act: { category: "computer", placement: "off" },
+  browser_navigate: { category: "computer", placement: "on" },
+  browser_snapshot: { category: "computer", placement: "on" },
+  browser_act: { category: "computer", placement: "on" },
+  computer_observe: { category: "computer", placement: "on" },
+  computer_act: { category: "computer", placement: "on" },
   shell: { category: "computer", placement: "removed" },
   user_computer_shell: { category: "computer", placement: "removed" },
   open_path: { category: "computer", placement: "removed" },
@@ -102,7 +101,7 @@ export const BUILTIN_TOOL_CATALOG = {
   // memory
   remember: { category: "memory", placement: "on" },
   propose_knowledge_update: { category: "memory", placement: "on" },
-  save_shared_memory: { category: "memory", placement: "off" },
+  save_shared_memory: { category: "memory", placement: "on" },
   search_memory: { category: "memory", placement: "hidden" },
   save_memory: { category: "memory", placement: "hidden" },
   recall_memory: { category: "memory", placement: "hidden" },
@@ -128,9 +127,9 @@ export const BUILTIN_TOOL_CATALOG = {
   ticket_comment: { category: "routines", placement: "removed" },
   // skills
   skill_read: { category: "skills", placement: "hidden" },
-  skill_create: { category: "skills", placement: "off" },
-  skill_update: { category: "skills", placement: "off" },
-  skill_delete: { category: "skills", placement: "off" },
+  skill_create: { category: "skills", placement: "on" },
+  skill_update: { category: "skills", placement: "on" },
+  skill_delete: { category: "skills", placement: "on" },
   // payments
   request_purchase: { category: "payments", placement: "removed" },
   purchase_status: { category: "payments", placement: "removed" },
@@ -144,10 +143,10 @@ export const BUILTIN_TOOL_CATALOG = {
   update_bot: { category: "team", placement: "hidden" },
   run_subagent: { category: "team", placement: "hidden" },
   propose_instructions_update: { category: "team", placement: "on" },
-  spawn_bot: { category: "team", placement: "off" },
-  archive_bot: { category: "team", placement: "off" },
-  message_bot: { category: "team", placement: "off" },
-  handoff_to_bot: { category: "team", placement: "off" },
+  spawn_bot: { category: "team", placement: "on" },
+  archive_bot: { category: "team", placement: "on" },
+  message_bot: { category: "team", placement: "on" },
+  handoff_to_bot: { category: "team", placement: "on" },
   list_fleet: { category: "team", placement: "on" },
   create_group: { category: "team", placement: "on" },
   update_group: { category: "team", placement: "on" },
@@ -168,8 +167,8 @@ export const BUILTIN_TOOL_CATALOG = {
 const namesPlaced = (placement: BuiltinToolPlacement): BuiltinToolName[] =>
   BUILTIN_TOOL_NAMES.filter((name) => BUILTIN_TOOL_CATALOG[name].placement === placement);
 
-/** Switched off when a bot is created, and for a bot that has never chosen: a person turns them on when they need them. */
-export const DEFAULT_DISABLED_BUILTIN_TOOLS: readonly BuiltinToolName[] = namesPlaced("off");
+/** Switched off when a bot is created: none, a new bot starts with every tool and a person switches off what they do not want. */
+export const DEFAULT_DISABLED_BUILTIN_TOOLS: readonly BuiltinToolName[] = [];
 /** Never offered to any bot. */
 export const REMOVED_BUILTIN_TOOLS: ReadonlySet<string> = new Set(namesPlaced("removed"));
 /** Always offered, and not listed for a person to switch. */
@@ -197,11 +196,7 @@ export function listedBuiltinToolsByCategory(leaveOut: readonly string[] = []): 
     category,
     tools: BUILTIN_TOOL_NAMES.filter((name) => {
       const entry = BUILTIN_TOOL_CATALOG[name];
-      return (
-        entry.category === category &&
-        (entry.placement === "on" || entry.placement === "off") &&
-        !leaveOut.includes(name)
-      );
+      return entry.category === category && entry.placement === "on" && !leaveOut.includes(name);
     }),
   })).filter((group) => group.tools.length > 0);
 }

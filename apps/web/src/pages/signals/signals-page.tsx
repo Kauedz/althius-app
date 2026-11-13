@@ -4,10 +4,9 @@ import {
   signalCollector,
   signalTypesToFollow,
 } from "@althius/core/signal-catalog";
-import { buttonVariants, cn, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { rpc } from "../../lib/rpc";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
@@ -125,16 +124,6 @@ export function SignalsPage() {
             activeSequences={activeSequences}
             onToggle={setActive}
           />
-          {bots[0] ? (
-            <div className="flex justify-end">
-              <Link
-                to={`/app/${bots[0].id}`}
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-              >
-                {t`Describe a signal`}
-              </Link>
-            </div>
-          ) : null}
           {SIGNAL_FAMILIES.map((family) => {
             const inFamily = followed.filter((type) => type.familyId === family.id);
             return inFamily.length > 0 ? (

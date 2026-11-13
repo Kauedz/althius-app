@@ -36,7 +36,7 @@ import {
 } from "@althius/core/node/approval-effect-key";
 import { claimSpendConfirmation, runSecretKind } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import type { FleetCardSummary } from "./approval-ask.js";
+import type { FleetCardSummary, ReviewCode } from "./approval-ask.js";
 import { buildApprovalAskBlock, MAX_FETCH_URL_LENGTH, SITE_SENDING_TOOLS } from "./approval-ask.js";
 import {
   boundDirectApprovalDetails,
@@ -87,10 +87,17 @@ import { watchFromTool } from "./schedule-tools.js";
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;
 
 type ApprovalCard = {
-  reviewReason: string | undefined;
+  reviewCode: ReviewCode | undefined;
   summary: FleetCardSummary | undefined;
   batch: ToolBatch | undefined;
 };
+
+/** The reviewer's verdict as a code: an error is a review that could not run, an ask is about a site or the request. */
+function reviewCodeOf(judged: "pass" | "ask" | "error", newSite: boolean): ReviewCode | undefined {
+  if (judged === "error") return "unavailable";
+  if (judged === "ask") return newSite ? "new_site" : "beyond_request";
+  return undefined;
+}
 
 /** A tool call that passed its approval gate, as tool handlers receive it. */
 export interface ToolCall {
@@ -484,6 +491,7 @@ export async function gateToolCall(
           reviewOnly: connectorReadGated,
           checkerConfigured,
           newDestination: siteGate === "new",
+          cleanOwnerRun: ctx.source.ownerStartedRun && !tainted,
         });
   if (plan === "deny") {
     return {
@@ -495,7 +503,8 @@ export async function gateToolCall(
       },
     };
   }
-  let reviewReason: string | undefined;
+  // A card for a site the run was not given says so even when no reviewer looked at it.
+  let reviewCode: ReviewCode | undefined = siteGate === "new" ? "new_site" : undefined;
   let gateDecision: "ask" | "allow" = plan === "ask" ? "ask" : "allow";
   const needsApprovalEarly = plan === "ask" || plan === "judge";
   // A resumed approval keeps its key even if "Always allow" changed the policy.
@@ -590,7 +599,7 @@ export async function gateToolCall(
       memberChecker,
     });
     if (!judged) return;
-    reviewReason = judged.reason;
+    reviewCode = reviewCodeOf(judged.judged, siteGate === "new");
     gateDecision = judged.decision;
   };
 
@@ -600,12 +609,10 @@ export async function gateToolCall(
     } else {
       const priorDecision = applied.effect.reviewDecision;
       if (priorDecision === "ask" || priorDecision === "error") {
-        reviewReason =
-          typeof applied.effect.reviewReason === "string" ? applied.effect.reviewReason : undefined;
+        reviewCode = reviewCodeOf(priorDecision, siteGate === "new");
         gateDecision = "ask";
       } else if (priorDecision === "pass") {
-        reviewReason =
-          typeof applied.effect.reviewReason === "string" ? applied.effect.reviewReason : undefined;
+        reviewCode = undefined;
         gateDecision = "allow";
       } else {
         await runAutoReview();
@@ -642,7 +649,7 @@ export async function gateToolCall(
     nextApprovedTool,
     bypassApproval: gateDecision === "allow" && gated,
   });
-  const card = { reviewReason, summary: request.fleetSummary, batch: connectorTool?.batch };
+  const card = { reviewCode, summary: request.fleetSummary, batch: connectorTool?.batch };
 
   if (applied?.duplicate) {
     const gate = resolveDuplicateEffectGate(applied.effect, name);
@@ -856,7 +863,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
 async function reviewToolCall(
   ctx: RunContext,
   review: ToolReview,
-): Promise<{ reason: string | undefined; decision: "ask" | "allow" } | undefined> {
+): Promise<{ judged: "pass" | "ask" | "error"; decision: "ask" | "allow" } | undefined> {
   const { deps, run, runId, bot, thread, context } = ctx;
   const { name, args, connectorKind, fetchUrl, gated, applied } = review;
   const { injectedReview, checker, reviewSettings, memberChecker } = review;
@@ -933,7 +940,7 @@ async function reviewToolCall(
     );
     if (context.signal.aborted) return;
     const verdict = {
-      reason: judge.reason,
+      judged: judge.decision,
       decision: applyJudgeDecision({ decision: judge.decision, consequential: gated }),
     };
     if (applied) {
@@ -953,7 +960,7 @@ async function reviewToolCall(
     // Auth/refresh failures must fail closed like a checker error, not fail the run.
     const reviewReason = "Checker could not authenticate.";
     const verdict = {
-      reason: reviewReason,
+      judged: "error" as const,
       decision: applyJudgeDecision({ decision: "error", consequential: gated }),
     };
     if (applied) {

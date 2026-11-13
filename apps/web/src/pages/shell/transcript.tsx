@@ -38,6 +38,7 @@ import { ActiveBotGlyph } from "../../components/ai/CollaborationMarker";
 import { VoiceChatCard } from "../../components/call/VoiceChatCard";
 import { toolStepLabel } from "../../components/ToolActivityDisclosure";
 import type { ArtifactTarget } from "../../lib/artifact-open";
+import { pinToEnd } from "../../lib/pin-to-end";
 import { quoteDraftForSelection } from "../../lib/quote-selection";
 import { messageHasVisibleBlocks } from "../../lib/tool-activity-view";
 import { TRANSCRIPT_CONTENT_PADDING } from "../../lib/transcript-layout";
@@ -348,6 +349,13 @@ export const Transcript = memo(function Transcript({
   useLayoutEffect(() => {
     if (following.current) snapToEnd();
   }, [messages, running, snapToEnd]);
+
+  // A chat that was just opened shows its last message even when its content (images, cards) settles after the first paint.
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!element || scrollRequest) return;
+    return pinToEnd(element);
+  }, []);
 
   useLayoutEffect(() => {
     const button = jumpButtonRef.current;

@@ -16,6 +16,7 @@ import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { SidebarFooter } from "../../components/SidebarFooter";
 import { useBilling } from "../../components/SubscriptionGate";
+import { useWaitingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { formatBillingDate } from "../../lib/billing";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
 import type { Panel } from "../../lib/right-panel-state";
@@ -89,6 +90,7 @@ export function ShellSidebar({
   onSelectModule: (id: ShellModuleId) => void;
 }) {
   const { t } = useLingui();
+  const waitingApprovals = useWaitingApprovals();
   const {
     query,
     setQuery,
@@ -254,7 +256,12 @@ export function ShellSidebar({
           )}
           <div className={mini ? "hidden" : "contents"}>{archived}</div>
         </div>
-        <ModuleMenu active={activeModule} mini={mini} onSelect={onSelectModule} />
+        <ModuleMenu
+          active={activeModule}
+          mini={mini}
+          onSelect={onSelectModule}
+          waiting={{ approvals: waitingApprovals }}
+        />
         <div className={mini ? "hidden" : "contents"}>
           <SidebarOnboardingChip
             bots={bots}

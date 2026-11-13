@@ -68,6 +68,7 @@ import { computerModeFor } from "../lib/computer-sandbox";
 import { getActiveUiLocale, setUiLocale } from "../lib/i18n";
 import { localTimezone, sameTimeZone, timezoneOptions } from "../lib/local-timezone";
 import { neutralProductLabel } from "../lib/localized-provider-hint";
+import { getNoticeSoundEnabled, setNoticeSoundEnabled } from "../lib/notice-sound";
 import { usePasskeysSupported } from "../lib/passkeys";
 import {
   getRemoteImagesPreference,
@@ -181,6 +182,8 @@ export function GeneralSettingsPanels({
     () => getRemoteImagesPreference() === "on",
   );
   const loadRemoteImagesId = useId();
+  const [noticeSound, setNoticeSound] = useState(getNoticeSoundEnabled);
+  const noticeSoundId = useId();
   const timezoneId = useId();
   const showPassword = Boolean(
     accountSecurity?.hasPassword && accountSecurity.passwordChangeEnabled !== false,
@@ -453,6 +456,24 @@ export function GeneralSettingsPanels({
                 onCheckedChange={(checked) => {
                   setShowToolActivity(checked);
                   setToolActivityPreference(checked ? "on" : "off");
+                }}
+              />
+            }
+          />
+          <SettingsRow
+            label={
+              <Label htmlFor={noticeSoundId} className="text-[14px] font-normal text-foreground">
+                <Trans>Notification sound</Trans>
+              </Label>
+            }
+            control={
+              <Switch
+                id={noticeSoundId}
+                data-testid="notice-sound-toggle"
+                checked={noticeSound}
+                onCheckedChange={(checked) => {
+                  setNoticeSound(checked);
+                  setNoticeSoundEnabled(checked);
                 }}
               />
             }

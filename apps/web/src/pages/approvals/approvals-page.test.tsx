@@ -11,6 +11,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
+  approvals: { list: vi.fn() },
+  threads: { answer: vi.fn() },
   sequences: {
     list: vi.fn(),
     approve: vi.fn(),
@@ -76,6 +78,9 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   for (const fn of Object.values(api.sequences)) fn.mockReset();
+  api.approvals.list.mockReset();
+  api.approvals.list.mockResolvedValue([]);
+  api.threads.answer.mockReset();
 });
 
 afterEach(async () => {
@@ -217,5 +222,48 @@ describe("ApprovalsPage", () => {
       expect(container.querySelectorAll("ul > li")).toHaveLength(2);
       expect(container.querySelector("ul")?.className).toContain("grid");
     });
+  });
+
+  it("lists what a chat waits on, answers it from here and links to that chat", async () => {
+    api.sequences.list.mockResolvedValue([]);
+    api.approvals.list.mockResolvedValue([
+      {
+        runId: "run-1",
+        messageId: "msg-1",
+        botId: "bot-1",
+        botName: "Orbe",
+        groupId: null,
+        createdAt: "2026-10-31T00:00:00.000Z",
+        block: {
+          kind: "ask",
+          text: "Review before web_fetch",
+          approvalEffectId: "effect-1",
+          approvalAction: { tool: "web_fetch", target: "example.test" },
+          reviewCode: "new_site",
+          status: "pending",
+          actions: [
+            { id: "allow", label: "Allow once" },
+            { id: "deny", label: "Deny" },
+          ],
+        },
+      },
+    ]);
+    api.threads.answer.mockResolvedValue({});
+    await mount();
+    expect(container.textContent).toContain("example.test");
+    expect(container.querySelector('a[href="/app/bot-1"]')?.textContent).toContain("Orbe");
+    await act(async () => button("Allow once")?.click());
+    expect(api.threads.answer).toHaveBeenCalledWith({
+      botId: "bot-1",
+      runId: "run-1",
+      messageId: "msg-1",
+      answer: "allow",
+    });
+  });
+
+  it("says nothing waits only when neither chats nor sequences wait", async () => {
+    api.sequences.list.mockResolvedValue([]);
+    await mount();
+    expect(container.textContent).toContain("Nothing waiting for you");
   });
 });

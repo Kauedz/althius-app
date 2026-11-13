@@ -1,6 +1,6 @@
 import type { SenderAccount, SequenceChannel } from "@althius/contracts";
 import { SEQUENCE_CHANNELS } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, cn } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import type { BridgeApi } from "./bridge-connect-dialog";
@@ -43,17 +43,30 @@ function ChannelRow({
   const status = account?.status;
   const canConnect = channel === "email" || Boolean(bridge);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="flex w-28 shrink-0 items-center gap-2">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted">
         <ChannelMark channel={channel} />
-        {labels[channel]}
       </span>
-      <span className="text-xs text-muted-foreground">
-        {status === "connected" ? <Trans>Connected</Trans> : null}
-        {status === "attention" ? <Trans>Needs attention</Trans> : null}
-        {status === "pending" ? <Trans>Connecting</Trans> : null}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-medium">{labels[channel]}</span>
+        {status ? (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full",
+                status === "connected" && "bg-success",
+                status === "attention" && "bg-warning",
+                status === "pending" && "bg-muted-foreground",
+              )}
+            />
+            {status === "connected" ? <Trans>Connected</Trans> : null}
+            {status === "attention" ? <Trans>Needs attention</Trans> : null}
+            {status === "pending" ? <Trans>Connecting</Trans> : null}
+          </span>
+        ) : null}
       </span>
-      <span className="flex gap-2">
+      <span className="flex shrink-0 gap-2">
         {status === "connected" ? null : (
           <Button
             variant="outline"
@@ -68,6 +81,7 @@ function ChannelRow({
           <Button
             variant="ghost"
             size="sm"
+            className="text-muted-foreground"
             disabled={busy}
             onClick={() => void run(() => onDisconnect(channel))}
           >
@@ -118,7 +132,7 @@ export function SenderAccounts({
       <h2 className="text-base font-medium">
         <Trans>Sender accounts</Trans>
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {SEQUENCE_CHANNELS.map((channel) => (
           <ChannelRow
             key={channel}

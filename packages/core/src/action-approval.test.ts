@@ -507,6 +507,14 @@ describe("planActionGate", () => {
     expect(gate("ask", { resolved: allowed, newDestination: true })).toBe("ask");
     expect(gate("never", { newDestination: true })).toBe("allow");
   });
+
+  it("lets Auto open a new site without a card in the owner's own clean run", () => {
+    const clean = { newDestination: true, cleanOwnerRun: true };
+    expect(gate("auto", clean)).toBe("allow");
+    expect(gate("auto", { ...clean, checkerConfigured: false })).toBe("allow");
+    expect(gate("auto", { ...clean, cleanOwnerRun: false })).toBe("judge");
+    expect(gate("ask", clean)).toBe("ask");
+  });
 });
 
 describe("approval modes from stored preferences", () => {

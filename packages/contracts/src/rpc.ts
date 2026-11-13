@@ -44,6 +44,7 @@ import {
 import { AgentImportSetupStateInput, AgentImportSetupStateSchema } from "./agent-import-setup.js";
 import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import { AnalyticsScreenInput } from "./analytics.js";
+import { PendingApprovalSchema } from "./approvals.js";
 import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,
   ARTIFACT_NAME_MAX_LENGTH,
@@ -1171,6 +1172,10 @@ export const appContract = {
   lgpd: {
     status: oc.input(LgpdKindInput).output(LgpdStatusSchema),
     accept: oc.input(AcceptLgpdInput).output(LgpdStatusSchema),
+  },
+  /** What the bots wait on a person to allow, from every chat. Answering goes through `threads.answer`. */
+  approvals: {
+    list: oc.output(z.array(PendingApprovalSchema)),
   },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),

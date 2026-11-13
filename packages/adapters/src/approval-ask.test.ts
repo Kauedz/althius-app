@@ -37,19 +37,41 @@ describe("buildApprovalAskBlock", () => {
     expect(block.detail?.length).toBeLessThanOrEqual(4_001);
   });
 
-  it("includes an optional review reason as the first detail line", () => {
+  it("says why it asks as a code and what it is about as data, never as the reviewer's sentence", () => {
     const block = buildApprovalAskBlock(
       "effect-1",
-      "gmail_send_email",
-      { to: "person@example.test", subject: "Hi" },
+      "web_fetch",
+      { url: "https://example.test/page" },
       [],
-      { reviewReason: "Sends email outside the draft-only task." },
+      { reviewCode: "new_site" },
     );
 
     expect(block.kind).toBe("ask");
     if (block.kind !== "ask") throw new Error("expected ask block");
-    expect(block.detail?.startsWith("Sends email outside the draft-only task.")).toBe(true);
-    expect(block.detail).toContain("to: person@example.test");
+    expect(block.reviewCode).toBe("new_site");
+    expect(block.approvalAction).toEqual({ tool: "web_fetch", target: "example.test" });
+    expect(block.detail).toBe("url: https://example.test/page");
+  });
+
+  it("names the channel and recipient of a message approval as data", () => {
+    const block = buildApprovalAskBlock(
+      "effect-1",
+      "message_send",
+      {
+        channel: "linkedin",
+        linkedinKind: "connection",
+        to: "https://www.linkedin.com/in/someone/",
+      },
+      [],
+    );
+
+    if (block.kind !== "ask") throw new Error("expected ask block");
+    expect(block.approvalAction).toEqual({
+      tool: "message_send",
+      channel: "linkedin",
+      target: "https://www.linkedin.com/in/someone/",
+      connection: true,
+    });
   });
 
   it("uses a one-time create or cancel choice for a new security boundary", () => {

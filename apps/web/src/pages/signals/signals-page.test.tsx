@@ -419,9 +419,10 @@ describe("SignalsPage", () => {
     expect(button(opened!, "Monitor")).toBeUndefined();
   });
 
-  it("points to the bot's chat for a signal the catalog lacks", async () => {
+  it("offers no way to describe a signal: the signals are the catalog's", async () => {
     await mount();
-    expect(container.querySelector('a[href="/app/b-1"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/app/b-1"]')).toBeNull();
+    expect(container.textContent).not.toContain("Describe a signal");
   });
 
   it("shows what a signal uses on its card", async () => {

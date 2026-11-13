@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@althius/ui-web";
+import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -88,7 +89,8 @@ const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAu
 function providerOptionValue(provider: string, auth?: ProviderAuth): string {
   return auth ? `${provider}:${auth}` : provider;
 }
-const FIRST_BOT_NAME = PRIMARY_BOT_NAME;
+/** The main bot is named in the language of whoever creates it: "Orbe" in Portuguese. */
+const firstBotName = () => t`Orb`;
 const FIRST_BOT_SPAWN_KEY = PRIMARY_BOT_SPAWN_KEY;
 const FIRST_BOT_LOCK = "althius:onboarding-first-bot";
 
@@ -101,7 +103,7 @@ function findFirstBot(
   const bySpawnKey = bots.find((bot) => bot.spawnKey === FIRST_BOT_SPAWN_KEY);
   if (bySpawnKey) return { id: bySpawnKey.id };
   // Legacy first-run Chief created before spawnKey was set.
-  const byName = bots.find((bot) => bot.name === FIRST_BOT_NAME);
+  const byName = bots.find((bot) => bot.name === PRIMARY_BOT_NAME || bot.name === firstBotName());
   return byName ? { id: byName.id } : undefined;
 }
 
@@ -111,7 +113,7 @@ async function createOrReuseFirstBot(): Promise<{ id: string }> {
   if (reuse) return reuse;
   try {
     const created = await rpc.bots.create({
-      name: FIRST_BOT_NAME,
+      name: firstBotName(),
       description: "",
       instructions: "",
       notifyOnFinish: true,

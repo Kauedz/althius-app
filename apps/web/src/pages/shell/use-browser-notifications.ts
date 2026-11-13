@@ -5,6 +5,7 @@ import {
   deliverBrowserNotification as deliverNativeBrowserNotification,
   shouldNotifyBrowser,
 } from "../../lib/browser-notifications";
+import { playNoticeSound } from "../../lib/notice-sound";
 
 type PendingBrowserNotification = {
   event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;
@@ -29,7 +30,14 @@ export function useBrowserNotifications(botsRef: RefObject<Bot[]>) {
         windowFocused: document.hasFocus(),
         permission: Notification.permission,
         notifiedEventIds: notifiedBrowserEvents.current,
-        show: (title, body, tag) => new Notification(title, { body, tag }),
+        show: (title, body, tag) => {
+          const notice = new Notification(title, { body, tag });
+          notice.onclick = () => {
+            window.focus();
+            notice.close();
+          };
+          playNoticeSound();
+        },
       },
     );
     return result !== "pending";

@@ -25,6 +25,11 @@ export const MAX_FETCH_URL_LENGTH = 2_048;
 /** These send data to the site their url names, so a site the run was not given is gated. */
 export const SITE_SENDING_TOOLS: ReadonlySet<string> = new Set(["web_fetch", "paid_request"]);
 
+type AskBlock = Extract<MessageBlock, { kind: "ask" }>;
+
+/** Why a card asks (see the `reviewCode` of an ask block). */
+export type ReviewCode = NonNullable<AskBlock["reviewCode"]>;
+
 /** A fleet card built from the resolved request: a title and the lines under it. */
 export type FleetCardSummary = { title: string; lines: string[] };
 
@@ -43,7 +48,7 @@ export function buildApprovalAskBlock(
   toolName: string,
   args: Record<string, unknown>,
   secrets: string[],
-  options?: { reviewReason?: string; summary?: FleetCardSummary; batch?: ToolBatch },
+  options?: { reviewCode?: ReviewCode; summary?: FleetCardSummary; batch?: ToolBatch },
 ): MessageBlock {
   if (options?.summary) {
     // Built from what was resolved before the effect was recorded, not from what the model typed.
@@ -130,7 +135,7 @@ export function buildApprovalAskBlock(
   }
   const fetchSite = webFetchSite(toolName, args);
   const summary = describeApprovalAction(toolName, args, options?.batch);
-  const detail = formatApprovalDetail(toolName, args, options?.reviewReason, options?.batch);
+  const detail = formatApprovalDetail(toolName, args, options?.batch);
   const safeDetail = detail ? redactSecrets(detail, secrets) : undefined;
   const title =
     searchRunAskText(toolName, args) ??
@@ -141,6 +146,8 @@ export function buildApprovalAskBlock(
     text: truncate(redactSecrets(title, secrets), MAX_APPROVAL_SUMMARY_LENGTH),
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
     ...(fetchSite ? { site: fetchSite } : {}),
+    approvalAction: approvalActionOf(toolName, args, fetchSite, options?.batch),
+    ...(options?.reviewCode ? { reviewCode: options.reviewCode } : {}),
     // The numbers themselves, so each app writes the card in its reader's language.
     ...(toolName === "discovery_round_run" ? { searchRun: searchRunOf(args) } : {}),
     ...(toolName === "discovery_search" ? { searchRun: directSearchRunOf(args) } : {}),
@@ -285,16 +292,43 @@ function describeApprovalAction(
   return target ? `${toolName} → ${target}` : toolName;
 }
 
+/** What the card is about as data, so the apps write its title themselves. */
+function approvalActionOf(
+  toolName: string,
+  args: Record<string, unknown>,
+  fetchSite: string | undefined,
+  batchShape: ToolBatch | undefined,
+): NonNullable<AskBlock["approvalAction"]> {
+  const batch = batchShape && batchActions(batchShape, args);
+  if (batch?.actions.length) return { tool: toolName, tools: batch.actions.slice(0, 20) };
+  if (toolName === "message_send") {
+    return {
+      tool: toolName,
+      channel: String(args.channel ?? "").slice(0, 40),
+      target: String(args.to ?? "").slice(0, 2048),
+      ...(args.channel === "linkedin" &&
+      (args.linkedinKind === "connection" || args.linkedinKind === "connection_note")
+        ? { connection: true as const }
+        : {}),
+    };
+  }
+  if (toolName === "create_space") {
+    return { tool: toolName, target: String(args.name ?? "").slice(0, 2048) };
+  }
+  if (toolName === "delete_bot" || toolName === "archive_bot") {
+    const name = args.confirm_name ?? args.confirmName;
+    return { tool: toolName, ...(name ? { target: String(name).slice(0, 2048) } : {}) };
+  }
+  const target = fetchSite ?? pickScopeLabel(args);
+  return { tool: toolName, ...(target ? { target: target.slice(0, 2048) } : {}) };
+}
+
 function formatApprovalDetail(
   toolName: string,
   args: Record<string, unknown>,
-  reviewReason: string | undefined,
   batch: ToolBatch | undefined,
 ): string | undefined {
   const lines: string[] = [];
-  if (reviewReason?.trim()) {
-    lines.push(reviewReason.trim().replace(/\u2014|\u2013/g, "-"));
-  }
   if (toolName === "discovery_round_run") {
     // What the run costs and brings, so the person decides with the numbers in front of them.
     return [

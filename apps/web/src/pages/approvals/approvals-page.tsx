@@ -1,7 +1,9 @@
-import type { Sequence } from "@althius/contracts";
+import type { PendingApproval, Sequence } from "@althius/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AskCard } from "../../components/AskCard";
+import { approvalChatPath, usePendingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
 import { ChannelMark } from "../sequences/channel-mark";
@@ -84,25 +86,73 @@ function ApprovalCard({
   );
 }
 
-/** What the bots proposed and only goes ahead with a person's ok: for now, outreach sequences. */
+/** A bot waiting in a chat: the card as the chat shows it, answerable here, with the chat one click away. */
+function ChatApproval({
+  approval,
+  onAnswer,
+}: {
+  approval: PendingApproval;
+  onAnswer: (approval: PendingApproval, answer: string) => Promise<void>;
+}) {
+  const { t } = useLingui();
+  if (approval.block.kind !== "ask") return null;
+  return (
+    <li className="flex min-w-0 flex-col gap-2">
+      <Link
+        to={approvalChatPath(approval)}
+        aria-label={t`Open chat with ${approval.botName}`}
+        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {approval.botName}
+        <ArrowRight strokeWidth={1.8} className="size-3.5" />
+      </Link>
+      <AskCard
+        block={approval.block}
+        canAnswer
+        canDismiss={false}
+        onAnswer={(text) => onAnswer(approval, text)}
+        onDismiss={async () => undefined}
+      />
+    </li>
+  );
+}
+
+/** Everything the bots wait on a person to allow: what a chat asks, and the sequences they proposed. */
 export function ApprovalsPage() {
   const { sequences, loading, error, act } = useSequences({ status: "proposed" });
+  const pending = usePendingApprovals();
+  const waiting = pending.approvals.length + sequences.length;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6">
-      {error ? (
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto px-6 pb-6">
+      {error || pending.error ? (
         <p className="text-sm text-muted-foreground">
           <Trans>Couldn't load the approvals</Trans>
         </p>
-      ) : !loading && sequences.length === 0 ? (
+      ) : !loading && !pending.loading && waiting === 0 ? (
         <p className="font-hand text-lg text-muted-foreground">
           <Trans>Nothing waiting for you</Trans>
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {sequences.map((sequence) => (
-            <ApprovalCard key={sequence.id} sequence={sequence} onAction={act} />
-          ))}
-        </ul>
+        <>
+          {pending.approvals.length > 0 ? (
+            <ul className="flex flex-col gap-5">
+              {pending.approvals.map((approval) => (
+                <ChatApproval
+                  key={approval.messageId}
+                  approval={approval}
+                  onAnswer={pending.answer}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {sequences.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {sequences.map((sequence) => (
+                <ApprovalCard key={sequence.id} sequence={sequence} onAction={act} />
+              ))}
+            </ul>
+          ) : null}
+        </>
       )}
     </div>
   );

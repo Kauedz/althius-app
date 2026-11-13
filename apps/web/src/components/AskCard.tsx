@@ -20,6 +20,7 @@ import { useEffect, useId, useState } from "react";
 import { rpc } from "../lib/rpc";
 import { errorText } from "../lib/user-error";
 import { BuiCard } from "./ai/primitives";
+import { approvalDetailLine, approvalTitle, reviewReasonText } from "./approval-ask-text";
 import { LoginFieldValue } from "./LoginFields";
 import { OptionRow, optionLetter } from "./OptionRow";
 
@@ -264,10 +265,17 @@ export function AskCard({
           ) : (
             t`Run this search?`
           )
+        ) : block.approvalAction && approvalActions ? (
+          <span className="break-words">{approvalTitle(block.approvalAction)}</span>
         ) : (
           <ChatMarkdown>{block.text}</ChatMarkdown>
         )}
       </div>
+      {block.reviewCode && approvalActions ? (
+        <div className="mt-1 text-[14px] leading-[1.5] text-muted-foreground">
+          {reviewReasonText(block.reviewCode)}
+        </div>
+      ) : null}
       {secretInput && block.credential ? (
         <div
           data-testid="secret-ask-destination"
@@ -313,7 +321,9 @@ export function AskCard({
               : "mt-2.5 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background px-3 py-2 font-mono text-[13px] leading-[1.6] text-foreground"
           }
         >
-          {block.detail}
+          {block.approvalAction && approvalActions
+            ? block.detail.split("\n").map(approvalDetailLine).join("\n")
+            : block.detail}
         </pre>
       ) : null}
       {block.instructionUpdate && editing && canAnswer && !answered ? (

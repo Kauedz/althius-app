@@ -32,9 +32,14 @@ afterEach(() => {
   container.remove();
 });
 
-async function show(active: ShellModuleId | null, mini = false, onSelect = vi.fn()) {
+async function show(
+  active: ShellModuleId | null,
+  mini = false,
+  onSelect = vi.fn(),
+  waiting: Partial<Record<ShellModuleId, number>> = {},
+) {
   await act(async () =>
-    root.render(<ModuleMenu active={active} mini={mini} onSelect={onSelect} />),
+    root.render(<ModuleMenu active={active} mini={mini} onSelect={onSelect} waiting={waiting} />),
   );
   return onSelect;
 }
@@ -74,5 +79,22 @@ describe("ModuleMenu", () => {
   it("has a navigation landmark", async () => {
     await show(null);
     expect(container.querySelector("nav")?.getAttribute("aria-label")).toBe("Modules");
+  });
+
+  it("counts what waits on the person on that row, and says so to a screen reader", async () => {
+    await show(null, false, vi.fn(), { approvals: 3 });
+    const approvals = buttons().find((button) =>
+      button.getAttribute("aria-label")?.startsWith("Approvals"),
+    );
+    expect(approvals?.getAttribute("aria-label")).toBe("Approvals (3)");
+    expect(approvals?.querySelector("[data-module-waiting]")?.textContent).toBe("3");
+    expect(container.querySelectorAll("[data-module-waiting]")).toHaveLength(1);
+  });
+
+  it("shows a dot instead of a number when collapsed, and nothing when nothing waits", async () => {
+    await show(null, true, vi.fn(), { approvals: 2 });
+    expect(container.querySelector("[data-module-waiting]")?.textContent).toBe("");
+    await show(null, false, vi.fn(), { approvals: 0 });
+    expect(container.querySelector("[data-module-waiting]")).toBeNull();
   });
 });

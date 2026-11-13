@@ -18,11 +18,12 @@ describe("the built-in tool catalog", () => {
     }
   });
 
-  it("starts a new bot with the tools that are off by default, and none of the bot's own plumbing", () => {
-    expect(DEFAULT_DISABLED_BUILTIN_TOOLS).toContain("spawn_bot");
-    expect(DEFAULT_DISABLED_BUILTIN_TOOLS).toContain("request_secret");
-    expect(DEFAULT_DISABLED_BUILTIN_TOOLS).not.toContain("discovery_search");
-    expect(DEFAULT_DISABLED_BUILTIN_TOOLS).not.toContain("web_search");
+  it("starts a new bot with every tool on", () => {
+    expect(DEFAULT_DISABLED_BUILTIN_TOOLS).toEqual([]);
+    const listed = listedBuiltinToolsByCategory().flatMap((group) => group.tools);
+    for (const name of ["spawn_bot", "request_secret", "generate_image", "browser_act"] as const) {
+      expect(listed).toContain(name);
+    }
     for (const name of DEFAULT_DISABLED_BUILTIN_TOOLS) {
       expect(HIDDEN_BUILTIN_TOOLS.has(name)).toBe(false);
       expect(REMOVED_BUILTIN_TOOLS.has(name)).toBe(false);

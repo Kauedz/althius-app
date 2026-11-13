@@ -138,6 +138,21 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     loginFields: LoginFieldLabels.optional(),
     /** On a fetch approval, the site an "always" answer allows. */
     site: z.string().optional(),
+    /**
+     * What an approval card is about, so each app writes its title in its reader's language: the tool, where it goes,
+     * and for a message the channel. `text` keeps an English line for the surfaces that cannot translate.
+     */
+    approvalAction: z
+      .object({
+        tool: z.string().max(200),
+        target: z.string().max(2048).optional(),
+        channel: z.string().max(40).optional(),
+        connection: z.literal(true).optional(),
+        tools: z.array(z.string().max(200)).max(20).optional(),
+      })
+      .optional(),
+    /** Why the card asks: a site the request did not name, an action beyond what was asked, or a review that could not run. */
+    reviewCode: z.enum(["new_site", "beyond_request", "unavailable"]).optional(),
     status: z.enum(["pending", "answered"]).optional(),
     answer: z.string().optional(),
     /** A secret request the user dismissed instead of answering. */

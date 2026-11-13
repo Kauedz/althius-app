@@ -9,10 +9,13 @@ export function ModuleMenu({
   active,
   mini,
   onSelect,
+  waiting = {},
 }: {
   active: ShellModuleId | null;
   mini: boolean;
   onSelect: (id: ShellModuleId) => void;
+  /** How many things wait on the person in a module: shown as a count on its row. */
+  waiting?: Partial<Record<ShellModuleId, number>>;
 }) {
   const { t } = useLingui();
   const labels: Record<ShellModuleId, string> = {
@@ -29,11 +32,12 @@ export function ModuleMenu({
       {SHELL_MODULES.map(({ id }) => {
         const Icon = MODULE_ICONS[id];
         const selected = id === active;
+        const count = waiting[id] ?? 0;
         return (
           <button
             key={id}
             type="button"
-            aria-label={labels[id]}
+            aria-label={count > 0 ? `${labels[id]} (${count})` : labels[id]}
             aria-current={selected ? "page" : undefined}
             title={mini ? labels[id] : undefined}
             onClick={() => onSelect(id)}
@@ -43,13 +47,26 @@ export function ModuleMenu({
               selected && "bg-sidebar-accent text-sidebar-accent-foreground",
             )}
           >
-            <Icon
-              size={20}
-              weight={selected ? "fill" : "regular"}
-              aria-hidden="true"
-              className="shrink-0"
-            />
+            <span className="relative shrink-0">
+              <Icon size={20} weight={selected ? "fill" : "regular"} aria-hidden="true" />
+              {mini && count > 0 ? (
+                <span
+                  aria-hidden="true"
+                  data-module-waiting
+                  className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-unread ring-2 ring-sidebar"
+                />
+              ) : null}
+            </span>
             {mini ? null : <span className="truncate">{labels[id]}</span>}
+            {!mini && count > 0 ? (
+              <span
+                aria-hidden="true"
+                data-module-waiting
+                className="ms-auto min-w-5 rounded-full bg-unread px-1.5 text-center text-[11px] leading-5 font-medium text-primary-foreground tabular-nums"
+              >
+                {count}
+              </span>
+            ) : null}
           </button>
         );
       })}

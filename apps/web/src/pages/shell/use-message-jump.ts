@@ -4,6 +4,7 @@ import { fetchFresh } from "@althius/core/query";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SetURLSearchParams } from "react-router-dom";
+import { pinToEnd } from "../../lib/pin-to-end";
 import type { SpaceQueries } from "../../lib/query";
 import { queryClient } from "../../lib/query";
 import type { Panel } from "../../lib/right-panel-state";
@@ -70,6 +71,8 @@ export function useMessageJump({
   } | null>(null);
   const clearScrollRequest = useCallback(() => setScrollRequest(null), []);
   const initiallyScrolledThread = useRef<string | null>(null);
+  // Ends the pin that keeps a just-opened chat at its last message while its content settles.
+  const endPin = useRef<() => void>(() => undefined);
 
   async function jumpToMessage(target: JumpTarget) {
     const threadTarget = searchHitThreadTarget(target);
@@ -137,7 +140,8 @@ export function useMessageJump({
         if (epoch !== historyEpoch.current || jumpId !== jumpGeneration.current) return;
         const element = messageScroll.current;
         if (element) {
-          element.scrollTop = element.scrollHeight;
+          endPin.current();
+          endPin.current = pinToEnd(element);
           initiallyScrolledThread.current = page.threadId;
         }
       });
@@ -206,9 +210,12 @@ export function useMessageJump({
     }
     const element = messageScroll.current;
     if (!element) return;
-    element.scrollTop = element.scrollHeight;
+    endPin.current();
+    endPin.current = pinToEnd(element);
     initiallyScrolledThread.current = snapshot.threadId;
   }, [active, groupId, inGroup, snapshot?.botId, snapshot?.groupId, snapshot?.threadId]);
+
+  useEffect(() => () => endPin.current(), []);
 
   const jumpToMessageRef = useRef(jumpToMessage);
   jumpToMessageRef.current = jumpToMessage;

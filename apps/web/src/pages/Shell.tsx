@@ -102,6 +102,7 @@ import { useMessageJump } from "./shell/use-message-jump";
 import { useMobileSidebar } from "./shell/use-mobile-sidebar";
 import { useReadAloud } from "./shell/use-read-aloud";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
+import { useRosterNotices } from "./shell/use-roster-notices";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { firstThreadRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useSidebarExpansion } from "./shell/use-sidebar-expansion";
@@ -316,6 +317,7 @@ function SpaceShell() {
   });
   const { notifyBrowserForEvent, flushPendingBrowserNotifications } =
     useBrowserNotifications(botsRef);
+  useRosterNotices(bots, inGroup ? undefined : active?.id, (id) => navigate(`/app/${id}`));
   const { speakingMessageId, speakMessage } = useReadAloud({
     active,
     snapshot,

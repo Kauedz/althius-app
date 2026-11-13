@@ -515,10 +515,18 @@ msgstr "{name} pergunta: {text}"
 msgid "{name} failed"
 msgstr "{name} falhou"
 
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} finished"
+msgstr "{name} terminou"
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "{name} finished"
 msgstr "{name} terminou"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} needs your answer"
+msgstr "{name} precisa da sua resposta"
 
 #: src/pages/ModelRoleSettings.tsx
 msgid "{name} options"
@@ -532,6 +540,10 @@ msgstr "{name} enviou"
 #: src/lib/browser-notifications.ts
 msgid "{name} stopped"
 msgstr "{name} foi interrompido"
+
+#: src/pages/shell/use-roster-notices.ts
+msgid "{name} stopped with an error"
+msgstr "{name} parou com um erro"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
@@ -1143,6 +1155,10 @@ msgstr "Adicionando"
 msgid "Additional shared notes and documents kept by bots across the space."
 msgstr "Anotações e documentos compartilhados adicionais mantidos pelos bots no espaço."
 
+#: src/components/approval-ask-text.ts
+msgid "Address"
+msgstr "Endereço"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it."
 msgstr "Adiciona uma empresa às contas. Se já existir, completa os campos vazios sem duplicar."
@@ -1328,6 +1344,10 @@ msgstr "Sempre permitido"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "Sempre abrir {site}"
+
+#: src/components/approval-ask-text.ts
+msgid "Amount"
+msgstr "Valor"
 
 #: src/lib/model-connection-preflight.ts
 msgid "An API key is stored for this provider, not a subscription sign-in."
@@ -1731,6 +1751,10 @@ msgstr "Autenticação básica"
 msgid "Basic auth ({username})"
 msgstr "Autenticação básica ({username})"
 
+#: src/components/approval-ask-text.ts
+msgid "Bcc"
+msgstr "Cco"
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Bearer token"
@@ -1801,6 +1825,7 @@ msgstr "bot"
 #: src/pages/Shell.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 #: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceSearch.tsx
@@ -2090,6 +2115,10 @@ msgstr "Visualização em cartões"
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Ações em que a empresa é autora ou ré, nos tribunais."
 
+#: src/components/approval-ask-text.ts
+msgid "Cc"
+msgstr "Cc"
+
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP"
@@ -2152,6 +2181,7 @@ msgstr "Muda horário, frequência ou pausa uma rotina."
 msgid "Changing…"
 msgstr "Alterando…"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
@@ -2485,6 +2515,10 @@ msgstr "Recolher {0}"
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr "Coletando sinais…"
+
+#: src/components/approval-ask-text.ts
+msgid "Collection"
+msgstr "Coleção"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -3737,6 +3771,10 @@ msgstr "Criar rotina"
 msgid "Create space"
 msgstr "Criar espaço"
 
+#: src/components/approval-ask-text.ts
+msgid "Create the space “{name}”?"
+msgstr "Criar o espaço “{name}”?"
+
 #: src/pages/Auth.tsx
 msgid "Create your Althius"
 msgstr "Crie o seu Althius"
@@ -4048,10 +4086,6 @@ msgstr "Negado"
 msgid "Deny"
 msgstr "Negar"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Describe a signal"
-msgstr "Descrever um sinal"
-
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -4325,6 +4359,7 @@ msgstr "Editar passos"
 msgid "Edits a recipe made by the user."
 msgstr "Edita uma receita criada pelo usuário."
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -5675,6 +5710,7 @@ msgstr "Vincular mensagens diretas"
 msgid "Link SSO"
 msgstr "Vincular SSO"
 
+#: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -6152,6 +6188,7 @@ msgstr "Menciona: {mentions}"
 msgid "Merger or acquisition"
 msgstr "Fusão ou aquisição"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -6233,6 +6270,10 @@ msgstr "Meta (Facebook e Instagram)"
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
 msgstr "Anúncios na Meta"
+
+#: src/components/approval-ask-text.ts
+msgid "Method"
+msgstr "Método"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Micro (ME)"
@@ -7123,6 +7164,10 @@ msgstr "Nada memorizado ainda"
 msgid "Nothing waiting for you"
 msgstr "Nada esperando por você"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Notification sound"
+msgstr "Som de notificação"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notificações"
@@ -7256,6 +7301,7 @@ msgstr "Somente o dono do espaço pode configurar a memória externa."
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-roster-notices.ts
 msgid "Open"
 msgstr "Abrir"
 
@@ -7294,8 +7340,10 @@ msgstr "Abrir ticket"
 msgid "Open call"
 msgstr "Abrir chamada"
 
+#. placeholder {0}: approval.botName
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Open chat with {0}"
 msgstr "Abrir chat com {0}"
 
@@ -7424,24 +7472,25 @@ msgid "Or paste an API key"
 msgstr "Ou cole uma chave de API"
 
 #: src/lib/localized-provider-hint.ts
+#: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr "Orbe"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Orb — default"
-msgstr "Orb — padrão"
+msgstr "Orbe — padrão"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Orb — fast"
-msgstr "Orb — rápido"
+msgstr "Orbe — rápido"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Orb — reasoning"
-msgstr "Orb — raciocínio"
+msgstr "Orbe — raciocínio"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Orb voice"
-msgstr "Orb voz"
+msgstr "Voz do Orbe"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Orbe"
@@ -8629,6 +8678,22 @@ msgstr "Voltar à chamada com {0}"
 #: src/pages/KnowledgeSection.tsx
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr "Trabalho de receita: abordagem, qualificação, comitês e textos de canal."
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names}"
+msgstr "Revisar antes de {names}"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before {names} → {target}"
+msgstr "Revisar antes de {names} → {target}"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a {channel} message to {target}"
+msgstr "Revisar antes de enviar uma mensagem de {channel} para {target}"
+
+#: src/components/approval-ask-text.ts
+msgid "Review before sending a LinkedIn connection request to {target}"
+msgstr "Revisar antes de enviar um convite de conexão do LinkedIn para {target}"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -9837,6 +9902,7 @@ msgstr "Rua"
 msgid "subagent"
 msgstr "subagente"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -10039,6 +10105,10 @@ msgstr "Isso não parece um endereço de e-mail."
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr "A conta está arquivada"
+
+#: src/components/approval-ask-text.ts
+msgid "The automatic review could not run."
+msgstr "A revisão automática não pôde ser feita."
 
 #: src/pages/shell/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -10317,6 +10387,10 @@ msgstr "Isso exclui o workspace, os bots e arquivos dele e as contas que existem
 msgid "This file is not valid UTF-8 text."
 msgstr "Este arquivo não é um texto UTF-8 válido."
 
+#: src/components/approval-ask-text.ts
+msgid "This goes beyond what you asked for."
+msgstr "Isto vai além do que você pediu."
+
 #: src/lib/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
 msgstr "Esta importação já foi usada. Escolha os arquivos de novo."
@@ -10395,6 +10469,10 @@ msgstr "Este sinal precisa de uma fonte de dados."
 msgid "This signal needs a data source. Connect one above to monitor it."
 msgstr "Este sinal precisa de uma fonte de dados. Conecte uma acima para monitorá-lo."
 
+#: src/components/approval-ask-text.ts
+msgid "This site was not part of your request."
+msgstr "Este site não fazia parte do seu pedido."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr "Esta fonte cobra direto na sua conta; a Althius não cobra créditos por essas fontes."
@@ -10443,12 +10521,14 @@ msgstr "Fuso horário"
 msgid "Timing may differ"
 msgstr "O horário pode variar"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Title"
 msgstr "Título"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/ActivityList.tsx
 msgid "To"
 msgstr "Para"
@@ -10604,6 +10684,7 @@ msgstr "Ligar os computadores"
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Transforma notas ou transcrição em ata, tarefas e follow-up."
 
+#: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Tipo"
@@ -10658,6 +10739,10 @@ msgstr "Tipo de arquivo não suportado: {0}"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Until"
 msgstr "Até"
+
+#: src/components/approval-ask-text.ts
+msgid "Untitled"
+msgstr "Sem título"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
@@ -11118,6 +11203,7 @@ msgstr "O que foi conversado"
 msgid "What was written"
 msgstr "O que foi escrito"
 
+#: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"

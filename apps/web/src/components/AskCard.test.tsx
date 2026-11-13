@@ -626,3 +626,45 @@ it("dims the options a typed answer did not match", async () => {
   expect(container.querySelector('[data-testid="ask-answer"]')).toBeNull();
   expect(button("ASeoul")!.getAttribute("aria-pressed")).toBe("true");
 });
+
+it("writes a tool approval's title, reason and field names from data, never from the bot's English line", async () => {
+  const block: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "effect-1",
+    text: "Review before web_fetch → example.test",
+    detail: "url: https://example.test/page",
+    approvalAction: { tool: "web_fetch", target: "example.test" },
+    reviewCode: "new_site",
+    site: "example.test",
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "always", label: "Always allow example.test" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await render(block);
+  expect(container.textContent).toContain("example.test");
+  expect(container.textContent).toContain("This site was not part of your request.");
+  expect(container.textContent).toContain("Address: https://example.test/page");
+  expect(container.textContent).not.toContain("url:");
+  expect(container.textContent).not.toContain("Review before web_fetch");
+});
+
+it("names the channel of a message approval", async () => {
+  const block: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "effect-1",
+    text: "Review before sending a whatsapp message to +5511900000001",
+    detail: "channel: whatsapp\nto: +5511900000001",
+    approvalAction: { tool: "message_send", channel: "whatsapp", target: "+5511900000001" },
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await render(block);
+  expect(container.textContent).toContain("sending a WhatsApp message to +5511900000001");
+  expect(container.textContent).toContain("To: +5511900000001");
+});

@@ -42,6 +42,7 @@ export * from "./messaging.js";
 export * from "./model-credentials.js";
 export * from "./model-credits.js";
 export * from "./model-roles.js";
+export * from "./pending-approvals.js";
 export * from "./platform-credits.js";
 export * from "./provider-costs.js";
 export * from "./provider-transactions.js";
