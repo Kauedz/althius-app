@@ -185,6 +185,16 @@ export function DiscoveryTab({
         (!round || candidate.roundId === round.id || candidate.reason === round.name),
     )
     .sort(byFreshness);
+  // How many of the companies found are head offices and how many branches, whatever the choice on that is.
+  const branchCounts = (() => {
+    const counts = { matriz: 0, filial: 0 };
+    for (const candidate of discovery.candidates) {
+      if (!fits(candidate, { ...filters, branch: "" })) continue;
+      const branch = candidate.profile?.branch;
+      if (branch) counts[branch] += 1;
+    }
+    return counts;
+  })();
   const { pins, pinned } = usePins(shown);
   const opened = discovery.candidates.find((candidate) => candidate.id === openId);
 
@@ -240,30 +250,32 @@ export function DiscoveryTab({
     <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
       {/* The column scrolls; its padding keeps the fields' focus ring from being cut at its edges. */}
       <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:p-1 lg:pr-2.5">
-        <CnpjLookup
-          onAdd={async (cnpj) => {
-            const result = await discovery.addByCnpj(cnpj);
-            if (result.candidate) setOpenId(result.candidate.id);
-            return result.result;
-          }}
-        />
-        <SavedSearches
-          data={rounds}
-          selectedId={round?.id ?? null}
-          onSelect={(next) => {
-            setRoundId(next.id);
-            setFilters(filtersOf(next.criteria));
-          }}
-          onRun={(targetRound) => {
-            const bot = runner.bots[0];
-            if (bot) {
-              void startSearch(bot.id, targetRound);
-            } else {
-              setRoundId(targetRound.id);
-              setFilters(filtersOf(targetRound.criteria));
-            }
-          }}
-        />
+        <div className="flex flex-col gap-2 border-b border-border pb-4">
+          <CnpjLookup
+            onAdd={async (cnpj) => {
+              const result = await discovery.addByCnpj(cnpj);
+              if (result.candidate) setOpenId(result.candidate.id);
+              return result.result;
+            }}
+          />
+          <SavedSearches
+            data={rounds}
+            selectedId={round?.id ?? null}
+            onSelect={(next) => {
+              setRoundId(next.id);
+              setFilters(filtersOf(next.criteria));
+            }}
+            onRun={(targetRound) => {
+              const bot = runner.bots[0];
+              if (bot) {
+                void startSearch(bot.id, targetRound);
+              } else {
+                setRoundId(targetRound.id);
+                setFilters(filtersOf(targetRound.criteria));
+              }
+            }}
+          />
+        </div>
         {round ? (
           <ActiveSearch
             round={round}
@@ -289,6 +301,7 @@ export function DiscoveryTab({
           bots={runner.bots}
           onStartSearch={(botId) => void startSearch(botId)}
           onSaveSearch={() => setSaveOpen(true)}
+          branchCounts={branchCounts}
         />
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>

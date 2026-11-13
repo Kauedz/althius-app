@@ -133,6 +133,19 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
   } as CreateRoundInput["criteria"];
 }
 
+/**
+ * The sizes a search asks for, with its MEI choice folded in: the MEI is the smallest size, so "only MEI" and "no MEI"
+ * are sizes like the others, and the screen has no separate choice for it.
+ */
+function sizesWithMei(criteria: Round["criteria"]): CompanySize[] {
+  const sizes = criteria.sizes ?? [];
+  if (criteria.mei === true) return ["mei"];
+  if (criteria.mei === false) {
+    return sizes.length > 0 ? sizes.filter((size) => size !== "mei") : ["me", "epp", "demais"];
+  }
+  return sizes;
+}
+
 /** A saved search's criteria back as choices, so opening it shows what it looks for. */
 export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
   return {
@@ -148,12 +161,12 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     districts: criteria.districts ?? [],
     excludeCities: criteria.excludeCities ?? [],
     excludeDistricts: criteria.excludeDistricts ?? [],
-    sizes: criteria.sizes ?? [],
+    sizes: sizesWithMei(criteria),
     branch: criteria.branch ?? "",
     openedFrom: criteria.openedFrom ?? "",
     openedTo: criteria.openedTo ?? "",
     simples: choiceOf(criteria.simples),
-    mei: choiceOf(criteria.mei),
+    mei: "",
     minRating: criteria.minRating,
     hasWebsite: criteria.hasWebsite ?? false,
     hasPhone: criteria.hasPhone ?? false,
