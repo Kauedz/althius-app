@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { brlMicrosToReais } from "@althius/contracts";
+import type { OrganizationProviderCost } from "@althius/db";
 import {
   grantPlatformCredits,
   listPlatformCredits,
+  providerCostByOrganization,
+  saveOrganizationCostCap,
   setPlatformMonthlyAllowance,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
@@ -47,11 +51,9 @@ export async function listCreditsAsAdmin(deps: Deps, userId: string, now: Date) 
     take: MAX_ORGANIZATIONS + 1,
   });
   const organizations = found.slice(0, MAX_ORGANIZATIONS);
-  const credits = await listPlatformCredits(
-    deps.prisma,
-    organizations.map((organization) => organization.id),
-    now,
-  );
+  const ids = organizations.map((organization) => organization.id);
+  const credits = await listPlatformCredits(deps.prisma, ids, now);
+  const costs = await providerCostByOrganization(deps.prisma, ids, now);
   return {
     truncated: found.length > MAX_ORGANIZATIONS,
     organizations: organizations.map((organization) => {
@@ -64,9 +66,36 @@ export async function listCreditsAsAdmin(deps: Deps, userId: string, now: Date) 
         monthlyRemaining: row.balance.monthlyRemaining,
         topup: row.balance.topup,
         total: row.balance.total,
+        cost: costOf(costs.get(organization.id)),
       };
     }),
   };
+}
+
+function costOf(row: OrganizationProviderCost | undefined) {
+  return {
+    kipflow: brlMicrosToReais(row?.byProvider.kipflow ?? 0),
+    treg: brlMicrosToReais(row?.byProvider.treg ?? 0),
+    apify: brlMicrosToReais(row?.byProvider.apify ?? 0),
+    total: brlMicrosToReais(row?.total ?? 0),
+    cap: brlMicrosToReais(row?.cap ?? 0),
+    ownCap: row?.ownCap ?? false,
+  };
+}
+
+/** Sets one organization's ceiling for the paid data services, in reais; null follows the deployment's again. */
+export async function setCostCapAsAdmin(
+  deps: Deps,
+  userId: string,
+  input: { organizationId: string; capBrl: number | null },
+): Promise<void> {
+  await requireAdmin(deps, userId);
+  await requireOrganization(deps, input.organizationId);
+  await saveOrganizationCostCap(
+    deps.prisma,
+    input.organizationId,
+    input.capBrl === null ? null : Math.round(input.capBrl * 100),
+  );
 }
 
 /** Adds top-up credits, which do not expire. Each call is its own entry, with the admin who made it. */

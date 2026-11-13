@@ -1,60 +1,41 @@
-import { randomUUID } from "node:crypto";
-import type { DataProvider, ProviderCostSums } from "@althius/contracts";
-import { providerHasBudget } from "@althius/contracts";
+import type { DataProvider } from "@althius/contracts";
+import { providerCallEstimateMicros } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { providerCostCapMicros, providerCostSums, recordProviderCost } from "@althius/db";
 import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
-import {
-  type CommitteeLookup,
-  type CompanyLookup,
-  type CostReport,
-  type EmailLookup,
-  type EnrichedCompany,
-  type EnrichedEmail,
-  type EnrichedMember,
-  type EnrichedPerson,
-  EnrichmentCallError,
-  type EnrichmentProvider,
-  type PersonLookup,
-  type PhoneLookup,
+import type {
+  CommitteeLookup,
+  CompanyLookup,
+  CostReport,
+  EmailLookup,
+  EnrichedCompany,
+  EnrichedEmail,
+  EnrichedMember,
+  EnrichedPerson,
+  EnrichmentProvider,
+  PersonLookup,
+  PhoneLookup,
 } from "./enrichment.js";
 import type { KipflowPeopleSource } from "./kipflow-people.js";
+import { type HoldProviderCost, holdProviderCostIn, underCeiling } from "./provider-hold.js";
 
-/** What the services cost each workspace this month, and where to write down a new cost. */
+/** What a workspace's monthly ceiling for the services' cost asks of a call: room to make it, and a way to write down its cost. */
 export interface ProviderBudget {
-  spent(organizationId: string): Promise<ProviderCostSums>;
-  /** The workspace's own ceiling for the month when it is not the default one, in millionths of a US dollar. */
-  cap?(organizationId: string): Promise<number>;
-  record(organizationId: string, provider: DataProvider, micros: number): Promise<void>;
+  hold: HoldProviderCost;
 }
 
 /** The budget kept in the database, so it holds across every instance. */
 export function platformProviderBudget(prisma: PrismaClient): ProviderBudget {
-  return {
-    spent: (organizationId) => providerCostSums(prisma, organizationId, new Date()),
-    cap: (organizationId) => providerCostCapMicros(prisma, organizationId),
-    record: (organizationId, provider, micros) =>
-      recordProviderCost(prisma, {
-        organizationId,
-        provider,
-        costMicros: micros,
-        source: `cost:${provider}:${randomUUID()}`,
-      }),
-  };
+  return { hold: holdProviderCostIn(prisma) };
 }
-
-const PAUSED = "The workspace reached its monthly ceiling for data lookups.";
 
 /**
  * The product's data lookups across more than one service. The first service is asked first, and the others only when
- * it finds nobody or fails; a service whose share of the workspace's monthly cost ceiling is spent is skipped. The
- * lookups that have a single source go straight to the first service. Scope it to a workspace with `scoped` to apply
- * the ceiling and write down what each call costs.
+ * it finds nobody or fails. Every paid call first keeps room under the workspace's monthly ceiling for what the
+ * services cost, in reais and summed over all of them, and writes down what it really cost when it ends. Scope it to a
+ * workspace with `scoped` to apply the ceiling; the lookups that have a single source go straight to the first service.
  */
 export class ChainedEnrichment implements EnrichmentProvider {
-  private sums: Promise<ProviderCostSums> | undefined;
-  private cap: Promise<number | undefined> | undefined;
   /** One reading of each company's website per scoped search, shared by everyone looked up in it. */
   private readonly siteContactsByDomain = new Map<string, Promise<SiteContacts | null>>();
 
@@ -73,34 +54,19 @@ export class ChainedEnrichment implements EnrichmentProvider {
     return new ChainedEnrichment(this.options, scope.organizationId);
   }
 
-  private async allowed(provider: DataProvider): Promise<boolean> {
-    const { budget } = this.options;
-    if (!budget || !this.organizationId) return true;
-    this.sums ??= budget.spent(this.organizationId);
-    this.cap ??= budget.cap?.(this.organizationId) ?? Promise.resolve(undefined);
-    return providerHasBudget(await this.sums, provider, await this.cap);
-  }
-
-  private async paid<T>(
+  private paid<T>(
     provider: DataProvider,
     onCost: CostReport | undefined,
     run: (cost: CostReport) => Promise<T>,
   ): Promise<T> {
-    if (!(await this.allowed(provider))) throw new EnrichmentCallError("out_of_balance", PAUSED);
-    let micros = 0;
-    try {
-      return await run((cost) => {
-        micros += cost;
-        onCost?.(cost);
-      });
-    } finally {
-      const { budget } = this.options;
-      if (budget && this.organizationId && micros > 0) {
-        const sums = await (this.sums ?? Promise.resolve({} as ProviderCostSums));
-        this.sums = Promise.resolve({ ...sums, [provider]: (sums[provider] ?? 0) + micros });
-        await budget.record(this.organizationId, provider, micros).catch(() => undefined);
-      }
-    }
+    return underCeiling(
+      this.options.budget?.hold,
+      this.organizationId,
+      provider,
+      providerCallEstimateMicros(provider),
+      run,
+      onCost,
+    );
   }
 
   person(lookup: PersonLookup, onCost?: CostReport): Promise<EnrichedPerson | null> {
@@ -141,7 +107,7 @@ export class ChainedEnrichment implements EnrichmentProvider {
       .replace(/^www\./, "")
       .split("/")[0];
     if (!apify || !this.organizationId || !domain || !lookup.fullName) return undefined;
-    if (!(await apify.configured()) || !(await this.allowed("apify"))) return undefined;
+    if (!(await apify.configured())) return undefined;
     let contacts = this.siteContactsByDomain.get(domain);
     if (!contacts) {
       contacts = this.paid("apify", onCost, (cost) => apify.siteContacts({ domain }, cost)).catch(
@@ -208,7 +174,7 @@ export class ChainedEnrichment implements EnrichmentProvider {
       failure = error;
     }
     const { kipflow } = this.options;
-    if (kipflow && (await kipflow.configured()) && (await this.allowed("kipflow"))) {
+    if (kipflow && (await kipflow.configured())) {
       try {
         const found = await this.paid("kipflow", onCost, (cost) => kipflow.people(lookup, cost));
         if (found.length > 0) return found.slice(0, lookup.limit);
@@ -220,7 +186,7 @@ export class ChainedEnrichment implements EnrichmentProvider {
     }
     const { apify } = this.options;
     const asked = lookup.company ?? lookup.domain;
-    if (apify && asked && (await apify.configured()) && (await this.allowed("apify"))) {
+    if (apify && asked && (await apify.configured())) {
       try {
         const found = await this.paid("apify", onCost, (cost) =>
           apify.people(

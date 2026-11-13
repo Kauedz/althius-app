@@ -1,5 +1,6 @@
 import type { DataProvider, DiscoveryPriceInput } from "@althius/contracts";
 import { discoveryCredits, discoveryCreditsPerCompany } from "@althius/contracts";
+import type { HoldProviderCost } from "./provider-hold.js";
 
 /** What the credits need from the ledger. Narrower than the whole ledger so it can be tested without one. */
 export type DiscoveryCredits = {
@@ -24,6 +25,8 @@ export type DiscoveryCredits = {
     costMicros: number;
     source: string;
   }): Promise<void>;
+  /** Room under the monthly ceiling for what the paid services cost, for a call about to be made. */
+  holdProviderCost?: HoldProviderCost;
 };
 
 export type DiscoveryReservation = {

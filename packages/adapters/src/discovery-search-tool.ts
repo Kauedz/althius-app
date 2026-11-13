@@ -260,6 +260,12 @@ export async function discoverySearch(
       : undefined;
   };
 
+  const ceiling = deps.credits?.holdProviderCost
+    ? {
+        organizationId: await deps.credits.organizationOf(input.spaceId),
+        hold: deps.credits.holdProviderCost,
+      }
+    : undefined;
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
   const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
   const collected: FoundCompany[] = [];
@@ -293,8 +299,10 @@ export async function discoverySearch(
               spaceId: input.spaceId,
               deadlineMs: left,
               target,
+              ...(ceiling ? { ceiling } : {}),
               onProviderCost: (provider, micros) => {
-                providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
+                // With a ceiling the source wrote the cost itself, as the call ended: it is not written twice.
+                if (!ceiling) providerMicros[provider] = (providerMicros[provider] ?? 0) + micros;
               },
             },
           ),

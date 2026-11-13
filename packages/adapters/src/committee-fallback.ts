@@ -73,7 +73,7 @@ export async function findCommitteeCandidates(input: {
       peopleError = error;
       // Missing key or an account with no credit: the same key serves the LinkedIn fallback, so it would fail too.
       const kind = enrichmentFailureKind(error);
-      if (kind === "not_configured" || kind === "out_of_balance") {
+      if (kind === "not_configured" || kind === "out_of_balance" || kind === "limit_reached") {
         state.failure = kind;
         return { members: [], source: "none", failure: kind };
       }

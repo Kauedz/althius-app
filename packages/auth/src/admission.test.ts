@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkAdmission, hasPendingInvitation } from "./admission.js";
+import {
+  approvedOnly,
+  checkAdmission,
+  hasPendingInvitation,
+  recordWaitlistAttempt,
+} from "./admission.js";
 import type { AuthEnv } from "./index.js";
 
 const baseEnv: AuthEnv = {
@@ -129,5 +134,108 @@ describe("hasPendingInvitation", () => {
     const prisma = { invitation: { findFirst: vi.fn(async () => null) } };
     const found = await hasPendingInvitation(prisma as never, "nobody@example.test");
     expect(found).toBe(false);
+  });
+});
+
+describe("checkAdmission when only approved e-mails come in", () => {
+  const env: AuthEnv = {
+    ...baseEnv,
+    signupApprovedOnly: "true",
+    signupAllowlist: "ana@example.test,@acme.test",
+    adminEmails: ["boss@example.test"],
+  };
+  const invited = { invitation: { findFirst: vi.fn(async () => ({ id: "inv-1" })) } };
+
+  it("admits an approved e-mail, by address or by domain, and always asks it to prove the mailbox", async () => {
+    for (const email of ["Ana@Example.test", "anyone@acme.test"]) {
+      expect(await checkAdmission(invited as never, env, email)).toEqual({
+        admitted: true,
+        requireEmailVerification: true,
+        reason: "allowlist",
+      });
+    }
+  });
+
+  it("does not let an invitation open the door, and does not even look for one", async () => {
+    const result = await checkAdmission(invited as never, env, "friend@other.test");
+    expect(result).toEqual({
+      admitted: false,
+      requireEmailVerification: false,
+      reason: "EMAIL_NOT_ALLOWED",
+    });
+    expect(invited.invitation.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("lets an operator in even when the list is empty, and lets nobody else in", async () => {
+    const empty: AuthEnv = { ...env, signupAllowlist: undefined };
+    expect((await checkAdmission(invited as never, empty, "boss@example.test")).admitted).toBe(
+      true,
+    );
+    expect((await checkAdmission(invited as never, empty, "ana@example.test")).admitted).toBe(
+      false,
+    );
+  });
+
+  it("stays closed when sign-ups are switched off", async () => {
+    const closed: AuthEnv = { ...env, signupsEnabled: "false" };
+    expect(await checkAdmission(invited as never, closed, "ana@example.test")).toMatchObject({
+      admitted: false,
+      reason: "REGISTRATION_CLOSED",
+    });
+  });
+
+  it("is off unless asked for", () => {
+    expect(approvedOnly({ signupApprovedOnly: undefined })).toBe(false);
+    expect(approvedOnly({ signupApprovedOnly: "false" })).toBe(false);
+    expect(approvedOnly({ signupApprovedOnly: "true" })).toBe(true);
+    expect(approvedOnly({ signupApprovedOnly: "1" })).toBe(true);
+  });
+});
+
+describe("recordWaitlistAttempt", () => {
+  function waitlist(options: { known?: boolean; count?: number; fail?: boolean } = {}) {
+    const upsert = vi.fn(async () => {
+      if (options.fail) throw new Error("database down");
+      return {};
+    });
+    return {
+      upsert,
+      prisma: {
+        waitlistEntry: {
+          findUnique: vi.fn(async () => (options.known ? { id: "w1" } : null)),
+          count: vi.fn(async () => options.count ?? 0),
+          upsert,
+        },
+      } as never,
+    };
+  }
+
+  it("writes the e-mail down in lower case, counting each new try", async () => {
+    const { prisma, upsert } = waitlist();
+    await recordWaitlistAttempt(prisma, "  Pedro@Example.TEST ");
+    expect(upsert).toHaveBeenCalledWith({
+      where: { email: "pedro@example.test" },
+      create: { email: "pedro@example.test" },
+      update: { attempts: { increment: 1 }, lastAttemptAt: expect.any(Date) },
+    });
+  });
+
+  it("ignores what is not an e-mail, and a stranger when the line is full, but still counts one already on it", async () => {
+    const bad = waitlist();
+    await recordWaitlistAttempt(bad.prisma, "not-an-email");
+    await recordWaitlistAttempt(bad.prisma, `${"a".repeat(260)}@example.test`);
+    expect(bad.upsert).not.toHaveBeenCalled();
+    const full = waitlist({ count: 10_000 });
+    await recordWaitlistAttempt(full.prisma, "new@example.test");
+    expect(full.upsert).not.toHaveBeenCalled();
+    const known = waitlist({ count: 10_000, known: true });
+    await recordWaitlistAttempt(known.prisma, "old@example.test");
+    expect(known.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("never lets a failure change the answer to the person", async () => {
+    await expect(
+      recordWaitlistAttempt(waitlist({ fail: true }).prisma, "pedro@example.test"),
+    ).resolves.toBeUndefined();
   });
 });

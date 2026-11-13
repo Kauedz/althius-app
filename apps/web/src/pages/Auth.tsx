@@ -26,6 +26,16 @@ import { authErrorText, credentialIssueText } from "../lib/user-error";
 
 type AuthMode = "in" | "up" | "forgot";
 
+/** The deployment lets in approved e-mails only, and this one is not approved yet: it waits in line. */
+function isWaitlisted(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "EMAIL_NOT_ALLOWED"
+  );
+}
+
 const fieldClass = "mt-2 h-12 rounded-xl px-4 text-base md:text-base";
 const CODE_LENGTH = 6;
 export const submitClass = "mt-3 h-12 w-full rounded-xl text-base";
@@ -39,9 +49,12 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(() => {
     const code = searchParams.get("error");
-    if (!code) return null;
+    if (!code || code === "EMAIL_NOT_ALLOWED") return null;
     return authErrorText({ code }, t`Could not continue`);
   });
+  const [waitlisted, setWaitlisted] = useState(
+    () => searchParams.get("error") === "EMAIL_NOT_ALLOWED",
+  );
   const [pending, setPending] = useState(false);
   const entering = useRef(false);
   const [resetSent, setResetSent] = useState(false);
@@ -135,7 +148,8 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
           type: "sign-in",
         });
         if (request.error) {
-          setError(authErrorText(request.error, t`Could not continue`));
+          if (isWaitlisted(request.error)) setWaitlisted(true);
+          else setError(authErrorText(request.error, t`Could not continue`));
           return;
         }
         setCode("");
@@ -155,7 +169,8 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             })
           : await authClient.signIn.email({ email: trimmedEmail, password });
       if (result.error) {
-        setError(authErrorText(result.error, t`Could not continue`));
+        if (isWaitlisted(result.error)) setWaitlisted(true);
+        else setError(authErrorText(result.error, t`Could not continue`));
         return;
       }
       if (mode === "up" && signupRequiresEmailVerification(result.data)) {
@@ -183,7 +198,8 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         name: mode === "up" ? name || trimmedEmail.split("@")[0] || "User" : undefined,
       });
       if (result.error) {
-        setError(authErrorText(result.error, t`Could not continue`));
+        if (isWaitlisted(result.error)) setWaitlisted(true);
+        else setError(authErrorText(result.error, t`Could not continue`));
         setCode("");
         return;
       }
@@ -232,7 +248,8 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
           ...(next.startsWith("/invite/") ? [next] : []),
         ],
       );
-      if (result.error) setError(authErrorText(result.error, t`Could not continue`));
+      if (isWaitlisted(result.error)) setWaitlisted(true);
+      else if (result.error) setError(authErrorText(result.error, t`Could not continue`));
     } catch {
       setError(t`Could not continue`);
     }
@@ -240,6 +257,33 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   if (!sent && !reset && !capabilityError) {
     return <div className="h-full bg-background" />;
+  }
+
+  if (waitlisted) {
+    return (
+      <AuthFrame
+        onSubmit={(event) => event.preventDefault()}
+        title={<Trans>You’re on the waiting list</Trans>}
+      >
+        <p className="mb-8 max-w-sm text-center text-muted-foreground">
+          <Trans>Access is by approval only. Your email is on the list.</Trans>
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className={submitClass}
+          onClick={() => {
+            setWaitlisted(false);
+            setCode("");
+            setCodeSent(false);
+            setPassword("");
+          }}
+        >
+          <Trans>Back</Trans>
+        </Button>
+      </AuthFrame>
+    );
   }
 
   return (
@@ -562,9 +606,16 @@ export function AuthFrame({
 }) {
   return (
     <div className="flex min-h-full items-center justify-center bg-background px-6 py-16 text-foreground">
-      <form noValidate onSubmit={onSubmit} className="flex w-[460px] flex-col items-center">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="flex w-full max-w-[460px] flex-col items-center"
+      >
         <AlthiusLogo className="h-10" />
-        <h1 aria-live="polite" className="mb-9 mt-9 text-4xl font-medium tracking-tight">
+        <h1
+          aria-live="polite"
+          className="mb-9 mt-9 text-balance text-center text-4xl font-medium tracking-tight"
+        >
           {title}
         </h1>
         {children}

@@ -128,6 +128,7 @@ import {
   isLocalhostOrLoopbackIp,
   PLUGIN_SUBMISSIONS_PATH,
   SERVER_BUILD_HEADER,
+  setBrlPerUsd,
 } from "@althius/contracts";
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@althius/core";
 import type { Pool, PrismaClient } from "@althius/db";
@@ -144,6 +145,7 @@ import {
   matrixLoginFor,
   ProviderTransactionBusyError,
   parsePositiveInteger,
+  providerCostSettings,
   provisionMessagingIdentity,
   pushSessionExpiresAt,
   recordMatrixReply,
@@ -608,6 +610,16 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const signupAllowlist = new SignupAllowlist(prisma, env.signupAllowlist);
   await signupAllowlist.refresh();
   signupAllowlist.start();
+  // The rate the operator keeps for dollars is read the same way, so a change reaches every instance without a restart.
+  const refreshBrlPerUsd = async () => {
+    try {
+      setBrlPerUsd((await providerCostSettings(prisma)).brlPerUsd);
+    } catch {
+      // The next round tries again, and the rate in force stays.
+    }
+  };
+  await refreshBrlPerUsd();
+  setInterval(() => void refreshBrlPerUsd(), 30_000).unref();
   // What happens to an account's content before its records go: the same for a person deleting their own account and
   // for an operator deleting a workspace.
   const tearDownAccount = async (userId: string) => {
@@ -639,6 +651,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     baseURL: env.authUrl,
     webOrigin: env.webOrigin,
     signupsEnabled: env.signupsEnabled,
+    signupApprovedOnly: env.signupApprovedOnly,
+    adminEmails: env.adminEmails,
     get signupAllowlist() {
       return signupAllowlist.value;
     },

@@ -1,35 +1,47 @@
-import { Button, buttonVariants, Input } from "@althius/ui-web";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  Input,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
+import { formatBrl } from "../lib/money";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 import { AdminAccess } from "./AdminAccess";
 import { AdminCompanies } from "./AdminCompanies";
+import { AdminCostSettings } from "./AdminCostSettings";
 import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
 
 /**
- * One saved key. Without a key it is a field to set one. With one it says so and offers to replace it or take it out,
- * so a key can always be changed. A saved key is never shown again.
+ * One paid service of the product, by its own name: whether its key is saved, what it cost this month across clients, and
+ * a way to save, replace or remove the key. A saved key is never shown again.
  */
-function KeySection({
-  title,
-  description,
+function ServiceCard({
+  name,
   active,
+  spent,
   onSave,
   onRemove,
 }: {
-  title: string;
-  description?: ReactNode;
+  name: string;
   active: boolean;
+  /** What the service cost this credit month across the clients listed, in reais. */
+  spent: number | undefined;
   onSave: (token: string) => Promise<void>;
   onRemove: () => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,14 +81,21 @@ function KeySection({
   }
 
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-6 pb-8">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-medium">{title}</h2>
-        <span className="text-sm text-muted-foreground">
+    <section
+      aria-label={name}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-medium">{name}</h2>
+        <Badge variant={active ? "secondary" : "outline"}>
           {active ? <Trans>Active</Trans> : <Trans>Not set</Trans>}
-        </span>
+        </Badge>
       </div>
-      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      {spent !== undefined ? (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {t`${formatBrl(spent, i18n.locale)} this month`}
+        </p>
+      ) : null}
       {active && !replacing ? (
         removing ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +125,7 @@ function KeySection({
           <Input
             type="password"
             autoComplete="off"
-            aria-label={t`Key`}
+            aria-label={t`Key for ${name}`}
             placeholder={t`Key`}
             value={token}
             onChange={(event) => setToken(event.target.value)}
@@ -144,19 +163,25 @@ function KeySection({
   );
 }
 
-/** Where an admin sets the keys behind the product's own data lookups. Each is saved, never shown again. */
+/** Where the operator keeps the paid services behind the product's own data, its clients, and who may come in. */
 export function AdminIntelligencePage() {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const me = useQuery(queries.me.queryOptions());
   const setup = useQuery(queries.enrichmentSetup.get.queryOptions());
+  const credits = useQuery(queries.creditsAdmin.list.queryOptions());
 
   if (me.isPending || setup.isPending) return <PageLoading />;
   if (!me.data?.isAdmin) return <Navigate to="/app" replace />;
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queries.enrichmentSetup.get.key() });
+  // What each service cost this month, summed over the clients listed.
+  const spent = (provider: "kipflow" | "treg" | "apify") =>
+    credits.data
+      ? credits.data.organizations.reduce((sum, row) => sum + row.cost[provider], 0)
+      : undefined;
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden bg-background text-foreground">
@@ -174,51 +199,68 @@ export function AdminIntelligencePage() {
         </h1>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <KeySection
-          title={t`Data key`}
-          description={
-            <Trans>
-              The key behind the product's searches and lookups. It is saved once and never shown
-              again.
-            </Trans>
-          }
-          active={Boolean(setup.data?.configured)}
-          onSave={async (token) => {
-            await rpc.enrichmentSetup.save({ token });
-            await refresh();
-          }}
-          onRemove={async () => {
-            await rpc.enrichmentSetup.remove();
-            await refresh();
-          }}
-        />
-        <KeySection
-          title={t`Second data key`}
-          active={Boolean(setup.data?.secondConfigured)}
-          onSave={async (token) => {
-            await rpc.enrichmentSetup.saveSecond({ token });
-            await refresh();
-          }}
-          onRemove={async () => {
-            await rpc.enrichmentSetup.removeSecond();
-            await refresh();
-          }}
-        />
-        <KeySection
-          title={t`Brazilian company data key`}
-          active={Boolean(setup.data?.companyDataConfigured)}
-          onSave={async (token) => {
-            await rpc.enrichmentSetup.saveCompanyData({ token });
-            await refresh();
-          }}
-          onRemove={async () => {
-            await rpc.enrichmentSetup.removeCompanyData();
-            await refresh();
-          }}
-        />
-        <AdminCompanies />
-        <AdminAccess />
-        <AdminCredits />
+        <Tabs defaultValue="clients" className="mx-auto w-full max-w-3xl gap-6 px-4 py-6">
+          <TabsList variant="line">
+            <TabsTrigger value="clients">
+              <Trans>Clients</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="access">
+              <Trans>Access</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="services">
+              <Trans>Services</Trans>
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="clients" className="flex flex-col gap-8">
+            <AdminCompanies />
+            <AdminCredits />
+          </TabsContent>
+          <TabsContent value="access" className="flex flex-col gap-8">
+            <AdminAccess />
+          </TabsContent>
+          <TabsContent value="services" className="flex flex-col gap-4">
+            <ServiceCard
+              name="Treg.to"
+              active={Boolean(setup.data?.configured)}
+              spent={spent("treg")}
+              onSave={async (token) => {
+                await rpc.enrichmentSetup.save({ token });
+                await refresh();
+              }}
+              onRemove={async () => {
+                await rpc.enrichmentSetup.remove();
+                await refresh();
+              }}
+            />
+            <ServiceCard
+              name="Apify"
+              active={Boolean(setup.data?.secondConfigured)}
+              spent={spent("apify")}
+              onSave={async (token) => {
+                await rpc.enrichmentSetup.saveSecond({ token });
+                await refresh();
+              }}
+              onRemove={async () => {
+                await rpc.enrichmentSetup.removeSecond();
+                await refresh();
+              }}
+            />
+            <ServiceCard
+              name="Kipflow"
+              active={Boolean(setup.data?.companyDataConfigured)}
+              spent={spent("kipflow")}
+              onSave={async (token) => {
+                await rpc.enrichmentSetup.saveCompanyData({ token });
+                await refresh();
+              }}
+              onRemove={async () => {
+                await rpc.enrichmentSetup.removeCompanyData();
+                await refresh();
+              }}
+            />
+            <AdminCostSettings />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );

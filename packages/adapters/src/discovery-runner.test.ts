@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { createDiscoveryRunner, runRound } from "./discovery-runner.js";
+import { EnrichmentCallError } from "./enrichment.js";
 
 const NOW = new Date("2026-11-06T12:00:00.000Z");
 
@@ -186,6 +187,34 @@ describe("running a round", () => {
     expect(meter.recordProviderCost).toHaveBeenCalledWith(
       expect.objectContaining({ organizationId: "org-1", provider: "apify", costMicros: 200_000 }),
     );
+  });
+
+  it("gives the source a ceiling to ask room from, and does not write on the tally what the source wrote itself", async () => {
+    const db = database();
+    const hold = vi.fn(async () => ({ settle: async () => {} }));
+    const meter = { ...credits(), holdProviderCost: hold };
+    let given: unknown;
+    const billed: DiscoveryProvider = {
+      search: vi.fn(async (_criteria, _limit, _onCost, onStats, scope) => {
+        given = scope?.ceiling;
+        scope?.onProviderCost?.("apify", 200_000);
+        onStats?.({ returned: 1, named: 1, inPlace: 1 });
+        return [acme];
+      }),
+    };
+    await runRound(deps(db, billed, meter), roundRow() as never, NOW);
+    expect(given).toEqual({ organizationId: "org-1", hold });
+    expect(meter.recordCost).toHaveBeenCalledWith("entry-1", 200_000n);
+    expect(meter.recordProviderCost).not.toHaveBeenCalled();
+  });
+
+  it("ends a round that found nothing because the month's ceiling was reached with its own status, and gives the credits back", async () => {
+    const db = database();
+    const meter = credits();
+    const refused = provider(new EnrichmentCallError("limit_reached", "the monthly limit"));
+    const [run] = await createDiscoveryRunner(deps(db, refused, meter))();
+    expect(run).toMatchObject({ status: "limit", found: 0 });
+    expect(meter.refund).toHaveBeenCalled();
   });
 
   it("costs less to ask for 5 than for 10", async () => {

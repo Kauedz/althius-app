@@ -116,6 +116,28 @@ describe("the phones of an answer", () => {
 });
 
 describe("company_phones", () => {
+  it("asks nothing and charges nothing when the month's ceiling has no room, telling the limit", async () => {
+    const { fetcher } = service({ data: { phones: [PHONES[1]] }, cost: 0.74 });
+    const ledger = { ...credits(), holdProviderCost: vi.fn(async () => null) };
+    const { result } = run({ fetcher, credits: ledger as never });
+    const answer = (await result) as { error: string; stop?: boolean };
+    expect(answer.error).toMatch(/monthly limit/);
+    expect(answer.error).not.toMatch(/kipflow/i);
+    expect(answer.stop).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(ledger.spend).not.toHaveBeenCalled();
+  });
+
+  it("writes the real cost on the hold, and not a second time on the tally", async () => {
+    const { fetcher } = service({ data: { phones: [PHONES[1]] }, cost: 0.74 });
+    const settle = vi.fn(async () => {});
+    const ledger = { ...credits(), holdProviderCost: vi.fn(async () => ({ settle })) };
+    await run({ fetcher, credits: ledger as never }).result;
+    expect(settle).toHaveBeenCalledTimes(1);
+    expect(settle).toHaveBeenCalledWith(expect.any(Number));
+    expect(ledger.recordProviderCost).not.toHaveBeenCalled();
+  });
+
   it("looks up one phone by the CNPJ, charges what it found and records it on the company contact", async () => {
     const { fetcher, calls } = service({ data: { phones: [PHONES[1]] }, cost: 0.74 });
     const { result, ledger } = run({ fetcher });

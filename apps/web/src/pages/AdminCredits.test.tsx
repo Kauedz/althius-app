@@ -6,18 +6,20 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ grant: vi.fn(), setAllowance: vi.fn() }));
+const api = vi.hoisted(() => ({ grant: vi.fn(), setAllowance: vi.fn(), setCostCap: vi.fn() }));
 const state = vi.hoisted(() => ({
   allowance: 100,
   truncated: false,
   failing: false,
   pending: false,
+  ownCap: false,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
     t: (strings: TemplateStringsArray, ...values: unknown[]) =>
       strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
+    i18n: { locale: "en" },
   }),
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
@@ -28,6 +30,21 @@ vi.mock("@althius/ui-web", () => ({
     ...props
   }: React.ComponentProps<"button"> & { variant?: string; size?: string }) => <button {...props} />,
   Input: (props: React.ComponentProps<"input">) => <input {...props} />,
+  Meter: ({
+    children,
+    value,
+    "aria-label": label,
+  }: {
+    children: ReactNode;
+    value: number;
+    "aria-label": string;
+  }) => (
+    <meter aria-label={label} value={value}>
+      {children}
+    </meter>
+  ),
+  MeterTrack: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  MeterIndicator: () => <div />,
 }));
 vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</div> }));
 vi.mock("../lib/rpc", () => ({ rpc: { creditsAdmin: api } }));
@@ -52,6 +69,14 @@ vi.mock("../lib/query", () => ({
                   monthlyRemaining: 60,
                   topup: 20,
                   total: 80,
+                  cost: {
+                    kipflow: 12.5,
+                    treg: 2.25,
+                    apify: 0,
+                    total: 14.75,
+                    cap: state.ownCap ? 250 : 100,
+                    ownCap: state.ownCap,
+                  },
                 },
               ],
             };
@@ -72,6 +97,8 @@ afterEach(() => {
   act(() => root.render(null));
   api.grant.mockReset();
   api.setAllowance.mockReset();
+  api.setCostCap.mockReset();
+  state.ownCap = false;
   state.allowance = 100;
   state.truncated = false;
   state.failing = false;
@@ -214,4 +241,44 @@ it("says so when saving fails", async () => {
   await type(addField, "5");
   await submit(host.querySelectorAll("form")[0]!);
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not save");
+});
+
+it("shows what the paid services cost this client this month, each by its own name, against its limit", async () => {
+  await show();
+  expect(host.textContent).toContain("R$14.75 of R$100.00 in data this month");
+  expect(host.textContent).toContain("Kipflow R$12.50");
+  expect(host.textContent).toContain("Treg.to R$2.25");
+  expect(host.textContent).toContain("Apify R$0.00");
+  expect(host.querySelector("meter")?.getAttribute("aria-label")).toBe(
+    "Data cost this month for Acme",
+  );
+});
+
+it("sets this client's own data limit in reais, and offers the default again only once it has its own", async () => {
+  api.setCostCap.mockResolvedValue({ ok: true });
+  await show();
+  expect(
+    [...host.querySelectorAll("button")].some(
+      (item) =>
+        item.textContent === "Use default" &&
+        item.closest("form")?.querySelector('input[aria-label^="Data limit"]'),
+    ),
+  ).toBe(false);
+  await type('input[aria-label="Data limit for Acme, in reais"]', "150.5");
+  await submit(
+    host.querySelector('input[aria-label="Data limit for Acme, in reais"]')!.closest("form")!,
+  );
+  expect(api.setCostCap).toHaveBeenCalledWith({ organizationId: "o1", capBrl: 150.5 });
+});
+
+it("goes back to the deployment's limit when the client has its own", async () => {
+  state.ownCap = true;
+  api.setCostCap.mockResolvedValue({ ok: true });
+  await show();
+  const field = host.querySelector('input[aria-label="Data limit for Acme, in reais"]')!;
+  const useDefault = [...field.closest("form")!.querySelectorAll("button")].find(
+    (item) => item.textContent === "Use default",
+  )!;
+  await act(async () => useDefault.click());
+  expect(api.setCostCap).toHaveBeenCalledWith({ organizationId: "o1", capBrl: null });
 });

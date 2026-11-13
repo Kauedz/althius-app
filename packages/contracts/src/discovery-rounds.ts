@@ -104,7 +104,14 @@ export const DiscoveryCriteriaSchema = z
   );
 export type DiscoveryCriteria = z.infer<typeof DiscoveryCriteriaSchema>;
 
-export const ROUND_RUN_STATUSES = ["ok", "empty", "no_credits", "no_key", "error"] as const;
+export const ROUND_RUN_STATUSES = [
+  "ok",
+  "empty",
+  "no_credits",
+  "no_key",
+  "limit",
+  "error",
+] as const;
 export const RoundRunStatusSchema = z.enum(ROUND_RUN_STATUSES);
 export type RoundRunStatus = z.infer<typeof RoundRunStatusSchema>;
 

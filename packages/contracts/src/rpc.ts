@@ -1063,6 +1063,22 @@ export const appContract = {
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
   signupAccess: {
     list: oc.output(z.object({ entries: z.array(z.string()) })),
+    /** E-mails that asked to come in and were not approved, the newest first. */
+    waitlist: oc.output(
+      z.object({
+        entries: z.array(
+          z.object({ email: z.string(), attempts: z.number().int(), lastAttemptAt: z.string() }),
+        ),
+      }),
+    ),
+    /** Approves a waiting e-mail: it joins the list and leaves the waiting line. */
+    approve: oc
+      .input(z.object({ email: z.string().trim().min(1).max(254) }))
+      .output(z.object({ ok: z.literal(true) })),
+    /** Takes a waiting e-mail off the line without approving it. */
+    dismiss: oc
+      .input(z.object({ email: z.string().trim().min(1).max(254) }))
+      .output(z.object({ ok: z.literal(true) })),
     add: oc
       .input(z.object({ entry: z.string().trim().min(1).max(254) }))
       .output(z.object({ ok: z.literal(true) })),
@@ -1070,7 +1086,19 @@ export const appContract = {
       .input(z.object({ entry: z.string().trim().min(1).max(254) }))
       .output(z.object({ ok: z.literal(true) })),
   },
-  /** The operator's view of every organization's platform credits: names and numbers only. */
+  /** The rate and the default ceiling the operator keeps for what the paid data services cost, in reais. */
+  costSettings: {
+    get: oc.output(z.object({ brlPerUsd: z.number(), capBrl: z.number() })),
+    save: oc
+      .input(
+        z.object({
+          brlPerUsd: z.number().min(0.01).max(1000).optional(),
+          capBrl: z.number().min(0).max(100_000).optional(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
+  },
+  /** The operator's view of every organization's platform credits and data-service cost: names and numbers only. */
   creditsAdmin: {
     list: oc.output(
       z.object({
@@ -1086,10 +1114,24 @@ export const appContract = {
             monthlyRemaining: z.number().int(),
             topup: z.number().int(),
             total: z.number().int(),
+            /** What the paid data services cost this credit month, in reais, against the ceiling. */
+            cost: z.object({
+              kipflow: z.number(),
+              treg: z.number(),
+              apify: z.number(),
+              total: z.number(),
+              cap: z.number(),
+              /** True when the organization has its own ceiling instead of the deployment's. */
+              ownCap: z.boolean(),
+            }),
           }),
         ),
       }),
     ),
+    /** Sets one organization's ceiling for the data services, in reais; null follows the deployment's again. */
+    setCostCap: oc
+      .input(z.object({ organizationId: Id, capBrl: z.number().min(0).max(100_000).nullable() }))
+      .output(z.object({ ok: z.literal(true) })),
     grant: oc
       .input(z.object({ organizationId: Id, credits: z.number().int().min(1).max(1_000_000) }))
       .output(z.object({ ok: z.literal(true) })),

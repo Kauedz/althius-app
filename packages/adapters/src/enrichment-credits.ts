@@ -16,6 +16,7 @@ import {
   planEnrichment,
   runEnrichment,
 } from "./enrichment.js";
+import { type HoldProviderCost, holdProviderCostIn } from "./provider-hold.js";
 
 /** What the metering needs from the database, kept to three calls so it can be tested without one. */
 export type EnrichmentCredits = {
@@ -43,6 +44,8 @@ export type EnrichmentCredits = {
     costMicros: number;
     source: string;
   }): Promise<void>;
+  /** Room under the monthly ceiling for what the paid services cost, for a call about to be made. */
+  holdProviderCost?: HoldProviderCost;
 };
 
 /**
@@ -105,5 +108,6 @@ export function platformCreditsOf(prisma: PrismaClient): EnrichmentCredits {
     refund: (entryId) => refundPlatformCredits(prisma, entryId),
     recordCost: (entryId, costMicros) => recordPlatformCost(prisma, entryId, costMicros),
     recordProviderCost: (input) => recordProviderCost(prisma, input),
+    holdProviderCost: holdProviderCostIn(prisma),
   };
 }

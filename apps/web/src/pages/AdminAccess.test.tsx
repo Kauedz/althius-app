@@ -6,7 +6,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn() }));
+const api = vi.hoisted(() => ({
+  add: vi.fn(),
+  remove: vi.fn(),
+  approve: vi.fn(),
+  dismiss: vi.fn(),
+}));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -34,6 +39,17 @@ vi.mock("../lib/query", () => ({
           queryFn: async () => ({ entries: ["@acme.test", "ana@beta.test"] }),
         }),
       },
+      waitlist: {
+        key: () => ["waitlist"],
+        queryOptions: () => ({
+          queryKey: ["waitlist"],
+          queryFn: async () => ({
+            entries: [
+              { email: "pedro@wait.test", attempts: 2, lastAttemptAt: "2026-11-13T10:00:00Z" },
+            ],
+          }),
+        }),
+      },
     },
   }),
 }));
@@ -48,6 +64,8 @@ afterEach(() => {
   act(() => root.render(null));
   api.add.mockReset();
   api.remove.mockReset();
+  api.approve.mockReset();
+  api.dismiss.mockReset();
 });
 
 async function show() {
@@ -106,4 +124,27 @@ it("says so when an entry is refused", async () => {
   await type("everyone");
   await submit();
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not save");
+});
+
+it("lists who waits for approval, and approves one with a click", async () => {
+  api.approve.mockResolvedValue({ ok: true });
+  await show();
+  expect(host.textContent).toContain("pedro@wait.test");
+  const approve = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Approve pedro@wait.test"]',
+  )!;
+  await act(async () => approve.click());
+  expect(api.approve).toHaveBeenCalledWith({ email: "pedro@wait.test" });
+  expect(api.add).not.toHaveBeenCalled();
+});
+
+it("turns a waiting e-mail away without approving it", async () => {
+  api.dismiss.mockResolvedValue({ ok: true });
+  await show();
+  const dismiss = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Dismiss pedro@wait.test"]',
+  )!;
+  await act(async () => dismiss.click());
+  expect(api.dismiss).toHaveBeenCalledWith({ email: "pedro@wait.test" });
+  expect(api.approve).not.toHaveBeenCalled();
 });

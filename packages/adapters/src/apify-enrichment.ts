@@ -88,7 +88,8 @@ export class ApifyPeopleSource {
           linkedinUrl = await this.companyLinkedin(lookup, onCost);
         } catch (error) {
           lastError = error;
-          if (enrichmentFailureKind(error) === "out_of_balance") throw error;
+          if (["out_of_balance", "limit_reached"].includes(enrichmentFailureKind(error)))
+            throw error;
           continue;
         }
       }

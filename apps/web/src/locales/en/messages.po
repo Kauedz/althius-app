@@ -238,6 +238,12 @@ msgstr "{0} new companies"
 msgid "{0} of {1} contacts"
 msgstr "{0} of {1} contacts"
 
+#. placeholder {0}: money(cost.total)
+#. placeholder {1}: money(cost.cap)
+#: src/pages/AdminCredits.tsx
+msgid "{0} of {1} in data this month"
+msgstr "{0} of {1} in data this month"
+
 #. placeholder {0}: data.seats.used
 #. placeholder {1}: data.seats.limit
 #: src/pages/SpaceMembersSection.tsx
@@ -291,6 +297,11 @@ msgstr "{0} steps"
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
 msgstr "{0} TB"
+
+#. placeholder {0}: formatBrl(spent, i18n.locale)
+#: src/pages/AdminIntelligencePage.tsx
+msgid "{0} this month"
+msgstr "{0} this month"
 
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
@@ -852,6 +863,14 @@ msgstr "Accept"
 msgid "Accepting invitation…"
 msgstr "Accepting invitation…"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/pages/Auth.tsx
+msgid "Access is by approval only. Your email is on the list."
+msgstr "Access is by approval only. Your email is on the list."
+
 #: src/components/VaultSettings.tsx
 msgid "Access token"
 msgstr "Access token"
@@ -1202,8 +1221,8 @@ msgid "Adds a person to the buying committee of an account."
 msgstr "Adds a person to the buying committee of an account."
 
 #: src/pages/AdminCredits.tsx
-msgid "Adjust credits"
-msgstr "Adjust credits"
+msgid "Adjust credits and limit"
+msgstr "Adjust credits and limit"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Admin"
@@ -1542,6 +1561,7 @@ msgstr "Approval model"
 msgid "Approvals"
 msgstr "Approvals"
 
+#: src/pages/AdminAccess.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -1549,6 +1569,11 @@ msgstr "Approvals"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Approve"
 msgstr "Approve"
+
+#. placeholder {0}: item.email
+#: src/pages/AdminAccess.tsx
+msgid "Approve {0}"
+msgstr "Approve {0}"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Approve and send"
@@ -1952,10 +1977,6 @@ msgstr "Branches only"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Brand or competitor"
-
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Brazilian company data key"
-msgstr "Brazilian company data key"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Browse MCP servers"
@@ -2424,7 +2445,7 @@ msgstr "Clicks and fills in fields on the open page."
 msgid "Clicks, types and scrolls on the bot's computer screen."
 msgstr "Clicks, types and scrolls on the bot's computer screen."
 
-#: src/pages/AdminCredits.tsx
+#: src/pages/AdminIntelligencePage.tsx
 msgid "Clients"
 msgstr "Clients"
 
@@ -3503,6 +3524,7 @@ msgstr "Could not run routine"
 
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCostSettings.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/ExternalConversationSettings.tsx
@@ -3965,9 +3987,13 @@ msgstr "Dark"
 msgid "Data"
 msgstr "Data"
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Data key"
-msgstr "Data key"
+#: src/pages/AdminCredits.tsx
+msgid "Data cost this month for {name}"
+msgstr "Data cost this month for {name}"
+
+#: src/pages/AdminCredits.tsx
+msgid "Data limit for {name}, in reais"
+msgstr "Data limit for {name}, in reais"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
@@ -4243,11 +4269,17 @@ msgstr "Discovery"
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/AdminAccess.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
+
+#. placeholder {0}: item.email
+#: src/pages/AdminAccess.tsx
+msgid "Dismiss {0}"
+msgstr "Dismiss {0}"
 
 #: src/pages/shell/composer-error.tsx
 msgid "Dismiss error"
@@ -4345,10 +4377,6 @@ msgstr "E-mail"
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Each name can be used once."
-
-#: src/pages/AdminCredits.tsx
-msgid "Each organization's credits. You see numbers only, never what a workspace does."
-msgstr "Each organization's credits. You see numbers only, never what a workspace does."
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Each person's phone."
@@ -5702,6 +5730,10 @@ msgstr "key"
 msgid "Key"
 msgstr "Key"
 
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Key for {name}"
+msgstr "Key for {name}"
+
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Kind of address"
 msgstr "Kind of address"
@@ -6533,6 +6565,14 @@ msgstr "Monthly credits expire at renewal. Top-ups do not expire."
 #: src/pages/AdminCredits.tsx
 msgid "Monthly credits for {name}"
 msgstr "Monthly credits for {name}"
+
+#: src/pages/AdminCostSettings.tsx
+msgid "Monthly data limit per client, in reais"
+msgstr "Monthly data limit per client, in reais"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Monthly data limit reached"
+msgstr "Monthly data limit reached"
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -8982,6 +9022,7 @@ msgstr "Saturday"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCostSettings.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Board.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9268,10 +9309,6 @@ msgstr "Searching…"
 msgid "Seats"
 msgstr "Seats"
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "Second data key"
-msgstr "Second data key"
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr "Secondary CNAEs"
@@ -9539,6 +9576,14 @@ msgstr "Server name"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Server URL"
 msgstr "Server URL"
+
+#: src/pages/AdminIntelligencePage.tsx
+msgid "Services"
+msgstr "Services"
+
+#: src/pages/AdminCredits.tsx
+msgid "Set limit"
+msgstr "Set limit"
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
@@ -10296,10 +10341,6 @@ msgstr "The file is empty."
 msgid "The file needs a Company or Name column."
 msgstr "The file needs a Company or Name column."
 
-#: src/pages/AdminIntelligencePage.tsx
-msgid "The key behind the product's searches and lookups. It is saved once and never shown again."
-msgstr "The key behind the product's searches and lookups. It is saved once and never shown again."
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The message did not go out. Try again."
 msgstr "The message did not go out. Try again."
@@ -10971,6 +11012,10 @@ msgstr "Upload"
 msgid "Urgent"
 msgstr "Urgent"
 
+#: src/pages/AdminCostSettings.tsx
+msgid "US$ 1 in reais"
+msgstr "US$ 1 in reais"
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/settings-nav.ts
 msgid "Usage"
@@ -11195,6 +11240,10 @@ msgstr "Waiting for approval"
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Waiting in line…"
+
+#: src/pages/AdminAccess.tsx
+msgid "Waiting list"
+msgstr "Waiting list"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Waiting to run"
@@ -11593,6 +11642,10 @@ msgstr "You have no accounts yet. Start with a search in Discovery."
 #: src/pages/accounts/accounts-page.tsx
 msgid "You have no contacts yet. They appear when you build a company's committee."
 msgstr "You have no contacts yet. They appear when you build a company's committee."
+
+#: src/pages/Auth.tsx
+msgid "You’re on the waiting list"
+msgstr "You’re on the waiting list"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

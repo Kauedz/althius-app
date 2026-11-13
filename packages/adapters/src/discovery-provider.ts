@@ -10,6 +10,7 @@ import { BRAZIL_STATES, normalizeDomain, splitCityPlace } from "@althius/contrac
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
+import type { HoldProviderCost } from "./provider-hold.js";
 
 /** A company a search found. Company data only: no person comes out of a discovery search. */
 export type FoundCompany = {
@@ -62,6 +63,11 @@ export type SearchScope = {
   target?: number;
   /** What a paid source of the platform's own cost, in millionths of a US dollar, as it is used. */
   onProviderCost?: (provider: DataProvider, micros: number) => void;
+  /**
+   * Room under the workspace's monthly ceiling for what the paid services cost. A source that pays a service asks for
+   * it before the call and writes the cost down when the call ends; without it no ceiling is applied.
+   */
+  ceiling?: { organizationId: string; hold: HoldProviderCost };
 };
 
 /** What a search gave back at each step, so an empty answer can say where the companies were lost. */

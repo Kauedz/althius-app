@@ -518,6 +518,10 @@ model DeploymentSettings {
   defaultModelId                  String?
   deploymentModelCredentialCipher String?
   computerHost                    String?
+  /// Reais per US dollar, to turn what the data services bill in dollars into reais. The operator keeps it.
+  brlPerUsd                       Float    @default(5.5)
+  /// What the data services may cost one workspace in a month, in centavos, unless the workspace has its own.
+  providerCostCapBrlCents         Int      @default(10000)
   createdAt                       DateTime @default(now())
   updatedAt                       DateTime @updatedAt
 
@@ -2636,6 +2640,8 @@ model PlatformCreditAccount {
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   /// This organization's monthly allowance; null uses the product's default.
   monthlyAllowance Int?
+  /// This organization's own monthly ceiling for what the data services cost, in centavos; null uses the deployment's.
+  providerCostCapBrlCents Int?
   createdAt        DateTime     @default(now())
 
   @@map("platform_credit_accounts")
@@ -2676,14 +2682,35 @@ model PlatformProviderCost {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   /// The service that billed it: kipflow | treg | apify.
   provider       String
-  /// Millionths of a US dollar.
+  /// Millionths of a US dollar. For a hold, what was reserved.
   costMicros     BigInt
+  /// The same cost in millionths of a real, at the rate that was in force when it was written. Null in rows written
+  /// before the rate existed: they are counted at the deployment's rate.
+  costBrlMicros  BigInt?
+  /// Reais per US dollar used for costBrlMicros.
+  rateBrlPerUsd  Float?
+  /// spent | hold. A hold keeps room under the ceiling for a call that is still running; it counts until it is settled,
+  /// released, or past expiresAt.
+  kind           String       @default("spent")
+  expiresAt      DateTime?
   /// Makes recording the same call twice safe.
   source         String       @unique
   createdAt      DateTime     @default(now())
 
   @@index([organizationId, createdAt])
   @@map("platform_provider_costs")
+}
+
+/// An e-mail that asked to come in while the deployment lets in approved e-mails only. The operator approves it from
+/// the app, which moves it to the allowlist.
+model WaitlistEntry {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  attempts      Int      @default(1)
+  createdAt     DateTime @default(now())
+  lastAttemptAt DateTime @default(now())
+
+  @@map("waitlist_entries")
 }
 
 /// A company found by a bot or typed in, waiting for a person to send it to Accounts, dismiss it or exclude it. It holds

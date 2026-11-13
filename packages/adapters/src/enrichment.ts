@@ -85,8 +85,15 @@ export interface EnrichmentProvider {
 
 export type CostReport = (costMicros: number) => void;
 
-/** `out_of_balance` is the service refusing for payment: the operator's account needs credit, and retrying cannot help. */
-export type EnrichmentFailureKind = "not_configured" | "out_of_balance" | "unavailable";
+/**
+ * `out_of_balance` is the service refusing for payment: the operator's account needs credit, and retrying cannot help.
+ * `limit_reached` is the workspace's monthly ceiling for what the services cost: nothing is asked of them until it renews.
+ */
+export type EnrichmentFailureKind =
+  | "not_configured"
+  | "out_of_balance"
+  | "limit_reached"
+  | "unavailable";
 
 /** Thrown by lookups so callers can tell a missing key from a failed call without reading vendor words. */
 export class EnrichmentCallError extends Error {
@@ -107,9 +114,14 @@ export function enrichmentFailureKind(error: unknown): EnrichmentFailureKind {
   return "unavailable";
 }
 
+/** What a person is told when the ceiling is reached: no service is named, and it says when it renews. */
+export const CEILING_MESSAGE =
+  "The monthly limit for data lookups was reached. It renews on the 1st of next month.";
+
 export function enrichmentBotError(kind: EnrichmentFailureKind): string {
   if (kind === "not_configured") return "Lookup is not set up.";
   if (kind === "out_of_balance") return "Lookup is paused on our side. Try again later.";
+  if (kind === "limit_reached") return CEILING_MESSAGE;
   return "Lookup is unavailable right now. Try again later.";
 }
 

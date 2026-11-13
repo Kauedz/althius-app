@@ -22,6 +22,7 @@ import {
 } from "@althius/db";
 import { APIFY_ACTOR_UNSET, APIFY_NOT_CONNECTED } from "./composio-apify-collector.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
+import { holdFor } from "./provider-hold.js";
 import type {
   SignalCollectorProvider,
   SignalEvidence,
@@ -199,6 +200,15 @@ export async function collectSignal(input: {
       return true;
     }
     const credits = PLATFORM_ACTION_CREDITS["signal.source"];
+    const room = await holdFor(input.credits.holdProviderCost, organizationId, "treg");
+    if (room === null) {
+      sources.push({
+        sourceId,
+        items: [],
+        skipped: "the monthly limit for data lookups was reached",
+      });
+      return false;
+    }
     const spent = await input.credits.spend({
       organizationId,
       credits,
@@ -210,15 +220,20 @@ export async function collectSignal(input: {
       source: `spend:${input.effectKey}:${sourceId}`,
     });
     if (!spent.ok) {
+      await room?.settle(0).catch(() => undefined);
       outOfCredits = true;
       sources.push({ sourceId, items: [], skipped: "no credits left" });
       return false;
     }
-    const result = await input.collector.collect(target, sourceId, tag);
+    const result = await input.collector.collect(target, sourceId, tag).catch(async (error) => {
+      await room?.settle(0).catch(() => undefined);
+      throw error;
+    });
+    await room?.settle(result.costMicros).catch(() => undefined);
     if (spent.entryId) {
       await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
       if (result.error) await input.credits.refund(spent.entryId);
-    } else if (result.costMicros > 0) {
+    } else if (!room && result.costMicros > 0) {
       // Nothing was charged (signals cost the workspace no credit), but the service billed the platform: it is written down,
       // so the month's ceiling and the real cost per answer can be read.
       await input.credits
@@ -277,6 +292,15 @@ export async function collectSignal(input: {
       return false;
     }
     const credits = SIGNAL_SOURCES[sourceId].credits;
+    const room = await holdFor(input.credits.holdProviderCost, organizationId, "kipflow");
+    if (room === null) {
+      sources.push({
+        sourceId,
+        items: [],
+        skipped: "the monthly limit for data lookups was reached",
+      });
+      return false;
+    }
     const spent = await input.credits.spend({
       organizationId,
       credits,
@@ -288,18 +312,23 @@ export async function collectSignal(input: {
       source: `spend:${input.effectKey}:${sourceId}`,
     });
     if (!spent.ok) {
+      await room?.settle(0).catch(() => undefined);
       outOfCredits = true;
       sources.push({ sourceId, items: [], skipped: "no credits left" });
       return false;
     }
-    const result = await input.collector.collect(target, sourceId, tag);
+    const result = await input.collector.collect(target, sourceId, tag).catch(async (error) => {
+      await room?.settle(0).catch(() => undefined);
+      throw error;
+    });
+    await room?.settle(result.costMicros).catch(() => undefined);
     // Only what the service charged is charged: a check it answered for nothing (no debt, no registry entry) is given back.
     const free = !result.error && result.costMicros === 0;
     if (spent.entryId) {
       await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
       if (result.error || free) await input.credits.refund(spent.entryId);
     }
-    if (result.costMicros > 0) {
+    if (!room && result.costMicros > 0) {
       // The month's ceiling counts what the service billed the platform, charged to the workspace or not.
       await input.credits
         .recordProviderCost?.({

@@ -302,28 +302,33 @@ describe("the search by the company data service", () => {
     expect(onProviderCost).toHaveBeenCalledWith("kipflow", brlToCostMicros(0.24));
   });
 
-  it("asks nothing of a workspace whose month's ceiling is spent", async () => {
+  it("asks nothing of a workspace whose month's ceiling has no room, and tells the limit", async () => {
     const { fetcher } = service([[row(1)]]);
-    const found = await discovery(fetcher, {
-      budget: {
-        spent: async () => ({ kipflow: Number.MAX_SAFE_INTEGER }),
-        record: async () => undefined,
-      },
+    const failure = await discovery(fetcher, {
+      budget: { hold: async () => null },
       organizationOf: async () => "org",
-    }).search(criteria({}), 1, undefined, undefined, { spaceId: "ws" });
-    expect(found).toEqual([]);
+    })
+      .search(criteria({}), 1, undefined, undefined, { spaceId: "ws" })
+      .catch((error: unknown) => error);
+    expect((failure as EnrichmentCallError).kind).toBe("limit_reached");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("stops between pages when the service's share of the ceiling is reached by what the first page cost", async () => {
+  it("stops between pages when the ceiling has no room for the next one, keeping what was found", async () => {
     const first = Array.from({ length: 7 }, (_, i) => row(i + 1));
     const { fetcher, calls } = service([first, first], 0.5);
+    const settled: number[] = [];
+    let asked = 0;
     const found = await discovery(
       fetcher,
       {
         budget: {
-          spent: async () => ({ kipflow: brlToCostMicros(59.9) }),
-          record: async () => undefined,
+          hold: async () => {
+            asked += 1;
+            return asked === 1
+              ? { settle: async (micros: number) => void settled.push(micros) }
+              : null;
+          },
         },
         organizationOf: async () => "org",
       },
@@ -331,6 +336,8 @@ describe("the search by the company data service", () => {
     ).search(criteria({}), 5, undefined, undefined, { spaceId: "ws", target: 5 });
     expect(calls).toHaveLength(1);
     expect(found).toHaveLength(2);
+    // What the page really cost is what the hold is ended with.
+    expect(settled).toEqual([brlToCostMicros(0.5)]);
   });
 
   it("is not set up without a key", async () => {

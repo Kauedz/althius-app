@@ -48,6 +48,40 @@ const base = {
 };
 
 describe("signal_collect", () => {
+  it("does not look up a source when the month's ceiling has no room, and says why", async () => {
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({ sourceId: "news" as const, items: [], costMicros: 0 })),
+    };
+    const meter = { ...credits(), holdProviderCost: vi.fn(async () => null) };
+    const result = (await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector,
+      credits: meter,
+      args: { typeId: "rodadas", accountId: "acc-1" },
+    })) as { sources: Array<{ skipped?: string }> };
+    expect(collector.collect).not.toHaveBeenCalled();
+    expect(meter.spend).not.toHaveBeenCalled();
+    expect(result.sources[0]?.skipped).toMatch(/monthly limit/);
+  });
+
+  it("ends the hold with what the source cost, and does not write it a second time on the tally", async () => {
+    const collector: SignalCollectorProvider = {
+      collect: vi.fn(async () => ({ sourceId: "news" as const, items: [], costMicros: 800 })),
+    };
+    const settle = vi.fn(async () => {});
+    const meter = { ...credits(), holdProviderCost: vi.fn(async () => ({ settle })) };
+    await collectSignal({
+      ...base,
+      prisma: prisma(),
+      collector,
+      credits: meter,
+      args: { typeId: "rodadas", accountId: "acc-1" },
+    });
+    expect(settle).toHaveBeenCalledWith(800);
+    expect(meter.recordProviderCost).not.toHaveBeenCalled();
+  });
+
   it("checks each monitoring source for free under its own key and returns only new items", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
