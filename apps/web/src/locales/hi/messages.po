@@ -2132,6 +2132,10 @@ msgstr "मॉडल बदलें"
 msgid "Change password"
 msgstr "पासवर्ड बदलें"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Change the bots' number"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Changes the AI model of another bot."
 msgstr ""
@@ -10212,6 +10216,10 @@ msgstr "यह बैकअप पढ़ा नहीं जा सका।"
 msgid "This bot"
 msgstr "यह बॉट"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "This bot already talks to you on another chat app. Disconnect it there, or pick another bot."
+msgstr ""
+
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "यह बॉट इसी कंप्यूटर पर चलता है, किसी Linux डेस्कटॉप पर नहीं। शेल और फ़ाइलें आपके होम फ़ोल्डर का उपयोग करती हैं।"
@@ -10333,6 +10341,10 @@ msgstr "इस मॉडल की कॉन्टेक्स्ट विं�
 
 #: src/pages/Artifacts.tsx
 msgid "This month"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 msgstr ""
 
 #: src/components/AccountAccess.tsx

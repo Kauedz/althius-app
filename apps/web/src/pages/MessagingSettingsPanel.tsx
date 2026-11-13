@@ -4,6 +4,7 @@ import type {
   SenderPurpose,
   SequenceChannel,
 } from "@althius/contracts";
+import { BOT_ALREADY_LINKED } from "@althius/contracts";
 import { isRetryableError, messagingConnectOptions } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import { Button, Input, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
@@ -18,6 +19,7 @@ import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { providerLabel } from "../lib/messaging";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
+import { errorCode } from "../lib/user-error";
 import { ExternalConversationSettings } from "./ExternalConversationSettings";
 import { BridgeConnectDialog } from "./sequences/bridge-connect-dialog";
 
@@ -76,6 +78,7 @@ export function MessagingSettingsPanel() {
   const canSetUpTelegram = telegramSetupQuery.data?.canConfigure ?? false;
   const whatsappLineQuery = useQuery(whatsappLineOptions);
   const canSetUpLine = whatsappLineQuery.data?.canConfigure ?? false;
+  const lineConnected = whatsappLineQuery.data?.connected ?? false;
   // The number people message to talk to their bot is connected through the bridge, by an admin, with its QR code.
   const lineBridge = useMemo(
     () => ({
@@ -198,8 +201,12 @@ export function MessagingSettingsPanel() {
     try {
       await action();
       await refresh();
-    } catch {
-      setError(t`Couldn't update messaging settings`);
+    } catch (error) {
+      setError(
+        errorCode(error) === BOT_ALREADY_LINKED
+          ? t`This bot already talks to you on another chat app. Disconnect it there, or pick another bot.`
+          : t`Couldn't update messaging settings`,
+      );
     }
   }
 
@@ -566,14 +573,31 @@ export function MessagingSettingsPanel() {
                     </>
                   }
                   control={
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!linkBotId || isLinking}
-                      onClick={() => startLink(provider, linkBotId)}
-                    >
-                      <Trans>Connect</Trans>
-                    </Button>
+                    <>
+                      {provider === "whatsapp" && canSetUpLine && lineConnected ? (
+                        // The bots' number can be swapped for another one, scanned again.
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            void act(async () => {
+                              await rpc.messaging.whatsappLine.remove();
+                              setConnectingLine(true);
+                            })
+                          }
+                        >
+                          <Trans>Change the bots' number</Trans>
+                        </Button>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!linkBotId || isLinking}
+                        onClick={() => startLink(provider, linkBotId)}
+                      >
+                        <Trans>Connect</Trans>
+                      </Button>
+                    </>
                   }
                 />,
               );

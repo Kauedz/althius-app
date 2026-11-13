@@ -233,3 +233,21 @@ export async function removeWhatsappLine(
     return rows.flatMap((row) => (row.matrixLoginId ? [row.matrixLoginId] : []));
   });
 }
+
+/** Whether a WhatsApp bridge login is someone's own WhatsApp here: their sequence sender or their hidden-customer test. */
+export async function personalWhatsappLogin(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  loginId: string,
+): Promise<boolean> {
+  const row = await runAsSystem("check whether a WhatsApp is someone's own", () =>
+    prisma.senderAccount.findFirst({
+      where: {
+        channel: "whatsapp",
+        purpose: { in: ["sequence", "signal_probe"] },
+        matrixLoginId: loginId,
+      },
+      select: { id: true },
+    }),
+  );
+  return Boolean(row);
+}

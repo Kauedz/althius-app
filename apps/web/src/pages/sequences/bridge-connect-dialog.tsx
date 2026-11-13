@@ -1,4 +1,5 @@
 import type { MatrixLoginState, SequenceChannel } from "@althius/contracts";
+import { WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -8,9 +9,11 @@ import {
   DialogTitle,
   Input,
 } from "@althius/ui-web";
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { errorCode } from "../../lib/user-error";
 import { useChannelLabels } from "./sequence-labels";
 
 /** What the dialog asks of the server: start a login, answer it, wait for its next step, give it up. */
@@ -35,6 +38,13 @@ type InputStep = Extract<MatrixLoginState, { status: "input" }>;
  * it changes, or fields to fill in (an e-mail and a password, a verification code). What is typed goes to the
  * server once and is not kept on this screen.
  */
+/** What the person is told when the server refused for a reason they can fix. */
+function refusalText(error: unknown): string | null {
+  return errorCode(error) === WHATSAPP_LINE_IS_PERSONAL
+    ? t`This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots.`
+    : null;
+}
+
 export function BridgeConnectDialog({
   channel,
   open,
@@ -59,6 +69,8 @@ export function BridgeConnectDialog({
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // A refusal the person can act on says what to do; anything else is the plain failure.
+  const [refusal, setRefusal] = useState<string | null>(null);
   // The login to give up when the dialog closes before it finished.
   const unfinished = useRef<string | null>(null);
   // What the wait loop calls, read when it is needed, so a new function from the parent never restarts the loop.
@@ -103,8 +115,10 @@ export function BridgeConnectDialog({
           return;
         }
       }
-    })().catch(() => {
-      if (live) setFailed(true);
+    })().catch((error: unknown) => {
+      if (!live) return;
+      setRefusal(refusalText(error));
+      setFailed(true);
     });
     return () => {
       live = false;
@@ -127,11 +141,13 @@ export function BridgeConnectDialog({
     if (busy) return;
     setBusy(true);
     setFailed(false);
+    setRefusal(null);
     try {
       follow(await action());
-    } catch {
+    } catch (error) {
       // A refused answer (a wrong password) leaves the form for another try, without what was typed.
       setValues({});
+      setRefusal(refusalText(error));
       setFailed(true);
     } finally {
       setBusy(false);
@@ -188,7 +204,7 @@ export function BridgeConnectDialog({
         ) : null}
         {failed ? (
           <p role="alert" className="text-[13px] text-destructive">
-            <Trans>Couldn't do it. Try again.</Trans>
+            {refusal ?? <Trans>Couldn't do it. Try again.</Trans>}
           </p>
         ) : null}
         <DialogFooter>

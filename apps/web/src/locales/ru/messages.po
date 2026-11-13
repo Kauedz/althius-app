@@ -2132,6 +2132,10 @@ msgstr "Сменить модель"
 msgid "Change password"
 msgstr "Изменить пароль"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Change the bots' number"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Changes the AI model of another bot."
 msgstr ""
@@ -10212,6 +10216,10 @@ msgstr "Не удалось прочитать эту резервную коп�
 msgid "This bot"
 msgstr "Этот бот"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "This bot already talks to you on another chat app. Disconnect it there, or pick another bot."
+msgstr ""
+
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Этот бот работает на этом компьютере, а не на рабочем столе Linux. Оболочка и файлы используют вашу домашнюю папку."
@@ -10333,6 +10341,10 @@ msgstr "Контекстное окно этой модели слишком м�
 
 #: src/pages/Artifacts.tsx
 msgid "This month"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 msgstr ""
 
 #: src/components/AccountAccess.tsx

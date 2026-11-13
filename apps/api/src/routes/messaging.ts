@@ -1,5 +1,6 @@
 import { messagingDeliverJob } from "@althius/adapter-kit";
 import { MATRIX_LINE_USER } from "@althius/adapters";
+import { BOT_ALREADY_LINKED } from "@althius/contracts";
 import { displayName } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import {
@@ -146,7 +147,8 @@ export function messagingRoutes(ctx: RouterContext) {
             }),
           );
           if (linked) {
-            throw new ORPCError("BAD_REQUEST", {
+            throw new ORPCError(BOT_ALREADY_LINKED, {
+              status: 400,
               message: "That bot is already linked to a chat app; unlink it first.",
             });
           }
@@ -199,7 +201,8 @@ export function messagingRoutes(ctx: RouterContext) {
           } catch (error) {
             // botId is unique: the target bot is already linked elsewhere.
             if (isUniqueViolation(error)) {
-              throw new ORPCError("BAD_REQUEST", {
+              throw new ORPCError(BOT_ALREADY_LINKED, {
+                status: 400,
                 message: "That bot is already linked to a chat app.",
               });
             }

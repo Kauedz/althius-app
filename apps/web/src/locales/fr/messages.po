@@ -2132,6 +2132,10 @@ msgstr "Changer de modèle"
 msgid "Change password"
 msgstr "Changer le mot de passe"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Change the bots' number"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Changes the AI model of another bot."
 msgstr ""
@@ -10212,6 +10216,10 @@ msgstr "Impossible de lire cette sauvegarde."
 msgid "This bot"
 msgstr "Ce bot"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "This bot already talks to you on another chat app. Disconnect it there, or pick another bot."
+msgstr ""
+
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Ce bot s'exécute sur cet ordinateur, pas sur un bureau Linux. Le shell et les fichiers utilisent votre dossier personnel."
@@ -10334,6 +10342,10 @@ msgstr "La fenêtre de contexte de ce modèle est trop petite. Choisissez un aut
 #: src/pages/Artifacts.tsx
 msgid "This month"
 msgstr "Ce mois-ci"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
+msgstr ""
 
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."

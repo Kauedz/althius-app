@@ -8,11 +8,13 @@ import {
 } from "@althius/adapters";
 import { teamInviteEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
+import { WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
 import {
   CompanyNotFoundError,
   connectedMailbox,
   listCompanies,
   listSenderAccounts,
+  personalWhatsappLogin,
   provisionCompany,
   removeSenderAccount,
   saveMatrixAccount,
@@ -93,6 +95,17 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       };
     }
     if (step.kind === "complete") {
+      // The bots' line must be a number of its own: someone's own WhatsApp could never message itself to reach them.
+      if (purpose === "bot_line" && (await personalWhatsappLogin(deps.prisma, step.loginId))) {
+        await deps.matrix?.client
+          .logout(MATRIX_LINE_USER, "whatsapp", step.loginId)
+          .catch(() => undefined);
+        throw new ORPCError(WHATSAPP_LINE_IS_PERSONAL, {
+          status: 400,
+          message:
+            "This number is already someone's own WhatsApp here. Connect another number for the bots.",
+        });
+      }
       await saveMatrixAccount(
         deps.prisma,
         actor.spaceId,

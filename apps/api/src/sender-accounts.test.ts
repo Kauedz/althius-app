@@ -1,5 +1,6 @@
 import { MatrixRequestError } from "@althius/adapters";
 import type { Actor } from "@althius/contracts";
+import { WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
 import { createRouterClient } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -178,6 +179,57 @@ describe("connecting through a bridge", () => {
       matrixLoginId: "L9",
     });
     expect(created.riskAcceptedAt).toBeInstanceOf(Date);
+  });
+
+  it("connects the bots' WhatsApp line for an admin, as a login of its own", async () => {
+    const { client, matrixClient, senderAccount } = setup();
+    matrixClient.waitLogin.mockResolvedValueOnce({ kind: "complete", loginId: "5511900000000" });
+    expect(
+      await client.senderAccounts.matrixWait({
+        channel: "whatsapp",
+        loginId: "L1",
+        stepId: "S1",
+        purpose: "bot_line",
+      }),
+    ).toEqual({ status: "connected" });
+    expect(matrixClient.waitLogin).toHaveBeenCalledWith(
+      "whatsapp-line",
+      "whatsapp",
+      "L1",
+      "S1",
+      20_000,
+    );
+    expect(senderAccount.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ purpose: "bot_line", matrixLoginId: "5511900000000" }),
+    });
+  });
+
+  it("refuses someone's own WhatsApp as the bots' line, and logs the line out of it", async () => {
+    const { client, matrixClient, senderAccount } = setup({
+      senderAccount: { findFirst: vi.fn(async () => ({ id: "own" })) },
+    });
+    matrixClient.waitLogin.mockResolvedValueOnce({ kind: "complete", loginId: "5511900000000" });
+    await expect(
+      client.senderAccounts.matrixWait({
+        channel: "whatsapp",
+        loginId: "L1",
+        stepId: "S1",
+        purpose: "bot_line",
+      }),
+    ).rejects.toMatchObject({ code: WHATSAPP_LINE_IS_PERSONAL });
+    expect(matrixClient.logout).toHaveBeenCalledWith("whatsapp-line", "whatsapp", "5511900000000");
+    expect(senderAccount.create).not.toHaveBeenCalled();
+  });
+
+  it("lets only an admin connect the bots' line", async () => {
+    const { client } = setup({ admin: false });
+    await expect(
+      client.senderAccounts.matrixStart({
+        channel: "whatsapp",
+        acceptedRisk: true,
+        purpose: "bot_line",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("turns a refusal of the bridge into a message for the person", async () => {

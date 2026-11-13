@@ -2133,6 +2133,10 @@ msgstr "更換模型"
 msgid "Change password"
 msgstr "修改密碼"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Change the bots' number"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Changes the AI model of another bot."
 msgstr ""
@@ -10213,6 +10217,10 @@ msgstr "無法讀取此備份。"
 msgid "This bot"
 msgstr "此機器人"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "This bot already talks to you on another chat app. Disconnect it there, or pick another bot."
+msgstr ""
+
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "此機器人執行在這臺電腦上，而不是 Linux 桌面。Shell 和檔案使用你的主目錄。"
@@ -10335,6 +10343,10 @@ msgstr "此模型的上下文視窗太小。請選擇其他模型。"
 #: src/pages/Artifacts.tsx
 msgid "This month"
 msgstr "本月"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
+msgstr ""
 
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."

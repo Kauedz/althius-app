@@ -19,6 +19,11 @@ export type SenderAccount = z.infer<typeof SenderAccountSchema>;
  */
 /** sequence: a person's own sender; signal_probe: the hidden-customer WhatsApp; bot_line: the deployment's WhatsApp for talking to bots. */
 export const SenderPurposeSchema = z.enum(["sequence", "signal_probe", "bot_line"]);
+
+/** The number scanned for the bots' WhatsApp line is someone's own WhatsApp here: nobody could message it. */
+export const WHATSAPP_LINE_IS_PERSONAL = "WHATSAPP_LINE_IS_PERSONAL";
+/** A bot answers on one chat app: linking another is refused until the first is disconnected. */
+export const BOT_ALREADY_LINKED = "BOT_ALREADY_LINKED";
 export type SenderPurpose = z.infer<typeof SenderPurposeSchema>;
 
 /** Connecting through a bridge needs the person to have accepted the risk first. */
