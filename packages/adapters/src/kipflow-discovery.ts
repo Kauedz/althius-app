@@ -199,6 +199,7 @@ export class KipflowDiscovery implements DiscoveryProvider {
         ? await this.options.organizationOf(scope.spaceId)
         : undefined;
     let spent = organizationId ? await this.options.budget?.spent(organizationId) : undefined;
+    const cap = organizationId ? await this.options.budget?.cap?.(organizationId) : undefined;
     const deadline = scope?.deadlineMs ? Date.now() + scope.deadlineMs : undefined;
 
     const found: FoundCompany[] = [];
@@ -208,7 +209,7 @@ export class KipflowDiscovery implements DiscoveryProvider {
     let withoutSite = 0;
     for (let page = 0; page < MAX_PAGES && found.length < target; page += 1) {
       if (deadline !== undefined && Date.now() >= deadline) break;
-      if (spent && !providerHasBudget(spent, "kipflow")) {
+      if (spent && !providerHasBudget(spent, "kipflow", cap)) {
         getLogger().warn("company data search stopped at the monthly ceiling");
         break;
       }

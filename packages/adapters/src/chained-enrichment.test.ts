@@ -147,6 +147,29 @@ describe("ChainedEnrichment", () => {
     await expect(allSpent.people(lookup)).rejects.toMatchObject({ kind: "out_of_balance" });
   });
 
+  it("stops at the ceiling of a workspace's own allowance, not at the default one", async () => {
+    const spent = { treg: PROVIDER_MONTHLY_COST_CAP_MICROS };
+    const apify = apifySource();
+    const withDefault = new ChainedEnrichment({
+      primary: primary(),
+      apify,
+      budget: budget(spent),
+    }).scoped({ organizationId: "org" });
+    // At the default ceiling the services are stopped.
+    await expect(withDefault.people(lookup)).rejects.toMatchObject({ kind: "out_of_balance" });
+    // On a plan five times bigger, the same spending leaves room.
+    const bigger = {
+      ...budget(spent),
+      cap: vi.fn(async () => 5 * PROVIDER_MONTHLY_COST_CAP_MICROS),
+    };
+    const first = primary({ people: vi.fn(async () => [ana]) });
+    const chain = new ChainedEnrichment({ primary: first, apify, budget: bigger }).scoped({
+      organizationId: "org",
+    });
+    expect(await chain.people(lookup)).toEqual([ana]);
+    expect(bigger.cap).toHaveBeenCalledWith("org");
+  });
+
   it("does not meter anything when it is not scoped to a workspace", async () => {
     const ledger = budget();
     const chain = new ChainedEnrichment({

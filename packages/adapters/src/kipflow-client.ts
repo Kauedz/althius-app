@@ -18,6 +18,18 @@ const RATE_LIMIT_PAUSE_MS = 1_200;
 const CHECK_PATH = "/v2/companies/00000000000000";
 
 /**
+ * The path of a call as it may be logged: what names a company (its CNPJ, its domain) or a person (a profile) is taken
+ * out, so a log never says who was looked up.
+ */
+export function loggablePath(path: string): string {
+  return path
+    .replace(/\/by-social-id\/[^/]+/, "/by-social-id/:profile")
+    .replace(/\/by-domain\/[^/]+/, "/by-domain/:domain")
+    .replace(/\/[0-9A-Za-z]{14}(?=\/|$)/g, "/:cnpj")
+    .replace(/\/\d{8}(?=\/|$)/g, "/:cnpj");
+}
+
+/**
  * One call to the Brazilian company data service. It answers what the service put in `data`, or null when the service
  * knows nothing for what was asked (404). `onCost` hears what the service says the call cost, which it bills in reais,
  * in the millionths of a dollar the cost ledger keeps; when the answer does not say, `referenceBrl` (the value of the
@@ -66,7 +78,7 @@ export async function kipflowCall(input: {
     }
   } catch (error) {
     getLogger().warn("company data call network error", {
-      path: input.path,
+      path: loggablePath(input.path),
       name: error instanceof Error ? error.name : "unknown",
     });
     throw new EnrichmentCallError("unavailable", "The company data service could not be reached.");
@@ -99,7 +111,10 @@ export async function kipflowCall(input: {
         402,
       );
     }
-    getLogger().warn("company data call failed", { path: input.path, status: response.status });
+    getLogger().warn("company data call failed", {
+      path: loggablePath(input.path),
+      status: response.status,
+    });
     throw new EnrichmentCallError(
       "unavailable",
       `The company data service answered ${response.status}.`,

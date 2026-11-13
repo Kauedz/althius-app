@@ -29,16 +29,29 @@ export function brlToCostMicros(reais: number): number {
   return Math.max(0, Math.round((reais / BRL_PER_USD) * MICROS_PER_USD));
 }
 
+/**
+ * The ceiling of a workspace whose monthly allowance is its own, in millionths of a US dollar: what the allowance stands
+ * for in reais. A workspace on a bigger plan is not stopped at the default one.
+ */
+export function costCapMicrosForAllowance(allowanceCredits: number): number {
+  return brlToCostMicros(Math.max(0, allowanceCredits) * PLATFORM_CREDIT_VALUE_BRL);
+}
+
 /** The ceiling in millionths of a US dollar. */
 export const PROVIDER_MONTHLY_COST_CAP_MICROS = brlToCostMicros(PROVIDER_MONTHLY_COST_CAP_BRL);
 
 export type ProviderCostSums = Partial<Record<DataProvider, number>>;
 
-/** Whether a service may still be called, given what each one cost the workspace so far this month. */
-export function providerHasBudget(spent: ProviderCostSums, provider: DataProvider): boolean {
+/**
+ * Whether a service may still be called, given what each one cost the workspace so far this month. `capMicros` is the
+ * workspace's own ceiling when its allowance is not the default one.
+ */
+export function providerHasBudget(
+  spent: ProviderCostSums,
+  provider: DataProvider,
+  capMicros: number = PROVIDER_MONTHLY_COST_CAP_MICROS,
+): boolean {
   const total = DATA_PROVIDERS.reduce((sum, name) => sum + (spent[name] ?? 0), 0);
-  if (total >= PROVIDER_MONTHLY_COST_CAP_MICROS) return false;
-  return (
-    (spent[provider] ?? 0) < Math.round(PROVIDER_MONTHLY_COST_CAP_MICROS * PROVIDER_SHARE_OF_CAP)
-  );
+  if (total >= capMicros) return false;
+  return (spent[provider] ?? 0) < Math.round(capMicros * PROVIDER_SHARE_OF_CAP);
 }

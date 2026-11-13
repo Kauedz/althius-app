@@ -1,8 +1,9 @@
 import type { AdapterContext } from "@althius/adapter-kit";
 import { brlToCostMicros } from "@althius/contracts";
+import { getLogger } from "@althius/logging";
 import { describe, expect, it, vi } from "vitest";
 import { EnrichmentCallError } from "./enrichment.js";
-import { KIPFLOW_BASE_URL, kipflowCall, kipflowSettings } from "./kipflow-client.js";
+import { KIPFLOW_BASE_URL, kipflowCall, kipflowSettings, loggablePath } from "./kipflow-client.js";
 
 const TOKEN = "kf-test-key";
 
@@ -145,6 +146,47 @@ describe("kipflowCall", () => {
     }).catch((error: unknown) => error);
     expect((failure as EnrichmentCallError).kind).toBe("unavailable");
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("never logs who was looked up: the CNPJ, the domain and the profile are taken out of the path", async () => {
+    const logged: unknown[] = [];
+    const spy = vi.spyOn(getLogger(), "warn").mockImplementation((...args: unknown[]) => {
+      logged.push(args);
+    });
+    try {
+      await kipflowCall({
+        token: TOKEN,
+        path: "/v2/contacts/people/by-social-id/ana-souza-123/emails",
+        fetcher: service(500) as never,
+      }).catch(() => undefined);
+      await kipflowCall({
+        token: TOKEN,
+        path: "/v2/companies/11222333000181/debts",
+        fetcher: service(500) as never,
+      }).catch(() => undefined);
+      await kipflowCall({
+        token: TOKEN,
+        path: "/v2/companies/by-domain/acme.com.br",
+        fetcher: service(500) as never,
+      }).catch(() => undefined);
+      const text = JSON.stringify(logged);
+      expect(text).not.toContain("ana-souza-123");
+      expect(text).not.toContain("11222333000181");
+      expect(text).not.toContain("acme.com.br");
+      expect(text).toContain("/by-social-id/:profile/emails");
+      expect(text).toContain("/v2/companies/:cnpj/debts");
+      expect(text).toContain("/by-domain/:domain");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("turns the identifiers of a path into names", () => {
+    expect(loggablePath("/v2/legal/parties/cnpj/11222333000181")).toBe(
+      "/v2/legal/parties/cnpj/:cnpj",
+    );
+    expect(loggablePath("/v2/legal/parties/cnpj/11222333")).toBe("/v2/legal/parties/cnpj/:cnpj");
+    expect(loggablePath("/v2/social/people/search")).toBe("/v2/social/people/search");
   });
 
   it("is unavailable when the service cannot be reached", async () => {

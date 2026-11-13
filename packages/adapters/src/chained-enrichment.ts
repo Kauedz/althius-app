@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { DataProvider, ProviderCostSums } from "@althius/contracts";
 import { providerHasBudget } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { providerCostSums, recordProviderCost } from "@althius/db";
+import { providerCostCapMicros, providerCostSums, recordProviderCost } from "@althius/db";
 import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
 import {
@@ -24,6 +24,8 @@ import type { KipflowPeopleSource } from "./kipflow-people.js";
 /** What the services cost each workspace this month, and where to write down a new cost. */
 export interface ProviderBudget {
   spent(organizationId: string): Promise<ProviderCostSums>;
+  /** The workspace's own ceiling for the month when it is not the default one, in millionths of a US dollar. */
+  cap?(organizationId: string): Promise<number>;
   record(organizationId: string, provider: DataProvider, micros: number): Promise<void>;
 }
 
@@ -31,6 +33,7 @@ export interface ProviderBudget {
 export function platformProviderBudget(prisma: PrismaClient): ProviderBudget {
   return {
     spent: (organizationId) => providerCostSums(prisma, organizationId, new Date()),
+    cap: (organizationId) => providerCostCapMicros(prisma, organizationId),
     record: (organizationId, provider, micros) =>
       recordProviderCost(prisma, {
         organizationId,
@@ -51,6 +54,7 @@ const PAUSED = "The workspace reached its monthly ceiling for data lookups.";
  */
 export class ChainedEnrichment implements EnrichmentProvider {
   private sums: Promise<ProviderCostSums> | undefined;
+  private cap: Promise<number | undefined> | undefined;
   /** One reading of each company's website per scoped search, shared by everyone looked up in it. */
   private readonly siteContactsByDomain = new Map<string, Promise<SiteContacts | null>>();
 
@@ -73,7 +77,8 @@ export class ChainedEnrichment implements EnrichmentProvider {
     const { budget } = this.options;
     if (!budget || !this.organizationId) return true;
     this.sums ??= budget.spent(this.organizationId);
-    return providerHasBudget(await this.sums, provider);
+    this.cap ??= budget.cap?.(this.organizationId) ?? Promise.resolve(undefined);
+    return providerHasBudget(await this.sums, provider, await this.cap);
   }
 
   private async paid<T>(

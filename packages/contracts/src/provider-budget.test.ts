@@ -3,6 +3,7 @@ import { PLATFORM_CREDIT_VALUE_BRL, PLATFORM_MONTHLY_ALLOWANCE } from "./platfor
 import {
   BRL_PER_USD,
   brlToCostMicros,
+  costCapMicrosForAllowance,
   PROVIDER_MONTHLY_COST_CAP_BRL,
   PROVIDER_MONTHLY_COST_CAP_MICROS,
   PROVIDER_SHARE_OF_CAP,
@@ -63,5 +64,26 @@ describe("the monthly cost ceiling of the data services", () => {
     };
     expect(providerHasBudget(spent, "treg")).toBe(false);
     expect(providerHasBudget(spent, "apify")).toBe(false);
+  });
+
+  it("follows the allowance of a workspace that has its own: 1000 credits is the default ceiling", () => {
+    expect(costCapMicrosForAllowance(1000)).toBe(PROVIDER_MONTHLY_COST_CAP_MICROS);
+    expect(
+      Math.abs(costCapMicrosForAllowance(5000) - 5 * PROVIDER_MONTHLY_COST_CAP_MICROS),
+    ).toBeLessThanOrEqual(5);
+    expect(costCapMicrosForAllowance(-1)).toBe(0);
+  });
+
+  it("stops at the ceiling it is given, and the share of it, and not at the default one", () => {
+    const big = 5 * PROVIDER_MONTHLY_COST_CAP_MICROS;
+    // More than the default ceiling spent, but far from a bigger one: the service still runs.
+    expect(providerHasBudget({ kipflow: PROVIDER_MONTHLY_COST_CAP_MICROS }, "kipflow")).toBe(false);
+    expect(providerHasBudget({ kipflow: PROVIDER_MONTHLY_COST_CAP_MICROS }, "kipflow", big)).toBe(
+      true,
+    );
+    expect(
+      providerHasBudget({ kipflow: Math.round(big * PROVIDER_SHARE_OF_CAP) }, "kipflow", big),
+    ).toBe(false);
+    expect(providerHasBudget({ treg: big }, "kipflow", big)).toBe(false);
   });
 });

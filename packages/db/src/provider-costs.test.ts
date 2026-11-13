@@ -1,5 +1,6 @@
+import { PROVIDER_MONTHLY_COST_CAP_MICROS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { providerCostSums, recordProviderCost } from "./provider-costs.js";
+import { providerCostCapMicros, providerCostSums, recordProviderCost } from "./provider-costs.js";
 
 describe("recordProviderCost", () => {
   it("records a cost once per source", async () => {
@@ -60,5 +61,29 @@ describe("providerCostSums", () => {
     expect(
       await providerCostSums({ platformProviderCost: { groupBy } } as never, "org_1", new Date()),
     ).toEqual({});
+  });
+});
+
+describe("providerCostCapMicros", () => {
+  const prismaOf = (monthlyAllowance: number | null | undefined) =>
+    ({
+      platformCreditAccount: {
+        findUnique: vi.fn(async () =>
+          monthlyAllowance === undefined ? null : { monthlyAllowance },
+        ),
+      },
+    }) as never;
+
+  it("is the default ceiling for a workspace with no allowance of its own", async () => {
+    expect(await providerCostCapMicros(prismaOf(undefined), "org_1")).toBe(
+      PROVIDER_MONTHLY_COST_CAP_MICROS,
+    );
+  });
+
+  it("follows the allowance a workspace has of its own, so a bigger plan is not stopped at the default ceiling", async () => {
+    const bigger = await providerCostCapMicros(prismaOf(5000), "org_1");
+    expect(Math.abs(bigger - 5 * PROVIDER_MONTHLY_COST_CAP_MICROS)).toBeLessThanOrEqual(5);
+    const smaller = await providerCostCapMicros(prismaOf(500), "org_1");
+    expect(Math.abs(smaller - PROVIDER_MONTHLY_COST_CAP_MICROS / 2)).toBeLessThanOrEqual(1);
   });
 });
