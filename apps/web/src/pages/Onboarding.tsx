@@ -1,6 +1,7 @@
 import type { ModelHeaderRow, ThinkingLevel } from "@althius/contracts";
 import {
   CLOUDFLARE_AI_GATEWAY_PROVIDER_ID,
+  COMPANY_PROFILE_PATH,
   cloudflareModelRouting,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   DEFAULT_MODEL_MAX_TOKENS,
@@ -16,6 +17,7 @@ import {
   openAiCompatibleProbeSuccessMessage,
   PRIMARY_BOT_NAME,
   PRIMARY_BOT_SPAWN_KEY,
+  parseCompanyProfile,
   parseModelContextWindow,
   parseModelMaxImagesPerPrompt,
   parseModelMaxTokens,
@@ -142,6 +144,19 @@ async function ensureFirstBot(): Promise<{ id: string }> {
   return firstBotEnsure;
 }
 
+/** Whether the workspace's company profile already says what it sells or who buys it. */
+async function companyProfileFilled(): Promise<boolean> {
+  try {
+    const documents = await rpc.memory.list({ scope: "user" });
+    const profile = documents.find((document) => document.path === COMPANY_PROFILE_PATH);
+    if (!profile) return false;
+    const { nodes } = parseCompanyProfile(profile.content);
+    return nodes.product.length > 0 || nodes.icp.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function OnboardingPage() {
   const { t } = useLingui();
   const navigate = useNavigate();
@@ -157,9 +172,10 @@ export function OnboardingPage() {
   const step = creatingBot ? "bot" : surveyDone ? "loading" : (linkedStep ?? "loading");
   const [billingEnabled, setBillingEnabled] = useState(false);
   // The step after the survey; null until me loads.
-  const [afterSurvey, setAfterSurvey] = useState<"model" | "business" | null>(null);
+  const [afterSurvey, setAfterSurvey] = useState<"model" | "business" | "bot" | null>(null);
   // Where the first bot's creation leads: the Discovery set to the answers about the business, or the bot's chat.
   const firstStopRef = useRef<string | null>(null);
+  const askBusinessRef = useRef(true);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
   const [provider, setProvider] = useState("");
   const [providerAuth, setProviderAuth] = useState<ProviderAuth | undefined>();
@@ -205,22 +221,24 @@ export function OnboardingPage() {
     onClearError: () => setError(null),
     onError: setError,
     onFinished: async () => {
-      goTo("business");
+      goTo(askBusinessRef.current ? "business" : "bot");
     },
   });
 
   useEffect(() => {
     void Promise.all([rpc.me(), rpc.models.list().catch(() => [])])
-      .then(([me, models]) => {
+      .then(async ([me, models]) => {
         setBillingEnabled(me.billingEnabled);
         setCatalog(models);
-        const next = me.needsModel ? "model" : "business";
+        // The business questions are the workspace owner's, asked once: a member, or a profile already filled in, skips them.
+        askBusinessRef.current = me.isSpaceOwner && !(await companyProfileFilled());
+        const next = me.needsModel ? "model" : askBusinessRef.current ? "business" : "bot";
         setAfterSurvey(next);
         if (!linkedStep) goTo(me.needsSignupSurvey ? "survey" : next);
       })
       .catch(() => {
-        setAfterSurvey("business");
-        if (!linkedStep) goTo("business");
+        setAfterSurvey("bot");
+        if (!linkedStep) goTo("bot");
       });
     return () => {
       modelProbe.invalidate();
@@ -509,7 +527,7 @@ export function OnboardingPage() {
           label: selected?.providerName ?? provider,
         });
       }
-      goTo("business");
+      goTo(askBusinessRef.current ? "business" : "bot");
     } catch (err) {
       setError(errorText(err, t`Could not save model`));
     }
