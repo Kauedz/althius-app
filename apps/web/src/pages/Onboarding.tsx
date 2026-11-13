@@ -44,6 +44,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { BusinessQuestions } from "../components/BusinessQuestions";
 import {
   ModelPreflightFeedback,
   modelPreflightTestingLabel,
@@ -61,6 +62,7 @@ import {
   runModelConnectionPreflight,
   unavailableSelectedModel,
 } from "../lib/model-connection-preflight";
+import { discoveryLinkFor } from "../lib/onboarding-profile";
 import { rpc } from "../lib/rpc";
 import { useModelOAuthSignIn } from "../lib/use-model-oauth-signin";
 import { errorText } from "../lib/user-error";
@@ -146,13 +148,18 @@ export function OnboardingPage() {
   const fieldId = useId();
   // The URL holds the survey and model steps, so /onboarding/survey and /onboarding/model open directly.
   const { step: routeStep } = useParams();
-  const linkedStep = routeStep === "survey" || routeStep === "model" ? routeStep : undefined;
+  const linkedStep =
+    routeStep === "survey" || routeStep === "model" || routeStep === "business"
+      ? routeStep
+      : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyDone, setSurveyDone] = useState(false);
   const step = creatingBot ? "bot" : surveyDone ? "loading" : (linkedStep ?? "loading");
   const [billingEnabled, setBillingEnabled] = useState(false);
   // The step after the survey; null until me loads.
-  const [afterSurvey, setAfterSurvey] = useState<"model" | "bot" | null>(null);
+  const [afterSurvey, setAfterSurvey] = useState<"model" | "business" | null>(null);
+  // Where the first bot's creation leads: the Discovery set to the answers about the business, or the bot's chat.
+  const firstStopRef = useRef<string | null>(null);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
   const [provider, setProvider] = useState("");
   const [providerAuth, setProviderAuth] = useState<ProviderAuth | undefined>();
@@ -198,7 +205,7 @@ export function OnboardingPage() {
     onClearError: () => setError(null),
     onError: setError,
     onFinished: async () => {
-      goTo("bot");
+      goTo("business");
     },
   });
 
@@ -207,13 +214,13 @@ export function OnboardingPage() {
       .then(([me, models]) => {
         setBillingEnabled(me.billingEnabled);
         setCatalog(models);
-        const next = me.needsModel ? "model" : "bot";
+        const next = me.needsModel ? "model" : "business";
         setAfterSurvey(next);
         if (!linkedStep) goTo(me.needsSignupSurvey ? "survey" : next);
       })
       .catch(() => {
-        setAfterSurvey("bot");
-        if (!linkedStep) goTo("bot");
+        setAfterSurvey("business");
+        if (!linkedStep) goTo("business");
       });
     return () => {
       modelProbe.invalidate();
@@ -226,7 +233,7 @@ export function OnboardingPage() {
     goTo(afterSurvey);
   }, [surveyDone, afterSurvey]);
 
-  function goTo(next: "survey" | "model" | "bot") {
+  function goTo(next: "survey" | "model" | "business" | "bot") {
     if (next === "bot") setCreatingBot(true);
     navigate(next === "bot" ? "/onboarding" : `/onboarding/${next}`, { replace: true });
   }
@@ -502,7 +509,7 @@ export function OnboardingPage() {
           label: selected?.providerName ?? provider,
         });
       }
-      goTo("bot");
+      goTo("business");
     } catch (err) {
       setError(errorText(err, t`Could not save model`));
     }
@@ -542,7 +549,7 @@ export function OnboardingPage() {
       if (started) {
         await rpc.onboarding.promptFocus({ botId: bot.id }).catch(() => undefined);
       }
-      navigate(`/app/${bot.id}`);
+      navigate(firstStopRef.current ?? `/app/${bot.id}`);
     } catch (err) {
       createStartedRef.current = false;
       setError(errorText(err, t`Could not create your bot`));
@@ -561,6 +568,14 @@ export function OnboardingPage() {
     <div className="min-h-full bg-background px-6 py-12" data-althius-surface="onboarding">
       <div className="mx-auto w-full max-w-[560px]">
         {step === "survey" ? <SignupSurvey onDone={() => setSurveyDone(true)} /> : null}
+        {step === "business" ? (
+          <BusinessQuestions
+            onDone={(answers) => {
+              firstStopRef.current = answers ? discoveryLinkFor(answers) : null;
+              goTo("bot");
+            }}
+          />
+        ) : null}
         {step === "model" ? (
           <div>
             <h1 className="text-[32px] font-medium text-foreground">

@@ -62,11 +62,16 @@ export function DiscoveryTab({
   onOpenAccount,
   onOpenBot,
   initialSignal,
+  initialCnaes,
+  initialState,
 }: {
   onOpenAccount: (accountId: string) => void;
   /** Goes to the chat with the bot a search was handed to. */
   onOpenBot: (botId: string) => void;
   initialSignal?: string | undefined;
+  /** The activities and the state to start from, as the onboarding chose them. */
+  initialCnaes?: string[] | undefined;
+  initialState?: string | undefined;
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
@@ -81,9 +86,12 @@ export function DiscoveryTab({
     if (wasWaiting.current && !waiting) void discovery.reload();
     wasWaiting.current = waiting;
   }, [waiting, discovery.reload]);
-  const [filters, setFilters] = useState<DiscoveryFilters>(() =>
-    initialSignal ? { ...NO_FILTERS, signal: initialSignal } : NO_FILTERS,
-  );
+  const [filters, setFilters] = useState<DiscoveryFilters>(() => ({
+    ...NO_FILTERS,
+    ...(initialSignal ? { signal: initialSignal } : {}),
+    ...(initialCnaes && initialCnaes.length > 0 ? { cnaes: initialCnaes.slice(0, 10) } : {}),
+    ...(initialState ? { state: initialState } : {}),
+  }));
   const [roundId, setRoundId] = useState<string | null>(null);
   // Read from the list, so its last run and whether it waits to run stay current.
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;

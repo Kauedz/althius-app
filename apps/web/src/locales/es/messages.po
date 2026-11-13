@@ -1221,6 +1221,7 @@ msgstr "Los {credit} completos se destinan al uso de modelos."
 msgid "All bots"
 msgstr "Todos los bots"
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr ""
@@ -1844,6 +1845,10 @@ msgstr "Vista previa de la pantalla del bot"
 msgid "Bot terminal"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Bot token from @BotFather"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Bot's model"
 msgstr "Modelo del bot"
@@ -2017,6 +2022,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/space-bots-model.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -2889,6 +2895,7 @@ msgid "Context limit"
 msgstr "Límite de contexto"
 
 #: src/components/AskCard.tsx
+#: src/components/BusinessQuestions.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/SignupSurvey.tsx
@@ -8776,6 +8783,7 @@ msgstr "sábado"
 #: src/pages/GroupPanel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -9322,6 +9330,10 @@ msgstr "URL del servidor"
 msgid "Set monthly"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Set up"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -9562,6 +9574,7 @@ msgstr "Habilidades"
 msgid "Skills join the library all your bots share."
 msgstr "Las habilidades se añaden a la biblioteca que comparten todos tus bots."
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "Omitir"
@@ -9734,6 +9747,7 @@ msgstr "Iniciando"
 msgid "Starting…"
 msgstr "Iniciando…"
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "State"
@@ -9951,6 +9965,14 @@ msgstr "Teams no está activado"
 #: src/lib/signals/localized-signals.ts
 msgid "Technology"
 msgstr "Tecnología"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram bot token"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram did not accept this token"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Temporary helper"
@@ -11020,6 +11042,10 @@ msgstr "Lo que los clientes dicen de la empresa: valoraciones y quejas."
 msgid "What do you most want Althius to help with?"
 msgstr "¿Con qué quieres que Althius te ayude más?"
 
+#: src/components/BusinessQuestions.tsx
+msgid "What do you sell?"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "What do you want me on first?"
 msgstr "¿En qué quieres que me enfoque primero?"
@@ -11149,6 +11175,10 @@ msgstr "Qué perfil"
 #: src/pages/accounts/reply-action.tsx
 msgid "Which profile?"
 msgstr "¿Qué perfil?"
+
+#: src/components/BusinessQuestions.tsx
+msgid "Who buys it?"
+msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Who can sign up"
@@ -11310,6 +11340,10 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "Your bots use the computer this app is running on, without a Linux desktop."
+msgstr ""
+
+#: src/components/BusinessQuestions.tsx
+msgid "Your business"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

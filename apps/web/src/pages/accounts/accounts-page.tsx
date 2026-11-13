@@ -439,6 +439,8 @@ export function AccountsPage() {
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}
             initialSignal={params.get("signal") ?? undefined}
+            initialCnaes={params.getAll("cnae").filter((code) => /^\d{7}$/.test(code))}
+            initialState={params.get("state")?.match(/^[A-Z]{2}$/)?.[0]}
           />
         </div>
       ) : null}

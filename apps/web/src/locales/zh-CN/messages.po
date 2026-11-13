@@ -1221,6 +1221,7 @@ msgstr "全部 {credit} 都用于模型用量。"
 msgid "All bots"
 msgstr "全部 Bot"
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr ""
@@ -1844,6 +1845,10 @@ msgstr "Bot 屏幕预览"
 msgid "Bot terminal"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Bot token from @BotFather"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Bot's model"
 msgstr "Bot 的模型"
@@ -2017,6 +2022,7 @@ msgstr "无法读取图像"
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/space-bots-model.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -2889,6 +2895,7 @@ msgid "Context limit"
 msgstr "上下文限制"
 
 #: src/components/AskCard.tsx
+#: src/components/BusinessQuestions.tsx
 #: src/components/ConfirmIdentityDialog.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/SignupSurvey.tsx
@@ -8776,6 +8783,7 @@ msgstr "周六"
 #: src/pages/GroupPanel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -9322,6 +9330,10 @@ msgstr "服务器 URL"
 msgid "Set monthly"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Set up"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -9562,6 +9574,7 @@ msgstr "技能"
 msgid "Skills join the library all your bots share."
 msgstr "技能会加入所有 Bot 共享的技能库。"
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "跳过"
@@ -9734,6 +9747,7 @@ msgstr "正在开始"
 msgid "Starting…"
 msgstr "正在开始…"
 
+#: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "State"
@@ -9950,6 +9964,14 @@ msgstr "未启用 Teams"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Technology"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram bot token"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram did not accept this token"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11020,6 +11042,10 @@ msgstr ""
 msgid "What do you most want Althius to help with?"
 msgstr "你最希望 Althius 帮你做什么？"
 
+#: src/components/BusinessQuestions.tsx
+msgid "What do you sell?"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "What do you want me on first?"
 msgstr "你想让我先做什么？"
@@ -11148,6 +11174,10 @@ msgstr ""
 
 #: src/pages/accounts/reply-action.tsx
 msgid "Which profile?"
+msgstr ""
+
+#: src/components/BusinessQuestions.tsx
+msgid "Who buys it?"
 msgstr ""
 
 #: src/pages/AdminAccess.tsx
@@ -11310,6 +11340,10 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "Your bots use the computer this app is running on, without a Linux desktop."
+msgstr ""
+
+#: src/components/BusinessQuestions.tsx
+msgid "Your business"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

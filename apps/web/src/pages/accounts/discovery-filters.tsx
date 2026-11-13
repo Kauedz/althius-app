@@ -217,7 +217,7 @@ function CityPicker({
  * - Shows popular suggestions grouped by sector before typing.
  * - Displays friendly activity names with the CNAE code small and formatted.
  */
-function CnaePicker({
+export function CnaePicker({
   chosen,
   scope,
   onChange,
