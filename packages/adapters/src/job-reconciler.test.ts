@@ -459,7 +459,7 @@ describe("createJobReconciler", () => {
     const prisma = fakePrisma();
     const { jobs } = publisher();
     const sequences = vi.fn(async () => {
-      throw new Error("Unipile is down");
+      throw new Error("The bridge is down");
     });
     await createJobReconciler({ prisma, jobs, reconcileSequences: sequences }).reconcileOnce();
     expect(sequences).toHaveBeenCalledOnce();

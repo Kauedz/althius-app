@@ -2479,7 +2479,7 @@ model MatrixEventSeen {
   @@map("matrix_events_seen")
 }
 
-/// A person's own e-mail, WhatsApp or LinkedIn, connected through Unipile and used to send their sequences.
+/// A person's own WhatsApp or LinkedIn, connected through the Matrix bridge and used to send their sequences.
 model SenderAccount {
   id               String    @id @default(cuid())
   spaceId          String
@@ -2490,11 +2490,9 @@ model SenderAccount {
   channel          String
   /// pending | connected | attention
   status           String    @default("pending")
-  /// The id Unipile gave the account; null until the connection finishes.
-  unipileAccountId String?   @unique
-  /// The `state` of the hosted link: a UUID that comes back in the webhook.
+  /// A UUID written once per connection.
   attemptId        String    @unique
-  /// The login the Matrix bridge gave the account, for WhatsApp and LinkedIn; null for a Unipile account.
+  /// The login the Matrix bridge gave the account, for WhatsApp and LinkedIn.
   matrixLoginId    String?
   /// When the person accepted that the connection is unofficial and may be blocked by the network.
   riskAcceptedAt   DateTime?

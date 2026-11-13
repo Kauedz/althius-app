@@ -25,7 +25,7 @@ function api(overrides: Partial<MailboxApi> = {}): MailboxApi {
 const signal = () => new AbortController().signal;
 
 describe("connectMailbox", () => {
-  it("authorizes Gmail through Composio, never through Unipile", async () => {
+  it("authorizes Gmail through Composio", async () => {
     const mailbox = api();
     expect(await connectMailbox(mailbox, signal(), 1)).toBe("connected");
     expect(mailbox.begin).toHaveBeenCalledWith({

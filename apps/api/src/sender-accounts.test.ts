@@ -84,7 +84,7 @@ describe("the person's sender accounts", () => {
   });
 
   it("forgets the account on disconnect", async () => {
-    const findMany = vi.fn(async () => [{ matrixLoginId: null, unipileAccountId: null }]);
+    const findMany = vi.fn(async () => [{ matrixLoginId: null }]);
     const { client, senderAccount } = setup({ senderAccount: { findMany } });
     expect(await client.senderAccounts.disconnect({ channel: "whatsapp" })).toEqual({ ok: true });
     expect(senderAccount.deleteMany).toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe("connecting through a bridge", () => {
   it("logs the person out of the bridge before removing the account", async () => {
     const { client, matrixClient, senderAccount } = setup({
       senderAccount: {
-        findMany: vi.fn(async () => [{ matrixLoginId: "L9", unipileAccountId: null }]),
+        findMany: vi.fn(async () => [{ matrixLoginId: "L9" }]),
       },
     });
     await client.senderAccounts.disconnect({ channel: "whatsapp" });

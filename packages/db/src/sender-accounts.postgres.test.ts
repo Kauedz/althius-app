@@ -3,12 +3,10 @@ import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
 import { asSystem, runAsTenant } from "./row-security.js";
 import {
-  applySenderStatus,
-  completeSenderAttempt,
   listSenderAccounts,
+  matrixLoginFor,
   removeSenderAccount,
-  senderAccountFor,
-  startSenderAttempt,
+  saveMatrixAccount,
 } from "./sender-accounts.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -57,95 +55,67 @@ describePostgres("sender accounts (PostgreSQL)", () => {
   });
 
   it("hides one space's sender accounts from another", async () => {
-    await runAsTenant(tenantA, () => startSenderAttempt(prisma, spaceA, userId, "whatsapp"));
+    await runAsTenant(tenantA, () =>
+      saveMatrixAccount(prisma, spaceA, userId, "whatsapp", `login-${suffix}-w`),
+    );
     expect(await runAsTenant(tenantB, () => prisma.senderAccount.count())).toBe(0);
     expect(await runAsTenant(tenantB, () => listSenderAccounts(prisma, spaceB, userId))).toEqual(
       [],
     );
   });
 
-  it("connects through the attempt, hands the account out, and replaces it on a new connection", async () => {
+  it("hands out the bridge login, and replaces it on a new connection", async () => {
     const result = await runAsTenant(tenantA, async () => {
-      const first = await startSenderAttempt(prisma, spaceA, userId, "linkedin");
-      const before = await senderAccountFor(prisma, spaceA, userId, "linkedin");
-      const done = await completeSenderAttempt(prisma, {
-        attemptId: first.attemptId,
-        unipileAccountId: `uni-${suffix}-1`,
-      });
-      const connected = await senderAccountFor(prisma, spaceA, userId, "linkedin");
-      const second = await startSenderAttempt(prisma, spaceA, userId, "linkedin");
-      await completeSenderAttempt(prisma, {
-        attemptId: second.attemptId,
-        unipileAccountId: `uni-${suffix}-2`,
-      });
+      const before = await matrixLoginFor(prisma, spaceA, userId, "linkedin");
+      await saveMatrixAccount(prisma, spaceA, userId, "linkedin", `login-${suffix}-1`);
+      const connected = await matrixLoginFor(prisma, spaceA, userId, "linkedin");
+      await saveMatrixAccount(prisma, spaceA, userId, "linkedin", `login-${suffix}-2`);
       return {
         before,
-        done,
         connected,
-        after: await senderAccountFor(prisma, spaceA, userId, "linkedin"),
+        after: await matrixLoginFor(prisma, spaceA, userId, "linkedin"),
         rows: await prisma.senderAccount.count({ where: { channel: "linkedin", userId } }),
       };
     });
     expect(result).toEqual({
       before: null,
-      done: "completed",
-      connected: `uni-${suffix}-1`,
-      after: `uni-${suffix}-2`,
+      connected: `login-${suffix}-1`,
+      after: `login-${suffix}-2`,
       rows: 1,
     });
   });
 
   it("never hands one person's account to another", async () => {
     const other = await runAsTenant({ spaceId: spaceA, userId: otherUserId }, () =>
-      senderAccountFor(prisma, spaceA, otherUserId, "linkedin"),
+      matrixLoginFor(prisma, spaceA, otherUserId, "linkedin"),
     );
     expect(other).toBeNull();
   });
 
-  it("marks an account that dropped, pauses only what depended on it, and lets it come back", async () => {
+  it("removes the account and pauses only the sequences that needed it", async () => {
     const account = await fixtures.targetAccount.create({
       data: { spaceId: spaceA, name: "Pausable", domain: `pausable-${suffix}.example` },
     });
-    const sequence = (name: string, channel: string, approvedBy: string) =>
+    const sequence = (name: string, channel: string) =>
       fixtures.targetSequence.create({
         data: {
           spaceId: spaceA,
           accountId: account.id,
           name,
           status: "active",
-          approvedByUserId: approvedBy,
+          approvedByUserId: userId,
           steps: { create: [{ spaceId: spaceA, order: 1, channel, title: "t", body: "b" }] },
         },
       });
-    const needs = await sequence("needs email", "email", userId);
-    const result = await runAsTenant(tenantA, async () => {
-      const attempt = await startSenderAttempt(prisma, spaceA, userId, "email");
-      await completeSenderAttempt(prisma, {
-        attemptId: attempt.attemptId,
-        unipileAccountId: `uni-${suffix}-mail`,
-      });
-      const lost = await applySenderStatus(prisma, `uni-${suffix}-mail`, "attention");
-      const during = await senderAccountFor(prisma, spaceA, userId, "email");
-      const back = await applySenderStatus(prisma, `uni-${suffix}-mail`, "connected");
-      return { lost, during, back, after: await senderAccountFor(prisma, spaceA, userId, "email") };
-    });
-    expect(result).toEqual({
-      lost: { changed: true, lost: true },
-      during: null,
-      back: { changed: true, lost: false },
-      after: `uni-${suffix}-mail`,
-    });
+    const needs = await sequence("needs linkedin", "linkedin");
+    const other = await sequence("needs email", "email");
+    await runAsTenant(tenantA, () => removeSenderAccount(prisma, spaceA, userId, "linkedin"));
+    expect(
+      await runAsTenant(tenantA, () => matrixLoginFor(prisma, spaceA, userId, "linkedin")),
+    ).toBeNull();
     const paused = await fixtures.targetSequence.findUniqueOrThrow({ where: { id: needs.id } });
     expect(paused).toMatchObject({ status: "paused", pauseReason: "sender_lost" });
-  });
-
-  it("removes the account and hands back what to delete at Unipile", async () => {
-    const removed = await runAsTenant(tenantA, () =>
-      removeSenderAccount(prisma, spaceA, userId, "linkedin"),
-    );
-    expect(removed).toEqual([`uni-${suffix}-2`]);
-    expect(
-      await runAsTenant(tenantA, () => senderAccountFor(prisma, spaceA, userId, "linkedin")),
-    ).toBeNull();
+    const kept = await fixtures.targetSequence.findUniqueOrThrow({ where: { id: other.id } });
+    expect(kept.status).toBe("active");
   });
 });
