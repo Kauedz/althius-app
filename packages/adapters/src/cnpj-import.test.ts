@@ -185,4 +185,65 @@ describe("importing a month", () => {
     ).rejects.toThrow("The Federal Revenue answered 503 for 2026-10/Municipios.zip.");
     expect(fake.finish).not.toHaveBeenCalled();
   });
+
+  it("removes what the month no longer lists once the import has finished, after recording it", async () => {
+    const { fake } = writes();
+    const order: string[] = [];
+    fake.finish = vi.fn(async () => {
+      order.push("finish");
+    });
+    fake.sweep = vi.fn(async () => {
+      order.push("sweep");
+      return { establishments: 12, companies: 3 };
+    });
+    const log = vi.fn();
+    const result = await importCnpjBase({
+      writes: fake,
+      fetcher: sources({ "Estabelecimentos0.zip": establishment("11222333000181", "RS") }),
+      month: "2026-10",
+      log,
+    });
+    expect(order).toEqual(["finish", "sweep"]);
+    expect(fake.sweep).toHaveBeenCalledWith("import-1");
+    expect(result.removed).toEqual({ establishments: 12, companies: 3 });
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("removed 12 establishments and 3 companies"),
+    );
+  });
+
+  it("removes nothing when the sweep declines, saying why", async () => {
+    const { fake } = writes();
+    fake.sweep = vi.fn(async () => ({ skipped: "it read 1 rows, the previous one 100" }));
+    const log = vi.fn();
+    const result = await importCnpjBase({
+      writes: fake,
+      fetcher: sources({ "Estabelecimentos0.zip": establishment("11222333000181", "RS") }),
+      month: "2026-10",
+      log,
+    });
+    expect(result.removed).toBeUndefined();
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("nothing was removed: it read 1 rows"),
+    );
+  });
+
+  it("removes nothing after an import that started at a later file, which never read the earlier ones", async () => {
+    const { fake } = writes();
+    fake.sweep = vi.fn(async () => ({ establishments: 1, companies: 1 }));
+    await importCnpjBase({
+      writes: fake,
+      fetcher: sources({ "Estabelecimentos9.zip": establishment("11222333000181", "RS") }),
+      month: "2026-10",
+      startAt: "Estabelecimentos9.zip",
+    });
+    expect(fake.sweep).not.toHaveBeenCalled();
+  });
+
+  it("removes nothing when the import stops on a file that cannot be downloaded", async () => {
+    const { fake } = writes();
+    fake.sweep = vi.fn(async () => ({ establishments: 1, companies: 1 }));
+    const fetcher = vi.fn(async () => new Response("", { status: 503 })) as unknown as typeof fetch;
+    await expect(importCnpjBase({ writes: fake, fetcher, month: "2026-10" })).rejects.toThrow();
+    expect(fake.sweep).not.toHaveBeenCalled();
+  });
 });

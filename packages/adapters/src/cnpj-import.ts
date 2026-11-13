@@ -1,12 +1,12 @@
+import type { CnpjCompanyRow, CnpjEstablishmentRow } from "@althius/db";
+import { Unzip, UnzipInflate } from "fflate";
 import {
   cityOfRow,
   companyOfRow,
   csvFields,
   establishmentOfRow,
   simplesOfRow,
-} from "@althius/adapters";
-import type { CnpjCompanyRow, CnpjEstablishmentRow } from "@althius/db";
-import { Unzip, UnzipInflate } from "fflate";
+} from "./cnpj-base.js";
 
 /** The Federal Revenue's public share of its open CNPJ data, read over WebDAV without an account. */
 const SHARE_TOKEN = "YggdBLfdninEJX9";
@@ -75,13 +75,20 @@ export type CnpjImportWrites = {
   establishments(rows: CnpjEstablishmentRow[]): Promise<unknown>;
   companies(rows: CnpjCompanyRow[]): Promise<unknown>;
   simples(rows: { root: string; simples: boolean; mei: boolean }[]): Promise<unknown>;
+  /**
+   * Removes what the month's data no longer lists, once the import has finished. Left out, nothing is removed.
+   * Answers what it removed, or why it did not.
+   */
+  sweep?(id: string): Promise<{ establishments: number; companies: number } | { skipped: string }>;
 };
 
 /**
  * Imports one month of the Federal Revenue's open CNPJ data: the municipalities, the active establishments (of the
  * states asked for, or all of Brazil), the companies those establishments belong to, and Simples and MEI. Partners are
- * never read. Running it again for a later month brings every row up to date. A file whose download drops is read again
- * from its start (its rows are written over), and `startAt` picks an import up at the file where one stopped.
+ * never read. Running it again for a later month brings every row up to date, and a complete import (one that did not
+ * start at a later file) then removes what that month no longer lists: the establishments that closed, and the companies
+ * left with none. A file whose download drops is read again from its start (its rows are written over), and `startAt`
+ * picks an import up at the file where one stopped, which is why such an import removes nothing.
  */
 export async function importCnpjBase(options: {
   writes: CnpjImportWrites;
@@ -93,7 +100,11 @@ export async function importCnpjBase(options: {
   /** How long to wait before reading a dropped file again. */
   retryAfterMs?: number;
   log?: (message: string) => void;
-}): Promise<{ month: string; establishments: number }> {
+}): Promise<{
+  month: string;
+  establishments: number;
+  removed?: { establishments: number; companies: number };
+}> {
   if (options.startAt && !FILES.includes(options.startAt)) {
     throw new Error(`--start-at is one of ${FILES.join(", ")}.`);
   }
@@ -176,10 +187,19 @@ export async function importCnpjBase(options: {
   );
   await load(["Simples.zip"], simplesOfRow, (rows) => options.writes.simples(rows));
   await options.writes.finish(id, establishments);
-  return { month, establishments };
+  if (options.startAt || !options.writes.sweep) return { month, establishments };
+  const swept = await options.writes.sweep(id);
+  if ("skipped" in swept) {
+    log(`nothing was removed: ${swept.skipped}`);
+    return { month, establishments };
+  }
+  log(
+    `removed ${swept.establishments.toLocaleString("pt-BR")} establishments and ${swept.companies.toLocaleString("pt-BR")} companies the month no longer lists`,
+  );
+  return { month, establishments, removed: swept };
 }
 
-async function latestMonth(fetcher: typeof fetch): Promise<string> {
+export async function latestMonth(fetcher: typeof fetch): Promise<string> {
   const response = await fetcher(WEBDAV, {
     method: "PROPFIND",
     headers: { authorization: AUTHORIZATION, depth: "1" },

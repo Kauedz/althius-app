@@ -45,6 +45,7 @@ import {
   createArtifactStore,
   createBackgroundJobHandlers,
   createCloudAgentConnection,
+  createCnpjBaseUpdater,
   createConnectorStack,
   createDeadJobPruner,
   createIdleComputerSweeper,
@@ -504,6 +505,8 @@ async function main() {
     reconcileDiscovery: async () => {
       await runDiscoverySafely();
     },
+    // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
+    reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
   });
   const runDiscoverySafely = async () => {
     try {

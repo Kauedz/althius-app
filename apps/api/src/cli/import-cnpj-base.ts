@@ -6,20 +6,23 @@
  *   pnpm --filter @althius/api cnpj:import -- --month 2026-10
  *   pnpm --filter @althius/api cnpj:import -- --start-at Estabelecimentos9.zip  # finish one that stopped
  *
- * It downloads about 7 GB and writes the active establishments; run it again each month to bring them up to date.
+ * It downloads about 7 GB and writes the active establishments, and a complete import then removes the ones the month no
+ * longer lists. The worker runs it by itself when a newer month is published (cnpj-updater.ts); run it by hand for the
+ * first import, or to choose a month or the states.
  */
 import { parseArgs } from "node:util";
+import { importCnpjBase } from "@althius/adapters";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
 import {
   createDb,
   finishCnpjImport,
   startCnpjImport,
+  sweepCnpjBase,
   updateCnpjSimples,
   upsertCnpjCities,
   upsertCnpjCompanies,
   upsertCnpjEstablishments,
 } from "@althius/db";
-import { importCnpjBase } from "../cnpj-import.js";
 
 loadRootEnv();
 
@@ -50,6 +53,7 @@ try {
       establishments: (rows) => upsertCnpjEstablishments(prisma, rows),
       companies: (rows) => upsertCnpjCompanies(prisma, rows),
       simples: (rows) => updateCnpjSimples(prisma, rows),
+      sweep: (id) => sweepCnpjBase(prisma, id),
     },
   });
   const minutes = Math.round((Date.now() - started) / 60_000);

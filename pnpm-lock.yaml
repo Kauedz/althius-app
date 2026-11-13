@@ -726,6 +726,9 @@ importers:
       d3-dsv:
         specifier: 3.0.1
         version: 3.0.1
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       graphile-worker:
         specifier: 0.17.3
         version: 0.17.3(typescript@7.0.2)

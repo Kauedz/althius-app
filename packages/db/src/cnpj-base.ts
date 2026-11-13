@@ -425,3 +425,87 @@ export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Prom
   nameIndexChecks.set(db, { at: now, ready });
   return ready;
 }
+
+/** The newest import that finished, with the states it covered (none: all of Brazil), or null when there is none. */
+export async function latestFinishedCnpjImport(
+  db: Db,
+): Promise<{ id: string; month: string; states: string[]; rows: number } | null> {
+  const rows = await db.$queryRaw<{ id: string; month: string; states: string[]; rows: number }[]>`
+    SELECT "id", "month", "states", "rows" FROM "cnpj_base_imports"
+    WHERE "finishedAt" IS NOT NULL ORDER BY "month" DESC, "finishedAt" DESC LIMIT 1`;
+  return rows[0] ?? null;
+}
+
+/** Whether an import started in the last `withinMs` has not finished: another process is probably still reading. */
+export async function cnpjImportRunning(db: Db, withinMs: number): Promise<boolean> {
+  const rows = await db.$queryRaw<{ one: number }[]>`
+    SELECT 1 AS one FROM "cnpj_base_imports"
+    WHERE "finishedAt" IS NULL AND "startedAt" > now() - make_interval(secs => ${withinMs / 1000})
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
+/** A finished import that read less than this share of the rows of the one before it is not trusted to say what closed. */
+const SWEEP_MIN_SHARE_OF_PREVIOUS = 0.5;
+/** The sweep goes through the CNPJ in ranges of its first digits, each answered by the primary key. */
+const SWEEP_PREFIXES = Array.from({ length: 1000 }, (_, index) => String(index).padStart(3, "0"));
+
+/**
+ * After a complete import, removes what the month's data no longer lists: establishments no row of that import touched
+ * (every row an import writes gets the import's time, so one older than the import's start was not in the month's file:
+ * closed, suspended or moved out of the active ones), then the companies left with no establishment. A state-limited
+ * import removes only within its states. An import that read under half the rows of the previous one for the same states
+ * is taken for a truncated download and removes nothing.
+ */
+export async function sweepCnpjBase(
+  db: Db,
+  importId: string,
+): Promise<{ establishments: number; companies: number } | { skipped: string }> {
+  const imports = await db.$queryRaw<{ states: string[]; rows: number; finishedAt: Date | null }[]>`
+    SELECT "states", "rows", "finishedAt" FROM "cnpj_base_imports" WHERE "id" = ${importId}`;
+  const current = imports[0];
+  if (!current?.finishedAt) return { skipped: "the import is not finished" };
+  const previous = await db.$queryRaw<{ rows: number }[]>`
+    SELECT "rows" FROM "cnpj_base_imports"
+    WHERE "finishedAt" IS NOT NULL AND "id" <> ${importId} AND "states" = ${current.states}::text[]
+      AND "finishedAt" < (SELECT "finishedAt" FROM "cnpj_base_imports" WHERE "id" = ${importId})
+    ORDER BY "finishedAt" DESC LIMIT 1`;
+  const before = previous[0]?.rows ?? 0;
+  if (before > 0 && current.rows < before * SWEEP_MIN_SHARE_OF_PREVIOUS) {
+    return { skipped: `it read ${current.rows} rows, the previous one ${before}` };
+  }
+  const everywhere = current.states.length === 0;
+  let establishments = 0;
+  for (const [index, prefix] of SWEEP_PREFIXES.entries()) {
+    const next = SWEEP_PREFIXES[index + 1];
+    establishments += Number(
+      next
+        ? await db.$executeRaw`
+            DELETE FROM "cnpj_establishments"
+            WHERE "cnpj" >= ${prefix} AND "cnpj" < ${next}
+              AND "updatedAt" < (SELECT "startedAt" FROM "cnpj_base_imports" WHERE "id" = ${importId})
+              AND (${everywhere}::bool OR "state" = ANY(${current.states}::text[]))`
+        : await db.$executeRaw`
+            DELETE FROM "cnpj_establishments"
+            WHERE "cnpj" >= ${prefix}
+              AND "updatedAt" < (SELECT "startedAt" FROM "cnpj_base_imports" WHERE "id" = ${importId})
+              AND (${everywhere}::bool OR "state" = ANY(${current.states}::text[]))`,
+    );
+  }
+  let companies = 0;
+  for (const [index, prefix] of SWEEP_PREFIXES.entries()) {
+    const next = SWEEP_PREFIXES[index + 1];
+    companies += Number(
+      next
+        ? await db.$executeRaw`
+            DELETE FROM "cnpj_companies" c
+            WHERE c."root" >= ${prefix} AND c."root" < ${next}
+              AND NOT EXISTS (SELECT 1 FROM "cnpj_establishments" e WHERE e."root" = c."root")`
+        : await db.$executeRaw`
+            DELETE FROM "cnpj_companies" c
+            WHERE c."root" >= ${prefix}
+              AND NOT EXISTS (SELECT 1 FROM "cnpj_establishments" e WHERE e."root" = c."root")`,
+    );
+  }
+  return { establishments, companies };
+}
