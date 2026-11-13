@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@althius/db";
 import { addContactToAccount } from "@althius/db";
 import type { CompanyRegistryProvider } from "./company-registry.js";
+import { findCnpjLocally, type LocalCnpjMatch } from "./local-cnpj-finder.js";
 
 const MAX_PARTNERS = 10;
 
@@ -21,10 +22,14 @@ const fold = (value: string) =>
  * societário) as suggestions for the buying committee. It is free: the registry is public. Only the name and the
  * qualification are taken; the registry's masked document numbers are never read. A partner the account already has
  * is left as it is. The account needs its CNPJ, because the partners are the ones of that company and not of a
- * homonym.
+ * homonym. An account without one is looked up by its name and city in the registry's data kept in the database, which is
+ * free and answers only for one company it is sure of: the partners are then those of that company, and the answer says
+ * the CNPJ was matched and not confirmed.
  */
 export async function recordPartners(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetContact">;
+  /** The database holding the registry's data, to find the CNPJ of an account that has none. */
+  base?: Parameters<typeof findCnpjLocally>[0] | undefined;
   registry: CompanyRegistryProvider | undefined;
   context: { spaceId: string; userId: string };
   botId: string;
@@ -36,10 +41,30 @@ export async function recordPartners(input: {
       spaceId: input.context.spaceId,
       archivedAt: null,
     },
-    select: { id: true, name: true, legalIdentifier: true },
+    select: { id: true, name: true, domain: true, legalIdentifier: true, location: true },
   });
   if (!account) return { error: "Account not found." };
-  if (!account.legalIdentifier) {
+  let cnpj = account.legalIdentifier;
+  let matched: LocalCnpjMatch | undefined;
+  if (!cnpj && input.base) {
+    const where = (account.location ?? {}) as {
+      city?: unknown;
+      state?: unknown;
+      postalCode?: unknown;
+    };
+    const found = await findCnpjLocally(input.base, {
+      name: account.name,
+      city: typeof where.city === "string" ? where.city : undefined,
+      state: typeof where.state === "string" ? where.state : undefined,
+      postalCode: typeof where.postalCode === "string" ? where.postalCode : undefined,
+      domain: account.domain ?? undefined,
+    }).catch(() => null);
+    if (found) {
+      matched = found;
+      cnpj = found.cnpj;
+    }
+  }
+  if (!cnpj) {
     return {
       people: [],
       found: 0,
@@ -59,7 +84,7 @@ export async function recordPartners(input: {
   }
   let listed: Awaited<ReturnType<NonNullable<CompanyRegistryProvider["partners"]>>>;
   try {
-    listed = await input.registry.partners(account.legalIdentifier);
+    listed = await input.registry.partners(cnpj);
   } catch {
     return {
       people: [],
@@ -115,6 +140,15 @@ export async function recordPartners(input: {
     found: people.length,
     recorded: people.filter((person) => person.new && person.contactId).length,
     creditsSpent: 0,
+    ...(matched
+      ? {
+          cnpjMatched: {
+            cnpj: matched.cnpj,
+            ...(matched.legalName ? { legalName: matched.legalName } : {}),
+            note: "The account had no CNPJ: this one was matched by the company's name and city in the public registry, and no other company fits. It is not saved. Tell the person it was matched, and save it with account_update only if the legal name is the company.",
+          },
+        }
+      : {}),
     next: "The partners are recorded in the account as suggestions with their qualification, and have no e-mail or phone yet. Now offer, in one short sentence, to look for their e-mail and phone (credits only for what is found), and wait for the yes. When the person agrees, call committee_find with this account id, contactIds set to the contactId of the partners that are new, and the company name; do not search for new people.",
   };
 }

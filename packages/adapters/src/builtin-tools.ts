@@ -1578,7 +1578,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "committee_partners",
     description:
-      "Record the people the public company registry lists as partners or officers of an account's company (its quadro societário), with their qualification, as suggestions for the buying committee. Free. The account needs its CNPJ; when it has none the answer says so and you must confirm the CNPJ first, never guess one. Answers the partners with the contact each was recorded as: do not add them again. They come with no e-mail or phone, so offer the buying committee search for that.",
+      "Record the people the public company registry lists as partners or officers of an account's company (its quadro societário), with their qualification, as suggestions for the buying committee. Free. The account needs its CNPJ; when it has none, the company is looked up by its name and city in the registry's data and, only when one company fits without doubt, its partners come with `cnpjMatched` (the CNPJ matched, not saved: say it was matched, and save it with account_update only if the legal name is the company). When nothing fits the answer says so and you must confirm the CNPJ first, never guess one. Answers the partners with the contact each was recorded as: do not add them again. They come with no e-mail or phone, so offer the buying committee search for that.",
     inputSchema: {
       type: "object",
       properties: {

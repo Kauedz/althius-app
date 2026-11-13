@@ -400,7 +400,7 @@ export function matchScore(place: FoundCompany, row: CnpjBaseResult): number {
  * ILIKE patterns for the base: the distinctive words of the name in order, and
  * each pair of the first three in either order, so an extra word on the map ("Dr.", the specialty) does not hide it.
  */
-function namePatterns(name: string): string[] {
+export function namePatterns(name: string): string[] {
   const words = nameWords(name).slice(0, 3);
   if (words.length === 0) return [];
   const patterns = new Set([`%${words.slice(0, 3).join("%")}%`]);

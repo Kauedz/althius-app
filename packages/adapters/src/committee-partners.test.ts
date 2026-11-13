@@ -109,6 +109,93 @@ describe("committee_partners", () => {
     expect(db.rows).toEqual([]);
   });
 
+  describe("for an account with no CNPJ, looked up by its name and city in the registry's data", () => {
+    const located = {
+      ...ACCOUNT,
+      legalIdentifier: null,
+      domain: "acme.example",
+      location: { city: "São Paulo", state: "SP" },
+    };
+    const registryRow = (over: Record<string, unknown> = {}) => ({
+      cnpj: "11222333000181",
+      root: "11222333",
+      headOffice: true,
+      tradeName: null,
+      legalName: "ACME CARGAS LTDA",
+      postalCode: null,
+      number: null,
+      phone: null,
+      cityName: "SAO PAULO",
+      ...over,
+    });
+    const baseOf = (rows: Record<string, unknown>[]) => ({
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray) =>
+        strings.join("?").includes("pg_class") ? [{ ready: 2 }] : rows,
+      ),
+    });
+
+    it("finds the partners of the one company that fits, and says the CNPJ was matched and not saved", async () => {
+      const partners = vi.fn(async () => [
+        { name: "MARIA INVENTADA SOUZA", role: "Sócio-Administrador" },
+      ]);
+      const db = database(located);
+      const result = (await recordPartners({
+        ...base,
+        prisma: db.prisma,
+        base: baseOf([registryRow()]) as never,
+        registry: registry(partners),
+        args: { accountId: "acc-1" },
+      })) as { people: Array<{ name: string }>; cnpjMatched?: { cnpj: string; note: string } };
+      expect(partners).toHaveBeenCalledWith("11222333000181");
+      expect(result.people).toHaveLength(1);
+      expect(result.cnpjMatched).toMatchObject({
+        cnpj: "11222333000181",
+        legalName: "ACME CARGAS LTDA",
+      });
+      expect(result.cnpjMatched?.note).toContain("account_update");
+      expect(result.cnpjMatched?.note).toContain("not saved");
+    });
+
+    it("asks for the CNPJ as before when two companies fit, or none, or the data is not there", async () => {
+      for (const rows of [
+        [registryRow(), registryRow({ cnpj: "99888777000100", root: "99888777" })],
+        [],
+      ]) {
+        const partners = vi.fn();
+        const result = (await recordPartners({
+          ...base,
+          prisma: database(located).prisma,
+          base: baseOf(rows) as never,
+          registry: registry(partners),
+          args: { accountId: "acc-1" },
+        })) as { reason: string };
+        expect(result.reason).toBe("no_cnpj");
+        expect(partners).not.toHaveBeenCalled();
+      }
+      const noBase = (await recordPartners({
+        ...base,
+        prisma: database(located).prisma,
+        registry: registry(vi.fn()),
+        args: { accountId: "acc-1" },
+      })) as { reason: string };
+      expect(noBase.reason).toBe("no_cnpj");
+    });
+
+    it("does not look the company up when the account already has its CNPJ", async () => {
+      const lookupBase = baseOf([registryRow({ cnpj: "99888777000100", root: "99888777" })]);
+      const partners = vi.fn(async () => []);
+      await recordPartners({
+        ...base,
+        prisma: database({ ...located, legalIdentifier: "11222333000181" }).prisma,
+        base: lookupBase as never,
+        registry: registry(partners),
+        args: { accountId: "acc-1" },
+      });
+      expect(partners).toHaveBeenCalledWith("11222333000181");
+      expect(lookupBase.$queryRaw).not.toHaveBeenCalled();
+    });
+  });
+
   it("says plainly when no person is listed, and when the registry does not answer", async () => {
     const none = (await recordPartners({
       ...base,

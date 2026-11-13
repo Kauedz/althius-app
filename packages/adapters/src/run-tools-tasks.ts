@@ -417,6 +417,7 @@ export const taskTools: ToolHandlers = {
       await committeeWithPartners({
         partners: {
           prisma: ctx.deps.prisma,
+          base: ctx.deps.prisma,
           registry: ctx.deps.discovery?.cascade?.registry,
           context: ctx.context,
           botId: ctx.bot.id,
@@ -441,6 +442,7 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await recordPartners({
         prisma: ctx.deps.prisma,
+        base: ctx.deps.prisma,
         registry: ctx.deps.discovery?.cascade?.registry,
         context: ctx.context,
         botId: ctx.bot.id,
