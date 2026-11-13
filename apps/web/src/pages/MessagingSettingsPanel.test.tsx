@@ -16,6 +16,11 @@ const messaging = vi.hoisted(() => ({
   channels: { list: vi.fn(async () => []), respond: vi.fn(), leave: vi.fn() },
   connections: { list: vi.fn(async () => []), respond: vi.fn(), revoke: vi.fn() },
   identities: { unlink: vi.fn() },
+  telegramSetup: {
+    get: vi.fn(async () => ({ canConfigure: false, configured: false })),
+    save: vi.fn(async () => ({ ok: true })),
+    remove: vi.fn(async () => ({ ok: true })),
+  },
   link: {
     start: vi.fn(async () => ({
       code: "ABCD-2345",
@@ -98,6 +103,7 @@ vi.mock("@althius/ui-web", () => {
     ),
     NativeSelect: (props: ComponentProps<"select">) => <select {...props} />,
     NativeSelectOption: (props: ComponentProps<"option">) => <option {...props} />,
+    Input: (props: ComponentProps<"input">) => <input {...props} />,
   };
 });
 
@@ -157,6 +163,7 @@ afterEach(() => {
   messaging.status.mockReset();
   messaging.channels.list.mockReset();
   messaging.channels.list.mockResolvedValue([]);
+  messaging.telegramSetup.get.mockResolvedValue({ canConfigure: false, configured: false });
 });
 
 /** The Connect button on the row of a chat app. */
@@ -628,6 +635,39 @@ it("always shows Telegram and WhatsApp, and says which one this server does not 
   expect(apps).toContain("WhatsApp");
   expect(apps).toContain("Not set up on this server");
   expect(telegramItem()).toBeUndefined();
+});
+
+it("lets an admin set up the deployment's Telegram bot from the row, and then offers to connect", async () => {
+  messaging.telegramSetup.get.mockResolvedValue({ canConfigure: true, configured: false });
+  messaging.status.mockResolvedValue({ ...statusWith([]), enabled: true, providers: [] });
+  await renderOverlay();
+  const setUp = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Set up",
+  );
+  expect(setUp).toBeDefined();
+  await act(async () => setUp?.click());
+  const input = container.querySelector<HTMLInputElement>('[data-testid="telegram-setup"] input');
+  expect(input?.type).toBe("password");
+  messaging.status.mockResolvedValue({ ...statusWith([]), providers: ["telegram"] });
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(input, "123:abc");
+    input?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () =>
+    container.querySelector<HTMLFormElement>('[data-testid="telegram-setup"]')?.requestSubmit(),
+  );
+  await act(async () => vi.advanceTimersByTimeAsync(0));
+  expect(messaging.telegramSetup.save).toHaveBeenCalledWith({ token: "123:abc" });
+  expect(container.querySelector('[data-testid="telegram-setup"]')).toBeNull();
+  expect(telegramItem()).toBeDefined();
+});
+
+it("does not offer to set up Telegram to someone who is not an admin", async () => {
+  messaging.status.mockResolvedValue({ ...statusWith([]), enabled: true, providers: [] });
+  await renderOverlay();
+  const labels = [...container.querySelectorAll("button")].map((button) => button.textContent);
+  expect(labels).not.toContain("Set up");
 });
 
 it("shows what a linked app is connected to, with a way to disconnect", async () => {

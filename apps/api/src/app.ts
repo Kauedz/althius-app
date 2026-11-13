@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import type {
   AgentContextStrategy,
@@ -32,7 +33,6 @@ import {
   ApifySettings,
   applyMessagingOutboundStatus,
   ChainedEnrichment,
-  ChatSdkMessagingSurface,
   CodexCatalogCache,
   ComposioConnector,
   contentKeyProviderFromEnv,
@@ -58,6 +58,7 @@ import {
   createSecretStore,
   createTicketChangeNotifier,
   createWebProvider,
+  deploymentMessaging,
   deploymentModelUsageLookup,
   EmailEmulator,
   EnrichmentProfilePhoto,
@@ -70,14 +71,15 @@ import {
   IntegrationProviderSettings,
   installedMessaging,
   isComposioEnabled,
-  isMessagingSurfaceEnabled,
   isPipedreamEnabled,
+  isVitestRuntime,
   KipflowPeopleSource,
   KipflowSignalCollector,
   kipflowSettings,
   logContextDecision,
   McpConnector,
   McpOAuthBroker,
+  MESSAGING_CONFIG_TOPIC,
   matrixChannels,
   matrixConfigFromEnv,
   messagingPlatformsFromEnv,
@@ -95,6 +97,7 @@ import {
   reconcileCloudAgents,
   reconcileComputerUpdates,
   reconcilePurchases,
+  reloadOnConfigChange,
   removePiUserSessions,
   resolveDeploymentModel,
   routeSignalCollectors,
@@ -106,6 +109,8 @@ import {
   senderAvailability,
   stripeBillingConfigFromEnv,
   TregSignalCollector,
+  telegramFromVault,
+  telegramSettings,
   toTeamChatInbound,
   UserDeviceHub,
   UserDevices,
@@ -443,17 +448,29 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     pipedreamOverride ??
     (isPipedreamEnabled(pipedreamConfig) ? new PipedreamConnector(pipedreamConfig) : undefined);
   // This process registers the inbound sink, so it must hold Telegram's getUpdates connection.
-  const messagingPlatforms = messagingPlatformsFromEnv(env, { pollInboundMessages: true }).filter(
-    (platform) => platform.provider !== "slack" || !env.slackClientId,
-  );
-  const legacyMessaging =
-    messagingOverride ??
-    (isMessagingSurfaceEnabled(messagingPlatforms, {
-      deploymentModelConfigured: env.deploymentModelConfigured,
-      openSignup: env.messagingOpenSignup,
-    })
-      ? new ChatSdkMessagingSurface(messagingPlatforms)
-      : undefined);
+  const platformsOf = (values: typeof env) =>
+    messagingPlatformsFromEnv(values, { pollInboundMessages: true }).filter(
+      (platform) => platform.provider !== "slack" || !env.slackClientId,
+    );
+  // The Telegram bot can also be saved by an admin from the app; saving it reloads the platforms here and in the
+  // other processes, without a restart.
+  const telegramKey = telegramSettings(prisma, secrets);
+  const deploymentSurface =
+    messagingOverride ||
+    isVitestRuntime() ||
+    (env.messagingOpenSignup && !env.deploymentModelConfigured)
+      ? undefined
+      : deploymentMessaging({
+          initial: platformsOf(env),
+          build: async () =>
+            platformsOf({ ...env, ...(await telegramFromVault(telegramKey, env)) }),
+        });
+  void deploymentSurface?.reload();
+  const processId = randomUUID();
+  const stopConfigWatch = deploymentSurface
+    ? reloadOnConfigChange(realtime, deploymentSurface, processId)
+    : undefined;
+  const legacyMessaging = messagingOverride ?? deploymentSurface;
   const { messaging, installations: messagingInstallations } = messagingOverride
     ? { messaging: messagingOverride, installations: undefined }
     : installedMessaging(prisma, secrets, env, legacyMessaging, jobs);
@@ -863,14 +880,28 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     messagingInstallations,
     messaging: {
       enabled: Boolean(messaging),
-      providers: messaging?.platforms().map((platform) => platform.provider) ?? [],
-      addresses: Object.fromEntries(
-        (messaging?.platforms() ?? []).flatMap((platform) =>
-          platform.address ? [[platform.provider, platform.address]] : [],
-        ),
-      ),
+      // Read on each call: the platforms change when an admin saves the Telegram bot.
+      get providers() {
+        return messaging?.platforms().map((platform) => platform.provider) ?? [];
+      },
+      get addresses() {
+        return Object.fromEntries(
+          (messaging?.platforms() ?? []).flatMap((platform) =>
+            platform.address ? [[platform.provider, platform.address]] : [],
+          ),
+        );
+      },
       openSignup: env.messagingOpenSignup,
     },
+    telegram: deploymentSurface
+      ? {
+          settings: telegramKey,
+          reload: async () => {
+            await deploymentSurface.reload();
+            await realtime.publish(MESSAGING_CONFIG_TOPIC, processId).catch(() => undefined);
+          },
+        }
+      : undefined,
     env: {
       phoneCallsEnabled: env.phoneCallsEnabled,
       phoneCallRingSeconds: env.phoneCallRingSeconds,
@@ -1542,6 +1573,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       await runsStopped;
       await jobs.close();
       await secrets.close();
+      await (await stopConfigWatch)?.();
       await realtime.close();
       await mcp.close();
       await prisma.$disconnect().catch(() => undefined);

@@ -1460,6 +1460,14 @@ export const appContract = {
       remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
     },
     status: oc.output(MessagingStatusSchema),
+    /** The deployment's Telegram bot: its token is saved by an admin, checked with Telegram, never read back. */
+    telegramSetup: {
+      get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+      save: oc
+        .input(z.object({ token: z.string().trim().min(1).max(200) }))
+        .output(z.object({ ok: z.literal(true) })),
+      remove: oc.output(z.object({ ok: z.literal(true) })),
+    },
     link: {
       /** Issue a short-lived code the user sends to the line from a chat app. */
       start: oc

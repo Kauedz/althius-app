@@ -1,12 +1,12 @@
 import type { MessagingChannelMembership, MessagingInstallationsStatus } from "@althius/contracts";
 import { isRetryableError, messagingConnectOptions } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
-import { Button, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
+import { Button, Input, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
@@ -43,6 +43,10 @@ export function MessagingSettingsPanel() {
   } | null>(null);
   const [isLinking, setIsLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [settingUpTelegram, setSettingUpTelegram] = useState(false);
+  const [telegramToken, setTelegramToken] = useState("");
+  const [telegramFailed, setTelegramFailed] = useState(false);
+  const [savingTelegram, setSavingTelegram] = useState(false);
 
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -52,12 +56,15 @@ export function MessagingSettingsPanel() {
   const botsOptions = queries.bots.list.queryOptions();
   const spacesOptions = queries.spaces.list.queryOptions();
   const installationsOptions = queries.messaging.installations.list.queryOptions();
+  const telegramSetupOptions = queries.messaging.telegramSetup.get.queryOptions();
   const statusQuery = useQuery(statusOptions);
   const channelsQuery = useQuery(channelsOptions);
   const connectionsQuery = useQuery(connectionsOptions);
   const botsQuery = useQuery(botsOptions);
   const spacesQuery = useQuery(spacesOptions);
   const installationsQuery = useQuery(installationsOptions);
+  const telegramSetupQuery = useQuery(telegramSetupOptions);
+  const canSetUpTelegram = telegramSetupQuery.data?.canConfigure ?? false;
   const status = statusQuery.data ?? null;
   const channels = channelsQuery.data ?? [];
   const connections = connectionsQuery.data ?? [];
@@ -84,7 +91,24 @@ export function MessagingSettingsPanel() {
       fetchFresh(queryClient, botsOptions),
       fetchFresh(queryClient, spacesOptions),
       fetchFresh(queryClient, installationsOptions),
+      fetchFresh(queryClient, telegramSetupOptions),
     ]);
+  }
+
+  async function saveTelegram(event: FormEvent) {
+    event.preventDefault();
+    setSavingTelegram(true);
+    setTelegramFailed(false);
+    try {
+      await rpc.messaging.telegramSetup.save({ token: telegramToken.trim() });
+      setTelegramToken("");
+      setSettingUpTelegram(false);
+      await refresh();
+    } catch {
+      setTelegramFailed(true);
+    } finally {
+      setSavingTelegram(false);
+    }
   }
 
   // Linking completes in the chat app: watch for a new or reassigned identity.
@@ -527,12 +551,61 @@ export function MessagingSettingsPanel() {
                       </p>
                     </>
                   }
+                  control={
+                    provider === "telegram" && canSetUpTelegram && !settingUpTelegram ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSettingUpTelegram(true)}
+                      >
+                        <Trans>Set up</Trans>
+                      </Button>
+                    ) : undefined
+                  }
                 />,
               );
             }
             return rows;
           })}
         </SettingsGroup>
+        {settingUpTelegram ? (
+          <form
+            onSubmit={(event) => void saveTelegram(event)}
+            className="mt-3 flex flex-col gap-2"
+            data-testid="telegram-setup"
+          >
+            <Input
+              type="password"
+              autoComplete="off"
+              aria-label={t`Telegram bot token`}
+              placeholder={t`Bot token from @BotFather`}
+              value={telegramToken}
+              onChange={(event) => setTelegramToken(event.target.value)}
+            />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={savingTelegram || !telegramToken.trim()}>
+                <Trans>Save</Trans>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSettingUpTelegram(false);
+                  setTelegramToken("");
+                  setTelegramFailed(false);
+                }}
+              >
+                <Trans>Cancel</Trans>
+              </Button>
+            </div>
+            {telegramFailed ? (
+              <p role="alert" className="text-[13px] text-destructive">
+                <Trans>Telegram did not accept this token</Trans>
+              </p>
+            ) : null}
+          </form>
+        ) : null}
         {isLinking ? (
           <div
             className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground"

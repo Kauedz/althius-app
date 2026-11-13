@@ -38,7 +38,6 @@ import { createWorkerSecretStore } from "./secret-store.js";
 loadRootEnv();
 
 import {
-  ChatSdkMessagingSurface,
   CodexCatalogCache,
   contentKeyProviderFromEnv,
   createAgentHomeStore,
@@ -63,6 +62,7 @@ import {
   createTicketChangeNotifier,
   createWebProvider,
   databaseCapacityBackoffMs,
+  deploymentMessaging,
   deploymentModelUsageLookup,
   ExpoPushProvider,
   GraphileJobPublisher,
@@ -71,7 +71,6 @@ import {
   InstalledConnectorProvider,
   installedMessaging,
   isComposioEnabled,
-  isMessagingSurfaceEnabled,
   isPipedreamEnabled,
   logContextDecision,
   McpConnector,
@@ -90,6 +89,7 @@ import {
   reconcileCloudAgents,
   reconcileComputerUpdates,
   reconcilePurchases,
+  reloadOnConfigChange,
   resolveDeploymentModel,
   resolvePiSessionRoot,
   resolveSandboxProvider,
@@ -97,6 +97,8 @@ import {
   SpaceMemoryProviderResolver,
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
+  telegramFromVault,
+  telegramSettings,
   UserDevices,
   userDeviceForwardSecret,
   withRunWorker,
@@ -223,14 +225,27 @@ async function main() {
     : undefined;
   // Never poll inbound here: Telegram allows a single getUpdates consumer,
   // and that is the API process, which owns the inbound sink.
-  const messagingPlatforms = messagingPlatformsFromEnv(messagingEnvFromProcess(process.env)).filter(
-    (platform) => platform.provider !== "slack" || !process.env.SLACK_CLIENT_ID,
-  );
-  const legacyMessaging = isMessagingSurfaceEnabled(messagingPlatforms, {
-    deploymentModelConfigured,
-    openSignup: process.env.MESSAGING_OPEN_SIGNUP === "true",
-  })
-    ? new ChatSdkMessagingSurface(messagingPlatforms)
+  const messagingEnv = messagingEnvFromProcess(process.env);
+  const platformsOf = (values: typeof messagingEnv) =>
+    messagingPlatformsFromEnv(values).filter(
+      (platform) => platform.provider !== "slack" || !process.env.SLACK_CLIENT_ID,
+    );
+  // The Telegram bot an admin saved in the app joins the environment's platforms, and a save reloads them here too.
+  const telegramKey = telegramSettings(prisma, secrets);
+  const legacyMessaging =
+    process.env.MESSAGING_OPEN_SIGNUP === "true" && !deploymentModelConfigured
+      ? undefined
+      : deploymentMessaging({
+          initial: platformsOf(messagingEnv),
+          build: async () =>
+            platformsOf({
+              ...messagingEnv,
+              ...(await telegramFromVault(telegramKey, messagingEnv)),
+            }),
+        });
+  void legacyMessaging?.reload();
+  const stopConfigWatch = legacyMessaging
+    ? reloadOnConfigChange(realtime, legacyMessaging, `worker:${process.pid}`)
     : undefined;
   const integrationSettings = new IntegrationProviderSettings(
     prisma,
@@ -540,6 +555,7 @@ async function main() {
       await jobHost.stop();
       await jobs.close();
       await secrets.close();
+      await (await stopConfigWatch)?.();
       await realtime.close();
       await mcp.close();
       await prisma.$disconnect().catch(() => undefined);

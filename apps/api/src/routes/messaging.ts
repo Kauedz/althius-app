@@ -9,6 +9,7 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
+import { isAdmin } from "../admins.js";
 import type { RouterContext } from "./context.js";
 import { isUniqueViolation } from "./shared.js";
 
@@ -42,6 +43,39 @@ export function messagingRoutes(ctx: RouterContext) {
         remove: authed.messaging.installations.remove.handler(async ({ context, input }) => {
           if (!deps.messagingInstallations) throw new ORPCError("BAD_REQUEST");
           await deps.messagingInstallations.remove(context.actor, input.id);
+          return { ok: true as const };
+        }),
+      },
+      telegramSetup: {
+        get: authed.messaging.telegramSetup.get.handler(async ({ context }) => ({
+          canConfigure: Boolean(deps.telegram) && (await isAdmin(deps, context.actor.userId)),
+          configured: (await deps.telegram?.settings.configured()) ?? false,
+        })),
+        save: authed.messaging.telegramSetup.save.handler(async ({ context, input }) => {
+          if (!deps.telegram || !(await isAdmin(deps, context.actor.userId))) {
+            throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+          }
+          try {
+            await deps.telegram.settings.save(input, {
+              operationId: "messaging.telegramSetup.save",
+              traceId: "messaging.telegramSetup.save",
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              signal: context.signal ?? new AbortController().signal,
+            });
+          } catch {
+            // Telegram's own answer can carry the token, so only our words reach the person.
+            throw new ORPCError("BAD_REQUEST", { message: "Telegram did not accept this token" });
+          }
+          await deps.telegram.reload();
+          return { ok: true as const };
+        }),
+        remove: authed.messaging.telegramSetup.remove.handler(async ({ context }) => {
+          if (!deps.telegram || !(await isAdmin(deps, context.actor.userId))) {
+            throw new ORPCError("FORBIDDEN", { message: "Admins only" });
+          }
+          await deps.telegram.settings.remove();
+          await deps.telegram.reload();
           return { ok: true as const };
         }),
       },

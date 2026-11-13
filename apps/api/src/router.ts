@@ -101,6 +101,11 @@ export interface RouterDeps {
   secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
   /** The operator's key for the Brazilian company data service, saved the same way. */
   companyData?: Pick<OperatorKey, "configured" | "save" | "remove">;
+  /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */
+  telegram?: {
+    settings: Pick<OperatorKey, "configured" | "save" | "remove">;
+    reload: () => Promise<void>;
+  };
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
   ticketChanges: TicketChangeNotifier;
