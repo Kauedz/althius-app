@@ -90,8 +90,9 @@ describe("welcome email template", () => {
     const url = "https://app.example.com/unsubscribe";
     const email = await welcomeEmail(user, url);
 
-    expect(email.subject).toBe("Welcome to Althius");
-    expect(email.text).toContain("Thanks for signing up for Althius.");
+    expect(email.subject).toBe("Boas-vindas à Althius");
+    expect(email.text).toContain("Que bom ter você na Althius.");
+    expect(email.text).not.toContain("discord");
     expect(email.text).toContain("Equipe Althius");
     expect(email.text).not.toContain("rakazo");
     expect(email.text).not.toContain("Elie");
@@ -108,8 +109,8 @@ describe("referral email template", () => {
     const unsubscribeUrl = "https://app.example.com/unsubscribe";
     const email = await referralEmail(user, inviteUrl, unsubscribeUrl);
 
-    expect(email.subject).toBe("Invite a friend");
-    expect(email.text).toContain("Invite a friend to Althius");
+    expect(email.subject).toBe("Indique a Althius");
+    expect(email.text).toContain("Indique a Althius e ganhe um mês grátis");
     expect(email.text).toContain("Equipe Althius");
     expect(email.text).not.toContain("rakazo");
     expect(email.text).not.toContain("Elie");

@@ -1,8 +1,7 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@althius/adapter-kit";
-import { displayName } from "@althius/core";
 import { Link, Text } from "react-email";
-import { linkStyle, message } from "./email.js";
+import { greeting, linkStyle, message } from "./email.js";
 
 export function referralEmail(
   user: { email: string; name: string },
@@ -11,18 +10,18 @@ export function referralEmail(
 ): Promise<TransactionalEmail> {
   return message(
     user.email,
-    "Invite a friend",
+    "Indique a Althius",
     <>
-      <Text>Hi {displayName(user.name, "there")},</Text>
+      <Text>{greeting(user.name)}</Text>
       <Text>
-        Invite a friend to Althius and earn a free month when they start a qualifying subscription
-        with a new card.{" "}
+        Indique a Althius e ganhe um mês grátis quando a pessoa indicada assinar um plano com um
+        cartão novo.{" "}
         <Link href={invitePageUrl} style={linkStyle}>
-          Open Althius
+          Abra a Althius
         </Link>{" "}
-        and choose Invite friends for your link.
+        e escolha Convidar amigos para pegar o seu link.
       </Text>
-      <Text>Have any questions? Just reply to this email.</Text>
+      <Text>Dúvidas? Responda este e-mail.</Text>
       <Text>Equipe Althius</Text>
     </>,
     unsubscribeUrl,

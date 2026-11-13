@@ -70,7 +70,7 @@ export async function message(
                 <Hr style={{ borderColor: lightTokens.border, marginTop: "28px" }} />
                 <Text style={{ fontSize: "12px", marginBottom: 0 }}>
                   <Link href={unsubscribeUrl} style={{ color: lightTokens.mutedForeground }}>
-                    Unsubscribe
+                    Cancelar inscrição
                   </Link>
                 </Text>
               </>
@@ -176,4 +176,10 @@ export function identityCodeEmail(email: string, code: string): Promise<Transact
       <Text>This code expires in ten minutes. If you did not request it, ignore this email.</Text>
     </>,
   );
+}
+
+/** The opening line of a message to a person: by their first name when there is one. */
+export function greeting(name: string): string {
+  const shown = displayName(name, "");
+  return shown ? `Olá, ${shown}!` : "Olá!";
 }

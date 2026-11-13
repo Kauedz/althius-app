@@ -1,8 +1,7 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@althius/adapter-kit";
-import { displayName } from "@althius/core";
-import { Link, Text } from "react-email";
-import { linkStyle, message } from "./email.js";
+import { Text } from "react-email";
+import { greeting, message } from "./email.js";
 
 export function welcomeEmail(
   user: { email: string; name: string },
@@ -10,18 +9,14 @@ export function welcomeEmail(
 ): Promise<TransactionalEmail> {
   return message(
     user.email,
-    "Welcome to Althius",
+    "Boas-vindas à Althius",
     <>
-      <Text>Hi {displayName(user.name, "there")},</Text>
-      <Text>Thanks for signing up for Althius.</Text>
+      <Text>{greeting(user.name)}</Text>
       <Text>
-        Questions or ideas?{" "}
-        <Link href="https://discord.gg/RWwKa2Sn7h" style={linkStyle}>
-          Join us on Discord
-        </Link>
-        .
+        Que bom ter você na Althius. Seu bot já pode encontrar empresas, mapear quem decide e
+        preparar a abordagem: é só pedir na conversa.
       </Text>
-      <Text>Have any questions? Reply to this email.</Text>
+      <Text>Dúvidas ou ideias? Responda este e-mail.</Text>
       <Text>Equipe Althius</Text>
     </>,
     unsubscribeUrl,
