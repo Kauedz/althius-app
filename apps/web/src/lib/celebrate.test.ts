@@ -7,47 +7,19 @@ vi.mock("canvas-confetti", () => ({ default: confetti }));
 
 import { celebrate } from "./celebrate";
 
-function fakeAudio() {
-  const nodes = {
-    gain: {
-      setValueAtTime: vi.fn(),
-      linearRampToValueAtTime: vi.fn(),
-      exponentialRampToValueAtTime: vi.fn(),
-    },
-  };
-  const connectable = () => {
-    const node: Record<string, unknown> = {
-      connect: (next: unknown) => next,
-      start: vi.fn(),
-      stop: vi.fn(),
-      frequency: { value: 0 },
-      Q: { value: 0 },
-      gain: nodes.gain,
-    };
-    return node;
-  };
-  const instance = {
-    currentTime: 0,
-    sampleRate: 8000,
-    destination: {},
-    resume: vi.fn(async () => {}),
-    close: vi.fn(async () => {}),
-    createBuffer: (_channels: number, length: number) => ({
-      getChannelData: () => new Float32Array(length),
-    }),
-    createBufferSource: connectable,
-    createBiquadFilter: connectable,
-    createGain: connectable,
-    createOscillator: connectable,
-  };
-  const created = vi.fn();
-  class Context {
-    constructor() {
-      created();
-      Object.assign(this, instance);
+function fakeAudio(play: () => Promise<void> = async () => {}) {
+  const created: { src: string; volume: number; play: ReturnType<typeof vi.fn> }[] = [];
+  class FakeAudio {
+    src: string;
+    volume = 1;
+    play = vi.fn(play);
+    constructor(src: string) {
+      this.src = src;
+      created.push(this);
     }
   }
-  return { Context, created, instance };
+  vi.stubGlobal("Audio", FakeAudio);
+  return created;
 }
 
 function reducedMotion(reduce: boolean) {
@@ -59,17 +31,16 @@ function reducedMotion(reduce: boolean) {
 
 beforeEach(() => {
   confetti.mockClear();
-  vi.useFakeTimers();
 });
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 describe("celebrate", () => {
   it("throws confetti from where the card was dropped", async () => {
     reducedMotion(false);
+    fakeAudio();
     vi.stubGlobal("innerWidth", 1000);
     vi.stubGlobal("innerHeight", 500);
     celebrate({ x: 250, y: 100 });
@@ -77,36 +48,40 @@ describe("celebrate", () => {
     expect(confetti.mock.calls[0]?.[0]).toMatchObject({ origin: { x: 0.25, y: 0.2 } });
   });
 
+  it("plays the applause recording once, quietly, together with the confetti", async () => {
+    reducedMotion(false);
+    const sounds = fakeAudio();
+    celebrate({ x: 10, y: 10 });
+    expect(sounds).toHaveLength(1);
+    expect(sounds[0]?.src).toMatch(/cheer-applause/);
+    expect(sounds[0]?.volume).toBeGreaterThan(0);
+    expect(sounds[0]?.volume).toBeLessThanOrEqual(0.5);
+    expect(sounds[0]?.play).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(confetti).toHaveBeenCalledTimes(1));
+  });
+
   it("throws no confetti with reduced motion, but still cheers", async () => {
     reducedMotion(true);
-    const { Context, created } = fakeAudio();
-    vi.stubGlobal("AudioContext", Context);
+    const sounds = fakeAudio();
     celebrate({ x: 10, y: 10 });
-    await vi.advanceTimersByTimeAsync(50);
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(confetti).not.toHaveBeenCalled();
-    expect(created).toHaveBeenCalledTimes(1);
+    expect(sounds[0]?.play).toHaveBeenCalledTimes(1);
   });
 
-  it("plays a short cheer that is quiet and then lets the audio go", () => {
+  it("stays silent, without failing, when the browser blocks the sound or has no audio", async () => {
     reducedMotion(true);
-    const { Context, instance } = fakeAudio();
-    vi.stubGlobal("AudioContext", Context);
-    celebrate({ x: 10, y: 10 });
-    expect(instance.resume).toHaveBeenCalled();
-    vi.advanceTimersByTime(3000);
-    expect(instance.close).toHaveBeenCalled();
-  });
-
-  it("stays silent, without failing, when the audio is blocked or missing", () => {
-    reducedMotion(true);
+    fakeAudio(async () => {
+      throw new Error("blocked until the page is touched");
+    });
+    expect(() => celebrate({ x: 1, y: 1 })).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     vi.stubGlobal(
-      "AudioContext",
+      "Audio",
       vi.fn(() => {
-        throw new Error("blocked");
+        throw new Error("no audio");
       }),
     );
-    expect(() => celebrate({ x: 1, y: 1 })).not.toThrow();
-    vi.stubGlobal("AudioContext", undefined);
     expect(() => celebrate({ x: 1, y: 1 })).not.toThrow();
   });
 });
