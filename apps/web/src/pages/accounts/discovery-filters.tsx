@@ -1,5 +1,4 @@
-import type { CompanySize } from "@althius/contracts";
-import { BRAZIL_STATES, COMPANY_SIZES, discoveryCredits, segmentById } from "@althius/contracts";
+import { BRAZIL_STATES, discoveryCredits, segmentById } from "@althius/contracts";
 import type { CnaeActivityItem } from "@althius/contracts/cnae-synonyms";
 import { SIGNAL_NICHES, suggestedSignalsForSegment } from "@althius/core/signal-catalog";
 import {
@@ -7,7 +6,6 @@ import {
   Button,
   Checkbox,
   cn,
-  Disclosure,
   Input,
   NativeSelect,
   NativeSelectOption,
@@ -16,10 +14,11 @@ import {
   PopoverTrigger,
   RadioGroup,
   RadioGroupItem,
+  Slider,
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Play, X } from "lucide-react";
+import { MapPin, Play, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
@@ -29,11 +28,26 @@ import {
   describesSearch,
   NO_FILTERS,
 } from "../../lib/discovery/filters";
+import {
+  datesOfYears,
+  FIRST_OPENING_YEAR,
+  fitRangeToSimples,
+  moveRange,
+  placeCeilings,
+  type RevenueCeilings,
+  rangeOfSizes,
+  revenueCeilings,
+  SIZE_ORDER,
+  type SizeRange,
+  simplesAllowed,
+  sizesOfRange,
+  yearsOf,
+} from "../../lib/discovery/revenue-bands";
 import { useCnaeSynonyms } from "../../lib/discovery/use-cnae-synonyms";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
-import { useRevenueBand, useSizeLabel } from "./candidate-facts";
+import { useSizeLabel } from "./candidate-facts";
 
 /** The most roles one search looks for. */
 const MAX_ROLES = 6;
@@ -404,13 +418,15 @@ function Tick({
   );
 }
 
-/** Yes, no or either, as a short list. */
+/** Yes, no or either, as a short list; an answer that cannot be true for what else was chosen cannot be picked. */
 function ChoiceSelect({
   label,
   any,
   value,
   yes,
   no,
+  yesDisabled = false,
+  noDisabled = false,
   onChange,
 }: {
   label: string;
@@ -418,6 +434,8 @@ function ChoiceSelect({
   value: Choice;
   yes: string;
   no: string;
+  yesDisabled?: boolean;
+  noDisabled?: boolean;
   onChange: (next: Choice) => void;
 }) {
   return (
@@ -428,8 +446,12 @@ function ChoiceSelect({
       onChange={(event) => onChange(event.target.value as Choice)}
     >
       <NativeSelectOption value="">{any}</NativeSelectOption>
-      <NativeSelectOption value="yes">{yes}</NativeSelectOption>
-      <NativeSelectOption value="no">{no}</NativeSelectOption>
+      <NativeSelectOption value="yes" disabled={yesDisabled}>
+        {yes}
+      </NativeSelectOption>
+      <NativeSelectOption value="no" disabled={noDisabled}>
+        {no}
+      </NativeSelectOption>
     </NativeSelect>
   );
 }
@@ -437,37 +459,16 @@ function ChoiceSelect({
 const toggled = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((value) => value !== item);
 
-/** One group of choices that folds away, with how many are picked in it beside its name. */
-function Group({
-  title,
-  picked,
-  defaultOpen,
-  children,
-}: {
-  title: string;
-  picked: number;
-  defaultOpen?: boolean;
-  children: ReactNode;
-}) {
+/**
+ * One group of the filters: a quiet title over its choices, and a thin line to the next group. Every group stays open,
+ * so what a search is asking for can be read at a glance.
+ */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Disclosure
-      defaultOpen={defaultOpen}
-      className="border-b border-border py-2.5 last:border-b-0 has-[+[data-slot=filters-footer]]:border-b-0"
-      summaryClassName="w-full justify-between text-sm font-medium"
-      summary={
-        <span className="flex items-center gap-2">
-          {title}
-          {picked > 0 ? (
-            <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
-              {picked}
-            </span>
-          ) : null}
-        </span>
-      }
-      contentClassName="flex flex-col gap-2.5 pt-2.5"
-    >
+    <section className="flex flex-col gap-3 border-b border-border py-4 first:pt-0 last:border-b-0">
+      <h3 className="text-[13px] font-medium">{title}</h3>
       {children}
-    </Disclosure>
+    </section>
   );
 }
 
@@ -476,12 +477,138 @@ const Legend = ({ children }: { children: ReactNode }) => (
   <span className="text-xs text-muted-foreground">{children}</span>
 );
 
+/**
+ * A choice with how many of the companies found it fits on the right. The choice also describes the next search, so
+ * a count of none only says so: it never takes the choice away.
+ */
+function CountTick({
+  id,
+  checked,
+  count,
+  onChange,
+  children,
+}: {
+  id: string;
+  checked: boolean;
+  count: number | undefined;
+  onChange: (on: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label htmlFor={id} className="flex cursor-pointer items-center gap-2 text-sm">
+      <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(Boolean(next))} />
+      <span className="min-w-0 flex-1">{children}</span>
+      {count !== undefined ? (
+        <span
+          className={cn(
+            "text-xs tabular-nums",
+            count === 0 ? "text-muted-foreground/60" : "text-muted-foreground",
+          )}
+        >
+          {count}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+/** A choice that is on or off: its name on the left, the switch on the right. */
+function SwitchRow({
+  id,
+  checked,
+  onChange,
+  children,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
+        {children}
+      </label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
+/** What a range of revenue says in words, from its two ends. */
+function useRevenueText() {
+  const { t, i18n } = useLingui();
+  const money = (value: number) =>
+    new Intl.NumberFormat(i18n?.locale, {
+      style: "currency",
+      currency: "BRL",
+      notation: "compact",
+      maximumFractionDigits: 1,
+    })
+      .format(value)
+      .replace(/\s+/g, " ");
+  return (range: SizeRange, ceilings: RevenueCeilings): string => {
+    const places = placeCeilings(ceilings);
+    const [from, to] = range;
+    const low = places[from];
+    const high = places[to];
+    if (from <= 0 && high === null) return t`Any revenue`;
+    if (from <= 0 && high !== null && high !== undefined) return t`Up to ${money(high)}`;
+    if (high === null && low !== null && low !== undefined) return t`Over ${money(low)}`;
+    if (low !== null && low !== undefined && high !== null && high !== undefined) {
+      return t`${money(low)} to ${money(high)}`;
+    }
+    return t`Any revenue`;
+  };
+}
+
+/** A range on a line with its two ends to drag, and what it holds said above it. */
+function RangeField({
+  label,
+  text,
+  detail,
+  min,
+  max,
+  value,
+  onChange,
+}: {
+  label: string;
+  text: string;
+  detail?: string;
+  min: number;
+  max: number;
+  value: readonly [number, number];
+  onChange: (next: [number, number]) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-sm tabular-nums">{text}</span>
+        {detail ? <Legend>{detail}</Legend> : null}
+      </div>
+      <Slider
+        aria-label={label}
+        thumbLabels={[t`From`, t`Until`]}
+        min={min}
+        max={max}
+        step={1}
+        minStepsBetweenValues={1}
+        value={[...value]}
+        onValueChange={(next) => {
+          if (Array.isArray(next) && next.length === 2) onChange([next[0] ?? min, next[1] ?? max]);
+        }}
+      />
+    </div>
+  );
+}
+
 const EXACT_COUNTS = [5, 10, 20];
 
 /**
- * The choices that describe a search and narrow the companies found, in groups that fold away: the activity (CNAE) or
- * the signal, where the companies are and where they are not, their registry (size and revenue band, head office,
- * opening date, Simples, MEI), and what their map listing says.
+ * The choices that describe a search and narrow the companies found, in groups with a line between them: the activity
+ * (CNAE) or the signal, where the companies are and where they are not, their revenue (a range that stands for the
+ * sizes the registry gives), their opening years, their registry (Simples, head office) and what their map listing
+ * says.
  */
 export function DiscoveryFiltersPanel({
   filters,
@@ -491,6 +618,7 @@ export function DiscoveryFiltersPanel({
   onStartSearch,
   onSaveSearch,
   bots = [],
+  branchCounts,
 }: {
   filters: DiscoveryFilters;
   onChange: (next: DiscoveryFilters) => void;
@@ -499,10 +627,12 @@ export function DiscoveryFiltersPanel({
   onStartSearch?: (botId: string) => void;
   onSaveSearch?: () => void;
   bots?: RunnerBot[];
+  /** How many of the companies found are head offices and how many are branches. */
+  branchCounts?: { matriz: number; filial: number };
 }) {
   const { t } = useLingui();
   const sizeLabel = useSizeLabel();
-  const revenueBand = useRevenueBand();
+  const revenueText = useRevenueText();
   // The cities of the state chosen, or every city of Brazil with its state.
   const cities = useCities(filters.state);
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
@@ -513,6 +643,19 @@ export function DiscoveryFiltersPanel({
     bots.length === 1 ? (bots[0]?.id ?? null) : null,
   );
   const canSearch = describesSearch(filters);
+  const now = new Date().getFullYear();
+  const ceilings = revenueCeilings(now);
+  const revenue = rangeOfSizes(filters.sizes);
+  const allowed = simplesAllowed(revenue);
+  const years = yearsOf(filters.openedFrom, filters.openedTo, now);
+  const yearsText =
+    years[0] <= FIRST_OPENING_YEAR && years[1] >= now
+      ? t`Any year`
+      : years[0] <= FIRST_OPENING_YEAR
+        ? t`Until ${years[1]}`
+        : years[1] >= now
+          ? t`From ${years[0]}`
+          : t`${years[0]} to ${years[1]}`;
 
   function handleStart() {
     if (!canSearch || !onStartSearch) return;
@@ -524,12 +667,8 @@ export function DiscoveryFiltersPanel({
   }
 
   return (
-    <section aria-label={t`Filters`} className="flex flex-col w-full min-w-0">
-      <Group
-        title={t`Activity`}
-        picked={filters.cnaes.length + (filters.signal ? 1 : 0) + (segment ? 1 : 0)}
-        defaultOpen
-      >
+    <section aria-label={t`Filters`} className="flex w-full min-w-0 flex-col">
+      <Section title={t`Activity`}>
         {segment ? <Chips values={[segment.pt]} onRemove={() => set({ segment: "" })} /> : null}
         <CnaePicker
           chosen={filters.cnaes}
@@ -571,26 +710,28 @@ export function DiscoveryFiltersPanel({
             ))}
           </fieldset>
         ) : null}
-      </Group>
+      </Section>
 
-      <Group
-        title={t`Where`}
-        picked={(filters.state ? 1 : 0) + filters.cities.length + filters.excludeCities.length}
-        defaultOpen
-      >
-        <NativeSelect
-          aria-label={t`State`}
-          className="w-full"
-          value={filters.state}
-          onChange={(event) => set({ state: event.target.value, cities: [] })}
-        >
-          <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
-          {BRAZIL_STATES.map((item) => (
-            <NativeSelectOption key={item.code} value={item.code}>
-              {item.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+      <Section title={t`Where`}>
+        <div className="relative">
+          <MapPin
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <NativeSelect
+            aria-label={t`State`}
+            className="w-full [&_button]:pl-8"
+            value={filters.state}
+            onChange={(event) => set({ state: event.target.value, cities: [] })}
+          >
+            <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
+            {BRAZIL_STATES.map((item) => (
+              <NativeSelectOption key={item.code} value={item.code}>
+                {item.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
         <CityPicker
           cities={cities}
           chosen={filters.cities}
@@ -605,92 +746,73 @@ export function DiscoveryFiltersPanel({
           onChange={(excludeCities) => set({ excludeCities })}
           suggestions={cities}
         />
-      </Group>
+      </Section>
 
-      <Group
-        title={t`Registry`}
-        picked={
-          filters.sizes.length +
-          [
-            filters.branch,
-            filters.openedFrom,
-            filters.openedTo,
-            filters.simples,
-            filters.mei,
-          ].filter(Boolean).length
-        }
-      >
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1 text-xs text-muted-foreground">{t`Size and revenue band`}</legend>
-          {COMPANY_SIZES.map((size: CompanySize) => (
-            <Tick
-              key={size}
-              id={`size-${size}`}
-              checked={filters.sizes.includes(size)}
-              onChange={(on) => set({ sizes: toggled(filters.sizes, size, on) })}
-            >
-              <span className="flex flex-col">
-                {sizeLabel(size)}
-                <span className="text-xs text-muted-foreground">{revenueBand(size)}</span>
-              </span>
-            </Tick>
-          ))}
-        </fieldset>
-        <NativeSelect
-          aria-label={t`Head office or branch`}
-          className="w-full"
-          value={filters.branch}
-          onChange={(event) => set({ branch: event.target.value as DiscoveryFilters["branch"] })}
-        >
-          <NativeSelectOption value="">{t`Head office or branch`}</NativeSelectOption>
-          <NativeSelectOption value="matriz">{t`Head offices only`}</NativeSelectOption>
-          <NativeSelectOption value="filial">{t`Branches only`}</NativeSelectOption>
-        </NativeSelect>
-        <div className="flex flex-col gap-1">
-          <Legend>
-            <Trans>Opened</Trans>
-          </Legend>
-          <div className="grid grid-cols-2 gap-1.5">
-            <Input
-              type="date"
-              aria-label={t`Opened from`}
-              value={filters.openedFrom}
-              onChange={(event) => set({ openedFrom: event.target.value })}
-            />
-            <Input
-              type="date"
-              aria-label={t`Opened until`}
-              value={filters.openedTo}
-              onChange={(event) => set({ openedTo: event.target.value })}
-            />
-          </div>
-        </div>
+      <Section title={t`Estimated yearly revenue`}>
+        <RangeField
+          label={t`Estimated yearly revenue`}
+          text={revenueText(revenue, ceilings)}
+          detail={
+            filters.sizes.length > 0
+              ? filters.sizes.map((size) => sizeLabel(size)).join(" · ")
+              : undefined
+          }
+          min={0}
+          max={SIZE_ORDER.length}
+          value={revenue}
+          onChange={(next) => {
+            const moved = moveRange(next, filters.simples);
+            set({ sizes: sizesOfRange(moved.range), simples: moved.simples, mei: "" });
+          }}
+        />
         <ChoiceSelect
           label={t`Simples Nacional`}
           any={t`Simples Nacional: any`}
           value={filters.simples}
           yes={t`Opted for Simples`}
           no={t`Not in Simples`}
-          onChange={(simples) => set({ simples })}
+          noDisabled={!allowed.no}
+          yesDisabled={!allowed.yes}
+          onChange={(simples) => {
+            const range = fitRangeToSimples(revenue, simples);
+            set({ simples, sizes: sizesOfRange(range), mei: "" });
+          }}
         />
-        <ChoiceSelect
-          label={t`MEI`}
-          any={t`MEI: any`}
-          value={filters.mei}
-          yes={t`MEI only`}
-          no={t`No MEI`}
-          onChange={(mei) => set({ mei })}
-        />
-      </Group>
+      </Section>
 
-      <Group
-        title={t`On the map`}
-        picked={
-          (filters.minRating !== undefined ? 1 : 0) +
-          (filters.hasWebsite ? 1 : 0) +
-          (filters.hasPhone ? 1 : 0)
-        }
-      >
+      <Section title={t`Opened`}>
+        <RangeField
+          label={t`Opening years`}
+          text={yearsText}
+          min={FIRST_OPENING_YEAR}
+          max={now}
+          value={years}
+          onChange={(next) => set(datesOfYears(next, now))}
+        />
+      </Section>
+
+      <Section title={t`Registry`}>
+        <div className="flex flex-col gap-2">
+          <CountTick
+            id="branch-matriz"
+            checked={filters.branch === "matriz"}
+            count={branchCounts?.matriz}
+            onChange={(on) => set({ branch: on ? "matriz" : "" })}
+          >
+            <Trans>Head offices only</Trans>
+          </CountTick>
+          <CountTick
+            id="branch-filial"
+            checked={filters.branch === "filial"}
+            count={branchCounts?.filial}
+            onChange={(on) => set({ branch: on ? "filial" : "" })}
+          >
+            <Trans>Branches only</Trans>
+          </CountTick>
+        </div>
+      </Section>
+
+      <Section title={t`On the map`}>
         <NativeSelect
           aria-label={t`Least rating`}
           className="w-full"
@@ -706,17 +828,21 @@ export function DiscoveryFiltersPanel({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Tick
+        <SwitchRow
           id="has-website"
           checked={filters.hasWebsite}
           onChange={(on) => set({ hasWebsite: on })}
         >
           <Trans>Has a site</Trans>
-        </Tick>
-        <Tick id="has-phone" checked={filters.hasPhone} onChange={(on) => set({ hasPhone: on })}>
+        </SwitchRow>
+        <SwitchRow
+          id="has-phone"
+          checked={filters.hasPhone}
+          onChange={(on) => set({ hasPhone: on })}
+        >
           <Trans>Has a phone</Trans>
-        </Tick>
-      </Group>
+        </SwitchRow>
+      </Section>
 
       {/* How many, what it costs and the action stay in sight while the filters above scroll. */}
       <div

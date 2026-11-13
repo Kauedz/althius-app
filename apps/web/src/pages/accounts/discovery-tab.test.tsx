@@ -8,6 +8,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseOption,
+  closeMenu,
+  openOption,
   optionValues,
   selectedValue,
   selectTrigger,
@@ -200,6 +202,20 @@ const typeInto = async (label: string, value: string) =>
   });
 const click = async (selector: string) =>
   act(async () => (document.querySelector(selector) as HTMLElement | null)?.click());
+/** Drags one end of a range to a place, the way the keyboard and the pointer both end up: by changing its value. */
+const drag = async (range: string, thumb: "From" | "Until", value: number) =>
+  act(async () => {
+    const input = document.querySelector<HTMLInputElement>(
+      `[aria-label="${range}"] input[aria-label="${thumb}"]`,
+    );
+    if (!input) throw new Error(`Missing ${thumb} of ${range}`);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      String(value),
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
 /** Opens a company from the list, as a person would. */
 const open = async (name: string) =>
   act(async () =>
@@ -542,9 +558,85 @@ describe("the filters", () => {
     await pick("Least rating", "4");
     expect(panel()?.textContent).not.toContain("Beta Obras");
     await act(async () => button("Clear")?.click());
-    await click("#size-me");
+    // Micro only: from the second place to the third.
+    await drag("Estimated yearly revenue", "From", 1);
+    await drag("Estimated yearly revenue", "Until", 2);
     expect(panel()?.textContent).toContain("Beta Obras");
     expect(panel()?.textContent).not.toContain("Acme Cargas");
+  });
+
+  const thumb = (range: string, which: "From" | "Until") =>
+    document.querySelector<HTMLInputElement>(
+      `[aria-label="${range}"] input[aria-label="${which}"]`,
+    );
+  /** Opens the Simples menu, says whether an answer can be chosen, and closes it. */
+  const simplesCanBe = async (value: "yes" | "no") => {
+    await act(async () => selectTrigger("Simples Nacional")?.click());
+    const can = openOption(value)?.disabled === false;
+    await closeMenu();
+    return can;
+  };
+
+  it("shows the revenue as a range over the sizes, the whole range being no choice at all", async () => {
+    await mount();
+    expect(document.body.textContent).toContain("Any revenue");
+    expect(thumb("Estimated yearly revenue", "From")?.value).toBe("0");
+    expect(thumb("Estimated yearly revenue", "Until")?.value).toBe("4");
+    await drag("Estimated yearly revenue", "Until", 2);
+    // Micro and the MEI: named under the range, so the estimate is read as the size the registry gives.
+    expect(document.body.textContent).toContain("MEI · Micro (ME)");
+    expect(document.body.textContent).not.toContain("Any revenue");
+  });
+
+  it("holds the revenue to the Simples: opted in leaves out the rest, not opted in leaves out the MEI", async () => {
+    await mount();
+    await pick("Simples Nacional", "yes");
+    expect(thumb("Estimated yearly revenue", "Until")?.value).toBe("3");
+    await pick("Simples Nacional", "no");
+    expect(thumb("Estimated yearly revenue", "From")?.value).toBe("1");
+    expect(thumb("Estimated yearly revenue", "Until")?.value).toBe("3");
+  });
+
+  it("rules out what cannot be: opted in for the rest alone, not opted in for the MEI alone", async () => {
+    await mount();
+    await drag("Estimated yearly revenue", "From", 3);
+    expect(await simplesCanBe("yes")).toBe(false);
+    expect(await simplesCanBe("no")).toBe(true);
+    await drag("Estimated yearly revenue", "From", 0);
+    await drag("Estimated yearly revenue", "Until", 1);
+    expect(await simplesCanBe("no")).toBe(false);
+    expect(await simplesCanBe("yes")).toBe(true);
+  });
+
+  it("keeps the range from reaching what the Simples choice rules out", async () => {
+    await mount();
+    await pick("Simples Nacional", "yes");
+    // The rest cannot opt in, so the lower end never gets to it and the choice stays.
+    await drag("Estimated yearly revenue", "From", 3);
+    expect(Number(thumb("Estimated yearly revenue", "From")?.value)).toBeLessThan(3);
+    expect(thumb("Estimated yearly revenue", "Until")?.value).toBe("3");
+    expect(selectedValue("Simples Nacional")).toBe("yes");
+  });
+
+  it("asks for opening years as a range, an end left at the end of the slider asking for nothing", async () => {
+    await mount();
+    expect(document.body.textContent).toContain("Any year");
+    await drag("Opening years", "From", 2010);
+    expect(document.body.textContent).toContain(`From 2010`);
+    await drag("Opening years", "From", 1970);
+    expect(document.body.textContent).toContain("Any year");
+  });
+
+  it("counts the head offices and the branches among the companies found", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({ id: "c1", profile: { branch: "matriz" } }),
+      candidate({ id: "c2", name: "Beta", domain: "beta.example", profile: { branch: "matriz" } }),
+      candidate({ id: "c3", name: "Gama", domain: "gama.example", profile: { branch: "filial" } }),
+    ]);
+    await mount();
+    const row = (id: string) => document.querySelector(`label[for="${id}"]`)?.textContent ?? "";
+    expect(row("branch-matriz")).toContain("2");
+    expect(row("branch-filial")).toContain("1");
   });
 
   it("show only the companies the registry confirmed once a registry choice is made", async () => {
@@ -593,12 +685,11 @@ describe("the filters", () => {
     await vi.waitFor(() => expect(document.querySelector("#city-Campinas")).not.toBeNull());
     await click("#city-Campinas");
     await click("#city-Sorocaba");
-    await click("#size-me");
-    await click("#size-epp");
-    await pick("Head office or branch", "matriz");
-    await typeInto("Opened from", "2010-01-01");
+    await drag("Estimated yearly revenue", "From", 1);
+    await drag("Estimated yearly revenue", "Until", 3);
+    await click("#branch-matriz");
+    await drag("Opening years", "From", 2010);
     await pick("Simples Nacional", "yes");
-    await pick("MEI", "no");
     await pick("Least rating", "4");
     await click("#has-website");
     await act(async () => button("Save search")?.click());
@@ -617,7 +708,6 @@ describe("the filters", () => {
         branch: "matriz",
         openedFrom: "2010-01-01",
         simples: true,
-        mei: false,
         minRating: 4,
         hasWebsite: true,
         country: "BR",

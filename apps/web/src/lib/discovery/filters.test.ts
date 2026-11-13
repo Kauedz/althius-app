@@ -69,7 +69,6 @@ describe("the choices as a search", () => {
       openedFrom: "2010-01-01",
       openedTo: "2020-12-31",
       simples: "yes",
-      mei: "no",
       minRating: 4,
       hasWebsite: true,
       hasPhone: true,
@@ -88,13 +87,27 @@ describe("the choices as a search", () => {
       openedFrom: "2010-01-01",
       openedTo: "2020-12-31",
       simples: true,
-      mei: false,
       minRating: 4,
       hasWebsite: true,
       hasPhone: true,
       country: "BR",
     });
     expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
+  });
+
+  it("folds the MEI choice of an older search into its sizes, since the MEI is the smallest size", () => {
+    const only = filtersOf({ cnaes: ["4120400"], mei: true, country: "BR" });
+    expect(only.sizes).toEqual(["mei"]);
+    expect(only.mei).toBe("");
+    expect(filtersOf({ cnaes: ["4120400"], mei: false, country: "BR" }).sizes).toEqual([
+      "me",
+      "epp",
+      "demais",
+    ]);
+    expect(
+      filtersOf({ cnaes: ["4120400"], mei: false, sizes: ["mei", "me"], country: "BR" }).sizes,
+    ).toEqual(["me"]);
+    expect(filtersOf({ cnaes: ["4120400"], country: "BR" }).sizes).toEqual([]);
   });
 
   it("writes down no source: each search picks the registry, the map or a signal's own source as it needs", () => {

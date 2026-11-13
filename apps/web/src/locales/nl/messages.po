@@ -303,6 +303,14 @@ msgstr "{0} TB"
 msgid "{0} this month"
 msgstr ""
 
+#. placeholder {0}: money(low)
+#. placeholder {0}: years[0]
+#. placeholder {1}: money(high)
+#. placeholder {1}: years[1]
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{0} to {1}"
+msgstr ""
+
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
@@ -1504,7 +1512,15 @@ msgid "Any reply from this account pauses the whole sequence for human review."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
+msgid "Any revenue"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Any signal"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any year"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -4601,6 +4617,10 @@ msgstr ""
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated yearly revenue"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Events and conferences"
 msgstr ""
@@ -5033,12 +5053,15 @@ msgstr "Gratis abonnement eindigt op {day}"
 msgid "Friday"
 msgstr "vrijdag"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "Van"
 
 #. placeholder {0}: filters.dateRange.from
+#. placeholder {0}: years[0]
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
 msgstr "Vanaf {0}"
@@ -5211,7 +5234,6 @@ msgid "Head office"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "Head office or branch"
 msgstr ""
 
@@ -6224,16 +6246,7 @@ msgid "Meeting minutes"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "MEI"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "MEI only"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "MEI: any"
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -7033,10 +7046,6 @@ msgstr "Geen overeenkomende regel"
 msgid "No MCP servers yet."
 msgstr "Nog geen MCP-servers."
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No MEI"
-msgstr ""
-
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
 msgstr "Nog geen leden"
@@ -7577,16 +7586,12 @@ msgstr "OpenClaw of Hermes"
 msgid "Opened"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Opened from"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Opened until"
-msgstr ""
-
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Opening copies the message"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opening years"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -7708,6 +7713,11 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Uitvoer"
+
+#. placeholder {0}: money(low)
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Over {0}"
+msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Over R$ 4.8 million a year"
@@ -9804,10 +9814,6 @@ msgstr "Site"
 msgid "Size"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Size and revenue band"
-msgstr ""
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Size not confirmed"
 msgstr ""
@@ -10915,13 +10921,24 @@ msgstr "Vastzetten opheffen"
 msgid "Unsupported file type: {0}"
 msgstr "Niet-ondersteund bestandstype: {0}"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Until"
+msgstr ""
+
+#. placeholder {0}: years[1]
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Until {0}"
 msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
 msgstr "Naamloos"
+
+#. placeholder {0}: money(high)
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Up to {0}"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"

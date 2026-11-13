@@ -303,6 +303,14 @@ msgstr "{0} TB"
 msgid "{0} this month"
 msgstr "{0} neste mês"
 
+#. placeholder {0}: money(low)
+#. placeholder {0}: years[0]
+#. placeholder {1}: money(high)
+#. placeholder {1}: years[1]
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{0} to {1}"
+msgstr "{0} a {1}"
+
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
@@ -1504,8 +1512,16 @@ msgid "Any reply from this account pauses the whole sequence for human review."
 msgstr "Qualquer resposta desta conta pausa a sequência inteira para análise humana."
 
 #: src/pages/accounts/discovery-filters.tsx
+msgid "Any revenue"
+msgstr "Qualquer faturamento"
+
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Any signal"
 msgstr "Qualquer sinal"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any year"
+msgstr "Qualquer ano"
 
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
@@ -4601,6 +4617,10 @@ msgstr "Especialista em"
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr "Estimativa: {0} créditos, só das empresas entregues."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated yearly revenue"
+msgstr "Faturamento anual estimado"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Events and conferences"
 msgstr "Eventos e conferências"
@@ -5033,12 +5053,15 @@ msgstr "O plano gratuito termina em {day}"
 msgid "Friday"
 msgstr "sexta-feira"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "From"
 msgstr "De"
 
 #. placeholder {0}: filters.dateRange.from
+#. placeholder {0}: years[0]
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 msgid "From {0}"
 msgstr "De {0}"
@@ -5211,7 +5234,6 @@ msgid "Head office"
 msgstr "Matriz"
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "Head office or branch"
 msgstr "Matriz ou filial"
 
@@ -6224,17 +6246,8 @@ msgid "Meeting minutes"
 msgstr "Ata de reunião"
 
 #: src/pages/accounts/candidate-facts.tsx
-#: src/pages/accounts/discovery-filters.tsx
 msgid "MEI"
 msgstr "MEI"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "MEI only"
-msgstr "Só MEI"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "MEI: any"
-msgstr "MEI: qualquer"
 
 #: src/lib/identity-display.ts
 #: src/pages/SpaceMembersSection.tsx
@@ -7033,10 +7046,6 @@ msgstr "Nenhuma regra correspondente"
 msgid "No MCP servers yet."
 msgstr "Ainda não há servidores MCP."
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No MEI"
-msgstr "Sem MEI"
-
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
 msgstr "Ainda não há membros"
@@ -7577,17 +7586,13 @@ msgstr "OpenClaw ou Hermes"
 msgid "Opened"
 msgstr "Abertura"
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Opened from"
-msgstr "Aberta a partir de"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Opened until"
-msgstr "Aberta até"
-
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Opening copies the message"
 msgstr "Ao abrir, a mensagem é copiada"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opening years"
+msgstr "Anos de abertura"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Opens a public page and reads its text."
@@ -7708,6 +7713,11 @@ msgstr "Fora do alvo"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Saída"
+
+#. placeholder {0}: money(low)
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Over {0}"
+msgstr "Acima de {0}"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Over R$ 4.8 million a year"
@@ -9804,10 +9814,6 @@ msgstr "Site"
 msgid "Size"
 msgstr "Porte"
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Size and revenue band"
-msgstr "Porte e faixa de faturamento"
-
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Size not confirmed"
 msgstr "Porte não confirmado"
@@ -10915,13 +10921,24 @@ msgstr "Desafixar"
 msgid "Unsupported file type: {0}"
 msgstr "Tipo de arquivo não suportado: {0}"
 
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Until"
 msgstr "Até"
 
+#. placeholder {0}: years[1]
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Until {0}"
+msgstr "Até {0}"
+
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
 msgstr "Sem título"
+
+#. placeholder {0}: money(high)
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Up to {0}"
+msgstr "Até {0}"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Up to date"
