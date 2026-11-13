@@ -1,5 +1,13 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { BRAZIL_STATES, metroRegionOf, normalizeDomain, splitCityPlace } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  brlToCostMicros,
+  DISCOVERY_CREDITS_PER_COMPANY_PAID,
+  metroRegionOf,
+  normalizeDomain,
+  PLATFORM_CREDIT_VALUE_BRL,
+  splitCityPlace,
+} from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { activityByCode } from "@althius/contracts/cnae-synonyms";
 import type { CnpjBaseResult, PrismaClient } from "@althius/db";
@@ -41,6 +49,16 @@ const PLACES_PER_COMPANY_FILTERED = 4;
  */
 const MAPS_PLACE_COST_MICROS = 4_000;
 const MAPS_RUN_COST_MICROS = 200;
+/** What a company found through the map brings in, in the same millionths of a dollar as the map's price. */
+const MAPS_COMPANY_VALUE_MICROS = brlToCostMicros(
+  DISCOVERY_CREDITS_PER_COMPANY_PAID * PLATFORM_CREDIT_VALUE_BRL,
+);
+/**
+ * A search looks again (neighbor cities, other words) only while the map has paid for itself so far: the companies it
+ * delivered for each place listed, priced at what a company is charged, must cover the place's price with this margin.
+ * A rare filter (a size, MEI, Simples) that the map's businesses seldom meet otherwise spends on places nobody pays for.
+ */
+const MAPS_WIDEN_MARGIN = 1.25;
 /** The most neighbor cities one widening run looks in. */
 const MAX_NEIGHBORS = 6;
 
@@ -597,7 +615,11 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     };
 
     const short = () => delivered < wanted;
-    const canStep = () => steps < MAX_MAP_STEPS && deadline - now() >= MIN_STEP_MS;
+    const pays = () =>
+      returned > 0 &&
+      (delivered / returned) * MAPS_COMPANY_VALUE_MICROS >=
+        MAPS_PLACE_COST_MICROS * MAPS_WIDEN_MARGIN;
+    const canStep = () => steps < MAX_MAP_STEPS && deadline - now() >= MIN_STEP_MS && pays();
 
     // 1. The cities named, with enough places for the number asked.
     await step({

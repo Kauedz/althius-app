@@ -386,6 +386,31 @@ describe("delivering the number asked", () => {
     ]);
   });
 
+  it("does not look again when the first look did not pay for its places", async () => {
+    const asked: Parameters<MapSource>[0][] = [];
+    // Twenty businesses on the map, and only one the registry confirms with the filters asked: the map spent on nineteen
+    // places nobody pays for, so neither the neighbor cities nor other words are tried.
+    const map: MapSource = async (request) => {
+      asked.push(request);
+      return Array.from({ length: 20 }, (_, index) =>
+        firm(`Firma ${index}`, "São Paulo", `11300000${String(index).padStart(2, "0")}`),
+      );
+    };
+    const prisma = {
+      $queryRaw: async () => [
+        row({ cnpj: "01222333000181", root: "01222333", phone: "1130000000" }),
+      ],
+      $executeRaw: async () => 0,
+      discoveryCandidate: { findMany: async () => [] },
+      discoveryExclusion: { findMany: async () => [] },
+      targetAccount: { findMany: async () => [] },
+    };
+    const provider = new MapsFirstDiscovery({ prisma: prisma as never, map });
+    const found = await provider.search(criteria, 5, undefined, undefined, { spaceId: "ws" });
+    expect(found).toHaveLength(1);
+    expect(asked).toHaveLength(1);
+  });
+
   it("gives what it has when the time is up", async () => {
     const { provider, asked, criteria: wanted } = widening();
     await provider.search(wanted, 3, undefined, undefined, { spaceId: "ws", deadlineMs: 10_000 });
