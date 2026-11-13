@@ -71,12 +71,13 @@ export async function checkAdmission(
   const policy = signupPolicyFromEnv(env);
 
   if (approvedOnly(env)) {
-    if (!policy.enabled) {
+    // An operator always comes in: switching sign-ups off must never lock the operator out of their own deployment.
+    const operator = (env.adminEmails ?? []).includes(normalized);
+    if (!policy.enabled && !operator) {
       return { admitted: false, requireEmailVerification: false, reason: "REGISTRATION_CLOSED" };
     }
     const approved =
-      (env.adminEmails ?? []).includes(normalized) ||
-      (policy.allowlist.length > 0 && emailAllowed(normalized, policy.allowlist));
+      operator || (policy.allowlist.length > 0 && emailAllowed(normalized, policy.allowlist));
     return approved
       ? { admitted: true, requireEmailVerification: true, reason: "allowlist" }
       : { admitted: false, requireEmailVerification: false, reason: "EMAIL_NOT_ALLOWED" };

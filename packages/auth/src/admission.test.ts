@@ -176,11 +176,16 @@ describe("checkAdmission when only approved e-mails come in", () => {
     );
   });
 
-  it("stays closed when sign-ups are switched off", async () => {
+  it("stays closed to everyone but an operator when sign-ups are switched off", async () => {
     const closed: AuthEnv = { ...env, signupsEnabled: "false" };
     expect(await checkAdmission(invited as never, closed, "ana@example.test")).toMatchObject({
       admitted: false,
       reason: "REGISTRATION_CLOSED",
+    });
+    expect(await checkAdmission(invited as never, closed, "Boss@Example.test")).toEqual({
+      admitted: true,
+      requireEmailVerification: true,
+      reason: "allowlist",
     });
   });
 
