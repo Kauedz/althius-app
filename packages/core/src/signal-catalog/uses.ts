@@ -34,6 +34,11 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   "compensacao-tributaria": "acompanhar",
   "cadastro-pat": "acompanhar",
 
+  // Both: the company data lists the companies that have a fleet, and checks the fleet of one by its CNPJ.
+  frota: "ambos",
+  // Discover: the companies that sell online are listed with their stores; there is nothing to check on one.
+  "loja-virtual": "descobrir",
+
   // Declared, not collectable yet: they watch any company and, one day, find new ones too.
   "diario-oficial": "ambos",
   "licenca-ambiental": "ambos",
@@ -48,6 +53,8 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
  * - `tenders`: public contracts signed on the national procurement portal (PNCP), by their supplier.
  * - `bndes`: financing BNDES contracted, from its open data.
  * - `ads`: companies running ads now, from the Meta ads library, for the words of the activity searched.
+ * - `fleet`: companies that have vehicles in their name, from the company data, for the activity searched.
+ * - `ecommerce`: companies that sell online, from the company data, for the activity searched.
  */
 export type SignalDiscoveryRecipe =
   | { source: "jobs"; minPostings?: number }
@@ -60,7 +67,9 @@ export type SignalDiscoveryRecipe =
     }
   | { source: "tenders"; withinDays: number }
   | { source: "bndes"; withinDays: number }
-  | { source: "ads" };
+  | { source: "ads" }
+  | { source: "fleet" }
+  | { source: "ecommerce" };
 
 /**
  * The signals (or kinds of one) a market search can already look for, and where it looks. A search can choose one only
@@ -87,6 +96,10 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   "financiamento-bndes-finep": { source: "bndes", withinDays: 365 },
   // Companies with ads running now on Meta (Facebook and Instagram) for the activity searched.
   "anuncios-meta": { source: "ads" },
+  // Companies with vehicles in their name, by the company data (dear: each company listed is paid for).
+  frota: { source: "fleet" },
+  // Companies that sell online, with their stores (dear: each store is paid for).
+  "loja-virtual": { source: "ecommerce" },
 };
 
 /** What leads the signal suggestion when a workspace prospects one segment: its niches and, in order, its signals. */
@@ -137,6 +150,6 @@ export const SEGMENT_SUGGESTIONS: Partial<Record<DiscoverySegmentId, SegmentSugg
   },
   logistics: {
     nicheIds: ["logistica-e-transporte"],
-    signalIds: ["nova-filial-ou-sede", "licitacoes", "abertura-de-vagas"],
+    signalIds: ["frota", "nova-filial-ou-sede", "licitacoes", "abertura-de-vagas"],
   },
 };

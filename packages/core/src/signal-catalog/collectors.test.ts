@@ -97,6 +97,7 @@ describe("signal collectors", () => {
       "divida-ativa": { source: "debts", credits: 5 },
       "compensacao-tributaria": { source: "perdcomp", credits: 8 },
       "cadastro-pat": { source: "pat", credits: 1 },
+      frota: { source: "fleet", credits: 39 },
     };
     for (const [id, want] of Object.entries(expected)) {
       const found = signalCollector(id);

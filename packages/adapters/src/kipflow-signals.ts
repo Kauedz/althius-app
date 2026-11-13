@@ -12,7 +12,7 @@ import type {
 } from "./treg-signal-collector.js";
 
 /** The sources this collector reads: one paid check of a company, by its CNPJ. */
-export const COMPANY_DATA_SOURCES = ["lawsuits", "debts", "perdcomp", "pat"] as const;
+export const COMPANY_DATA_SOURCES = ["lawsuits", "debts", "perdcomp", "pat", "fleet"] as const;
 export type CompanyDataSource = (typeof COMPANY_DATA_SOURCES)[number];
 
 export const isCompanyDataSource = (source: SignalSourceId): source is CompanyDataSource =>
@@ -25,6 +25,9 @@ type Row = Record<string, unknown>;
 
 const record = (value: unknown): Row | undefined =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
 
 const rowsOf = (list: unknown[]): Row[] =>
   list.flatMap((item) => {
@@ -56,19 +59,6 @@ function latestDate(items: Row[], field: RegExp = /date|data/i): string | null {
     }
   }
   return latest;
-}
-
-/** How many items have a field, whose name fits, holding each of the values asked. */
-function countByValue(items: Row[], field: RegExp, values: string[]): Record<string, number> {
-  const counts: Record<string, number> = Object.fromEntries(values.map((value) => [value, 0]));
-  for (const item of items) {
-    for (const [name, value] of Object.entries(item)) {
-      if (!field.test(name) || typeof value !== "string") continue;
-      const found = values.find((wanted) => wanted === value.trim().toUpperCase());
-      if (found) counts[found] = (counts[found] ?? 0) + 1;
-    }
-  }
-  return counts;
 }
 
 /** The sum of a field, whose name fits, over the items (reais), or null when no item has one. */
@@ -214,6 +204,29 @@ export function companyDataEvidence(
         count: items.length,
         latest,
       });
+    case "fleet": {
+      // The totals of the fleet, with no vehicle listed: asking for them too is billed each.
+      const total = Number(record(data)?.vehicle_count);
+      const listed = record(data)?.by_type;
+      const types = (Array.isArray(listed) ? listed : [])
+        .map(record)
+        .filter((item): item is Row => Boolean(item))
+        .map((item) => ({ name: text(item.vehicle_type), count: Number(item.count) }))
+        .filter((item) => item.name && Number.isFinite(item.count) && item.count > 0)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 4);
+      const count = Number.isFinite(total) && total > 0 ? total : 0;
+      return evidence(source, cnpj, {
+        title: "Frota de veículos",
+        snippet: `${plural(count, "veículo", "veículos")} registrados no CNPJ${
+          types.length > 0
+            ? ` (${types.map((item) => `${item.name}: ${item.count}`).join(", ")})`
+            : ""
+        }.`,
+        count,
+        latest: null,
+      });
+    }
     case "pat": {
       const registered = Boolean(record(data)) && Object.keys(record(data) ?? {}).length > 0;
       return evidence(source, cnpj, {
@@ -246,6 +259,13 @@ export function companyDataCall(source: CompanyDataSource, cnpj: string) {
         path: `/v2/companies/${cnpj}/perdcomp`,
         query: {},
         referenceBrl: COMPANY_DATA_CHECK_PRICE_BRL.perdcomp,
+      };
+    case "fleet":
+      // No size: only the totals of the fleet are asked, since each vehicle listed is billed.
+      return {
+        path: `/v2/companies/${cnpj}/fleet`,
+        query: {},
+        referenceBrl: COMPANY_DATA_CHECK_PRICE_BRL.fleet,
       };
     case "pat":
       return {

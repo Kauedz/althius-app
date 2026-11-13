@@ -42,6 +42,7 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
     debts: t`Active debt`,
     perdcomp: t`Tax offsets`,
     pat: t`Meal voucher registry`,
+    fleet: t`Vehicle fleet`,
   };
 }
 

@@ -198,6 +198,19 @@ describe("the price of an action", () => {
       expect(discoveryCreditsPerCompany({ signal: "abertura-de-vagas", hasWebsite: true })).toBe(1);
     });
 
+    it("prices the signals whose companies the service charges dear by what they cost: a fleet 40 credits, an online store 25", () => {
+      expect(discoveryCreditsPerCompany({ signal: "frota" })).toBe(40);
+      expect(discoveryCreditsPerCompany({ signal: "loja-virtual", cnaes: ["4781400"] })).toBe(25);
+      expect(discoveryCredits({ requested: 3, criteria: { signal: "frota" } })).toEqual({
+        estimate: 120,
+        charge: 120,
+        refund: 0,
+      });
+      expect(
+        discoveryCredits({ requested: 3, delivered: 1, criteria: { signal: "frota" } }),
+      ).toEqual({ estimate: 120, charge: 40, refund: 80 });
+    });
+
     it("prices the estimate, the charge and the refund by that price, and a hold keeps its own", () => {
       const asked = { cnaes: ["4120400"], hasWebsite: true };
       expect(discoveryCredits({ requested: 10, criteria: asked })).toEqual({

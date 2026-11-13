@@ -4,6 +4,8 @@ import { EnrichmentCallError } from "./enrichment.js";
 import {
   companyOfKipflow,
   completedByFilters,
+  KIPFLOW_ECOMMERCE_SEARCH,
+  KIPFLOW_FLEET_SEARCH,
   KipflowDiscovery,
   withKipflowFirst,
 } from "./kipflow-discovery.js";
@@ -50,7 +52,13 @@ const row = (n: number, own: Record<string, unknown> = {}) => ({
 
 type Call = {
   url: string;
-  body: { $filter: unknown; $page: number; $size: number; datasets: string[] };
+  body: {
+    $filter: unknown;
+    $page: number;
+    $size: number;
+    datasets: string[];
+    vehicles_size?: number;
+  };
 };
 
 /** The service, answering each page in turn with what the test gives, and remembering what it was asked. */
@@ -429,5 +437,161 @@ describe("the company data service in front of the other sources", () => {
     const { router, others } = setup({ kipflowSearch: async () => [] });
     expect(await router.search(criteria({ hasWebsite: true }), 5)).toEqual([]);
     expect(others.search).not.toHaveBeenCalled();
+  });
+});
+
+describe("the searches for the companies that have a fleet, or an online store", () => {
+  /** A company as these searches answer it (measured): the company, and what is searched for beside it. */
+  const company = (n: number) => ({ ...row(n), digital_presence: undefined });
+  const fleetRow = (n: number, total = 22) => ({
+    company: company(n),
+    fleet: { total_vehicles: total, vehicles: [] },
+  });
+  const shopRow = (n: number, urls: string[]) => ({
+    company: company(n),
+    ecommerces: urls.map((url) => ({
+      url,
+      online: null,
+      probability: 0.9,
+      ecommerce_technologies: ["VTEX"],
+    })),
+  });
+
+  const fleet = (fetcher: unknown, known: string[] = [], extra: Record<string, unknown> = {}) =>
+    discovery(fetcher, { variant: KIPFLOW_FLEET_SEARCH, ...extra }, known);
+  const shops = (fetcher: unknown, known: string[] = []) =>
+    discovery(fetcher, { variant: KIPFLOW_ECOMMERCE_SEARCH }, known);
+  const signal = (id: string, own: Partial<DiscoveryCriteria> = {}) =>
+    criteria({ signal: id, ...own });
+
+  it("lists the companies with a fleet, from the fleet search, with the size of the fleet as the reason", async () => {
+    const { fetcher, calls } = service([[fleetRow(1, 22), fleetRow(2, 1)]]);
+    const found = await fleet(fetcher).search(
+      signal("frota", { state: "SP" }),
+      2,
+      undefined,
+      undefined,
+      {
+        spaceId: "ws",
+        target: 2,
+      },
+    );
+    expect(found.map((c) => c.evidence?.phrase)).toEqual([
+      "Frota de 22 veículos",
+      "Frota de 1 veículo",
+    ]);
+    expect(found[0]?.evidence).toMatchObject({ typeId: "frota", source: "Dados de empresas" });
+    expect(new URL(calls[0]!.url).pathname).toBe("/v2/companies/fleet/search");
+    // One vehicle is the least the service lists, and the datasets are the address and the site.
+    expect(calls[0]!.body).toMatchObject({
+      vehicles_size: 1,
+      datasets: ["address", "digital_presence"],
+    });
+    expect(found[0]).toMatchObject({ cnpj: expect.any(String), city: "Sao Paulo", state: "SP" });
+  });
+
+  it("asks a page of exactly what is missing, so the dear companies are never more than the person asked for", async () => {
+    const { fetcher, calls } = service([[fleetRow(1)], [fleetRow(2)], [fleetRow(3)]]);
+    const found = await fleet(fetcher).search(
+      signal("frota", { state: "SP" }),
+      3,
+      undefined,
+      undefined,
+      {
+        spaceId: "ws",
+        target: 3,
+      },
+    );
+    expect(found).toHaveLength(3);
+    // Each page is as long as what was missing, and a short page does not end the search: the service drops, free,
+    // the companies that have no fleet.
+    expect(calls.map((call) => [call.body.$page, call.body.$size])).toEqual([
+      [0, 3],
+      [1, 2],
+      [2, 1],
+    ]);
+  });
+
+  it("goes on past an empty page, which is only companies with no fleet, up to ten pages", async () => {
+    const empties = Array.from({ length: 12 }, () => [] as unknown[]);
+    const { fetcher, calls } = service(empties);
+    const found = await fleet(fetcher).search(
+      signal("frota", { state: "SP" }),
+      1,
+      undefined,
+      undefined,
+      {
+        spaceId: "ws",
+        target: 1,
+      },
+    );
+    expect(found).toEqual([]);
+    expect(calls).toHaveLength(10);
+  });
+
+  it("never asks a page of more than five companies for the fleet, which costs R$ 3,84 each", async () => {
+    const { fetcher, calls } = service([[]]);
+    await fleet(fetcher).search(signal("frota", { state: "SP" }), 50, undefined, undefined, {
+      spaceId: "ws",
+      target: 50,
+    });
+    expect(calls[0]!.body.$size).toBe(5);
+  });
+
+  it("asks nothing, and lists nothing, for a fleet with no activity or place to start from", async () => {
+    const { fetcher } = service([[fleetRow(1)]]);
+    const none = signal("frota", { cnaes: undefined });
+    expect(await fleet(fetcher).search(none, 1)).toEqual([]);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await fleet(fetcher).covers(none)).toBe(false);
+    expect(await fleet(fetcher).covers(signal("frota", { state: "SP" }))).toBe(true);
+    // Another signal is not its search.
+    expect(await fleet(fetcher).covers(signal("loja-virtual", { state: "SP" }))).toBe(false);
+  });
+
+  it("lists the companies with an online store, with the site of the store and how many stores they have", async () => {
+    const { fetcher, calls } = service([
+      [
+        shopRow(1, ["https://www.loja-um.com.br/"]),
+        shopRow(2, ["https://loja-dois.com.br", "https://outra.com.br"]),
+      ],
+    ]);
+    const found = await shops(fetcher).search(signal("loja-virtual"), 2, undefined, undefined, {
+      spaceId: "ws",
+      target: 2,
+    });
+    expect(found.map((c) => c.domain)).toEqual(["loja-um.com.br", "loja-dois.com.br"]);
+    expect(found.map((c) => c.evidence?.phrase)).toEqual([
+      "Loja virtual em loja-um.com.br",
+      "Loja virtual em loja-dois.com.br e mais 1",
+    ]);
+    expect(new URL(calls[0]!.url).pathname).toBe("/v2/companies/ecommerces/search");
+    expect(calls[0]!.body.datasets).toEqual(["address"]);
+    expect(calls[0]!.body.vehicles_size).toBeUndefined();
+  });
+
+  it("reads the cost the service charged for a fleet or a store, which is by what it returns", async () => {
+    const { fetcher } = service([[fleetRow(1)]], 3.91);
+    const onProviderCost = vi.fn();
+    await fleet(fetcher).search(signal("frota", { state: "SP" }), 1, undefined, undefined, {
+      spaceId: "ws",
+      target: 1,
+      onProviderCost,
+    });
+    expect(onProviderCost).toHaveBeenCalledWith("kipflow", brlToCostMicros(3.91));
+  });
+
+  it("leaves out the companies the workspace already has, though they were paid for", async () => {
+    const { fetcher } = service([[fleetRow(1), fleetRow(2)]]);
+    const onStats = vi.fn();
+    const found = await fleet(fetcher, ["10000001"]).search(
+      signal("frota", { state: "SP" }),
+      2,
+      undefined,
+      onStats,
+      { spaceId: "ws", target: 2 },
+    );
+    expect(found.map((c) => c.cnpj?.slice(0, 8))).toEqual(["10000002"]);
+    expect(onStats).toHaveBeenCalledWith(expect.objectContaining({ left: { known: 1 } }));
   });
 });

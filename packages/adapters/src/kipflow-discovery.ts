@@ -158,6 +158,103 @@ export function completedByFilters(
   };
 }
 
+/** What a kind of search asks of the service, and how it reads each row of the answer. */
+export type KipflowSearchVariant = {
+  path: string;
+  datasets: readonly string[];
+  maxPages: number;
+  /**
+   * A page asks for exactly what is missing, up to this many, and a short page does not end the search: the service
+   * drops the companies that lack what is searched for and bills only the ones it returns, each dearly, so a page may
+   * not overshoot what the person asked for.
+   */
+  exactPageCap?: number;
+  /** What one company of this search costs at most, in reais, when the answer does not say what it charged. */
+  unitBrl: number;
+  extraBody?: Record<string, unknown>;
+  /** The company inside a row of the answer. */
+  rowOf: (row: unknown) => unknown;
+  /** What the row adds to the company: the signal that brought it, and its site when the row says it. */
+  enrich?: (row: unknown, company: FoundCompany, criteria: DiscoveryCriteria) => FoundCompany;
+  canAnswer: (criteria: DiscoveryCriteria) => boolean;
+};
+
+/** Every company of the filters, with its address and its site: what a search with no signal asks. */
+const COMPANIES: KipflowSearchVariant = {
+  path: "/v2/companies/search",
+  datasets: KIPFLOW_DISCOVERY_DATASETS,
+  maxPages: MAX_PAGES,
+  unitBrl: KIPFLOW_DISCOVERY_COMPANY_BRL,
+  rowOf: (row) => row,
+  canAnswer: kipflowCanAnswer,
+};
+
+const SIGNAL_SOURCE = "Dados de empresas";
+
+/** Whether a search for a signal the company data lists by itself has what to start from: an activity or a state. */
+function canAnswerSignal(signal: string) {
+  return (criteria: DiscoveryCriteria) =>
+    criteria.signal === signal &&
+    (criteria.country ?? "BR") === "BR" &&
+    Boolean(criteria.cnaes?.length || criteria.state) &&
+    !criteria.districts?.length &&
+    !criteria.excludeDistricts?.length &&
+    criteria.minRating === undefined &&
+    criteria.minReviews === undefined &&
+    !criteria.hasPhone;
+}
+
+/** The companies that have vehicles in their name: R$ 3,84 each for the fleet, and the vehicles are not asked. */
+export const KIPFLOW_FLEET_SEARCH: KipflowSearchVariant = {
+  path: "/v2/companies/fleet/search",
+  datasets: KIPFLOW_DISCOVERY_DATASETS,
+  maxPages: 10,
+  exactPageCap: 5,
+  unitBrl: 3.96,
+  // One vehicle is the least the service lists, and it is billed only when the company has one to list.
+  extraBody: { vehicles_size: 1 },
+  rowOf: (row) => record(row)?.company,
+  enrich: (row, company, criteria) => {
+    const total = Number(record(record(row)?.fleet)?.total_vehicles);
+    if (!Number.isFinite(total) || total <= 0) return company;
+    return {
+      ...company,
+      evidence: {
+        typeId: criteria.signal ?? "frota",
+        phrase: `Frota de ${total} ${total === 1 ? "veículo" : "veículos"}`,
+        source: SIGNAL_SOURCE,
+      },
+    };
+  },
+  canAnswer: canAnswerSignal("frota"),
+};
+
+/** The companies that sell online: R$ 1,15 for each store they have, which the service does not let be limited. */
+export const KIPFLOW_ECOMMERCE_SEARCH: KipflowSearchVariant = {
+  path: "/v2/companies/ecommerces/search",
+  datasets: ["address"],
+  maxPages: 3,
+  exactPageCap: 10,
+  unitBrl: 1.22,
+  rowOf: (row) => record(row)?.company,
+  enrich: (row, company, criteria) => {
+    const listed = record(row)?.ecommerces;
+    const shops = (Array.isArray(listed) ? listed : []).map(record);
+    const host = normalizeDomain(text(shops[0]?.url) ?? "");
+    if (!host) return company;
+    return {
+      ...company,
+      ...(company.domain ? {} : { domain: host }),
+      evidence: {
+        typeId: criteria.signal ?? "loja-virtual",
+        phrase: `Loja virtual em ${host}${shops.length > 1 ? ` e mais ${shops.length - 1}` : ""}`,
+        source: SIGNAL_SOURCE,
+      },
+    };
+  },
+  canAnswer: canAnswerSignal("loja-virtual"),
+};
+
 /**
  * Finds companies by the Brazilian company data service: the filters of the round are asked of the service, which
  * answers with the CNPJ already matched to the company, so no step of the cascade has to look for it. It is the way to
@@ -174,12 +271,18 @@ export class KipflowDiscovery implements DiscoveryProvider {
       budget?: ProviderBudget;
       organizationOf?: (spaceId: string) => Promise<string>;
       fetcher?: typeof fetch;
+      /** What it searches: every company of the filters, or the ones that have a fleet, or an online store. */
+      variant?: KipflowSearchVariant;
     },
   ) {}
 
+  private get variant(): KipflowSearchVariant {
+    return this.options.variant ?? COMPANIES;
+  }
+
   /** Whether the service has a key and this search is one it can answer. */
   async covers(criteria: DiscoveryCriteria): Promise<boolean> {
-    return kipflowCanAnswer(criteria) && Boolean(await this.options.token());
+    return this.variant.canAnswer(criteria) && Boolean(await this.options.token());
   }
 
   async search(
@@ -189,6 +292,8 @@ export class KipflowDiscovery implements DiscoveryProvider {
     onStats?: (stats: SearchStats) => void,
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
+    // A dear search with nothing to start from would list the whole country at the price of each company.
+    if (this.variant.exactPageCap && !this.variant.canAnswer(criteria)) return [];
     const token = await this.options.token();
     if (!token) throw new EnrichmentCallError("not_configured", "Lookup is not set up.");
     const target = Math.max(1, scope?.target ?? limit);
@@ -207,26 +312,31 @@ export class KipflowDiscovery implements DiscoveryProvider {
     let returned = 0;
     let alreadyKnown = 0;
     let withoutSite = 0;
-    for (let page = 0; page < MAX_PAGES && found.length < target; page += 1) {
+    const { variant } = this;
+    for (let page = 0; page < variant.maxPages && found.length < target; page += 1) {
       if (deadline !== undefined && Date.now() >= deadline) break;
       if (spent && !providerHasBudget(spent, "kipflow", cap)) {
         getLogger().warn("company data search stopped at the monthly ceiling");
         break;
       }
       const missing = target - found.length;
-      const size = Math.min(PAGE_SIZE_MAX, Math.max(5, Math.ceil(missing * SPARE)));
+      // A search of every company asks a little more than is missing, some being known; a dear one asks no more than is.
+      const size = variant.exactPageCap
+        ? Math.min(variant.exactPageCap, missing)
+        : Math.min(PAGE_SIZE_MAX, Math.max(5, Math.ceil(missing * SPARE)));
       let pageCost = 0;
       const answer = await kipflowCall({
         token,
         method: "POST",
-        path: "/v2/companies/search",
+        path: variant.path,
         body: {
           $filter: filter,
           $page: page,
           $size: size,
-          datasets: [...KIPFLOW_DISCOVERY_DATASETS],
+          datasets: [...variant.datasets],
+          ...variant.extraBody,
         },
-        referenceBrl: size * KIPFLOW_DISCOVERY_COMPANY_BRL,
+        referenceBrl: size * variant.unitBrl,
         onCost: (micros) => {
           pageCost += micros;
         },
@@ -240,9 +350,10 @@ export class KipflowDiscovery implements DiscoveryProvider {
       const rows = Array.isArray(answer) ? answer : [];
       returned += rows.length;
       for (const row of rows) {
-        const listed = companyOfKipflow(row);
+        const listed = companyOfKipflow(variant.rowOf(row));
         if (!listed?.cnpj) continue;
-        const company = completedByFilters(listed, criteria);
+        const completed = completedByFilters(listed, criteria);
+        const company = variant.enrich ? variant.enrich(row, completed, criteria) : completed;
         if (!company.cnpj) continue;
         // The service does not filter by site: a company without one is paid for and left out.
         if (criteria.hasWebsite === true && !company.domain) {
@@ -256,8 +367,8 @@ export class KipflowDiscovery implements DiscoveryProvider {
         seen.add(company.cnpj.slice(0, 8));
         found.push(company);
       }
-      // A page that came back short is the last one the filter has.
-      if (rows.length < size) break;
+      // A page that came back short is the last one the filter has, unless the service drops what it does not bill.
+      if (!variant.exactPageCap && rows.length < size) break;
     }
     const delivered = found.slice(0, target);
     onStats?.({

@@ -880,6 +880,8 @@ describe("searching by signal", () => {
       "Registro na Receita: Expansão para outro estado",
       "Contratos públicos",
       "Financiamento BNDES/Finep",
+      "Frota de veículos",
+      "Loja virtual",
     ]);
   });
 

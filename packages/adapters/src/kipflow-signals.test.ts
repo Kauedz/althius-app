@@ -163,6 +163,30 @@ describe("what an answer says as evidence", () => {
     ).toContain("1 inscrição em dívida");
   });
 
+  it("reads the fleet from its totals: how many vehicles and of what types, the biggest first", () => {
+    const fleet = companyDataEvidence("fleet", CNPJ, {
+      cnpj: CNPJ,
+      vehicle_count: 22,
+      by_type: [
+        { vehicle_type: "AUTOMOVEL", count: 4 },
+        { vehicle_type: "CAMINHAO", count: 15 },
+        { vehicle_type: "MOTOCICLETA", count: 3 },
+        { vehicle_type: "ONIBUS", count: 0 },
+      ],
+    })[0]!;
+    expect(fleet.title).toBe("Frota de veículos");
+    expect(fleet.snippet).toBe(
+      "22 veículos registrados no CNPJ (CAMINHAO: 15, AUTOMOVEL: 4, MOTOCICLETA: 3).",
+    );
+    expect(companyDataEvidence("fleet", CNPJ, { vehicle_count: 0, by_type: [] })).toEqual([]);
+    expect(companyDataEvidence("fleet", CNPJ, null)).toEqual([]);
+    expect(companyDataCall("fleet", CNPJ)).toEqual({
+      path: `/v2/companies/${CNPJ}/fleet`,
+      query: {},
+      referenceBrl: 3.84,
+    });
+  });
+
   it("reads the tax compensation filings and the meal-voucher registry", () => {
     const filings = companyDataEvidence("perdcomp", CNPJ, {
       cnpj: CNPJ,

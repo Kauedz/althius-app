@@ -335,6 +335,10 @@ export function routeDiscovery(providers: {
   bndes?: DiscoveryProvider | undefined;
   /** Companies running ads now, from the Meta ads library. */
   ads?: DiscoveryProvider | undefined;
+  /** Companies that have a fleet, from the company data. */
+  fleet?: DiscoveryProvider | undefined;
+  /** Companies that sell online, from the company data. */
+  ecommerce?: DiscoveryProvider | undefined;
 }): DiscoveryProvider {
   return {
     async search(criteria, limit, onCost, onStats, scope) {
@@ -369,7 +373,11 @@ export function routeDiscovery(providers: {
               ? providers.bndes
               : recipe?.source === "ads"
                 ? providers.ads
-                : null;
+                : recipe?.source === "fleet"
+                  ? providers.fleet
+                  : recipe?.source === "ecommerce"
+                    ? providers.ecommerce
+                    : null;
       if (bySource !== null) {
         return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
       }

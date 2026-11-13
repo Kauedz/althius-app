@@ -2551,6 +2551,10 @@ msgstr ""
 msgid "Companies found"
 msgstr ""
 
+#: src/lib/signals/localized-signals.ts
+msgid "Companies that sell online, with the store's address."
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -4450,8 +4454,8 @@ msgstr ""
 msgid "Especialista em"
 msgstr ""
 
-#. placeholder {0}: discoveryCredits({ requested: exactCount }).estimate
-#. placeholder {0}: discoveryCredits({ requested: maxResults }).estimate
+#. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
+#. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
@@ -7204,6 +7208,14 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "online"
+msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Online store"
+msgstr ""
+
+#: src/lib/signals/signal-source.ts
+msgid "Online stores"
 msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
@@ -10818,6 +10830,19 @@ msgstr "Wert"
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Vault"
 msgstr "Tresor"
+
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Vehicle fleet"
+msgstr ""
+
+#: src/lib/signals/signal-source.ts
+msgid "Vehicle registry"
+msgstr ""
+
+#: src/lib/signals/localized-signals.ts
+msgid "Vehicles registered under the company's CNPJ: how many and of what type."
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"

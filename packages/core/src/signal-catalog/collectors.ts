@@ -32,6 +32,7 @@ export const COMPANY_DATA_CHECK_PRICE_BRL = {
   debts: 0.49,
   perdcomp: 0.73,
   pat: 0.04,
+  fleet: 3.84,
 } as const;
 
 /** The days a paid check of one company is not made again for the same signal: it answers the same for a while. */
@@ -90,6 +91,11 @@ export const SIGNAL_SOURCES = {
     via: "company-data",
     endpoints: [],
     credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.pat),
+  },
+  fleet: {
+    via: "company-data",
+    endpoints: [],
+    credits: creditsForCostBrl(COMPANY_DATA_CHECK_PRICE_BRL.fleet),
   },
 } as const satisfies Record<
   string,
@@ -194,6 +200,9 @@ export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
   "divida-ativa": collector("company-data", ["debts"]),
   "compensacao-tributaria": collector("company-data", ["perdcomp"]),
   "cadastro-pat": collector("company-data", ["pat"]),
+  frota: collector("company-data", ["fleet"]),
+  // Found by a search only: the companies that sell online are listed with their stores, and no check by CNPJ exists.
+  "loja-virtual": collector("public-free", [], beta),
   // Declared but not collectable yet: no source, no fetcher, no external call.
   "diario-oficial": collector("public-free", [], { availability: "soon" }),
   "licenca-ambiental": collector("public-free", [], { availability: "soon" }),

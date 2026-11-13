@@ -2551,6 +2551,10 @@ msgstr "Companies"
 msgid "Companies found"
 msgstr "Companies found"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Companies that sell online, with the store's address."
+msgstr "Companies that sell online, with the store's address."
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -4450,8 +4454,8 @@ msgstr "Escreva uma mensagem..."
 msgid "Especialista em"
 msgstr "Especialista em"
 
-#. placeholder {0}: discoveryCredits({ requested: exactCount }).estimate
-#. placeholder {0}: discoveryCredits({ requested: maxResults }).estimate
+#. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
+#. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
@@ -7205,6 +7209,14 @@ msgstr "One-time purchase. Credits do not expire."
 #: src/pages/sequences/step-preview.tsx
 msgid "online"
 msgstr "online"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Online store"
+msgstr "Online store"
+
+#: src/lib/signals/signal-source.ts
+msgid "Online stores"
+msgstr "Online stores"
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -10818,6 +10830,19 @@ msgstr "Value"
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Vault"
 msgstr "Vault"
+
+#: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
+msgid "Vehicle fleet"
+msgstr "Vehicle fleet"
+
+#: src/lib/signals/signal-source.ts
+msgid "Vehicle registry"
+msgstr "Vehicle registry"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Vehicles registered under the company's CNPJ: how many and of what type."
+msgstr "Vehicles registered under the company's CNPJ: how many and of what type."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"

@@ -11,7 +11,12 @@ import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { defaultPostalCodes } from "./geocoder.js";
 import { kipflowSettings } from "./kipflow-client.js";
-import { KipflowDiscovery, withKipflowFirst } from "./kipflow-discovery.js";
+import {
+  KIPFLOW_ECOMMERCE_SEARCH,
+  KIPFLOW_FLEET_SEARCH,
+  KipflowDiscovery,
+  withKipflowFirst,
+} from "./kipflow-discovery.js";
 import { PlatformAdsDiscovery } from "./platform-ads-discovery.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
 import {
@@ -48,13 +53,14 @@ export function createDiscoveryDependencies(
     prisma,
     map: platformMapSource({ token: platformKey }),
   });
-  const kipflow = new KipflowDiscovery({
+  const kipflowOptions = {
     prisma,
     token: () =>
       secrets ? kipflowSettings(prisma, secrets).resolve() : Promise.resolve(undefined),
     budget: platformProviderBudget(prisma),
-    organizationOf: (spaceId) => platformCreditsOf(prisma).organizationOf(spaceId),
-  });
+    organizationOf: (spaceId: string) => platformCreditsOf(prisma).organizationOf(spaceId),
+  };
+  const kipflow = new KipflowDiscovery(kipflowOptions);
   const registryBase = new RegistryBaseDiscovery({ prisma });
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
@@ -66,6 +72,9 @@ export function createDiscoveryDependencies(
     tenders: new PncpTenderDiscovery(),
     bndes: new BndesDiscovery(),
     ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
+    // The signals the company data lists by itself, each company dear: only the companies delivered are charged.
+    fleet: new KipflowDiscovery({ ...kipflowOptions, variant: KIPFLOW_FLEET_SEARCH }),
+    ecommerce: new KipflowDiscovery({ ...kipflowOptions, variant: KIPFLOW_ECOMMERCE_SEARCH }),
   });
   const provider: DiscoveryProvider = withKipflowFirst(
     {

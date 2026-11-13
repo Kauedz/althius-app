@@ -73,6 +73,14 @@ export function useLocalizedSignals() {
       name: t`Tax offsets`,
       description: t`Refund requests and offset declarations the company filed with the tax authority.`,
     },
+    frota: {
+      name: t`Vehicle fleet`,
+      description: t`Vehicles registered under the company's CNPJ: how many and of what type.`,
+    },
+    "loja-virtual": {
+      name: t`Online store`,
+      description: t`Companies that sell online, with the store's address.`,
+    },
     "cadastro-pat": {
       name: t`Meal voucher registry`,
       description: t`Whether the company is in the Workers' Meal Program, and with what data.`,

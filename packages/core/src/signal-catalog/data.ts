@@ -353,6 +353,22 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     kinds: [],
   },
   {
+    id: "frota",
+    familyId: "registros-e-contratos",
+    name: "Frota de veículos",
+    description: "Veículos registrados no CNPJ da empresa: quantos e de que tipo.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
+    id: "loja-virtual",
+    familyId: "noticias-e-presenca",
+    name: "Loja virtual",
+    description: "Empresas que vendem pela internet, com o endereço da loja.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
+  {
     id: "diario-oficial",
     familyId: "registros-e-contratos",
     name: "Diário oficial",
