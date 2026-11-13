@@ -18,6 +18,7 @@ import {
   CreateInteractionInput,
   DecideContactInput,
   DeleteContactsInput,
+  FlipInteractionInput,
   ImportAccountsInput,
   ImportAccountsOutput,
   InteractionSchema,
@@ -75,7 +76,22 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
-import { CrmDestinationSchema, SendToCrmInput, SendToCrmResultSchema } from "./crm.js";
+import {
+  AccountNoteSchema,
+  CheckAccountCrmInput,
+  CheckAccountCrmResultSchema,
+  ConfirmAccountCrmInput,
+  CreateAccountNoteInput,
+  CrmDestinationSchema,
+  DeleteAccountNoteInput,
+  ImportFromCrmInput,
+  ImportFromCrmResultSchema,
+  ListAccountNotesInput,
+  SendToCrmInput,
+  SendToCrmResultSchema,
+  SyncAccountNotesInput,
+  UpdateAccountNoteInput,
+} from "./crm.js";
 import {
   AcceptLgpdInput,
   AddCandidateInput,
@@ -1169,6 +1185,19 @@ export const appContract = {
   crm: {
     destinations: oc.output(z.array(CrmDestinationSchema)),
     send: oc.input(SendToCrmInput).output(SendToCrmResultSchema),
+    /** Asks the connected CRMs whether the account's company is in one, and ties it when it is. */
+    check: oc.input(CheckAccountCrmInput).output(CheckAccountCrmResultSchema),
+    confirm: oc.input(ConfirmAccountCrmInput).output(CheckAccountCrmResultSchema),
+    /** Reads the companies of a CRM, to count the new ones or to bring them in. */
+    import: oc.input(ImportFromCrmInput).output(ImportFromCrmResultSchema),
+  },
+  /** What is written about an account, by hand or read from its CRM. */
+  notes: {
+    list: oc.input(ListAccountNotesInput).output(z.array(AccountNoteSchema)),
+    create: oc.input(CreateAccountNoteInput).output(AccountNoteSchema),
+    update: oc.input(UpdateAccountNoteInput).output(AccountNoteSchema),
+    delete: oc.input(DeleteAccountNoteInput).output(z.object({ ok: z.literal(true) })),
+    sync: oc.input(SyncAccountNotesInput).output(z.array(AccountNoteSchema)),
   },
   /** The data-responsibility term: whether this person accepted the current version, and accepting it. */
   lgpd: {
@@ -1194,6 +1223,7 @@ export const appContract = {
   interactions: {
     list: oc.input(ListInteractionsInput).output(z.array(InteractionSchema)),
     create: oc.input(CreateInteractionInput).output(InteractionSchema),
+    flip: oc.input(FlipInteractionInput).output(InteractionSchema),
   },
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),

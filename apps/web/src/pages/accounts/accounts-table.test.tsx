@@ -263,30 +263,39 @@ describe("ContactsTable", () => {
     );
     const rows = container.querySelectorAll("tbody tr");
     const labels = (row: Element | undefined) =>
-      [...(row?.querySelectorAll('[role="img"]') ?? [])].map((icon) =>
+      [...(row?.querySelectorAll('[role="img"], button[aria-label^="Copy"]') ?? [])].map((icon) =>
         icon.getAttribute("aria-label"),
       );
-    expect(labels(rows[0])).toEqual(["Email", "LinkedIn"]);
-    expect(labels(rows[1])).toEqual(["Phone"]);
+    expect(labels(rows[0])).toEqual(["Copy email", "LinkedIn"]);
+    expect(labels(rows[1])).toEqual(["Copy phone"]);
   });
 
-  it("opens each channel: write, call and LinkedIn", async () => {
+  it("opens LinkedIn and copies the e-mail and the phone instead of opening them", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await show(<ContactsTable contacts={[contact({ phone: "+55 11 90000-0000" })]} />);
     const links = [
       ...container.querySelectorAll<HTMLAnchorElement>("tbody a:not([href^='/app/'])"),
     ];
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "mailto:ana@acme.example",
-      "tel:+5511900000000",
       "https://linkedin.example/in/ana",
     ]);
-    expect(links[2]?.getAttribute("target")).toBe("_blank");
-    expect(links[2]?.getAttribute("rel")).toContain("noopener");
-    expect(links.map((link) => link.getAttribute("title"))).toEqual([
-      "ana@acme.example",
-      "+55 11 90000-0000",
-      "https://linkedin.example/in/ana",
-    ]);
+    expect(links[0]?.getAttribute("target")).toBe("_blank");
+    expect(links[0]?.getAttribute("rel")).toContain("noopener");
+    const copy = (label: string) =>
+      container.querySelector<HTMLButtonElement>(`tbody button[aria-label="${label}"]`);
+    expect(copy("Copy email")?.getAttribute("title")).toBe("ana@acme.example");
+    expect(copy("Copy phone")?.getAttribute("title")).toBe("+55 11 90000-0000");
+    await act(async () => {
+      copy("Copy email")?.click();
+    });
+    expect(writeText).toHaveBeenCalledWith("ana@acme.example");
+    // The icon says it was copied for a moment, by name as well as by picture.
+    expect(container.querySelector('tbody button[aria-label="Copied"]')).not.toBeNull();
+    await act(async () => {
+      copy("Copy phone")?.click();
+    });
+    expect(writeText).toHaveBeenLastCalledWith("+55 11 90000-0000");
   });
 
   it("adds https to a LinkedIn address typed without it and never links anything else", async () => {

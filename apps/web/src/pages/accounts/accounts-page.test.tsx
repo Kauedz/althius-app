@@ -33,6 +33,8 @@ const api = vi.hoisted(() => ({
   lgpd: { status: vi.fn() },
   bots: { list: vi.fn() },
   signalConnectors: { get: vi.fn() },
+  // No CRM is connected, so the page offers nothing of one.
+  crm: { destinations: vi.fn(async () => []) },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,

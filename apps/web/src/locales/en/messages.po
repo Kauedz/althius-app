@@ -101,10 +101,20 @@ msgstr "{0} {unitLabel}"
 msgid "{0} already existed"
 msgstr "{0} already existed"
 
+#. placeholder {0}: result.existing
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{0} already here"
+msgstr "{0} already here"
+
 #. placeholder {0}: round.maxResults
 #: src/pages/accounts/saved-searches.tsx
 msgid "{0} companies"
 msgstr "{0} companies"
+
+#. placeholder {0}: result.created
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{0} companies imported"
+msgstr "{0} companies imported"
 
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
@@ -144,6 +154,11 @@ msgstr "{0} created"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} default"
 msgstr "{0} default"
+
+#. placeholder {0}: result.failed
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{0} failed"
+msgstr "{0} failed"
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -190,6 +205,11 @@ msgstr "{0} items."
 msgid "{0} KB"
 msgstr "{0} KB"
 
+#. placeholder {0}: result.possible
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{0} left out, same name"
+msgstr "{0} left out, same name"
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} MB"
@@ -206,6 +226,11 @@ msgstr "{0} members"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "{0} messages"
 msgstr "{0} messages"
+
+#. placeholder {0}: result.created
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{0} new companies"
+msgstr "{0} new companies"
 
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
@@ -754,6 +779,10 @@ msgid "@{0}"
 msgstr "@{0}"
 
 #: src/pages/accounts/interaction-timeline.tsx
+msgid "<0>{bot}</0><1> to </1><2>{person}</2>"
+msgstr "<0>{bot}</0><1> to </1><2>{person}</2>"
+
+#: src/pages/accounts/interaction-timeline.tsx
 msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
 msgstr "<0>{kind}</0><1> about </1><2>{person}</2>"
 
@@ -955,6 +984,7 @@ msgid "Activity or CNAE code"
 msgstr "Activity or CNAE code"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 #: src/pages/AdminAccess.tsx
@@ -1106,6 +1136,10 @@ msgstr "Add server"
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Add server URL"
 msgstr "Add server URL"
+
+#: src/pages/accounts/account-site.tsx
+msgid "Add site"
+msgstr "Add site"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Add skills"
@@ -2033,6 +2067,8 @@ msgstr "Can't read images"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2233,6 +2269,10 @@ msgstr "Check failed: {0}"
 msgid "Check for updates"
 msgstr "Check for updates"
 
+#: src/pages/accounts/account-crm.tsx
+msgid "Check in CRM"
+msgstr "Check in CRM"
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Check in."
 msgstr "Check in."
@@ -2389,6 +2429,7 @@ msgid "Clients"
 msgstr "Clients"
 
 #: src/components/ErrorBoundary.tsx
+#: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -2986,6 +3027,7 @@ msgstr "Convite com nota"
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -3023,6 +3065,14 @@ msgstr "Copy diagram source"
 #: src/pages/accounts/accounts-page.tsx
 msgid "Copy e-mails"
 msgstr "Copy e-mails"
+
+#: src/pages/accounts/contacts-table.tsx
+msgid "Copy email"
+msgstr "Copy email"
+
+#: src/pages/accounts/contacts-table.tsx
+msgid "Copy phone"
+msgstr "Copy phone"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Copy prompt"
@@ -3623,9 +3673,12 @@ msgstr "Couldn't delete. Try again."
 msgid "Couldn't do it. Try again."
 msgstr "Couldn't do it. Try again."
 
+#: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/cnpj-lookup.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/crm-send-menu.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
@@ -3845,6 +3898,7 @@ msgid "Credits belong to the workspace. Private spaces spend from the same allow
 msgstr "Credits belong to the workspace. Private spaces spend from the same allowance."
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/crm-import-dialog.tsx
 msgid "CRM"
 msgstr "CRM"
 
@@ -4351,9 +4405,17 @@ msgstr "Edit its own profile"
 msgid "Edit name"
 msgstr "Edit name"
 
+#: src/pages/accounts/account-notes.tsx
+msgid "Edit note"
+msgstr "Edit note"
+
 #: src/pages/BotContextMenu.tsx
 msgid "Edit Profile"
 msgstr "Edit Profile"
+
+#: src/pages/accounts/account-site.tsx
+msgid "Edit site"
+msgstr "Edit site"
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
@@ -5357,6 +5419,7 @@ msgstr "Image input is not configured for this model."
 msgid "Image upload area"
 msgstr "Image upload area"
 
+#: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import"
 msgstr "Import"
@@ -5374,6 +5437,19 @@ msgstr "Import CSV"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "Import data"
+
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "Import from {label}"
+msgstr "Import from {label}"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Import from CRM"
+msgstr "Import from CRM"
+
+#. placeholder {0}: link.label
+#: src/pages/accounts/account-crm.tsx
+msgid "In {0}"
+msgstr "In {0}"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "In Accounts"
@@ -5558,6 +5634,12 @@ msgstr "Invite link"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
 msgstr "Invite someone"
+
+#. placeholder {0}: suggestion.name
+#. placeholder {1}: suggestion.label
+#: src/pages/accounts/account-crm.tsx
+msgid "Is it {0} in {1}?"
+msgstr "Is it {0} in {1}?"
 
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -6745,6 +6827,10 @@ msgstr "News and presence"
 msgid "Next"
 msgstr "Next"
 
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "Next batch"
+msgstr "Next batch"
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Next page"
@@ -6931,6 +7017,10 @@ msgstr "No model catalog is available."
 msgid "No models listed."
 msgstr "No models listed."
 
+#: src/pages/accounts/account-notes.tsx
+msgid "No notes"
+msgstr "No notes"
+
 #: src/pages/accounts/account-committee.tsx
 msgid "No one in the committee"
 msgstr "No one in the committee"
@@ -7081,6 +7171,10 @@ msgstr "Not in Althius's catalog"
 msgid "Not in Simples"
 msgstr "Not in Simples"
 
+#: src/pages/accounts/account-crm.tsx
+msgid "Not in the CRM"
+msgstr "Not in the CRM"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Not in the plugin catalog"
 msgstr "Not in the plugin catalog"
@@ -7130,11 +7224,19 @@ msgstr "Not working"
 msgid "Nota no convite:"
 msgstr "Nota no convite:"
 
+#: src/pages/accounts/account-notes.tsx
+msgid "Note"
+msgstr "Note"
+
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Note"
 msgstr "Note"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Notes"
+msgstr "Notes"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Notes a buying signal on an account, with its source. A signal under 30 days old makes the account hot."
@@ -8067,6 +8169,10 @@ msgstr "Read an old chat"
 msgid "Read replies aloud"
 msgstr "Read replies aloud"
 
+#: src/pages/accounts/account-notes.tsx
+msgid "Read the CRM's notes again"
+msgstr "Read the CRM's notes again"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Read the open page"
 msgstr "Read the open page"
@@ -8078,6 +8184,10 @@ msgstr "Read-only"
 #: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr "Reading reviews…"
+
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "Reading…"
+msgstr "Reading…"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
@@ -8312,6 +8422,7 @@ msgstr "Remember a fact"
 #: src/components/LoginFields.tsx
 #: src/components/TrustedLinkSitesSettings.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminIntelligencePage.tsx
@@ -8395,9 +8506,17 @@ msgstr "Remove header"
 msgid "Remove message trigger"
 msgstr "Remove message trigger"
 
+#: src/pages/accounts/account-notes.tsx
+msgid "Remove note"
+msgstr "Remove note"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Remove schedule"
 msgstr "Remove schedule"
+
+#: src/pages/accounts/account-site.tsx
+msgid "Remove site"
+msgstr "Remove site"
 
 #. placeholder {0}: selectedSkill.name
 #: src/pages/shell/composer.tsx
@@ -8857,6 +8976,7 @@ msgstr "Saturday"
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -8904,6 +9024,10 @@ msgstr "Save schedule"
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "Save search"
 msgstr "Save search"
+
+#: src/pages/accounts/account-site.tsx
+msgid "Save site"
+msgstr "Save site"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save the company profile"
@@ -9625,6 +9749,7 @@ msgid "Simples Nacional: any"
 msgstr "Simples Nacional: any"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "Site"
@@ -10109,6 +10234,10 @@ msgstr "Testing…"
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
 msgstr "That does not look like an e-mail address."
+
+#: src/pages/accounts/account-site.tsx
+msgid "That site can't be used."
+msgstr "That site can't be used."
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
@@ -11373,6 +11502,10 @@ msgstr "Works with your ChatGPT or Claude plan."
 msgid "Workspace"
 msgstr "Workspace"
 
+#: src/pages/accounts/account-notes.tsx
+msgid "Write a note"
+msgstr "Write a note"
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
 msgstr "Write an e-mail"
@@ -11389,10 +11522,19 @@ msgstr "Writes a WhatsApp message as if it came from a real customer. It only go
 msgid "Writing the reply…"
 msgstr "Writing the reply…"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Written by me"
+msgstr "Written by me"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Written by them"
+msgstr "Written by them"
+
 #: src/lib/billing.ts
 msgid "year"
 msgstr "year"
 
+#: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Yes"
 msgstr "Yes"

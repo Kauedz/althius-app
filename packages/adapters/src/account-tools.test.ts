@@ -199,7 +199,10 @@ describe("accountUpdate", () => {
       state: "SP",
     });
     const updateMany = vi.fn(async () => ({ count: 1 }));
-    const findFirst = vi.fn(async () => updated);
+    // No other account of the space has the site; the account itself is read back.
+    const findFirst = vi.fn(async (args: { where: { NOT?: unknown } }) =>
+      args.where.NOT ? null : updated,
+    );
     const { deps: d, onAccountChange } = deps({
       targetAccount: { updateMany, findFirst },
     });

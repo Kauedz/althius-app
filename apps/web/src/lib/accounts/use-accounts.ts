@@ -55,6 +55,8 @@ export function useAccount(id: string): {
   refreshRegistry(cnpj: string | undefined): Promise<void>;
   clearRegistry(): Promise<void>;
   setLocation(input: Omit<SetLocationInput, "id">): Promise<void>;
+  /** Changes the site, or removes it with null; the server refuses what is no site or another account has. */
+  setSite(domain: string | null): Promise<void>;
   transfer(assignedUserId: string): Promise<void>;
   /** What a CEP says, to check before saving; null when it is unknown. */
   lookupLocation(postalCode: string): Promise<AccountLocation | null>;
@@ -74,6 +76,11 @@ export function useAccount(id: string): {
     async clearRegistry() {
       await rpc.accounts.clearRegistry({ id });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+    },
+    async setSite(domain) {
+      await rpc.accounts.update({ id, domain });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
     },
     async setLocation(input) {
       await rpc.accounts.setLocation({ id, ...input });
@@ -133,12 +140,21 @@ export function useAccountSignals(accountId: string): {
 export function useAccountInteractions(accountId: string): {
   interactions: Interaction[];
   createInteraction(input: CreateInteractionInput): Promise<void>;
+  /** Moves a message that came in through a bridge to the other side. */
+  flipInteraction(id: string): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const query = useQuery(queries.interactions.list.queryOptions({ input: { accountId } }));
   return {
     interactions: query.data ?? [],
+    async flipInteraction(id) {
+      await rpc.interactions.flip({ id });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+      ]);
+    },
     async createInteraction(input) {
       await rpc.interactions.create(input);
       await Promise.all([

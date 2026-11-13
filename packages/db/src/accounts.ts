@@ -1028,10 +1028,23 @@ export async function updateAccount(
   if (input.fit !== undefined) data.fit = input.fit;
   if (input.stage !== undefined) data.stage = input.stage;
   if (input.domain !== undefined) {
-    data.domain = input.domain ? normalizeDomain(input.domain) : null;
+    // Removing the site is asking for none; text that is no site is refused, never taken as a removal.
+    const domain = input.domain ? normalizeDomain(input.domain) : null;
+    if (input.domain && !domain) return { ok: false, error: "The site must look like acme.com." };
+    if (domain) {
+      const other = await prisma.targetAccount.findFirst({
+        where: { spaceId, domain, NOT: { id: input.id } },
+        select: { name: true },
+      });
+      if (other) return { ok: false, error: `${other.name} already has that site.` };
+    }
+    data.domain = domain;
+    // A new site is something new to look for in the CRM.
+    data.crmCheckedAt = null;
   }
   if (input.cnpj !== undefined) {
     data.legalIdentifier = input.cnpj ? normalizeCnpj(input.cnpj) : null;
+    data.crmCheckedAt = null;
   }
 
   if (input.size !== undefined || input.city !== undefined || input.state !== undefined) {
@@ -1058,10 +1071,17 @@ export async function updateAccount(
     }
   }
 
-  const { count } = await prisma.targetAccount.updateMany({
-    where: { id: input.id, spaceId },
-    data,
-  });
+  let count: number;
+  try {
+    ({ count } = await prisma.targetAccount.updateMany({
+      where: { id: input.id, spaceId },
+      data,
+    }));
+  } catch (error) {
+    // Another writer took the same site between the check and the save.
+    if (!isUniqueViolation(error)) throw error;
+    return { ok: false, error: "Another account already has that site." };
+  }
   if (count === 0) return { ok: false, error: NOT_FOUND };
   const full = await getAccountRow(prisma, spaceId, input.id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };

@@ -66,6 +66,7 @@ model User {
   createdTargetSequences      TargetSequence[]                @relation("TargetSequenceCreatorUser")
   approvedTargetSequences     TargetSequence[]                @relation("TargetSequenceApprover")
   senderAccounts              SenderAccount[]
+  accountNotes                AccountNote[]
   pushToken                   PushToken?
   trustedLinkSites            TrustedLinkSite[]
   emailSends                  EmailSend[]
@@ -417,6 +418,8 @@ model Space {
   tickets                     Ticket[]
   ticketComments              TicketComment[]
   targetAccounts              TargetAccount[]
+  accountCrmLinks             AccountCrmLink[]
+  accountNotes                AccountNote[]
   targetContacts              TargetContact[]
   targetAccountSignals        TargetAccountSignal[]
   targetInteractions          TargetInteraction[]
@@ -2229,6 +2232,8 @@ model TargetAccount {
   crmName         String?
   crmUrl          String?
   sentToCrmAt     DateTime?
+  /// When the CRMs the workspace connected were last asked whether this company is in them. Cleared when its site or CNPJ changes.
+  crmCheckedAt    DateTime?
   /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
   registryData    Json?
   /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
@@ -2246,6 +2251,8 @@ model TargetAccount {
   interactions    TargetInteraction[]
   sequences       TargetSequence[]
   probes          SignalProbe[]
+  crmLinks        AccountCrmLink[]
+  notes           AccountNote[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2351,6 +2358,68 @@ model TargetContactHandle {
   @@unique([contactId, kind, value])
   @@index([spaceId])
   @@map("target_contact_handles")
+}
+
+/// The company's record in a CRM the workspace connected. While it is active the account is In CRM; when the record
+/// is gone from the CRM the account goes back to the stage it was in.
+model AccountCrmLink {
+  id             String        @id @default(cuid())
+  spaceId        String
+  space          Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        TargetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// The Composio app of the CRM: hubspot | pipedrive | salesforce.
+  provider       String
+  /// The company's id in that CRM.
+  externalId     String
+  externalName   String?
+  externalUrl    String?
+  /// cnpj | domain | name | sent | import | manual: how the record was found, from the surest.
+  matchedBy      String
+  /// active | gone
+  status         String        @default("active")
+  /// The stage the account was in before it became In CRM, so it can go back there.
+  stageBeforeCrm String?
+  /// The last time the CRM confirmed the record is there.
+  lastSeenAt     DateTime?
+  /// How many checks in a row did not find it; two make it gone.
+  missingChecks  Int           @default(0)
+  /// When the CRM's notes on it were last read.
+  notesSyncedAt  DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([accountId, provider])
+  @@unique([spaceId, provider, externalId])
+  @@index([spaceId, status])
+  @@map("account_crm_links")
+}
+
+/// What is known about an account that is no touch: written by hand here, or read from the CRM it is in.
+model AccountNote {
+  id           String        @id @default(cuid())
+  spaceId      String
+  space        Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      TargetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  body         String
+  /// manual | crm
+  source       String
+  /// For a note read from a CRM: its app and the note's id there, so a second reading updates it.
+  provider     String?
+  externalId   String?
+  authorUserId String?
+  author       User?         @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  /// The author's name as it was written, so a note keeps its author when the person leaves or when it came from a CRM.
+  authorName   String?
+  occurredAt   DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([accountId, provider, externalId])
+  @@index([accountId, occurredAt])
+  @@index([spaceId])
+  @@map("account_notes")
 }
 
 /// A touch with an account: a call, a meeting, a message. The newest one is the account's last contact.
@@ -2469,6 +2538,9 @@ model MatrixChat {
   /// The channel and address the room talks on (whatsapp + phone, linkedin + profile), so a reply is recorded with them.
   channel   String?
   address   String?
+  /// The Matrix user of the other person in the room, when the bridge told it. A message from anyone else in the room
+  /// is the workspace's own (written from the phone), not theirs.
+  personMxid String?
 
   @@index([spaceId])
   @@map("matrix_chats")

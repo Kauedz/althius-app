@@ -1,6 +1,6 @@
 import type { ConnectorCall, ConnectorEvent } from "@althius/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
-import { CRM_APPS, crmLabel, sendAccountToCrm } from "./composio-crm.js";
+import { CRM_APPS, createCompanyInCrm, crmLabel, sendAccountToCrm } from "./composio-crm.js";
 
 const account = {
   name: "Acme Cargas",
@@ -23,6 +23,36 @@ function setup(events: ConnectorEvent[], throwing?: Error) {
   });
   return { execute };
 }
+
+describe("createCompanyInCrm", () => {
+  const send = async (data: unknown) => {
+    const { execute } = setup([{ type: "result", data }]);
+    return createCompanyInCrm({
+      composio: { execute },
+      spaceId: "ws-1",
+      userId: "u-1",
+      connection: connection("hubspot"),
+      account,
+    });
+  };
+
+  it("says which record the CRM made, wherever the CRM put its id", async () => {
+    expect(await send({ id: "123" })).toEqual({ ok: true, externalId: "123" });
+    expect(await send({ id: 456 })).toEqual({ ok: true, externalId: "456" });
+    expect(await send({ data: { response_data: { id: "789" } }, successful: true })).toEqual({
+      ok: true,
+      externalId: "789",
+    });
+    expect(await send(JSON.stringify({ details: { Id: "001X" } }))).toEqual({
+      ok: true,
+      externalId: "001X",
+    });
+  });
+
+  it("still says it was sent when the CRM did not name the record", async () => {
+    expect(await send({ message: "created" })).toEqual({ ok: true, externalId: null });
+  });
+});
 
 describe("sendAccountToCrm", () => {
   it("formats and sends an account to HubSpot", async () => {

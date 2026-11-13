@@ -125,6 +125,7 @@ export function createJobReconciler(
     reconcileSequences?: () => Promise<void>;
     reconcileDiscovery?: () => Promise<void>;
     reconcileCnpjBase?: () => Promise<void>;
+    reconcileCrm?: () => Promise<void>;
   },
   options: { intervalMs?: number; batchSize?: number; maxPagesPerPass?: number } = {},
 ) {
@@ -167,6 +168,7 @@ export function createJobReconciler(
           deps.reconcileSequences,
           deps.reconcileDiscovery,
           deps.reconcileCnpjBase,
+          deps.reconcileCrm,
         ].map(async (reconcile) => reconcile?.()),
       );
       for (const result of auxiliary) {

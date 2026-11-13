@@ -53,6 +53,8 @@ export interface MatrixChats {
     /** The channel the chat talks on and the person's address there, so their reply is recorded with them. */
     channel: "whatsapp" | "linkedin";
     address: string | null;
+    /** The person's Matrix user, when the bridge said it, so what they wrote is told from what the owner did. */
+    personMxid?: string;
   }): Promise<void>;
 }
 
@@ -123,7 +125,7 @@ export function createMatrixSequenceSender(deps: {
           sent += 1;
           return;
         }
-        const { roomId } = await client.startChat(userId, network, login, identifier);
+        const { roomId, personMxid } = await client.startChat(userId, network, login, identifier);
         await client.joinRoom(userId, roomId);
         if (deps.chats && message.accountId) {
           // Before anything goes out: without the chat a reply could not be found, so the step waits and retries.
@@ -135,6 +137,7 @@ export function createMatrixSequenceSender(deps: {
               contactId: message.contactId ?? null,
               roomId,
               channel: message.channel === "whatsapp" ? "whatsapp" : "linkedin",
+              ...(personMxid ? { personMxid } : {}),
               address:
                 (message.channel === "whatsapp" ? message.to.phone : message.to.linkedinUrl) ??
                 null,

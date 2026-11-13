@@ -23,6 +23,7 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     crmName: null,
     crmUrl: null,
     sentToCrmAt: null,
+    crmCheckedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
     contacts,
@@ -43,7 +44,13 @@ describe("the committee of an account", () => {
           linkedinUrl: null,
           committeeStatus: "accepted",
         },
-        { id: "c3", name: "Suggested", photo: null, linkedinUrl: null, committeeStatus: "suggested" },
+        {
+          id: "c3",
+          name: "Suggested",
+          photo: null,
+          linkedinUrl: null,
+          committeeStatus: "suggested",
+        },
       ]),
       NOW,
     );

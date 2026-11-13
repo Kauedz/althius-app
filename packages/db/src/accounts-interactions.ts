@@ -31,7 +31,17 @@ type Creator = {
 /** Most interactions one account page loads, newest first. */
 export const INTERACTION_LIST_LIMIT = 200;
 
-export function toInteractionDto(row: InteractionRow): Interaction {
+type InteractionRowWithAuthor = InteractionRow & {
+  createdByBot?: { name: string } | null;
+  createdByUser?: { name: string } | null;
+};
+
+export function toInteractionDto(row: InteractionRowWithAuthor): Interaction {
+  const author = row.createdByBot
+    ? { kind: "bot" as const, name: row.createdByBot.name }
+    : row.createdByUser
+      ? { kind: "user" as const, name: row.createdByUser.name }
+      : null;
   return {
     id: row.id,
     accountId: row.accountId,
@@ -42,6 +52,7 @@ export function toInteractionDto(row: InteractionRow): Interaction {
     note: row.note,
     address: row.address ?? null,
     origin: INTERACTION_ORIGINS.find((origin) => origin === row.origin) ?? null,
+    author,
   };
 }
 
@@ -50,12 +61,41 @@ export async function listInteractionRows(
   prisma: Pick<PrismaClient, "targetInteraction">,
   spaceId: string,
   accountId: string,
-): Promise<InteractionRow[]> {
+): Promise<InteractionRowWithAuthor[]> {
   return prisma.targetInteraction.findMany({
     where: { spaceId, accountId },
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
     take: INTERACTION_LIST_LIMIT,
+    include: {
+      createdByBot: { select: { name: true } },
+      createdByUser: { select: { name: true } },
+    },
   });
+}
+
+/**
+ * Puts a message that came in through a bridge on the other side. Only those: the bridge could not tell who wrote them
+ * before it kept the sender, and what a person or a bot wrote down is never second-guessed. Turning a message into the
+ * person's does not pause the sequence, since the person decides whether it resumes.
+ */
+export async function flipBridgedInteraction(
+  prisma: Pick<PrismaClient, "targetInteraction">,
+  spaceId: string,
+  id: string,
+): Promise<AccountOpResult<InteractionRow>> {
+  const row = await prisma.targetInteraction.findFirst({ where: { id, spaceId } });
+  if (!row) return { ok: false, error: "Interaction not found." };
+  const flipped =
+    row.kind === "message_received"
+      ? "message_sent"
+      : row.kind === "message_sent"
+        ? "message_received"
+        : null;
+  if (row.origin !== "bridge" || !flipped) {
+    return { ok: false, error: "Only a message that came in through a bridge can change side." };
+  }
+  const updated = await prisma.targetInteraction.update({ where: { id }, data: { kind: flipped } });
+  return { ok: true, value: updated };
 }
 
 /** An interaction goes on a live account of the space, and its contact must belong to that account. */

@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
+import { AccountCrmLinkSchema } from "./crm.js";
 import { Id } from "./ids.js";
 
 export const ACCOUNT_STAGES = [
@@ -201,6 +202,8 @@ export const AccountDetailSchema = AccountSchema.extend({
   crmName: z.string().nullable(),
   crmUrl: z.string().nullable(),
   sentToCrmAt: z.string().nullable(),
+  /** The company's record in a connected CRM, when it was found there. */
+  crmLink: AccountCrmLinkSchema.nullable().optional(),
 });
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
@@ -467,6 +470,13 @@ export const INTERACTION_ORIGINS = ["manual", "bot", "sequence", "bridge"] as co
 export const InteractionOriginSchema = z.enum(INTERACTION_ORIGINS);
 export type InteractionOrigin = z.infer<typeof InteractionOriginSchema>;
 
+/** Who on the workspace's side wrote a touch down: a person of it, or one of its bots. */
+export const InteractionAuthorSchema = z.object({
+  kind: z.enum(["user", "bot"]),
+  name: z.string(),
+});
+export type InteractionAuthor = z.infer<typeof InteractionAuthorSchema>;
+
 export const InteractionSchema = z.object({
   id: Id,
   accountId: Id,
@@ -480,8 +490,14 @@ export const InteractionSchema = z.object({
   address: z.string().nullable().optional(),
   /** Null for the touches from before it was kept. */
   origin: InteractionOriginSchema.nullable().optional(),
+  /** Who wrote it down, when it was a person or a bot of the workspace. */
+  author: InteractionAuthorSchema.nullable().optional(),
 });
 export type Interaction = z.infer<typeof InteractionSchema>;
+
+/** Puts a message that came in through a bridge on the other side: it was the owner's, or it was the person's. */
+export const FlipInteractionInput = z.object({ id: Id });
+export type FlipInteractionInput = z.infer<typeof FlipInteractionInput>;
 
 export const ListInteractionsInput = z.object({ accountId: Id });
 export type ListInteractionsInput = z.infer<typeof ListInteractionsInput>;

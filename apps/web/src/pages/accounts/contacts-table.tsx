@@ -10,12 +10,13 @@ import {
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
-import { Link2, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { Check, Link2, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import { webAddress } from "../../lib/accounts/contact-links";
 import { useContactOriginLabel } from "../../lib/accounts/contact-origin";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
+import { useCopyText } from "../../lib/copy-text";
 import { ContactLink } from "./account-parts";
 import { ContactPhoto } from "./contact-photo";
 import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
@@ -25,6 +26,37 @@ function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
     <span role="img" aria-label={label}>
       <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
     </span>
+  );
+}
+
+/** An e-mail or a phone: the icon copies the value, and shows a check for a moment so the person knows it did. */
+function CopyChannel({
+  Icon,
+  label,
+  value,
+  title,
+}: {
+  Icon: LucideIcon;
+  label: string;
+  value: string;
+  title: string;
+}) {
+  const { t } = useLingui();
+  const [copied, copy] = useCopyText();
+  return (
+    <button
+      type="button"
+      title={copied ? t`Copied` : title}
+      aria-label={copied ? t`Copied` : label}
+      onClick={() => copy(value)}
+      className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {copied ? (
+        <Check size={16} strokeWidth={1.8} aria-hidden="true" />
+      ) : (
+        <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+      )}
+    </button>
   );
 }
 
@@ -40,23 +72,26 @@ function Channels({ contact }: { contact: Contact }) {
   const channels = [
     {
       value: contact.email,
-      href: contact.email ? `mailto:${contact.email}` : null,
+      href: null,
+      copy: true,
       Icon: Mail,
-      label: t`Email`,
+      label: t`Copy email`,
       external: false,
       title: titled(contact.email, contact.provenance?.email),
     },
     {
       value: contact.phone,
-      href: contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : null,
+      href: null,
+      copy: true,
       Icon: Phone,
-      label: t`Phone`,
+      label: t`Copy phone`,
       external: false,
       title: titled(contact.phone, contact.provenance?.phone),
     },
     {
       value: contact.linkedinUrl,
       href: linkedin,
+      copy: false,
       Icon: Link2,
       label: t`LinkedIn`,
       external: true,
@@ -66,7 +101,18 @@ function Channels({ contact }: { contact: Contact }) {
   if (channels.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <span className="flex items-center gap-2 text-muted-foreground">
-      {channels.map(({ Icon, label, value, href, external, title }) => {
+      {channels.map(({ Icon, label, value, href, external, title, copy }) => {
+        if (copy && value) {
+          return (
+            <CopyChannel
+              key={label}
+              Icon={Icon}
+              label={label}
+              value={value}
+              title={title ?? value}
+            />
+          );
+        }
         return href ? (
           <a
             key={label}

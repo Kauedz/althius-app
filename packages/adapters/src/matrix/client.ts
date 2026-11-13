@@ -84,7 +84,7 @@ export interface MatrixClient {
     network: MatrixNetwork,
     loginId: string,
     identifier: string,
-  ): Promise<{ roomId: string }>;
+  ): Promise<{ roomId: string; personMxid?: string }>;
   /**
    * Whether someone can be reached on the network, asked of the bridge without opening a chat: false when the bridge
    * says the identifier is not there (for WhatsApp, a number without an account).
@@ -317,7 +317,9 @@ export function createMatrixClient(
       if (typeof roomId !== "string") {
         throw new MatrixRequestError(404, "NO_ROOM", "The bridge returned no chat room.");
       }
-      return { roomId };
+      // The bridge names the other person's Matrix user too; it tells their messages from the account owner's own.
+      const person = body.mxid;
+      return { roomId, ...(typeof person === "string" && person ? { personMxid: person } : {}) };
     },
 
     async resolveIdentifier(userId, network, loginId, identifier) {

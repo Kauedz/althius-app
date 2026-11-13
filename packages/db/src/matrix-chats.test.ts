@@ -50,7 +50,7 @@ describe("rememberMatrixChat", () => {
     await rememberMatrixChat(prisma, data);
     expect(matrixChat.upsert).toHaveBeenCalledWith({
       where: { roomId: "!r:althius.local" },
-      create: { ...data, probeId: null, channel: null, address: null },
+      create: { ...data, probeId: null, channel: null, address: null, personMxid: null },
       update: {
         userId: "u1",
         accountId: "acc-1",
@@ -182,5 +182,86 @@ describe("a reply in a hidden-customer test's room", () => {
     });
     expect(base.targetInteraction.create).not.toHaveBeenCalled();
     expect(base.targetSequence.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("who wrote a message in a bridged room", () => {
+  const person = "@whatsapp_5511987654321:althius.local";
+  const owner = "@whatsapp_5511911112222:althius.local";
+  const text = { roomId: chat.roomId, text: "Oi" };
+
+  function room(overrides: Record<string, unknown>, loginId: string | null = "5511911112222") {
+    const base = setup();
+    const matrixChat = {
+      findUnique: vi.fn(async () => ({ ...chat, channel: "whatsapp", ...overrides })),
+      update: vi.fn(async () => ({})),
+    };
+    const senderAccount = { findFirst: vi.fn(async () => ({ matrixLoginId: loginId })) };
+    const prisma = { ...(base.prisma as object), matrixChat, senderAccount } as never;
+    return { ...base, matrixChat, prisma };
+  }
+  const created = (mock: { create: { mock: { calls: unknown[][] } } }) =>
+    (mock.create.mock.calls[0] as [{ data: Record<string, unknown> }])[0].data;
+
+  it("takes what the bridge's name for the person says as theirs, and anyone else's as the owner's", async () => {
+    const theirs = room({ personMxid: person });
+    await recordMatrixReply(theirs.prisma, { ...text, eventId: "$1", sender: person });
+    expect(created(theirs.targetInteraction)).toMatchObject({ kind: "message_received" });
+    expect(theirs.targetSequence.updateMany).toHaveBeenCalled();
+
+    const mine = room({ personMxid: person });
+    await recordMatrixReply(mine.prisma, { ...text, eventId: "$2", sender: owner });
+    expect(created(mine.targetInteraction)).toMatchObject({
+      kind: "message_sent",
+      origin: "bridge",
+      createdByUserId: "u1",
+    });
+    // Writing from their own phone is no reply: the sequence goes on.
+    expect(mine.targetSequence.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("knows the person by the number the chat was opened for, and remembers their user", async () => {
+    const { prisma, matrixChat, targetInteraction } = room({ address: "+55 11 98765-4321" });
+    await recordMatrixReply(prisma, { ...text, eventId: "$3", sender: person });
+    expect(created(targetInteraction)).toMatchObject({ kind: "message_received" });
+    expect(matrixChat.update).toHaveBeenCalledWith({
+      where: { id: "mc-1" },
+      data: { personMxid: person },
+    });
+  });
+
+  it("knows the owner by the login they connected, when the chat does not name the person", async () => {
+    const { prisma, targetInteraction, targetSequence } = room({ address: "+5511987654321" });
+    await recordMatrixReply(prisma, { ...text, eventId: "$4", sender: owner });
+    expect(created(targetInteraction)).toMatchObject({ kind: "message_sent" });
+    expect(targetSequence.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps taking a sender it cannot place as the person's, so a reply is never lost", async () => {
+    const { prisma, targetInteraction } = room({ address: "+5511987654321" }, null);
+    await recordMatrixReply(prisma, {
+      ...text,
+      eventId: "$5",
+      sender: "@whatsapp_lid-1234:althius.local",
+    });
+    expect(created(targetInteraction)).toMatchObject({ kind: "message_received" });
+  });
+});
+
+describe("rememberMatrixChat with the person's user", () => {
+  it("keeps the person's user, and keeps the one it had when opened again without it", async () => {
+    const { prisma, matrixChat } = setup();
+    const { id: _id, ...data } = chat;
+    await rememberMatrixChat(prisma, { ...data, personMxid: "@whatsapp_5511:althius.local" });
+    expect(matrixChat.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ personMxid: "@whatsapp_5511:althius.local" }),
+        update: expect.objectContaining({ personMxid: "@whatsapp_5511:althius.local" }),
+      }),
+    );
+    await rememberMatrixChat(prisma, data);
+    const update = (matrixChat.upsert.mock.calls.at(-1) as unknown as [{ update: object }])[0]
+      .update;
+    expect(update).not.toHaveProperty("personMxid");
   });
 });
