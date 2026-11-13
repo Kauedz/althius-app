@@ -22,16 +22,16 @@ const asked = (fetcher: ReturnType<typeof service>) =>
 
 describe("kipflowCall", () => {
   it("sends the key in its header, the query in the address, and answers what came in data", async () => {
-    const fetcher = service(200, { success: true, data: { cnpj: "32179061000154" } });
+    const fetcher = service(200, { success: true, data: { cnpj: "11444777000161" } });
     const data = await kipflowCall({
       token: TOKEN,
-      path: "/v2/companies/32179061000154",
+      path: "/v2/companies/11444777000161",
       query: { datasets: "partners", size: 5, skipped: undefined },
       fetcher: fetcher as never,
     });
-    expect(data).toEqual({ cnpj: "32179061000154" });
+    expect(data).toEqual({ cnpj: "11444777000161" });
     const [url, init] = asked(fetcher);
-    expect(url).toBe(`${KIPFLOW_BASE_URL}/v2/companies/32179061000154?datasets=partners&size=5`);
+    expect(url).toBe(`${KIPFLOW_BASE_URL}/v2/companies/11444777000161?datasets=partners&size=5`);
     expect(init.method).toBe("GET");
     expect(init.headers["X-API-Key"]).toBe(TOKEN);
     expect(url).not.toContain(TOKEN);

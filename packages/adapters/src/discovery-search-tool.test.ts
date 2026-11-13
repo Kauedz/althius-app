@@ -292,7 +292,7 @@ describe("discoverySearch", () => {
         {
           name: "Advocacia Silva",
           domain: "silva.adv.br",
-          cnpj: "69552419000152",
+          cnpj: "22333444000192",
           state: "RJ",
           profile: {
             size: "demais" as const,
