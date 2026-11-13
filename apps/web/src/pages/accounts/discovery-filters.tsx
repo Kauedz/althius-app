@@ -452,7 +452,7 @@ function Group({
   return (
     <Disclosure
       defaultOpen={defaultOpen}
-      className="border-b border-border py-2.5 last:border-b-0"
+      className="border-b border-border py-2.5 last:border-b-0 has-[+[data-slot=filters-footer]]:border-b-0"
       summaryClassName="w-full justify-between text-sm font-medium"
       summary={
         <span className="flex items-center gap-2">
@@ -719,7 +719,10 @@ export function DiscoveryFiltersPanel({
       </Group>
 
       {/* How many, what it costs and the action stay in sight while the filters above scroll. */}
-      <div className="sticky bottom-0 z-10 mt-3 flex flex-col gap-2 border-t border-border bg-background pb-2 pt-3">
+      <div
+        data-slot="filters-footer"
+        className="sticky bottom-0 z-10 mt-3 flex flex-col gap-2 border-t border-border bg-background pb-2 pt-3"
+      >
         <span className="text-xs font-medium text-muted-foreground">{t`Exact company count`}</span>
         <div className="flex gap-1.5">
           {EXACT_COUNTS.map((count) => (

@@ -237,16 +237,18 @@ export function SidebarFooter({
             </Button>
             <div className="my-1 border-t border-border" />
             {onInvite ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onInvite}
-              >
-                <UserPlus className="size-5 text-muted-foreground" aria-hidden="true" />
-                <Trans>Invite friends</Trans>
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  className="h-9 w-full justify-start gap-2.5 font-normal"
+                  onClick={onInvite}
+                >
+                  <UserPlus className="size-5 text-muted-foreground" aria-hidden="true" />
+                  <Trans>Invite friends</Trans>
+                </Button>
+                <div className="my-1 border-t border-border" />
+              </>
             ) : null}
-            <div className="my-1 border-t border-border" />
             <Button
               variant="ghost"
               className="h-9 w-full justify-start gap-2.5 font-normal"

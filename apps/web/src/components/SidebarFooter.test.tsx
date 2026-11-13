@@ -311,3 +311,12 @@ it("opens the guide from Help", async () => {
   expect(document.body.textContent).toContain("How it works");
   expect(document.body.textContent).toContain("Orb");
 });
+it("draws one line between Help and Log out when there is no invitation to show, not two", async () => {
+  await render();
+  const lines = [...document.querySelectorAll<HTMLElement>("div.my-1.border-t")];
+  expect(lines.length).toBeGreaterThan(0);
+  for (const line of lines) {
+    expect(line.previousElementSibling?.classList.contains("border-t")).toBeFalsy();
+    expect(line.nextElementSibling?.classList.contains("border-t")).toBeFalsy();
+  }
+});
