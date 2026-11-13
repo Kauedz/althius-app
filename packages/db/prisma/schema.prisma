@@ -2220,6 +2220,8 @@ model TargetAccount {
   segment         String?
   fit             String?
   stage           String                @default("discovery")
+  /// When the company was won. Apart from the stage: a won account can also be In CRM.
+  wonAt           DateTime?
   archivedAt      DateTime?
   /// The company's CNPJ, digits only.
   legalIdentifier String?
@@ -2247,6 +2249,7 @@ model TargetAccount {
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
+  @@index([spaceId, wonAt])
   @@index([spaceId, createdAt])
   @@index([spaceId, archivedAt])
   @@index([spaceId, assignedUserId])

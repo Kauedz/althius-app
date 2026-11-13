@@ -16,6 +16,7 @@ export function useCategoryLabels() {
     product: t`Product`,
     pains: t`Pains`,
     out_of_target: t`Out of target`,
+    ideal_companies: t`Ideal companies`,
     sector: t`Sector`,
     website: t`Website`,
   };
@@ -25,6 +26,7 @@ export function useCategoryLabels() {
     product: t`What the company sells.`,
     pains: t`Problems faced before buying.`,
     out_of_target: t`Accounts outside the target profile.`,
+    ideal_companies: t`Companies you won, and what they have in common.`,
     sector: t`Industry and market segment.`,
     website: t`Company website.`,
   };
@@ -35,7 +37,7 @@ export function CompanyGraphPanel({
   profile,
   companyName,
   selectedCategory,
-  canEdit,
+  canEdit: canEditProfile,
   busy,
   docExists,
   progress,
@@ -56,6 +58,8 @@ export function CompanyGraphPanel({
 }) {
   const { t } = useLingui();
   const { labels, descriptions } = useCategoryLabels();
+  // The ideal companies are rebuilt from the won accounts, so a typed change would not last.
+  const canEdit = canEditProfile && selectedCategory !== "ideal_companies";
 
   const [newItemText, setNewItemText] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);

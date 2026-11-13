@@ -319,6 +319,28 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(panel.textContent).toContain("Segmento: indústrias de alimentos e bebidas");
   });
 
+  it("shows the ideal companies the workspace learned, and keeps them out of hand editing", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    profile.nodes.ideal_companies.push({ label: "Padrão", text: "Setor Plásticos (2 de 3)" });
+    profile.nodes.ideal_companies.push({ label: "Acme", text: "Plásticos · Médio" });
+
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
+
+    const category = container.querySelector<HTMLButtonElement>(
+      '[data-testid="graph-category-ideal_companies"]',
+    )!;
+    expect(category).not.toBeNull();
+    await act(async () => category.click());
+    const panel = container.querySelector('[data-testid="company-graph-panel"]')!;
+    expect(panel.textContent).toContain("Ideal companies");
+    expect(panel.textContent).toContain("Plásticos · Médio");
+    expect(
+      panel.querySelector('button[aria-label^="Edit"], button[aria-label^="Delete"]'),
+    ).toBeNull();
+  });
+
   it("hides the onboarding badge when progress reaches 100%", async () => {
     const profile = parseCompanyProfile(EXAMPLE_MD);
     profile.nodes.product.push({ text: "Filme técnico de proteção" });

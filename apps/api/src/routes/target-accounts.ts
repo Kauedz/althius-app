@@ -31,6 +31,7 @@ import {
   setAccountArchived,
   setAccountLocation,
   setAccountRegistry,
+  setAccountWon,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
@@ -42,6 +43,7 @@ import {
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { ensureContactPhotos } from "../contact-photos.js";
+import { syncIdealCompanies } from "../ideal-companies.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./shared.js";
 
@@ -193,9 +195,19 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
       }),
+      win: authed.accounts.win.handler(async ({ context, input }) => {
+        const result = await setAccountWon(deps.prisma, context.actor.spaceId, input.id, input.won);
+        if (!result.ok) throw refuse(result.error);
+        // What the workspace learns from its wins is the system's to keep; a failure here never undoes the win.
+        await syncIdealCompanies(deps, context.actor);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
       archive: authed.accounts.archive.handler(async ({ context, input }) => {
         const result = await setAccountArchived(deps.prisma, context.actor.spaceId, input.id, true);
         if (!result.ok) throw refuse(result.error);
+        // An archived company is out of what the workspace learns from.
+        if (result.value.wonAt) await syncIdealCompanies(deps, context.actor);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
       }),
@@ -207,6 +219,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
           false,
         );
         if (!result.ok) throw refuse(result.error);
+        if (result.value.wonAt) await syncIdealCompanies(deps, context.actor);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
       }),

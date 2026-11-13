@@ -2599,6 +2599,10 @@ msgstr "Empresas encontradas"
 msgid "Companies that sell online, with the store's address."
 msgstr "Empresas que vendem pela internet, com o endereço da loja."
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Companies you won, and what they have in common."
+msgstr "Empresas que você ganhou e o que elas têm em comum."
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -5311,6 +5315,10 @@ msgstr "Conjunto de ícones"
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
 msgstr "ICP"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Ideal companies"
+msgstr "Empresas ideais"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal customer profile criteria."
@@ -11334,6 +11342,10 @@ msgstr "Sem contatos"
 #: src/pages/accounts/filters-menu.tsx
 msgid "Without signals"
 msgstr "Sem sinais"
+
+#: src/pages/accounts/accounts-board.tsx
+msgid "Won"
+msgstr "Ganho"
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"

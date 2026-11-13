@@ -341,6 +341,7 @@ export function AccountsPage() {
           <AccountsBoard
             accounts={shown}
             onMove={(id, stage) => void data.moveAccount(id, stage)}
+            onWin={(id, won) => void data.winAccount(id, won)}
           />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">

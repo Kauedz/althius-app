@@ -35,12 +35,14 @@ function setup(
   prisma: Record<string, unknown>,
   companyRegistry?: { lookup: () => Promise<unknown> },
   postalCodes?: { lookup: (postalCode: string) => Promise<unknown> },
+  memory?: unknown,
 ) {
   const notify = vi.fn(async () => {});
   const client = createRouterClient(
     createRouter({
       prisma,
       env: {},
+      ...(memory ? { memory } : {}),
       accountEvents: { notify, follow: vi.fn() },
       ...(companyRegistry ? { companyRegistry } : {}),
       ...(postalCodes ? { postalCodes } : {}),
@@ -838,5 +840,86 @@ describe("accounts API", () => {
     await expect(
       client.accounts.transfer({ id: "acc-1", assignedUserId: "user-3" }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
+describe("winning an account", () => {
+  /** One account row that remembers wonAt, and a company profile that remembers what was written to it. */
+  function world(initial: { wonAt?: Date | null; stage?: string } = {}) {
+    const row = {
+      ...accountRow({
+        name: "Acme",
+        segment: "Plásticos",
+        stage: initial.stage ?? "in_crm",
+        registryData: { legalName: "Acme", status: "ATIVA", size: "MEDIO" },
+        location: { country: "BR", source: "manual", city: "Campinas", state: "SP" },
+      }),
+      wonAt: initial.wonAt ?? null,
+    };
+    const updateMany = vi.fn(
+      async ({ data }: { data: { wonAt?: Date | null; stage?: string } }) => {
+        if ("wonAt" in data) row.wonAt = data.wonAt ?? null;
+        if (data.stage) row.stage = data.stage;
+        return { count: 1 };
+      },
+    );
+    const findMany = vi.fn(async () => (row.wonAt && !row.archivedAt ? [row] : []));
+    const doc = { content: "# Acme\n\n## ICP\n- Região: Sul\n", revision: 1 };
+    const read = vi.fn(async () => ({ documents: [doc] }));
+    const commit = vi.fn(async (request: { content: string }) => {
+      doc.content = request.content;
+      doc.revision += 1;
+      return {};
+    });
+    const prisma = { targetAccount: { findFirst: vi.fn(async () => row), updateMany, findMany } };
+    return { row, doc, commit, ...setup(prisma, undefined, undefined, { read, commit }) };
+  }
+
+  it("marks the same account won without changing its stage, and teaches the company profile", async () => {
+    const { client, row, doc, notify } = world();
+    const won = await client.accounts.win({ id: "acc-1", won: true });
+    expect(won.wonAt).toBeTruthy();
+    expect(won.stage).toBe("in_crm");
+    expect(row.stage).toBe("in_crm");
+    expect(doc.content).toContain("## Empresas ideais\n- Acme: Plásticos · MEDIO · Campinas/SP");
+    expect(doc.content).toContain("## ICP\n- Região: Sul");
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("keeps the first date when it is won again, and writes nothing twice", async () => {
+    const { client, doc, commit } = world();
+    const first = await client.accounts.win({ id: "acc-1", won: true });
+    const again = await client.accounts.win({ id: "acc-1", won: true });
+    expect(again.wonAt).toBe(first.wonAt);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(doc.content.match(/## Empresas ideais/g)).toHaveLength(1);
+  });
+
+  it("takes the win back and takes the company out of what was learned", async () => {
+    const { client, doc } = world();
+    await client.accounts.win({ id: "acc-1", won: true });
+    const undone = await client.accounts.win({ id: "acc-1", won: false });
+    expect(undone.wonAt).toBeNull();
+    expect(doc.content).not.toContain("Acme: Plásticos");
+    expect(doc.content).toContain("## ICP\n- Região: Sul");
+  });
+
+  it("keeps the win when the profile cannot be written", async () => {
+    const { client, row, commit } = world();
+    commit.mockRejectedValueOnce(new Error("memory is down"));
+    const won = await client.accounts.win({ id: "acc-1", won: true });
+    expect(won.wonAt).toBeTruthy();
+    expect(row.wonAt).not.toBeNull();
+  });
+
+  it("does not win an account of another space", async () => {
+    const updateMany = vi.fn();
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => null), updateMany },
+    });
+    await expect(client.accounts.win({ id: "acc-9", won: true })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

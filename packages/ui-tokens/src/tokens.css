@@ -54,6 +54,7 @@
   --graph-product: #f4f4f4;
   --graph-out: #d1d5db;
   --graph-pains: #fb7185;
+  --graph-ideal: #fbbf24;
   --radius: 0.75rem;
 }
 
@@ -110,5 +111,6 @@
   --graph-product: #131313;
   --graph-out: #4b5563;
   --graph-pains: #9f1239;
+  --graph-ideal: #b45309;
   --radius: 0.75rem;
 }

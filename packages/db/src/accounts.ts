@@ -17,6 +17,7 @@ import type {
   Signal,
   UpdateAccountInput,
   UpdateContactInput,
+  WonCompany,
 } from "@althius/contracts";
 import {
   AccountLocationSchema,
@@ -111,6 +112,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     segment: row.segment,
     fit: coerceFit(row.fit),
     stage: coerceStage(row.stage),
+    wonAt: row.wonAt ? row.wonAt.toISOString() : null,
     hotSignals: row.signals.filter(
       (signal) => isSignalValid(signal.firedAt.toISOString(), now) && !isRegistrySignal(signal),
     ).length,
@@ -1059,6 +1061,54 @@ export async function updateAccount(
   if (count === 0) return { ok: false, error: NOT_FOUND };
   const full = await getAccountRow(prisma, spaceId, input.id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+/**
+ * Marks the account won, or takes that back. It is a mark on the same account, apart from the stage, so a won account
+ * can also be In CRM. The first win keeps its date: winning again changes nothing.
+ */
+export async function setAccountWon(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  id: string,
+  won: boolean,
+  now: Date = new Date(),
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const before = await getAccountRow(prisma, spaceId, id);
+  if (!before) return { ok: false, error: NOT_FOUND };
+  if (won && !before.wonAt) {
+    await prisma.targetAccount.updateMany({
+      where: { id, spaceId, wonAt: null },
+      data: { wonAt: now },
+    });
+  } else if (!won && before.wonAt) {
+    await prisma.targetAccount.updateMany({ where: { id, spaceId }, data: { wonAt: null } });
+  }
+  const full = await getAccountRow(prisma, spaceId, id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+/** The won companies of the space, newest win first, with the traits their records have. Archived ones do not count. */
+export async function listWonCompanies(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+): Promise<WonCompany[]> {
+  const rows = await prisma.targetAccount.findMany({
+    where: { spaceId, wonAt: { not: null }, archivedAt: null },
+    select: { name: true, segment: true, registryData: true, location: true },
+    orderBy: [{ wonAt: "desc" }, { id: "desc" }],
+  });
+  return rows.map((row) => {
+    const registry = CompanyRegistrySchema.safeParse(row.registryData).data;
+    const location = AccountLocationSchema.safeParse(row.location).data;
+    return {
+      name: row.name,
+      sector: row.segment ?? registry?.mainActivity ?? null,
+      size: registry?.size ?? null,
+      city: location?.city ?? null,
+      state: location?.state ?? null,
+    };
+  });
 }
 
 /** Archives or restores an account of the space. Nothing is deleted: the stage and the history stay. */

@@ -85,6 +85,7 @@
   --color-graph-product: var(--graph-product);
   --color-graph-out: var(--graph-out);
   --color-graph-pains: var(--graph-pains);
+  --color-graph-ideal: var(--graph-ideal);
   --color-unread: var(--unread);
   --color-overlay: var(--overlay);
   --color-scrollbar: var(--scrollbar);

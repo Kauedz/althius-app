@@ -2,7 +2,8 @@ import type { Account, AccountStage, AssignableAccountStage } from "@althius/con
 import { ACCOUNT_STAGES, AssignableAccountStageSchema, CRM_STAGE } from "@althius/contracts";
 import { cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { type DragEvent, useState } from "react";
+import { type DragEvent, useRef, useState } from "react";
+import { celebrate } from "../../lib/celebrate";
 import {
   AccountLink,
   CommitteeStack,
@@ -11,31 +12,61 @@ import {
   HeatBadge,
   useStageLabel,
 } from "./account-parts";
+import { setCardDragImage } from "./drag-preview";
 
 const DRAG_TYPE = "application/x-althius-account";
+
+/** Won is a view over the accounts marked won, not a stage: the same account is in it and in its own stage column. */
+const WON = "won" as const;
+type Column = AccountStage | typeof WON;
+const COLUMNS: Column[] = ACCOUNT_STAGES.flatMap((stage) =>
+  stage === CRM_STAGE ? [stage, WON] : [stage],
+);
 
 function assignable(value: string): value is AssignableAccountStage {
   return AssignableAccountStageSchema.safeParse(value).success;
 }
 
+type Drag = { id: string; column: Column };
+
 function AccountCard({
   account,
+  column,
+  placeholder,
   onMove,
+  onWin,
+  onDragStart,
+  onDragEnd,
 }: {
   account: Account;
+  column: Column;
+  /** While this card is the one being dragged, its place holds an empty slot. */
+  placeholder: boolean;
   onMove: (accountId: string, stage: AssignableAccountStage) => void;
+  onWin: (accountId: string, won: boolean) => void;
+  onDragStart: (drag: Drag) => void;
+  onDragEnd: () => void;
 }) {
   const { t } = useLingui();
   const stageLabel = useStageLabel();
+  const inWon = column === WON;
+  const card = useRef<HTMLElement>(null);
   return (
     <article
+      ref={card}
       aria-label={account.name}
       draggable
-      onDragStart={(event: DragEvent) => {
+      onDragStart={(event: DragEvent<HTMLElement>) => {
         event.dataTransfer.setData(DRAG_TYPE, account.id);
         event.dataTransfer.effectAllowed = "move";
+        setCardDragImage(event, event.currentTarget);
+        onDragStart({ id: account.id, column });
       }}
-      className="flex cursor-grab flex-col gap-2 rounded-lg border border-border bg-card p-2.5 text-sm active:cursor-grabbing"
+      onDragEnd={onDragEnd}
+      className={cn(
+        "flex cursor-grab flex-col gap-2 rounded-lg border border-border bg-card p-2.5 text-sm active:cursor-grabbing",
+        placeholder && "border-dashed bg-transparent *:invisible",
+      )}
     >
       <span className="flex min-w-0 items-center gap-2">
         <CompanyMark name={account.name} domain={account.domain} />
@@ -56,72 +87,143 @@ function AccountCard({
       <NativeSelect
         size="sm"
         aria-label={t`Move to`}
-        value={account.stage}
+        value={inWon ? WON : account.stage}
         onChange={(event) => {
           const next = event.target.value;
-          if (assignable(next) && next !== account.stage) onMove(account.id, next);
+          if (next === WON) {
+            const box = card.current?.getBoundingClientRect();
+            onWin(account.id, true);
+            celebrate(
+              box
+                ? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+                : { x: innerWidth / 2, y: innerHeight / 2 },
+            );
+          } else if (inWon) {
+            onWin(account.id, false);
+          } else if (assignable(next) && next !== account.stage) {
+            onMove(account.id, next);
+          }
         }}
         className="w-full"
       >
-        {ACCOUNT_STAGES.map((stage) => (
-          <NativeSelectOption
-            key={stage}
-            value={stage}
-            disabled={stage === CRM_STAGE && account.stage !== CRM_STAGE}
-          >
-            {stageLabel(stage)}
-          </NativeSelectOption>
-        ))}
+        {inWon ? (
+          <>
+            <NativeSelectOption value={WON}>{t`Won`}</NativeSelectOption>
+            <NativeSelectOption value={account.stage}>
+              {stageLabel(account.stage)}
+            </NativeSelectOption>
+          </>
+        ) : (
+          <>
+            {ACCOUNT_STAGES.map((stage) => (
+              <NativeSelectOption
+                key={stage}
+                value={stage}
+                disabled={stage === CRM_STAGE && account.stage !== CRM_STAGE}
+              >
+                {stageLabel(stage)}
+              </NativeSelectOption>
+            ))}
+            <NativeSelectOption value={WON} disabled={Boolean(account.wonAt)}>
+              {t`Won`}
+            </NativeSelectOption>
+          </>
+        )}
       </NativeSelect>
     </article>
   );
 }
 
-/** One column per stage, in funnel order. Drag a card to another column, or pick the stage in its menu. */
+/**
+ * One column per stage, in funnel order, and Won after In CRM. Drag a card to another column, or pick the column in its
+ * menu. Won marks the same account, so it stays in its stage column too; taking a card out of Won only takes the win
+ * back.
+ */
 export function AccountsBoard({
   accounts,
   onMove,
+  onWin,
 }: {
   accounts: Account[];
   onMove: (accountId: string, stage: AssignableAccountStage) => void;
+  onWin: (accountId: string, won: boolean) => void;
 }) {
+  const { t } = useLingui();
   const stageLabel = useStageLabel();
-  const [over, setOver] = useState<AccountStage | null>(null);
+  const [over, setOver] = useState<Column | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const source = useRef<Drag | null>(null);
+  const columnLabel = (column: Column) => (column === WON ? t`Won` : stageLabel(column));
 
-  function drop(event: DragEvent, stage: AccountStage) {
-    event.preventDefault();
+  const droppable = (column: Column) =>
+    column === WON || assignable(column) || source.current?.column === WON;
+
+  function finish() {
+    source.current = null;
     setOver(null);
-    if (!assignable(stage)) return;
+    setDragging(null);
+  }
+
+  function drop(event: DragEvent, column: Column) {
+    event.preventDefault();
+    const from = source.current;
+    finish();
     const account = accounts.find((item) => item.id === event.dataTransfer.getData(DRAG_TYPE));
-    if (account && account.stage !== stage) onMove(account.id, stage);
+    if (!account) return;
+    if (column === WON) {
+      if (account.wonAt) return;
+      onWin(account.id, true);
+      celebrate({ x: event.clientX, y: event.clientY });
+    } else if (from?.column === WON) {
+      onWin(account.id, false);
+    } else if (assignable(column) && account.stage !== column) {
+      onMove(account.id, column);
+    }
   }
 
   return (
     <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
-      {ACCOUNT_STAGES.map((stage) => {
-        const cards = accounts.filter((account) => account.stage === stage);
+      {COLUMNS.map((column) => {
+        const cards = accounts.filter((account) =>
+          column === WON ? Boolean(account.wonAt) : account.stage === column,
+        );
         return (
           <section
-            key={stage}
-            aria-label={`${stageLabel(stage)}, ${cards.length}`}
+            key={column}
+            aria-label={`${columnLabel(column)}, ${cards.length}`}
             onDragOver={(event) => {
-              if (!assignable(stage)) return;
+              if (!droppable(column)) return;
               event.preventDefault();
-              setOver(stage);
+              setOver(column);
             }}
-            onDragLeave={() => setOver((current) => (current === stage ? null : current))}
-            onDrop={(event) => drop(event, stage)}
+            onDragLeave={() => setOver((current) => (current === column ? null : current))}
+            onDrop={(event) => drop(event, column)}
             className={cn(
-              "flex w-64 shrink-0 flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-muted/40 p-2",
-              over === stage && "border-primary",
+              "flex w-64 shrink-0 flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-muted/40 p-2 transition-colors",
+              over === column && "bg-accent",
             )}
           >
             <h3 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
-              <span>{stageLabel(stage)}</span>
+              <span>{columnLabel(column)}</span>
               <span className="tabular-nums">{cards.length}</span>
             </h3>
             {cards.map((account) => (
-              <AccountCard key={account.id} account={account} onMove={onMove} />
+              <AccountCard
+                key={account.id}
+                account={account}
+                column={column}
+                placeholder={dragging === `${column}:${account.id}`}
+                onMove={onMove}
+                onWin={onWin}
+                onDragStart={(drag) => {
+                  source.current = drag;
+                  // After the browser has taken the picture of the drag, so the slot never shows up in it.
+                  setTimeout(() => {
+                    if (source.current === drag) setDragging(`${drag.column}:${drag.id}`);
+                  }, 0);
+                }}
+                onDragEnd={finish}
+              />
             ))}
           </section>
         );

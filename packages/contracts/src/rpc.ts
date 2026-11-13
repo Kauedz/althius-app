@@ -35,6 +35,7 @@ import {
   TransferAccountInput,
   UpdateAccountInput,
   UpdateContactInput,
+  WinAccountInput,
 } from "./accounts.js";
 import {
   AgentImportCreateInput,
@@ -984,6 +985,7 @@ export const appContract = {
     transfer: oc.input(TransferAccountInput).output(AccountDetailSchema),
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),
+    win: oc.input(WinAccountInput).output(AccountSchema),
     import: oc.input(ImportAccountsInput).output(ImportAccountsOutput),
     archive: oc.input(ArchiveAccountInput).output(AccountSchema),
     restore: oc.input(ArchiveAccountInput).output(AccountSchema),

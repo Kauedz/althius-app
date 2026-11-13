@@ -15,7 +15,12 @@ import { onboardingBriefing } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import { isOwnerRole } from "@althius/db";
 
-const NODES = ["website", "sector", ...COMPANY_LIST_NODES] as const;
+/** `ideal_companies` is rebuilt from the won accounts, so a bot never writes it. */
+const NODES = [
+  "website",
+  "sector",
+  ...COMPANY_LIST_NODES.filter((node) => node !== "ideal_companies"),
+] as const;
 const MAX_ITEMS = 8;
 const MAX_TEXT = 300;
 const MAX_LABEL = 30;

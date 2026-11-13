@@ -34,6 +34,7 @@ export * from "./discovery-segments.js";
 export * from "./domain.js";
 export * from "./events.js";
 export * from "./history.js";
+export * from "./ideal-companies.js";
 export * from "./ids.js";
 export * from "./integration-settings.js";
 export * from "./local-settings.js";

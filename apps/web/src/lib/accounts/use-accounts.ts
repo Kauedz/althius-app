@@ -30,6 +30,8 @@ export interface AccountsData {
   loading: boolean;
   error: boolean;
   moveAccount(id: string, stage: AssignableAccountStage): Promise<void>;
+  /** Marks the company won, or takes that back; it also teaches the company profile. */
+  winAccount(id: string, won: boolean): Promise<void>;
   setFit(id: string, fit: Fit | null): Promise<void>;
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
@@ -229,6 +231,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     error: Boolean(accountsQuery.error ?? contactsQuery.error),
     async moveAccount(id, stage) {
       await rpc.accounts.move({ id, stage });
+      await reload();
+    },
+    async winAccount(id, won) {
+      await rpc.accounts.win({ id, won });
       await reload();
     },
     async setFit(id, fit) {

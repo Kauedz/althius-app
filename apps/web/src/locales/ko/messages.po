@@ -2599,6 +2599,10 @@ msgstr ""
 msgid "Companies that sell online, with the store's address."
 msgstr ""
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Companies you won, and what they have in common."
+msgstr "수주한 기업과 그들의 공통점."
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -5311,6 +5315,10 @@ msgstr ""
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
 msgstr ""
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Ideal companies"
+msgstr "이상적인 기업"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal customer profile criteria."
@@ -11334,6 +11342,10 @@ msgstr ""
 #: src/pages/accounts/filters-menu.tsx
 msgid "Without signals"
 msgstr ""
+
+#: src/pages/accounts/accounts-board.tsx
+msgid "Won"
+msgstr "수주"
 
 #: src/lib/ticket-status.ts
 msgid "Won't do"

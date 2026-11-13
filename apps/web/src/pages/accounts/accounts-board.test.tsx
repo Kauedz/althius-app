@@ -8,12 +8,15 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../../lib/celebrate", () => ({ celebrate: vi.fn() }));
+
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
+import { celebrate } from "../../lib/celebrate";
 import {
   chooseOption,
   closeMenu,
@@ -25,9 +28,12 @@ import { AccountsBoard } from "./accounts-board";
 
 let container: HTMLDivElement;
 let root: Root;
+let onWin = vi.fn();
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  onWin = vi.fn();
+  vi.mocked(celebrate).mockClear();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -67,7 +73,7 @@ async function show(accounts: Account[], onMove = vi.fn()) {
   await act(async () =>
     root.render(
       <MemoryRouter>
-        <AccountsBoard accounts={accounts} onMove={onMove} />
+        <AccountsBoard accounts={accounts} onMove={onMove} onWin={onWin} />
       </MemoryRouter>,
     ),
   );
@@ -82,6 +88,7 @@ function dragEvent(type: string, store: Map<string, string>) {
       setData: (key: string, value: string) => store.set(key, value),
       getData: (key: string) => store.get(key) ?? "",
       effectAllowed: "",
+      setDragImage: vi.fn(),
     },
   });
   return event;
@@ -104,6 +111,7 @@ describe("AccountsBoard", () => {
       "Replied, 0",
       "Meeting, 1",
       "In CRM, 0",
+      "Won, 0",
       "Discarded, 0",
     ]);
   });
@@ -179,5 +187,106 @@ describe("AccountsBoard", () => {
       column("In CRM")!.dispatchEvent(dragEvent("drop", store));
     });
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("hands the drag a clean copy of the card alone, and leaves its place empty while it moves", async () => {
+    vi.useFakeTimers();
+    try {
+      await show([account("a", "hot")]);
+      const store = new Map<string, string>();
+      const start = dragEvent("dragstart", store);
+      await act(async () => {
+        container.querySelector("article")!.dispatchEvent(start);
+      });
+      const setDragImage = (
+        start as unknown as { dataTransfer: { setDragImage: ReturnType<typeof vi.fn> } }
+      ).dataTransfer.setDragImage;
+      expect(setDragImage).toHaveBeenCalledTimes(1);
+      const [picture] = setDragImage.mock.calls[0] as [HTMLElement];
+      // Only the card is in the picture, copied apart from the page.
+      expect(picture.querySelectorAll("article")).toHaveLength(1);
+      expect(picture.textContent).toContain("Company a");
+      expect(picture.contains(container)).toBe(false);
+      await act(async () => {
+        vi.runAllTimers();
+      });
+      expect(document.body.contains(picture)).toBe(false);
+      expect(container.querySelector("article")?.className).toContain("border-dashed");
+      await act(async () => {
+        container.querySelector("article")!.dispatchEvent(dragEvent("dragend", store));
+      });
+      expect(container.querySelector("article")?.className).not.toContain("border-dashed");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe("Won", () => {
+    const won = "2026-11-01T00:00:00.000Z";
+
+    it("shows a won account in Won and in its own stage, as one account", async () => {
+      await show([account("a", "in_crm", { wonAt: won }), account("b", "hot")]);
+      expect(column("Won")?.querySelectorAll("article")).toHaveLength(1);
+      expect(column("In CRM")?.querySelectorAll("article")).toHaveLength(1);
+      expect(column("Won")?.textContent).toContain("Company a");
+      expect(column("Won")?.textContent).not.toContain("Company b");
+    });
+
+    it("wins a card dropped on Won, celebrates once and does not change its stage", async () => {
+      const onMove = await show([account("a", "hot")]);
+      const store = new Map<string, string>();
+      await act(async () => {
+        container.querySelector("article")!.dispatchEvent(dragEvent("dragstart", store));
+      });
+      await act(async () => {
+        column("Won")!.dispatchEvent(dragEvent("drop", store));
+      });
+      expect(onWin).toHaveBeenCalledWith("a", true);
+      expect(onMove).not.toHaveBeenCalled();
+      expect(celebrate).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not win or celebrate an account that is already won", async () => {
+      await show([account("a", "hot", { wonAt: won })]);
+      const store = new Map<string, string>();
+      await act(async () => {
+        container.querySelector("article")!.dispatchEvent(dragEvent("dragstart", store));
+      });
+      await act(async () => {
+        column("Won")!.dispatchEvent(dragEvent("drop", store));
+      });
+      expect(onWin).not.toHaveBeenCalled();
+      expect(celebrate).not.toHaveBeenCalled();
+    });
+
+    it("only takes the win back when a card leaves Won, with no celebration and no change of stage", async () => {
+      const onMove = await show([account("a", "hot", { wonAt: won })]);
+      const store = new Map<string, string>();
+      await act(async () => {
+        column("Won")!.querySelector("article")!.dispatchEvent(dragEvent("dragstart", store));
+      });
+      await act(async () => {
+        column("Meeting")!.dispatchEvent(dragEvent("drop", store));
+      });
+      expect(onWin).toHaveBeenCalledWith("a", false);
+      expect(onMove).not.toHaveBeenCalled();
+      expect(celebrate).not.toHaveBeenCalled();
+    });
+
+    it("lets a card in a stage column be won from its menu, once", async () => {
+      await show([account("a", "hot")]);
+      await chooseOption("Move to", "won");
+      expect(onWin).toHaveBeenCalledWith("a", true);
+      expect(celebrate).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets a card in Won leave it from its menu, even when its stage is In CRM", async () => {
+      await show([account("a", "in_crm", { wonAt: won })]);
+      const inWon = column("Won")!;
+      expect(selectedValue("Move to", inWon)).toBe("won");
+      await chooseOption("Move to", "in_crm", inWon);
+      expect(onWin).toHaveBeenCalledWith("a", false);
+      expect(celebrate).not.toHaveBeenCalled();
+    });
   });
 });

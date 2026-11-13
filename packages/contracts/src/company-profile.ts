@@ -1,7 +1,14 @@
 // Contrato puro para interpretação, gravação e cálculo de completude do perfil da empresa (vault/company.md).
 
 export const COMPANY_PROFILE_PATH = "vault/company.md";
-export const COMPANY_LIST_NODES = ["icp", "persona", "product", "pains", "out_of_target"] as const;
+export const COMPANY_LIST_NODES = [
+  "icp",
+  "persona",
+  "product",
+  "pains",
+  "out_of_target",
+  "ideal_companies",
+] as const;
 export type CompanyListNode = (typeof COMPANY_LIST_NODES)[number];
 
 export interface CompanyProfileItem {
@@ -28,6 +35,7 @@ const NODE_HEADINGS: Record<CompanyListNode, string> = {
   product: "Produto",
   pains: "Dores",
   out_of_target: "Fora do alvo",
+  ideal_companies: "Empresas ideais",
 };
 
 const HEADING_TO_NODE: Record<string, CompanyListNode> = {
@@ -36,6 +44,7 @@ const HEADING_TO_NODE: Record<string, CompanyListNode> = {
   produto: "product",
   dores: "pains",
   "fora do alvo": "out_of_target",
+  "empresas ideais": "ideal_companies",
 };
 
 const MAX_LABEL_LENGTH = 30;
@@ -64,6 +73,7 @@ export function emptyCompanyProfile(name?: string): CompanyProfile {
       product: [],
       pains: [],
       out_of_target: [],
+      ideal_companies: [],
     },
   };
 }

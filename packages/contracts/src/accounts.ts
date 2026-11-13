@@ -119,6 +119,8 @@ export const AccountSchema = z.object({
   segment: z.string().nullable(),
   fit: FitSchema.nullable(),
   stage: AccountStageSchema,
+  /** When the company was won. Apart from the stage: a won account can also be In CRM. Null until then. */
+  wonAt: z.string().nullable().optional(),
   hotSignals: z.number().int().nonnegative(),
   lastSignal: AccountSignalSummarySchema.nullable(),
   /** When the newest interaction happened; null until there is one. */
@@ -331,6 +333,10 @@ export type MarkInCrmInput = z.infer<typeof MarkInCrmInput>;
 
 export const MoveAccountInput = z.object({ id: Id, stage: AssignableAccountStageSchema });
 export type MoveAccountInput = z.infer<typeof MoveAccountInput>;
+
+/** Marks the company won, or takes that back. The stage does not change either way. */
+export const WinAccountInput = z.object({ id: Id, won: z.boolean() });
+export type WinAccountInput = z.infer<typeof WinAccountInput>;
 
 export const ListAccountsInput = z.object({
   q: z.string().trim().max(200).optional(),

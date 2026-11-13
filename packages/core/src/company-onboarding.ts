@@ -9,6 +9,7 @@ const NODE_LABELS_PT: Record<CompanyListNode | "website" | "sector", string> = {
   persona: "Persona",
   pains: "Dores",
   out_of_target: "Fora do alvo",
+  ideal_companies: "Empresas ideais",
 };
 
 const CONVERSATION_NODE_ORDER: ReadonlyArray<CompanyListNode | "sector"> = [

@@ -165,6 +165,7 @@ export type WebColorTokens = ColorTokens & {
   graphProduct: string;
   graphOut: string;
   graphPains: string;
+  graphIdeal: string;
 };
 
 /**
@@ -219,6 +220,7 @@ export const webDarkOverrides = {
   graphProduct: "#F4F4F4",
   graphOut: "#D1D5DB",
   graphPains: "#FB7185",
+  graphIdeal: "#FBBF24",
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
@@ -270,6 +272,7 @@ export const webLightOverrides = {
   graphProduct: "#131313",
   graphOut: "#4B5563",
   graphPains: "#9F1239",
+  graphIdeal: "#B45309",
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",

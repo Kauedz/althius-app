@@ -12,6 +12,7 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     segment: null,
     fit: null,
     stage: "discovery",
+    wonAt: null,
     createdByBotId: null,
     createdByUserId: null,
     assignedUserId: null,

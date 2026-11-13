@@ -37,7 +37,14 @@ Setor: Indústria de embalagens
 describe("company-profile", () => {
   it("exports canonical path and list nodes", () => {
     expect(COMPANY_PROFILE_PATH).toBe("vault/company.md");
-    expect(COMPANY_LIST_NODES).toEqual(["icp", "persona", "product", "pains", "out_of_target"]);
+    expect(COMPANY_LIST_NODES).toEqual([
+      "icp",
+      "persona",
+      "product",
+      "pains",
+      "out_of_target",
+      "ideal_companies",
+    ]);
   });
 
   it("returns 0% progress for an empty document", () => {
