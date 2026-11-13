@@ -10,6 +10,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { MAP_HOST } from "./map-host";
 
 /** One company on the map, at its exact point. */
 export type StreetPin = { id: string; latitude: number; longitude: number; label: string };
@@ -21,11 +22,78 @@ export type StreetPinHover = { id: string; x: number; y: number };
 // worker file the app serves, from its own origin.
 setWorkerUrl(workerUrl);
 
-/** OpenFreeMap's street styles: free, with no key, built on OpenStreetMap. */
+/** OpenFreeMap's street styles. */
 const STYLES = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
+  light: `${MAP_HOST}/styles/positron`,
+  dark: `${MAP_HOST}/styles/dark`,
 } as const;
+
+const LAND = "#222225";
+const WATER = "#141416";
+const PARK = "#2a2c2a";
+const ROAD = "#4a4a50";
+const ROAD_MAJOR = "#5a5a61";
+const ROAD_CASING = "#1a1a1c";
+const NAME = "#c4c4ca";
+const NAME_HALO = "#18181a";
+
+/**
+ * OpenFreeMap's dark style is almost black on black: land, water, streets and names sit a few shades apart, so
+ * little can be seen. Once it loads, its layers are lifted to a readable set of greys that stay dark. A layer the style
+ * no longer has is skipped.
+ */
+type PaintProperty = Parameters<MapLibre["setPaintProperty"]>[1];
+
+const DARK_TONES: ReadonlyArray<readonly [layer: string, property: PaintProperty, color: string]> =
+  [
+    ["background", "background-color", LAND],
+    ["water", "fill-color", WATER],
+    ["waterway", "line-color", WATER],
+    ["landuse_residential", "fill-color", "#262628"],
+    ["landcover_wood", "fill-color", PARK],
+    ["landuse_park", "fill-color", PARK],
+    ["building", "fill-color", "#303034"],
+    ["highway_path", "line-color", ROAD],
+    ["highway_minor", "line-color", ROAD],
+    ["highway_major_casing", "line-color", ROAD_CASING],
+    ["highway_major_inner", "line-color", ROAD_MAJOR],
+    ["highway_major_subtle", "line-color", ROAD],
+    ["highway_motorway_casing", "line-color", ROAD_CASING],
+    ["highway_motorway_inner", "line-color", "#6c6c74"],
+    ["highway_motorway_subtle", "line-color", ROAD],
+    ["railway", "line-color", ROAD],
+    ["railway_minor", "line-color", ROAD],
+    ["railway_transit", "line-color", ROAD],
+    ["boundary_state", "line-color", "#5f5f66"],
+    ["boundary_country_z0-4", "line-color", "#6a6a72"],
+    ["boundary_country_z5-", "line-color", "#6a6a72"],
+    ["water_name", "text-color", "#8f949c"],
+    ["water_name", "text-halo-color", NAME_HALO],
+    ["highway_name_other", "text-color", "#9d9da4"],
+    ["highway_name_other", "text-halo-color", NAME_HALO],
+    ["highway_name_motorway", "text-color", "#b2b2b9"],
+    ...[
+      "place_other",
+      "place_suburb",
+      "place_village",
+      "place_town",
+      "place_city",
+      "place_city_large",
+      "place_state",
+      "place_country_other",
+      "place_country_minor",
+      "place_country_major",
+    ].flatMap((layer) => [
+      [layer, "text-color", NAME] as const,
+      [layer, "text-halo-color", NAME_HALO] as const,
+    ]),
+  ];
+
+function toneDark(map: MapLibre) {
+  for (const [layer, property, color] of DARK_TONES) {
+    if (map.getLayer(layer)) map.setPaintProperty(layer, property, color);
+  }
+}
 
 /** Brazil, from the far west to the far east and from the south to the north. */
 const BRAZIL: [[number, number], [number, number]] = [
@@ -144,6 +212,8 @@ export function StreetMap({
   const map = useRef<MapLibre | null>(null);
   const markers = useRef(new Map<string, Marker>());
   const theme = useDocumentTheme();
+  const themeNow = useRef(theme);
+  themeNow.current = theme;
   const [unavailable, setUnavailable] = useState(false);
   const handlers = useRef({ onPinHover, onPinClick });
   handlers.current = { onPinHover, onPinClick };
@@ -166,8 +236,12 @@ export function StreetMap({
       return;
     }
     created.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
-    // Each style, the first and one swapped in for the dark or light appearance, is written in Portuguese.
-    created.on("style.load", () => writeInPortuguese(created));
+    // Each style, the first and one swapped in for the dark or light appearance, is written in Portuguese, and the dark
+    // one is lifted so it can be read.
+    created.on("style.load", () => {
+      writeInPortuguese(created);
+      if (themeNow.current === "dark") toneDark(created);
+    });
     map.current = created;
     return () => {
       for (const marker of markers.current.values()) marker.remove();

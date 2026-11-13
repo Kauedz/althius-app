@@ -7,7 +7,8 @@ import {
 } from "@althius/contracts";
 import { discoveryChoices } from "@althius/core/signal-catalog";
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { preconnectMapHost } from "../../components/maps/map-host";
 import {
   criteriaOf,
   type DiscoveryFilters,
@@ -21,16 +22,22 @@ import {
   useRounds,
   useSearchRunner,
 } from "../../lib/discovery/use-discovery";
+import { lazyComponent } from "../../lib/preload-recovery";
 import { rpc } from "../../lib/rpc";
 import { byFreshness } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
-import { DiscoveryMap, usePins } from "./discovery-map";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
 import { ActiveSearch, SavedSearches } from "./saved-searches";
+import { usePins } from "./use-pins";
+
+// The map library is large and only this tab draws a map, so it comes when the tab opens and not with the app.
+const DiscoveryMap = lazyComponent(() =>
+  import("./discovery-map").then((module) => module.DiscoveryMap),
+);
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 
@@ -81,6 +88,8 @@ export function DiscoveryTab({
   const lgpd = useLgpd("discovery_send");
   const runner = useSearchRunner();
   const wide = useWide();
+  // The map's tiles come from another host: open the connection while the map's code is still loading.
+  useEffect(preconnectMapHost, []);
   const wasWaiting = useRef(false);
   useEffect(() => {
     if (wasWaiting.current && !waiting) void discovery.reload();
@@ -285,16 +294,18 @@ export function DiscoveryTab({
       </aside>
       <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:block">
         <div className="h-80 shrink-0 lg:absolute lg:inset-0 lg:h-auto">
-          <DiscoveryMap
-            candidates={shown}
-            pins={pins}
-            active={activeId ?? openId ?? undefined}
-            focus={openId ?? undefined}
-            inset={wide ? PANEL_INSET : 0}
-            actionsOf={actionsOf}
-            onOpen={setOpenId}
-            onHover={setActiveId}
-          />
+          <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
+            <DiscoveryMap
+              candidates={shown}
+              pins={pins}
+              active={activeId ?? openId ?? undefined}
+              focus={openId ?? undefined}
+              inset={wide ? PANEL_INSET : 0}
+              actionsOf={actionsOf}
+              onOpen={setOpenId}
+              onHover={setActiveId}
+            />
+          </Suspense>
         </div>
         <CompanyPanel
           className="border-t border-border bg-background lg:absolute lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-xl lg:border lg:shadow-lg"

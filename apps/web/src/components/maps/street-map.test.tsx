@@ -48,6 +48,16 @@ const fake = vi.hoisted(() => {
         ],
       };
     }
+    /** The paint a style's layers were given: what the map was asked to colour, by layer and property. */
+    paint = new Map<string, string>();
+    /** The layers of the dark style that this stand-in holds besides the labels. */
+    known = new Set(["background", "water", "place_city", "highway_major_inner"]);
+    getLayer(id: string) {
+      return this.known.has(id) || this.layout.has(id) ? { id } : undefined;
+    }
+    setPaintProperty(id: string, name: string, value: string) {
+      this.paint.set(`${id}/${name}`, value);
+    }
     getLayoutProperty(id: string) {
       return this.layout.get(id);
     }
@@ -240,6 +250,38 @@ describe("the street map", () => {
   it("draws no credits line in its corner", async () => {
     await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
     expect(fake.maps[0]?.options.attributionControl).toBe(false);
+  });
+
+  it("lifts the dark style so land, water, streets and names can be told apart, and leaves the light one alone", async () => {
+    document.documentElement.dataset.theme = "dark";
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    const dark = fake.maps[0]!;
+    dark.handlers.get("style.load")?.();
+    expect(dark.paint.get("background/background-color")).toBe("#222225");
+    expect(dark.paint.get("water/fill-color")).toBe("#141416");
+    expect(dark.paint.get("highway_major_inner/line-color")).toBe("#5a5a61");
+    expect(dark.paint.get("place_city/text-color")).toBe("#c4c4ca");
+    // A layer the style does not have is not painted, and does not break the rest.
+    expect(dark.paint.has("place_town/text-color")).toBe(false);
+
+    act(() => root.unmount());
+    document.documentElement.dataset.theme = "light";
+    root = createRoot(container);
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    const light = fake.maps.at(-1)!;
+    light.handlers.get("style.load")?.();
+    expect(light.paint.size).toBe(0);
+  });
+
+  it("lifts a dark style that arrives after the app switched to dark", async () => {
+    await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+    const map = fake.maps[0]!;
+    await act(async () => {
+      document.documentElement.dataset.theme = "dark";
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    map.handlers.get("style.load")?.();
+    expect(map.paint.get("background/background-color")).toBe("#222225");
   });
 
   it("follows the app's dark appearance", async () => {
