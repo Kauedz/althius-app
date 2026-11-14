@@ -12,11 +12,11 @@ import {
   Spinner,
   Toggle,
 } from "@althius/ui-web";
+import { Disclosure } from "@althius/ui-web/components/ui/disclosure";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { SETTINGS_CONTENT_WIDTH } from "../components/SettingsRows";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
@@ -195,7 +195,7 @@ export function MemorySettingsOverlay({
 
           <CompanyGraphSection workspaceName={workspaceName} onClose={onClose} />
 
-          <div className={`space-y-5 ${SETTINGS_CONTENT_WIDTH}`}>
+          <div className="space-y-5">
             <SpaceMemorySection />
             <MemoryUpkeepSwitch />
 
@@ -260,11 +260,18 @@ export function MemorySettingsOverlay({
                 <p className="mt-1 text-[13px] text-muted-foreground">
                   <Trans>Lets bots save and recall facts by meaning, alongside MEMORY.md.</Trans>
                 </p>
+                <p className="mt-3 text-[14px] text-foreground">{registration.name}</p>
                 {MEMORY_PROVIDER_SETTINGS.length > 1 ? (
-                  <div className="mt-3">
+                  // The first provider is the one most people want; the others are for those who run their own.
+                  <Disclosure
+                    className="mt-3"
+                    defaultOpen={registration.id !== defaultRegistration.id}
+                    summary={<Trans>Advanced</Trans>}
+                    summaryClassName="text-[13px] text-muted-foreground"
+                  >
                     <NativeSelect
                       aria-labelledby={providerSelectId}
-                      className="w-full"
+                      className="mt-3 w-full"
                       value={selectedProvider}
                       disabled={busy}
                       onChange={(event) => setSelectedProvider(event.target.value)}
@@ -275,10 +282,8 @@ export function MemorySettingsOverlay({
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>
-                  </div>
-                ) : (
-                  <p className="mt-3 text-[14px] text-foreground">{registration.name}</p>
-                )}
+                  </Disclosure>
+                ) : null}
 
                 <div className="mt-4">
                   <ScopePicker value={defaultScope} disabled={busy} onChange={setDefaultScope} />

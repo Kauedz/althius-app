@@ -168,6 +168,8 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await expect(settings.getByTestId("memory-settings")).toBeVisible();
   const memory = settings.getByTestId("memory-settings");
   await memory.getByRole("button", { name: "Connect memory provider", exact: true }).click();
+  // The providers for people who run their own are behind Advanced.
+  await memory.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(memory.getByLabel("Provider")).toBeVisible();
   await chooseOption(memory.getByLabel("Provider"), { value: "serenity" });
   await expect(memory.getByLabel("MCP endpoint")).toBeVisible();

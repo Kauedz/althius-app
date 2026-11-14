@@ -1246,6 +1246,7 @@ msgstr "Ads the company is running, in the channels you select."
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -1993,10 +1994,6 @@ msgstr "Branches only"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Brand or competitor"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Browse MCP servers"
-msgstr "Browse MCP servers"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4718,10 +4715,6 @@ msgstr "Excluded · {count}"
 msgid "Excluded companies"
 msgstr "Excluded companies"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Executor token"
-msgstr "Executor token"
-
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "Expand"
@@ -6596,6 +6589,10 @@ msgstr "Monthly data limit reached"
 msgid "More"
 msgstr "More"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "More apps"
+msgstr "More apps"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "More computer actions"
@@ -7974,10 +7971,6 @@ msgstr "Pipeline forecast"
 msgid "Planets"
 msgstr "Planets"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Platform key"
-msgstr "Platform key"
-
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "Play {name}"
@@ -9207,6 +9200,7 @@ msgstr "Screen not connected"
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
+#: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -9265,10 +9259,6 @@ msgstr "Search excluded"
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr "Search for new signals"
-
-#: src/components/integrations/IntegrationSetup.tsx
-msgid "Search integrations.sh"
-msgstr "Search integrations.sh"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search memory"

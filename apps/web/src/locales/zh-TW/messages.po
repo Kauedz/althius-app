@@ -1247,6 +1247,7 @@ msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -1994,10 +1995,6 @@ msgstr ""
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr ""
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Browse MCP servers"
-msgstr "瀏覽 MCP 伺服器"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4719,10 +4716,6 @@ msgstr ""
 msgid "Excluded companies"
 msgstr ""
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Executor token"
-msgstr "Executor 權杖"
-
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "展開"
@@ -6597,6 +6590,10 @@ msgstr ""
 msgid "More"
 msgstr "更多"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "More apps"
+msgstr "更多應用程式"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "更多電腦操作"
@@ -7975,10 +7972,6 @@ msgstr ""
 msgid "Planets"
 msgstr "行星"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Platform key"
-msgstr ""
-
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "播放 {name}"
@@ -9208,6 +9201,7 @@ msgstr "螢幕未連線"
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
+#: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -9266,10 +9260,6 @@ msgstr ""
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr ""
-
-#: src/components/integrations/IntegrationSetup.tsx
-msgid "Search integrations.sh"
-msgstr "搜尋 integrations.sh"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search memory"

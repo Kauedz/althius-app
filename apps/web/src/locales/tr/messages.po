@@ -1246,6 +1246,7 @@ msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -1992,10 +1993,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
-msgstr ""
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Browse MCP servers"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -4718,10 +4715,6 @@ msgstr ""
 msgid "Excluded companies"
 msgstr ""
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Executor token"
-msgstr "Executor belirteci"
-
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "Genişlet"
@@ -6596,6 +6589,10 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+#: src/pages/PluginsOverlay.tsx
+msgid "More apps"
+msgstr "Daha fazla uygulama"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr ""
@@ -7974,10 +7971,6 @@ msgstr ""
 msgid "Planets"
 msgstr "Gezegenler"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Platform key"
-msgstr ""
-
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "{name} dosyasını oynat"
@@ -9207,6 +9200,7 @@ msgstr "Ekran bağlı değil"
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
+#: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -9264,10 +9258,6 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
-msgstr ""
-
-#: src/components/integrations/IntegrationSetup.tsx
-msgid "Search integrations.sh"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

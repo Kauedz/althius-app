@@ -1246,6 +1246,7 @@ msgstr "Anúncios que a empresa está veiculando, no canal que você escolher."
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -1646,7 +1647,7 @@ msgstr "Argumentos:"
 #: src/components/SidebarFooter.tsx
 #: src/pages/Artifacts.tsx
 msgid "Artifacts"
-msgstr "Artefatos"
+msgstr "Arquivos"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Ask"
@@ -1993,10 +1994,6 @@ msgstr "Só filiais"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Marca ou concorrente"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Browse MCP servers"
-msgstr "Explorar servidores MCP"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -3303,7 +3300,7 @@ msgstr "Não foi possível excluir o espaço"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not delete this artifact."
-msgstr "Não foi possível excluir este artefato."
+msgstr "Não foi possível excluir este arquivo."
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not disconnect memory provider"
@@ -3368,7 +3365,7 @@ msgstr "Não foi possível carregar as regras de aprovação"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load artifacts."
-msgstr "Não foi possível carregar os artefatos."
+msgstr "Não foi possível carregar os arquivos."
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Could not load billing"
@@ -3415,7 +3412,7 @@ msgstr "Não foi possível carregar a habilidade"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
-msgstr "Não foi possível carregar este artefato."
+msgstr "Não foi possível carregar este arquivo."
 
 #: src/pages/PeerMessagesOverlay.tsx
 msgid "Could not load this chat."
@@ -4717,10 +4714,6 @@ msgstr "Excluídas · {count}"
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Excluded companies"
 msgstr "Empresas excluídas"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Executor token"
-msgstr "Token do Executor"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
@@ -6596,6 +6589,10 @@ msgstr "Limite mensal de dados atingido"
 msgid "More"
 msgstr "Mais"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "More apps"
+msgstr "Mais apps"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "Mais ações do computador"
@@ -6957,7 +6954,7 @@ msgstr "Nenhum aplicativo corresponde à sua pesquisa."
 
 #: src/pages/Artifacts.tsx
 msgid "No artifacts found."
-msgstr "Nenhum artefato encontrado."
+msgstr "Nenhum arquivo encontrado."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "No auth"
@@ -7034,7 +7031,7 @@ msgstr "Nenhum catálogo de aplicativos gerenciados está configurado nesta impl
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
-msgstr "Nenhum artefato correspondente nesta página."
+msgstr "Nenhum arquivo correspondente nesta página."
 
 #: src/pages/model-settings/model-picker.tsx
 #: src/pages/model-settings/role-model-picker.tsx
@@ -7973,10 +7970,6 @@ msgstr "Previsão de pipeline"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Planets"
 msgstr "Planetas"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Platform key"
-msgstr "Chave da plataforma"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -9207,6 +9200,7 @@ msgstr "Tela não conectada"
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
+#: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -9236,7 +9230,7 @@ msgstr "Pesquisar apps"
 
 #: src/pages/Artifacts.tsx
 msgid "Search artifacts…"
-msgstr "Pesquisar artefatos…"
+msgstr "Pesquisar arquivos…"
 
 #: src/pages/shell/command-palette.tsx
 msgid "Search bots, actions, and settings"
@@ -9265,10 +9259,6 @@ msgstr "Buscar nas excluídas"
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr "Buscar sinais novos"
-
-#: src/components/integrations/IntegrationSetup.tsx
-msgid "Search integrations.sh"
-msgstr "Pesquisar no integrations.sh"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search memory"
@@ -10566,7 +10556,7 @@ msgstr "Esta fonte de dados não está disponível neste servidor."
 #. placeholder {0}: pendingDelete.versionCount
 #: src/pages/Artifacts.tsx
 msgid "This deletes all {0} versions of this artifact. This can't be undone."
-msgstr "Isto exclui todas as {0} versões deste artefato. Não é possível desfazer."
+msgstr "Isto exclui todas as {0} versões deste arquivo. Não é possível desfazer."
 
 #: src/pages/AdminCompanies.tsx
 msgid "This deletes the workspace, its bots and files, and the accounts that are only in it. It cannot be undone."

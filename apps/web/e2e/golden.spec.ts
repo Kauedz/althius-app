@@ -227,17 +227,14 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await expect(page.getByTestId("connection-detail")).toHaveCount(0);
   await expect(linearRow.getByRole("button", { name: "Add", exact: true })).toBeVisible();
 
-  // Custom sources live behind one menu: MCP → OpenAPI → GraphQL → Executor → Platform.
+  // More apps and the domain search come first; the sources for people who run their own come after.
   await page.getByRole("button", { name: "Add custom", exact: true }).click();
   const addItems = page.getByRole("menuitem");
   await expect(addItems).toHaveText([
+    "More apps",
+    "Search by domain",
     "MCP server",
     "OpenAPI",
-    "GraphQL",
-    "Executor",
-    "Platform",
-    "Browse MCP servers",
-    "Search by domain",
     "Manage MCP servers",
   ]);
   await captureScreenshot(page, testInfo, "01-graphql-advanced-order");
@@ -277,11 +274,6 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   };
   const toolSources = page.getByTestId("tool-sources");
 
-  await addSource("Platform");
-  await form.getByLabel("Platform key", { exact: true }).fill("fake-treg-browser-credential");
-  await form.getByRole("button", { name: "Verify and add", exact: true }).click();
-  await expect(toolSources.getByText(/MCP\s*https:\/\/treg\.to\/mcp\//)).toBeVisible();
-
   await addSource("MCP server");
   await form.getByLabel("Name", { exact: true }).fill("Browser MCP");
   await form.getByLabel("URL", { exact: true }).fill("https://mcp.example.test/mcp");
@@ -296,22 +288,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await form.getByRole("button", { name: "Verify and add", exact: true }).click();
   await expect(toolSources.getByText(/OpenAPI\s*https:\/\/api\.example\.test\/v1/)).toBeVisible();
 
-  await addSource("Executor");
-  await expect(form.getByLabel("Name", { exact: true })).toHaveValue("Executor");
-  await form.getByLabel("URL", { exact: true }).fill("https://executor.example.test/mcp");
-  await form.getByLabel("Executor token", { exact: true }).fill("fake-executor-browser-credential");
-  await form.getByRole("button", { name: "Verify and add", exact: true }).click();
-  await expect(toolSources.getByText(/MCP\s*https:\/\/executor\.example\.test\/mcp/)).toBeVisible();
   await captureScreenshot(page, testInfo, "11d-provider-emulators");
-
-  await addSource("GraphQL");
-  await form.getByLabel("Name", { exact: true }).fill("Browser GraphQL");
-  await form.getByLabel("URL", { exact: true }).fill("https://graphql.example.test/graphql");
-  await form.getByRole("button", { name: "Verify and add", exact: true }).click();
-  await expect(
-    toolSources.getByText(/GraphQL\s*https:\/\/graphql\.example\.test\/graphql/),
-  ).toBeVisible();
-  await captureScreenshot(page, testInfo, "02-graphql-installed");
 
   await page.getByRole("button", { name: "Close integrations" }).click();
 

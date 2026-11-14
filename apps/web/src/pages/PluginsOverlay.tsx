@@ -99,7 +99,7 @@ function ConnectorIcon({
   return <ConnectorMark name={name} slug={slug} logoUrl={logo} size={size} />;
 }
 
-type SourceKind = "treg" | "executor" | "mcp" | "api" | "graphql";
+type SourceKind = "mcp" | "api";
 type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain";
 
 const NO_CATALOG: ConnectionCatalogItem[] = [];
@@ -572,10 +572,10 @@ export function PluginsOverlay({
     setSourceKind(kind);
     setSourceError(null);
     setSourceHint(null);
-    setSourceName(kind === "treg" ? "Platform" : kind === "executor" ? "Executor" : "");
-    setSourceUrl(kind === "treg" ? "https://treg.to/mcp/" : "");
+    setSourceName("");
+    setSourceUrl("");
     setCredential("");
-    setAuthType(kind === "treg" || kind === "executor" ? "bearer" : "none");
+    setAuthType("none");
     setAuthName("x-api-key");
   }
 
@@ -624,29 +624,11 @@ export function PluginsOverlay({
         ...(authType === "header" ? { name: authName.trim() } : {}),
       };
       await rpc.capabilities.install({
-        kind: sourceKind === "treg" || sourceKind === "executor" ? "mcp" : sourceKind,
-        name:
-          sourceName.trim() ||
-          (sourceKind === "treg"
-            ? "Platform"
-            : sourceKind === "executor"
-              ? "Executor"
-              : sourceKind === "graphql"
-                ? "GraphQL"
-                : "Custom connector"),
+        kind: sourceKind,
+        name: sourceName.trim() || "Custom connector",
         source: sourceUrl.trim(),
         credential: credential.trim() || undefined,
-        config:
-          sourceKind === "treg"
-            ? { preset: "treg", auth: { type: "bearer" } }
-            : sourceKind === "api"
-              ? { openApi: true, auth }
-              : sourceKind === "graphql"
-                ? { auth }
-                : {
-                    preset: "custom",
-                    auth: sourceKind === "executor" ? { type: "bearer" } : auth,
-                  },
+        config: sourceKind === "api" ? { openApi: true, auth } : { preset: "custom", auth },
       });
       setCredential("");
       setSourceKind(null);
@@ -990,22 +972,19 @@ export function PluginsOverlay({
           <Plus />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={() => beginSource("mcp")}>
-            <Trans>MCP server</Trans>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => beginSource("api")}>OpenAPI</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => beginSource("graphql")}>GraphQL</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => beginSource("executor")}>Executor</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => beginSource("treg")}>Platform</DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => openAddView("browseMcp")}>
-            <Trans>Browse MCP servers</Trans>
+            <Trans>More apps</Trans>
           </DropdownMenuItem>
           {catalogFeedEnabled ? (
             <DropdownMenuItem onClick={() => openAddView("domain")}>
               <Trans>Search by domain</Trans>
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => beginSource("mcp")}>
+            <Trans>MCP server</Trans>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => beginSource("api")}>OpenAPI</DropdownMenuItem>
           {onOpenMcp ? (
             <DropdownMenuItem onClick={onOpenMcp}>
               <Trans>Manage MCP servers</Trans>
@@ -1036,23 +1015,9 @@ export function PluginsOverlay({
 
   function renderSourceForm() {
     if (!sourceKind) return null;
-    const custom = sourceKind !== "treg" && sourceKind !== "executor";
     return (
       <div data-testid="integrations-source-form" className="max-w-xl space-y-6">
-        {renderViewTitle(
-          sourceKind === "treg" ? (
-            "Platform"
-          ) : sourceKind === "executor" ? (
-            "Executor"
-          ) : sourceKind === "mcp" ? (
-            <Trans>MCP server</Trans>
-          ) : sourceKind === "graphql" ? (
-            "GraphQL"
-          ) : (
-            "OpenAPI"
-          ),
-          leaveSource,
-        )}
+        {renderViewTitle(sourceKind === "mcp" ? <Trans>MCP server</Trans> : "OpenAPI", leaveSource)}
         <form
           className="space-y-4"
           onSubmit={(event) => {
@@ -1071,49 +1036,41 @@ export function PluginsOverlay({
               autoFocus
             />
           </Field>
-          {sourceKind !== "treg" ? (
-            <Field>
-              <FieldLabel htmlFor="source-url">URL</FieldLabel>
-              <Input
-                id="source-url"
-                value={sourceUrl}
-                onChange={(event) => setSourceUrl(event.target.value)}
-                placeholder={
-                  sourceKind === "mcp"
-                    ? "https://example.com/mcp"
-                    : sourceKind === "executor"
-                      ? "https://executor.example/mcp"
-                      : sourceKind === "graphql"
-                        ? "https://example.com/graphql"
-                        : "https://example.com/openapi.json"
-                }
-              />
-            </Field>
-          ) : null}
-          {custom ? (
-            <Field>
-              <FieldLabel htmlFor="source-auth">
-                <Trans>Authentication</Trans>
-              </FieldLabel>
-              <NativeSelect
-                id="source-auth"
-                className="w-full"
-                value={authType}
-                onChange={(event) => setAuthType(event.target.value as typeof authType)}
-              >
-                <NativeSelectOption value="none">
-                  <Trans>No authentication</Trans>
-                </NativeSelectOption>
-                <NativeSelectOption value="bearer">
-                  <Trans>Bearer token</Trans>
-                </NativeSelectOption>
-                <NativeSelectOption value="header">
-                  <Trans>API key header</Trans>
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
-          ) : null}
-          {custom && authType === "header" ? (
+          <Field>
+            <FieldLabel htmlFor="source-url">URL</FieldLabel>
+            <Input
+              id="source-url"
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+              placeholder={
+                sourceKind === "mcp"
+                  ? "https://example.com/mcp"
+                  : "https://example.com/openapi.json"
+              }
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="source-auth">
+              <Trans>Authentication</Trans>
+            </FieldLabel>
+            <NativeSelect
+              id="source-auth"
+              className="w-full"
+              value={authType}
+              onChange={(event) => setAuthType(event.target.value as typeof authType)}
+            >
+              <NativeSelectOption value="none">
+                <Trans>No authentication</Trans>
+              </NativeSelectOption>
+              <NativeSelectOption value="bearer">
+                <Trans>Bearer token</Trans>
+              </NativeSelectOption>
+              <NativeSelectOption value="header">
+                <Trans>API key header</Trans>
+              </NativeSelectOption>
+            </NativeSelect>
+          </Field>
+          {authType === "header" ? (
             <Field>
               <FieldLabel htmlFor="source-header">
                 <Trans>Header name</Trans>
@@ -1125,16 +1082,10 @@ export function PluginsOverlay({
               />
             </Field>
           ) : null}
-          {!custom || authType !== "none" ? (
+          {authType !== "none" ? (
             <Field>
               <FieldLabel htmlFor="source-credential">
-                {sourceKind === "treg" ? (
-                  <Trans>Platform key</Trans>
-                ) : sourceKind === "executor" ? (
-                  <Trans>Executor token</Trans>
-                ) : (
-                  <Trans>Credential</Trans>
-                )}
+                <Trans>Credential</Trans>
               </FieldLabel>
               <Input
                 id="source-credential"
@@ -1259,7 +1210,7 @@ export function PluginsOverlay({
   function renderBrowseMcp() {
     return (
       <div className="space-y-6">
-        {renderViewTitle(<Trans>Browse MCP servers</Trans>, () => setView("browse"))}
+        {renderViewTitle(<Trans>More apps</Trans>, () => setView("browse"))}
         <IntegrationSetup
           botId={activeBotId}
           onDone={() => {

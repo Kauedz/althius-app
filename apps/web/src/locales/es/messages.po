@@ -1246,6 +1246,7 @@ msgstr "Anuncios que la empresa está publicando, en el canal que elijas."
 
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/Onboarding.tsx
@@ -1993,10 +1994,6 @@ msgstr ""
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Marca o competidor"
-
-#: src/pages/PluginsOverlay.tsx
-msgid "Browse MCP servers"
-msgstr "Explorar servidores MCP"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4718,10 +4715,6 @@ msgstr ""
 msgid "Excluded companies"
 msgstr ""
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Executor token"
-msgstr "Token de Executor"
-
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "Expandir"
@@ -6596,6 +6589,10 @@ msgstr ""
 msgid "More"
 msgstr "Más"
 
+#: src/pages/PluginsOverlay.tsx
+msgid "More apps"
+msgstr "Más apps"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "Más acciones de computadora"
@@ -7974,10 +7971,6 @@ msgstr "Pronóstico de pipeline"
 msgid "Planets"
 msgstr "Planetas"
 
-#: src/pages/PluginsOverlay.tsx
-msgid "Platform key"
-msgstr "Clave de la plataforma"
-
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "Reproducir {name}"
@@ -9207,6 +9200,7 @@ msgstr "Pantalla no conectada"
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
+#: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/exclusions-sheet.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -9265,10 +9259,6 @@ msgstr ""
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr ""
-
-#: src/components/integrations/IntegrationSetup.tsx
-msgid "Search integrations.sh"
-msgstr "Buscar en integrations.sh"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search memory"
