@@ -55,6 +55,7 @@ import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/rea
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AssistantAccessPanel } from "../components/integrations/AssistantAccessPanel";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
 import type {
   ManagedAppLink,
@@ -100,7 +101,7 @@ function ConnectorIcon({
 }
 
 type SourceKind = "mcp" | "api";
-type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain";
+type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain" | "assistants";
 
 const NO_CATALOG: ConnectionCatalogItem[] = [];
 const NO_CONNECTIONS: Connection[] = [];
@@ -178,6 +179,7 @@ export function PluginsOverlay({
   const queryClient = useQueryClient();
   const mcpOptions = queries.mcp.servers.list.queryOptions();
   const mcpQuery = useQuery(mcpOptions);
+  const assistantAccess = useQuery(queries.assistants.info.queryOptions());
   const mcpServers = mcpQuery.data ?? [];
   const mcpError = mcpQuery.error ? errorText(mcpQuery.error, t`Could not load MCP servers`) : null;
   async function loadIntegrations() {
@@ -990,6 +992,11 @@ export function PluginsOverlay({
               <Trans>Manage MCP servers</Trans>
             </DropdownMenuItem>
           ) : null}
+          {assistantAccess.data?.enabled ? (
+            <DropdownMenuItem onClick={() => openAddView("assistants")}>
+              <Trans>Connect another assistant</Trans>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -1203,6 +1210,15 @@ export function PluginsOverlay({
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  function renderAssistants() {
+    return (
+      <div className="space-y-6">
+        {renderViewTitle(<Trans>Connect another assistant</Trans>, () => setView("browse"))}
+        <AssistantAccessPanel />
       </div>
     );
   }
@@ -1547,6 +1563,8 @@ export function PluginsOverlay({
             renderDomainSearch()
           ) : view === "browseMcp" ? (
             renderBrowseMcp()
+          ) : view === "assistants" ? (
+            renderAssistants()
           ) : (
             <>
               {catalogLoaded && showFeatured && !category ? (

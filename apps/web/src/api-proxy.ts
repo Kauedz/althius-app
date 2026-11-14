@@ -49,6 +49,9 @@ export function apiProxy(
     // Native app domain association, served by the API from deployment settings.
     "/.well-known/apple-app-site-association": options(false),
     "/.well-known/assetlinks.json": options(false),
+    // Where another assistant (Claude, ChatGPT, Grok) learns how to sign a person in.
+    "/.well-known/oauth-authorization-server": options(false),
+    "/.well-known/oauth-protected-resource": options(false),
   };
 }
 

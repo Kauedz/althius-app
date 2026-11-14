@@ -25,6 +25,9 @@ export const SECURITY_EVENT_TYPES = [
   "approval.policy.changed",
   "egress.refused",
   "rate_limit.hit",
+  "assistant.authorized",
+  "assistant.revoked",
+  "assistant.tool_call",
 ] as const;
 
 export const SecurityEventTypeSchema = z.enum(SECURITY_EVENT_TYPES);

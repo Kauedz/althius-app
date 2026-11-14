@@ -125,6 +125,7 @@ import {
 import { createAuth, isBlockedAuthPath, loopbackTwinOrigins } from "@althius/auth";
 import type { Actor, AuthCapabilities } from "@althius/contracts";
 import {
+  ASSISTANT_MCP_PATH,
   isLocalhostOrLoopbackIp,
   PLUGIN_SUBMISSIONS_PATH,
   SERVER_BUILD_HEADER,
@@ -175,6 +176,7 @@ import { mountAccountExportRoute } from "./account-export.js";
 import { mountAccountImportRoute } from "./account-import.js";
 import { mountAppAssociation, nativePasskeys } from "./app-association.js";
 import { storeInboundAttachment } from "./artifacts.js";
+import { mountAssistantAccess } from "./assistant-access.js";
 import { createBillingService } from "./billing.js";
 import { mountBillingRoutes } from "./billing-webhook.js";
 import { clientBuildMiddleware, readDeployedWebBuild } from "./client-build.js";
@@ -642,8 +644,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       .remove(userId)
       .catch((error) => getLogger().error("push token removal failed", error));
   };
+  const assistantServerUrl = env.assistantAccessEnabled
+    ? new URL(ASSISTANT_MCP_PATH, env.authUrl).href
+    : undefined;
   const auth = createAuth(prisma, {
     analytics,
+    assistantAccess: assistantServerUrl ? { resourceUrl: assistantServerUrl } : undefined,
     passwordAuth: env.passwordAuth,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
@@ -928,6 +934,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     telegram: reloadMessaging ? { settings: telegramKey, reload: reloadMessaging } : undefined,
     reloadMessaging,
     env: {
+      assistantServerUrl,
       phoneCallsEnabled: env.phoneCallsEnabled,
       phoneCallRingSeconds: env.phoneCallRingSeconds,
       ticketBoardEnabled,
@@ -1053,6 +1060,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     await auditAuthResponse(path, ip, response);
     return response;
   });
+  if (assistantServerUrl) {
+    mountAssistantAccess(app, {
+      prisma,
+      authUrl: env.authUrl,
+      handleAuth: (request) => auth.handler(request),
+      clientIp: requestClientIp,
+    });
+  }
   mountLocalComputerHost(app, {
     token: env.desktopStackToken,
     sandboxProvider: env.sandboxProvider,

@@ -6,6 +6,7 @@ export * from "./apify-enrichment.js";
 export * from "./apify-settings.js";
 export * from "./artifact-store-factory.js";
 export * from "./artifacts.js";
+export * from "./assistant-server.js";
 export * from "./auto-review.js";
 export * from "./auto-review-factory.js";
 export * from "./aws-kms-key-provider.js";
