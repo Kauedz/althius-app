@@ -2,6 +2,7 @@ import { parseBotAvatarValue } from "@althius/contracts";
 import type { LogoAvatarActivity } from "@althius/core";
 import {
   LOGO_AVATAR_DRAWING,
+  LOGO_AVATAR_FRAME,
   logoAvatarDelay,
   logoAvatarDot,
   logoAvatarMode,
@@ -83,32 +84,34 @@ export const LogoAvatar = memo(function LogoAvatar({
         } as CSSProperties
       }
     >
-      <g className="logo-avatar-float">
-        <g className="logo-avatar-sway">
-          <path
-            className="logo-avatar-ink"
-            d={LOGO_AVATAR_DRAWING[logoAvatarTier(size)]}
-            fill="currentColor"
-            fillRule="evenodd"
-          />
-          {mode === "working" || mode === "waiting" ? (
+      <g transform={LOGO_AVATAR_FRAME}>
+        <g className="logo-avatar-float">
+          <g className="logo-avatar-sway">
+            <path
+              className="logo-avatar-ink"
+              d={LOGO_AVATAR_DRAWING[logoAvatarTier(size)]}
+              fill="currentColor"
+              fillRule="evenodd"
+            />
+            {mode === "working" || mode === "waiting" ? (
+              <circle
+                className="logo-avatar-halo"
+                cx={dot.cx}
+                cy={dot.cy}
+                r={dot.r * 1.9}
+                fill={dotFill}
+              />
+            ) : null}
             <circle
-              className="logo-avatar-halo"
+              className="logo-avatar-dot"
               cx={dot.cx}
               cy={dot.cy}
-              r={dot.r * 1.9}
+              r={dot.r}
               fill={dotFill}
+              stroke={ringed ? "currentColor" : "none"}
+              strokeWidth={ringed ? dot.ring : undefined}
             />
-          ) : null}
-          <circle
-            className="logo-avatar-dot"
-            cx={dot.cx}
-            cy={dot.cy}
-            r={dot.r}
-            fill={dotFill}
-            stroke={ringed ? "currentColor" : "none"}
-            strokeWidth={ringed ? dot.ring : undefined}
-          />
+          </g>
         </g>
       </g>
     </svg>

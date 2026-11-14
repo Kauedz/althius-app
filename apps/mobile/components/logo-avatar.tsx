@@ -4,6 +4,7 @@ import {
   contrastRatio,
   LOGO_AVATAR_DRAWING,
   LOGO_AVATAR_ERROR_INK,
+  LOGO_AVATAR_FRAME,
   LOGO_AVATAR_PIVOT,
   logoAvatarDot,
   logoAvatarFrame,
@@ -90,25 +91,27 @@ export function LogoAvatar({
   const mode = logoAvatarMode(activity);
   const artwork = (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false}>
-      <AnimatedG animatedProps={body}>
-        <Path
-          d={LOGO_AVATAR_DRAWING[logoAvatarTier(size)]}
-          fill={tokens.foreground}
-          fillRule="evenodd"
-          opacity={mode === "error" ? LOGO_AVATAR_ERROR_INK : 1}
-        />
-        {mode === "working" || mode === "waiting" ? (
-          <AnimatedCircle animatedProps={haloProps} cx={dot.cx} cy={dot.cy} fill={fill} />
-        ) : null}
-        <AnimatedCircle
-          animatedProps={dotProps}
-          cx={dot.cx}
-          cy={dot.cy}
-          fill={fill}
-          stroke={ringed ? tokens.foreground : "none"}
-          strokeWidth={ringed ? dot.ring : 0}
-        />
-      </AnimatedG>
+      <G transform={LOGO_AVATAR_FRAME}>
+        <AnimatedG animatedProps={body}>
+          <Path
+            d={LOGO_AVATAR_DRAWING[logoAvatarTier(size)]}
+            fill={tokens.foreground}
+            fillRule="evenodd"
+            opacity={mode === "error" ? LOGO_AVATAR_ERROR_INK : 1}
+          />
+          {mode === "working" || mode === "waiting" ? (
+            <AnimatedCircle animatedProps={haloProps} cx={dot.cx} cy={dot.cy} fill={fill} />
+          ) : null}
+          <AnimatedCircle
+            animatedProps={dotProps}
+            cx={dot.cx}
+            cy={dot.cy}
+            fill={fill}
+            stroke={ringed ? tokens.foreground : "none"}
+            strokeWidth={ringed ? dot.ring : 0}
+          />
+        </AnimatedG>
+      </G>
     </Svg>
   );
   return pokeable ? (

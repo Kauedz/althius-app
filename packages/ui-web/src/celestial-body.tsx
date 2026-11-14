@@ -24,6 +24,18 @@ const FRAMES: Record<
   swirl: { r: 32, clip: true, dot: [-0.03, -0.03, 0.05] },
 };
 
+/**
+ * Every planet is scaled to the same footprint, so a list of bots reads as one set: the disc
+ * fills a radius of 34 of the 100 box, and the ringed planet fits its ring inside 7..93.
+ */
+const FOOTPRINT_RADIUS = 34;
+const RINGED_SCALE = 0.92;
+
+function fitFor(body: CelestialBodyKey): string {
+  const scale = body === "ringed" ? RINGED_SCALE : FOOTPRINT_RADIUS / FRAMES[body].r;
+  return `translate(${CENTER} ${CENTER}) scale(${Math.round(scale * 1000) / 1000}) translate(${-CENTER} ${-CENTER})`;
+}
+
 /** The dot never shrinks below this, so it still reads at 20px. */
 const MIN_DOT: Record<DrawingTier, number> = { lg: 3, md: 4, sm: 5.6 };
 const RING_WIDTH: Record<DrawingTier, number> = { lg: 0.9, md: 1.4, sm: 2 };
@@ -155,34 +167,42 @@ export function CelestialBody({
         ) : null}
       </defs>
       <g className="althius-celestial-body">
-        <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {drawing.back ? (
-            <g clipPath={`url(#behind-${id})`}>
-              <Strokes strokes={drawing.back} />
-            </g>
-          ) : null}
-          <g clipPath={clip ? `url(#inside-${id})` : undefined}>
-            <Strokes strokes={drawing.inner} />
-            {drawing.hatch ? (
-              <g clipPath={`url(#land-${id})`}>
-                <Strokes strokes={drawing.hatch.strokes} />
+        <g transform={fitFor(body)}>
+          <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+            {drawing.back ? (
+              <g clipPath={`url(#behind-${id})`}>
+                <Strokes strokes={drawing.back} />
               </g>
             ) : null}
+            <g clipPath={clip ? `url(#inside-${id})` : undefined}>
+              <Strokes strokes={drawing.inner} />
+              {drawing.hatch ? (
+                <g clipPath={`url(#land-${id})`}>
+                  <Strokes strokes={drawing.hatch.strokes} />
+                </g>
+              ) : null}
+            </g>
+            <Strokes strokes={drawing.outline} />
           </g>
-          <Strokes strokes={drawing.outline} />
+          {working ? (
+            <circle
+              className="althius-dot-halo"
+              cx={dotX}
+              cy={dotY}
+              r={dotR * 1.9}
+              fill={dotFill}
+            />
+          ) : null}
+          <circle
+            className="althius-dot"
+            cx={dotX}
+            cy={dotY}
+            r={dotR}
+            fill={dotFill}
+            stroke={ringed ? "currentColor" : "none"}
+            strokeWidth={ringed ? RING_WIDTH[tier] : undefined}
+          />
         </g>
-        {working ? (
-          <circle className="althius-dot-halo" cx={dotX} cy={dotY} r={dotR * 1.9} fill={dotFill} />
-        ) : null}
-        <circle
-          className="althius-dot"
-          cx={dotX}
-          cy={dotY}
-          r={dotR}
-          fill={dotFill}
-          stroke={ringed ? "currentColor" : "none"}
-          strokeWidth={ringed ? RING_WIDTH[tier] : undefined}
-        />
       </g>
     </svg>
   );
