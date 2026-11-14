@@ -336,6 +336,10 @@ msgstr ""
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {{name} と # 個のボットを削除しますか？}}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "{botLabel} already talks on {takenApp}. Pick another bot."
+msgstr "{botLabel} はすでに {takenApp} で会話しています。別のボットを選んでください。"
+
 #: src/pages/shell/computer-view.tsx
 msgid "{botName}’s computer"
 msgstr "{botName}のコンピューター"
@@ -5863,6 +5867,12 @@ msgstr "DMを連携"
 msgid "Link SSO"
 msgstr "SSOを連携"
 
+#. placeholder {0}: botName(justLinked.botId) ?? ""
+#. placeholder {1}: providerLabel(justLinked.provider)
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Linked. You can now talk to {0} on {1}."
+msgstr "連携しました。{1} で {0} と話せます。"
+
 #: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
@@ -11266,6 +11276,10 @@ msgstr "しばらく待ってから再度テストしてください。"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Waiting for you to send the code…"
+msgstr "コードの送信を待っています…"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

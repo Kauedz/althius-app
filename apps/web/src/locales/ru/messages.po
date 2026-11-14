@@ -336,6 +336,10 @@ msgstr ""
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Удалить {name} и # бота?} few {Удалить {name} и # бота?} many {Удалить {name} и # ботов?} other {Удалить {name} и # бота?}}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "{botLabel} already talks on {takenApp}. Pick another bot."
+msgstr "{botLabel} уже общается в {takenApp}. Выберите другого бота."
+
 #: src/pages/shell/computer-view.tsx
 msgid "{botName}’s computer"
 msgstr "Компьютер {botName}"
@@ -5863,6 +5867,12 @@ msgstr "Привязать ЛС"
 msgid "Link SSO"
 msgstr "Привязать SSO"
 
+#. placeholder {0}: botName(justLinked.botId) ?? ""
+#. placeholder {1}: providerLabel(justLinked.provider)
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Linked. You can now talk to {0} on {1}."
+msgstr "Связано. Теперь можно общаться с {0} в {1}."
+
 #: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
@@ -11266,6 +11276,10 @@ msgstr "Подождите немного и повторите тест."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Waiting for you to send the code…"
+msgstr "Ждём, когда вы отправите код…"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

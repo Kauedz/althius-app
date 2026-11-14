@@ -336,6 +336,10 @@ msgstr ""
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {{name} und seinen # Bot löschen?} other {{name} und seine # Bots löschen?}}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "{botLabel} already talks on {takenApp}. Pick another bot."
+msgstr "{botLabel} spricht bereits über {takenApp}. Wähle einen anderen Bot."
+
 #: src/pages/shell/computer-view.tsx
 msgid "{botName}’s computer"
 msgstr "Computer von {botName}"
@@ -5863,6 +5867,12 @@ msgstr "DMs verknüpfen"
 msgid "Link SSO"
 msgstr "SSO verknüpfen"
 
+#. placeholder {0}: botName(justLinked.botId) ?? ""
+#. placeholder {1}: providerLabel(justLinked.provider)
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Linked. You can now talk to {0} on {1}."
+msgstr "Verknüpft. Du kannst jetzt mit {0} über {1} sprechen."
+
 #: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
@@ -11266,6 +11276,10 @@ msgstr "Warte kurz und teste erneut."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Waiting for you to send the code…"
+msgstr "Warte darauf, dass du den Code sendest…"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

@@ -51,6 +51,8 @@ export function MessagingSettingsPanel() {
     provider: string;
   } | null>(null);
   const [isLinking, setIsLinking] = useState(false);
+  // The link that just worked, so the screen says so instead of only closing the code.
+  const [justLinked, setJustLinked] = useState<{ provider: string; botId: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingUpTelegram, setSettingUpTelegram] = useState(false);
   const [telegramToken, setTelegramToken] = useState("");
@@ -174,6 +176,8 @@ export function MessagingSettingsPanel() {
           active = false;
           window.clearTimeout(expire);
           await writeSaved(queryClient, statusOptions.queryKey, () => next);
+          if (linkRequest)
+            setJustLinked({ provider: linkRequest.provider, botId: linkRequest.botId });
           setLinkRequest(null);
           await refresh();
         }
@@ -300,6 +304,7 @@ export function MessagingSettingsPanel() {
   };
 
   function startLink(provider: string, botId: string) {
+    setJustLinked(null);
     setIsLinking(true);
     // Telegram opens on its own: the window is taken on the click and pointed at the link once it exists.
     const telegramAddress = provider === "telegram" ? status?.addresses?.telegram : undefined;
@@ -344,13 +349,18 @@ export function MessagingSettingsPanel() {
         onChange={(event) => {
           setSelectedBotId(event.target.value);
           setLinkRequest(null);
+          setJustLinked(null);
         }}
       >
-        {bots.map((bot) => (
-          <NativeSelectOption key={bot.id} value={bot.id}>
-            {bot.name}
-          </NativeSelectOption>
-        ))}
+        {bots.map((bot) => {
+          // A bot talks on one chat app only: the ones already taken say where.
+          const taken = status?.identities.find((identity) => identity.botId === bot.id);
+          return (
+            <NativeSelectOption key={bot.id} value={bot.id}>
+              {taken ? `${bot.name} · ${providerLabel(taken.provider)}` : bot.name}
+            </NativeSelectOption>
+          );
+        })}
       </NativeSelect>
     ) : null;
 
@@ -560,7 +570,13 @@ export function MessagingSettingsPanel() {
               />
             ));
             const boundToSelection = linked.some((identity) => identity.botId === linkBotId);
+            // One chat app per bot: the selected bot may already talk somewhere else.
+            const takenElsewhere = (status?.identities ?? []).find(
+              (identity) => identity.botId === linkBotId && identity.provider !== provider,
+            );
             if (canLink && !boundToSelection) {
+              const botLabel = botName(linkBotId) ?? "";
+              const takenApp = takenElsewhere ? providerLabel(takenElsewhere.provider) : "";
               rows.push(
                 <SettingsRow
                   key={`${provider}-connect`}
@@ -568,7 +584,11 @@ export function MessagingSettingsPanel() {
                     <>
                       <p>{providerLabel(provider)}</p>
                       <p className="mt-0.5 text-[13px] text-muted-foreground">
-                        <Trans>Not connected</Trans>
+                        {takenElsewhere ? (
+                          t`${botLabel} already talks on ${takenApp}. Pick another bot.`
+                        ) : (
+                          <Trans>Not connected</Trans>
+                        )}
                       </p>
                     </>
                   }
@@ -592,7 +612,7 @@ export function MessagingSettingsPanel() {
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={!linkBotId || isLinking}
+                        disabled={!linkBotId || isLinking || Boolean(takenElsewhere)}
                         onClick={() => startLink(provider, linkBotId)}
                       >
                         <Trans>Connect</Trans>
@@ -683,35 +703,39 @@ export function MessagingSettingsPanel() {
           </div>
         ) : null}
         {linkCode ? (
-          <div className="mt-3 space-y-2" data-testid="messaging-link-code">
-            <p className="text-[14px] text-foreground/75">
-              {linkAddress ? (
-                <Trans>
-                  Send <span className="font-mono text-foreground">{linkCode}</span> to{" "}
-                  <span className="text-foreground">{linkAddress}</span> from {linkApp} within 10
-                  minutes.
-                </Trans>
-              ) : (
-                <Trans>
-                  Send <span className="font-mono text-foreground">{linkCode}</span> from {linkApp}{" "}
-                  within 10 minutes.
-                </Trans>
-              )}
-            </p>
+          <div
+            className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-border px-4 py-4"
+            data-testid="messaging-link-code"
+          >
             {appDeepLink ? (
-              <div className="flex items-center gap-3">
-                <QRCodeSVG
-                  value={appDeepLink}
-                  size={96}
-                  className="rounded-md bg-white p-1.5"
-                  role="img"
-                  aria-label={
-                    telegramDeepLink ? t`QR code to open Telegram` : t`QR code to open WhatsApp`
-                  }
-                />
+              <QRCodeSVG
+                value={appDeepLink}
+                size={112}
+                className="shrink-0 rounded-md bg-white p-1.5"
+                role="img"
+                aria-label={
+                  telegramDeepLink ? t`QR code to open Telegram` : t`QR code to open WhatsApp`
+                }
+              />
+            ) : null}
+            <div className="min-w-0 flex-1 space-y-3">
+              <p className="text-[14px] text-foreground/75">
+                {linkAddress ? (
+                  <Trans>
+                    Send <span className="font-mono text-foreground">{linkCode}</span> to{" "}
+                    <span className="text-foreground">{linkAddress}</span> from {linkApp} within 10
+                    minutes.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    Send <span className="font-mono text-foreground">{linkCode}</span> from{" "}
+                    {linkApp} within 10 minutes.
+                  </Trans>
+                )}
+              </p>
+              {appDeepLink ? (
                 <Button
                   size="sm"
-                  variant="outline"
                   render={<a href={appDeepLink} target="_blank" rel="noopener noreferrer" />}
                 >
                   {telegramDeepLink ? (
@@ -720,9 +744,25 @@ export function MessagingSettingsPanel() {
                     <Trans>Open in WhatsApp</Trans>
                   )}
                 </Button>
-              </div>
-            ) : null}
+              ) : null}
+              <p
+                className="flex items-center gap-2 text-[13px] text-muted-foreground"
+                data-testid="messaging-link-waiting"
+              >
+                <Spinner aria-hidden className="size-3.5" />
+                <Trans>Waiting for you to send the code…</Trans>
+              </p>
+            </div>
           </div>
+        ) : null}
+        {justLinked && !linkCode ? (
+          <p
+            role="status"
+            className="mt-3 text-[14px] text-success"
+            data-testid="messaging-link-done"
+          >
+            {t`Linked. You can now talk to ${botName(justLinked.botId) ?? ""} on ${providerLabel(justLinked.provider)}.`}
+          </p>
         ) : null}
       </section>
 

@@ -210,6 +210,39 @@ it("lists a chat app linked from the chat app without reopening the dialog", asy
   expect(container.querySelector('[data-testid="messaging-link-code"]')).toBeNull();
 });
 
+it("says it is waiting for the code while it is shown, and says the link worked once it did", async () => {
+  messaging.status.mockResolvedValue(statusWith([]));
+  await startLink();
+  const waiting = container.querySelector('[data-testid="messaging-link-waiting"]');
+  expect(waiting?.textContent).toBe("Waiting for you to send the code…");
+  expect(container.querySelector('[data-testid="messaging-link-done"]')).toBeNull();
+
+  messaging.status.mockResolvedValue(statusWith([identity]));
+  await act(async () => vi.advanceTimersByTimeAsync(3_000));
+
+  expect(container.querySelector('[data-testid="messaging-link-waiting"]')).toBeNull();
+  expect(container.querySelector('[data-testid="messaging-link-done"]')?.textContent).toBe(
+    "Linked. You can now talk to Chief on Telegram.",
+  );
+});
+
+it("does not offer to connect a bot that already talks on another chat app, and says so", async () => {
+  messaging.status.mockResolvedValue({
+    ...statusWith([identity]),
+    providers: ["telegram", "whatsapp"],
+    addresses: { whatsapp: "+15550001111" },
+  });
+  await renderOverlay();
+  const row = [...container.querySelectorAll('[data-testid="messaging-apps"] > div > *')].find(
+    (item) => item.textContent?.startsWith("WhatsApp"),
+  );
+  expect(row?.textContent).toContain("Chief already talks on Telegram. Pick another bot.");
+  const connect = [...(row?.querySelectorAll("button") ?? [])].find(
+    (button) => button.textContent === "Connect",
+  );
+  expect(connect?.hasAttribute("disabled")).toBe(true);
+});
+
 it("stops polling once the link code expires", async () => {
   messaging.status.mockResolvedValue(statusWith([]));
   await startLink();

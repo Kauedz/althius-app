@@ -336,6 +336,10 @@ msgstr ""
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {{name} ve # botu silinsin mi?}}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "{botLabel} already talks on {takenApp}. Pick another bot."
+msgstr "{botLabel} zaten {takenApp} üzerinden konuşuyor. Başka bir bot seçin."
+
 #: src/pages/shell/computer-view.tsx
 msgid "{botName}’s computer"
 msgstr "{botName} adlı botun bilgisayarı"
@@ -5863,6 +5867,12 @@ msgstr "Özel mesajları bağla"
 msgid "Link SSO"
 msgstr "SSO bağla"
 
+#. placeholder {0}: botName(justLinked.botId) ?? ""
+#. placeholder {1}: providerLabel(justLinked.provider)
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Linked. You can now talk to {0} on {1}."
+msgstr "Bağlandı. Artık {1} üzerinden {0} ile konuşabilirsiniz."
+
 #: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
@@ -11266,6 +11276,10 @@ msgstr "Biraz bekle ve yeniden test et."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Waiting for you to send the code…"
+msgstr "Kodu göndermeniz bekleniyor…"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

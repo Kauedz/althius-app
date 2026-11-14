@@ -336,6 +336,10 @@ msgstr ""
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {{name} और उसका # बॉट हटाएँ?} other {{name} और उसके # बॉट हटाएँ?}}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "{botLabel} already talks on {takenApp}. Pick another bot."
+msgstr "{botLabel} पहले से {takenApp} पर बात करता है। कोई दूसरा बॉट चुनें।"
+
 #: src/pages/shell/computer-view.tsx
 msgid "{botName}’s computer"
 msgstr "{botName} का कंप्यूटर"
@@ -5863,6 +5867,12 @@ msgstr "निजी संदेश लिंक करें"
 msgid "Link SSO"
 msgstr "SSO लिंक करें"
 
+#. placeholder {0}: botName(justLinked.botId) ?? ""
+#. placeholder {1}: providerLabel(justLinked.provider)
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Linked. You can now talk to {0} on {1}."
+msgstr "लिंक हो गया। अब आप {1} पर {0} से बात कर सकते हैं।"
+
 #: src/components/approval-ask-text.ts
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/contacts-table.tsx
@@ -11266,6 +11276,10 @@ msgstr "थोड़ी देर रुकें और फिर से पर
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Waiting for you to send the code…"
+msgstr "आपके कोड भेजने का इंतज़ार है…"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

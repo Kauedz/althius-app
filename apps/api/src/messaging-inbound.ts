@@ -126,7 +126,16 @@ async function handleDirectEvent(
     // account and bot; otherwise the line is silent unless the deployment
     // explicitly runs as an open Poke-style signup line.
     if (await tryRedeemLinkCode(deps, event, null)) return;
-    if (!deps.openSignup || event.installationSpaceId) return;
+    if (!deps.openSignup || event.installationSpaceId) {
+      // Said in the log, never to the sender: what arrived, not who sent it or what it said.
+      getLogger().info("messaging inbound ignored: sender is not linked", {
+        provider: event.provider,
+        looksLikeCode: normalizeMessagingLinkCode(event.content) !== null,
+      });
+      // A person who writes before linking is told once, in the conversation, how to link.
+      if (event.isDirect && text) await enqueueUnlinkedHint(deps, event);
+      return;
+    }
     // Media-only delivery is for linked identities; retain text-based signup.
     if (!text) return;
   }
@@ -397,8 +406,43 @@ export async function teamChatSenderCanWakeMessageRoutines(
  * for linked senders it reads as a normal message, for strangers nothing
  * happens (no oracle, no reply spam).
  */
-const INVALID_LINK_CODE_MESSAGE =
-  "This link code is invalid or has expired. Please generate a new code in settings.";
+const INVALID_LINK_CODE_MESSAGE = [
+  "Este código de vínculo é inválido ou expirou. Gere um novo código nas configurações.",
+  "This link code is invalid or has expired. Please generate a new code in settings.",
+].join("\n");
+
+/**
+ * What a person who writes before linking hears, once per conversation. It does not say whose bot or account it is:
+ * only where the code comes from. Both languages, since nothing is known about the sender yet.
+ */
+const UNLINKED_HINT_MESSAGE = [
+  "Para falar com o bot, gere um código em Configurações > Mensageiros no Althius e envie o código aqui.",
+  "To talk to the bot, generate a code in Settings > Messengers in Althius and send the code here.",
+].join("\n");
+
+/** The confirmation of a link, in both languages for the same reason. */
+const linkedMessage = (botName: string) =>
+  [
+    `Vinculado. As mensagens aqui agora chegam ao "${botName}".`,
+    `Linked. Messages here now reach "${botName}".`,
+  ].join("\n");
+
+async function enqueueUnlinkedHint(
+  deps: MessagingInboundDeps,
+  event: MessagingInboundMessage,
+): Promise<void> {
+  const key = `link:hint:${event.threadId}`;
+  // The row stays, so the same conversation is told only once however many times it writes.
+  await deps.prisma.messagingOutbound.createMany({
+    data: [
+      { idempotencyKey: key, kind: "intro", threadId: event.threadId, body: UNLINKED_HINT_MESSAGE },
+    ],
+    skipDuplicates: true,
+  });
+  await deps.jobs.enqueue(messagingDeliverJob()).catch((error) => {
+    getLogger().error("messaging link hint enqueue error", error);
+  });
+}
 
 /**
  * Match Telegram deep link start commands:
@@ -477,7 +521,7 @@ async function tryRedeemLinkCode(
       deps,
       { id: redeemed.identityId },
       redeemed.confirmationKey,
-      `Linked. Messages here now reach "${bot?.name ?? "your agent"}".`,
+      linkedMessage(bot?.name ?? "your agent"),
     );
     return true;
   }
@@ -501,7 +545,7 @@ async function tryRedeemLinkCode(
     deps,
     { id: redeemed.identityId },
     redeemed.confirmationKey,
-    `Linked. Messages here now reach "${bot?.name ?? "your agent"}".`,
+    linkedMessage(bot?.name ?? "your agent"),
   );
   return true;
 }

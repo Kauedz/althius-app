@@ -99,9 +99,24 @@ export class MatrixLineSurface implements MessagingSurface, MatrixLineInbound {
   }
 
   async receive(reply: MatrixReply): Promise<void> {
-    if (!this.sink || !(await this.isLineRoom(reply.roomId))) return;
+    if (!this.sink) {
+      getLogger().info("whatsapp line message dropped", { reason: "no handler yet" });
+      return;
+    }
+    if (!(await this.isLineRoom(reply.roomId))) {
+      getLogger().info("whatsapp line message dropped", { reason: "not a room of the line" });
+      return;
+    }
     const from = whatsappAddressOf(reply.sender);
-    if (!from) return;
+    if (!from) {
+      getLogger().info("whatsapp line message dropped", {
+        reason: "sender is not a WhatsApp user",
+      });
+      return;
+    }
+    getLogger().info("whatsapp line message received", {
+      addressKind: /^\d+$/.test(from) ? "number" : "hidden",
+    });
     await this.sink({
       type: "message",
       provider: PROVIDER,

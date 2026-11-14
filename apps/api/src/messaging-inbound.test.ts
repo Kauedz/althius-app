@@ -1665,13 +1665,29 @@ describe("createMessagingInboundHandler linking", () => {
     expiresAt: new Date(Date.now() + 60_000),
   };
 
-  it("stays silent for unknown senders when open signup is off", async () => {
+  it("tells an unknown sender once how to link, and does nothing else, when open signup is off", async () => {
     const deps = createDeps({ identity: null });
     (deps as unknown as { openSignup: boolean }).openSignup = false;
     const handle = createMessagingInboundHandler(deps);
     await handle(dmEvent);
+    await handle({ ...dmEvent, handle: "handle-2" });
     expect(deps.provision).not.toHaveBeenCalled();
     expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    expect(deps.outboundRows).toEqual([
+      expect.objectContaining({
+        idempotencyKey: "link:hint:sendblue:dm-1",
+        kind: "intro",
+        threadId: "sendblue:dm-1",
+        body: "Para falar com o bot, gere um código em Configurações > Mensageiros no Althius e envie o código aqui.\nTo talk to the bot, generate a code in Settings > Messengers in Althius and send the code here.",
+      }),
+    ]);
+  });
+
+  it("does not answer an unknown sender who sent no text", async () => {
+    const deps = createDeps({ identity: null });
+    (deps as unknown as { openSignup: boolean }).openSignup = false;
+    const handle = createMessagingInboundHandler(deps);
+    await handle({ ...dmEvent, content: "" });
     expect(deps.outboundRows).toHaveLength(0);
   });
 
@@ -1698,12 +1714,12 @@ describe("createMessagingInboundHandler linking", () => {
         idempotencyKey: "link:code-1",
         kind: "dm",
         identityId: "mi-linked",
-        body: 'Linked. Messages here now reach "Chief".',
+        body: 'Vinculado. As mensagens aqui agora chegam ao "Chief".\nLinked. Messages here now reach "Chief".',
       }),
     ]);
   });
 
-  it("ignores expired codes without an oracle reply", async () => {
+  it("answers an expired code like any other unknown message, so it tells nothing about the code", async () => {
     const deps = createDeps({
       identity: null,
       linkCode: { ...liveCode, expiresAt: new Date(Date.now() - 1_000) },
@@ -1712,7 +1728,11 @@ describe("createMessagingInboundHandler linking", () => {
     const handle = createMessagingInboundHandler(deps);
     await handle({ ...dmEvent, content: "ABCD-2345" });
     expect(deps.createdIdentities).toHaveLength(0);
-    expect(deps.outboundRows).toHaveLength(0);
+    expect(deps.outboundRows).toEqual([
+      expect.objectContaining({
+        body: "Para falar com o bot, gere um código em Configurações > Mensageiros no Althius e envie o código aqui.\nTo talk to the bot, generate a code in Settings > Messengers in Althius and send the code here.",
+      }),
+    ]);
     expect(deps.sendUserMessage).not.toHaveBeenCalled();
   });
 
@@ -1752,7 +1772,7 @@ describe("createMessagingInboundHandler linking", () => {
         idempotencyKey: "link:code-1",
         kind: "dm",
         identityId: "mi-linked",
-        body: 'Linked. Messages here now reach "Chief".',
+        body: 'Vinculado. As mensagens aqui agora chegam ao "Chief".\nLinked. Messages here now reach "Chief".',
       }),
     ]);
   });
@@ -1774,7 +1794,7 @@ describe("createMessagingInboundHandler linking", () => {
         idempotencyKey: "link:error:sendblue:handle-1",
         kind: "intro",
         threadId: "sendblue:dm-1",
-        body: "This link code is invalid or has expired. Please generate a new code in settings.",
+        body: "Este código de vínculo é inválido ou expirou. Gere um novo código nas configurações.\nThis link code is invalid or has expired. Please generate a new code in settings.",
       }),
     ]);
   });
@@ -1793,7 +1813,7 @@ describe("createMessagingInboundHandler linking", () => {
         idempotencyKey: "link:error:sendblue:handle-1",
         kind: "intro",
         threadId: "sendblue:dm-1",
-        body: "This link code is invalid or has expired. Please generate a new code in settings.",
+        body: "Este código de vínculo é inválido ou expirou. Gere um novo código nas configurações.\nThis link code is invalid or has expired. Please generate a new code in settings.",
       }),
     ]);
   });
