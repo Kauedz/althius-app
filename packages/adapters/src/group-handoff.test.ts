@@ -411,7 +411,13 @@ describe("explicit group destinations", () => {
       }),
     ).resolves.toMatchObject({ error: "group is no longer available" });
     expect(h.messageCreate).not.toHaveBeenCalled();
-    expect(h.tx.$queryRaw.mock.calls[0]?.slice(1)).toEqual(["group-1", run.spaceId, run.userId]);
+    // The lock admits the creator or a person the group was shared with.
+    expect(h.tx.$queryRaw.mock.calls[0]?.slice(1)).toEqual([
+      "group-1",
+      run.spaceId,
+      run.userId,
+      run.userId,
+    ]);
   });
 
   it("requires both bots to be active members of the destination", async () => {
@@ -455,7 +461,7 @@ it("discovers only active groups the bot belongs to under the same owner and spa
     expect.objectContaining({
       where: {
         spaceId: run.spaceId,
-        userId: run.userId,
+        OR: [{ userId: run.userId }, { people: { some: { userId: run.userId } } }],
         archivedAt: null,
         members: { some: { botId: run.botId, bot: { archivedAt: null } } },
         thread: { isNot: null },

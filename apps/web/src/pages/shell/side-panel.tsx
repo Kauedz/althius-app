@@ -3,12 +3,14 @@ import type {
   Bot,
   ComputerStatus,
   Group,
+  SpaceMemberSummary,
   ThreadSnapshot,
 } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
+import { useEffect, useState } from "react";
 import { ComputerMaintenanceActions } from "../../components/ComputerMaintenanceActions";
 import type { Panel } from "../../lib/right-panel-state";
 import type { createSpaceRpc } from "../../lib/rpc";
@@ -82,8 +84,24 @@ export function ShellSidePanel({
   const open = Boolean(panel && (active || activeGroup || panel === "import-agent"));
   const botTab =
     panel === "computer" || panel === "routines" || panel === "settings" ? panel : null;
+  // The other people of the workspace, loaded only while a group form that can share with them is open.
+  const sharing = panel === "create-group" || (panel === "group-settings" && activeGroup);
+  const [people, setPeople] = useState<SpaceMemberSummary[]>([]);
+  useEffect(() => {
+    if (!sharing) return;
+    let current = true;
+    void rpc.spaces.members
+      .list()
+      .then((view) => {
+        if (current) setPeople(view.members.filter((member) => !member.isYou));
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [rpc, sharing]);
 
-  async function createGroup(input: { name: string; botIds: string[] }) {
+  async function createGroup(input: { name: string; botIds: string[]; personIds: string[] }) {
     const group = await rpc.groups.create(input);
     setGroups((current) =>
       current.some((item) => item.id === group.id) ? current : [group, ...current],
@@ -134,6 +152,7 @@ export function ShellSidePanel({
           {panel === "create-group" ? (
             <CreateGroupForm
               bots={bots}
+              people={people}
               onCancel={() => setPanel(null)}
               onCreate={(input) => createGroup(input)}
               onOpenBot={(botId) => {
@@ -147,6 +166,7 @@ export function ShellSidePanel({
               key={activeGroup.id}
               group={activeGroup}
               bots={bots}
+              people={people}
               onSave={async (input) => {
                 const updated = await rpc.groups.update({ groupId: activeGroup.id, ...input });
                 setGroups((current) =>

@@ -8,6 +8,7 @@ import {
   canReactToThreadMessage,
   GROUP_MEMBER_MAX,
   GROUP_MEMBER_MIN,
+  groupHasEnoughMembers,
   McpServerConfigInput,
   MessageBlock,
   ModelConnectInputSchema,
@@ -339,9 +340,33 @@ describe("contracts", () => {
       const botIds = Array.from({ length: count }, (_, index) => `bot-${index}`);
       const accepted = count >= GROUP_MEMBER_MIN && count <= GROUP_MEMBER_MAX;
       expect(CreateGroupInput.safeParse({ name: "Draft team", botIds }).success).toBe(accepted);
-      expect(UpdateGroupInput.safeParse({ groupId: "group-1", botIds }).success).toBe(accepted);
+      // An update may leave a single bot; the repo checks it against who else is in the group.
+      expect(UpdateGroupInput.safeParse({ groupId: "group-1", botIds }).success).toBe(
+        count >= 1 && count <= GROUP_MEMBER_MAX,
+      );
     },
   );
+
+  it("lets one bot form a group when another person is in it", () => {
+    expect(
+      CreateGroupInput.safeParse({ name: "Duo", botIds: ["bot-1"], personIds: ["user-2"] }).success,
+    ).toBe(true);
+    expect(CreateGroupInput.safeParse({ name: "Duo", botIds: ["bot-1"] }).success).toBe(false);
+    expect(
+      CreateGroupInput.safeParse({ name: "Duo", botIds: ["bot-1"], personIds: [] }).success,
+    ).toBe(false);
+    expect(
+      CreateGroupInput.safeParse({
+        name: "Duo",
+        botIds: ["bot-1"],
+        personIds: ["user-2", "user-2"],
+      }).success,
+    ).toBe(false);
+    expect(groupHasEnoughMembers(0, 3)).toBe(false);
+    expect(groupHasEnoughMembers(1, 0)).toBe(false);
+    expect(groupHasEnoughMembers(1, 1)).toBe(true);
+    expect(groupHasEnoughMembers(2, 0)).toBe(true);
+  });
 
   it("keeps model OAuth start results mode-specific", () => {
     const shared = {

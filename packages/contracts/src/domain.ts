@@ -167,8 +167,23 @@ export function truncateReplyQuote(value: string): string {
   return last >= 0xd800 && last <= 0xdbff ? truncated.slice(0, -1) : truncated;
 }
 
+/** A group needs this many bots, or one bot when other people are in it. */
 export const GROUP_MEMBER_MIN = 2;
 export const GROUP_MEMBER_MAX = 16;
+/** People in a group besides its creator. */
+export const GROUP_PERSON_MAX = 16;
+
+/** Whether a group has enough active bots to open, given how many other people share it. */
+export function groupHasEnoughMembers(activeBots: number, otherPeople: number): boolean {
+  return activeBots >= GROUP_MEMBER_MIN || (activeBots >= 1 && otherPeople >= 1);
+}
+
+export const GroupPersonSchema = z.object({
+  userId: Id,
+  name: z.string(),
+  image: z.string().nullable(),
+});
+export type GroupPerson = z.infer<typeof GroupPersonSchema>;
 export const GROUP_NAME_MAX_LENGTH = 80;
 
 /** Preserve pick order and the group name limit without splitting a surrogate pair. */
@@ -186,6 +201,10 @@ export const GroupSchema = z.object({
   sectionId: Id.nullable(),
   archivedAt: z.string().nullable(),
   members: z.array(GroupMemberSchema),
+  /** Everyone who shares the group, its creator first and then in the order they joined; absent when it is only the creator's. */
+  people: z.array(GroupPersonSchema).optional(),
+  /** False for a person the group was shared with: only its creator renames it or changes who is in it. */
+  canManage: z.boolean().optional(),
   threadId: Id,
   preview: z.string(),
   unread: z.boolean(),
@@ -196,20 +215,34 @@ export type Group = z.infer<typeof GroupSchema>;
 
 const GroupBotIds = z
   .array(Id)
-  .min(GROUP_MEMBER_MIN)
+  .min(1)
   .max(GROUP_MEMBER_MAX)
   .refine((ids) => new Set(ids).size === ids.length, { error: "botIds must be distinct" });
 
-export const CreateGroupInput = z.object({
-  name: z.string().trim().min(1).max(GROUP_NAME_MAX_LENGTH),
-  botIds: GroupBotIds,
-});
+const GroupPersonIds = z
+  .array(Id)
+  .max(GROUP_PERSON_MAX)
+  .refine((ids) => new Set(ids).size === ids.length, { error: "personIds must be distinct" });
+
+export const CreateGroupInput = z
+  .object({
+    name: z.string().trim().min(1).max(GROUP_NAME_MAX_LENGTH),
+    botIds: GroupBotIds,
+    /** Other people of the workspace who join the group. */
+    personIds: GroupPersonIds.optional(),
+  })
+  .refine((input) => groupHasEnoughMembers(input.botIds.length, input.personIds?.length ?? 0), {
+    error: `A group needs at least ${GROUP_MEMBER_MIN} bots, or 1 bot and another person`,
+    path: ["botIds"],
+  });
 export type CreateGroupInput = z.infer<typeof CreateGroupInput>;
 
 export const UpdateGroupInput = z.object({
   groupId: Id,
   name: z.string().trim().min(1).max(GROUP_NAME_MAX_LENGTH).optional(),
   botIds: GroupBotIds.optional(),
+  /** Replaces the people of the group; the repo checks the group still has enough members. */
+  personIds: GroupPersonIds.optional(),
   /** Reject a membership replacement when another client changed the active roster. */
   expectedBotIds: z.array(Id).max(GROUP_MEMBER_MAX).optional(),
   pinned: z.boolean().optional(),

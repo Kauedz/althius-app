@@ -597,7 +597,7 @@ export function botsRoutes(ctx: RouterContext) {
       get: authed.groups.get.handler(async ({ context, input }) => {
         const group = await groupRepos.getGroup(context.actor, input.groupId);
         return {
-          ...groupRepos.mapGroup(group),
+          ...groupRepos.mapGroup(group, context.actor.userId),
           messages: (
             await loadMessagePage(
               deps.prisma,
@@ -610,10 +610,13 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       duplicate: authed.groups.duplicate.handler(async ({ context, input }) => {
         const source = await groupRepos.getGroup(context.actor, input.groupId);
+        // The bots in a shared group are its creator's, so only the creator can copy it.
+        if (source.userId !== context.actor.userId) throw new IsolationError();
         try {
           return await groupRepos.createGroup(context.actor, {
             name: duplicateBotName(source.name),
             botIds: source.members.map((member) => member.bot.id),
+            personIds: source.people?.map((person) => person.userId),
           });
         } catch (error) {
           throw mapSpaceLifecycleError(error);

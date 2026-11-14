@@ -1,5 +1,11 @@
-import type { Actor, Group, GroupMember, SpaceGroup } from "@althius/contracts";
-import { GROUP_MEMBER_MAX, GROUP_MEMBER_MIN, resolveBotAvatarSet } from "@althius/contracts";
+import type { Actor, Group, GroupMember, GroupPerson, SpaceGroup } from "@althius/contracts";
+import {
+  GROUP_MEMBER_MAX,
+  GROUP_MEMBER_MIN,
+  GROUP_PERSON_MAX,
+  groupHasEnoughMembers,
+  resolveBotAvatarSet,
+} from "@althius/contracts";
 import { displayName } from "@althius/core";
 import { cancelRunsInTransaction } from "./cancel-runs.js";
 import type { Prisma, PrismaClient } from "./client.js";
@@ -40,11 +46,21 @@ type GroupRecord = {
       runs: Array<{ status: string }>;
     };
   }>;
+  /** The creator's name, loaded only for groups that have other people in them. */
+  owner?: { name: string; image: string | null };
+  /** The people the group was shared with; absent in records that never loaded them. */
+  people?: Array<{
+    userId: string;
+    pinned?: boolean;
+    sectionId?: string | null;
+    unread?: boolean;
+    user?: { name: string; image: string | null };
+  }>;
 };
 
 type SpaceGroupRecord = Pick<
   GroupRecord,
-  "id" | "spaceId" | "name" | "pinned" | "sectionId" | "updatedAt" | "members"
+  "id" | "spaceId" | "name" | "pinned" | "sectionId" | "updatedAt" | "members" | "people"
 > & {
   thread: {
     unread: boolean;
@@ -62,60 +78,152 @@ function mapGroupMembers(members: GroupRecord["members"]): GroupMember[] {
   }));
 }
 
-function mapGroup(group: GroupRecord): Group {
+/** Everyone sharing the group, its creator first; empty while the group is only the creator's. */
+function mapGroupPeople(group: Pick<GroupRecord, "userId" | "people" | "owner">): GroupPerson[] {
+  if (!group.people?.length) return [];
+  return [
+    { userId: group.userId, name: group.owner?.name ?? "", image: group.owner?.image ?? null },
+    ...group.people.map((person) => ({
+      userId: person.userId,
+      name: person.user?.name ?? "",
+      image: person.user?.image ?? null,
+    })),
+  ];
+}
+
+/** Names the creator of every group that has other people in it, in one query. */
+async function withOwners<T extends { userId: string; people?: unknown[] }>(
+  client: Pick<PrismaClient, "user">,
+  groups: T[],
+): Promise<Array<T & { owner?: { name: string; image: string | null } }>> {
+  const ownerIds = [
+    ...new Set(groups.filter((group) => group.people?.length).map((group) => group.userId)),
+  ];
+  if (ownerIds.length === 0) return groups;
+  const owners = await client.user.findMany({
+    where: { id: { in: ownerIds } },
+    select: { id: true, name: true, image: true },
+  });
+  const byId = new Map(owners.map((owner) => [owner.id, owner]));
+  return groups.map((group) => ({ ...group, owner: byId.get(group.userId) }));
+}
+
+/**
+ * Pin, folder and unread dot are each person's own. The creator's live on the group and its
+ * thread; a person the group was shared with has them on their own row, which is how the
+ * creator is told apart (the creator never has one).
+ */
+function viewerState(
+  group: {
+    pinned: boolean;
+    sectionId: string | null;
+    people?: GroupRecord["people"];
+    thread: { unread: boolean } | null;
+  },
+  viewerUserId: string | undefined,
+) {
+  const mine = viewerUserId
+    ? group.people?.find((person) => person.userId === viewerUserId)
+    : undefined;
+  if (!mine) {
+    return {
+      pinned: group.pinned,
+      sectionId: group.sectionId,
+      unread: group.thread?.unread ?? false,
+    };
+  }
+  return {
+    pinned: mine.pinned ?? false,
+    sectionId: mine.sectionId ?? null,
+    unread: mine.unread ?? false,
+  };
+}
+
+/** `viewerUserId` is who is looking; it decides whose pin, folder and unread dot show. */
+function mapGroup(group: GroupRecord, viewerUserId?: string): Group {
   if (!group.thread) throw new IsolationError("Group is missing its thread");
   const preview = previewFromBlocks(group.thread.messages[0]?.blocks);
+  const people = mapGroupPeople(group);
+  const state = viewerState(group, viewerUserId);
   return {
     id: group.id,
     spaceId: group.spaceId,
     name: group.name,
-    pinned: group.pinned,
-    sectionId: group.sectionId,
+    pinned: state.pinned,
+    sectionId: state.sectionId,
     archivedAt: group.archivedAt?.toISOString() ?? null,
     members: mapGroupMembers(group.members),
+    ...(people.length ? { people } : {}),
+    ...(viewerUserId ? { canManage: group.userId === viewerUserId } : {}),
     threadId: group.thread.id,
     preview,
-    unread: group.thread.unread,
+    unread: state.unread,
     updatedAt: group.updatedAt.toISOString(),
     createdAt: group.createdAt.toISOString(),
   };
 }
 
-function mapSpaceGroup(group: SpaceGroupRecord): SpaceGroup {
+function mapSpaceGroup(group: SpaceGroupRecord, viewerUserId?: string): SpaceGroup {
   if (!group.thread) throw new IsolationError("Group is missing its thread");
+  const state = viewerState(group, viewerUserId);
   return {
     id: group.id,
     spaceId: group.spaceId,
     name: group.name,
-    pinned: group.pinned,
-    sectionId: group.sectionId,
+    pinned: state.pinned,
+    sectionId: state.sectionId,
     members: mapGroupMembers(group.members),
     preview: previewFromBlocks(group.thread.messages[0]?.blocks),
-    unread: group.thread.unread,
+    unread: state.unread,
     updatedAt: group.updatedAt.toISOString(),
   };
 }
 
-function hasMinimumActiveMembers(members: readonly unknown[]) {
-  return members.length >= GROUP_MEMBER_MIN;
+/** A person's pinned groups come first, newest first within each half (the query sorts by update). */
+function pinnedFirst<T extends { pinned: boolean }>(groups: T[]): T[] {
+  return [...groups.filter((group) => group.pinned), ...groups.filter((group) => !group.pinned)];
+}
+
+function hasMinimumActiveMembers(
+  members: readonly unknown[],
+  people: readonly unknown[] | undefined,
+) {
+  return groupHasEnoughMembers(members.length, people?.length ?? 0);
+}
+
+/**
+ * The groups an actor can open: the ones they created and the ones shared with them as a person.
+ * Everything that reads or writes inside a group goes through this filter; administering the
+ * group (name, people, archive, delete) stays with the creator through `lockOwnedGroup`.
+ */
+export function groupAccessWhere(
+  actor: Pick<Actor, "userId"> & { spaceId: string | { in: string[] } },
+): Prisma.ChatGroupWhereInput {
+  return {
+    spaceId: actor.spaceId,
+    OR: [{ userId: actor.userId }, { people: { some: { userId: actor.userId } } }],
+  };
 }
 
 async function assertOwnedBots(
   prisma: PrismaClient,
   actor: Actor,
   botIds: string[],
+  /** Bots already in the group stay allowed even when another person owns them. */
+  alreadyInGroup: ReadonlySet<string> = new Set(),
 ): Promise<GroupMember[]> {
   const unique = [...new Set(botIds)];
-  if (unique.length < GROUP_MEMBER_MIN || unique.length > GROUP_MEMBER_MAX) {
-    throw new IsolationError(
-      `Groups require ${GROUP_MEMBER_MIN} to ${GROUP_MEMBER_MAX} distinct bots`,
-    );
+  if (unique.length < 1 || unique.length > GROUP_MEMBER_MAX) {
+    throw new IsolationError(`Groups require 1 to ${GROUP_MEMBER_MAX} distinct bots`);
   }
   const bots = await prisma.bot.findMany({
     where: {
       id: { in: unique },
       spaceId: actor.spaceId,
-      userId: actor.userId,
+      OR: [
+        { userId: actor.userId },
+        ...(alreadyInGroup.size ? [{ id: { in: [...alreadyInGroup] } }] : []),
+      ],
       archivedAt: null,
     },
     select: { id: true, name: true, color: true, avatarSet: true },
@@ -133,6 +241,47 @@ async function assertOwnedBots(
     };
   });
 }
+
+/** A group needs 2 bots, or 1 bot and another person. */
+function assertEnoughMembers(botCount: number, personCount: number) {
+  if (!groupHasEnoughMembers(botCount, personCount)) {
+    throw new IsolationError(
+      `Groups require ${GROUP_MEMBER_MIN} to ${GROUP_MEMBER_MAX} distinct bots, or 1 bot and another person`,
+    );
+  }
+}
+
+/** The other people of a group: distinct members of the actor's workspace, never the actor. */
+async function assertWorkspacePeople(
+  prisma: Pick<PrismaClient, "spaceMember">,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  personIds: string[],
+): Promise<string[]> {
+  const unique = [...new Set(personIds)];
+  if (unique.length > GROUP_PERSON_MAX || unique.includes(actor.userId)) throw new IsolationError();
+  if (unique.length === 0) return unique;
+  const found = await prisma.spaceMember.findMany({
+    where: { spaceId: actor.spaceId, userId: { in: unique } },
+    select: { userId: true },
+  });
+  if (found.length !== unique.length) throw new IsolationError();
+  return unique;
+}
+
+function personRowsInOrder(groupId: string, userIds: string[], base = Date.now()) {
+  return userIds.map((userId, index) => ({ groupId, userId, createdAt: new Date(base + index) }));
+}
+
+const groupPeopleInclude = {
+  orderBy: { createdAt: "asc" as const },
+  select: {
+    userId: true,
+    pinned: true,
+    sectionId: true,
+    unread: true,
+    user: { select: { name: true, image: true } },
+  },
+} as const;
 
 /**
  * Members enter a group in the order the caller lists them, and a group send without a
@@ -152,6 +301,7 @@ const groupMemberOrder = [{ createdAt: "asc" as const }, { botId: "asc" as const
 
 const groupInclude = {
   thread: true,
+  people: groupPeopleInclude,
   members: {
     where: { bot: { archivedAt: null } },
     include: {
@@ -172,6 +322,7 @@ const groupInclude = {
 // Every member, archived bots included, so a group that can't be opened still names its bots.
 const archivedGroupInclude = {
   thread: groupInclude.thread,
+  people: groupPeopleInclude,
   members: {
     include: {
       bot: { select: { ...groupInclude.members.include.bot.select, archivedAt: true } },
@@ -182,6 +333,7 @@ const archivedGroupInclude = {
 
 const groupTargetInclude = {
   thread: { select: { id: true } },
+  people: { select: { userId: true } },
   members: {
     where: { bot: { archivedAt: null } },
     include: {
@@ -302,8 +454,7 @@ export function createGroupRepos(prisma: PrismaClient) {
       prisma,
       await prisma.chatGroup.findMany({
         where: {
-          spaceId: { in: spaceIds },
-          userId: actor.userId,
+          ...groupAccessWhere({ spaceId: { in: spaceIds }, userId: actor.userId }),
           archivedAt: null,
         },
         select: {
@@ -320,14 +471,17 @@ export function createGroupRepos(prisma: PrismaClient) {
             },
           },
           members: groupInclude.members,
+          people: { select: { userId: true, pinned: true, sectionId: true, unread: true } },
         },
         orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
       }),
       1,
     );
-    return groups
-      .filter((group) => hasMinimumActiveMembers(group.members))
-      .map((group) => mapSpaceGroup(group));
+    return pinnedFirst(
+      groups
+        .filter((group) => hasMinimumActiveMembers(group.members, group.people))
+        .map((group) => mapSpaceGroup(group, actor.userId)),
+    );
   }
 
   /**
@@ -351,13 +505,16 @@ export function createGroupRepos(prisma: PrismaClient) {
       }),
       1,
     );
-    return groups
+    return (await withOwners(prisma, groups))
       .filter(
         (group) =>
           group.archivedAt !== null ||
-          !hasMinimumActiveMembers(group.members.filter((member) => !member.bot.archivedAt)),
+          !hasMinimumActiveMembers(
+            group.members.filter((member) => !member.bot.archivedAt),
+            group.people,
+          ),
       )
-      .map((group) => mapGroup(group as GroupRecord));
+      .map((group) => mapGroup(group as GroupRecord, actor.userId));
   }
 
   return {
@@ -366,19 +523,17 @@ export function createGroupRepos(prisma: PrismaClient) {
       const groups = await withNewestThreadMessages(
         prisma,
         await prisma.chatGroup.findMany({
-          where: {
-            spaceId: actor.spaceId,
-            userId: actor.userId,
-            archivedAt: null,
-          },
+          where: { ...groupAccessWhere(actor), archivedAt: null },
           include: groupInclude,
           orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
         }),
         1,
       );
-      return groups
-        .filter((group) => hasMinimumActiveMembers(group.members))
-        .map((group) => mapGroup(group as GroupRecord));
+      return pinnedFirst(
+        (await withOwners(prisma, groups))
+          .filter((group) => hasMinimumActiveMembers(group.members, group.people))
+          .map((group) => mapGroup(group as GroupRecord, actor.userId)),
+      );
     },
 
     listSpaceGroupsForSpaces,
@@ -386,33 +541,37 @@ export function createGroupRepos(prisma: PrismaClient) {
     async getGroup(actor: Actor, groupId: string, options: { includeArchived?: boolean } = {}) {
       const group = await prisma.chatGroup.findFirst({
         where: {
+          ...groupAccessWhere(actor),
           id: groupId,
-          spaceId: actor.spaceId,
-          userId: actor.userId,
           ...(options.includeArchived ? {} : { archivedAt: null }),
         },
         include: groupInclude,
       });
-      if (!group || !hasMinimumActiveMembers(group.members)) throw new IsolationError();
-      return (await attachNewestGroupMessage(prisma, group)) as GroupRecord;
+      if (!group || !hasMinimumActiveMembers(group.members, group.people)) {
+        throw new IsolationError();
+      }
+      const [named] = await withOwners(prisma, [group]);
+      return (await attachNewestGroupMessage(prisma, named!)) as GroupRecord;
     },
 
     async getGroupTarget(actor: Actor, groupId: string) {
       const group = await prisma.chatGroup.findFirst({
-        where: {
-          id: groupId,
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          archivedAt: null,
-        },
+        where: { ...groupAccessWhere(actor), id: groupId, archivedAt: null },
         include: groupTargetInclude,
       });
-      if (!group || !hasMinimumActiveMembers(group.members)) throw new IsolationError();
+      if (!group || !hasMinimumActiveMembers(group.members, group.people)) {
+        throw new IsolationError();
+      }
       return group;
     },
 
-    async createGroup(actor: Actor, input: { name: string; botIds: string[] }): Promise<Group> {
+    async createGroup(
+      actor: Actor,
+      input: { name: string; botIds: string[]; personIds?: string[] },
+    ): Promise<Group> {
       const members = await assertOwnedBots(prisma, actor, input.botIds);
+      const personIds = await assertWorkspacePeople(prisma, actor, input.personIds ?? []);
+      assertEnoughMembers(members.length, personIds.length);
       const created = await prisma.$transaction(async (tx) => {
         await lockSpaceForContentCreation(tx, {
           spaceId: actor.spaceId,
@@ -431,6 +590,9 @@ export function createGroupRepos(prisma: PrismaClient) {
             members.map((member) => member.botId),
           ),
         });
+        if (personIds.length) {
+          await tx.chatGroupPerson.createMany({ data: personRowsInOrder(group.id, personIds) });
+        }
         await tx.thread.create({
           data: {
             spaceId: actor.spaceId,
@@ -442,9 +604,10 @@ export function createGroupRepos(prisma: PrismaClient) {
           where: { id: group.id },
           include: groupInclude,
         });
-        return attachNewestGroupMessage(tx, loaded);
+        const [named] = await withOwners(tx, [loaded]);
+        return attachNewestGroupMessage(tx, named!);
       });
-      return mapGroup(created as GroupRecord);
+      return mapGroup(created as GroupRecord, actor.userId);
     },
 
     async updateGroup(
@@ -453,27 +616,73 @@ export function createGroupRepos(prisma: PrismaClient) {
         groupId: string;
         name?: string;
         botIds?: string[];
+        personIds?: string[];
         expectedBotIds?: string[];
         pinned?: boolean;
         sectionId?: string | null;
       },
     ): Promise<{ group: Group; cancelledRunIds: string[]; computers: RunTeardownTarget[] }> {
-      const members = input.botIds ? await assertOwnedBots(prisma, actor, input.botIds) : undefined;
+      const members = input.botIds
+        ? await assertOwnedBots(
+            prisma,
+            actor,
+            input.botIds,
+            // Only a group's creator reaches this with a roster; its bots may include a former creator's.
+            new Set(
+              (
+                await prisma.chatGroupMember.findMany({
+                  where: { groupId: input.groupId, group: { userId: actor.userId } },
+                  select: { botId: true },
+                })
+              ).map((member) => member.botId),
+            ),
+          )
+        : undefined;
+      const requestedPersonIds = input.personIds
+        ? await assertWorkspacePeople(prisma, actor, input.personIds)
+        : undefined;
       const updated = await prisma.$transaction(async (tx) => {
-        await lockOwnedGroup(tx, actor, input.groupId);
+        await lockGroupForPerson(tx, actor, input.groupId);
         const current = await tx.chatGroup.findFirst({
-          where: {
-            id: input.groupId,
-            spaceId: actor.spaceId,
-            userId: actor.userId,
-            archivedAt: null,
-          },
+          where: { ...groupAccessWhere(actor), id: input.groupId, archivedAt: null },
           include: {
             members: { select: { botId: true, bot: { select: { archivedAt: true } } } },
+            people: { select: { userId: true } },
             thread: { select: { id: true } },
           },
         });
         if (!current?.thread) throw new IsolationError();
+        if (current.userId !== actor.userId) {
+          // A person the group was shared with only arranges their own copy of it.
+          const mine = { pinned: input.pinned, sectionId: input.sectionId };
+          if (
+            input.name !== undefined ||
+            members ||
+            requestedPersonIds ||
+            input.expectedBotIds ||
+            (mine.sectionId &&
+              !(await tx.botSection.findFirst({
+                where: { id: mine.sectionId, spaceId: actor.spaceId, userId: actor.userId },
+                select: { id: true },
+              })))
+          ) {
+            throw new IsolationError();
+          }
+          await tx.chatGroupPerson.update({
+            where: { groupId_userId: { groupId: input.groupId, userId: actor.userId } },
+            data: mine,
+          });
+          const loadedForPerson = await tx.chatGroup.findFirstOrThrow({
+            where: { id: input.groupId },
+            include: groupInclude,
+          });
+          const [namedForPerson] = await withOwners(tx, [loadedForPerson]);
+          return {
+            group: await attachNewestGroupMessage(tx, namedForPerson!),
+            cancelledRunIds: [] as string[],
+            computers: [] as RunTeardownTarget[],
+          };
+        }
         if (input.expectedBotIds) {
           const expected = new Set(input.expectedBotIds);
           const active = current.members.filter((member) => member.bot.archivedAt === null);
@@ -484,12 +693,11 @@ export function createGroupRepos(prisma: PrismaClient) {
             throw new IsolationError("Group members changed. Refresh and try again.");
           }
         }
-        if (
-          !members &&
-          !hasMinimumActiveMembers(
-            current.members.filter((member) => member.bot.archivedAt === null),
-          )
-        ) {
+        const nextPersonIds = requestedPersonIds ?? current.people.map((person) => person.userId);
+        const nextActiveBotCount =
+          members?.length ??
+          current.members.filter((member) => member.bot.archivedAt === null).length;
+        if (!groupHasEnoughMembers(nextActiveBotCount, nextPersonIds.length)) {
           throw new IsolationError();
         }
         const nextBotIds = new Set(
@@ -533,6 +741,23 @@ export function createGroupRepos(prisma: PrismaClient) {
             ),
           });
         }
+        if (requestedPersonIds) {
+          // Whoever stays keeps their own pin, folder and unread state.
+          const kept = new Set(requestedPersonIds);
+          const present = new Set(current.people.map((person) => person.userId));
+          const leaving = current.people.filter((person) => !kept.has(person.userId));
+          const joining = requestedPersonIds.filter((userId) => !present.has(userId));
+          if (leaving.length) {
+            await tx.chatGroupPerson.deleteMany({
+              where: { groupId: input.groupId, userId: { in: leaving.map((p) => p.userId) } },
+            });
+          }
+          if (joining.length) {
+            await tx.chatGroupPerson.createMany({
+              data: personRowsInOrder(input.groupId, joining),
+            });
+          }
+        }
         await tx.chatGroup.update({
           where: { id: input.groupId },
           data: {
@@ -545,15 +770,16 @@ export function createGroupRepos(prisma: PrismaClient) {
           where: { id: input.groupId },
           include: groupInclude,
         });
+        const [named] = await withOwners(tx, [loaded]);
         return {
-          group: await attachNewestGroupMessage(tx, loaded),
+          group: await attachNewestGroupMessage(tx, named!),
           cancelledRunIds: runIds,
           computers: targets,
         };
       });
       if (!updated.group.thread) throw new IsolationError();
       return {
-        group: mapGroup(updated.group as GroupRecord),
+        group: mapGroup(updated.group as GroupRecord, actor.userId),
         cancelledRunIds: updated.cancelledRunIds,
         computers: updated.computers,
       };
@@ -679,6 +905,84 @@ export async function lockOwnedGroup(
     WHERE id = ${groupId}
       AND "spaceId" = ${actor.spaceId}
       AND "userId" = ${actor.userId}
+    FOR UPDATE
+  `;
+  if (locked.length !== 1) throw new IsolationError();
+}
+
+/**
+ * A person leaves a space (removed by its managers): they stop sharing every group of it, and a
+ * group they created that others still share passes to the person who joined it first, who keeps
+ * their own pin, folder and read position as the creator's. The leaving person's bots leave the
+ * group too, unless it would then be too small to open: then they stay as guests (see `guestRun`
+ * in the executor), so the people left keep their conversation.
+ */
+export async function removePersonFromSpaceGroups(
+  tx: Prisma.TransactionClient,
+  input: { spaceId: string; userId: string },
+) {
+  await tx.chatGroupPerson.deleteMany({
+    where: { userId: input.userId, group: { spaceId: input.spaceId } },
+  });
+  const created = await tx.chatGroup.findMany({
+    where: { spaceId: input.spaceId, userId: input.userId, people: { some: {} } },
+    select: {
+      id: true,
+      thread: { select: { id: true } },
+      people: {
+        orderBy: [{ createdAt: "asc" }, { userId: "asc" }],
+        select: { userId: true, unread: true, lastReadSeq: true },
+      },
+      members: { select: { botId: true, bot: { select: { userId: true, archivedAt: true } } } },
+    },
+  });
+  for (const group of created) {
+    const [heir, ...others] = group.people;
+    if (!heir) continue;
+    await tx.chatGroupPerson.delete({
+      where: { groupId_userId: { groupId: group.id, userId: heir.userId } },
+    });
+    await tx.chatGroup.update({
+      where: { id: group.id },
+      data: { userId: heir.userId, pinned: false, sectionId: null },
+    });
+    if (group.thread) {
+      await tx.thread.update({
+        where: { id: group.thread.id },
+        data: { userId: heir.userId, unread: heir.unread, lastReadSeq: heir.lastReadSeq },
+      });
+    }
+    const leaving = group.members.filter((member) => member.bot.userId === input.userId);
+    const staying = group.members.filter(
+      (member) => member.bot.userId !== input.userId && member.bot.archivedAt === null,
+    );
+    if (leaving.length && groupHasEnoughMembers(staying.length, others.length)) {
+      await tx.chatGroupMember.deleteMany({
+        where: { groupId: group.id, botId: { in: leaving.map((member) => member.botId) } },
+      });
+    }
+  }
+}
+
+/** Locks a group for anyone who can open it: its creator or a person it was shared with. */
+export async function lockGroupForPerson(
+  prisma: Pick<Prisma.TransactionClient, "$queryRaw">,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  groupId: string,
+) {
+  const locked = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT id
+    FROM chat_groups
+    WHERE id = ${groupId}
+      AND "spaceId" = ${actor.spaceId}
+      AND (
+        "userId" = ${actor.userId}
+        OR EXISTS (
+          SELECT 1 FROM chat_group_people
+          WHERE chat_group_people."groupId" = chat_groups.id
+            AND chat_group_people."userId" = ${actor.userId}
+        )
+      )
     FOR UPDATE
   `;
   if (locked.length !== 1) throw new IsolationError();

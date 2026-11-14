@@ -158,16 +158,24 @@ it("resolves active group eligibility once for names, artifacts, and messages", 
 
   const eligibility = prisma.$queryRaw.mock.calls[0]?.[0];
   expect(eligibility.text).toContain('g."spaceId" = $1');
+  // The creator, or a person the group was shared with.
   expect(eligibility.text).toContain('g."userId" = $2');
+  expect(eligibility.text).toContain('gp."groupId" = g.id AND gp."userId" = $3');
   expect(eligibility.text).toContain('g."archivedAt" IS NULL');
-  expect(eligibility.text).toContain("SELECT COUNT(*) FROM chat_group_members gm");
+  expect(eligibility.text).toContain("SELECT COUNT(*) AS bots FROM chat_group_members gm");
   expect(eligibility.text).toContain('INNER JOIN bots gb ON gb.id = gm."botId"');
   expect(eligibility.text).toContain('gm."groupId" = g.id AND gb."archivedAt" IS NULL');
-  expect(eligibility.text).toContain(") >= $3");
-  expect(eligibility.values).toEqual([actor.spaceId, actor.userId, GROUP_MEMBER_MIN]);
+  // Two bots, or one bot and another person.
+  expect(eligibility.text).toContain("c.bots >= $4");
+  expect(eligibility.text).toContain("c.bots >= 1 AND EXISTS");
+  expect(eligibility.values).toEqual([actor.spaceId, actor.userId, actor.userId, GROUP_MEMBER_MIN]);
 
   expect(prisma.chatGroup.findMany.mock.calls[0]?.[0]).toMatchObject({
-    where: { spaceId: actor.spaceId, userId: actor.userId, id: { in: ["group-test"] } },
+    where: {
+      spaceId: actor.spaceId,
+      OR: [{ userId: actor.userId }, { people: { some: { userId: actor.userId } } }],
+      id: { in: ["group-test"] },
+    },
     take: 5,
   });
   expect(prisma.artifact.findMany.mock.calls[1]?.[0]).toMatchObject({

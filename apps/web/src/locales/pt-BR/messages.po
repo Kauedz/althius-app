@@ -1034,6 +1034,7 @@ msgid "Add"
 msgstr "Adicionar"
 
 #. placeholder {0}: bot.name
+#. placeholder {0}: person.name
 #: src/pages/GroupPanel.tsx
 msgid "Add {0} to the group"
 msgstr "Adicionar {0} ao grupo"
@@ -6374,6 +6375,7 @@ msgstr "Membro"
 msgid "Members"
 msgstr "Membros"
 
+#. placeholder {0}: group.members.length
 #. placeholder {0}: selected.length
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
@@ -8008,6 +8010,7 @@ msgid "Pending suggestions"
 msgstr "Sugestões pendentes"
 
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/GroupPanel.tsx
 msgid "People"
 msgstr "Pessoas"
 
@@ -8626,6 +8629,7 @@ msgid "Remove {0}"
 msgstr "Remover {0}"
 
 #. placeholder {0}: bot.name
+#. placeholder {0}: person.name
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
 msgstr "Remover {0} do grupo"

@@ -40,6 +40,11 @@ export function resolveGroupTargetBotIds(input: {
   members: GroupMemberRef[];
   /** Bot ids from typed mention chips (non-members are ignored for wake). */
   explicitMentions?: string[];
+  /**
+   * In a group shared by several people a message without a mention is for the people, so no
+   * bot wakes. Otherwise a message that names nobody wakes the first member.
+   */
+  requireMention?: boolean;
 }): string[] {
   const membersById = new Map(input.members.map((member) => [member.id, member]));
   const targetIds = new Set<string>();
@@ -69,7 +74,7 @@ export function resolveGroupTargetBotIds(input: {
     }
   }
 
-  if (targetIds.size === 0 && input.members[0]) {
+  if (targetIds.size === 0 && input.members[0] && !input.requireMention) {
     targetIds.add(input.members[0].id);
   }
 

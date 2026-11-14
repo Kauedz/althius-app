@@ -589,9 +589,10 @@ describe("listGroups archived", () => {
     ]);
     const listed = await groupRepos.listGroups(actor);
     expect(listed.map((item) => item.id)).toEqual(["openable"]);
+    // The groups the actor created, plus the ones shared with them as a person.
     expect(findMany.mock.calls[0]![0].where).toEqual({
       spaceId: "space-1",
-      userId: "user-1",
+      OR: [{ userId: "user-1" }, { people: { some: { userId: "user-1" } } }],
       archivedAt: null,
     });
   });

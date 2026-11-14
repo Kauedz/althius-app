@@ -13,6 +13,7 @@ function fixture(group = false) {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "group-1" }]),
     chatGroup: {
       findFirst: vi.fn().mockResolvedValue({
+        people: [],
         members: [
           { bot: { id: "bot-1", name: "First", color: "blue" } },
           { bot: { id: "bot-2", name: "Second", color: "blue" } },

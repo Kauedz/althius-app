@@ -243,6 +243,7 @@ describe("reaction turns", () => {
       chatGroup: {
         update: vi.fn(),
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           members: (options.groupMembers ?? []).map((id) => ({
             bot: { id, name: id, color: null },
           })),
@@ -1866,6 +1867,7 @@ describe("sendThreadMessage", () => {
       task: { create: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       chatGroup: {
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           id: "group-1",
           members: [
             { bot: { id: "bot-a", name: "Alpha", color: null } },
@@ -1992,6 +1994,7 @@ describe("sendThreadMessage", () => {
           event: { create: vi.fn().mockResolvedValue({ seq: 4 }) },
           chatGroup: {
             findFirst: vi.fn().mockResolvedValue({
+              people: [],
               id: "group-1",
               members: [
                 { bot: { id: "bot-a", name: "Alpha", color: null } },
@@ -2350,6 +2353,7 @@ describe("sendThreadMessage", () => {
       steeringMessage: { create: vi.fn() },
       chatGroup: {
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           id: "group-1",
           members: [
             { bot: { id: "bot-a", name: "Alpha", color: null } },
@@ -2531,6 +2535,7 @@ describe("sendThreadMessage", () => {
       task: { create: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       chatGroup: {
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           id: "group-1",
           members: [
             { bot: { id: "bot-a", name: "Alpha", color: null } },
@@ -2735,6 +2740,7 @@ describe("sendThreadMessage", () => {
       },
       chatGroup: {
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           id: "group-1",
           members: [
             { bot: { id: "bot-a", name: "Alpha", color: null } },
@@ -3673,6 +3679,7 @@ describe("sendThreadMessage", () => {
       steeringMessage: { create: vi.fn() },
       chatGroup: {
         findFirst: vi.fn().mockResolvedValue({
+          people: [],
           id: "group-1",
           members: [
             { bot: { id: "bot-a", name: "Alpha", color: null } },

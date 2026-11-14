@@ -82,6 +82,7 @@ export const Transcript = memo(function Transcript({
   onJumpToMessage,
   onOpenPeerMessages,
   memberName,
+  authorName,
   peerBot,
   onRefresh,
   onBotChanged,
@@ -127,6 +128,8 @@ export const Transcript = memo(function Transcript({
   onJumpToMessage: (messageId: string) => void;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   memberName?: (botId: string | undefined) => string | undefined;
+  /** The name of another person who wrote a message, in a group shared by several people. */
+  authorName?: (message: ThreadMessage) => string | undefined;
   peerBot: (
     botId: string,
   ) => { name?: string; color: string; status?: string; avatarSet?: BotAvatarSet } | undefined;
@@ -500,7 +503,7 @@ export const Transcript = memo(function Transcript({
                   className={
                     peerReceipt
                       ? undefined
-                      : `relative flex ${message.role === "user" ? "justify-end" : "justify-start"}`
+                      : `relative flex ${message.role === "user" && !authorName?.(message) ? "justify-end" : "justify-start"}`
                   }
                 >
                   <div
@@ -533,6 +536,7 @@ export const Transcript = memo(function Transcript({
                             ? memberName?.(message.botId)
                             : undefined
                       }
+                      personName={authorName?.(message)}
                       memberName={memberName}
                       peerBot={peerBot}
                       replyParent={

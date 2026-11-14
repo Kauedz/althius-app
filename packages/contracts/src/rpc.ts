@@ -341,8 +341,9 @@ const threadSendInput = threadSendFields.superRefine((input, ctx) => {
 });
 
 const threadSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
+  /** Absent when the message was for the people of a shared group and woke no bot. */
+  taskId: Id.optional(),
+  runId: Id.optional(),
   /** The stored message, so a client that showed it at once can tell when the real one arrives. */
   messageId: Id.optional(),
   seq: z.number().int(),

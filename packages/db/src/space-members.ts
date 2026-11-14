@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "./client.js";
+import { removePersonFromSpaceGroups } from "./groups.js";
 
 export type ManageableSpaceRole = "owner" | "admin" | "member";
 
@@ -364,6 +365,8 @@ export async function removeSpaceMember(
   }
 
   await prisma.$transaction(async (tx) => {
+    // Their place in shared groups goes with their place in the space.
+    await removePersonFromSpaceGroups(tx, { spaceId: input.spaceId, userId: input.userId });
     await tx.spaceMember.delete({
       where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
     });

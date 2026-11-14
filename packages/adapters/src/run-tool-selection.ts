@@ -53,6 +53,18 @@ const FLEET_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_TOOL_NAMES);
 export const FLEET_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_WRITE_TOOL_NAMES);
 
 /**
+ * What someone else's bot offers a person who is not its owner: thinking with the group, the
+ * open web, and handing a task to another bot in the group. Everything else (the owner's computer,
+ * files, memory, secrets, schedules, other bots and accounts) belongs to the owner.
+ */
+export const GUEST_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "ask_user",
+  "web_search",
+  "web_fetch",
+  "handoff_to_bot",
+]);
+
+/**
  * The creation intro asks what the bot is for and records the answer on its own profile.
  * It must not act (shell, computer, scheduling, spawning another bot, ...) before the user
  * has said what it is for. Answering its question resumes it as the user's turn, with
@@ -80,6 +92,8 @@ export function selectBuiltinToolsForRun(options: {
   mediaImagesEnabled?: boolean;
   mediaVideoEnabled?: boolean;
   messagingChannelRun: boolean;
+  /** The run's person is not the bot's owner, so the owner's own tools and data stay out of reach. */
+  guestRun?: boolean;
   /** Hanging up is only offered to a turn the caller spoke on a live call. */
   voiceCall?: boolean;
   /** Built-in names this bot turned off. Unknown names are ignored; removed tools are left out whatever this says, and hidden ones stay. */
@@ -113,6 +127,7 @@ export function selectBuiltinToolsForRun(options: {
     Boolean(options.cloudAgentEnabled),
   ).filter(
     (tool) =>
+      (!options.guestRun || GUEST_TOOL_NAMES.has(tool.name)) &&
       !disabled.has(tool.name) &&
       (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
       (!FLEET_TOOL_NAMES_SET.has(tool.name) ||

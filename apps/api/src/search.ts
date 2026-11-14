@@ -9,7 +9,13 @@ import {
   snippetAroundMatch,
 } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
-import { contentEncryptionOf, INDEXED_MESSAGE, Prisma, UNINDEXED_MESSAGE } from "@althius/db";
+import {
+  contentEncryptionOf,
+  groupAccessWhere,
+  INDEXED_MESSAGE,
+  Prisma,
+  UNINDEXED_MESSAGE,
+} from "@althius/db";
 
 const SEARCH_LIMIT = 25;
 /** Cap name matches so content hits (messages/files/links/routines) keep most of the budget. */
@@ -146,20 +152,29 @@ export async function querySpaceSearch(
     Prisma.sql`
       SELECT g.id FROM chat_groups g
       WHERE g."spaceId" = ${actor.spaceId}
-        AND g."userId" = ${actor.userId}
-        AND g."archivedAt" IS NULL
         AND (
-          SELECT COUNT(*) FROM chat_group_members gm
-          INNER JOIN bots gb ON gb.id = gm."botId"
-          WHERE gm."groupId" = g.id AND gb."archivedAt" IS NULL
-        ) >= ${GROUP_MEMBER_MIN}
+          g."userId" = ${actor.userId}
+          OR EXISTS (
+            SELECT 1 FROM chat_group_people gp
+            WHERE gp."groupId" = g.id AND gp."userId" = ${actor.userId}
+          )
+        )
+        AND g."archivedAt" IS NULL
+        AND EXISTS (
+          SELECT 1 FROM (
+            SELECT COUNT(*) AS bots FROM chat_group_members gm
+            INNER JOIN bots gb ON gb.id = gm."botId"
+            WHERE gm."groupId" = g.id AND gb."archivedAt" IS NULL
+          ) c
+          WHERE c.bots >= ${GROUP_MEMBER_MIN}
+            OR (c.bots >= 1 AND EXISTS (SELECT 1 FROM chat_group_people gp2 WHERE gp2."groupId" = g.id))
+        )
     `,
   );
   const openableGroupIds = openableGroups.map(({ id }) => id);
   const groups = await prisma.chatGroup.findMany({
     where: {
-      spaceId: actor.spaceId,
-      userId: actor.userId,
+      ...groupAccessWhere(actor),
       id: { in: openableGroupIds },
       name: { contains: likeQuery, mode: "insensitive" },
     },

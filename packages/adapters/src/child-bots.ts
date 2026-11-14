@@ -11,7 +11,7 @@ import type { Actor, Bot, ComputerMode } from "@althius/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
-  GROUP_MEMBER_MIN,
+  groupHasEnoughMembers,
 } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES } from "@althius/core";
 import type { Prisma, PrismaClient } from "@althius/db";
@@ -539,6 +539,8 @@ async function detachBotFromGroups(tx: Prisma.TransactionClient, botId: string) 
       members: {
         select: { botId: true, bot: { select: { archivedAt: true } } },
       },
+      // A group other people share survives down to one bot.
+      people: { select: { userId: true } },
       thread: { select: { id: true } },
     },
   });
@@ -547,7 +549,7 @@ async function detachBotFromGroups(tx: Prisma.TransactionClient, botId: string) 
     const activeMembersAfterDeletion = group.members.filter(
       (member) => member.botId !== botId && member.bot.archivedAt === null,
     ).length;
-    if (activeMembersAfterDeletion < GROUP_MEMBER_MIN) {
+    if (!groupHasEnoughMembers(activeMembersAfterDeletion, group.people?.length ?? 0)) {
       dissolvedGroupIds.push(group.id);
     }
   }

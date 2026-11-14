@@ -187,6 +187,7 @@ import {
 } from "./run-turn-images.js";
 import { loadAgentScratchpadContext } from "./scratchpad-context.js";
 import { inferScript } from "./scripted-runtime.js";
+import { sharedGroupTurnNote, withAuthorName } from "./shared-group-turn.js";
 import { listAgentSkillRecords } from "./skill-tools.js";
 import {
   continueRunClaimFence,
@@ -507,6 +508,25 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           deps.paymentWallet ? loadPurchaseRedactions(deps, run) : [],
           loadRunLoginRedactions(deps.prisma, deps.secretStore, run, run.id),
         ]);
+        // Someone else's bot, called into a conversation by a person who is not its owner: it keeps
+        // its character and the conversation, and nothing that is the owner's own.
+        const guestRun = run.userId !== bot.userId;
+        const ownerSkills = guestRun ? [] : savedSkills;
+        // In a group shared by several people, each message names who wrote it.
+        const authorIds = [
+          ...new Set(
+            messages.flatMap((message) => (message.authorUserId ? [message.authorUserId] : [])),
+          ),
+        ];
+        const authorNames = new Map(
+          (authorIds.length
+            ? await deps.prisma.user.findMany({
+                where: { id: { in: authorIds } },
+                select: { id: true, name: true },
+              })
+            : []
+          ).map((author) => [author.id, author.name] as const),
+        );
         const historySearchBeforeSeq =
           contextStrategy !== "current" && run.sourceMessageId
             ? (messages.find((message) => message.id === run.sourceMessageId)?.seq ??
@@ -527,9 +547,9 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           ...purchaseRedactions,
           ...runLoginRedactions,
         );
-        const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
-          initialBotCommandEnvironment,
-        );
+        const agentEnvironmentInstruction = guestRun
+          ? undefined
+          : formatAgentEnvironmentInstruction(initialBotCommandEnvironment);
         // modelPinned distinguishes the captured choice from an attempt's recorded model.
         const modelChoice = runModelChoice(run, bot);
         const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
@@ -607,9 +627,12 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 | "user"
                 | "assistant"
                 | "system",
-              content: isPartialReplyClientNonce(m.clientNonce)
-                ? `${messageToAgentHistoryText(m)}\n\n${PARTIAL_REPLY_NOTE}`
-                : messageToAgentHistoryText(m),
+              content: withAuthorName(
+                isPartialReplyClientNonce(m.clientNonce)
+                  ? `${messageToAgentHistoryText(m)}\n\n${PARTIAL_REPLY_NOTE}`
+                  : messageToAgentHistoryText(m),
+                m.role === "user" && m.authorUserId ? authorNames.get(m.authorUserId) : undefined,
+              ),
             })),
             summary: thread.historyCompactionSummary,
             historyCompactedUpToSeq: thread.historyCompactedUpToSeq,
@@ -680,6 +703,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           : undefined;
         const recallPromise =
           threadContext.includeSemanticRecall &&
+          !guestRun &&
           semanticMemory &&
           memoryScope &&
           thread.historyCompactedUpToSeq != null
@@ -704,19 +728,19 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         ] = await Promise.all([
           discoveredPromise,
           loadCurrentTurnImages(deps, turnBlocks, context),
-          messagingChannelRun
+          messagingChannelRun || guestRun
             ? Promise.resolve("")
             : Promise.all([
                 loadAgentMemoryContext(deps.memory, bot.id, context),
                 onboardingContextOf({ memory: deps.memory, bot, context, prisma: deps.prisma }),
               ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
-          messagingChannelRun
+          messagingChannelRun || guestRun
             ? Promise.resolve("")
             : loadAgentScratchpadContext(deps, {
                 spaceId: run.spaceId,
                 botId: bot.id,
               }),
-          messagingChannelRun || !deps.ticketBoardEnabled
+          messagingChannelRun || guestRun || !deps.ticketBoardEnabled
             ? Promise.resolve(undefined)
             : loadAgentTicketContext(deps, {
                 spaceId: run.spaceId,
@@ -724,7 +748,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
               }),
           recallPromise,
         ]);
-        const semanticMemoryEnabled = Boolean(semanticMemory) && !messagingChannelRun;
+        const semanticMemoryEnabled = Boolean(semanticMemory) && !messagingChannelRun && !guestRun;
         let recalledMemory = "";
         let recallSucceeded = false;
         if (recalled) {
@@ -1113,6 +1137,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             cloudAgentEnabled: cloudAgentsEnabled(cloudAgent, run.spaceId),
             paymentWalletEnabled,
             messagingChannelRun,
+            guestRun,
             voiceCall,
             disabledBuiltinTools: bot.disabledBuiltinTools,
             fleetManagement: bot.fleetManagement,
@@ -1332,7 +1357,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           connectedPlugins.length > 0
             ? `Connected plugins: ${connectedPlugins.map((row) => `${row.displayName} (${row.connectorId}:${row.provider})`).join(", ")}. Prefer those plugin tools over the computer browser or web search when reading app data (repos, releases, mail, calendar, and similar).`
             : "No plugins are connected yet.";
-        const taughtSkillIndex = savedSkills.slice(0, 20);
+        const taughtSkillIndex = ownerSkills.slice(0, 20);
         const taughtSkillsLine =
           taughtSkillIndex.length > 0
             ? `Saved taught skills:\n${taughtSkillIndex
@@ -1354,7 +1379,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           [task.prompt, attachedFilesPrompt, missingImagesInstruction].filter(Boolean).join("\n\n"),
           agentSkills,
         );
-        const invokedSkill = savedSkills.find((skill) =>
+        const invokedSkill = ownerSkills.find((skill) =>
           promptInvokesSkill(taskPrompt, skill.name || skill.goal),
         );
         const basePrompt = invokedSkill
@@ -1378,13 +1403,14 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             );
         const replyContext = await loadReplyContext(deps.prisma, thread.id, run.sourceMessageId);
         let userTimeZone: string | null | undefined;
+        let runUserName: string | undefined;
         try {
-          userTimeZone = (
-            await deps.prisma.user.findUnique({
-              where: { id: run.userId },
-              select: { timezone: true },
-            })
-          )?.timezone;
+          const runUser = await deps.prisma.user.findUnique({
+            where: { id: run.userId },
+            select: { timezone: true, name: true },
+          });
+          userTimeZone = runUser?.timezone;
+          runUserName = runUser?.name;
         } catch {
           // Timezone is optional context; a lookup failure must not prevent a run.
         }
@@ -1403,6 +1429,9 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         }
         const prompt = [
           replyContext,
+          thread.groupId && (guestRun || authorIds.length > 0)
+            ? sharedGroupTurnNote({ guest: guestRun, personName: runUserName })
+            : undefined,
           run.trigger === "reaction" && replyContext ? undefined : basePrompt,
           takeoverResume?.promptNote,
           approvalContinuation,

@@ -225,6 +225,31 @@ describe("resolveGroupTargetBotIds", () => {
       }),
     ).toEqual(["a"]);
   });
+
+  describe("when the group is shared by several people", () => {
+    it("wakes nobody for a message that names no bot", () => {
+      for (const text of ["hello team", "", "email me@example.com", "@Someone not a bot"]) {
+        expect(resolveGroupTargetBotIds({ text, members, requireMention: true })).toEqual([]);
+      }
+    });
+
+    it("still wakes the bots a message names", () => {
+      expect(resolveGroupTargetBotIds({ text: "hi @BotA", members, requireMention: true })).toEqual(
+        ["a"],
+      );
+      expect(
+        resolveGroupTargetBotIds({
+          text: "hi",
+          members,
+          explicitMentions: ["b"],
+          requireMention: true,
+        }),
+      ).toEqual(["b"]);
+      expect(
+        resolveGroupTargetBotIds({ text: "@everyone look", members, requireMention: true }),
+      ).toEqual(members.map((member) => member.id));
+    });
+  });
 });
 
 describe("inferHandoffTargetName", () => {

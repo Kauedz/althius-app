@@ -61,6 +61,7 @@ export const MessageView = memo(function MessageView({
   onOpenPeerMessages,
   peerExchange,
   speakerName,
+  personName,
   memberName,
   peerBot,
   replyParent,
@@ -97,6 +98,8 @@ export const MessageView = memo(function MessageView({
   /** The adjacent receipts represented by this peer line. */
   peerExchange?: PeerExchange;
   speakerName?: string;
+  /** Who wrote this message, when it is another person's in a shared group. */
+  personName?: string;
   memberName?: (botId: string | undefined) => string | undefined;
   peerBot: (
     botId: string,
@@ -172,6 +175,15 @@ export const MessageView = memo(function MessageView({
             size={22}
           />
           {speakerName}
+        </div>
+      ) : null}
+      {personName ? (
+        <div
+          data-testid="message-person-name"
+          className="mb-1.5 text-[13px] font-semibold tracking-tight text-muted-foreground"
+          dir="auto"
+        >
+          {personName}
         </div>
       ) : null}
       <ReplyLine
@@ -275,7 +287,7 @@ export const MessageView = memo(function MessageView({
       <div
         className={cn(
           "relative flex flex-col gap-2",
-          message.role === "user" && !peerReceipt && "items-end",
+          message.role === "user" && !personName && !peerReceipt && "items-end",
         )}
       >
         {blocks.map((block, i) => {
@@ -449,7 +461,7 @@ export const MessageView = memo(function MessageView({
             return (
               <div
                 key={i}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex ${message.role === "user" && !personName ? "justify-end" : "justify-start"}`}
               >
                 <ArtifactImage
                   target={artifactTarget}
@@ -463,7 +475,7 @@ export const MessageView = memo(function MessageView({
             return (
               <div
                 key={i}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex ${message.role === "user" && !personName ? "justify-end" : "justify-start"}`}
               >
                 <ArtifactFileCard
                   target={artifactTarget}

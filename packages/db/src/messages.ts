@@ -32,6 +32,7 @@ export function loadRunHistoryMessages(
       seq: true,
       role: true,
       botId: true,
+      authorUserId: true,
       runId: true,
       blocks: true,
       createdAt: true,
@@ -57,6 +58,8 @@ export interface CreateThreadMessageInput {
   role: "user" | "bot" | "system";
   blocks: MessageBlock[];
   botId?: string;
+  /** The person writing in a group shared by several people. */
+  authorUserId?: string;
   replyToMessageId?: string;
   replyQuote?: string;
   runId?: string;
@@ -80,14 +83,29 @@ export async function createThreadMessageInTransaction(
   tx: Prisma.TransactionClient,
   input: CreateThreadMessageInput,
 ) {
+  // A person's message in a group is news to everyone else in it, like a bot's reply.
+  const wakesUnread =
+    input.markUnread ?? (input.role === "bot" || input.authorUserId !== undefined);
   const thread = await tx.thread.update({
     where: { id: input.threadId },
     data: {
       nextMessageSeq: { increment: 1 },
-      unread: (input.markUnread ?? input.role === "bot") ? true : undefined,
+      unread: wakesUnread && input.authorUserId === undefined ? true : undefined,
     },
-    select: { nextMessageSeq: true },
+    select: { nextMessageSeq: true, groupId: true, userId: true },
   });
+  if (input.authorUserId !== undefined && wakesUnread && thread.userId !== input.authorUserId) {
+    await tx.thread.update({ where: { id: input.threadId }, data: { unread: true } });
+  }
+  if (thread.groupId && wakesUnread) {
+    await tx.chatGroupPerson.updateMany({
+      where: {
+        groupId: thread.groupId,
+        ...(input.authorUserId !== undefined ? { userId: { not: input.authorUserId } } : {}),
+      },
+      data: { unread: true },
+    });
+  }
   await assertRunCanWriteHistory(tx, input.runId, {
     allowCancelled: input.allowCancelledRun,
     lease: input.lease,
@@ -99,6 +117,7 @@ export async function createThreadMessageInTransaction(
       role: input.role,
       blocks: input.blocks as Prisma.InputJsonValue,
       botId: input.botId,
+      authorUserId: input.authorUserId,
       replyToMessageId: input.replyToMessageId,
       replyQuote: input.replyQuote,
       runId: input.runId,

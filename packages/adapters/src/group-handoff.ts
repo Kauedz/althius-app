@@ -13,8 +13,9 @@ import type { PrismaClient } from "@althius/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  groupAccessWhere,
   IsolationError,
-  lockOwnedGroup,
+  lockGroupForPerson,
   touchGroupUpdatedAt,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -39,14 +40,14 @@ export async function handoffToGroupBot(
   }
   const committed = await deps.prisma.$transaction(async (tx) => {
     try {
-      await lockOwnedGroup(tx, run, groupId);
+      await lockGroupForPerson(tx, run, groupId);
     } catch (error) {
       if (error instanceof IsolationError)
         return { error: "group is no longer available" } as const;
       throw error;
     }
     const group = await tx.chatGroup.findFirst({
-      where: { id: groupId, spaceId: run.spaceId, userId: run.userId, archivedAt: null },
+      where: { ...groupAccessWhere(run), id: groupId, archivedAt: null },
       include: {
         thread: { select: { id: true } },
         members: {
@@ -273,8 +274,7 @@ export async function loadBotGroupDirectory(
 ): Promise<string | undefined> {
   const groups = await prisma.chatGroup.findMany({
     where: {
-      userId: actor.userId,
-      spaceId: actor.spaceId,
+      ...groupAccessWhere(actor),
       archivedAt: null,
       members: { some: { botId: actor.botId, bot: { archivedAt: null } } },
       thread: { isNot: null },

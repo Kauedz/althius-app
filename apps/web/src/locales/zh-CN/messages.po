@@ -1034,6 +1034,7 @@ msgid "Add"
 msgstr "添加"
 
 #. placeholder {0}: bot.name
+#. placeholder {0}: person.name
 #: src/pages/GroupPanel.tsx
 msgid "Add {0} to the group"
 msgstr "把 {0} 加入群组"
@@ -6374,6 +6375,7 @@ msgstr "成员"
 msgid "Members"
 msgstr ""
 
+#. placeholder {0}: group.members.length
 #. placeholder {0}: selected.length
 #: src/pages/GroupPanel.tsx
 msgid "Members ({0})"
@@ -8008,6 +8010,7 @@ msgid "Pending suggestions"
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/GroupPanel.tsx
 msgid "People"
 msgstr ""
 
@@ -8626,6 +8629,7 @@ msgid "Remove {0}"
 msgstr "移除 {0}"
 
 #. placeholder {0}: bot.name
+#. placeholder {0}: person.name
 #: src/pages/GroupPanel.tsx
 msgid "Remove {0} from the group"
 msgstr "把 {0} 移出群组"

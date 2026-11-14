@@ -53,7 +53,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
-import { withPendingSends } from "../lib/pending-sends";
+import { PENDING_MESSAGE_PREFIX, withPendingSends } from "../lib/pending-sends";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
 import { lastChatKey, lastChatOf, queryClient, spaceQueries, spaceSeedKey } from "../lib/query";
@@ -494,6 +494,18 @@ function SpaceShell() {
     (botId: string | undefined) => memberName(transcriptMembers, botId),
     [transcriptMembers],
   );
+  // In a group shared by several people, whose message this is when it is not yours. A message
+  // with no author was written before the group was shared, so it is the creator's, listed first.
+  const groupPeople = activeGroup?.people;
+  const transcriptAuthorName = useCallback(
+    (message: ThreadMessage) => {
+      if (message.role !== "user" || !groupPeople?.length) return undefined;
+      if (message.id.startsWith(PENDING_MESSAGE_PREFIX)) return undefined;
+      const author = message.authorUserId ?? groupPeople[0]?.userId;
+      return author === userId ? undefined : groupPeople.find((p) => p.userId === author)?.name;
+    },
+    [groupPeople, userId],
+  );
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
     rpc,
     queries,
@@ -501,6 +513,7 @@ function SpaceShell() {
     groups,
     inGroup,
     groupId,
+    groupMembers: activeGroup?.members,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
@@ -1030,6 +1043,7 @@ function SpaceShell() {
                   setPeerConversation(peer);
                 }}
                 memberName={resolveTranscriptMemberName}
+                authorName={transcriptAuthorName}
                 peerBot={resolveTranscriptBot}
                 onRefresh={refreshActiveThread}
                 onBotChanged={refreshBots}

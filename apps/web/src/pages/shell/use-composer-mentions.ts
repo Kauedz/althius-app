@@ -1,4 +1,11 @@
-import type { Bot, Connection, ConnectionCatalogItem, Group, Routine } from "@althius/contracts";
+import type {
+  Bot,
+  Connection,
+  ConnectionCatalogItem,
+  Group,
+  GroupMember,
+  Routine,
+} from "@althius/contracts";
 import {
   buildComposerMentionOptions,
   createRoutineMentionBatcher,
@@ -31,6 +38,7 @@ export function useComposerMentions({
   groups,
   inGroup,
   groupId,
+  groupMembers,
   integrationsOpen,
   initialBotsLoaded,
 }: {
@@ -40,6 +48,8 @@ export function useComposerMentions({
   groups: Group[];
   inGroup: boolean;
   groupId: string | undefined;
+  /** The open group's bots: in a group shared with you they are someone else's, yet you can name them. */
+  groupMembers?: GroupMember[];
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
 }) {
@@ -127,12 +137,24 @@ export function useComposerMentions({
         query: "",
         includeEveryone: inGroup,
         currentGroupId: groupId,
-        bots: bots.map((bot) => ({
-          id: bot.id,
-          name: bot.name,
-          color: bot.color,
-          avatarSet: bot.avatarSet,
-        })),
+        bots: [
+          ...bots.map((bot) => ({
+            id: bot.id,
+            name: bot.name,
+            color: bot.color,
+            avatarSet: bot.avatarSet,
+          })),
+          ...(inGroup
+            ? (groupMembers ?? [])
+                .filter((member) => !bots.some((bot) => bot.id === member.botId))
+                .map((member) => ({
+                  id: member.botId,
+                  name: member.name,
+                  color: member.color,
+                  avatarSet: member.avatarSet,
+                }))
+            : []),
+        ],
         groups: groups.map((group) => ({ id: group.id, name: group.name })),
         routines: mentionRoutines.map((routine) => ({
           id: routine.id,
@@ -159,6 +181,7 @@ export function useComposerMentions({
     [
       bots,
       groupId,
+      groupMembers,
       groups,
       i18n.locale,
       inGroup,

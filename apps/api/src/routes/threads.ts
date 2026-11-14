@@ -16,7 +16,7 @@ import {
   createExternalConversationRepos,
   createThreadMessageInTransaction,
   IsolationError,
-  lockOwnedGroup,
+  lockGroupForPerson,
   touchGroupUpdatedAt,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -155,8 +155,12 @@ export function threadsRoutes(ctx: RouterContext) {
         // or revoked session stops within SESSION_RECHECK_MS, or at the next heartbeat when idle.
         let authorizedAt = Date.now();
         const assertStillAuthorized = async () => {
-          if (!context.stillAuthorized || Date.now() - authorizedAt < SESSION_RECHECK_MS) return;
-          if (!(await context.stillAuthorized())) throw new ORPCError("UNAUTHORIZED");
+          if (Date.now() - authorizedAt < SESSION_RECHECK_MS) return;
+          if (context.stillAuthorized && !(await context.stillAuthorized())) {
+            throw new ORPCError("UNAUTHORIZED");
+          }
+          // A person taken out of a shared group stops receiving it within the same window.
+          if (target.kind === "group") await resolveThreadTarget(deps.prisma, context.actor, input);
           authorizedAt = Date.now();
         };
         try {
@@ -300,6 +304,10 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       clear: authed.threads.clear.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        // Clearing erases the group's history for everyone, so only its creator may.
+        if (target.kind === "group" && target.ownerUserId !== context.actor.userId) {
+          throw new IsolationError();
+        }
         const contextBotId = target.kind === "bot" ? target.botId : target.memberBotIds[0];
         if (!contextBotId) throw new IsolationError();
         const { cancelledRunIds, historyCompactionGeneration } = await deps.events.clearThread({
@@ -377,7 +385,7 @@ export function threadsRoutes(ctx: RouterContext) {
             });
             if (existing) return null;
           }
-          await lockOwnedGroup(tx, context.actor, target.groupId);
+          await lockGroupForPerson(tx, context.actor, target.groupId);
           const group = await tx.chatGroup.findFirst({
             where: {
               id: target.groupId,

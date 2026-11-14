@@ -10,7 +10,7 @@ import type {
   ThreadSnapshot,
 } from "@althius/contracts";
 import {
-  GROUP_MEMBER_MIN,
+  groupHasEnoughMembers,
   MessageBlock as MessageBlockSchema,
   resolveBotAvatarSet,
 } from "@althius/contracts";
@@ -38,9 +38,10 @@ import {
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
   expireComputerExecutionLeases,
+  groupAccessWhere,
   IsolationError,
   issueSpendConfirmation,
-  lockOwnedGroup,
+  lockGroupForPerson,
   primaryActiveRun,
   retireWaitingQuestionInTransaction,
   touchGroupUpdatedAt,
@@ -72,6 +73,8 @@ export type ThreadTarget =
       groupId: string;
       threadId: string;
       groupName: string;
+      /** Who created the group and so administers it; always set by `resolveThreadTarget`. */
+      ownerUserId?: string;
       members: GroupMember[];
       memberBotIds: string[];
     };
@@ -246,10 +249,9 @@ function sendResult(
   runs: Array<{ id: string; taskId: string }>,
 ) {
   const first = runs[0];
-  if (!first) throw new IsolationError("Send did not create a run");
+  // A message between the people of a group shared by several wakes no bot, so it starts no run.
   return {
-    taskId: first.taskId,
-    runId: first.id,
+    ...(first ? { taskId: first.taskId, runId: first.id } : {}),
     messageId: message.id,
     seq: message.seq,
     runIds: runs.map((run) => run.id),
@@ -291,16 +293,16 @@ async function lockAndLoadGroupMembers(
   actor: Actor,
   target: Extract<ThreadTarget, { kind: "group" }>,
 ) {
-  await lockOwnedGroup(tx, actor, target.groupId);
+  await lockGroupForPerson(tx, actor, target.groupId);
   const group = await tx.chatGroup.findFirst({
     where: {
+      ...groupAccessWhere(actor),
       id: target.groupId,
-      spaceId: actor.spaceId,
-      userId: actor.userId,
       archivedAt: null,
       thread: { id: target.threadId },
     },
     include: {
+      people: { select: { userId: true } },
       members: {
         where: { bot: { archivedAt: null } },
         include: { bot: { select: { id: true, name: true, color: true, avatarSet: true } } },
@@ -308,13 +310,19 @@ async function lockAndLoadGroupMembers(
       },
     },
   });
-  if (!group || group.members.length < GROUP_MEMBER_MIN) throw new IsolationError();
-  return group.members.map((member) => ({
-    botId: member.bot.id,
-    name: member.bot.name,
-    color: member.bot.color,
-    avatarSet: resolveBotAvatarSet(member.bot.avatarSet),
-  }));
+  if (!group || !groupHasEnoughMembers(group.members.length, group.people.length)) {
+    throw new IsolationError();
+  }
+  return {
+    members: group.members.map((member) => ({
+      botId: member.bot.id,
+      name: member.bot.name,
+      color: member.bot.color,
+      avatarSet: resolveBotAvatarSet(member.bot.avatarSet),
+    })),
+    /** Other people share the group, so a message is for them unless it names a bot. */
+    shared: group.people.length > 0,
+  };
 }
 
 export async function resolveThreadTarget(
@@ -350,6 +358,7 @@ export async function resolveThreadTarget(
       groupId: group.id,
       threadId: group.thread.id,
       groupName: group.name,
+      ownerUserId: group.userId,
       members,
       memberBotIds: members.map((member) => member.botId),
     };
@@ -1026,14 +1035,30 @@ export async function sendThreadMessage(
         return { message, runs: [run], routineRuns, eventSeq: event.seq };
       }
 
-      const members = await lockAndLoadGroupMembers(tx, actor, target);
+      const { members, shared } = await lockAndLoadGroupMembers(tx, actor, target);
       const memberBotIds = members.map((member) => member.botId);
       const mentionTargets = splitMentionTargets(input.mentions);
       const targetBotIds = resolveGroupTargetBotIds({
         text: input.text ?? "",
         members: members.map((member) => ({ id: member.botId, name: member.name })),
         explicitMentions: mentionTargets.botMentionIds,
+        requireMention: shared,
       });
+      if (shared) {
+        // A bot that asked this person a question gets their plain reply, named or not.
+        const asking = await tx.run.findMany({
+          where: {
+            threadId: target.threadId,
+            userId: actor.userId,
+            status: "waiting_input",
+            botId: { in: memberBotIds },
+          },
+          select: { botId: true },
+        });
+        for (const { botId } of asking) {
+          if (!targetBotIds.includes(botId)) targetBotIds.push(botId);
+        }
+      }
       const { blocks: attachmentBlocks, artifacts } = await resolveGroupSendAttachments(
         { prisma: tx, maxAttachmentsPerMessage: deps.maxAttachmentsPerMessage },
         actor,
@@ -1054,6 +1079,8 @@ export async function sendThreadMessage(
           threadId: target.threadId,
           botId: { in: targetBotIds },
           status: { in: [...ACTIVE_RUN_STATUSES] },
+          // Another person's turn keeps running untouched: their message is never steered or answered here.
+          ...(shared ? { userId: actor.userId } : {}),
         },
         select: {
           id: true,
@@ -1084,6 +1111,8 @@ export async function sendThreadMessage(
         threadId: target.threadId,
         role: "user",
         blocks,
+        // Who wrote it matters once other people read the group.
+        ...(shared ? { authorUserId: actor.userId } : {}),
         replyToMessageId,
         replyQuote,
         clientNonce: input.clientNonce,
@@ -1175,7 +1204,9 @@ export async function sendThreadMessage(
         runs.push(run);
       }
       const firstRun = runs[0];
-      const eventBotId = firstRun?.botId ?? targetBotIds[0];
+      // A message for the people alone wakes no bot; its event still names a member to file under.
+      const eventBotId =
+        firstRun?.botId ?? targetBotIds[0] ?? (shared ? memberBotIds[0] : undefined);
       if (!eventBotId) throw new IsolationError("Group send did not resolve a target");
       if (firstRun) {
         await tx.message.update({ where: { id: message.id }, data: { runId: firstRun.id } });
@@ -1204,6 +1235,7 @@ export async function sendThreadMessage(
           blocks,
           callId,
           runIds: runs.map((run) => run.id),
+          ...(shared ? { authorUserId: actor.userId } : {}),
           replyToMessageId,
           replyQuote,
           replyPreview,
@@ -1287,14 +1319,18 @@ export async function reactToThreadMessage(
       const run = steering?.run;
       return { eventSeq: null, runs: run?.status === "waiting_takeover" ? [run] : [] };
     }
-    const members =
+    const loaded =
       target.kind === "group" ? await lockAndLoadGroupMembers(tx, actor, target) : undefined;
+    const members = loaded?.members;
+    // A reaction is no @: in a group shared by several people it wakes no bot.
+    const shared = loaded?.shared ?? false;
     const currentTarget = members
       ? { ...target, memberBotIds: members.map((member) => member.botId) }
       : target;
-    const replyBotId = input.mayStartTurn
-      ? await reactionReplyBotId(tx, currentTarget, parent)
-      : undefined;
+    const replyBotId =
+      input.mayStartTurn && !shared
+        ? await reactionReplyBotId(tx, currentTarget, parent)
+        : undefined;
     const botId =
       replyBotId ??
       (currentTarget.kind === "bot" ? currentTarget.botId : currentTarget.memberBotIds[0]);
@@ -1304,6 +1340,7 @@ export async function reactToThreadMessage(
       threadId: target.threadId,
       role: "user",
       blocks,
+      ...(shared ? { authorUserId: actor.userId } : {}),
       replyToMessageId: parent.id,
       clientNonce: input.clientNonce,
     });
@@ -1635,6 +1672,8 @@ export async function markThreadRead(
   actor: Actor,
   target: ThreadTarget,
 ): Promise<number | null> {
+  const sharedGroup = await sharedGroupTarget(prisma, actor, target);
+  if (sharedGroup) return markGroupPersonRead(prisma, actor, sharedGroup);
   const where = { id: target.threadId, spaceId: actor.spaceId, userId: actor.userId };
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const thread = await prisma.thread.findFirst({
@@ -1670,6 +1709,44 @@ export async function markThreadRead(
   });
 }
 
+/**
+ * A person a group was shared with keeps their own read position on their row; the creator's
+ * stays on the thread, as in every other chat.
+ */
+async function sharedGroupTarget(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: ThreadTarget,
+): Promise<Extract<ThreadTarget, { kind: "group" }> | null> {
+  if (target.kind !== "group") return null;
+  const person = await prisma.chatGroupPerson.findUnique({
+    where: { groupId_userId: { groupId: target.groupId, userId: actor.userId } },
+    select: { id: true },
+  });
+  return person ? target : null;
+}
+
+async function markGroupPersonRead(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: Extract<ThreadTarget, { kind: "group" }>,
+): Promise<number | null> {
+  const where = { groupId_userId: { groupId: target.groupId, userId: actor.userId } };
+  // New messages take the same row lock, so none can land between this read and write.
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
+    const [thread, person] = await Promise.all([
+      tx.thread.findUnique({ where: { id: target.threadId }, select: { nextMessageSeq: true } }),
+      tx.chatGroupPerson.findUnique({ where, select: { unread: true, lastReadSeq: true } }),
+    ]);
+    if (!thread || !person) return null;
+    const latestSeq = thread.nextMessageSeq - 1;
+    if (!person.unread && person.lastReadSeq >= latestSeq) return null;
+    await tx.chatGroupPerson.update({ where, data: { unread: false, lastReadSeq: latestSeq } });
+    return dividerSeq(person, latestSeq);
+  });
+}
+
 /** A chat only gets a divider when its unread dot was on, so replies seen live never do. */
 function dividerSeq(thread: { unread: boolean; lastReadSeq: number }, latestSeq: number) {
   return thread.unread && thread.lastReadSeq < latestSeq ? thread.lastReadSeq : null;
@@ -1690,6 +1767,14 @@ export async function markThreadUnreadFrom(
     select: { seq: true },
   });
   if (!message) throw new ORPCError("NOT_FOUND");
+  const sharedGroup = await sharedGroupTarget(prisma, actor, target);
+  if (sharedGroup) {
+    await prisma.chatGroupPerson.update({
+      where: { groupId_userId: { groupId: sharedGroup.groupId, userId: actor.userId } },
+      data: { unread: true, lastReadSeq: message.seq - 1 },
+    });
+    return;
+  }
   const result = await prisma.thread.updateMany({
     where: { id: target.threadId, spaceId: actor.spaceId, userId: actor.userId },
     data: { unread: true, lastReadSeq: message.seq - 1 },
@@ -1703,6 +1788,14 @@ export async function setThreadUnreadState(
   target: ThreadTarget,
   unread: boolean,
 ) {
+  const sharedGroup = await sharedGroupTarget(prisma, actor, target);
+  if (sharedGroup) {
+    await prisma.chatGroupPerson.update({
+      where: { groupId_userId: { groupId: sharedGroup.groupId, userId: actor.userId } },
+      data: { unread },
+    });
+    return;
+  }
   const result = await prisma.thread.updateMany({
     where: {
       id: target.threadId,

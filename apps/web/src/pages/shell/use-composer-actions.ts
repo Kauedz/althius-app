@@ -445,14 +445,17 @@ export function useComposerActions({
           : await rpc.threads.send(payload);
         accepted = true;
         setPendingSends((current) => confirmPendingSend(current, clientNonce, sent?.messageId));
-        if (sent && botTarget && activeBotId.current === botTarget) {
+        // A bot's chat always starts a run; only a message for the people of a shared group does not.
+        const sentRunId = sent?.runId;
+        const sentTaskId = sent?.taskId;
+        if (sentRunId && sentTaskId && botTarget && activeBotId.current === botTarget) {
           updateSnapshot((current) =>
             applyThreadSendReceipt(
               current,
               {
                 botId: botTarget,
-                runId: sent.runId,
-                taskId: sent.taskId,
+                runId: sentRunId,
+                taskId: sentTaskId,
               },
               terminalRunReceipts.current,
             ),

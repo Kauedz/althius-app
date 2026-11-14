@@ -45,6 +45,7 @@ model User {
   secrets                     Secret[]
   mcpServers                  McpServer[]
   botSections                 BotSection[]
+  chatGroupPeople             ChatGroupPerson[]
   actionApprovalRules         ActionApprovalRule[]
   actionAutoReviewPreferences ActionAutoReviewPreference[]
   modelRoleChoices            UserModelRoleChoice[]
@@ -889,17 +890,18 @@ model Bot {
 }
 
 model BotSection {
-  id        String      @id @default(cuid())
-  spaceId   String
-  space     Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  position  Int         @default(0)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  bots      Bot[]
-  groups    ChatGroup[]
+  id          String            @id @default(cuid())
+  spaceId     String
+  space       Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  position    Int               @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  bots        Bot[]
+  groups      ChatGroup[]
+  groupPeople ChatGroupPerson[]
 
   @@unique([spaceId, userId, name])
   @@index([spaceId, userId, position, createdAt])
@@ -932,12 +934,35 @@ model ChatGroup {
   createdAt  DateTime          @default(now())
   updatedAt  DateTime          @updatedAt
   members    ChatGroupMember[]
+  people     ChatGroupPerson[]
   thread     Thread?
   artifacts  Artifact[]
 
   @@index([spaceId, userId, archivedAt, pinned, updatedAt])
   @@index([sectionId])
   @@map("chat_groups")
+}
+
+/// A person other than the group's creator (ChatGroup.userId, who administers it) who reads and
+/// writes in the group. Pin, folder and read state are theirs; the creator's stay on the group and thread.
+model ChatGroupPerson {
+  id          String      @id @default(cuid())
+  groupId     String
+  group       ChatGroup   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pinned      Boolean     @default(false)
+  sectionId   String?
+  section     BotSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  unread      Boolean     @default(false)
+  /// Highest message seq this person has read. -1 = none read.
+  lastReadSeq Int         @default(-1)
+  createdAt   DateTime    @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@index([sectionId])
+  @@map("chat_group_people")
 }
 
 model ChatGroupMember {
@@ -992,6 +1017,8 @@ model Message {
   role                  String
   blocks                Json
   botId                 String?
+  /// The person who wrote a user message in a group with several people; null elsewhere.
+  authorUserId          String?
   replyToMessageId      String?
   replyQuote            String?
   replyTo               Message?          @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)

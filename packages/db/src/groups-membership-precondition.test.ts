@@ -31,6 +31,8 @@ function fixture(activeIds: string[]) {
   const read = vi.fn(async () => {
     expect(lock).toHaveBeenCalledOnce();
     return {
+      userId: actor.userId,
+      people: [],
       thread: record.thread,
       members: activeIds.map((botId) => ({ botId, bot: { archivedAt: null } })),
     };
@@ -47,6 +49,7 @@ function fixture(activeIds: string[]) {
   };
   const prisma = {
     bot: { findMany: vi.fn().mockResolvedValue(owned) },
+    chatGroupMember: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: async (run: (client: typeof tx) => unknown) => run(tx),
   };
   return { repos: createGroupRepos(prisma as unknown as PrismaClient), write, remove, create };
