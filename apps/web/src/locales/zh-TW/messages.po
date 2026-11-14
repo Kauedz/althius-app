@@ -312,6 +312,11 @@ msgstr ""
 msgid "{0} to {1}"
 msgstr ""
 
+#. placeholder {0}: client.name
+#: src/pages/AssistantConnectPage.tsx
+msgid "{0} wants to connect"
+msgstr "{0} 要求連線"
+
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
@@ -1249,6 +1254,7 @@ msgstr ""
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -1323,6 +1329,7 @@ msgstr "不限時間"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "允許"
 
@@ -1702,6 +1709,10 @@ msgstr ""
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
 msgstr ""
+
+#: src/components/integrations/AssistantCards.tsx
+msgid "Assistants"
+msgstr "助理"
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -2119,6 +2130,7 @@ msgstr "無法讀取影像"
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2379,6 +2391,18 @@ msgstr "設定新密碼"
 msgid "Choose a provider"
 msgstr "選擇供應商"
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Choose a space"
+msgstr "選擇空間"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom connector, paste the address and continue."
+msgstr "選擇「新增自訂連接器」，貼上位址並繼續。"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom MCP server, paste the address and continue."
+msgstr "選擇「新增自訂 MCP 伺服器」，貼上位址並繼續。"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "選擇備份"
@@ -2397,6 +2421,10 @@ msgstr "選擇資料夾"
 msgid "Choose how to use Althius"
 msgstr "選擇 Althius 的使用方式"
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose New Connector, then Custom, paste the address and continue."
+msgstr "依序選擇「新增連接器」和「自訂」，貼上位址並繼續。"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cities to leave out"
 msgstr ""
@@ -2404,6 +2432,10 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 msgid "City"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Claude Code"
+msgstr "Claude Code"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2819,6 +2851,7 @@ msgstr ""
 msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2927,6 +2960,8 @@ msgid "Connect your own API key in Models or choose Althius credits in Billing."
 msgstr "請在「模型」中連接你自己的 API 金鑰，或在「帳務」中選擇 Althius 點數。"
 
 #: src/components/ComputerDeviceSettings.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3066,6 +3101,7 @@ msgid "Convite com nota"
 msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
@@ -3093,6 +3129,10 @@ msgstr "複製"
 msgid "Copy .env example"
 msgstr "複製 .env 範例"
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy address"
+msgstr "複製位址"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Copy block {number}"
 msgstr ""
@@ -3100,6 +3140,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Copy code"
 msgstr "複製程式碼"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy command"
+msgstr "複製指令"
 
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
@@ -3124,6 +3168,10 @@ msgstr "複製提示詞"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "複製列"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy the address."
+msgstr "複製位址。"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
@@ -3241,6 +3289,7 @@ msgstr "無法連線至電腦螢幕"
 #: src/lib/account-security.ts
 #: src/lib/sso-flow.ts
 #: src/lib/user-error.ts
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/shell/use-computer.tsx
 msgid "Could not continue"
@@ -3427,6 +3476,10 @@ msgstr "無法載入此對話。"
 msgid "Could not load this file."
 msgstr "無法載入此檔案。"
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Could not load this request"
+msgstr "無法載入此要求"
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not load voice settings"
 msgstr "無法載入語音設定"
@@ -3535,6 +3588,10 @@ msgstr "無法渲染圖表"
 #: src/pages/Auth.tsx
 msgid "Could not reset password"
 msgstr "無法重設密碼"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not revoke access"
+msgstr "無法撤銷存取權限"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not revoke connection"
@@ -5722,6 +5779,10 @@ msgstr ""
 msgid "It is saved on {name}'s contact."
 msgstr ""
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "It will read your accounts, notes and saved searches."
+msgstr "它會讀取你的帳戶、備註和已儲存的搜尋。"
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "其中的機器人和群組會保留，並移出該分組。"
@@ -7489,6 +7550,8 @@ msgid "Open"
 msgstr "開啟"
 
 #. placeholder {0}: headerName(group)
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "開啟 {0}"
@@ -7582,6 +7645,11 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
 msgstr ""
+
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Open the page where {0} adds connectors."
+msgstr "開啟 {0} 新增連接器的頁面。"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -8264,6 +8332,10 @@ msgstr ""
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Reads your accounts, notes, searches and credits. Changes nothing."
+msgstr "讀取你的帳戶、備註、搜尋和點數。不會更改任何內容。"
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "就緒"
@@ -8902,9 +8974,15 @@ msgstr "請檢查供應商設定並重新測試。"
 msgid "Revision {0}"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "撤銷授權"
+
+#. placeholder {0}: item.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Revoke {0}"
+msgstr "撤銷 {0}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Rings your devices for a voice call."
@@ -9791,6 +9869,10 @@ msgstr "使用通行金鑰登入"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "請使用訂閱登入，或改為測試 API 金鑰。"
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Sign in with your Althius account and choose the space."
+msgstr "使用你的 Althius 帳戶登入並選擇空間。"
+
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "註冊"
@@ -10482,6 +10564,10 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "This address only works on this computer. Assistants need a public address."
+msgstr "此位址只能在這台電腦上使用。助理需要公開位址。"
 
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -11277,6 +11363,10 @@ msgstr "請稍候並重新測試。"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Waiting for you to connect…"
+msgstr "正在等待你完成連線…"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"

@@ -311,6 +311,11 @@ msgstr ""
 msgid "{0} to {1}"
 msgstr ""
 
+#. placeholder {0}: client.name
+#: src/pages/AssistantConnectPage.tsx
+msgid "{0} wants to connect"
+msgstr "{0} souhaite se connecter"
+
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
@@ -1248,6 +1253,7 @@ msgstr ""
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -1322,6 +1328,7 @@ msgstr "Toute la période"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "Autoriser"
 
@@ -1701,6 +1708,10 @@ msgstr ""
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
 msgstr ""
+
+#: src/components/integrations/AssistantCards.tsx
+msgid "Assistants"
+msgstr "Assistants"
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -2118,6 +2129,7 @@ msgstr "Ne peut pas lire les images"
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2378,6 +2390,18 @@ msgstr "Choisissez un nouveau mot de passe"
 msgid "Choose a provider"
 msgstr ""
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Choose a space"
+msgstr "Choisissez un espace"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom connector, paste the address and continue."
+msgstr "Choisissez Ajouter un connecteur personnalisé, collez l’adresse et continuez."
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom MCP server, paste the address and continue."
+msgstr "Choisissez Ajouter un serveur MCP personnalisé, collez l’adresse et continuez."
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Choisir une sauvegarde"
@@ -2396,6 +2420,10 @@ msgstr "Choisir un dossier"
 msgid "Choose how to use Althius"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose New Connector, then Custom, paste the address and continue."
+msgstr "Choisissez Nouveau connecteur, puis Personnalisé, collez l’adresse et continuez."
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cities to leave out"
 msgstr ""
@@ -2403,6 +2431,10 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 msgid "City"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Claude Code"
+msgstr "Claude Code"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2818,6 +2850,7 @@ msgstr ""
 msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2926,6 +2959,8 @@ msgid "Connect your own API key in Models or choose Althius credits in Billing."
 msgstr "Connectez votre propre clé API dans Modèles ou choisissez les crédits Althius dans Facturation."
 
 #: src/components/ComputerDeviceSettings.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3065,6 +3100,7 @@ msgid "Convite com nota"
 msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
@@ -3092,6 +3128,10 @@ msgstr "Copier"
 msgid "Copy .env example"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy address"
+msgstr "Copier l’adresse"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Copy block {number}"
 msgstr ""
@@ -3099,6 +3139,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Copy code"
 msgstr "Copier le code"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy command"
+msgstr "Copier la commande"
 
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
@@ -3123,6 +3167,10 @@ msgstr "Copier le prompt"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "Copier les lignes"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy the address."
+msgstr "Copiez l’adresse."
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
@@ -3240,6 +3288,7 @@ msgstr "Impossible de se connecter à l'écran de l'ordinateur"
 #: src/lib/account-security.ts
 #: src/lib/sso-flow.ts
 #: src/lib/user-error.ts
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/shell/use-computer.tsx
 msgid "Could not continue"
@@ -3426,6 +3475,10 @@ msgstr "Impossible de charger cette conversation."
 msgid "Could not load this file."
 msgstr "Impossible de charger ce fichier."
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Could not load this request"
+msgstr "Impossible de charger cette demande"
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not load voice settings"
 msgstr "Impossible de charger les paramètres vocaux"
@@ -3534,6 +3587,10 @@ msgstr "Impossible d'afficher le graphique"
 #: src/pages/Auth.tsx
 msgid "Could not reset password"
 msgstr "Impossible de réinitialiser le mot de passe"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not revoke access"
+msgstr "Impossible de révoquer l’accès"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not revoke connection"
@@ -5721,6 +5778,10 @@ msgstr ""
 msgid "It is saved on {name}'s contact."
 msgstr ""
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "It will read your accounts, notes and saved searches."
+msgstr "Il lira vos comptes, notes et recherches enregistrées."
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Ses bots et groupes sont conservés et quittent la section."
@@ -7488,6 +7549,8 @@ msgid "Open"
 msgstr "Ouvrir"
 
 #. placeholder {0}: headerName(group)
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "Ouvrir {0}"
@@ -7581,6 +7644,11 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
 msgstr ""
+
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Open the page where {0} adds connectors."
+msgstr "Ouvrez la page où {0} ajoute des connecteurs."
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -8263,6 +8331,10 @@ msgstr ""
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Reads your accounts, notes, searches and credits. Changes nothing."
+msgstr "Lit vos comptes, notes, recherches et crédits. Ne modifie rien."
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "Prêt"
@@ -8901,9 +8973,15 @@ msgstr "Vérifiez les paramètres du fournisseur et testez à nouveau."
 msgid "Revision {0}"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "Révoquer"
+
+#. placeholder {0}: item.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Revoke {0}"
+msgstr "Révoquer {0}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Rings your devices for a voice call."
@@ -9790,6 +9868,10 @@ msgstr "Se connecter avec une clé d’accès"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "Connectez-vous avec l'abonnement, ou testez la clé API à la place."
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Sign in with your Althius account and choose the space."
+msgstr "Connectez-vous avec votre compte Althius et choisissez l’espace."
+
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "S'inscrire"
@@ -10481,6 +10563,10 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "This address only works on this computer. Assistants need a public address."
+msgstr "Cette adresse ne fonctionne que sur cet ordinateur. Les assistants ont besoin d’une adresse publique."
 
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -11276,6 +11362,10 @@ msgstr "Patientez un instant et testez à nouveau."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Waiting for you to connect…"
+msgstr "En attente de votre connexion…"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"

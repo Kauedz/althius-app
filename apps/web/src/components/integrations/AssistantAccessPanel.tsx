@@ -1,56 +1,68 @@
-import { Button } from "@althius/ui-web";
+import { Button, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ASSISTANTS, type AssistantId, isPublicAddress } from "../../lib/assistant-guide";
 import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
 
-type Assistant = "claude" | "chatgpt" | "grok";
-const ASSISTANTS: Array<{ id: Assistant; label: string }> = [
-  { id: "claude", label: "Claude" },
-  { id: "chatgpt", label: "ChatGPT" },
-  { id: "grok", label: "Grok" },
-];
+/** How often the guide looks for the assistant it is waiting for. */
+const WATCH_MS = 3_000;
 
-function CopyRow({ value, label }: { value: string; label: string }) {
+function CopyField({ value, label }: { value: string; label: ReactNode }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2">
+    <div className="flex items-center gap-2 rounded-xl bg-muted py-1.5 ps-3 pe-1.5">
       <code className="min-w-0 flex-1 truncate text-[13px] text-foreground">{value}</code>
       <Button
         type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={label}
+        size="sm"
         onClick={() => {
           void navigator.clipboard
             ?.writeText(value)
             .then(() => {
               setCopied(true);
-              window.setTimeout(() => setCopied(false), 1500);
+              window.setTimeout(() => setCopied(false), 2000);
             })
             .catch(() => undefined);
         }}
       >
         {copied ? <Check /> : <Copy />}
+        {copied ? <Trans>Copied</Trans> : label}
       </Button>
     </div>
   );
 }
 
-/** The address another assistant connects to, how to enter it, and the assistants this space already allowed. */
-export function AssistantAccessPanel() {
+/** One assistant, step by step: copy the address, open its page, paste it, sign in, and see it connect. */
+export function AssistantAccessPanel({ assistant }: { assistant: AssistantId }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const info = useQuery(queries.assistants.info.queryOptions());
-  const list = useQuery(queries.assistants.list.queryOptions());
-  const [assistant, setAssistant] = useState<Assistant>("claude");
+  const [connected, setConnected] = useState(false);
+  const list = useQuery({
+    ...queries.assistants.list.queryOptions(),
+    refetchInterval: connected ? false : WATCH_MS,
+  });
   const [error, setError] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const known = useRef<Set<string> | null>(null);
   const serverUrl = info.data?.serverUrl ?? "";
+  const target = ASSISTANTS.find((item) => item.id === assistant) ?? ASSISTANTS[0];
+
+  // What was already allowed when the guide opened is not the connection it is waiting for.
+  useEffect(() => {
+    if (!list.data) return;
+    if (known.current === null) {
+      known.current = new Set(list.data.map((item) => item.clientId));
+      return;
+    }
+    if (list.data.some((item) => !known.current?.has(item.clientId))) setConnected(true);
+  }, [list.data]);
 
   async function revoke(clientId: string) {
     setRevoking(clientId);
@@ -67,68 +79,63 @@ export function AssistantAccessPanel() {
 
   return (
     <div data-testid="assistant-access" className="max-w-xl space-y-6">
-      <CopyRow value={serverUrl} label={t`Copy address`} />
-      <div className="space-y-3">
-        <div className="flex gap-2">
-          {ASSISTANTS.map((item) => (
+      <p className="text-[14px] text-muted-foreground">
+        <Trans>Reads your accounts, notes, searches and credits. Changes nothing.</Trans>
+      </p>
+      {serverUrl && !isPublicAddress(serverUrl) ? (
+        <p role="alert" className="rounded-xl bg-warning/15 px-3 py-2 text-[13px] text-warning">
+          <Trans>This address only works on this computer. Assistants need a public address.</Trans>
+        </p>
+      ) : null}
+      <ol className="list-decimal space-y-5 ps-5 text-[15px] text-foreground marker:text-muted-foreground">
+        <li className="space-y-2 ps-1">
+          <Trans>Copy the address.</Trans>
+          <CopyField value={serverUrl} label={<Trans>Copy address</Trans>} />
+        </li>
+        <li className="space-y-2 ps-1">
+          <Trans>Open the page where {target?.name} adds connectors.</Trans>
+          <div>
             <Button
-              key={item.id}
               type="button"
-              size="sm"
-              variant={assistant === item.id ? "default" : "secondary"}
-              aria-pressed={assistant === item.id}
-              className="h-8 rounded-full px-3.5 text-[13px]"
-              onClick={() => setAssistant(item.id)}
+              variant="secondary"
+              onClick={() => window.open(target?.connectorsUrl, "_blank", "noopener,noreferrer")}
             >
-              {item.label}
+              <ExternalLink />
+              <Trans>Open {target?.name}</Trans>
             </Button>
-          ))}
-        </div>
-        <ol className="list-decimal space-y-1 ps-5 text-[14px] text-foreground">
+          </div>
+        </li>
+        <li className="ps-1">
           {assistant === "claude" ? (
-            <>
-              <li>
-                <Trans>Open Settings, then Connectors.</Trans>
-              </li>
-              <li>
-                <Trans>Add a custom connector.</Trans>
-              </li>
-              <li>
-                <Trans>Paste the address and sign in.</Trans>
-              </li>
-            </>
+            <Trans>Choose Add custom connector, paste the address and continue.</Trans>
           ) : assistant === "chatgpt" ? (
-            <>
-              <li>
-                <Trans>Open Plugins and choose Add custom MCP server.</Trans>
-              </li>
-              <li>
-                <Trans>Paste the address.</Trans>
-              </li>
-              <li>
-                <Trans>Sign in when asked.</Trans>
-              </li>
-            </>
+            <Trans>Choose Add custom MCP server, paste the address and continue.</Trans>
           ) : (
-            <>
-              <li>
-                <Trans>Open grok.com/connectors.</Trans>
-              </li>
-              <li>
-                <Trans>Choose New Connector, then Custom.</Trans>
-              </li>
-              <li>
-                <Trans>Paste the address and sign in.</Trans>
-              </li>
-            </>
+            <Trans>Choose New Connector, then Custom, paste the address and continue.</Trans>
           )}
-        </ol>
-        {assistant === "claude" ? (
-          <CopyRow
-            value={`claude mcp add --transport http althius ${serverUrl}`}
-            label={t`Copy command`}
-          />
-        ) : null}
+        </li>
+        <li className="ps-1">
+          <Trans>Sign in with your Althius account and choose the space.</Trans>
+        </li>
+      </ol>
+      <div
+        data-testid="assistant-access-status"
+        aria-live="polite"
+        className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-[14px] ${
+          connected ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
+        }`}
+      >
+        {connected ? (
+          <>
+            <Check size={16} aria-hidden />
+            <Trans>Connected</Trans>
+          </>
+        ) : (
+          <>
+            <Spinner className="size-4" aria-hidden />
+            <Trans>Waiting for you to connect…</Trans>
+          </>
+        )}
       </div>
       {list.data && list.data.length > 0 ? (
         <ul className="space-y-1" data-testid="assistant-access-list">
@@ -153,6 +160,22 @@ export function AssistantAccessPanel() {
         </ul>
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {assistant === "claude" ? (
+        <details className="text-[14px]">
+          <summary className="cursor-pointer text-muted-foreground">
+            <Trans>Advanced</Trans>
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p className="text-muted-foreground">
+              <Trans>Claude Code</Trans>
+            </p>
+            <CopyField
+              value={`claude mcp add --transport http althius ${serverUrl}`}
+              label={<Trans>Copy command</Trans>}
+            />
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

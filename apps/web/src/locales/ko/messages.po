@@ -311,6 +311,11 @@ msgstr ""
 msgid "{0} to {1}"
 msgstr ""
 
+#. placeholder {0}: client.name
+#: src/pages/AssistantConnectPage.tsx
+msgid "{0} wants to connect"
+msgstr "{0}이(가) 연결을 요청합니다"
+
 #. placeholder {0}: bot.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
@@ -1248,6 +1253,7 @@ msgstr ""
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -1322,6 +1328,7 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "허용"
 
@@ -1701,6 +1708,10 @@ msgstr ""
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
 msgstr ""
+
+#: src/components/integrations/AssistantCards.tsx
+msgid "Assistants"
+msgstr "어시스턴트"
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -2118,6 +2129,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2378,6 +2390,18 @@ msgstr "새 비밀번호 선택"
 msgid "Choose a provider"
 msgstr ""
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Choose a space"
+msgstr "스페이스 선택"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom connector, paste the address and continue."
+msgstr "‘사용자 지정 커넥터 추가’를 선택하고 주소를 붙여넣은 뒤 계속하세요."
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose Add custom MCP server, paste the address and continue."
+msgstr "‘사용자 지정 MCP 서버 추가’를 선택하고 주소를 붙여넣은 뒤 계속하세요."
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "백업 선택"
@@ -2396,6 +2420,10 @@ msgstr "폴더 선택"
 msgid "Choose how to use Althius"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Choose New Connector, then Custom, paste the address and continue."
+msgstr "‘새 커넥터’, ‘사용자 지정’을 차례로 선택하고 주소를 붙여넣은 뒤 계속하세요."
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cities to leave out"
 msgstr ""
@@ -2403,6 +2431,10 @@ msgstr ""
 #: src/pages/accounts/account-location.tsx
 msgid "City"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Claude Code"
+msgstr "Claude Code"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2818,6 +2850,7 @@ msgstr ""
 msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2926,6 +2959,8 @@ msgid "Connect your own API key in Models or choose Althius credits in Billing."
 msgstr "AI 모델에서 자체 API 키를 연결하거나 결제에서 Althius 크레딧을 선택하세요."
 
 #: src/components/ComputerDeviceSettings.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
+#: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3065,6 +3100,7 @@ msgid "Convite com nota"
 msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/VaultSettings.tsx
@@ -3092,6 +3128,10 @@ msgstr "복사"
 msgid "Copy .env example"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy address"
+msgstr "주소 복사"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Copy block {number}"
 msgstr ""
@@ -3099,6 +3139,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Copy code"
 msgstr "코드 복사"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy command"
+msgstr "명령 복사"
 
 #: src/components/markdown-copy.tsx
 msgid "Copy diagram source"
@@ -3123,6 +3167,10 @@ msgstr "프롬프트 복사"
 #: src/components/markdown-copy.tsx
 msgid "Copy rows"
 msgstr "행 복사"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Copy the address."
+msgstr "주소를 복사하세요."
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
@@ -3240,6 +3288,7 @@ msgstr ""
 #: src/lib/account-security.ts
 #: src/lib/sso-flow.ts
 #: src/lib/user-error.ts
+#: src/pages/AssistantConnectPage.tsx
 #: src/pages/Auth.tsx
 #: src/pages/shell/use-computer.tsx
 msgid "Could not continue"
@@ -3426,6 +3475,10 @@ msgstr "이 채팅을 불러오지 못했습니다."
 msgid "Could not load this file."
 msgstr "파일을 불러오지 못했습니다."
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "Could not load this request"
+msgstr "이 요청을 불러오지 못했습니다"
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not load voice settings"
 msgstr "음성 설정을 불러오지 못했습니다."
@@ -3534,6 +3587,10 @@ msgstr "차트를 만들지 못했습니다."
 #: src/pages/Auth.tsx
 msgid "Could not reset password"
 msgstr "비밀번호를 재설정할 수 없습니다"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not revoke access"
+msgstr "액세스를 해제하지 못했습니다"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not revoke connection"
@@ -5721,6 +5778,10 @@ msgstr ""
 msgid "It is saved on {name}'s contact."
 msgstr ""
 
+#: src/pages/AssistantConnectPage.tsx
+msgid "It will read your accounts, notes and saved searches."
+msgstr "계정, 메모, 저장된 검색을 읽습니다."
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "이 섹션의 Bot과 그룹은 유지되며 섹션에서 빠집니다."
@@ -7488,6 +7549,8 @@ msgid "Open"
 msgstr "열기"
 
 #. placeholder {0}: headerName(group)
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "{0} 열기"
@@ -7581,6 +7644,11 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
 msgstr ""
+
+#. placeholder {0}: target?.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Open the page where {0} adds connectors."
+msgstr "{0}이(가) 커넥터를 추가하는 페이지를 여세요."
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -8263,6 +8331,10 @@ msgstr ""
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Reads your accounts, notes, searches and credits. Changes nothing."
+msgstr "계정, 메모, 검색, 크레딧을 읽습니다. 아무것도 변경하지 않습니다."
+
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "준비됨"
@@ -8901,9 +8973,15 @@ msgstr "서비스 설정을 확인한 뒤 다시 테스트하세요."
 msgid "Revision {0}"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "연결 해제"
+
+#. placeholder {0}: item.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Revoke {0}"
+msgstr "{0} 연결 해제"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Rings your devices for a voice call."
@@ -9790,6 +9868,10 @@ msgstr "패스키로 로그인"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "구독으로 로그인하거나 대신 API 키를 테스트하세요."
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Sign in with your Althius account and choose the space."
+msgstr "Althius 계정으로 로그인하고 스페이스를 선택하세요."
+
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "가입하기"
@@ -10481,6 +10563,10 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 msgid "This account is archived"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "This address only works on this computer. Assistants need a public address."
+msgstr "이 주소는 이 컴퓨터에서만 작동합니다. 어시스턴트에는 공개 주소가 필요합니다."
 
 #: src/lib/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -11276,6 +11362,10 @@ msgstr "잠시 기다린 뒤 다시 테스트하세요."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Waiting for you to connect…"
+msgstr "연결을 기다리는 중…"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
