@@ -131,20 +131,16 @@ export async function provisionCompany(
     });
   }
 
-  // Configure seats on billing account if specified
-  if (input.seats !== undefined) {
-    await prisma.billingAccount.upsert({
-      where: { organizationId: orgId },
-      create: {
-        organizationId: orgId,
-        customerId: `manual_${orgId}`,
-        seats: input.seats,
-      },
-      update: {
-        seats: input.seats,
-      },
-    });
-  }
+  // The billing account is what marks a company as the operator's: it is always written, with or without a seat limit.
+  await prisma.billingAccount.upsert({
+    where: { organizationId: orgId },
+    create: {
+      organizationId: orgId,
+      customerId: `${MANUAL_CUSTOMER_PREFIX}${orgId}`,
+      seats: input.seats ?? null,
+    },
+    update: input.seats === undefined ? {} : { seats: input.seats },
+  });
 
   // Idempotent invitation: reuse active pending invitation if one exists
   const pendingInvite = await prisma.invitation.findFirst({
@@ -203,7 +199,8 @@ export interface CompanySummary {
   createdAt: string;
 }
 
-const MANUAL_CUSTOMER_PREFIX = "manual_";
+/** The billing customer id every company the operator provisions carries; it is what tells it from a personal account. */
+export const MANUAL_CUSTOMER_PREFIX = "manual_";
 
 /** Every organization, the newest first, so the operator can see companies and personal accounts side by side. */
 export async function listCompanies(prisma: PrismaClient): Promise<CompanySummary[]> {

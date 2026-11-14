@@ -3875,6 +3875,10 @@ msgstr "Create the space “{name}”?"
 msgid "Create your Althius"
 msgstr "Create your Althius"
 
+#: src/pages/Auth.tsx
+msgid "Create your password"
+msgstr "Create your password"
+
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "Created"
@@ -4327,10 +4331,6 @@ msgstr "Docker limits access to your computer for added security. Using {hostLab
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Document changed. Reopen to edit the latest version."
-
-#: src/pages/Auth.tsx
-msgid "Don’t have an account?"
-msgstr "Don’t have an account?"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -4987,6 +4987,10 @@ msgstr "First reply in {0} min · quality {1}/5"
 msgid "First role hire"
 msgstr "First role hire"
 
+#: src/pages/Auth.tsx
+msgid "First time here?"
+msgstr "First time here?"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5149,6 +5153,10 @@ msgstr "Goes to the CRM: the company, its contacts and a note with the signals."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Good service"
 msgstr "Good service"
+
+#: src/pages/Auth.tsx
+msgid "Good to see you again."
+msgstr "Good to see you again."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Google"
@@ -5424,6 +5432,10 @@ msgstr "Icon set"
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
 msgstr "ICP"
+
+#: src/pages/Auth.tsx
+msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
+msgstr "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal companies"
@@ -8976,6 +8988,10 @@ msgstr "Run time must be in the future."
 msgid "Run with…"
 msgstr "Run with…"
 
+#: src/pages/Auth.tsx
+msgid "Run your company’s go-to-market with specialist agents."
+msgstr "Run your company’s go-to-market with specialist agents."
+
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "running"
@@ -9752,6 +9768,10 @@ msgstr "Sign in to Althius"
 msgid "Sign in to your existing account to link SSO"
 msgstr "Sign in to your existing account to link SSO"
 
+#: src/pages/Auth.tsx
+msgid "Sign in with a code"
+msgstr "Sign in with a code"
+
 #: src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "Sign in with passkey"
@@ -9760,7 +9780,6 @@ msgstr "Sign in with passkey"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "Sign in with the subscription, or test the API key instead."
 
-#: src/pages/Auth.tsx
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "Sign up"

@@ -144,7 +144,12 @@ describe("checkAdmission when only approved e-mails come in", () => {
     signupAllowlist: "ana@example.test,@acme.test",
     adminEmails: ["boss@example.test"],
   };
-  const invited = { invitation: { findFirst: vi.fn(async () => ({ id: "inv-1" })) } };
+  /** A database where the e-mail has no invitation and belongs to no company. */
+  const stranger = () => ({
+    invitation: { findFirst: vi.fn(async () => null) },
+    member: { findFirst: vi.fn(async () => null) },
+  });
+  const invited = stranger();
 
   it("admits an approved e-mail, by address or by domain, and always asks it to prove the mailbox", async () => {
     for (const email of ["Ana@Example.test", "anyone@acme.test"]) {
@@ -156,14 +161,34 @@ describe("checkAdmission when only approved e-mails come in", () => {
     }
   });
 
-  it("does not let an invitation open the door, and does not even look for one", async () => {
+  it("keeps out an e-mail that is not approved and belongs to no company of the operator", async () => {
     const result = await checkAdmission(invited as never, env, "friend@other.test");
     expect(result).toEqual({
       admitted: false,
       requireEmailVerification: false,
       reason: "EMAIL_NOT_ALLOWED",
     });
-    expect(invited.invitation.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("lets in a person invited to, or already in, a company the operator provisioned", async () => {
+    const pending = { ...stranger(), invitation: { findFirst: vi.fn(async () => ({ id: "i" })) } };
+    const member = { ...stranger(), member: { findFirst: vi.fn(async () => ({ id: "m" })) } };
+    for (const prisma of [pending, member]) {
+      expect(await checkAdmission(prisma as never, env, "Friend@Other.test")).toEqual({
+        admitted: true,
+        requireEmailVerification: true,
+        reason: "allowlist",
+      });
+    }
+    expect(pending.invitation.findFirst).toHaveBeenCalledWith({
+      where: {
+        email: "friend@other.test",
+        status: "pending",
+        expiresAt: { gt: expect.any(Date) },
+        organization: { billing: { is: { customerId: { startsWith: "manual_" } } } },
+      },
+      select: { id: true },
+    });
   });
 
   it("lets an operator in even when the list is empty, and lets nobody else in", async () => {

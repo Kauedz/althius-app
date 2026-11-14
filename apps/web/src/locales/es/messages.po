@@ -3875,6 +3875,10 @@ msgstr "¿Crear el espacio “{name}”?"
 msgid "Create your Althius"
 msgstr "Crea tu Althius"
 
+#: src/pages/Auth.tsx
+msgid "Create your password"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "Creado"
@@ -4327,10 +4331,6 @@ msgstr "Docker limita el acceso a tu computadora para mayor seguridad. Usar {hos
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "El documento ha cambiado. Vuelve a abrirlo para editar la última versión."
-
-#: src/pages/Auth.tsx
-msgid "Don’t have an account?"
-msgstr "¿No tienes una cuenta?"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -4987,6 +4987,10 @@ msgstr ""
 msgid "First role hire"
 msgstr "Primer puesto de la función"
 
+#: src/pages/Auth.tsx
+msgid "First time here?"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5148,6 +5152,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Good service"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "Good to see you again."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -5423,6 +5431,10 @@ msgstr "Conjunto de íconos"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8976,6 +8988,10 @@ msgstr "La hora de ejecución debe ser en el futuro."
 msgid "Run with…"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "Run your company’s go-to-market with specialist agents."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "en ejecución"
@@ -9752,6 +9768,10 @@ msgstr "Inicia sesión en Althius"
 msgid "Sign in to your existing account to link SSO"
 msgstr "Inicia sesión en tu cuenta existente para vincular SSO"
 
+#: src/pages/Auth.tsx
+msgid "Sign in with a code"
+msgstr ""
+
 #: src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "Iniciar sesión con llave de acceso"
@@ -9760,7 +9780,6 @@ msgstr "Iniciar sesión con llave de acceso"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "Inicia sesión con la suscripción o prueba la clave de API."
 
-#: src/pages/Auth.tsx
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "Registrarse"

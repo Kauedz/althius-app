@@ -3876,6 +3876,10 @@ msgstr "建立空間“{name}”？"
 msgid "Create your Althius"
 msgstr "建立你的 Althius"
 
+#: src/pages/Auth.tsx
+msgid "Create your password"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "已建立"
@@ -4328,10 +4332,6 @@ msgstr "Docker 限制對你電腦的存取，以提高安全性。使用 {hostLa
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "文件已變更，請重新開啟以編輯最新版本。"
-
-#: src/pages/Auth.tsx
-msgid "Don’t have an account?"
-msgstr "還沒有帳號？"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -4988,6 +4988,10 @@ msgstr ""
 msgid "First role hire"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "First time here?"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5149,6 +5153,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Good service"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "Good to see you again."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -5424,6 +5432,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8977,6 +8989,10 @@ msgstr "執行時間必須是將來的時間。"
 msgid "Run with…"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "Run your company’s go-to-market with specialist agents."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "執行中"
@@ -9753,6 +9769,10 @@ msgstr "登入 Althius"
 msgid "Sign in to your existing account to link SSO"
 msgstr "請登入現有帳號以關聯 SSO"
 
+#: src/pages/Auth.tsx
+msgid "Sign in with a code"
+msgstr ""
+
 #: src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "使用通行金鑰登入"
@@ -9761,7 +9781,6 @@ msgstr "使用通行金鑰登入"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "請使用訂閱登入，或改為測試 API 金鑰。"
 
-#: src/pages/Auth.tsx
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "註冊"

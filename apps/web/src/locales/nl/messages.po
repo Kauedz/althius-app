@@ -3875,6 +3875,10 @@ msgstr "De ruimte “{name}” maken?"
 msgid "Create your Althius"
 msgstr "Maak je Althius"
 
+#: src/pages/Auth.tsx
+msgid "Create your password"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr "Aangemaakt"
@@ -4327,10 +4331,6 @@ msgstr "Docker beperkt de toegang tot je computer voor extra veiligheid. Met {ho
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Het document is gewijzigd. Open het opnieuw om de nieuwste versie te bewerken."
-
-#: src/pages/Auth.tsx
-msgid "Don’t have an account?"
-msgstr "Heb je geen account?"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -4987,6 +4987,10 @@ msgstr ""
 msgid "First role hire"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "First time here?"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5148,6 +5152,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Good service"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "Good to see you again."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -5423,6 +5431,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8976,6 +8988,10 @@ msgstr "Het uitvoertijdstip moet in de toekomst liggen."
 msgid "Run with…"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "Run your company’s go-to-market with specialist agents."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "draait"
@@ -9752,6 +9768,10 @@ msgstr "Aanmelden bij Althius"
 msgid "Sign in to your existing account to link SSO"
 msgstr "Meld je aan met je bestaande account om SSO te koppelen"
 
+#: src/pages/Auth.tsx
+msgid "Sign in with a code"
+msgstr ""
+
 #: src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "Inloggen met passkey"
@@ -9760,7 +9780,6 @@ msgstr "Inloggen met passkey"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "Meld je aan met het abonnement of test in plaats daarvan de API-sleutel."
 
-#: src/pages/Auth.tsx
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "Registreren"

@@ -125,6 +125,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       setError(credentialIssueText(issue));
       return;
     }
+    if (codeMode) {
+      await requestCode();
+      return;
+    }
     setPending(true);
     setError(null);
     try {
@@ -142,20 +146,6 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         return;
       }
       const trimmedEmail = email.trim();
-      if (codeMode) {
-        const request = await authClient.emailOtp.sendVerificationOtp({
-          email: trimmedEmail,
-          type: "sign-in",
-        });
-        if (request.error) {
-          if (isWaitlisted(request.error)) setWaitlisted(true);
-          else setError(authErrorText(request.error, t`Could not continue`));
-          return;
-        }
-        setCode("");
-        setCodeSent(true);
-        return;
-      }
       const callbackURL = next.startsWith("/invite/")
         ? new URL(`/sign-in?next=${encodeURIComponent(next)}`, window.location.origin).href
         : undefined;
@@ -182,6 +172,39 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       setError(t`Could not reach the server`);
     } finally {
       if (!entering.current) setPending(false);
+    }
+  }
+
+  /** Emails the person a sign-in code for the address typed, so no password is needed. */
+  async function requestCode() {
+    if (pending) return;
+    if (!email.trim()) {
+      setError(t`Enter your email`);
+      return;
+    }
+    const issue = credentialIssue({ email, password: undefined });
+    if (issue) {
+      setError(credentialIssueText(issue));
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      const request = await authClient.emailOtp.sendVerificationOtp({
+        email: email.trim(),
+        type: "sign-in",
+      });
+      if (request.error) {
+        if (isWaitlisted(request.error)) setWaitlisted(true);
+        else setError(authErrorText(request.error, t`Could not continue`));
+        return;
+      }
+      setCode("");
+      setCodeSent(true);
+    } catch {
+      setError(t`Could not reach the server`);
+    } finally {
+      setPending(false);
     }
   }
 
@@ -261,7 +284,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   if (waitlisted) {
     return (
-      <AuthFrame
+      <AuthSplitFrame
         onSubmit={(event) => event.preventDefault()}
         title={<Trans>You’re on the waiting list</Trans>}
       >
@@ -282,12 +305,16 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         >
           <Trans>Back</Trans>
         </Button>
-      </AuthFrame>
+      </AuthSplitFrame>
     );
   }
 
   return (
-    <AuthFrame onSubmit={submit} title={title}>
+    <AuthSplitFrame
+      onSubmit={submit}
+      title={title}
+      note={mode === "in" && !sent && !codeStep ? <Trans>Good to see you again.</Trans> : null}
+    >
       {sent ? (
         <div className="w-full space-y-4 text-center">
           {resetSent ? (
@@ -448,6 +475,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   onError={setError}
                 />
               ) : null}
+              {mode === "in" && useCode && !codeStep ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={pending}
+                  className={submitClass}
+                  onClick={() => void requestCode()}
+                >
+                  <Trans>Sign in with a code</Trans>
+                </Button>
+              ) : null}
               {codeStep ? (
                 <Button
                   type="button"
@@ -475,15 +514,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               {codeStep ? null : (
                 <p className="mt-8 text-muted-foreground">
                   {mode === "in" ? (
-                    <>
-                      <Trans>Don’t have an account?</Trans>{" "}
-                      <Link
-                        to={next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up"}
-                        className="font-medium text-foreground"
-                      >
-                        <Trans>Sign up</Trans>
-                      </Link>
-                    </>
+                    // Accounts come from an invitation: only an invitation link offers to create one.
+                    next.startsWith("/invite/") ? (
+                      <>
+                        <Trans>First time here?</Trans>{" "}
+                        <Link
+                          to={`/sign-up?next=${encodeURIComponent(next)}`}
+                          className="font-medium text-foreground"
+                        >
+                          <Trans>Create your password</Trans>
+                        </Link>
+                      </>
+                    ) : null
                   ) : mode === "up" ? (
                     <>
                       <Trans>Already have an account?</Trans>{" "}
@@ -508,7 +550,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
           ) : null}
         </>
       )}
-    </AuthFrame>
+    </AuthSplitFrame>
   );
 }
 
@@ -548,7 +590,7 @@ export function PasswordResetPage() {
   }
 
   return (
-    <AuthFrame onSubmit={submit} title={<Trans>Choose a new password</Trans>}>
+    <AuthSplitFrame onSubmit={submit} title={<Trans>Choose a new password</Trans>}>
       {complete ? (
         <div role="status" className="w-full text-center">
           <p className="text-lg">
@@ -591,7 +633,53 @@ export function PasswordResetPage() {
           </Link>
         </>
       )}
-    </AuthFrame>
+    </AuthSplitFrame>
+  );
+}
+
+/** The sign-in pages: the form on the left and, on wide screens, what the product does on the right. */
+function AuthSplitFrame({
+  title,
+  note,
+  onSubmit,
+  children,
+}: {
+  title: React.ReactNode;
+  note?: React.ReactNode;
+  onSubmit: (event: React.FormEvent) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid min-h-full bg-background text-foreground lg:grid-cols-2">
+      <div className="flex flex-col bg-muted px-6 py-8 lg:px-16">
+        <AlthiusLogo className="h-8 self-start" />
+        <form
+          noValidate
+          onSubmit={onSubmit}
+          className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-start justify-center py-12"
+        >
+          {note ? <p className="font-hand text-lg text-muted-foreground">{note}</p> : null}
+          <h1 aria-live="polite" className="mb-8 text-balance text-4xl font-medium tracking-tight">
+            {title}
+          </h1>
+          {children}
+        </form>
+      </div>
+      <aside className="hidden flex-col justify-center gap-6 px-16 lg:flex">
+        <p className="text-label font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Revenue OS
+        </p>
+        <p className="max-w-xl text-balance text-4xl font-light uppercase tracking-tight">
+          <Trans>Run your company’s go-to-market with specialist agents.</Trans>
+        </p>
+        <p className="max-w-xl text-muted-foreground">
+          <Trans>
+            ICP, personas, target accounts, signals and sequences in one workspace, with you
+            approving what matters.
+          </Trans>
+        </p>
+      </aside>
+    </div>
   );
 }
 

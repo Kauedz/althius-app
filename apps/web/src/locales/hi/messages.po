@@ -3875,6 +3875,10 @@ msgstr "स्पेस “{name}” बनाएँ?"
 msgid "Create your Althius"
 msgstr "अपना Althius बनाएं"
 
+#: src/pages/Auth.tsx
+msgid "Create your password"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Created"
 msgstr ""
@@ -4327,10 +4331,6 @@ msgstr "Docker अतिरिक्त सुरक्षा के लिए �
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "दस्तावेज़ बदल गया है। नवीनतम संस्करण संपादित करने के लिए फिर से खोलें।"
-
-#: src/pages/Auth.tsx
-msgid "Don’t have an account?"
-msgstr "खाता नहीं है?"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -4987,6 +4987,10 @@ msgstr ""
 msgid "First role hire"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "First time here?"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5148,6 +5152,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Good service"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "Good to see you again."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -5423,6 +5431,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/Auth.tsx
+msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -8976,6 +8988,10 @@ msgstr ""
 msgid "Run with…"
 msgstr ""
 
+#: src/pages/Auth.tsx
+msgid "Run your company’s go-to-market with specialist agents."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "चल रहा है"
@@ -9752,6 +9768,10 @@ msgstr "Althius में साइन इन करें"
 msgid "Sign in to your existing account to link SSO"
 msgstr "SSO लिंक करने के लिए अपने मौजूदा खाते में साइन इन करें"
 
+#: src/pages/Auth.tsx
+msgid "Sign in with a code"
+msgstr ""
+
 #: src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "पासकी से साइन इन करें"
@@ -9760,7 +9780,6 @@ msgstr "पासकी से साइन इन करें"
 msgid "Sign in with the subscription, or test the API key instead."
 msgstr "सब्सक्रिप्शन से साइन इन करें, या इसके बजाय API कुंजी का परीक्षण करें।"
 
-#: src/pages/Auth.tsx
 #: src/pages/Welcome.tsx
 msgid "Sign up"
 msgstr "साइन अप करें"

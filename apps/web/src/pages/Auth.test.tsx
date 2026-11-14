@@ -297,6 +297,44 @@ it("sends the code on the first Continue but never submits an unfinished code", 
   expect(authClient.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(1);
 });
 
+it("offers a button to sign in with a code, even with a password typed", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
+  vi.mocked(authClient.emailOtp.sendVerificationOtp).mockResolvedValue({
+    data: { success: true },
+    error: null,
+  } as never);
+  await render();
+  await enter(host.querySelector('input[name="email"]'), "person@example.com");
+  await enter(host.querySelector('input[type="password"]'), "example-password");
+  await act(async () => button("Sign in with a code").click());
+  expect(authClient.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({
+    email: "person@example.com",
+    type: "sign-in",
+  });
+  expect(authClient.signIn.email).not.toHaveBeenCalled();
+  expect(host.querySelector("h1")!.textContent).toBe("Check your email");
+});
+
+it("asks for the email before sending a code", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
+  await render();
+  await act(async () => button("Sign in with a code").click());
+  expect(host.querySelector('[role="alert"]')!.textContent).toBe("Enter your email");
+  expect(authClient.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();
+});
+
+it("has no sign-up link, except to create a password from an invitation", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
+  await render("in");
+  expect(host.querySelector('a[href^="/sign-up"]')).toBeNull();
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await render("in", "/sign-in?next=%2Finvite%2Fabc");
+  expect(host.querySelector('a[href^="/sign-up"]')!.getAttribute("href")).toBe(
+    "/sign-up?next=%2Finvite%2Fabc",
+  );
+});
+
 it("signs in with a typed password and emails a code when it is blank", async () => {
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
   vi.mocked(authClient.signIn.email).mockResolvedValue({ data: {}, error: null } as never);

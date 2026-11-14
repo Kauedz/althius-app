@@ -1,4 +1,5 @@
 import { emailAllowed, signupPolicyFromEnv } from "@althius/core";
+import { MANUAL_CUSTOMER_PREFIX } from "@althius/db";
 import type { PrismaClient } from "@althius/db";
 import type { AuthEnv } from "./index.js";
 
@@ -31,7 +32,36 @@ export async function hasPendingInvitation(
   return Boolean(invite);
 }
 
-/** The deployment lets in only the e-mails an operator approved: no open sign-up, and an invitation alone is not enough. */
+/**
+ * Whether the e-mail belongs to a company the operator provisioned: it holds a pending invitation to one, or is already
+ * a member of one. The operator's seat limit caps those invitations, so they open the door; an invitation from a
+ * personal account has no such limit and never does.
+ */
+export async function belongsToManagedCompany(
+  prisma: Pick<PrismaClient, "invitation" | "member">,
+  email: string,
+): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  const managed = { billing: { is: { customerId: { startsWith: MANUAL_CUSTOMER_PREFIX } } } };
+  const [invitation, member] = await Promise.all([
+    prisma.invitation.findFirst({
+      where: {
+        email: normalized,
+        status: "pending",
+        expiresAt: { gt: new Date() },
+        organization: managed,
+      },
+      select: { id: true },
+    }),
+    prisma.member.findFirst({
+      where: { user: { email: normalized }, organization: managed },
+      select: { id: true },
+    }),
+  ]);
+  return Boolean(invitation || member);
+}
+
+/** The deployment lets in the e-mails an operator approved, and the people of the companies the operator provisioned. */
 export function approvedOnly(env: Pick<AuthEnv, "signupApprovedOnly">): boolean {
   return env.signupApprovedOnly === "true" || env.signupApprovedOnly === "1";
 }
@@ -63,7 +93,7 @@ export async function recordWaitlistAttempt(
 }
 
 export async function checkAdmission(
-  prisma: Pick<PrismaClient, "invitation">,
+  prisma: Pick<PrismaClient, "invitation" | "member">,
   env: AuthEnv,
   email: string,
 ): Promise<AdmissionResult> {
@@ -77,7 +107,9 @@ export async function checkAdmission(
       return { admitted: false, requireEmailVerification: false, reason: "REGISTRATION_CLOSED" };
     }
     const approved =
-      operator || (policy.allowlist.length > 0 && emailAllowed(normalized, policy.allowlist));
+      operator ||
+      (policy.allowlist.length > 0 && emailAllowed(normalized, policy.allowlist)) ||
+      (await belongsToManagedCompany(prisma, normalized));
     return approved
       ? { admitted: true, requireEmailVerification: true, reason: "allowlist" }
       : { admitted: false, requireEmailVerification: false, reason: "EMAIL_NOT_ALLOWED" };
