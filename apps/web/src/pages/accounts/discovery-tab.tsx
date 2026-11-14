@@ -6,12 +6,16 @@ import {
   segmentById,
 } from "@althius/contracts";
 import { discoveryChoices } from "@althius/core/signal-catalog";
+import { Button, cn, Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { List, SlidersHorizontal } from "lucide-react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
 import {
   criteriaOf,
   type DiscoveryFilters,
+  describesSearch,
   filtersOf,
   fits,
   NO_FILTERS,
@@ -24,6 +28,7 @@ import {
 } from "../../lib/discovery/use-discovery";
 import { lazyComponent } from "../../lib/preload-recovery";
 import { rpc } from "../../lib/rpc";
+import { BotDock } from "./bot-dock";
 import { byFreshness } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
@@ -32,6 +37,7 @@ import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
 import { ActiveSearch, SavedSearches } from "./saved-searches";
+import { SearchLauncher } from "./search-launcher";
 import { usePins } from "./use-pins";
 
 // The map library is large and only this tab draws a map, so it comes when the tab opens and not with the app.
@@ -41,7 +47,7 @@ const DiscoveryMap = lazyComponent(() =>
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 
-/** Room the panel takes over the map on a wide screen: its width and its margin. */
+/** Room the companies take over the map on a wide screen: their width and their margin. */
 const PANEL_INSET = 384;
 const WIDE = "(min-width: 1024px)";
 
@@ -60,10 +66,11 @@ function useWide() {
 }
 
 /**
- * Discovery as a map: on the left the saved searches and the choices that describe a search and narrow what was
- * found; in the middle a street map with a pin on each company; floating over it the companies, grouped by niche, to
- * open, tick and send to Accounts. Sending needs the term; excluding drops the company and its branches for good.
- * Company data only; no person appears here.
+ * Discovery as a map: on the left a narrow column with the choices that describe a search and narrow what was found,
+ * and above them the search, the saved searches and every filter at once; the rest is a street map with a pin on each
+ * company; floating over it the companies, grouped by niche, to open, tick and send to Accounts, and the bot a search
+ * was handed to, at work, without leaving the map. Sending needs the term; excluding drops the company and its branches
+ * for good. Company data only; no person appears here.
  */
 export function DiscoveryTab({
   onOpenAccount,
@@ -73,7 +80,7 @@ export function DiscoveryTab({
   initialState,
 }: {
   onOpenAccount: (accountId: string) => void;
-  /** Goes to the chat with the bot a search was handed to. */
+  /** Goes to the whole chat with the bot a search was handed to. */
   onOpenBot: (botId: string) => void;
   initialSignal?: string | undefined;
   /** The activities and the state to start from, as the onboarding chose them. */
@@ -82,8 +89,15 @@ export function DiscoveryTab({
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
+  // The bot a search was handed to, and its message: the conversation from there on shows beside the map.
+  const [dock, setDock] = useState<{ botId: string; sinceSeq: number } | null>(null);
+  const [dockMinimized, setDockMinimized] = useState(false);
+  const [botWorking, setBotWorking] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // The companies can fold into a corner so the map shows whole; opening one brings them back.
+  const [listMinimized, setListMinimized] = useState(false);
   // While a search runs, its companies show as they are confirmed; when it finishes, the rest are read in.
-  const waiting = rounds.rounds.some((round) => round.runRequested);
+  const waiting = rounds.rounds.some((round) => round.runRequested) || botWorking;
   const discovery = useDiscovery({ live: waiting });
   const lgpd = useLgpd("discovery_send");
   const runner = useSearchRunner();
@@ -155,7 +169,7 @@ export function DiscoveryTab({
     const detail = parts.join(" · ");
     const text = t`Search: ${detail}`;
 
-    await rpc.threads.send({
+    const sent = await rpc.threads.send({
       botId,
       text,
       agentContext: discoverySearchAgentContext(request),
@@ -167,8 +181,20 @@ export function DiscoveryTab({
       },
       clientNonce: crypto.randomUUID(),
     });
-    onOpenBot(botId);
+    // The person stays on the map; the bot works beside it.
+    setDock({ botId, sinceSeq: sent?.seq ?? 0 });
+    setDockMinimized(false);
   }
+  function changeFilters(next: DiscoveryFilters) {
+    // Changing the choices makes another search than the saved one.
+    setRoundId(null);
+    setFilters(next);
+  }
+  const dockBot = dock ? runner.bots.find((bot) => bot.id === dock.botId) : undefined;
+  const closeDock = useCallback(() => {
+    setDock(null);
+    setBotWorking(false);
+  }, []);
 
   // The ids waiting for the term to be agreed to; sending goes on with them once it is.
   const [asking, setAsking] = useState<string[] | null>(null);
@@ -197,6 +223,8 @@ export function DiscoveryTab({
   })();
   const { pins, pinned } = usePins(shown);
   const opened = discovery.candidates.find((candidate) => candidate.id === openId);
+  const listFolded = wide && listMinimized && !opened;
+  const count = shown.length;
 
   /** Runs the action on each id, one after the other; the ones that fail are marked so they can be tried again. */
   async function act(ids: string[], action: (id: string) => Promise<unknown>) {
@@ -247,62 +275,76 @@ export function DiscoveryTab({
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
-      {/* The column scrolls; its padding keeps the fields' focus ring from being cut at its edges. */}
-      <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:p-1 lg:pr-2.5">
-        <div className="flex flex-col gap-2 border-b border-border pb-4">
-          <CnpjLookup
-            onAdd={async (cnpj) => {
-              const result = await discovery.addByCnpj(cnpj);
-              if (result.candidate) setOpenId(result.candidate.id);
-              return result.result;
-            }}
-          />
-          <SavedSearches
-            data={rounds}
-            selectedId={round?.id ?? null}
-            onSelect={(next) => {
-              setRoundId(next.id);
-              setFilters(filtersOf(next.criteria));
-            }}
-            onRun={(targetRound) => {
-              const bot = runner.bots[0];
-              if (bot) {
-                void startSearch(bot.id, targetRound);
-              } else {
-                setRoundId(targetRound.id);
-                setFilters(filtersOf(targetRound.criteria));
-              }
-            }}
-          />
-        </div>
-        {round ? (
-          <ActiveSearch
-            round={round}
-            bots={runner.bots}
-            onRun={async (botId) => {
-              await startSearch(botId, round);
-            }}
-            onClose={() => {
-              setRoundId(null);
-              setFilters(NO_FILTERS);
-            }}
-          />
-        ) : null}
+    <div className="flex min-h-full flex-col gap-4 pb-4 lg:grid lg:h-full lg:min-h-[36rem] lg:grid-cols-[16rem_minmax(0,1fr)]">
+      {/* The column scrolls up and down only; its padding keeps the fields' focus ring from being cut at its edges. */}
+      <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:overflow-x-hidden lg:overflow-y-auto lg:p-1 lg:pr-2">
         <DiscoveryFiltersPanel
           filters={filters}
-          onChange={(next) => {
-            // Changing the choices makes another search than the saved one.
-            setRoundId(null);
-            setFilters(next);
-          }}
-          exactCount={exactCount}
-          onExactCountChange={setExactCount}
-          bots={runner.bots}
-          onStartSearch={(botId) => void startSearch(botId)}
-          onSaveSearch={() => setSaveOpen(true)}
+          onChange={changeFilters}
           branchCounts={branchCounts}
-        />
+          toolbar={
+            <>
+              <SearchLauncher
+                filters={filters}
+                exactCount={exactCount}
+                onExactCountChange={setExactCount}
+                bots={runner.bots}
+                onStart={(botId) => void startSearch(botId)}
+              />
+              <SavedSearches
+                data={rounds}
+                selectedId={round?.id ?? null}
+                onSelect={(next) => {
+                  setRoundId(next.id);
+                  setFilters(filtersOf(next.criteria));
+                }}
+                onRun={(targetRound) => {
+                  const bot = runner.bots[0];
+                  if (bot) {
+                    void startSearch(bot.id, targetRound);
+                  } else {
+                    setRoundId(targetRound.id);
+                    setFilters(filtersOf(targetRound.criteria));
+                  }
+                }}
+                onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
+              />
+              <IconTooltip label={t`Customize filters`}>
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  aria-label={t`Customize filters`}
+                  onClick={() => setFiltersOpen(true)}
+                >
+                  <SlidersHorizontal aria-hidden="true" />
+                </Button>
+              </IconTooltip>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3 pb-2">
+            <CnpjLookup
+              onAdd={async (cnpj) => {
+                const result = await discovery.addByCnpj(cnpj);
+                if (result.candidate) setOpenId(result.candidate.id);
+                return result.result;
+              }}
+            />
+            {round ? (
+              <ActiveSearch
+                round={round}
+                bots={runner.bots}
+                onRun={async (botId) => {
+                  await startSearch(botId, round);
+                }}
+                onClose={() => {
+                  setRoundId(null);
+                  setFilters(NO_FILTERS);
+                }}
+              />
+            ) : null}
+          </div>
+        </DiscoveryFiltersPanel>
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>
       <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:block">
@@ -313,15 +355,29 @@ export function DiscoveryTab({
               pins={pins}
               active={activeId ?? openId ?? undefined}
               focus={openId ?? undefined}
-              inset={wide ? PANEL_INSET : 0}
+              inset={wide && !listFolded ? PANEL_INSET : 0}
               actionsOf={actionsOf}
               onOpen={setOpenId}
               onHover={setActiveId}
             />
           </Suspense>
         </div>
+        {listFolded ? (
+          <Button
+            variant="outline"
+            className="absolute top-3 left-3 z-10 bg-background shadow-lg"
+            onClick={() => setListMinimized(false)}
+          >
+            <List aria-hidden="true" />
+            {count === 1 ? t`${count} company` : t`${count} companies`}
+          </Button>
+        ) : null}
         <CompanyPanel
-          className="border-t border-border bg-background lg:absolute lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-xl lg:border lg:shadow-lg"
+          onMinimize={wide ? () => setListMinimized(true) : undefined}
+          className={cn(
+            "border-t border-border bg-background lg:absolute lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-xl lg:border lg:shadow-lg",
+            listFolded && "hidden",
+          )}
           candidates={discovery.loading ? [] : shown}
           pinned={pinned}
           picked={picked}
@@ -344,7 +400,34 @@ export function DiscoveryTab({
           onHover={setActiveId}
           onLocate={discovery.locate}
         />
+        {dock && dockBot ? (
+          // Beside the map's zoom buttons, so both stay in reach.
+          <div className="absolute right-14 bottom-3 z-10 flex max-h-[calc(100%-1.5rem)] justify-end max-lg:static max-lg:p-3">
+            <BotDock
+              bot={dockBot}
+              sinceSeq={dock.sinceSeq}
+              minimized={dockMinimized}
+              onMinimizedChange={setDockMinimized}
+              onClose={closeDock}
+              onOpenChat={() => onOpenBot(dockBot.id)}
+              onWorkingChange={setBotWorking}
+            />
+          </div>
+        ) : null}
       </section>
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent className="max-h-[calc(100dvh-4rem)] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{t`Customize filters`}</DialogTitle>
+          </DialogHeader>
+          <DiscoveryFiltersPanel
+            layout="dialog"
+            filters={filters}
+            onChange={changeFilters}
+            branchCounts={branchCounts}
+          />
+        </DialogContent>
+      </Dialog>
       <SaveSearchDialog
         key={saveOpen ? "open" : "closed"}
         open={saveOpen}

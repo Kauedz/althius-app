@@ -390,12 +390,13 @@ msgid "{count} are registered with another size"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-tab.tsx
+#: src/pages/accounts/search-launcher.tsx
 msgid "{count} companies"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/discovery-tab.tsx
 msgid "{count} company"
 msgstr ""
 
@@ -1899,8 +1900,8 @@ msgstr "機器人"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/saved-searches.tsx
+#: src/pages/accounts/search-launcher.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -2468,6 +2469,7 @@ msgid "Clients"
 msgstr ""
 
 #: src/components/ErrorBoundary.tsx
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 #: src/pages/KnowledgeSection.tsx
@@ -2686,6 +2688,7 @@ msgstr "您贏得的企業及其共同點。"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
@@ -2986,6 +2989,7 @@ msgid "Connector"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
@@ -3706,6 +3710,7 @@ msgid "Couldn't delete. Try again."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
@@ -3990,6 +3995,10 @@ msgstr "自訂{label}"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Customize bot avatar"
 msgstr "自訂機器人頭像"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Customize filters"
+msgstr ""
 
 #. placeholder {0}: step.delayDays
 #: src/pages/sequences/sequence-timeline.tsx
@@ -4618,8 +4627,8 @@ msgstr ""
 
 #. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/search-launcher.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr ""
 
@@ -4699,7 +4708,7 @@ msgstr "每週"
 msgid "Everyone"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr ""
 
@@ -5244,6 +5253,7 @@ msgid "Head office"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Head office or branch"
 msgstr ""
 
@@ -6030,6 +6040,7 @@ msgstr "存取本機電腦需要最新版桌面應用程式。"
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Location"
 msgstr ""
@@ -6360,6 +6371,7 @@ msgstr "訊息"
 msgid "Message"
 msgstr "訊息"
 
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/shell/composer.tsx
 msgid "Message {activeName}"
 msgstr "給 {activeName} 發訊息"
@@ -6453,6 +6465,8 @@ msgstr "最低"
 msgid "Minimal"
 msgstr "最低"
 
+#: src/pages/accounts/bot-dock.tsx
+#: src/pages/accounts/company-panel.tsx
 #: src/pages/WindowChrome.tsx
 msgid "Minimize"
 msgstr "最小化"
@@ -7488,7 +7502,9 @@ msgstr ""
 msgid "Open"
 msgstr "開啟"
 
+#. placeholder {0}: bot.name
 #. placeholder {0}: headerName(group)
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "開啟 {0}"
@@ -7524,8 +7540,10 @@ msgid "Open call"
 msgstr "開啟通話"
 
 #. placeholder {0}: approval.botName
+#. placeholder {0}: bot.name
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Open chat with {0}"
 msgstr "開啟與 {0} 的對話"
@@ -8438,10 +8456,6 @@ msgstr "註冊已關閉"
 msgid "Registrations and contracts"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Registry"
-msgstr ""
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
 msgstr ""
@@ -8507,8 +8521,10 @@ msgid "Remove"
 msgstr "移除"
 
 #. placeholder {0}: attachment.file.name
+#. placeholder {0}: chip.label
 #. placeholder {0}: device.name
 #: src/components/ComputerDeviceSettings.tsx
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/composer.tsx
 msgid "Remove {0}"
 msgstr "移除 {0}"
@@ -9096,8 +9112,8 @@ msgstr "儲存新值"
 msgid "Save schedule"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/save-search-dialog.tsx
+#: src/pages/accounts/saved-searches.tsx
 msgid "Save search"
 msgstr ""
 
@@ -9461,6 +9477,7 @@ msgstr "自行託管"
 msgid "Self-hosted voice"
 msgstr ""
 
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
 msgid "Send"
@@ -10000,7 +10017,6 @@ msgstr ""
 msgid "Stalled negotiation"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/computer-overlay.tsx
 msgid "Start"
 msgstr "啟動"
@@ -10018,7 +10034,7 @@ msgstr ""
 msgid "Start recording"
 msgstr "開始錄製"
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr ""
 
@@ -11494,10 +11510,6 @@ msgstr ""
 msgid "Which bot runs “{0}”?"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Which bot runs the search?"
-msgstr ""
-
 #: src/pages/accounts/account-interactions.tsx
 msgid "Which e-mail"
 msgstr ""
@@ -11585,6 +11597,7 @@ msgstr "工作指示"
 
 #: src/lib/roster-status.ts
 #: src/lib/work-status-label.ts
+#: src/pages/accounts/bot-dock.tsx
 #: src/pages/Auth.tsx
 msgid "Working…"
 msgstr "處理中…"

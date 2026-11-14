@@ -1,8 +1,9 @@
 import type { Candidate } from "@althius/contracts";
 import { Button, Checkbox, cn, Disclosure, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, ExternalLink, MapPin, MapPinOff } from "lucide-react";
+import { ArrowLeft, ExternalLink, MapPin, MapPinOff, Minus } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { IconTooltip } from "../../components/IconTooltip";
 import { CompanyMark } from "./account-parts";
 import { CandidateWhy } from "./candidate-evidence";
 import { addressOf, Rating, useCandidateFacts } from "./candidate-facts";
@@ -280,6 +281,7 @@ export function CompanyPanel({
   onOpen,
   onHover,
   onLocate,
+  onMinimize,
   className,
 }: {
   candidates: Candidate[];
@@ -297,6 +299,8 @@ export function CompanyPanel({
   onOpen: (id: string | null) => void;
   onHover: (id: string | undefined) => void;
   onLocate: (id: string, postalCode: string) => Promise<void>;
+  /** Folds the list into a corner of the map, to see the map whole. */
+  onMinimize?: (() => void) | undefined;
   className?: string;
 }) {
   const { t } = useLingui();
@@ -350,6 +354,19 @@ export function CompanyPanel({
             {count === 1 ? t`${count} company` : t`${count} companies`}
           </span>
         )}
+        {onMinimize ? (
+          <IconTooltip label={t`Minimize`}>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              className="ml-auto shrink-0"
+              aria-label={t`Minimize`}
+              onClick={onMinimize}
+            >
+              <Minus aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
       </div>
       {count === 0 ? (
         <p className="px-4 py-6 text-sm text-muted-foreground">

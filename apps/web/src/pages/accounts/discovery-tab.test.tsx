@@ -38,7 +38,14 @@ const api = vi.hoisted(() => ({
   signalConnectors: { get: vi.fn() },
   crm: { destinations: vi.fn(), send: vi.fn() },
   bots: { list: vi.fn() },
-  threads: { send: vi.fn() },
+  threads: {
+    send: vi.fn(),
+    get: vi.fn(),
+    head: vi.fn(),
+    subscribe: vi.fn(),
+    answer: vi.fn(),
+    followUp: vi.fn(),
+  },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -137,6 +144,42 @@ const candidate = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** The chat with the bot a search went to: an older line, the search, and the bot at work on it. */
+const thread = (status = "running") => ({
+  threadId: "thread-1",
+  cursor: 6,
+  olderCursor: null,
+  botId: "bot-1",
+  messages: [
+    {
+      id: "m-old",
+      threadId: "thread-1",
+      seq: 3,
+      role: "bot",
+      blocks: [{ kind: "text", text: "An older conversation" }],
+      createdAt: "2026-11-06T11:00:00.000Z",
+    },
+    {
+      id: "m-search",
+      threadId: "thread-1",
+      seq: 5,
+      role: "user",
+      blocks: [{ kind: "text", text: "Search: 10 companies" }],
+      createdAt: "2026-11-06T12:00:00.000Z",
+    },
+    {
+      id: "m-reply",
+      threadId: "thread-1",
+      seq: 6,
+      role: "bot",
+      runId: "run-1",
+      blocks: [{ kind: "text", text: "Found 4 so far" }],
+      createdAt: "2026-11-06T12:01:00.000Z",
+    },
+  ],
+  run: { id: "run-1", status },
+});
+
 let container: HTMLDivElement;
 let root: Root;
 const onOpenAccount = vi.fn();
@@ -162,7 +205,11 @@ beforeEach(() => {
   });
   api.crm.destinations.mockResolvedValue([]);
   api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora" }]);
-  api.threads.send.mockResolvedValue({});
+  api.threads.send.mockResolvedValue({ taskId: "task-1", runId: "run-1", seq: 5 });
+  api.threads.get.mockResolvedValue(thread());
+  api.threads.head.mockResolvedValue({ threadId: "thread-1", cursor: 6 });
+  // The live feed stays open and quiet; each test reads the chat as it stands.
+  api.threads.subscribe.mockReturnValue(new Promise(() => {}));
 });
 
 afterEach(() => {
@@ -192,6 +239,24 @@ async function mount(initialSignal?: string) {
 const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find((item) => item.textContent === label);
 const dialog = () => document.querySelector('[role="dialog"]');
+/** Opens the saved searches, behind the bookmark at the top of the filters. */
+const openSaved = async () =>
+  act(async () =>
+    container.querySelector<HTMLElement>('button[aria-label="Saved searches"]')?.click(),
+  );
+/** Saves the choices made, from the saved searches. */
+const saveSearch = async () => {
+  await openSaved();
+  await act(async () => button("Save search", document.body)?.click());
+};
+/** Opens the search at the top of the filters and starts it. */
+const startSearch = async () => {
+  await act(async () =>
+    container.querySelector<HTMLElement>('button[aria-label="Start search"]')?.click(),
+  );
+  await act(async () => button("Start search", document.body)?.click());
+};
+const dock = () => container.querySelector('section[aria-label="Prospectora"]');
 const panel = () => container.querySelector('section[aria-label="Companies found"]');
 const pick = chooseOption;
 const typeInto = async (label: string, value: string) =>
@@ -504,6 +569,28 @@ describe("the map of the companies found", () => {
     expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
   });
 
+  it("folds the companies into a corner on a wide screen, and brings them back", async () => {
+    const wideScreen = vi.fn(() => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    vi.stubGlobal("matchMedia", wideScreen);
+    try {
+      await mount();
+      await click('[aria-label="Minimize"]');
+      expect(panel()?.className).toContain("hidden");
+      await act(async () => button("1 company")?.click());
+      expect(panel()?.className).not.toContain("hidden");
+      // Opening a company from its pin brings the list back too.
+      await click('[aria-label="Minimize"]');
+      await act(async () => pin("Acme Cargas")?.click());
+      expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("puts a company with no place on the map once its CEP is added", async () => {
     api.discovery.list.mockResolvedValue([candidate({ location: null })]);
     api.discovery.locate.mockResolvedValue({});
@@ -660,9 +747,12 @@ describe("the filters", () => {
 
   it("allow saving a search once choices describe the companies", async () => {
     await mount();
-    expect(button("Save search")).toBeUndefined();
+    await openSaved();
+    expect(button("Save search", document.body)).toBeUndefined();
+    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     await chooseCnae("edificios", "4120400");
-    expect(button("Save search")).toBeDefined();
+    await openSaved();
+    expect(button("Save search", document.body)).toBeDefined();
   });
 
   it("offer every city of Brazil with its state, and only the state's own once one is chosen", async () => {
@@ -692,7 +782,7 @@ describe("the filters", () => {
     await pick("Simples Nacional", "yes");
     await pick("Least rating", "4");
     await click("#has-website");
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     expect(document.body.textContent).toContain(
       "Estimate: 20 credits, only for companies delivered",
     );
@@ -722,8 +812,7 @@ describe("the filters", () => {
     api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
     await mount();
     await chooseCnae("arroz", "0111301");
-    expect(button("Start search")).not.toBeNull();
-    await act(async () => button("Start search")?.click());
+    await startSearch();
     expect(api.discovery.runRound).not.toHaveBeenCalled();
     expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -736,6 +825,42 @@ describe("the filters", () => {
     const call = api.threads.send.mock.calls[0]?.[0];
     expect(call?.text).not.toContain("DISCOVERY SEARCH REQUEST");
     expect(call?.text).not.toContain("alreadyConfirmed");
+    // The person stays on the map, with the bot at work beside it.
+    expect(onOpenBot).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(dock()).not.toBeNull());
+  });
+
+  it("show the bot at work beside the map, from the search on, and answer it there", async () => {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
+    api.threads.followUp.mockResolvedValue({ ok: true });
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await startSearch();
+    await vi.waitFor(() => expect(dock()?.textContent).toContain("Found 4 so far"));
+    expect(dock()?.textContent).toContain("Search: 10 companies");
+    expect(dock()?.textContent).not.toContain("An older conversation");
+    // The bot is still working, so the answer joins its run.
+    await typeInto("Message Prospectora", "Include Niterói");
+    await act(async () => dock()?.querySelector<HTMLElement>('button[aria-label="Send"]')?.click());
+    expect(api.threads.followUp).toHaveBeenCalledWith(
+      expect.objectContaining({ botId: "bot-1", text: "Include Niterói" }),
+    );
+    expect(api.threads.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("fold the bot to its avatar, which glows only while it works, and open it again", async () => {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await startSearch();
+    await vi.waitFor(() => expect(dock()).not.toBeNull());
+    await click('[aria-label="Minimize"]');
+    expect(dock()).toBeNull();
+    const avatar = () => container.querySelector('button[aria-label="Open Prospectora"]');
+    await vi.waitFor(() => expect(avatar()?.getAttribute("data-working")).toBe("true"));
+    await click('[aria-label="Open Prospectora"]');
+    expect(dock()).not.toBeNull();
+    await click('[aria-label="Open chat with Prospectora"]');
     expect(onOpenBot).toHaveBeenCalledWith("bot-1");
   });
 
@@ -743,7 +868,7 @@ describe("the filters", () => {
     api.discovery.createRound.mockResolvedValue({});
     await mount();
     await chooseCnae("arroz", "0111301");
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     expect(document.querySelector('[aria-label="Where to look"]')).toBeNull();
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound.mock.calls[0]?.[0].criteria).not.toHaveProperty("via");
@@ -768,13 +893,6 @@ const round = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("the saved searches", () => {
-  /** Opens the list of saved searches, which floats over the page. */
-  const openSaved = async () =>
-    act(async () =>
-      [...container.querySelectorAll("button")]
-        .find((item) => item.textContent?.startsWith("Saved searches"))
-        ?.click(),
-    );
   /** Opens one saved search from the list. */
   const choose = async (name: string) => {
     await openSaved();
@@ -844,7 +962,7 @@ describe("the saved searches", () => {
     expect(panel()?.textContent).not.toContain("Beta Obras");
   });
 
-  it("hand a search to the bot the person picks, only when they press Send, and go to the chat", async () => {
+  it("hand a search to the bot the person picks, only when they press Send, and stay on the map", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     api.bots.list.mockResolvedValue([
       { id: "bot-1", name: "Prospectora", color: "blue" },
@@ -864,7 +982,7 @@ describe("the saved searches", () => {
         agentContext: expect.stringContaining("Logística PE"),
       }),
     );
-    expect(onOpenBot).toHaveBeenCalledWith("bot-2");
+    expect(onOpenBot).not.toHaveBeenCalled();
   });
 
   it("do not offer to run a search that is already waiting", async () => {
@@ -905,7 +1023,7 @@ describe("the saved searches", () => {
         agentContext: expect.stringContaining("Logística PE"),
       }),
     );
-    expect(onOpenBot).toHaveBeenCalledWith("bot-1");
+    expect(onOpenBot).not.toHaveBeenCalled();
 
     await openSaved();
     await click('[aria-label="Delete Logística PE"]');
@@ -982,7 +1100,7 @@ describe("searching by signal", () => {
     await pick("Signal", "nova-empresa-aberta");
     expect(container.textContent).not.toContain("Roles to look for");
     await pick("State", "RS");
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     await vi.waitFor(() => expect(document.body.textContent).toContain("Federal Revenue data"));
     expect(selectTrigger("Where to look")).toBeNull();
     await act(async () => button("Save", document.body)?.click());
@@ -998,7 +1116,7 @@ describe("searching by signal", () => {
     await mount();
     await pick("Signal", "nova-filial-ou-sede");
     await pick("State", "SP");
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     await vi.waitFor(() =>
       expect(document.body.textContent).toContain(
         "The Federal Revenue data is not imported for this state yet.",
@@ -1010,7 +1128,7 @@ describe("searching by signal", () => {
   it("looks for public contracts and BNDES financing on their own public sources", async () => {
     await mount();
     await pick("Signal", "licitacoes");
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     await vi.waitFor(() => expect(document.body.textContent).toContain("Public contracts (PNCP)"));
   });
 
@@ -1020,7 +1138,8 @@ describe("searching by signal", () => {
     await pick("Signal", "abertura-de-vagas");
     expect(container.textContent).toContain("Roles to look for");
     expect(container.textContent).toContain("Analista de comércio exterior");
-    expect(button("Save search")).toBeUndefined();
+    await openSaved();
+    expect(button("Save search", document.body)).toBeUndefined();
   });
 
   it("saves a search for the signal and the chosen roles, with no segment needed", async () => {
@@ -1030,7 +1149,7 @@ describe("searching by signal", () => {
     await act(async () =>
       (document.getElementById("role-Analista de comércio exterior") as HTMLElement)?.click(),
     );
-    await act(async () => button("Save search")?.click());
+    await saveSearch();
     expect(document.body.textContent).toContain("Job postings");
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(

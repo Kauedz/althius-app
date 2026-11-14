@@ -11,8 +11,9 @@ import {
   RadioGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Bookmark, Play, Trash2, X } from "lucide-react";
+import { Bookmark, BookmarkPlus, Play, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { IconTooltip } from "../../components/IconTooltip";
 import type { RoundsData, RunnerBot } from "../../lib/discovery/use-discovery";
 
 /** What a round looks for, in a few words: the description, the industry or technology, and the place. */
@@ -361,11 +362,14 @@ export function SavedSearches({
   selectedId,
   onSelect,
   onRun,
+  onSave,
 }: {
   data: RoundsData;
   selectedId: string | null;
   onSelect: (round: Round) => void;
   onRun?: (round: Round) => void;
+  /** Saves the choices made; absent while they describe no search. */
+  onSave?: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   const labels = useRoundLabels();
@@ -389,16 +393,28 @@ export function SavedSearches({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button variant="outline" size="sm" className="w-full justify-between" />}
-      >
-        <span className="flex items-center gap-2">
+      <IconTooltip label={t`Saved searches`}>
+        <PopoverTrigger
+          render={<Button variant="outline" size="icon-sm" aria-label={t`Saved searches`} />}
+        >
           <Bookmark aria-hidden="true" />
-          <Trans>Saved searches</Trans>
-        </span>
-        <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
-      </PopoverTrigger>
+        </PopoverTrigger>
+      </IconTooltip>
       <PopoverContent align="start" className="w-80 gap-1 p-1.5">
+        {onSave ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="justify-start"
+            onClick={() => {
+              setOpen(false);
+              onSave();
+            }}
+          >
+            <BookmarkPlus aria-hidden="true" />
+            <Trans>Save search</Trans>
+          </Button>
+        ) : null}
         {!data.loading && count === 0 ? (
           <p className="px-2 py-3 text-sm text-muted-foreground">
             <Trans>No saved searches</Trans>
