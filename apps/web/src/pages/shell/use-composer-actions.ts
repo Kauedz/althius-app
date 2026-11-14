@@ -434,6 +434,7 @@ export function useComposerActions({
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
           mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
+          agentContext: plan.agentContext || undefined,
           artifactIds: artifactIds.length ? artifactIds : undefined,
           replyToMessageId: reroutedToGroup ? undefined : activeReplyTarget?.id,
           replyQuote: reroutedToGroup ? undefined : (activeReplyQuote ?? undefined),

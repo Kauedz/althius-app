@@ -104,6 +104,19 @@ export function useComposerMentions({
       setFooterLogos(connectedAppMarksOf(composerConnections.data));
     }
   }, [composerConnections.data]);
+  // The companies and people a message can name; read once the roster is in, and kept for a few minutes.
+  const mentionCompanies = useQuery({
+    queryKey: ["composer-mention-companies"],
+    queryFn: () => rpc.accounts.list({}),
+    enabled: initialBotsLoaded,
+    staleTime: 5 * 60_000,
+  });
+  const mentionContacts = useQuery({
+    queryKey: ["composer-mention-contacts"],
+    queryFn: () => rpc.contacts.list({}),
+    enabled: initialBotsLoaded,
+    staleTime: 5 * 60_000,
+  });
   const mentionConnectors = useMemo(() => {
     const { catalog, connections } = composerConnections.data ?? {};
     return bots.length === 0 ? [] : mentionConnectorsFrom(connections ?? [], catalog ?? []);
@@ -129,9 +142,31 @@ export function useComposerMentions({
           botName: routine.botName,
         })),
         connectors: mentionConnectors,
+        companies: (mentionCompanies.data ?? []).map((account) => ({
+          id: account.id,
+          name: account.name,
+          domain: account.domain,
+        })),
+        contacts: (mentionContacts.data ?? []).map((contact) => ({
+          id: contact.id,
+          name: contact.name,
+          accountId: contact.accountId,
+          accountName: contact.accountName,
+          role: contact.role,
+        })),
         cronLabels: cronLabels(i18n.locale),
       }),
-    [bots, groupId, groups, i18n.locale, inGroup, mentionConnectors, mentionRoutines],
+    [
+      bots,
+      groupId,
+      groups,
+      i18n.locale,
+      inGroup,
+      mentionCompanies.data,
+      mentionConnectors,
+      mentionContacts.data,
+      mentionRoutines,
+    ],
   );
   return { composerMentionTargets, footerLogos, setFooterLogos };
 }

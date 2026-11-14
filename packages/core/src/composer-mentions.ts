@@ -3,7 +3,15 @@ import type { CronLabels } from "./cron.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "./cron.js";
 import { displayName } from "./display-name.js";
 
-export const COMPOSER_MENTION_KINDS = ["bot", "group", "routine", "connector", "everyone"] as const;
+export const COMPOSER_MENTION_KINDS = [
+  "bot",
+  "group",
+  "routine",
+  "connector",
+  "everyone",
+  "company",
+  "contact",
+] as const;
 
 export type ComposerMentionKind = (typeof COMPOSER_MENTION_KINDS)[number];
 
@@ -21,6 +29,10 @@ export type ComposerMention = {
   avatarSet?: BotAvatarSet;
   /** Owning bot for routine chips (test-run lands on that bot). */
   botId?: string;
+  /** The company's account id for a company chip; the contact's account for a contact chip. */
+  accountId?: string;
+  /** The company a contact chip belongs to, for the model's context. */
+  accountName?: string;
   /** Connected connection row id when kind is connector + connected. */
   connectionId?: string;
   authStatus?: "connected" | "needs_auth";
@@ -39,6 +51,14 @@ export type MentionPickerRoutine = {
   crons: string[];
   botId: string;
   botName?: string;
+};
+export type MentionPickerCompany = { id: string; name: string; domain?: string | null };
+export type MentionPickerContact = {
+  id: string;
+  name: string;
+  accountId: string;
+  accountName: string;
+  role?: string | null;
 };
 export type MentionPickerConnector = {
   id: string;
@@ -222,15 +242,19 @@ export function partitionComposerMentions(mentions: readonly ComposerMention[]) 
   const groups: ComposerMention[] = [];
   const routines: ComposerMention[] = [];
   const connectors: ComposerMention[] = [];
+  const companies: ComposerMention[] = [];
+  const contacts: ComposerMention[] = [];
   let everyone = false;
   for (const mention of mentions) {
     if (mention.kind === "bot") bots.push(mention);
     else if (mention.kind === "group") groups.push(mention);
     else if (mention.kind === "routine") routines.push(mention);
     else if (mention.kind === "connector") connectors.push(mention);
+    else if (mention.kind === "company") companies.push(mention);
+    else if (mention.kind === "contact") contacts.push(mention);
     else if (mention.kind === "everyone") everyone = true;
   }
-  return { bots, groups, routines, connectors, everyone };
+  return { bots, groups, routines, connectors, companies, contacts, everyone };
 }
 
 /** Payload entries for `threads/send` mentions (legacy bare bot ids still accepted). */
@@ -261,6 +285,31 @@ export function toThreadMentionPayload(
     }
   }
   return payload;
+}
+
+/**
+ * What the model is told, privately, about the companies and people the message names: their ids, so its tools act on
+ * the right record. The visible text keeps only the names.
+ */
+export function mentionedRecordsContext(mentions: readonly ComposerMention[]): string {
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  for (const mention of mentions) {
+    const key = mentionChipKey(mention);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (mention.kind === "company") {
+      lines.push(
+        `The company "${mention.name}" is account id ${mention.id}. Use that id in every tool call about it.`,
+      );
+    } else if (mention.kind === "contact" && mention.accountId) {
+      const company = mention.accountName ? ` at "${mention.accountName}"` : "";
+      lines.push(
+        `The person "${mention.name}"${company} is contact id ${mention.id} of account id ${mention.accountId}. Use those ids in every tool call about them.`,
+      );
+    }
+  }
+  return lines.length ? ["The message names these records:", ...lines].join("\n") : "";
 }
 
 export function connectorIntentLine(names: readonly string[]): string {
@@ -300,6 +349,9 @@ export function buildComposerMentionOptions(input: {
   groups: readonly MentionPickerGroup[];
   routines: readonly MentionPickerRoutine[];
   connectors: readonly MentionPickerConnector[];
+  /** The workspace's companies and the people at them, offered once the person types a name. */
+  companies?: readonly MentionPickerCompany[];
+  contacts?: readonly MentionPickerContact[];
   currentGroupId?: string | null;
   includeEveryone?: boolean;
   /** Localized schedule words for routine subtitles; English when omitted. */
@@ -381,6 +433,31 @@ export function buildComposerMentionOptions(input: {
     });
   }
 
+  for (const company of input.companies ?? []) {
+    const name = displayName(company.name, "");
+    if (!name || !matches(name)) continue;
+    options.push({
+      kind: "company",
+      id: company.id,
+      name,
+      accountId: company.id,
+      subtitle: company.domain ?? undefined,
+    });
+  }
+
+  for (const contact of input.contacts ?? []) {
+    const name = displayName(contact.name, "");
+    if (!name || !matches(name)) continue;
+    options.push({
+      kind: "contact",
+      id: contact.id,
+      name,
+      accountId: contact.accountId,
+      accountName: contact.accountName,
+      subtitle: [contact.role, contact.accountName].filter(Boolean).join(" · ") || undefined,
+    });
+  }
+
   if (input.limit == null) return options;
   return options.slice(0, input.limit);
 }
@@ -401,6 +478,8 @@ export function resolveComposerSendPlan(input: {
   rerouteGroupId: string | null;
   rerouteGroupName: string | null;
   mentionPayload: ReturnType<typeof toThreadMentionPayload>;
+  /** Private ids of the companies and people the message names; empty when it names none. */
+  agentContext: string;
   shouldSend: boolean;
   shouldOpenGroup: boolean;
   shouldRunRoutines: boolean;
@@ -425,6 +504,7 @@ export function resolveComposerSendPlan(input: {
     mentionPayload: toThreadMentionPayload(
       input.mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
     ),
+    agentContext: mentionedRecordsContext(input.mentions),
     shouldSend,
     shouldOpenGroup,
     shouldRunRoutines,

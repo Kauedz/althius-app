@@ -281,3 +281,50 @@ describe("mentionConnectorsFrom", () => {
     ]);
   });
 });
+
+describe("company and contact mentions", () => {
+  const base = { bots: [], groups: [], routines: [], connectors: [] };
+  const companies = [{ id: "acc_1", name: "Acme Corp", domain: "acme.test" }];
+  const contacts = [
+    { id: "con_1", name: "Ana Souza", accountId: "acc_1", accountName: "Acme Corp", role: "CFO" },
+  ];
+
+  it("offers the workspace's companies and people once a name is typed", () => {
+    const options = buildComposerMentionOptions({ ...base, companies, contacts, query: "a" });
+    expect(options).toEqual([
+      expect.objectContaining({ kind: "company", id: "acc_1", subtitle: "acme.test" }),
+      expect.objectContaining({
+        kind: "contact",
+        id: "con_1",
+        accountId: "acc_1",
+        subtitle: "CFO · Acme Corp",
+      }),
+    ]);
+    expect(buildComposerMentionOptions({ ...base, companies, contacts, query: "z" })).toEqual([]);
+  });
+
+  it("gives the model the ids privately and leaves the names in the message", () => {
+    const [company, contact] = buildComposerMentionOptions({
+      ...base,
+      companies,
+      contacts,
+      query: "",
+    });
+    const plan = resolveComposerSendPlan({
+      text: "What changed at @Acme Corp since @Ana Souza joined?",
+      mentions: [company!, contact!],
+      hasAttachments: false,
+    });
+    expect(plan.trimmed).toBe("What changed at @Acme Corp since @Ana Souza joined?");
+    expect(plan.mentionPayload).toEqual([]);
+    expect(plan.agentContext).toContain('"Acme Corp" is account id acc_1');
+    expect(plan.agentContext).toContain(
+      '"Ana Souza" at "Acme Corp" is contact id con_1 of account id acc_1',
+    );
+  });
+
+  it("adds nothing private when the message names no company or person", () => {
+    const plan = resolveComposerSendPlan({ text: "hi", mentions: [], hasAttachments: false });
+    expect(plan.agentContext).toBe("");
+  });
+});

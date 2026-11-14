@@ -2,7 +2,7 @@ import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@al
 import { composerMentionSegments, mentionChipKey } from "@althius/core";
 import { BotAvatar, resolvePersonaColorDef } from "@althius/ui-web";
 import { t } from "@lingui/core/macro";
-import { Clock, Puzzle, X } from "lucide-react";
+import { Building2, Clock, Puzzle, User, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment } from "react";
 import { FALLBACK_BOT_COLOR } from "./chat-shared";
@@ -19,6 +19,12 @@ export function slashActionLabel(id: SlashActionId) {
 }
 
 export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
+  if (mention.kind === "company") {
+    return <Building2 size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
+  }
+  if (mention.kind === "contact") {
+    return <User size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
+  }
   if (mention.kind === "routine") {
     return <Clock size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
@@ -50,6 +56,12 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
 }
 
 function MentionCardIcon({ mention }: { mention: ComposerMention }) {
+  if (mention.kind === "company") {
+    return <Building2 size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
+  }
+  if (mention.kind === "contact") {
+    return <User size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
+  }
   if (mention.kind === "routine") {
     return <Clock size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
   }
