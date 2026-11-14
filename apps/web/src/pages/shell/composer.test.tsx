@@ -1356,3 +1356,23 @@ it("does not overwrite or concatenate when typing quickly after mount before lat
   // Value must remain exactly what the user typed: never concatenated or duplicated
   expect(textarea.value).toBe("Oi! Me explica a plataforma.");
 });
+
+describe("tools row", () => {
+  it("opens the mention picker from the @ button, after a space when the draft needs one", () => {
+    const textarea = renderComposer(vi.fn());
+    type(textarea, "ask");
+    act(() => container?.querySelector<HTMLButtonElement>('[aria-label="Mention"]')?.click());
+    expect(textarea.value).toBe("ask @");
+    expect(container?.querySelector('[data-testid="mention-picker"]')).not.toBeNull();
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it("shows a bot's controls beside the attach and send buttons, and none in a group", () => {
+    renderComposer(vi.fn(), { botControls: <span data-testid="bot-controls">Auto</span> });
+    expect(container?.querySelector('[data-testid="bot-controls"]')).not.toBeNull();
+    expect(container?.querySelector('[aria-label="Attach file"]')).not.toBeNull();
+    expect(container?.querySelector('[aria-label="Send"]')).not.toBeNull();
+    rerenderComposer({ botControls: undefined });
+    expect(container?.querySelector('[data-testid="bot-controls"]')).toBeNull();
+  });
+});

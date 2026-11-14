@@ -18,8 +18,8 @@ import {
 } from "@althius/core";
 import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ArrowUp, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
-import type { ClipboardEvent, DragEvent, RefObject } from "react";
+import { ArrowUp, AtSign, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
+import type { ClipboardEvent, DragEvent, ReactNode, RefObject } from "react";
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   HoldToTalkControls,
@@ -81,6 +81,7 @@ export const Composer = memo(function Composer({
   replyTargetName,
   onClearReply,
   mentionTargets,
+  botControls,
   agentSkills,
   onSlashOpen,
   onSlashAction,
@@ -121,6 +122,8 @@ export const Composer = memo(function Composer({
   replyTargetName?: string;
   onClearReply?: () => void;
   mentionTargets?: ComposerMention[];
+  /** What sits at the left of the tools row: a bot chat's approvals and thinking; nothing in a group. */
+  botControls?: ReactNode;
   agentSkills?: AgentSkillCatalogEntry[];
   onSlashOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
@@ -236,7 +239,7 @@ export const Composer = memo(function Composer({
     composerBarRef,
     composerFieldRef,
     expanded,
-  } = useComposerLayout(draft, selectedSkill !== null);
+  } = useComposerLayout(draft, true);
   const pendingCaret = useRef<ComposerMentionRange | null>(null);
   const completedSelection = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -303,6 +306,20 @@ export const Composer = memo(function Composer({
       mountedRef.current = false;
     };
   }, []);
+
+  /** The @ button types the @ for the person, so the picker opens as if they had. */
+  function openMentions() {
+    const field = textareaRef.current;
+    if (!field || disabled) return;
+    const start = field.selectionStart ?? draft.length;
+    const end = field.selectionEnd ?? start;
+    const before = draft.slice(0, start);
+    const space = before.length > 0 && !/\s$/.test(before) ? " " : "";
+    const caret = before.length + space.length + 1;
+    rememberSelection(field);
+    updateDraft(`${before}${space}@${draft.slice(end)}`, caret, caret);
+    pendingCaret.current = { start: caret, end: caret };
+  }
 
   function pickAttachments(files: FileList | readonly File[] | null) {
     if (!files?.length) return;
@@ -762,19 +779,9 @@ export const Composer = memo(function Composer({
           className="hidden"
           onChange={(event) => pickAttachments(event.target.files)}
         />
-        <Button
-          ref={attachButtonRef}
-          variant="ghost"
-          size="icon"
-          aria-label={t`Attach file`}
-          disabled={disabled}
-          onClick={() => fileInputRef.current?.click()}
-          className={`col-start-1 size-8 shrink-0 rounded-full border border-border bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${
-            expanded ? "row-start-2" : ""
-          }`}
-        >
-          <Plus size={16} strokeWidth={2} />
-        </Button>
+        <div className="col-span-2 col-start-1 row-start-2 min-w-0 justify-self-start">
+          {botControls}
+        </div>
         <div
           ref={composerFieldRef}
           data-testid="composer-field"
@@ -909,6 +916,31 @@ export const Composer = memo(function Composer({
             expanded ? "row-start-2" : ""
           }`}
         >
+          {talk.recording?.locked ? null : (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t`Mention`}
+                disabled={disabled}
+                onClick={openMentions}
+                className="size-8 shrink-0 rounded-full border border-border bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <AtSign size={16} strokeWidth={2} />
+              </Button>
+              <Button
+                ref={attachButtonRef}
+                variant="ghost"
+                size="icon"
+                aria-label={t`Attach file`}
+                disabled={disabled}
+                onClick={() => fileInputRef.current?.click()}
+                className="size-8 shrink-0 rounded-full border border-border bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <Plus size={16} strokeWidth={2} />
+              </Button>
+            </>
+          )}
           {talk.recording?.locked ? (
             <HoldToTalkControls talk={talk} />
           ) : running ? (

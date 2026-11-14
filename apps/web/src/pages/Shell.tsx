@@ -81,6 +81,7 @@ import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
 import type { CommandPaletteAction } from "./shell/command-palette";
 import { Composer } from "./shell/composer";
+import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
@@ -1118,6 +1119,20 @@ function SpaceShell() {
               replyTargetName={replyTargetName}
               onClearReply={composer.clearReply}
               mentionTargets={composerMentionTargets}
+              botControls={
+                active && !inGroup ? (
+                  <ComposerBotControls
+                    bot={active}
+                    disabled={Boolean(recordingSkill)}
+                    onSaveBot={async (patch) => {
+                      const updated = await rpc.bots.update({ botId: active.id, ...patch });
+                      setBots((current) =>
+                        current.map((bot) => (bot.id === updated.id ? updated : bot)),
+                      );
+                    }}
+                  />
+                ) : undefined
+              }
               agentSkills={agentSkills}
               onSlashOpen={refreshAgentSkills}
               onSlashAction={(action) => {

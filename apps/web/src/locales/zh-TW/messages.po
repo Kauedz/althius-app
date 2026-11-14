@@ -1592,6 +1592,10 @@ msgstr "核准模型"
 msgid "Approvals"
 msgstr "核准"
 
+#: src/pages/shell/composer-controls.tsx
+msgid "Approvals: {modeLabel}"
+msgstr ""
+
 #: src/pages/AdminAccess.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -1664,6 +1668,7 @@ msgid "Artifacts"
 msgstr "成品"
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Ask"
 msgstr "詢問"
 
@@ -1772,6 +1777,7 @@ msgid "Authorize this server so agents can use its tools. A popup opens."
 msgstr "授權此伺服器，讓代理程式使用它的工具。接著會開啟彈出視窗。"
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Auto"
 msgstr "自動"
 
@@ -4143,9 +4149,11 @@ msgstr "拒絕"
 msgid "Default"
 msgstr "預設"
 
+#. placeholder {0}: thinkingLevelLabel(defaultLevel)
 #. placeholder {0}: thinkingLevelLabel(defaultThinkingLevel)
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Default ({0})"
 msgstr "預設（{0}）"
 
@@ -6419,6 +6427,10 @@ msgid "Mensagem"
 msgstr ""
 
 #: src/pages/shell/composer.tsx
+msgid "Mention"
+msgstr ""
+
+#: src/pages/shell/composer.tsx
 msgid "Mentions"
 msgstr "提及"
 
@@ -6887,6 +6899,7 @@ msgid "Never"
 msgstr ""
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Never ask"
 msgstr "永不詢問"
 
@@ -10623,7 +10636,9 @@ msgid "Thinking"
 msgstr "思考"
 
 #. placeholder {0}: thinkingLevelLabel(choice.thinkingLevel)
+#. placeholder {0}: thinkingLevelLabel(level ?? defaultLevel)
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Thinking: {0}"
 msgstr "思考：{0}"
 

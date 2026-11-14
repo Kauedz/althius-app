@@ -1591,6 +1591,10 @@ msgstr "Modelo de aprovação"
 msgid "Approvals"
 msgstr "Aprovações"
 
+#: src/pages/shell/composer-controls.tsx
+msgid "Approvals: {modeLabel}"
+msgstr "Aprovações: {modeLabel}"
+
 #: src/pages/AdminAccess.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -1663,6 +1667,7 @@ msgid "Artifacts"
 msgstr "Arquivos"
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Ask"
 msgstr "Perguntar"
 
@@ -1771,6 +1776,7 @@ msgid "Authorize this server so agents can use its tools. A popup opens."
 msgstr "Autorize este servidor para que os agentes usem suas ferramentas. Uma janela pop-up será aberta."
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Auto"
 msgstr "Auto"
 
@@ -4142,9 +4148,11 @@ msgstr "Recusar"
 msgid "Default"
 msgstr "Padrão"
 
+#. placeholder {0}: thinkingLevelLabel(defaultLevel)
 #. placeholder {0}: thinkingLevelLabel(defaultThinkingLevel)
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Default ({0})"
 msgstr "Padrão ({0})"
 
@@ -6418,6 +6426,10 @@ msgid "Mensagem"
 msgstr "Mensagem"
 
 #: src/pages/shell/composer.tsx
+msgid "Mention"
+msgstr "Marcar"
+
+#: src/pages/shell/composer.tsx
 msgid "Mentions"
 msgstr "Menções"
 
@@ -6886,6 +6898,7 @@ msgid "Never"
 msgstr "Nunca"
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Never ask"
 msgstr "Nunca perguntar"
 
@@ -10622,7 +10635,9 @@ msgid "Thinking"
 msgstr "Pensando"
 
 #. placeholder {0}: thinkingLevelLabel(choice.thinkingLevel)
+#. placeholder {0}: thinkingLevelLabel(level ?? defaultLevel)
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Thinking: {0}"
 msgstr "Raciocínio: {0}"
 

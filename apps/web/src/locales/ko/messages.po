@@ -1591,6 +1591,10 @@ msgstr "승인 모델"
 msgid "Approvals"
 msgstr "승인"
 
+#: src/pages/shell/composer-controls.tsx
+msgid "Approvals: {modeLabel}"
+msgstr ""
+
 #: src/pages/AdminAccess.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -1663,6 +1667,7 @@ msgid "Artifacts"
 msgstr ""
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Ask"
 msgstr "묻기"
 
@@ -1771,6 +1776,7 @@ msgid "Authorize this server so agents can use its tools. A popup opens."
 msgstr "에이전트가 도구를 사용할 수 있도록 이 서버에 권한을 부여하세요. 팝업이 열립니다."
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Auto"
 msgstr "자동"
 
@@ -4142,9 +4148,11 @@ msgstr "거절"
 msgid "Default"
 msgstr "기본값"
 
+#. placeholder {0}: thinkingLevelLabel(defaultLevel)
 #. placeholder {0}: thinkingLevelLabel(defaultThinkingLevel)
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Default ({0})"
 msgstr "기본값 ({0})"
 
@@ -6418,6 +6426,10 @@ msgid "Mensagem"
 msgstr ""
 
 #: src/pages/shell/composer.tsx
+msgid "Mention"
+msgstr ""
+
+#: src/pages/shell/composer.tsx
 msgid "Mentions"
 msgstr "멘션"
 
@@ -6886,6 +6898,7 @@ msgid "Never"
 msgstr ""
 
 #: src/components/ApprovalRulesSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Never ask"
 msgstr "묻지 않기"
 
@@ -10622,7 +10635,9 @@ msgid "Thinking"
 msgstr "생각 깊이"
 
 #. placeholder {0}: thinkingLevelLabel(choice.thinkingLevel)
+#. placeholder {0}: thinkingLevelLabel(level ?? defaultLevel)
 #: src/pages/ModelRoleSettings.tsx
+#: src/pages/shell/composer-controls.tsx
 msgid "Thinking: {0}"
 msgstr "사고: {0}"
 
