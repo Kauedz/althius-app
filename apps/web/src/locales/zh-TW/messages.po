@@ -2341,6 +2341,7 @@ msgstr "請檢查伺服器 URL 和網路，然後重新測試。"
 msgid "Check this yourself"
 msgstr "請自行檢查"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "請檢視電子信箱"
@@ -3685,6 +3686,10 @@ msgstr "無法傳送重設郵件"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "無法傳送"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9742,6 +9747,10 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx

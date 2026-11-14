@@ -2340,6 +2340,7 @@ msgstr "서버 URL과 네트워크를 확인한 뒤 다시 테스트하세요."
 msgid "Check this yourself"
 msgstr "직접 확인하세요"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "이메일을 확인하세요"
@@ -3684,6 +3685,10 @@ msgstr "재설정 이메일을 보낼 수 없습니다"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "메시지를 보내지 못했습니다."
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9741,6 +9746,10 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx

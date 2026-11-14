@@ -2340,6 +2340,7 @@ msgstr "Controleer de server-URL en het netwerk en test daarna opnieuw."
 msgid "Check this yourself"
 msgstr "Controleer dit zelf"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "Controleer je e-mail"
@@ -3684,6 +3685,10 @@ msgstr "Herstellingsmail versturen mislukt"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "Versturen mislukt"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9741,6 +9746,10 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx

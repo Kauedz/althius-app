@@ -2340,6 +2340,7 @@ msgstr "יש לבדוק את כתובת ה-URL של השרת ואת הרשת, ו
 msgid "Check this yourself"
 msgstr "יש לבדוק בעצמך"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "יש לבדוק את תיבת האימייל"
@@ -3684,6 +3685,10 @@ msgstr "לא ניתן לשלוח אימייל לאיפוס"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "לא ניתן לשלוח את זה"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9741,6 +9746,10 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx

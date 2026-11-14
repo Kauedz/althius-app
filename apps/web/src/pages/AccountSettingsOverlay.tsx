@@ -193,6 +193,12 @@ export function GeneralSettingsPanels({
   const showPassword = Boolean(
     accountSecurity?.hasPassword && accountSecurity.passwordChangeEnabled !== false,
   );
+  const showSetPassword = Boolean(
+    email &&
+      accountSecurity &&
+      !accountSecurity.hasPassword &&
+      accountSecurity.passwordChangeEnabled !== false,
+  );
   const passkeysSupported = usePasskeysSupported();
   const [timezonePending, setTimezonePending] = useState(false);
   const [timezoneError, setTimezoneError] = useState<string | null>(null);
@@ -510,9 +516,10 @@ export function GeneralSettingsPanels({
       <TrustedLinkSitesSettings />
       <ComputerDeviceSettings />
 
-      {showPassword || passkeysSupported ? (
+      {showPassword || showSetPassword || passkeysSupported ? (
         <SettingsGroup title={<Trans>Security</Trans>}>
           {showPassword ? <ChangePasswordRow email={email} /> : null}
+          {showSetPassword && email ? <SetPasswordRow email={email} /> : null}
           <PasskeySettings />
         </SettingsGroup>
       ) : null}
@@ -800,6 +807,58 @@ export function UpdatesSettingsPanel() {
     <div className="space-y-5">
       <DesktopUpdateSection />
     </div>
+  );
+}
+
+/** An account that signs in by e-mail code has no password yet; the link sent to its own address lets it choose one. */
+function SetPasswordRow({ email }: { email: string }) {
+  const { t } = useLingui();
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await authClient.requestPasswordReset({
+        email,
+        redirectTo: new URL("/reset-password", window.location.origin).href,
+      });
+      if (result.error) {
+        setError(authErrorText(result.error, t`Could not send the email`));
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError(t`Could not reach the server`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <SettingsRow
+      label={<Trans>Password</Trans>}
+      control={
+        sent ? (
+          <span className="text-sm text-muted-foreground">
+            <Trans>Check your email</Trans>
+          </span>
+        ) : (
+          <Button variant="secondary" size="sm" disabled={pending} onClick={() => void send()}>
+            <Trans>Set password</Trans>
+          </Button>
+        )
+      }
+    >
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </SettingsRow>
   );
 }
 

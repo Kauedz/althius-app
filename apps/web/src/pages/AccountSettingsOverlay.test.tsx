@@ -80,13 +80,14 @@ vi.mock("@althius/ui-web", async (importOriginal) => ({
 
 const accountPolicy = vi.hoisted(() => ({
   passwordChangeEnabled: undefined as boolean | undefined,
+  hasPassword: true,
 }));
 vi.mock("../components/AccountAccess", () => ({
   AccountAccess: ({ onSecurity }: { onSecurity: (value: AccountSecurity) => void }) => {
     useEffect(
       () =>
         onSecurity({
-          hasPassword: true,
+          hasPassword: accountPolicy.hasPassword,
           passwordChangeEnabled: accountPolicy.passwordChangeEnabled,
           freshOidcAuth: false,
           ssoLinked: false,
@@ -110,7 +111,9 @@ vi.mock("../components/ComputersUnavailableHint", () => ({
 }));
 vi.mock("../components/ComputerDeviceSettings", () => ({ ComputerDeviceSettings: () => null }));
 vi.mock("../components/DesktopUpdates", () => ({ DesktopUpdateSection: () => null }));
-vi.mock("../lib/auth", () => ({ authClient: { changePassword: vi.fn(), updateUser: vi.fn() } }));
+vi.mock("../lib/auth", () => ({
+  authClient: { changePassword: vi.fn(), updateUser: vi.fn(), requestPasswordReset: vi.fn() },
+}));
 vi.mock("../lib/i18n", () => ({
   getActiveUiLocale: () => "en",
   setUiLocale: (locale: string) => Promise.resolve(locale),
@@ -215,6 +218,51 @@ it.each([undefined, true, false])("respects the password-change policy (%s)", as
     expect(container.textContent?.includes("Change password")).toBe(enabled !== false);
   } finally {
     await act(async () => root.unmount());
+    accountPolicy.passwordChangeEnabled = undefined;
+    vi.unstubAllGlobals();
+  }
+});
+
+it("offers an account without a password a link by e-mail to choose one", async () => {
+  accountPolicy.hasPassword = false;
+  vi.mocked(authClient.requestPasswordReset).mockResolvedValue({ data: {}, error: null } as never);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const button = (label: string) =>
+    [...container.querySelectorAll("button")].find((item) => item.textContent === label);
+  try {
+    await act(async () =>
+      root.render(<GeneralSettingsPanels name="Test" email="sam@example.test" />),
+    );
+    expect(button("Change password")).toBeUndefined();
+    await act(async () => button("Set password")?.click());
+    expect(authClient.requestPasswordReset).toHaveBeenCalledWith({
+      email: "sam@example.test",
+      redirectTo: expect.stringContaining("/reset-password"),
+    });
+    expect(container.textContent).toContain("Check your email");
+  } finally {
+    await act(async () => root.unmount());
+    accountPolicy.hasPassword = true;
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not offer to set a password when the deployment turned passwords off", async () => {
+  accountPolicy.hasPassword = false;
+  accountPolicy.passwordChangeEnabled = false;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(<GeneralSettingsPanels name="Test" email="sam@example.test" />),
+    );
+    expect(container.textContent).not.toContain("Set password");
+  } finally {
+    await act(async () => root.unmount());
+    accountPolicy.hasPassword = true;
     accountPolicy.passwordChangeEnabled = undefined;
     vi.unstubAllGlobals();
   }

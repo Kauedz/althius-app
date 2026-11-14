@@ -2340,6 +2340,7 @@ msgstr "Check the server URL and network, then test again."
 msgid "Check this yourself"
 msgstr "Check this yourself"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "Check your email"
@@ -3684,6 +3685,10 @@ msgstr "Could not send reset email"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "Could not send that"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr "Could not send the email"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9742,6 +9747,10 @@ msgstr "Set limit"
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
 msgstr "Set monthly"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
+msgstr "Set password"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Set up"

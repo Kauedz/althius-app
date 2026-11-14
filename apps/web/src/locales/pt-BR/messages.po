@@ -2340,6 +2340,7 @@ msgstr "Verifique a URL do servidor e a rede e teste novamente."
 msgid "Check this yourself"
 msgstr "Confira você mesmo"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "Confira seu e-mail"
@@ -3684,6 +3685,10 @@ msgstr "Não foi possível enviar o e-mail de redefinição"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "Não foi possível enviar"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr "Não foi possível enviar o e-mail"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9742,6 +9747,10 @@ msgstr "Definir limite"
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
 msgstr "Definir mensal"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
+msgstr "Definir senha"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Set up"

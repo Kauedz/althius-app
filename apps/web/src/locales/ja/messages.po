@@ -2340,6 +2340,7 @@ msgstr "サーバーのURLとネットワークを確認してから、もう一
 msgid "Check this yourself"
 msgstr "ご自身で確認してください"
 
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "メールを確認してください"
@@ -3684,6 +3685,10 @@ msgstr "リセット用メールを送信できませんでした"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "送信できませんでした"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Could not send the email"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
@@ -9741,6 +9746,10 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Set monthly"
+msgstr ""
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Set password"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
