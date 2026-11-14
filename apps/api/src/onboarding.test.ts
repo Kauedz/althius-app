@@ -1,7 +1,7 @@
 import type * as db from "@althius/db";
 import { appendEventInTransaction } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
-import { chooseFocus, markAppConnected, promptFocus } from "./onboarding.js";
+import { chooseFocus, markAppConnected, promptFocus, startMemberOnboarding } from "./onboarding.js";
 
 const posted = vi.hoisted(() => [] as Array<{ blocks: unknown[]; markUnread?: boolean }>);
 vi.mock("@althius/db", async (original) => ({
@@ -242,5 +242,66 @@ it("updates the authorized card's own message even outside the bounded scan", as
   expect(tx.message.update).toHaveBeenCalledWith({
     where: { id: "middle" },
     data: { blocks: [{ ...card, status: "connected" }] },
+  });
+});
+
+describe("startMemberOnboarding", () => {
+  function memberFixture(catalog: unknown[], { messages = 0, name = "Ana Souza" } = {}) {
+    const { deps, actor } = fixture(catalog);
+    Object.assign(deps.prisma, {
+      message: { count: vi.fn(async () => messages) },
+      user: { findUnique: vi.fn(async () => ({ name })) },
+    });
+    return { deps, actor };
+  }
+  const texts = () =>
+    posted.flatMap((message) =>
+      (message.blocks as Array<{ kind: string; text?: string }>)
+        .filter((block) => block.kind === "text")
+        .map((block) => block.text),
+    );
+
+  it("greets the member by first name and offers the basic apps the provider has", async () => {
+    const { deps, actor } = memberFixture([
+      { connectorId: "composio", slug: "gmail", name: "Gmail", connected: false, logo: null },
+      { connectorId: "composio", slug: "outlook", name: "Outlook", connected: false, logo: null },
+      { connectorId: "composio", slug: "notion", name: "Notion", connected: false, logo: null },
+      { connectorId: "composio", slug: "slack", name: "Slack", connected: false, logo: null },
+    ]);
+    await startMemberOnboarding(deps, actor, "bot");
+    expect(texts()[0]).toBe(
+      "Olá, Ana! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?",
+    );
+    const cards = posted
+      .flatMap((message) => message.blocks)
+      .filter((block) => (block as { kind: string }).kind === "app_connect");
+    expect(cards.map((card) => (card as { provider: string }).provider)).toEqual([
+      "gmail",
+      "outlook",
+      "notion",
+    ]);
+  });
+
+  it("points to Integrations when the provider offers no apps", async () => {
+    const { deps, actor } = memberFixture([]);
+    await startMemberOnboarding(deps, actor, "bot");
+    expect(texts()).toHaveLength(2);
+    expect(texts()[1]).toContain("Integrações");
+    expect(
+      posted
+        .flatMap((message) => message.blocks)
+        .some((b) => (b as { kind: string }).kind === "app_connect"),
+    ).toBe(false);
+  });
+
+  it("speaks English when asked to and never starts over an existing conversation", async () => {
+    const english = memberFixture([]);
+    await startMemberOnboarding(english.deps, english.actor, "bot", "en");
+    expect(texts()[0]).toContain("Hi Ana!");
+
+    const started = memberFixture([], { messages: 3 });
+    posted.length = 0;
+    await startMemberOnboarding(started.deps, started.actor, "bot");
+    expect(posted).toHaveLength(0);
   });
 });

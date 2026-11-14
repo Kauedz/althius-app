@@ -318,6 +318,17 @@ function SpaceShell() {
   const { notifyBrowserForEvent, flushPendingBrowserNotifications } =
     useBrowserNotifications(botsRef);
   useRosterNotices(bots, inGroup ? undefined : active?.id, (id) => navigate(`/app/${id}`));
+
+  // A person invited into the workspace arrives with no bot: their first visit sets up their own Orb.
+  const arrivedWithoutBot =
+    initialBotsLoaded &&
+    bots.length === 0 &&
+    bootstrapMe != null &&
+    !bootstrapMe.isSpaceOwner &&
+    currentSpaceId === bootstrapMe.spaceId;
+  useEffect(() => {
+    if (arrivedWithoutBot) navigate("/onboarding", { replace: true });
+  }, [arrivedWithoutBot, navigate]);
   const { speakingMessageId, speakMessage } = useReadAloud({
     active,
     snapshot,

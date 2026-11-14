@@ -53,6 +53,7 @@ import {
   dismissFocus,
   markAppConnected,
   promptFocus,
+  startMemberOnboarding,
   startOnboarding,
 } from "../onboarding.js";
 import { installPlugin, lockPluginInstalls, setPluginParts } from "../plugin-installs.js";
@@ -949,6 +950,10 @@ export function mcpRoutes(ctx: RouterContext) {
       }),
       start: authed.onboarding.start.handler(async ({ context, input }) => {
         await startOnboarding(onboardingDeps, context.actor, input.botId);
+        return { ok: true as const };
+      }),
+      startMember: authed.onboarding.startMember.handler(async ({ context, input }) => {
+        await startMemberOnboarding(onboardingDeps, context.actor, input.botId, input.locale);
         return { ok: true as const };
       }),
       promptFocus: authed.onboarding.promptFocus.handler(async ({ context, input }) => {

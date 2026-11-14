@@ -1502,6 +1502,10 @@ export const appContract = {
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
     /** Seed the first-run greeting into the bot's thread (focus card is separate). */
     start: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
+    /** Seed a team member's first conversation: a greeting by name and the basic apps to connect. */
+    startMember: oc
+      .input(z.object({ botId: Id, locale: z.enum(["pt-BR", "en"]).optional() }))
+      .output(z.object({ ok: z.literal(true) })),
     /** Post the focus choice card when the thread is still idle. */
     promptFocus: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
     /** Answer the focus choice; posts the app cards. Does not rename the bot. */

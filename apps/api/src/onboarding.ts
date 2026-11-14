@@ -207,6 +207,103 @@ export async function dismissFocus(
   await deps.events.notify(target.threadId, claimed.event.seq);
 }
 
+/** What every connected provider offers this person to authorize; a provider that does not answer is left out. */
+async function appCatalog(deps: OnboardingDeps, actor: Actor, botId: string, operationId: string) {
+  return (
+    await Promise.all(
+      deps.connectors.managedProviders().map((provider) =>
+        provider
+          .catalog({
+            operationId,
+            traceId: operationId,
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            botId,
+            signal: AbortSignal.timeout(15_000),
+          })
+          .catch(() => []),
+      ),
+    )
+  ).flat();
+}
+
+export type MemberOnboardingLocale = "pt-BR" | "en";
+
+const MEMBER_COPY = {
+  "pt-BR": {
+    greeting: (name: string) =>
+      `Olá, ${name}! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?`,
+    nameless: "Olá! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?",
+    apps: "Conecte o seu e-mail (Gmail ou Outlook), o calendário e o que mais você usa:",
+    more: "WhatsApp e LinkedIn você conecta quando quiser, em Integrações, no menu.",
+    none: "Para conectar seu e-mail, calendário, WhatsApp e LinkedIn, abra Integrações no menu.",
+  },
+  en: {
+    greeting: (name: string) =>
+      `Hi ${name}! I'm Orb, your assistant here on Althius. Shall we connect the basics?`,
+    nameless: "Hi! I'm Orb, your assistant here on Althius. Shall we connect the basics?",
+    apps: "Connect your email (Gmail or Outlook), your calendar and whatever else you use:",
+    more: "You can connect WhatsApp and LinkedIn whenever you like, under Integrations in the menu.",
+    none: "To connect your email, calendar, WhatsApp and LinkedIn, open Integrations in the menu.",
+  },
+} as const;
+
+/** The apps a new team member is asked to connect first, one group per need; the first one a provider offers wins. */
+const MEMBER_APP_GROUPS = [
+  ["gmail"],
+  ["outlook"],
+  ["googlecalendar", "outlookcalendar"],
+  ["notion"],
+  ["microsoftteams", "microsoft_teams", "teams"],
+];
+
+/**
+ * What a person invited into a workspace first sees in their Orb: a greeting by name and the basic apps to connect.
+ * The workspace owner's onboarding asks about the business; a member's does not. Seeded without a model, once.
+ */
+export async function startMemberOnboarding(
+  deps: OnboardingDeps,
+  actor: Actor,
+  botId: string,
+  locale: MemberOnboardingLocale = "pt-BR",
+): Promise<void> {
+  const { bot, thread } = await requireBotThread(deps, actor, botId);
+  const existing = await deps.prisma.message.count({ where: { threadId: thread.id } });
+  if (existing > 0) return;
+  const target = { spaceId: actor.spaceId, botId: bot.id, threadId: thread.id };
+  const copy = MEMBER_COPY[locale];
+  const user = await deps.prisma.user.findUnique({
+    where: { id: actor.userId },
+    select: { name: true },
+  });
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+  await post(deps, target, [
+    { kind: "text", text: firstName ? copy.greeting(firstName) : copy.nameless },
+  ]);
+
+  const catalog = await appCatalog(deps, actor, bot.id, "onboarding.member");
+  const cards: MessageBlock[] = [];
+  for (const group of MEMBER_APP_GROUPS) {
+    for (const slug of group) {
+      const entry = matchAppCatalog(catalog, slug);
+      if (entry) {
+        const card = appConnectCard(entry);
+        if (!cards.some((known) => known.kind === "app_connect" && known.provider === entry.slug)) {
+          cards.push(card);
+        }
+        break;
+      }
+    }
+  }
+  if (!cards.length) {
+    await post(deps, target, [{ kind: "text", text: copy.none }]);
+    return;
+  }
+  await post(deps, target, [{ kind: "text", text: copy.apps }]);
+  await post(deps, target, cards);
+  await post(deps, target, [{ kind: "text", text: copy.more }]);
+}
+
 export async function chooseFocus(
   deps: OnboardingDeps,
   actor: Actor,
@@ -258,23 +355,7 @@ export async function chooseFocus(
     false,
   );
 
-  const providers = deps.connectors.managedProviders();
-  const catalog = (
-    await Promise.all(
-      providers.map((provider) =>
-        provider
-          .catalog({
-            operationId: "onboarding.choose",
-            traceId: "onboarding.choose",
-            spaceId: actor.spaceId,
-            userId: actor.userId,
-            botId: bot.id,
-            signal: AbortSignal.timeout(15_000),
-          })
-          .catch(() => []),
-      ),
-    )
-  ).flat();
+  const catalog = await appCatalog(deps, actor, bot.id, "onboarding.choose");
   const cards: MessageBlock[] = option.apps.flatMap((slug) => {
     const entry = matchAppCatalog(catalog, slug);
     return entry ? [appConnectCard(entry)] : [];

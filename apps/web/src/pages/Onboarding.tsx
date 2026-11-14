@@ -56,6 +56,7 @@ import { ModelHeadersEditor } from "../components/ModelHeadersEditor";
 import { PageLoading } from "../components/PageLoading";
 import { SignupSurvey } from "../components/SignupSurvey";
 import { useCopyText } from "../lib/copy-text";
+import { getActiveUiLocale } from "../lib/i18n";
 import { providerDisplayName } from "../lib/localized-provider-hint";
 import type { ModelCatalogEntry } from "../lib/model-auth";
 import type { ModelPreflightFailure } from "../lib/model-connection-preflight";
@@ -178,6 +179,8 @@ export function OnboardingPage() {
   // Where the first bot's creation leads: the Discovery set to the answers about the business, or the bot's chat.
   const firstStopRef = useRef<string | null>(null);
   const askBusinessRef = useRef(true);
+  // Someone invited into a workspace is greeted and asked to connect the basics, not asked about the business.
+  const isMemberRef = useRef(false);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
   const [provider, setProvider] = useState("");
   const [providerAuth, setProviderAuth] = useState<ProviderAuth | undefined>();
@@ -233,10 +236,11 @@ export function OnboardingPage() {
         setBillingEnabled(me.billingEnabled);
         setCatalog(models);
         // The business questions are the workspace owner's, asked once: a member, or a profile already filled in, skips them.
+        isMemberRef.current = !me.isSpaceOwner;
         askBusinessRef.current = me.isSpaceOwner && !(await companyProfileFilled());
         const next = me.needsModel ? "model" : askBusinessRef.current ? "business" : "bot";
         setAfterSurvey(next);
-        if (!linkedStep) goTo(me.needsSignupSurvey ? "survey" : next);
+        if (!linkedStep) goTo(me.needsSignupSurvey && me.isSpaceOwner ? "survey" : next);
       })
       .catch(() => {
         setAfterSurvey("bot");
@@ -562,12 +566,21 @@ export function OnboardingPage() {
       const bot = await ensureFirstBot();
       // Onboarding continues conversationally in the thread: greeting first,
       // then the focus choice (immediate for the first bot).
-      const started = await rpc.onboarding
-        .start({ botId: bot.id })
-        .then(() => true)
-        .catch(() => false);
-      if (started) {
-        await rpc.onboarding.promptFocus({ botId: bot.id }).catch(() => undefined);
+      if (isMemberRef.current) {
+        await rpc.onboarding
+          .startMember({
+            botId: bot.id,
+            locale: getActiveUiLocale() === "pt-BR" ? "pt-BR" : "en",
+          })
+          .catch(() => undefined);
+      } else {
+        const started = await rpc.onboarding
+          .start({ botId: bot.id })
+          .then(() => true)
+          .catch(() => false);
+        if (started) {
+          await rpc.onboarding.promptFocus({ botId: bot.id }).catch(() => undefined);
+        }
       }
       navigate(firstStopRef.current ?? `/app/${bot.id}`);
     } catch (err) {
