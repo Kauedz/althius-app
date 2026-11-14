@@ -1,5 +1,6 @@
 import type { LinkFavicons } from "@althius/chat-ui/web";
 import { LinkFaviconsContext, RemoteImagesContext } from "@althius/chat-ui/web";
+import { ASSISTANT_CONNECT_PATH } from "@althius/contracts";
 import { analyticsScreen } from "@althius/core";
 import { AlthiusLogo, Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -46,6 +47,7 @@ import {
 import { SHELL_MODULES } from "./lib/shell-modules";
 import { syncLogOutFailure } from "./lib/sign-out";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/sso-flow";
+import { AssistantConnectPage } from "./pages/AssistantConnectPage";
 import { IntegrationCallbackPage } from "./pages/IntegrationCallback";
 import { IntegrationSetupPage } from "./pages/IntegrationSetup";
 import { McpOAuthCallbackPage } from "./pages/McpOAuthCallback";
@@ -139,6 +141,7 @@ function SessionApp() {
     next === "/admin/intelligence" ||
     next.startsWith(`${MCP_OAUTH_CALLBACK_PATH}?`) ||
     next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||
+    next.startsWith(`${ASSISTANT_CONNECT_PATH}/`) ||
     next.startsWith("/invite/")
       ? next
       : "/app";
@@ -253,6 +256,19 @@ function SessionApp() {
                 element={
                   user ? (
                     <SlackInstallCallbackPage />
+                  ) : (
+                    <Navigate
+                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
+                      replace
+                    />
+                  )
+                }
+              />
+              <Route
+                path={`${ASSISTANT_CONNECT_PATH}/:step`}
+                element={
+                  user ? (
+                    <AssistantConnectPage />
                   ) : (
                     <Navigate
                       to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}

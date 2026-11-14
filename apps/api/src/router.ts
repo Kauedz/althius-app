@@ -42,6 +42,7 @@ import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { accountNoteRoutes } from "./routes/account-notes.js";
 import { approvalsRoutes } from "./routes/approvals.js";
+import { assistantsRoutes } from "./routes/assistants.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
 import { botsRoutes } from "./routes/bots.js";
@@ -159,6 +160,8 @@ export interface RouterDeps {
   onEmailError?: (error: unknown) => void;
   speechSummary?: VoiceDeps["speechSummary"];
   env: {
+    /** The address other assistants connect to; absent when the deployment keeps that off. */
+    assistantServerUrl?: string;
     ticketBoardEnabled?: boolean;
     navLinks?: NavLink[];
     adminEmails?: string[];
@@ -216,5 +219,6 @@ export function createRouter(deps: RouterDeps) {
     ...messagingRoutes(ctx),
     ...contentRoutes(ctx),
     ...paymentWalletRoutes(ctx),
+    ...assistantsRoutes(ctx),
   });
 }

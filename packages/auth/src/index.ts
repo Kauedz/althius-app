@@ -42,6 +42,8 @@ import {
   hasPendingInvitation,
   recordWaitlistAttempt,
 } from "./admission.js";
+import type { AssistantAccessEnv } from "./assistant-oauth.js";
+import { assistantOauth } from "./assistant-oauth.js";
 import { breachedPasswordCheck } from "./breached-password.js";
 import { passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
@@ -53,6 +55,12 @@ import { encryptStoredOAuthTokens, openIdToken, sealIdToken } from "./token-stor
 
 export type { AdmissionResult } from "./admission.js";
 export { checkAdmission, hasPendingInvitation } from "./admission.js";
+export type { AssistantAccessEnv } from "./assistant-oauth.js";
+export {
+  assistantSpaceFor,
+  hashAssistantToken,
+  rememberAssistantSpace,
+} from "./assistant-oauth.js";
 export { passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 export type { OidcConfig } from "./oidc.js";
 export { passkeyRelyingParty } from "./passkey.js";
@@ -107,6 +115,8 @@ export interface AuthEnv {
   /** Opt-in: rejects new passwords found in Have I Been Pwned. Calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
+  /** Lets other assistants connect with a person's consent; absent keeps the door shut. */
+  assistantAccess?: Pick<AssistantAccessEnv, "resourceUrl">;
   secret: string;
   baseURL: string;
   webOrigin: string;
@@ -188,6 +198,8 @@ export function authRateLimitOptions(nodeEnv = process.env.NODE_ENV) {
       "/passkey/verify-registration": rule,
       // Sign-in pages request a challenge on load for passkey autofill.
       "/passkey/generate-authenticate-options": { window: 60, max: 30 },
+      // Any assistant may register itself; a handful an hour per address is all a person's own need.
+      "/oauth2/register": { window: 60 * 60, max: 20 },
     },
   };
 }
@@ -392,6 +404,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         disableOrganizationDeletion: true,
         creatorRole: "owner",
       }),
+      ...(env.assistantAccess
+        ? [
+            assistantOauth(prisma, {
+              resourceUrl: env.assistantAccess.resourceUrl,
+              webOrigin: env.webOrigin,
+            }),
+          ]
+        : []),
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -567,6 +587,22 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             type: accountEvent,
             userId: ctx.context.session?.user.id,
             metadata: { via: ctx.path },
+          });
+        }
+        if (
+          ctx.path === "/oauth2/consent" &&
+          ctx.body?.accept === true &&
+          ctx.context.session &&
+          !(ctx.context.returned instanceof APIError)
+        ) {
+          const clientId =
+            typeof ctx.body.oauth_query === "string"
+              ? new URLSearchParams(ctx.body.oauth_query).get("client_id")
+              : null;
+          await recordSecurityEvent({
+            type: "assistant.authorized",
+            userId: ctx.context.session.user.id,
+            metadata: { via: ctx.path, clientId },
           });
         }
         const returned = ctx.context.returned;

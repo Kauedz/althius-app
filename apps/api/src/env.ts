@@ -152,6 +152,8 @@ export interface AppEnv {
   mcpStdio: ReturnType<typeof mcpStdioOptionsFromEnv>;
   /** Deployment-owner escape for remote MCP on RFC1918 / Docker-network hosts. */
   mcpAllowPrivateEndpoint: boolean;
+  /** Lets people connect other assistants (Claude, ChatGPT, Grok) to read their space. On unless turned off. */
+  assistantAccessEnabled: boolean;
   port: number;
   gitSha: string | undefined;
   /** Oldest client build per kind the API still serves (ALTHIUS_MIN_CLIENT_BUILD). */
@@ -324,6 +326,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       .filter(Boolean),
     mcpStdio: mcpStdioOptionsFromEnv(source),
     mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
+    assistantAccessEnabled: source.ASSISTANT_ACCESS_ENABLED !== "false",
     port: Number(source.API_PORT ?? 3100),
     gitSha: optional(source.GIT_SHA) ?? optional(source.ALTHIUS_GIT_SHA),
     minimumClientBuilds: parseMinimumClientBuilds(source.ALTHIUS_MIN_CLIENT_BUILD),

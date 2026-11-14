@@ -55,6 +55,8 @@ import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/rea
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AssistantAccessPanel } from "../components/integrations/AssistantAccessPanel";
+import { AssistantCards } from "../components/integrations/AssistantCards";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
 import type {
   ManagedAppLink,
@@ -78,6 +80,7 @@ import { ConnectorMark, prefetchConnectorLogos } from "../components/scribble/co
 
 void prefetchConnectorLogos();
 
+import { ASSISTANTS, type AssistantId } from "../lib/assistant-guide";
 import { connectedAppMarks } from "../lib/connected-apps";
 import { optionalCatalogFeedProbe } from "../lib/optional-catalog-feed";
 import { useSpaceQueries } from "../lib/query";
@@ -100,7 +103,7 @@ function ConnectorIcon({
 }
 
 type SourceKind = "mcp" | "api";
-type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain";
+type OverlayView = "browse" | "manage" | "source" | "browseMcp" | "domain" | "assistants";
 
 const NO_CATALOG: ConnectionCatalogItem[] = [];
 const NO_CONNECTIONS: Connection[] = [];
@@ -178,6 +181,7 @@ export function PluginsOverlay({
   const queryClient = useQueryClient();
   const mcpOptions = queries.mcp.servers.list.queryOptions();
   const mcpQuery = useQuery(mcpOptions);
+  const [assistant, setAssistant] = useState<AssistantId>("claude");
   const mcpServers = mcpQuery.data ?? [];
   const mcpError = mcpQuery.error ? errorText(mcpQuery.error, t`Could not load MCP servers`) : null;
   async function loadIntegrations() {
@@ -1207,6 +1211,17 @@ export function PluginsOverlay({
     );
   }
 
+  function renderAssistants() {
+    return (
+      <div className="space-y-6">
+        {renderViewTitle(ASSISTANTS.find((item) => item.id === assistant)?.name, () =>
+          setView("browse"),
+        )}
+        <AssistantAccessPanel key={assistant} assistant={assistant} />
+      </div>
+    );
+  }
+
   function renderBrowseMcp() {
     return (
       <div className="space-y-6">
@@ -1547,8 +1562,18 @@ export function PluginsOverlay({
             renderDomainSearch()
           ) : view === "browseMcp" ? (
             renderBrowseMcp()
+          ) : view === "assistants" ? (
+            renderAssistants()
           ) : (
             <>
+              {!category && !query.trim() ? (
+                <AssistantCards
+                  onPick={(next) => {
+                    setAssistant(next);
+                    openAddView("assistants");
+                  }}
+                />
+              ) : null}
               {catalogLoaded && showFeatured && !category ? (
                 <div className="mb-6" data-testid="featured-connectors">
                   {catalog.length === 0 ? (

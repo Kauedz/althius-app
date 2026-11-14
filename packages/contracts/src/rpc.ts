@@ -48,6 +48,11 @@ import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import { AnalyticsScreenInput } from "./analytics.js";
 import { PendingApprovalSchema } from "./approvals.js";
 import {
+  AssistantAccessSchema,
+  AssistantClientSchema,
+  AssistantsInfoSchema,
+} from "./assistant-access.js";
+import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,
   ARTIFACT_NAME_MAX_LENGTH,
   ATTACHMENT_COUNT_CEILING,
@@ -1737,6 +1742,16 @@ export const appContract = {
     /** Starts a sign-in the user finishes with the provider; `status` then reports it. */
     connect: oc.output(PaymentWalletStatusSchema),
     disconnect: oc.output(PaymentWalletStatusSchema),
+  },
+  /** Other assistants (Claude, ChatGPT, Grok) the person lets read this space. */
+  assistants: {
+    info: oc.output(AssistantsInfoSchema),
+    list: oc.output(z.array(AssistantAccessSchema)),
+    revoke: oc.input(z.object({ clientId: Id })).output(z.object({ ok: z.literal(true) })),
+    /** The assistant named in an authorization request, for the consent screen. */
+    client: oc.input(z.object({ clientId: Id })).output(AssistantClientSchema),
+    /** Remembers the space the person is about to give the assistant, until the consent that follows. */
+    chooseSpace: oc.input(z.object({ spaceId: Id })).output(z.object({ ok: z.literal(true) })),
   },
   voice: {
     catalog: oc.output(z.array(VoiceCatalogEntrySchema)),
