@@ -188,6 +188,8 @@ export interface RouterDeps {
     desktopHostChoiceEnabled?: boolean;
     mcpStdioEnabled?: boolean;
     mcpStdioAllowedCommands?: string[];
+    /** The sender address of transactional e-mail, shown to the operator. */
+    emailFrom?: string;
   };
 }
 

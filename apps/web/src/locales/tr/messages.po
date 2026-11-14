@@ -3444,6 +3444,10 @@ msgstr ""
 msgid "Could not load integrations"
 msgstr "Entegrasyonlar yüklenemedi"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not load invitations"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load MCP servers"
@@ -3680,6 +3684,10 @@ msgstr "Sıfırlama e-postası gönderilemedi"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "Gönderilemedi"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not send the invitation"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Could not show the credential"
@@ -5748,6 +5756,18 @@ msgstr ""
 
 #: src/pages/AcceptInvitePage.tsx
 msgid "Invitation accepted. Opening your space…"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitation sent to {invitedEmail}"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitations"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitations are not sent by e-mail"
 msgstr ""
 
 #: src/components/InviteDialog.tsx
@@ -8828,6 +8848,10 @@ msgstr ""
 msgid "Researching…"
 msgstr ""
 
+#: src/pages/AdminCompanies.tsx
+msgid "Resend"
+msgstr ""
+
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
 #. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/account-actions.tsx
@@ -9608,6 +9632,10 @@ msgstr ""
 msgid "Send reset link"
 msgstr "Sıfırlama bağlantısı gönder"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Send test e-mail"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Send to Accounts"
@@ -9647,6 +9675,7 @@ msgid "sent"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr ""
@@ -10387,6 +10416,11 @@ msgstr "Kuralı dene"
 msgid "Test run"
 msgstr ""
 
+#. placeholder {0}: sent.to
+#: src/pages/AdminCompanies.tsx
+msgid "Test sent to {0}"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Test WhatsApp"
 msgstr ""
@@ -10450,6 +10484,14 @@ msgstr ""
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "The e-mail could not be sent. Copy the invite link below instead."
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "The e-mail could not be sent. Share this link instead."
 msgstr ""
 
 #: src/pages/accounts/save-search-dialog.tsx
@@ -10517,6 +10559,10 @@ msgstr "Seçilen hafıza sağlayıcısı bu sürümde kullanılamıyor."
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
+msgstr ""
+
+#: src/pages/AdminCompanies.tsx
+msgid "The test e-mail could not be sent"
 msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx

@@ -273,3 +273,70 @@ export async function updateCompany(
     });
   }
 }
+
+export interface PendingInvitation {
+  id: string;
+  email: string;
+  role: string;
+  expiresAt: string;
+}
+
+/** The invitations of an organization that can still be accepted, the newest first. */
+export async function listPendingInvitations(
+  prisma: PrismaClient,
+  organizationId: string,
+): Promise<PendingInvitation[]> {
+  const rows = await prisma.invitation.findMany({
+    where: { organizationId, status: "pending", expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    select: { id: true, email: true, role: true, expiresAt: true },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    email: row.email,
+    role: row.role ?? "member",
+    expiresAt: row.expiresAt.toISOString(),
+  }));
+}
+
+export interface InvitationToSend {
+  id: string;
+  email: string;
+  role: string;
+  organizationName: string;
+  inviterId: string;
+}
+
+/**
+ * A pending invitation about to be sent again, with its validity renewed for another seven days, so one that expired
+ * while the e-mail sat unread can be sent again. Null for one that was accepted, canceled or does not exist.
+ */
+export async function renewInvitationToSend(
+  prisma: PrismaClient,
+  invitationId: string,
+): Promise<InvitationToSend | null> {
+  const invitation = await prisma.invitation.findUnique({
+    where: { id: invitationId },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      status: true,
+      inviterId: true,
+      organization: { select: { name: true } },
+    },
+  });
+  if (invitation?.status !== "pending") return null;
+  await prisma.invitation.update({
+    where: { id: invitation.id },
+    data: { expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+  });
+  return {
+    id: invitation.id,
+    email: invitation.email,
+    role: invitation.role ?? "member",
+    organizationName: invitation.organization.name,
+    inviterId: invitation.inviterId,
+  };
+}

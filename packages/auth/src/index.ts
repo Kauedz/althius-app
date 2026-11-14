@@ -71,6 +71,7 @@ export {
 } from "./plugin-submission-email.js";
 export { referralEmail } from "./referral-email.js";
 export { teamInviteEmail } from "./team-invite-email.js";
+export { testEmail } from "./test-email.js";
 export { welcomeEmail } from "./welcome-email.js";
 
 export function maskEmail(email: string): string {

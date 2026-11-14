@@ -6,13 +6,14 @@ import {
   MatrixRequestError,
   probeMatrixUser,
 } from "@althius/adapters";
-import { teamInviteEmail } from "@althius/auth";
+import { teamInviteEmail, testEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
 import { setBrlPerUsd, WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
 import {
   CompanyNotFoundError,
   connectedMailbox,
   listCompanies,
+  listPendingInvitations,
   listSenderAccounts,
   listWaitlist,
   personalWhatsappLogin,
@@ -20,6 +21,7 @@ import {
   provisionCompany,
   removeFromWaitlist,
   removeSenderAccount,
+  renewInvitationToSend,
   saveMatrixAccount,
   saveProviderCostSettings,
   senderMatrixLogins,
@@ -33,6 +35,7 @@ import {
   setAllowanceAsAdmin,
   setCostCapAsAdmin,
 } from "../credits-admin.js";
+import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
   deleteOrganizationWithAccounts,
   OrganizationDeletionError,
@@ -397,31 +400,57 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           inviterUserId: context.actor.userId,
         });
         let inviteUrl: string | undefined;
+        let emailSent = false;
         if (result.invitationId) {
           const acceptUrl = new URL(`/invite/${result.invitationId}`, deps.env.webOrigin).href;
-          if (deps.email) {
-            const inviter = await deps.prisma.user.findUnique({
-              where: { id: context.actor.userId },
-              select: { name: true },
-            });
-            await deps.email.send(
-              await teamInviteEmail(input.email, {
-                inviterName: inviter?.name ?? context.actor.email,
-                organizationName: input.name,
-                role: "owner",
-                acceptUrl,
-              }),
-            );
-          }
-          if (!deps.email) {
-            inviteUrl = acceptUrl;
-          }
+          const inviter = await deps.prisma.user.findUnique({
+            where: { id: context.actor.userId },
+            select: { name: true },
+          });
+          emailSent = await deliverEmail(deps.email, () =>
+            teamInviteEmail(input.email, {
+              inviterName: inviter?.name ?? context.actor.email,
+              organizationName: input.name,
+              role: "owner",
+              acceptUrl,
+            }),
+          );
+          // When the e-mail did not go out, the link is how the owner still gets in.
+          if (!emailSent) inviteUrl = acceptUrl;
         }
         return {
           ...result,
+          emailSent,
           ...(inviteUrl ? { inviteUrl } : {}),
         };
       }),
+      pendingInvitations: authed.companiesAdmin.pendingInvitations.handler(
+        async ({ context, input }) => {
+          await requireAdminAccess(deps, context.actor.userId);
+          return listPendingInvitations(deps.prisma, input.organizationId);
+        },
+      ),
+      resendInvitation: authed.companiesAdmin.resendInvitation.handler(
+        async ({ context, input }) => {
+          await requireAdminAccess(deps, context.actor.userId);
+          const invitation = await renewInvitationToSend(deps.prisma, input.invitationId);
+          if (!invitation) throw new ORPCError("NOT_FOUND", { message: "Invitation not found" });
+          const acceptUrl = new URL(`/invite/${invitation.id}`, deps.env.webOrigin).href;
+          const inviter = await deps.prisma.user.findUnique({
+            where: { id: invitation.inviterId },
+            select: { name: true },
+          });
+          const emailSent = await deliverEmail(deps.email, () =>
+            teamInviteEmail(invitation.email, {
+              inviterName: inviter?.name ?? context.actor.email,
+              organizationName: invitation.organizationName,
+              role: invitation.role,
+              acceptUrl,
+            }),
+          );
+          return { emailSent, inviteUrl: acceptUrl };
+        },
+      ),
       list: authed.companiesAdmin.list.handler(async ({ context }) => {
         await requireAdminAccess(deps, context.actor.userId);
         return listCompanies(deps.prisma);
@@ -461,6 +490,22 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           }
           throw error;
         }
+      }),
+    },
+    emailAdmin: {
+      status: authed.emailAdmin.status.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        return {
+          provider: emailMode(deps.email),
+          delivers: emailDelivers(deps.email),
+          from: deps.env.emailFrom ?? null,
+        };
+      }),
+      sendTest: authed.emailAdmin.sendTest.handler(async ({ context }) => {
+        await requireAdminAccess(deps, context.actor.userId);
+        const to = context.actor.email;
+        const emailSent = await deliverEmail(deps.email, () => testEmail(to));
+        return { emailSent, to };
       }),
     },
   };

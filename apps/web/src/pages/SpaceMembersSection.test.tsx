@@ -360,6 +360,37 @@ describe("SpaceMembersSection", () => {
     expect(container.querySelector('[data-testid="space-invite-link"]')).toBeNull();
   });
 
+  it("says the e-mail did not go out only when the invitation answers so", async () => {
+    mockListData = {
+      members: [],
+      invitations: [],
+      seats: { used: 1, limit: 5 },
+      canManage: true,
+      yourRole: "owner",
+    };
+    const sendInvite = async () => {
+      await setInputValue(
+        container.querySelector('input[type="email"]') as HTMLInputElement,
+        "ana.souza@exemplo.com.br",
+      );
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>('[data-testid="space-members-invite"] button')
+          ?.click();
+      });
+      await flush();
+    };
+
+    mockRpc.spaces.members.invite.mockResolvedValueOnce({ id: "inv_1", emailSent: true });
+    await renderComponent();
+    await sendInvite();
+    expect(container.textContent).not.toContain("The e-mail could not be sent");
+
+    mockRpc.spaces.members.invite.mockResolvedValueOnce({ id: "inv_2", emailSent: false });
+    await sendInvite();
+    expect(container.textContent).toContain("The e-mail could not be sent");
+  });
+
   it("handles loading skeleton, error alert on invite failure, and 'No members yet.'", async () => {
     // 1. Loading skeleton
     mockListData = new Promise<SpaceMembersView>(() => {});

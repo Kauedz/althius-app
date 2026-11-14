@@ -1165,9 +1165,27 @@ export const appContract = {
           organizationId: Id,
           spaceId: Id,
           invitationId: Id,
+          /** The link to share, when the e-mail did not go out. */
           inviteUrl: z.string().url().optional(),
+          /** Whether the invitation e-mail was delivered to the provider, and not only written to the log. */
+          emailSent: z.boolean(),
         }),
       ),
+    /** The invitations of an organization still waiting for an answer. */
+    pendingInvitations: oc.input(z.object({ organizationId: Id })).output(
+      z.array(
+        z.object({
+          id: Id,
+          email: z.string(),
+          role: z.string(),
+          expiresAt: z.string(),
+        }),
+      ),
+    ),
+    /** Sends a pending invitation again; the link comes back either way, for when the e-mail cannot go out. */
+    resendInvitation: oc
+      .input(z.object({ invitationId: Id }))
+      .output(z.object({ emailSent: z.boolean(), inviteUrl: z.string().url() })),
     /** Every organization with its owners, members and seat limit; companies and personal accounts together. */
     list: oc.output(
       z.array(
@@ -1200,6 +1218,20 @@ export const appContract = {
     remove: oc
       .input(z.object({ organizationId: Id, name: z.string().trim().min(1).max(100) }))
       .output(z.object({ ok: z.literal(true), deletedAccounts: z.number().int() })),
+  },
+  /** How the deployment sends e-mail, for the operator: whether invitations really go out, and a test to the operator. */
+  emailAdmin: {
+    status: oc.output(
+      z.object({
+        /** `resend` and `smtp` deliver; `log` writes to the log only; `none` has no provider. */
+        provider: z.enum(["resend", "smtp", "log", "none"]),
+        delivers: z.boolean(),
+        /** The sender address, when one is configured. */
+        from: z.string().nullable(),
+      }),
+    ),
+    /** Sends a test e-mail to the operator's own address. */
+    sendTest: oc.output(z.object({ emailSent: z.boolean(), to: z.string() })),
   },
   /** Companies proposed to the workspace: company data only, until one is sent to Accounts. */
   discovery: {

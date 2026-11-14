@@ -65,6 +65,7 @@ export function SpaceMembersSection() {
   const [role, setRole] = useState<"admin" | "member">("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const emailId = useId();
   const roleId = useId();
   const emailValid = isValidMemberEmail(email);
@@ -77,10 +78,14 @@ export function SpaceMembersSection() {
     if (busy || !emailValid) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      await rpc.spaces.members.invite({ email: email.trim(), role });
+      const invited = await rpc.spaces.members.invite({ email: email.trim(), role });
       setEmail("");
       await refresh();
+      if (invited.emailSent === false) {
+        setNotice(t`The e-mail could not be sent. Copy the invite link below instead.`);
+      }
     } catch (err) {
       setError(errorText(err, t`Could not send invitation`));
     } finally {
@@ -157,6 +162,7 @@ export function SpaceMembersSection() {
           {error}
         </p>
       ) : null}
+      {notice ? <p className="text-[13px] text-muted-foreground">{notice}</p> : null}
 
       {loading ? (
         <div className="space-y-2">

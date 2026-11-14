@@ -3444,6 +3444,10 @@ msgstr "Não foi possível carregar os créditos"
 msgid "Could not load integrations"
 msgstr "Não foi possível carregar as integrações"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Could not load invitations"
+msgstr "Não foi possível carregar os convites"
+
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load MCP servers"
@@ -3680,6 +3684,10 @@ msgstr "Não foi possível enviar o e-mail de redefinição"
 #: src/lib/call-session.ts
 msgid "Could not send that"
 msgstr "Não foi possível enviar"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Could not send the invitation"
+msgstr "Não foi possível enviar o convite"
 
 #: src/components/VaultSettings.tsx
 msgid "Could not show the credential"
@@ -5749,6 +5757,18 @@ msgstr "Captação de investimento"
 #: src/pages/AcceptInvitePage.tsx
 msgid "Invitation accepted. Opening your space…"
 msgstr "Convite aceito. Abrindo seu space…"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitation sent to {invitedEmail}"
+msgstr "Convite enviado para {invitedEmail}"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitations"
+msgstr "Convites"
+
+#: src/pages/AdminCompanies.tsx
+msgid "Invitations are not sent by e-mail"
+msgstr "Os convites não estão saindo por e-mail"
 
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
@@ -8828,6 +8848,10 @@ msgstr "Pesquisa e redação"
 msgid "Researching…"
 msgstr "Buscando informações…"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Resend"
+msgstr "Reenviar"
+
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
 #. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/account-actions.tsx
@@ -9608,6 +9632,10 @@ msgstr "Enviar gravação"
 msgid "Send reset link"
 msgstr "Enviar link de redefinição"
 
+#: src/pages/AdminCompanies.tsx
+msgid "Send test e-mail"
+msgstr "Enviar e-mail de teste"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Send to Accounts"
@@ -9647,6 +9675,7 @@ msgid "sent"
 msgstr "enviado"
 
 #: src/components/AskCard.tsx
+#: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
 msgstr "Enviado"
@@ -10387,6 +10416,11 @@ msgstr "Testar regra"
 msgid "Test run"
 msgstr "Execução de teste"
 
+#. placeholder {0}: sent.to
+#: src/pages/AdminCompanies.tsx
+msgid "Test sent to {0}"
+msgstr "Teste enviado para {0}"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Test WhatsApp"
 msgstr "WhatsApp de teste"
@@ -10451,6 +10485,14 @@ msgstr "O contato não tem endereço para este canal"
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
 msgstr "O contato respondeu"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "The e-mail could not be sent. Copy the invite link below instead."
+msgstr "Não foi possível enviar o e-mail. Copie o link do convite abaixo."
+
+#: src/pages/AdminCompanies.tsx
+msgid "The e-mail could not be sent. Share this link instead."
+msgstr "Não foi possível enviar o e-mail. Compartilhe este link."
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
@@ -10518,6 +10560,10 @@ msgstr "O provedor de memória selecionado não está disponível nesta compila�
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr "A conta remetente precisa de atenção"
+
+#: src/pages/AdminCompanies.tsx
+msgid "The test e-mail could not be sent"
+msgstr "Não foi possível enviar o e-mail de teste"
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "The time of each step is set when you approve."

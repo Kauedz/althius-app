@@ -24,6 +24,8 @@ export const SpaceInvitationSummarySchema = z.object({
   createdAt: z.string(),
   inviterName: z.string(),
   inviteUrl: z.string().url().optional(),
+  /** Only on the answer to an invitation just made: whether the e-mail really went out. The link is there to share when it did not. */
+  emailSent: z.boolean().optional(),
 });
 export type SpaceInvitationSummary = z.infer<typeof SpaceInvitationSummarySchema>;
 

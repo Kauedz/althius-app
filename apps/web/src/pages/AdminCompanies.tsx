@@ -7,6 +7,82 @@ import { rpc } from "../lib/rpc";
 import { errorText } from "../lib/user-error";
 
 type Company = Awaited<ReturnType<typeof rpc.companiesAdmin.list>>[number];
+type PendingInvitation = Awaited<ReturnType<typeof rpc.companiesAdmin.pendingInvitations>>[number];
+
+/** The company's open invitations, each with a way to send it again; when the e-mail still cannot go out, the link is shown instead. */
+function PendingInvitations({ organizationId }: { organizationId: string }) {
+  const { t } = useLingui();
+  const [invitations, setInvitations] = useState<PendingInvitation[] | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [sentId, setSentId] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, copy] = useCopyText();
+
+  useEffect(() => {
+    void rpc.companiesAdmin
+      .pendingInvitations({ organizationId })
+      .then(setInvitations)
+      .catch((err) => setError(errorText(err, t`Could not load invitations`)));
+  }, [organizationId, t]);
+
+  async function resend(invitationId: string) {
+    if (busyId) return;
+    setBusyId(invitationId);
+    setError(null);
+    setSentId(null);
+    setLink(null);
+    try {
+      const result = await rpc.companiesAdmin.resendInvitation({ invitationId });
+      if (result.emailSent) setSentId(invitationId);
+      else setLink(result.inviteUrl);
+    } catch (err) {
+      setError(errorText(err, t`Could not send the invitation`));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div
+      className="flex flex-col gap-2 rounded-lg border border-border p-3"
+      data-testid="pending-invitations"
+    >
+      {invitations?.map((invitation) => (
+        <div key={invitation.id} className="flex items-center justify-between gap-3">
+          <span className="truncate text-sm">{invitation.email}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busyId !== null}
+            onClick={() => void resend(invitation.id)}
+          >
+            {sentId === invitation.id ? <Trans>Sent</Trans> : <Trans>Resend</Trans>}
+          </Button>
+        </div>
+      ))}
+      {link ? (
+        <div className="flex items-center gap-2" data-testid="resend-invite-link">
+          <Input
+            readOnly
+            aria-label={t`Invite link`}
+            value={link}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={() => copy(link)}>
+            {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+          </Button>
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** A company or a personal account: who owns it, how many people it has, and a way to rename it or set its seats. */
 function CompanyRow({ company, onChanged }: { company: Company; onChanged: () => void }) {
@@ -17,6 +93,7 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [showInvitations, setShowInvitations] = useState(false);
   const [typed, setTyped] = useState("");
   const confirmed = typed.trim().toLowerCase() === company.name.trim().toLowerCase();
 
@@ -103,6 +180,17 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
+            {company.pendingInvitations > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-expanded={showInvitations}
+                onClick={() => setShowInvitations((open) => !open)}
+              >
+                <Trans>Invitations</Trans>
+              </Button>
+            ) : null}
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
               <Trans>Edit</Trans>
             </Button>
@@ -112,6 +200,9 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
           </div>
         </div>
       )}
+      {showInvitations && company.pendingInvitations > 0 ? (
+        <PendingInvitations organizationId={company.organizationId} />
+      ) : null}
       {deleting ? (
         <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
           <p className="text-sm">
@@ -162,6 +253,64 @@ function CompanyRow({ company, onChanged }: { company: Company; onChanged: () =>
   );
 }
 
+/** Whether invitations leave by e-mail, with a way to send the operator one to see it arrive. */
+function EmailStatus() {
+  const { t } = useLingui();
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof rpc.emailAdmin.status>> | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    void rpc.emailAdmin
+      .status()
+      .then(setStatus)
+      .catch(() => undefined);
+  }, []);
+
+  async function sendTest() {
+    if (busy) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const sent = await rpc.emailAdmin.sendTest();
+      setResult(sent.emailSent ? t`Test sent to ${sent.to}` : t`The test e-mail could not be sent`);
+    } catch (err) {
+      setResult(errorText(err, t`The test e-mail could not be sent`));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!status) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="email-status">
+      <span className={status.delivers ? "text-muted-foreground" : "text-warning"}>
+        {status.delivers ? (
+          [status.provider === "resend" ? "Resend" : "SMTP", status.from]
+            .filter(Boolean)
+            .join(" · ")
+        ) : (
+          <Trans>Invitations are not sent by e-mail</Trans>
+        )}
+      </span>
+      {status.delivers ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => void sendTest()}
+        >
+          <Trans>Send test e-mail</Trans>
+        </Button>
+      ) : null}
+      {result ? <span className="text-muted-foreground">{result}</span> : null}
+    </div>
+  );
+}
+
 export function AdminCompanies() {
   const { t } = useLingui();
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -178,6 +327,7 @@ export function AdminCompanies() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
   const [copied, copy] = useCopyText();
 
   async function create(event: FormEvent) {
@@ -199,6 +349,7 @@ export function AdminCompanies() {
       setEmail("");
       setSeats("5");
       setLastInviteUrl(result.inviteUrl ?? null);
+      setInvitedEmail(result.emailSent ? trimmedEmail : null);
       load();
     } catch (err) {
       setError(errorText(err, t`Could not create company`));
@@ -212,6 +363,7 @@ export function AdminCompanies() {
       <h2 className="font-medium">
         <Trans>Companies</Trans>
       </h2>
+      <EmailStatus />
       <form onSubmit={create} className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -252,6 +404,16 @@ export function AdminCompanies() {
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
+          </p>
+        ) : null}
+        {invitedEmail ? (
+          <p className="text-sm text-muted-foreground" data-testid="company-invite-sent">
+            <Trans>Invitation sent to {invitedEmail}</Trans>
+          </p>
+        ) : null}
+        {lastInviteUrl ? (
+          <p className="text-sm text-muted-foreground">
+            <Trans>The e-mail could not be sent. Share this link instead.</Trans>
           </p>
         ) : null}
         {lastInviteUrl ? (

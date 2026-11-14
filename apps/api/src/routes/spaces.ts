@@ -28,6 +28,7 @@ import {
   spaceSettingOverrides,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
+import { deliverEmail } from "../invite-delivery.js";
 import type { RouterDeps } from "../router.js";
 import { listRoutinesDto } from "../routines.js";
 import { deleteSpaceWithContent } from "../space-deletion.js";
@@ -212,24 +213,23 @@ export function spacesRoutes(ctx: RouterContext) {
               select: { name: true },
             });
             const acceptUrl = spaceInviteAcceptUrl(deps.env.webOrigin, invited.id);
-            if (deps.email) {
-              const inviter = await deps.prisma.user.findUnique({
-                where: { id: context.actor.userId },
-                select: { name: true },
-              });
-              await deps.email.send(
-                await teamInviteEmail(invited.email, {
-                  inviterName: inviter?.name ?? context.actor.email,
-                  organizationName: org?.name ?? "Althius",
-                  role: invited.role,
-                  acceptUrl,
-                }),
-              );
-            }
+            const inviter = await deps.prisma.user.findUnique({
+              where: { id: context.actor.userId },
+              select: { name: true },
+            });
+            const emailSent = await deliverEmail(deps.email, () =>
+              teamInviteEmail(invited.email, {
+                inviterName: inviter?.name ?? context.actor.email,
+                organizationName: org?.name ?? "Althius",
+                role: invited.role,
+                acceptUrl,
+              }),
+            );
             const { organizationId: _organizationId, ...summary } = invited;
             return {
               ...summary,
               inviteUrl: acceptUrl,
+              emailSent,
             };
           } catch (error) {
             throw mapSpaceMembersError(error);

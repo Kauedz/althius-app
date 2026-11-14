@@ -10,7 +10,10 @@ const api = vi.hoisted(() => ({
   list: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  pendingInvitations: vi.fn(),
+  resendInvitation: vi.fn(),
 }));
+const emailApi = vi.hoisted(() => ({ status: vi.fn(), sendTest: vi.fn() }));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -29,7 +32,7 @@ vi.mock("@althius/ui-web", () => ({
   Input: (props: React.ComponentProps<"input">) => <input {...props} />,
 }));
 
-vi.mock("../lib/rpc", () => ({ rpc: { companiesAdmin: api } }));
+vi.mock("../lib/rpc", () => ({ rpc: { companiesAdmin: api, emailAdmin: emailApi } }));
 
 import { AdminCompanies } from "./AdminCompanies";
 
@@ -43,10 +46,19 @@ afterEach(() => {
   api.list.mockReset();
   api.update.mockReset();
   api.remove.mockReset();
+  api.pendingInvitations.mockReset();
+  api.resendInvitation.mockReset();
+  emailApi.status.mockReset();
+  emailApi.sendTest.mockReset();
 });
 
-async function show(companies: unknown[] = []) {
+async function show(companies: unknown[] = [], delivers = true) {
   api.list.mockResolvedValue(companies);
+  emailApi.status.mockResolvedValue({
+    provider: delivers ? "resend" : "none",
+    delivers,
+    from: delivers ? "Althius <hello@mail.example.test>" : null,
+  });
   await act(async () => root.render(<AdminCompanies />));
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
@@ -71,6 +83,7 @@ it("submits company creation with name, email and seats", async () => {
     organizationId: "org-1",
     spaceId: "space-1",
     invitationId: "inv-1",
+    emailSent: true,
   });
   await show();
 
@@ -96,6 +109,7 @@ it("shows invite link when returned from creation without email delivery", async
     spaceId: "space-1",
     invitationId: "inv-1",
     inviteUrl: "https://althius.test/invite/inv-1",
+    emailSent: false,
   });
   await show();
 
@@ -229,4 +243,69 @@ it("closes the delete panel without deleting when cancelled", async () => {
   await act(async () => rowButton("Cancel")!.click());
   expect(host.querySelector('input[aria-label="Type the company name to confirm"]')).toBeNull();
   expect(api.remove).not.toHaveBeenCalled();
+});
+
+it("tells the operator the invitation went out by e-mail, without showing a link", async () => {
+  api.create.mockResolvedValueOnce({
+    organizationId: "org-1",
+    spaceId: "space-1",
+    invitationId: "inv-1",
+    emailSent: true,
+  });
+  await show();
+  const inputs = host.querySelectorAll<HTMLInputElement>("input");
+  await type(inputs[0]!, "Acme Corp");
+  await type(inputs[1]!, "lead@acme.test");
+  await submit();
+  expect(host.querySelector('[data-testid="company-invite-sent"]')?.textContent).toContain(
+    "lead@acme.test",
+  );
+  expect(host.querySelector('[data-testid="company-invite-link"]')).toBeNull();
+});
+
+it("shows how e-mail is sent and sends the operator a test", async () => {
+  emailApi.sendTest.mockResolvedValueOnce({ emailSent: true, to: "op@example.test" });
+  await show();
+  const status = host.querySelector('[data-testid="email-status"]')!;
+  expect(status.textContent).toContain("Resend");
+  expect(status.textContent).toContain("hello@mail.example.test");
+  await act(async () => {
+    rowButton("Send test e-mail")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(emailApi.sendTest).toHaveBeenCalledTimes(1);
+  expect(host.querySelector('[data-testid="email-status"]')?.textContent).toContain(
+    "Test sent to op@example.test",
+  );
+});
+
+it("says invitations are not sent by e-mail, and offers no test, when no provider delivers", async () => {
+  await show([], false);
+  const status = host.querySelector('[data-testid="email-status"]')!;
+  expect(status.textContent).toContain("Invitations are not sent by e-mail");
+  expect(rowButton("Send test e-mail")).toBeUndefined();
+});
+
+it("resends a pending invitation, and shows the link when the e-mail still cannot go out", async () => {
+  api.pendingInvitations.mockResolvedValue([
+    { id: "inv-9", email: "late@acme.test", role: "member", expiresAt: "2026-12-01T00:00:00.000Z" },
+  ]);
+  api.resendInvitation.mockResolvedValueOnce({
+    emailSent: false,
+    inviteUrl: "https://althius.test/invite/inv-9",
+  });
+  await show([company]);
+  await act(async () => rowButton("Invitations")!.click());
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(host.querySelector('[data-testid="pending-invitations"]')?.textContent).toContain(
+    "late@acme.test",
+  );
+  await act(async () => {
+    rowButton("Resend")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(api.resendInvitation).toHaveBeenCalledWith({ invitationId: "inv-9" });
+  expect(
+    host.querySelector<HTMLInputElement>('[data-testid="resend-invite-link"] input')?.value,
+  ).toBe("https://althius.test/invite/inv-9");
 });
