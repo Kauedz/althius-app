@@ -109,6 +109,43 @@ describe("thread event reduction", () => {
     expect(next?.cursor).toBe(4);
   });
 
+  it("keeps who wrote a message that arrives live in a group shared by people", () => {
+    const initial = snapshot([message("message-1", [{ kind: "text", text: "Hi" }], 1)]);
+    const created = reduceThreadSnapshot(
+      initial,
+      event({
+        type: "thread.message.created",
+        seq: 4,
+        payload: {
+          messageId: "from-colleague",
+          role: "user",
+          blocks: [{ kind: "text", text: "Opa" }],
+          authorUserId: "user-colleague",
+        },
+      }),
+    );
+    expect(created?.messages.find((m) => m.id === "from-colleague")?.authorUserId).toBe(
+      "user-colleague",
+    );
+
+    // A later update of the same message, which carries no author, keeps it.
+    const updated = reduceThreadSnapshot(
+      created,
+      event({
+        type: "thread.message.updated",
+        seq: 5,
+        payload: {
+          messageId: "from-colleague",
+          role: "user",
+          blocks: [{ kind: "text", text: "Opa!" }],
+        },
+      }),
+    );
+    expect(updated?.messages.find((m) => m.id === "from-colleague")?.authorUserId).toBe(
+      "user-colleague",
+    );
+  });
+
   it("appends a quoted reply carrying its excerpt", () => {
     const initial = snapshot([message("message-1", [{ kind: "text", text: "Done" }], 1)]);
 
