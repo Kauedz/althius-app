@@ -22,7 +22,7 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
   if (mention.kind === "company") {
     return <Building2 size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
-  if (mention.kind === "contact") {
+  if (mention.kind === "contact" || mention.kind === "person") {
     return <User size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
   if (mention.kind === "routine") {
@@ -59,7 +59,7 @@ function MentionCardIcon({ mention }: { mention: ComposerMention }) {
   if (mention.kind === "company") {
     return <Building2 size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
   }
-  if (mention.kind === "contact") {
+  if (mention.kind === "contact" || mention.kind === "person") {
     return <User size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
   }
   if (mention.kind === "routine") {

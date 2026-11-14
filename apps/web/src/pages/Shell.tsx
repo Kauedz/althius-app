@@ -99,6 +99,7 @@ import { useChatRead } from "./shell/use-chat-read";
 import { useComposerActions } from "./shell/use-composer-actions";
 import { useComposerMentions } from "./shell/use-composer-mentions";
 import { useComputerControls, useComputerState } from "./shell/use-computer";
+import { useGroupNotices } from "./shell/use-group-notices";
 import { useMessageJump } from "./shell/use-message-jump";
 import { useMobileSidebar } from "./shell/use-mobile-sidebar";
 import { useReadAloud } from "./shell/use-read-aloud";
@@ -319,6 +320,7 @@ function SpaceShell() {
   const { notifyBrowserForEvent, flushPendingBrowserNotifications } =
     useBrowserNotifications(botsRef);
   useRosterNotices(bots, inGroup ? undefined : active?.id, (id) => navigate(`/app/${id}`));
+  useGroupNotices(groups, inGroup ? groupId : undefined, (id) => navigate(`/app/g/${id}`));
 
   // A person invited into the workspace arrives with no bot: their first visit sets up their own Orb.
   const arrivedWithoutBot =
@@ -515,6 +517,8 @@ function SpaceShell() {
     inGroup,
     groupId,
     groupMembers: activeGroup?.members,
+    groupPeople: activeGroup?.people,
+    userId,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });

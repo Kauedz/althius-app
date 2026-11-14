@@ -11,6 +11,7 @@ import { cancelRunsInTransaction } from "./cancel-runs.js";
 import type { Prisma, PrismaClient } from "./client.js";
 import { expireComputerExecutionLeases, restoreBotUnderComputerQuota } from "./computers.js";
 import { transientRunEventsWhere } from "./events.js";
+import { latestOfGroup } from "./group-latest.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { IsolationError } from "./scope.js";
 import { lockSpaceForContentCreation } from "./spaces.js";
@@ -35,7 +36,7 @@ type GroupRecord = {
   thread: {
     id: string;
     unread: boolean;
-    messages: Array<{ blocks: unknown }>;
+    messages: Array<{ blocks: unknown; role?: string; authorUserId?: string | null }>;
   } | null;
   members: Array<{
     bot: {
@@ -145,6 +146,7 @@ function mapGroup(group: GroupRecord, viewerUserId?: string): Group {
   const preview = previewFromBlocks(group.thread.messages[0]?.blocks);
   const people = mapGroupPeople(group);
   const state = viewerState(group, viewerUserId);
+  const latest = latestOfGroup(group.thread.messages[0], people, viewerUserId);
   return {
     id: group.id,
     spaceId: group.spaceId,
@@ -157,6 +159,7 @@ function mapGroup(group: GroupRecord, viewerUserId?: string): Group {
     ...(viewerUserId ? { canManage: group.userId === viewerUserId } : {}),
     threadId: group.thread.id,
     preview,
+    ...(latest ? { latest } : {}),
     unread: state.unread,
     updatedAt: group.updatedAt.toISOString(),
     createdAt: group.createdAt.toISOString(),

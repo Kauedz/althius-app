@@ -10,6 +10,7 @@ export interface SidebarPreviewMessage {
   role: string;
   blocks: Prisma.JsonValue;
   botId: string | null;
+  authorUserId: string | null;
   replyToMessageId: string | null;
   replyQuote: string | null;
   runId: string | null;
@@ -31,12 +32,12 @@ export async function withNewestThreadMessages<T extends { thread: { id: string 
     threadIds.length === 0
       ? []
       : await prisma.$queryRaw<SidebarPreviewMessage[]>(Prisma.sql`
-          SELECT m.id, m."threadId", m.seq, m.role, m.blocks, m."botId",
+          SELECT m.id, m."threadId", m.seq, m.role, m.blocks, m."botId", m."authorUserId",
             m."replyToMessageId", m."replyQuote", m."runId", m."clientNonce", m."createdAt"
           FROM unnest(${threadIds}::text[]) AS t(id)
           CROSS JOIN LATERAL (
-            SELECT id, "threadId", seq, role, blocks, "botId", "replyToMessageId", "replyQuote",
-              "runId", "clientNonce", "createdAt"
+            SELECT id, "threadId", seq, role, blocks, "botId", "authorUserId", "replyToMessageId",
+              "replyQuote", "runId", "clientNonce", "createdAt"
             FROM messages
             WHERE "threadId" = t.id
             ORDER BY seq DESC

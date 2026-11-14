@@ -4,6 +4,7 @@ import type {
   ConnectionCatalogItem,
   Group,
   GroupMember,
+  GroupPerson,
   Routine,
 } from "@althius/contracts";
 import {
@@ -39,6 +40,8 @@ export function useComposerMentions({
   inGroup,
   groupId,
   groupMembers,
+  groupPeople,
+  userId,
   integrationsOpen,
   initialBotsLoaded,
 }: {
@@ -50,6 +53,9 @@ export function useComposerMentions({
   groupId: string | undefined;
   /** The open group's bots: in a group shared with you they are someone else's, yet you can name them. */
   groupMembers?: GroupMember[];
+  /** The people who share the open group, and who you are among them. */
+  groupPeople?: GroupPerson[];
+  userId?: string | null;
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
 }) {
@@ -136,6 +142,11 @@ export function useComposerMentions({
       buildComposerMentionOptions({
         query: "",
         includeEveryone: inGroup,
+        people: inGroup
+          ? (groupPeople ?? [])
+              .filter((person) => person.userId !== userId)
+              .map((person) => ({ userId: person.userId, name: person.name }))
+          : [],
         currentGroupId: groupId,
         bots: [
           ...bots.map((bot) => ({
@@ -182,8 +193,10 @@ export function useComposerMentions({
       bots,
       groupId,
       groupMembers,
+      groupPeople,
       groups,
       i18n.locale,
+      userId,
       inGroup,
       mentionCompanies.data,
       mentionConnectors,

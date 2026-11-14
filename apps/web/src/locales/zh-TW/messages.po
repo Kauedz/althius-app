@@ -338,6 +338,10 @@ msgstr "{amount} / {period}"
 msgid "{amount} companies"
 msgstr ""
 
+#: src/pages/shell/use-group-notices.ts
+msgid "{author} mentioned you in {groupName}"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {要刪除 {name} 及其 # 個機器人嗎？} other {要刪除 {name} 及其 # 個機器人嗎？}}"
@@ -5279,6 +5283,7 @@ msgstr ""
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx
 #: src/pages/shell/side-panel.tsx
+#: src/pages/shell/use-group-notices.ts
 #: src/pages/SpaceSearch.tsx
 msgid "Group"
 msgstr "群組"
@@ -7599,6 +7604,7 @@ msgstr ""
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-group-notices.ts
 #: src/pages/shell/use-roster-notices.ts
 msgid "Open"
 msgstr "開啟"
@@ -10059,6 +10065,10 @@ msgstr ""
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
 msgstr "部分設定不會匯入"
+
+#: src/pages/shell/use-group-notices.ts
+msgid "Someone"
+msgstr ""
 
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx

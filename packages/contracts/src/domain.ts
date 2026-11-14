@@ -193,6 +193,14 @@ export function defaultGroupName(names: readonly string[]): string {
   return (last >= 0xd800 && last <= 0xdbff ? value.slice(0, -1) : value).trim();
 }
 
+/** The newest message of a group shared by people: who wrote it and whether it names the person looking. */
+export const GroupLatestSchema = z.object({
+  authorName: z.string().nullable(),
+  byYou: z.boolean(),
+  mentionsYou: z.boolean(),
+});
+export type GroupLatest = z.infer<typeof GroupLatestSchema>;
+
 export const GroupSchema = z.object({
   id: Id,
   spaceId: Id,
@@ -207,6 +215,8 @@ export const GroupSchema = z.object({
   canManage: z.boolean().optional(),
   threadId: Id,
   preview: z.string(),
+  /** Present only in a group shared by people, when its newest message is a person's. */
+  latest: GroupLatestSchema.nullable().optional(),
   unread: z.boolean(),
   updatedAt: z.string(),
   createdAt: z.string(),

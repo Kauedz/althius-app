@@ -328,3 +328,21 @@ describe("company and contact mentions", () => {
     expect(plan.agentContext).toBe("");
   });
 });
+
+describe("person mentions in a group shared by people", () => {
+  const base = { bots: [], groups: [], routines: [], connectors: [] };
+  const people = [{ userId: "user-ana", name: "Ana Souza" }];
+
+  it("offers the people of the group by their names, and sends nothing about them to the server", () => {
+    const [ana] = buildComposerMentionOptions({ ...base, people, query: "an" });
+    expect(ana).toMatchObject({ kind: "person", id: "user-ana", name: "Ana Souza" });
+    const plan = resolveComposerSendPlan({
+      text: "@Ana Souza vê isso?",
+      mentions: [ana!],
+      hasAttachments: false,
+    });
+    expect(plan.trimmed).toBe("@Ana Souza vê isso?");
+    expect(plan.mentionPayload).toEqual([]);
+    expect(plan.agentContext).toBe("");
+  });
+});

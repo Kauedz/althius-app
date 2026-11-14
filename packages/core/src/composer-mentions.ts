@@ -11,6 +11,7 @@ export const COMPOSER_MENTION_KINDS = [
   "everyone",
   "company",
   "contact",
+  "person",
 ] as const;
 
 export type ComposerMentionKind = (typeof COMPOSER_MENTION_KINDS)[number];
@@ -52,6 +53,8 @@ export type MentionPickerRoutine = {
   botId: string;
   botName?: string;
 };
+/** Someone who shares the open group; the message names them, and they are told. */
+export type MentionPickerPerson = { userId: string; name: string };
 export type MentionPickerCompany = { id: string; name: string; domain?: string | null };
 export type MentionPickerContact = {
   id: string;
@@ -349,6 +352,8 @@ export function buildComposerMentionOptions(input: {
   groups: readonly MentionPickerGroup[];
   routines: readonly MentionPickerRoutine[];
   connectors: readonly MentionPickerConnector[];
+  /** The other people who share the open group. */
+  people?: readonly MentionPickerPerson[];
   /** The workspace's companies and the people at them, offered once the person types a name. */
   companies?: readonly MentionPickerCompany[];
   contacts?: readonly MentionPickerContact[];
@@ -372,6 +377,12 @@ export function buildComposerMentionOptions(input: {
       subtitle: "Everyone in this group",
       color: "#85858A",
     });
+  }
+
+  for (const person of input.people ?? []) {
+    const name = displayName(person.name, "");
+    if (!name || !matches(name)) continue;
+    options.push({ kind: "person", id: person.userId, name });
   }
 
   for (const bot of input.bots) {

@@ -337,6 +337,10 @@ msgstr ""
 msgid "{amount} companies"
 msgstr ""
 
+#: src/pages/shell/use-group-notices.ts
+msgid "{author} mentioned you in {groupName}"
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {{name} ve # botu silinsin mi?}}"
@@ -5278,6 +5282,7 @@ msgstr ""
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx
 #: src/pages/shell/side-panel.tsx
+#: src/pages/shell/use-group-notices.ts
 #: src/pages/SpaceSearch.tsx
 msgid "Group"
 msgstr "Grup"
@@ -7598,6 +7603,7 @@ msgstr ""
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/shell/use-group-notices.ts
 #: src/pages/shell/use-roster-notices.ts
 msgid "Open"
 msgstr "Aç"
@@ -10058,6 +10064,10 @@ msgstr ""
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
 msgstr "Bazı ayarlar içe aktarılmaz"
+
+#: src/pages/shell/use-group-notices.ts
+msgid "Someone"
+msgstr ""
 
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
