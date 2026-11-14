@@ -1,6 +1,5 @@
 -- Other assistants (Claude, ChatGPT, Grok) that a person lets read a space: the OAuth provider's clients, consents and
 -- opaque tokens. Only new tables; the previous release never reads them.
-◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
 -- CreateTable
 CREATE TABLE "oauth_client" (
     "id" TEXT NOT NULL,
