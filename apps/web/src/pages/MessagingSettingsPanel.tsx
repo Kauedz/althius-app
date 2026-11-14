@@ -536,11 +536,14 @@ export function MessagingSettingsPanel() {
       ) : null}
 
       <section>
-        {memberLink ? null : botPicker}
+        {memberLink || !botPicker ? null : <div className="mb-3">{botPicker}</div>}
         <SettingsGroup data-testid="messaging-apps">
           {chatApps.flatMap((provider) => {
+            // The rows are the selected bot's; a link of a bot this list does not hold (another space's) still shows.
             const linked = (status?.identities ?? []).filter(
-              (identity) => identity.provider === provider,
+              (identity) =>
+                identity.provider === provider &&
+                (identity.botId === linkBotId || !bots.some((bot) => bot.id === identity.botId)),
             );
             const canLink = linkOptions.some((option) => option.provider === provider);
             const rows = linked.map((identity) => (

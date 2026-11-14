@@ -243,6 +243,57 @@ it("does not offer to connect a bot that already talks on another chat app, and 
   expect(connect?.hasAttribute("disabled")).toBe(true);
 });
 
+it("shows the apps of the selected bot only: its own link, and the other app unavailable", async () => {
+  api.bots.list.mockResolvedValue([
+    { id: "bot-1", name: "Chief" },
+    { id: "bot-2", name: "Other" },
+  ] as never);
+  try {
+    messaging.status.mockResolvedValue({
+      ...statusWith([
+        identity,
+        { id: "mi-2", provider: "whatsapp", address: "lid-9", botId: "bot-2", botName: "Other" },
+      ]),
+      providers: ["telegram", "whatsapp"],
+      addresses: { whatsapp: "+15550001111" },
+    });
+    await renderOverlay();
+    const rows = () =>
+      [...container.querySelectorAll('[data-testid="messaging-apps"] > div > *')].map(
+        (row) => row.textContent ?? "",
+      );
+
+    // Chief is the first bot: its Telegram link shows, and WhatsApp is unavailable because it already talks on Telegram.
+    expect(rows().some((row) => row.startsWith("Telegram") && row.includes("424242, Chief"))).toBe(
+      true,
+    );
+    expect(
+      rows().some(
+        (row) => row.startsWith("WhatsApp") && row.includes("Chief already talks on Telegram"),
+      ),
+    ).toBe(true);
+    expect(container.textContent).not.toContain("lid-9");
+
+    const select = container.querySelector("select");
+    await act(async () => {
+      if (!select) return;
+      select.value = "bot-2";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(rows().some((row) => row.startsWith("WhatsApp") && row.includes("lid-9, Other"))).toBe(
+      true,
+    );
+    expect(
+      rows().some(
+        (row) => row.startsWith("Telegram") && row.includes("Other already talks on WhatsApp"),
+      ),
+    ).toBe(true);
+    expect(container.textContent).not.toContain("424242");
+  } finally {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Chief" }]);
+  }
+});
+
 it("stops polling once the link code expires", async () => {
   messaging.status.mockResolvedValue(statusWith([]));
   await startLink();
