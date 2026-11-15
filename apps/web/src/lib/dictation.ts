@@ -180,6 +180,52 @@ export class Dictation {
   private audioContext: AudioContext | null = null;
   private vadTimer: ReturnType<typeof setInterval> | undefined;
   private onFinal: ((text: string) => void) | null = null;
+  private levelWatchers = new Set<(level: number) => void>();
+  private meterContext: AudioContext | null = null;
+  private meterTimer: ReturnType<typeof setInterval> | undefined;
+
+  /** How loud the microphone is now, 0 to 1, while a recording is going; silent when the browser listens by itself. */
+  subscribeLevel(fn: (level: number) => void): () => void {
+    this.levelWatchers.add(fn);
+    return () => {
+      this.levelWatchers.delete(fn);
+    };
+  }
+
+  private startMeter(stream: MediaStream) {
+    this.stopMeter();
+    const Ctor = audioContextCtor();
+    if (!Ctor) return;
+    try {
+      const ctx = new Ctor();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      this.meterContext = ctx;
+      if (ctx.state === "suspended") void ctx.resume();
+      const data = new Uint8Array(analyser.fftSize);
+      this.meterTimer = setInterval(() => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (const sample of data) {
+          const n = (sample - 128) / 128;
+          sum += n * n;
+        }
+        const level = Math.min(1, Math.sqrt(sum / data.length) * 5);
+        for (const watcher of [...this.levelWatchers]) watcher(level);
+      }, 70);
+    } catch {
+      this.stopMeter();
+    }
+  }
+
+  private stopMeter() {
+    clearInterval(this.meterTimer);
+    this.meterTimer = undefined;
+    const ctx = this.meterContext;
+    this.meterContext = null;
+    if (ctx) void ctx.close().catch(() => undefined);
+  }
 
   subscribe(fn: (s: DictationSnapshot) => void): () => void {
     this.watchers.add(fn);
@@ -203,6 +249,7 @@ export class Dictation {
     this.transcribeAbort?.abort();
     this.transcribeAbort = null;
     this.stopVad();
+    this.stopMeter();
     clearTimeout(this.silenceTimer);
     this.silenceTimer = undefined;
     clearTimeout(this.restartTimer);
@@ -474,11 +521,13 @@ export class Dictation {
       };
       media.onstop = () => {
         for (const track of stream.getTracks()) track.stop();
+        this.stopMeter();
         if (this.token !== mine) return;
         this.stopVad();
         void this.transcribeChunks(mine, spaceId);
       };
       media.start(mode === "endpoint" ? 250 : undefined);
+      this.startMeter(stream);
     } catch (error) {
       if (media) {
         media.ondataavailable = null;

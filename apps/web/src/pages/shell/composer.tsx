@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import type { ClipboardEvent, DragEvent, ReactNode, RefObject } from "react";
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DictationWaveform } from "../../components/composer/DictationWaveform";
 import {
   HoldToTalkControls,
   HoldToTalkStrip,
@@ -799,7 +800,7 @@ export const Composer = memo(function Composer({
           onChange={(event) => pickAttachments(event.target.files)}
         />
         <div className="col-span-2 col-start-1 row-start-2 min-w-0 justify-self-start">
-          {botControls}
+          {dictate.state === "idle" ? botControls : <DictationWaveform />}
         </div>
         <div
           ref={composerFieldRef}
