@@ -2883,7 +2883,6 @@ msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
 #: src/components/integrations/AssistantCards.tsx
-#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2994,7 +2993,6 @@ msgstr "請在「模型」中連接你自己的 API 金鑰，或在「帳務」�
 #: src/components/ComputerDeviceSettings.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/integrations/AssistantCards.tsx
-#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3287,7 +3285,6 @@ msgstr "無法完成 OAuth"
 msgid "Could not complete the update. Try again."
 msgstr "無法完成更新，請再試一次。"
 
-#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SlackInstallCallback.tsx

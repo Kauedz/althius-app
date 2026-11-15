@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   CURATED_COMPOSIO_CONNECTORS,
-  CURATED_MCP_SERVERS,
   CURATED_PLUGINS,
   curatedConnector,
   isPluginVisible,
@@ -12,9 +11,9 @@ import { PLUGIN_CATEGORIES } from "./plugin-catalog.js";
 const slugs = CURATED_COMPOSIO_CONNECTORS.map((connector) => connector.slug);
 
 describe("curated Composio connectors", () => {
-  it("lists exactly 99 unique lower-case Composio slugs", () => {
-    expect(CURATED_COMPOSIO_CONNECTORS).toHaveLength(99);
-    expect(new Set(slugs).size).toBe(99);
+  it("lists exactly 100 unique lower-case Composio slugs", () => {
+    expect(CURATED_COMPOSIO_CONNECTORS).toHaveLength(100);
+    expect(new Set(slugs).size).toBe(100);
     expect(slugs.every((slug) => slug === slug.toLowerCase())).toBe(true);
   });
 
@@ -97,15 +96,11 @@ describe("sanitizeConnectorName", () => {
   });
 });
 
-describe("curated MCP servers", () => {
-  it("lists Higgsfield at its one official address, over https and with no credential in it", () => {
-    expect(CURATED_MCP_SERVERS.map((server) => server.slug)).toEqual(["higgsfield"]);
-    for (const server of CURATED_MCP_SERVERS) {
-      const url = new URL(server.endpoint);
-      expect(url.protocol).toBe("https:");
-      expect(url.search).toBe("");
-      expect(url.username).toBe("");
-    }
-    expect(CURATED_MCP_SERVERS[0]?.endpoint).toBe("https://mcp.higgsfield.ai/mcp");
+describe("Higgsfield", () => {
+  it("is a Composio app, connected with the account's API key, not an MCP server", () => {
+    expect(CURATED_COMPOSIO_CONNECTORS.map((connector) => connector.slug)).toContain("higgsfield");
+    expect(CURATED_COMPOSIO_CONNECTORS.map((connector) => connector.slug)).not.toContain(
+      "higgsfield_mcp",
+    );
   });
 });

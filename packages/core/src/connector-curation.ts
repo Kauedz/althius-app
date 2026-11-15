@@ -64,6 +64,8 @@ const COMPOSIO_ROWS: Row[] = [
   ["moz", "marketing", "Autoridade de domínio e métricas de SEO."],
   ["peec_ai_mcp", "marketing", "Visibilidade da marca em respostas de IA (GEO)."],
   ["adyntel", "marketing", "Biblioteca de anúncios de concorrentes."],
+  // Entra com a chave de API da conta do Higgsfield (não pelo MCP); gasta os créditos de quem conecta.
+  ["higgsfield", "marketing", "Cria imagens e vídeos com IA, com a chave de API da sua conta."],
   ["googleads", "marketing", "Campanhas, palavras-chave e relatórios do Google Ads."],
   ["metaads", "marketing", "Campanhas e públicos do Facebook e Instagram Ads."],
   ["facebook", "marketing", "Páginas e publicações do Facebook."],
@@ -138,14 +140,6 @@ const PLUGIN_ROWS: Row[] = [
   ["circleback", "productivity", "Notas e tarefas de reuniões."],
   ["guru", "productivity", "Base de conhecimento da empresa para o time."],
   ["ringcentral-phone", "communication", "Ligações e mensagens de voz da RingCentral."],
-];
-
-/** Servidores MCP remotos oficiais que o usuário conecta direto, com o login do próprio serviço (OAuth do MCP). */
-export type CuratedMcpServer = { slug: string; name: string; endpoint: string };
-
-export const CURATED_MCP_SERVERS: readonly CuratedMcpServer[] = [
-  // Único endereço oficial do MCP do Higgsfield (imagens e vídeos); gasta os créditos da conta de quem conecta.
-  { slug: "higgsfield", name: "Higgsfield", endpoint: "https://mcp.higgsfield.ai/mcp" },
 ];
 
 export const CURATED_COMPOSIO_CONNECTORS: readonly CuratedConnector[] = COMPOSIO_ROWS.map(
