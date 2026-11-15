@@ -18,7 +18,18 @@ import {
 } from "@althius/core";
 import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ArrowUp, AtSign, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
+import {
+  ArrowUp,
+  AtSign,
+  Box,
+  Loader2,
+  Mic,
+  Paperclip,
+  Plus,
+  Settings,
+  Square,
+  X,
+} from "lucide-react";
 import type { ClipboardEvent, DragEvent, ReactNode, RefObject } from "react";
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -26,6 +37,7 @@ import {
   HoldToTalkStrip,
   useHoldToTalk,
 } from "../../components/composer/HoldToTalk";
+import { useDictateToDraft } from "../../components/composer/use-dictate-to-draft";
 import type { ArtifactTarget } from "../../lib/artifact-open";
 import { attachmentPickerAccept } from "../../lib/attachment-picker-accept";
 import { useCallSession } from "../../lib/call-session";
@@ -37,6 +49,7 @@ import {
   subscribeComposerDraftAccepted,
   writeComposerDraft,
 } from "../../lib/composer-draft";
+import { webSpeechAvailable } from "../../lib/dictation";
 import { isFileDrag, isFilePaste } from "../../lib/pending-attachments";
 import { ComposerReplyPreview } from "./chat-context";
 import type { PendingAttachment } from "./chat-shared";
@@ -205,6 +218,12 @@ export const Composer = memo(function Composer({
         .catch(() => appendDictation(text));
     },
   });
+  const dictate = useDictateToDraft({
+    transcribe: dictationTranscribe,
+    disabled: disabled || onCall,
+    onText: (text) => appendDictation(text),
+  });
+  const canDictate = dictationTranscribe === true || webSpeechAvailable();
   const [selectedSkill, setSelectedSkill] = useState<AgentSkillCatalogEntry | null>(null);
   const editRevision = useRef(0);
   useEffect(
@@ -918,6 +937,29 @@ export const Composer = memo(function Composer({
         >
           {talk.recording?.locked ? null : (
             <>
+              {canDictate ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={dictate.state === "listening" ? t`Stop dictation` : t`Dictate`}
+                  aria-pressed={dictate.state === "listening"}
+                  disabled={disabled || onCall || dictate.state === "transcribing"}
+                  onClick={dictate.toggle}
+                  className={`size-8 shrink-0 rounded-full border border-border transition-colors ${
+                    dictate.state === "listening"
+                      ? "animate-pulse bg-destructive/15 text-destructive"
+                      : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  {dictate.state === "transcribing" ? (
+                    <Loader2 size={16} strokeWidth={2} className="animate-spin" />
+                  ) : dictate.state === "listening" ? (
+                    <Square size={12} strokeWidth={0} fill="currentColor" />
+                  ) : (
+                    <Mic size={16} strokeWidth={2} />
+                  )}
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="icon"

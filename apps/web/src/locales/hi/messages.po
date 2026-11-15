@@ -1400,6 +1400,10 @@ msgstr ""
 msgid "Althius intelligence"
 msgstr ""
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr ""
@@ -1423,6 +1427,10 @@ msgstr "हमेशा अनुमत"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "{site} हमेशा खोलें"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2020,6 +2028,14 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "British English"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -4313,6 +4329,10 @@ msgstr "विवरण"
 msgid "Developer"
 msgstr ""
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr ""
@@ -4914,6 +4934,10 @@ msgstr ""
 msgid "Federal Revenue records"
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr ""
@@ -5145,6 +5169,10 @@ msgstr ""
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "मुफ़्त प्लान {day} को खत्म होगा"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5429,6 +5457,10 @@ msgstr "उच्च"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "उच्च"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5831,6 +5863,10 @@ msgstr ""
 msgid "It will read your accounts, notes and saved searches."
 msgstr "यह आपके अकाउंट, नोट्स और सहेजी गई खोजें पढ़ेगा।"
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr ""
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "इसके बॉट और समूह बने रहेंगे और अनुभाग से बाहर हो जाएँगे।"
@@ -5838,6 +5874,10 @@ msgstr "इसके बॉट और समूह बने रहेंगे 
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "इसकी बातचीत, फ़ाइलें और रूटीन स्थायी रूप से डिलीट कर दिए जाएंगे। इसके बनाए बॉट आपकी सूची में बने रहेंगे।"
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6235,6 +6275,10 @@ msgstr ""
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6259,6 +6303,10 @@ msgstr "MCP सर्वर प्रबंधित करें"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "इसके बनाए बॉट प्रबंधित करें"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10131,6 +10179,10 @@ msgstr ""
 msgid "Spaces"
 msgstr "कार्यस्थान"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "बोलें"
@@ -10238,6 +10290,10 @@ msgstr "रोकें"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
+msgstr ""
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
 msgstr ""
 
 #: src/pages/shell/message-view.tsx

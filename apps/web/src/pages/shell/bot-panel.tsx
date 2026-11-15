@@ -242,6 +242,8 @@ export function BotSettings({
         notifyOnFinish?: boolean;
         fleetManagement?: boolean;
         crossSpaceCommunication?: boolean;
+        autoSpeak?: boolean;
+        voiceId?: string | null;
         disabledBuiltinTools?: string[];
         baseDisabledBuiltinTools?: string[];
       },
@@ -319,6 +321,8 @@ export function BotSettings({
       notifyOnFinish?: boolean;
       fleetManagement?: boolean;
       crossSpaceCommunication?: boolean;
+      autoSpeak?: boolean;
+      voiceId?: string | null;
       disabledBuiltinTools?: string[];
       baseDisabledBuiltinTools?: string[];
     },
@@ -333,6 +337,23 @@ export function BotSettings({
       }
       if (patchOverrides?.fleetManagement !== undefined) {
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
+        return;
+      }
+      if (patchOverrides?.autoSpeak !== undefined || patchOverrides?.voiceId !== undefined) {
+        // Reading replies aloud and the voice take effect as soon as they are chosen, with no Save.
+        const voice = {
+          ...(patchOverrides.autoSpeak !== undefined
+            ? { autoSpeak: patchOverrides.autoSpeak }
+            : {}),
+          ...(patchOverrides.voiceId !== undefined ? { voiceId: patchOverrides.voiceId } : {}),
+        };
+        await onSave(voice);
+        setSavedAdvanced((current) => {
+          const values = JSON.parse(current) as unknown[];
+          if (voice.autoSpeak !== undefined) values[4] = voice.autoSpeak;
+          if (voice.voiceId !== undefined) values[5] = voice.voiceId ?? "";
+          return JSON.stringify(values);
+        });
         return;
       }
       const selected = selectedModel;
@@ -439,6 +460,10 @@ export function BotSettings({
         setCrossSpaceCommunication(!patchOverrides.crossSpaceCommunication);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.autoSpeak !== undefined) setAutoSpeak(!patchOverrides.autoSpeak);
+      if (patchOverrides?.voiceId !== undefined) {
+        setVoiceId((JSON.parse(savedAdvanced) as string[])[5] ?? "");
+      }
       setError(errorText(err, t`Could not save`));
     } finally {
       pendingSavesRef.current -= 1;
@@ -458,6 +483,8 @@ export function BotSettings({
     notifyOnFinish?: boolean;
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
+    autoSpeak?: boolean;
+    voiceId?: string | null;
     disabledBuiltinTools?: string[];
   }) {
     // Serialize full-object auto-saves so an older in-flight request cannot
@@ -667,7 +694,11 @@ export function BotSettings({
                 <Switch
                   id={`${ids}-auto-speak`}
                   checked={autoSpeak}
-                  onCheckedChange={(checked) => setAutoSpeak(checked)}
+                  disabled={saving}
+                  onCheckedChange={(checked) => {
+                    setAutoSpeak(checked);
+                    void enqueueSave({ autoSpeak: checked });
+                  }}
                 />
               </label>
               {voices?.length ? (
@@ -680,7 +711,11 @@ export function BotSettings({
                     id={`${ids}-voice`}
                     className="max-w-2/3"
                     value={voiceId}
-                    onChange={(event) => setVoiceId(event.target.value)}
+                    disabled={saving}
+                    onChange={(event) => {
+                      setVoiceId(event.target.value);
+                      void enqueueSave({ voiceId: event.target.value || null });
+                    }}
                   >
                     <NativeSelectOption value="">{t`Account default`}</NativeSelectOption>
                     {voices.map((voice) => (

@@ -760,3 +760,25 @@ describe("BotSettings cached data", () => {
     expect(patch).not.toHaveProperty("name");
   });
 });
+
+describe("BotSettings read replies aloud", () => {
+  const toggleOf = () => {
+    const toggle = container.querySelector<HTMLButtonElement>('button[id$="-auto-speak"]');
+    if (!toggle) throw new Error("Missing switch");
+    return toggle;
+  };
+
+  it("saves as soon as it is switched, with nothing else", async () => {
+    await render();
+    await act(async () => toggleOf().click());
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ autoSpeak: true });
+    expect(toggleOf().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("puts the switch back when the save fails", async () => {
+    await render();
+    onSave.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => toggleOf().click());
+    expect(toggleOf().getAttribute("aria-checked")).toBe("false");
+  });
+});

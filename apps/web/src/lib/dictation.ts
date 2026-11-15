@@ -237,6 +237,8 @@ export class Dictation {
   async listen(opts: {
     mode: DictationMode;
     transcribe?: boolean;
+    /** Record and send to the voice provider even where the browser can recognize speech itself. */
+    preferServer?: boolean;
     endpointMs?: number;
     onFinal: (text: string) => void;
   }): Promise<void> {
@@ -251,6 +253,7 @@ export class Dictation {
     // microphone open goes to the server even before the voice status has loaded.
     if (
       (prefersServerDictation() && opts.transcribe !== false) ||
+      (opts.preferServer && transcribe) ||
       (desktopBridge()?.speech && transcribe)
     ) {
       await this.listenRecorder(mine, opts.mode, opts.endpointMs ?? ENDPOINT_SILENCE_MS, spaceId);

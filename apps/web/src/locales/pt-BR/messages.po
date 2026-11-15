@@ -1400,6 +1400,10 @@ msgstr "Créditos do Althius"
 msgid "Althius intelligence"
 msgstr "Inteligência Althius"
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr "Vozes do Althius"
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared e IDs que começam com bot- são reservados ao Althius."
@@ -1423,6 +1427,10 @@ msgstr "Sempre permitido"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "Sempre abrir {site}"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr "Inglês americano"
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2021,6 +2029,14 @@ msgstr "Só filiais"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Marca ou concorrente"
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr "Português do Brasil"
+
+#: src/lib/voice-description.ts
+msgid "British English"
+msgstr "Inglês britânico"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4313,6 +4329,10 @@ msgstr "Detalhes"
 msgid "Developer"
 msgstr "Desenvolvedor"
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr "Ditar"
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr "O ditado terminou inesperadamente."
@@ -4914,6 +4934,10 @@ msgstr "Base da Receita Federal"
 msgid "Federal Revenue records"
 msgstr "Registro na Receita"
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr "feminina"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr "menos de 3 sinais"
@@ -5145,6 +5169,10 @@ msgstr "Grátis"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "O plano gratuito termina em {day}"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr "Francês"
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5429,6 +5457,10 @@ msgstr "Alto"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "Alto"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr "Hindi"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5831,6 +5863,10 @@ msgstr "Fica salvo no contato de {name}."
 msgid "It will read your accounts, notes and saved searches."
 msgstr "Ele vai ler suas contas, anotações e buscas salvas."
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr "Italiano"
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Seus bots e grupos são mantidos e saem da seção."
@@ -5838,6 +5874,10 @@ msgstr "Seus bots e grupos são mantidos e saem da seção."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Suas conversas, arquivos e rotinas serão excluídos permanentemente. Os bots criados ficam na sua lista."
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr "Japonês"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6235,6 +6275,10 @@ msgstr "Criar gráfico"
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr "Gera um gráfico a partir de uma tabela e anexa no chat."
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr "masculina"
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6259,6 +6303,10 @@ msgstr "Gerenciar servidores MCP"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "Gerenciar os bots que cria"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr "Chinês mandarim"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10131,6 +10179,10 @@ msgstr "Base do space"
 msgid "Spaces"
 msgstr "Espaços"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr "Espanhol"
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "Falar"
@@ -10239,6 +10291,10 @@ msgstr "Parar"
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "Parar computador"
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
+msgstr "Parar o ditado"
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"

@@ -33,6 +33,7 @@ import { useSpaceQueries } from "../lib/query";
 import { useBoundSpaceId, useSpaceRpc } from "../lib/space-rpc";
 import { speaker } from "../lib/tts";
 import { errorText } from "../lib/user-error";
+import { voiceDescriptionLabel } from "../lib/voice-description";
 
 export function VoiceSettingsOverlay({
   onClose,
@@ -540,7 +541,9 @@ export function VoiceSettingsOverlay({
                       {voiceOptions.map((voice) => (
                         <option key={voice.id} value={voice.id}>
                           {voice.label}
-                          {voice.description ? ` (${voice.description})` : ""}
+                          {voice.description
+                            ? ` (${voiceDescriptionLabel(voice.description)})`
+                            : ""}
                         </option>
                       ))}
                     </datalist>
@@ -556,7 +559,7 @@ export function VoiceSettingsOverlay({
                     {voiceOptions.map((voice) => (
                       <NativeSelectOption key={voice.id} value={voice.id}>
                         {voice.label}
-                        {voice.description ? ` (${voice.description})` : ""}
+                        {voice.description ? ` (${voiceDescriptionLabel(voice.description)})` : ""}
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>

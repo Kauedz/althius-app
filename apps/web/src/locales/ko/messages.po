@@ -1400,6 +1400,10 @@ msgstr ""
 msgid "Althius intelligence"
 msgstr ""
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr ""
@@ -1423,6 +1427,10 @@ msgstr "항상 허용됨"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "{site} 항상 열기"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2020,6 +2028,14 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "British English"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -4313,6 +4329,10 @@ msgstr "세부 정보"
 msgid "Developer"
 msgstr ""
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr ""
@@ -4914,6 +4934,10 @@ msgstr ""
 msgid "Federal Revenue records"
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr ""
@@ -5145,6 +5169,10 @@ msgstr "무료"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "무료 플랜이 {day}에 종료됩니다"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5429,6 +5457,10 @@ msgstr "높음"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "높음"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5831,6 +5863,10 @@ msgstr ""
 msgid "It will read your accounts, notes and saved searches."
 msgstr "계정, 메모, 저장된 검색을 읽습니다."
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr ""
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "이 섹션의 Bot과 그룹은 유지되며 섹션에서 빠집니다."
@@ -5838,6 +5874,10 @@ msgstr "이 섹션의 Bot과 그룹은 유지되며 섹션에서 빠집니다."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "대화, 파일, 자동 실행이 영구 삭제됩니다. 이 Bot이 만든 다른 Bot은 목록에 남습니다."
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6235,6 +6275,10 @@ msgstr ""
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6259,6 +6303,10 @@ msgstr "MCP 서버 관리"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "이 봇이 만든 봇 관리"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10131,6 +10179,10 @@ msgstr ""
 msgid "Spaces"
 msgstr "스페이스"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "읽기"
@@ -10238,6 +10290,10 @@ msgstr "중지"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
+msgstr ""
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
 msgstr ""
 
 #: src/pages/shell/message-view.tsx

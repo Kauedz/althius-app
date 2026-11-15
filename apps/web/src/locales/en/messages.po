@@ -1400,6 +1400,10 @@ msgstr "Althius credits"
 msgid "Althius intelligence"
 msgstr "Althius intelligence"
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr "Althius voices"
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared and IDs starting with bot- are reserved for Althius."
@@ -1423,6 +1427,10 @@ msgstr "Always allowed"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "Always open {site}"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr "American English"
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2021,6 +2029,14 @@ msgstr "Branches only"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Brand or competitor"
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr "Brazilian Portuguese"
+
+#: src/lib/voice-description.ts
+msgid "British English"
+msgstr "British English"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4313,6 +4329,10 @@ msgstr "Details"
 msgid "Developer"
 msgstr "Developer"
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr "Dictate"
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr "Dictation ended unexpectedly."
@@ -4914,6 +4934,10 @@ msgstr "Federal Revenue data"
 msgid "Federal Revenue records"
 msgstr "Federal Revenue records"
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr "female"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr "fewer than 3 signals"
@@ -5145,6 +5169,10 @@ msgstr "Free"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "Free plan ends {day}"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr "French"
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5429,6 +5457,10 @@ msgstr "High"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "High"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr "Hindi"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5831,6 +5863,10 @@ msgstr "It is saved on {name}'s contact."
 msgid "It will read your accounts, notes and saved searches."
 msgstr "It will read your accounts, notes and saved searches."
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr "Italian"
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Its bots and groups are kept and leave the section."
@@ -5838,6 +5874,10 @@ msgstr "Its bots and groups are kept and leave the section."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr "Japanese"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6235,6 +6275,10 @@ msgstr "Make a chart"
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr "Makes a chart from a table and attaches it to the chat."
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr "male"
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6259,6 +6303,10 @@ msgstr "Manage MCP servers"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "Manage the bots it creates"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr "Mandarin Chinese"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10131,6 +10179,10 @@ msgstr "Space knowledge base"
 msgid "Spaces"
 msgstr "Spaces"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr "Spanish"
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "Speak"
@@ -10239,6 +10291,10 @@ msgstr "Stop"
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "Stop computer"
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
+msgstr "Stop dictation"
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"

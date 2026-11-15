@@ -1400,6 +1400,10 @@ msgstr "Créditos de Althius"
 msgid "Althius intelligence"
 msgstr ""
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared y los ID que empiezan con bot- están reservados para Althius."
@@ -1423,6 +1427,10 @@ msgstr "Siempre permitido"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "Abrir siempre {site}"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2021,6 +2029,14 @@ msgstr ""
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Marca o competidor"
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "British English"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
@@ -4313,6 +4329,10 @@ msgstr "Detalles"
 msgid "Developer"
 msgstr "Desarrollo"
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr "El dictado se detuvo de forma inesperada."
@@ -4914,6 +4934,10 @@ msgstr ""
 msgid "Federal Revenue records"
 msgstr "Registro tributario"
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr ""
@@ -5145,6 +5169,10 @@ msgstr "Gratis"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "El plan gratuito termina el {day}"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5429,6 +5457,10 @@ msgstr "Alto"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "Alto"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5831,6 +5863,10 @@ msgstr "Se guarda en el contacto de {name}."
 msgid "It will read your accounts, notes and saved searches."
 msgstr "Leerá tus cuentas, notas y búsquedas guardadas."
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr ""
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Sus bots y grupos se conservan y salen de la sección."
@@ -5838,6 +5874,10 @@ msgstr "Sus bots y grupos se conservan y salen de la sección."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Su conversación, archivos y rutinas se eliminarán de forma permanente. Los bots que creó permanecerán en tu lista."
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6235,6 +6275,10 @@ msgstr ""
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6259,6 +6303,10 @@ msgstr "Gestionar servidores MCP"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "Gestionar los bots que crea"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10131,6 +10179,10 @@ msgstr ""
 msgid "Spaces"
 msgstr "Espacios"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "Hablar"
@@ -10239,6 +10291,10 @@ msgstr "Detener"
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "Detener computadora"
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
+msgstr ""
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"

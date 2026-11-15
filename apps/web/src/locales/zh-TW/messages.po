@@ -1401,6 +1401,10 @@ msgstr "Althius 額度"
 msgid "Althius intelligence"
 msgstr ""
 
+#: src/lib/localized-provider-hint.ts
+msgid "Althius voices"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared 與以 bot- 開頭的 ID 保留給 Althius 使用。"
@@ -1424,6 +1428,10 @@ msgstr "一律允許"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "一律開啟 {site}"
+
+#: src/lib/voice-description.ts
+msgid "American English"
+msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Amount"
@@ -2021,6 +2029,14 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "Brazilian Portuguese"
+msgstr ""
+
+#: src/lib/voice-description.ts
+msgid "British English"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -4314,6 +4330,10 @@ msgstr "詳細資訊"
 msgid "Developer"
 msgstr ""
 
+#: src/pages/shell/composer.tsx
+msgid "Dictate"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr ""
@@ -4915,6 +4935,10 @@ msgstr ""
 msgid "Federal Revenue records"
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "female"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr ""
@@ -5146,6 +5170,10 @@ msgstr "免費"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Free plan ends {day}"
 msgstr "免費方案將於 {day} 結束"
+
+#: src/lib/voice-description.ts
+msgid "French"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "Friday"
@@ -5430,6 +5458,10 @@ msgstr "高"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "高"
+
+#: src/lib/voice-description.ts
+msgid "Hindi"
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -5832,6 +5864,10 @@ msgstr ""
 msgid "It will read your accounts, notes and saved searches."
 msgstr "它會讀取你的帳戶、備註和已儲存的搜尋。"
 
+#: src/lib/voice-description.ts
+msgid "Italian"
+msgstr ""
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "其中的機器人和群組會保留，並移出該分組。"
@@ -5839,6 +5875,10 @@ msgstr "其中的機器人和群組會保留，並移出該分組。"
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "它的對話、檔案和例行任務將被永久刪除。它建立的機器人仍留在清單中。"
+
+#: src/lib/voice-description.ts
+msgid "Japanese"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
@@ -6236,6 +6276,10 @@ msgstr ""
 msgid "Makes a chart from a table and attaches it to the chat."
 msgstr ""
 
+#: src/lib/voice-description.ts
+msgid "male"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/SettingsOverlay.tsx
 msgid "Manage"
@@ -6260,6 +6304,10 @@ msgstr "管理 MCP 伺服器"
 #: src/pages/shell/bot-panel.tsx
 msgid "Manage the bots it creates"
 msgstr "管理它建立的機器人"
+
+#: src/lib/voice-description.ts
+msgid "Mandarin Chinese"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual"
@@ -10132,6 +10180,10 @@ msgstr ""
 msgid "Spaces"
 msgstr "空間"
 
+#: src/lib/voice-description.ts
+msgid "Spanish"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Speak"
 msgstr "朗讀"
@@ -10240,6 +10292,10 @@ msgstr "停止"
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "停止電腦"
+
+#: src/pages/shell/composer.tsx
+msgid "Stop dictation"
+msgstr ""
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"

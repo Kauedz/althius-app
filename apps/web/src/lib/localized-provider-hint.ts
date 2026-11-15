@@ -44,6 +44,7 @@ export function neutralProductLabel(
 ): string {
   if (!id) return t`Orb`;
   const lower = id.toLowerCase().trim();
+  if (lower === "althius") return t`Althius voices`;
 
   // Voice context or known voice providers
   if (

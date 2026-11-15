@@ -1376,3 +1376,12 @@ describe("tools row", () => {
     expect(container?.querySelector('[data-testid="bot-controls"]')).toBeNull();
   });
 });
+
+describe("dictation button", () => {
+  it("shows when a voice provider can transcribe, and not otherwise", () => {
+    renderComposer(vi.fn(), { dictationTranscribe: true });
+    expect(container?.querySelector('[aria-label="Dictate"]')).not.toBeNull();
+    rerenderComposer({ dictationTranscribe: false });
+    expect(container?.querySelector('[aria-label="Dictate"]')).toBeNull();
+  });
+});
