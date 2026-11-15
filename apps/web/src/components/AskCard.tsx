@@ -370,13 +370,13 @@ export function AskCard({
           {typedAnswer}
         </blockquote>
       ) : answered ? (
-        <div className="mt-3.5 flex items-center gap-1.5 text-[13.5px] font-medium text-muted-foreground">
+        <div className="mt-3.5 flex items-center gap-1.5 text-[13.5px] font-medium text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
           {displayedAnswer === "deny" ||
           displayedAnswer === SUPERSEDED_ANSWER ||
           displayedDismissed ||
           approvalActions?.find((action) => action.id === displayedAnswer)?.outcome ===
             "cancelled" ? null : (
-            <Check aria-hidden className="size-4" />
+            <Check aria-hidden className="ui-pop-subtle size-4" />
           )}
           {block.instructionUpdate
             ? displayedAnswer === "deny"

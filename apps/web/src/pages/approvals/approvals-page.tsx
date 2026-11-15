@@ -1,4 +1,5 @@
 import type { PendingApproval, Sequence } from "@althius/contracts";
+import { usePointerSpotlight } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -23,6 +24,7 @@ function ApprovalCard({
 }) {
   const { t } = useLingui();
   const channelLabels = useChannelLabels();
+  const spotlight = usePointerSpotlight<HTMLElement>();
   const steps = [...sequence.steps].sort((a, b) => a.order - b.order);
   const channels = [...new Set(steps.map((step) => step.channel))];
   const first = steps[0];
@@ -30,7 +32,8 @@ function ApprovalCard({
     <li className="min-w-0">
       <article
         aria-label={sequence.name}
-        className="relative flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors has-[a:hover]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+        {...spotlight}
+        className="group/card ui-spotlight-card relative flex h-full flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors duration-150 ease-out-soft has-[a:hover]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
@@ -76,7 +79,7 @@ function ApprovalCard({
           <SequenceActions sequence={sequence} onAction={onAction} />
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-full border border-primary/60 text-primary"
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-primary/60 text-primary transition-transform duration-150 ease-out-soft group-hover/card:translate-x-0.5 motion-reduce:transition-none"
           >
             <ArrowRight strokeWidth={1.8} className="size-4" />
           </span>

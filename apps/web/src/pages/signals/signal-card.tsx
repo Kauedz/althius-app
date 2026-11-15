@@ -1,6 +1,6 @@
 import type { SignalType } from "@althius/core/signal-catalog";
 import { signalCollector } from "@althius/core/signal-catalog";
-import { cn } from "@althius/ui-web";
+import { cn, usePointerSpotlight } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -46,11 +46,13 @@ export function SignalCard({
   const { localizeType } = useLocalizedSignals();
   const localized = localizeType(type);
   const Icon = familyIcon(type.familyId);
+  const spotlight = usePointerSpotlight<HTMLElement>();
   return (
     <li className={cn("min-w-0", className)}>
       <article
         aria-label={localized.name}
-        className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+        {...spotlight}
+        className="group/card ui-spotlight-card relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-150 ease-out-soft hover:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       >
         <SignalCover id={type.id} className="flex aspect-[2/1] w-full items-start justify-end p-3">
           <span
@@ -85,7 +87,7 @@ export function SignalCard({
             </span>
             <span
               aria-hidden="true"
-              className="grid size-8 place-items-center rounded-full border border-primary/60 text-primary"
+              className="grid size-8 place-items-center rounded-full border border-primary/60 text-primary transition-transform duration-150 ease-out-soft group-hover/card:translate-x-0.5 motion-reduce:transition-none"
             >
               <ArrowRight strokeWidth={1.8} className="size-4" />
             </span>
