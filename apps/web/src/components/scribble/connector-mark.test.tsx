@@ -27,7 +27,7 @@ it("resolves curated catalog slugs to official logo keys", () => {
 
 it("covers every curated connector with a scribble treatment", () => {
   const catalog = peekConnectorLogoCatalog()!;
-  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(111);
+  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(115);
   for (const slug of HAND_DRAWN_CONNECTOR_KEYS) {
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();
@@ -55,6 +55,25 @@ it("draws real brand geometry for the logos Kauê called out", () => {
   expect(mark("HubSpot", "hubspot").toUpperCase()).toContain("#FF7A59");
   expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
   expect(mark("GitHub", "github")).toContain('data-theme-ink="true"');
+});
+
+it("draws the assistants and Higgsfield from their own marks, in both themes", () => {
+  for (const [slug, themeInk] of [
+    ["claude", false],
+    ["chatgpt", true],
+    ["grok", true],
+    ["higgsfield", false],
+  ] as const) {
+    const html = mark(slug, slug);
+    expect(html, slug).toContain(`data-connector="${slug}"`);
+    expect(html, slug).toContain("<path");
+    // Black parts follow the theme's foreground; the coral and the lime keep the brand's own color.
+    expect(html.includes('data-theme-ink="true"'), slug).toBe(themeInk);
+  }
+  expect(mark("Claude", "claude").toUpperCase()).toContain("#D97757");
+  expect(mark("Higgsfield", "higgsfield").toUpperCase()).toContain("#D1FE17");
+  expect(matchConnectorLogoKey("openai")).toBe("chatgpt");
+  expect(matchConnectorLogoKey(undefined, "ChatGPT")).toBe("chatgpt");
 });
 
 it("never falls back to an initial letter", () => {

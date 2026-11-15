@@ -2866,6 +2866,7 @@ msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
 #: src/components/integrations/AssistantCards.tsx
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2976,6 +2977,7 @@ msgstr "חבר מפתח API משלך במודלים או בחר בקרדיטים
 #: src/components/ComputerDeviceSettings.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/integrations/AssistantCards.tsx
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3268,6 +3270,7 @@ msgstr "לא ניתן להשלים את OAuth"
 msgid "Could not complete the update. Try again."
 msgstr "לא ניתן להשלים את העדכון. אפשר לנסות שוב."
 
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SlackInstallCallback.tsx

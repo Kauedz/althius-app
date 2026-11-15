@@ -443,5 +443,21 @@
   "source": "vetorizado à mão a partir do favicon oficial RingCentral 2.0 (ringcentral.com)",
   "ref": "site/ringcentral-2.svg"
  },
+ "claude": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:claude-icon.svg"
+ },
+ "chatgpt": {
+  "source": "gilbarbara/logos (SVG Porn)",
+  "ref": "gil:openai-icon.svg"
+ },
+ "grok": {
+  "source": "marca Grok no site oficial da xAI (x.ai/grok), traçada",
+  "ref": "site/x.ai-grok"
+ },
+ "higgsfield": {
+  "source": "marca no site oficial do Higgsfield (higgsfield.ai), traçada",
+  "ref": "site/higgsfield.ai"
+ },
  "_how": "Geometria traçada do logo oficial (ref) normalizada para 0–100 e desenhada no traço do ChannelMark; gerado por tools/scribble-logos."
 }

@@ -140,6 +140,14 @@ const PLUGIN_ROWS: Row[] = [
   ["ringcentral-phone", "communication", "Ligações e mensagens de voz da RingCentral."],
 ];
 
+/** Servidores MCP remotos oficiais que o usuário conecta direto, com o login do próprio serviço (OAuth do MCP). */
+export type CuratedMcpServer = { slug: string; name: string; endpoint: string };
+
+export const CURATED_MCP_SERVERS: readonly CuratedMcpServer[] = [
+  // Único endereço oficial do MCP do Higgsfield (imagens e vídeos); gasta os créditos da conta de quem conecta.
+  { slug: "higgsfield", name: "Higgsfield", endpoint: "https://mcp.higgsfield.ai/mcp" },
+];
+
 export const CURATED_COMPOSIO_CONNECTORS: readonly CuratedConnector[] = COMPOSIO_ROWS.map(
   ([slug, category, description]) => ({ slug, category, description }),
 );

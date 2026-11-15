@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CURATED_COMPOSIO_CONNECTORS,
+  CURATED_MCP_SERVERS,
   CURATED_PLUGINS,
   curatedConnector,
   isPluginVisible,
@@ -93,5 +94,18 @@ describe("sanitizeConnectorName", () => {
     expect(sanitizeConnectorName("Google Drive")).toBe("Google Drive");
     expect(sanitizeConnectorName("HubSpot")).toBe("HubSpot");
     expect(sanitizeConnectorName("")).toBe("");
+  });
+});
+
+describe("curated MCP servers", () => {
+  it("lists Higgsfield at its one official address, over https and with no credential in it", () => {
+    expect(CURATED_MCP_SERVERS.map((server) => server.slug)).toEqual(["higgsfield"]);
+    for (const server of CURATED_MCP_SERVERS) {
+      const url = new URL(server.endpoint);
+      expect(url.protocol).toBe("https:");
+      expect(url.search).toBe("");
+      expect(url.username).toBe("");
+    }
+    expect(CURATED_MCP_SERVERS[0]?.endpoint).toBe("https://mcp.higgsfield.ai/mcp");
   });
 });
