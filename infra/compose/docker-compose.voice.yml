@@ -1,0 +1,18 @@
+# The voice server (docs/voice-and-calls.md): speech and dictation with no key and no per-use cost.
+#   docker compose -f infra/compose/docker-compose.voice.yml up -d --build
+# It listens on 127.0.0.1 only. Models download on first use into the volume below.
+services:
+  voice:
+    build: ../voice
+    image: althius-voice:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8890:8890"
+    environment:
+      # How many requests run at once; the rest wait their turn. Inference uses the processor.
+      VOICE_MAX_PARALLEL: ${VOICE_MAX_PARALLEL:-2}
+    volumes:
+      - voice-models:/models
+
+volumes:
+  voice-models:

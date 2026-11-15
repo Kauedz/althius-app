@@ -2,6 +2,25 @@
 
 Talk to your bots instead of typing, have them read replies aloud, or call them.
 
+## Voices with no key
+
+A deployment can run its own voice server, which gives every bot three Brazilian Portuguese voices
+(Dora, Alex and Santa) and turns speech into text with punctuation, with no key and no per-use cost.
+It is open source: Kokoro for the voices and Whisper for dictation.
+
+```bash
+docker compose -f infra/compose/docker-compose.voice.yml up -d --build
+```
+
+Set `VOICE_SERVER_URL` to the address the API reaches it at, for example `http://127.0.0.1:8890`
+(`pnpm dev` sets it for you once the image has been built). **Althius** then appears first under
+**Settings → Voice** and is the voice until someone picks another. The first start downloads the models,
+about 600 MB, into the `voice-models` volume.
+
+Speaking runs on the server's processor: a 10-second reply takes about 5 seconds on a laptop, and
+`VOICE_MAX_PARALLEL` (default 2) sets how many requests run at once. The voice server uses
+[espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL v3) inside its container.
+
 ## Set up a voice provider
 
 Open **Settings → Voice**, pick a **Provider** and add its **API key**:

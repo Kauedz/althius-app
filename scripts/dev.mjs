@@ -390,7 +390,31 @@ async function startLocalMatrixIfConfigured() {
   }
 }
 
+/**
+ * The voice server (infra/voice) gives every bot a voice and the composer dictation, with no key. It starts here when
+ * its image was built once (`docker compose -f infra/compose/docker-compose.voice.yml build`) and VOICE_SERVER_URL is
+ * not set; the first build takes minutes, so it is never started implicitly.
+ */
+function startLocalVoice(target) {
+  if (setting("VOICE_SERVER_URL")) return;
+  try {
+    if (!run("docker", ["image", "ls", "-q", "althius-voice:local"])) return;
+    run("docker", [
+      "compose",
+      "-f",
+      path.join(root, "infra/compose/docker-compose.voice.yml"),
+      "up",
+      "-d",
+    ]);
+    target.VOICE_SERVER_URL = "http://127.0.0.1:8890";
+    log("Voice server running (althius-voice)");
+  } catch {
+    // Docker is off or the image is missing: the app simply has no built-in voice.
+  }
+}
+
 const env = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" };
+startLocalVoice(env);
 
 let ports = null;
 if (!setting("WEB_PORT") && !setting("API_PORT")) {

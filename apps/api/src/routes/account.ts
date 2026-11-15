@@ -1,4 +1,5 @@
 import {
+  BUILT_IN_VOICE_PROVIDER_ID,
   effectiveModelRole,
   hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
@@ -254,11 +255,26 @@ export function accountRoutes(ctx: RouterContext) {
     },
     voice: {
       catalog: authed.voice.catalog.handler(async () =>
-        listVoiceCatalog({ allowPrivateEndpoint: deps.env?.mcpAllowPrivateEndpoint }),
+        listVoiceCatalog({
+          allowPrivateEndpoint: deps.env?.mcpAllowPrivateEndpoint,
+          builtInUrl: deps.env?.voiceServerUrl,
+        }),
       ),
       status: authed.voice.status.handler(async ({ context, input }) => {
         const cred = await findDefaultVoiceCredential(deps.prisma, context.actor, input?.scope);
-        return toVoiceStatus(cred);
+        if (cred || !deps.env?.voiceServerUrl) return toVoiceStatus(cred);
+        // The deployment runs its own voice server, so it is the voice until a person picks another.
+        try {
+          const connected = await persistVoiceCredential(deps, context.actor, {
+            provider: BUILT_IN_VOICE_PROVIDER_ID,
+            plaintext: "",
+            scope: input?.scope,
+            signal: context.signal,
+          });
+          return toVoiceStatus(connected);
+        } catch {
+          return toVoiceStatus(null);
+        }
       }),
       credentials: authed.voice.credentials.handler(async ({ context, input }) => {
         const target = await voicePreferenceTarget(deps.prisma, context.actor, input?.scope);

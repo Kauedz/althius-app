@@ -114,6 +114,8 @@ export interface AppEnv {
   welcomeEmailEnabled?: boolean;
   emailApiKey?: string;
   emailFrom: string | undefined;
+  /** Where the deployment's own voice server (infra/voice) listens; when set, "Althius" voices need no key. */
+  voiceServerUrl: string | undefined;
   emailReplyTo?: string;
   /** Billing turns on only when all three are set; self-hosted installs leave them unset. */
   stripeSecretKey: string | undefined;
@@ -290,6 +292,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     emailProvider: optional(source.EMAIL_PROVIDER),
     emailApiKey: optional(source.EMAIL_API_KEY),
     emailFrom: optional(source.EMAIL_FROM),
+    voiceServerUrl: optionalHttpUrl(source.VOICE_SERVER_URL, "VOICE_SERVER_URL"),
     emailReplyTo: optional(source.EMAIL_REPLY_TO),
     welcomeEmailEnabled: source.WELCOME_EMAIL_ENABLED === "true",
     stripeSecretKey: optional(source.STRIPE_SECRET_KEY),
@@ -365,6 +368,22 @@ function voiceSummaryMinCharsFromEnv(value: string | undefined): number | undefi
 function optional(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   return trimmed || undefined;
+}
+
+/** An http(s) address, or nothing; a value that is set but is not one stops the start with its name. */
+function optionalHttpUrl(value: string | undefined, name: string): string | undefined {
+  const trimmed = optional(value);
+  if (!trimmed) return undefined;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new Error(`${name} must be an http or https address.`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`${name} must be an http or https address.`);
+  }
+  return trimmed;
 }
 
 function list(value: string | undefined): string[] {

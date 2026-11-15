@@ -463,6 +463,7 @@ services:
       ALTHIUS_NAV_LINKS:
       ALTHIUS_ADMIN_EMAILS:
       VOICE_SUMMARY_MIN_CHARS:
+      VOICE_SERVER_URL:
     expose:
       - "3100"
     volumes:

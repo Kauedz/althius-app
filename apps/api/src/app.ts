@@ -960,6 +960,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       mcpStdioEnabled: env.mcpStdioEnabled,
       mcpStdioAllowedCommands: env.mcpStdioAllowedCommands,
       emailFrom: env.emailFrom,
+      voiceServerUrl: env.voiceServerUrl,
     },
   });
   const rpc = new RPCHandler(router, {

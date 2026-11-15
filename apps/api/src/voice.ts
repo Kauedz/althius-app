@@ -49,7 +49,7 @@ export interface VoiceDeps {
   prisma: PrismaClient;
   secrets: SecretStore;
   /** The instance flag (`MCP_ALLOW_PRIVATE_ENDPOINT`). */
-  env?: { mcpAllowPrivateEndpoint?: boolean };
+  env?: { mcpAllowPrivateEndpoint?: boolean; voiceServerUrl?: string };
   /** Set only when `VOICE_SUMMARY_MIN_CHARS` turns spoken summaries on. */
   speechSummary?: { summarize: SpeechSummarizer; minChars: number };
 }
@@ -65,6 +65,7 @@ async function voiceMayUsePrivateEndpoint(deps: VoiceDeps, _actor: Actor, provid
 export async function voiceProviderFor(deps: VoiceDeps, actor: Actor, provider: string) {
   return createVoiceProvider(provider, {
     allowPrivateEndpoint: await voiceMayUsePrivateEndpoint(deps, actor, provider),
+    builtInUrl: deps.env?.voiceServerUrl,
   });
 }
 
@@ -270,7 +271,7 @@ export async function persistVoiceCredential(
     signal?: AbortSignal;
   },
 ): Promise<VoiceCredential> {
-  if (!isVoiceProviderId(input.provider)) {
+  if (!isVoiceProviderId(input.provider, { builtInUrl: deps.env?.voiceServerUrl })) {
     throw new ORPCError("BAD_REQUEST", { message: "Unknown voice provider." });
   }
   const previous =
@@ -293,7 +294,10 @@ export async function persistVoiceCredential(
     input.provider === FISH_AUDIO_PROVIDER && input.speechModel !== undefined
       ? fishSpeechModelValue(input.speechModel)
       : undefined;
-  const provider = createVoiceProvider(input.provider, { allowPrivateEndpoint });
+  const provider = createVoiceProvider(input.provider, {
+    allowPrivateEndpoint,
+    builtInUrl: deps.env?.voiceServerUrl,
+  });
   const verified = await provider.verify(plaintext, voiceContext(actor, input.signal));
   if (!verified.ok) {
     throw new ORPCError("BAD_REQUEST", { message: verified.message ?? "That key was rejected." });

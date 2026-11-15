@@ -1,5 +1,10 @@
 import type { VoiceProvider } from "@althius/adapter-kit";
 import type { VoiceCatalogEntry } from "@althius/contracts";
+import {
+  BUILT_IN_VOICE_CATALOG_ENTRY,
+  BUILT_IN_VOICE_PROVIDER_ID,
+  BuiltInVoiceProvider,
+} from "./builtin-voice.js";
 import { CartesiaVoiceProvider } from "./cartesia-voice.js";
 import { ElevenLabsVoiceProvider } from "./elevenlabs-voice.js";
 import { FishAudioVoiceProvider } from "./fish-audio-voice.js";
@@ -53,14 +58,18 @@ export const VOICE_CATALOG = [
 export { SCRIPTED_VOICE_CATALOG_ENTRY };
 
 export type HostedVoiceProviderId = (typeof VOICE_CATALOG)[number]["id"];
-export type VoiceProviderId = HostedVoiceProviderId | "macos" | "scripted";
+export type VoiceProviderId =
+  | HostedVoiceProviderId
+  | typeof BUILT_IN_VOICE_PROVIDER_ID
+  | "macos"
+  | "scripted";
 
 export function scriptedVoiceEnabled() {
   return process.env.AGENT_RUNTIME === "scripted";
 }
 
 export function listVoiceCatalog(
-  options: { allowPrivateEndpoint?: boolean } = {},
+  options: { allowPrivateEndpoint?: boolean; builtInUrl?: string } = {},
 ): VoiceCatalogEntry[] {
   const catalog = VOICE_CATALOG.filter(
     (entry) =>
@@ -69,6 +78,7 @@ export function listVoiceCatalog(
       openAiCompatAllowPublicHosts(),
   );
   return [
+    ...(options.builtInUrl ? [BUILT_IN_VOICE_CATALOG_ENTRY] : []),
     ...(macOsSayAvailable() ? [MACOS_VOICE_CATALOG_ENTRY] : []),
     ...catalog,
     ...(scriptedVoiceEnabled() ? [SCRIPTED_VOICE_CATALOG_ENTRY] : []),
@@ -78,10 +88,15 @@ export function listVoiceCatalog(
 export function voiceCatalogEntry(id: string): VoiceCatalogEntry | undefined {
   if (id === SCRIPTED_VOICE_CATALOG_ENTRY.id) return SCRIPTED_VOICE_CATALOG_ENTRY;
   if (id === MACOS_VOICE_PROVIDER_ID) return MACOS_VOICE_CATALOG_ENTRY;
+  if (id === BUILT_IN_VOICE_PROVIDER_ID) return BUILT_IN_VOICE_CATALOG_ENTRY;
   return VOICE_CATALOG.find((entry) => entry.id === id);
 }
 
-export function isVoiceProviderId(value: string): value is VoiceProviderId {
+export function isVoiceProviderId(
+  value: string,
+  options: { builtInUrl?: string } = {},
+): value is VoiceProviderId {
+  if (value === BUILT_IN_VOICE_PROVIDER_ID) return Boolean(options.builtInUrl);
   if (value === "scripted") return scriptedVoiceEnabled();
   if (value === MACOS_VOICE_PROVIDER_ID) return macOsSayAvailable();
   return VOICE_CATALOG.some((entry) => entry.id === value);
@@ -89,9 +104,12 @@ export function isVoiceProviderId(value: string): value is VoiceProviderId {
 
 export function createVoiceProvider(
   kind: string,
-  options: { allowPrivateEndpoint?: boolean } = {},
+  options: { allowPrivateEndpoint?: boolean; builtInUrl?: string } = {},
 ): VoiceProvider {
   switch (kind) {
+    case BUILT_IN_VOICE_PROVIDER_ID:
+      if (!options.builtInUrl) break;
+      return new BuiltInVoiceProvider(options.builtInUrl);
     case "elevenlabs":
       return new ElevenLabsVoiceProvider();
     case "openai":

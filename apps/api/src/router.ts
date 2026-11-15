@@ -190,6 +190,8 @@ export interface RouterDeps {
     mcpStdioAllowedCommands?: string[];
     /** The sender address of transactional e-mail, shown to the operator. */
     emailFrom?: string;
+    /** The deployment's own voice server, when it runs one. */
+    voiceServerUrl?: string;
   };
 }
 
