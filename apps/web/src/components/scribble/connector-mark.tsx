@@ -89,6 +89,8 @@ const ALIASES: Record<string, string> = {
   amplemarket: "amplemarket",
   twitter: "twitter",
   x: "twitter",
+  openai: "chatgpt",
+  xai: "grok",
 };
 
 function normalize(value: string): string {

@@ -146,4 +146,8 @@ export const CONNECTOR_LOGO_SLUGS = [
   "circleback",
   "guru",
   "ringcentral-phone",
+  "claude",
+  "chatgpt",
+  "grok",
+  "higgsfield",
 ] as const;

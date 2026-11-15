@@ -1,9 +1,9 @@
 import type { IntegrationCatalogResult } from "@althius/contracts";
-import { newClientId, sanitizeConnectorName } from "@althius/core";
+import { sanitizeConnectorName } from "@althius/core";
 import { Button, Disclosure, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { connectMcpOauth } from "../../lib/mcp-connect";
+import { connectRemoteMcpServer } from "../../lib/mcp-connect";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
 
@@ -43,18 +43,8 @@ export function IntegrationSetup({ onDone, botId }: { onDone?: () => void; botId
 
   async function connect(name: string, url: string) {
     await run(async () => {
-      const existing = (await rpc.mcp.servers.list()).find((server) => server.endpoint === url);
-      const server =
-        existing ??
-        (await rpc.mcp.servers.create({
-          slug: `integration-${newClientId().slice(0, 8)}`,
-          name,
-          transport: "streamable_http",
-          endpoint: url,
-        }));
-      const result = await connectMcpOauth(server.id);
+      const result = await connectRemoteMcpServer({ name, url, botId });
       if (result === "cancelled") return;
-      if (botId) await rpc.mcp.assignments.approve({ botId, serverId: server.id });
       setConnected((current) => [...current, url]);
     });
   }
