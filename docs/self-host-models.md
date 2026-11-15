@@ -56,6 +56,31 @@ With TypeSafe, `ALTHIUS_AUTO_REVIEW_MODEL` defaults to `jev-latest`, and
 the person instead. `ALTHIUS_AUTO_REVIEW_TIMEOUT_MS` (200 to 30000, default `10000`) bounds each
 check.
 
+### Laya, an open approval model
+
+Laya is an open-source model (Apache 2.0) that decides in one pass, like TypeSafe's Jev, with no key and no
+per-use cost. It runs on a server you start, and it answers the same `/v1/systemone` protocol as Jev:
+
+```bash
+docker compose -f infra/compose/docker-compose.decide.yml up -d --build
+```
+
+```env
+ALTHIUS_AUTO_REVIEW_PROVIDER=laya
+ALTHIUS_LAYA_URL=http://127.0.0.1:8000/v1/systemone
+```
+
+`ALTHIUS_LAYA_API_KEY` is optional, for a server behind a gateway that asks for one. The first start downloads the
+model (about 1.3 GB) into the `decide-models` volume. Laya runs on the processor.
+
+Measure before you trust it: out of the box Laya is a fast base, not a ready judge. Its own model card scores the base
+checkpoint at 36% on a decision benchmark, and the good numbers come after fine-tuning on a team's own decisions.
+On a laptop processor a decision takes about a quarter of a second. In a first trial of four actions, Laya chose to
+pass the two that fit the task but reported low confidence, so Auto still asked, and it flagged data sent to an
+unknown site and an action that went beyond the task. That is a handful of cases, not a measurement.
+Auto asks a person whenever the model's confidence is below `ALTHIUS_AUTO_REVIEW_MIN_CONFIDENCE`, and a failed call
+is never a pass, but try it on actions you can review before relying on it for approvals.
+
 ## Local models
 
 To use an operator-controlled OpenAI-compatible server such as Ollama, LM Studio, llama.cpp, or
@@ -111,6 +136,14 @@ accepts images, enable **Supports images** under **Advanced** when connecting so
 screenshot computer tools stay available. Existing connections default to disabled. For centrally
 managed endpoints, the deployment-wide fallback remains
 `ALTHIUS_OPENAI_COMPATIBLE_VISION_MODELS=gpt4o-vision,llava`.
+
+## Fast replies
+
+In **Settings → Models**, **Fast replies** takes a small, fast model, such as one on Groq or Cerebras, or a local
+Qwen3 or Gemma through the connections above. A short question or chat from a person gets its answer from that model.
+Everything else keeps the bot's usual model: messages with an attachment, a link, code or an `@`, any request to act
+(send, create, search, change), long messages, routines, and bots that have a model of their own. The fast model
+runs only while it is connected, so choosing one cannot break a reply.
 
 ## Thinking
 

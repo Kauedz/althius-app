@@ -1,0 +1,18 @@
+# The decision server (docs/self-host-models.md): Laya, an open-source model that decides in one pass.
+#   docker compose -f infra/compose/docker-compose.decide.yml up -d --build
+# It listens on 127.0.0.1 only. The first start downloads the model into the volume below.
+services:
+  decide:
+    build: ../decide
+    image: althius-decide:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Keep at or below the physical cores: Laya runs on the processor.
+      LAYA_THREADS: ${LAYA_THREADS:-4}
+    volumes:
+      - decide-models:/models
+
+volumes:
+  decide-models:

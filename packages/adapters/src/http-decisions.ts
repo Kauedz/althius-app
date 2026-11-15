@@ -37,7 +37,10 @@ export class HttpDecisionProvider implements DecisionProvider {
     /** `baseUrl` is the operator-chosen address of a self-hosted provider (laya); the hosted ones have fixed addresses. */
     private readonly options: DecisionProviderOptions & { baseUrl?: string },
   ) {
-    if (!options.apiKey.trim()) throw new DecisionProviderError("authentication");
+    // A self-hosted server may need no key; the hosted ones always do.
+    if (provider !== "laya" && !options.apiKey.trim()) {
+      throw new DecisionProviderError("authentication");
+    }
   }
 
   async decide(request: DecisionRequest, context: AdapterContext): Promise<DecisionResult> {
@@ -72,7 +75,9 @@ export class HttpDecisionProvider implements DecisionProvider {
           redirect: "error",
           signal: context.signal,
           headers: {
-            Authorization: `Bearer ${this.options.apiKey}`,
+            ...(this.options.apiKey.trim()
+              ? { Authorization: `Bearer ${this.options.apiKey}` }
+              : {}),
             Accept: "application/json",
             "Content-Type": "application/json",
           },

@@ -51,7 +51,8 @@ export const LAYA_AUTO_REVIEW_PROVIDER = "laya";
 export const SCRIPTED_AUTO_REVIEW_PROVIDER = "scripted";
 export const DEFAULT_JEV_MODEL = "jev-latest";
 export const DEFAULT_LAYA_MODEL = "convaiinnovations/laya-multilingual";
-export const DEFAULT_LAYA_URL = "http://127.0.0.1:8000/v1/decisions";
+/** `laya-serve` answers the same `/v1/systemone` protocol as TypeSafe's hosted Jev. */
+export const DEFAULT_LAYA_URL = "http://127.0.0.1:8000/v1/systemone";
 export const DEFAULT_AUTO_REVIEW_MIN_CONFIDENCE = 0.5;
 
 function localModelIds(env: NodeJS.ProcessEnv): string[] {
@@ -127,6 +128,12 @@ export function resolveAutoReviewChecker(
       model: env.ALTHIUS_AUTO_REVIEW_MODEL?.trim() || DEFAULT_JEV_MODEL,
     };
   }
+  if (kind === "laya") {
+    return {
+      provider: LAYA_AUTO_REVIEW_PROVIDER,
+      model: env.ALTHIUS_AUTO_REVIEW_MODEL?.trim() || DEFAULT_LAYA_MODEL,
+    };
+  }
   if (kind === "scripted") {
     return { provider: SCRIPTED_AUTO_REVIEW_PROVIDER, model: "scripted" };
   }
@@ -159,6 +166,8 @@ export function isAutoReviewCheckerConfigured(input: {
   const checker = resolveAutoReviewChecker(env);
   if (!checker) return false;
   if (checker.provider === JEV_AUTO_REVIEW_PROVIDER) return Boolean(typesafeApiKey(env));
+  // Laya runs on a server the operator started, so it counts once its address is set.
+  if (checker.provider === LAYA_AUTO_REVIEW_PROVIDER) return Boolean(env.ALTHIUS_LAYA_URL?.trim());
   if (checker.provider === SCRIPTED_AUTO_REVIEW_PROVIDER) return true;
   if (checker.provider === LOCAL_PROVIDER_ID) return localModelIds(env).length > 0;
 

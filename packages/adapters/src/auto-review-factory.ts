@@ -4,11 +4,15 @@ import {
   autoReviewMinConfidence,
   autoReviewTimeoutMs,
   DEFAULT_JEV_MODEL,
+  DEFAULT_LAYA_MODEL,
   LlmAutoReviewProvider,
+  layaApiKey,
+  layaUrl,
   resolveAutoReviewProviderKind,
   typesafeApiKey,
 } from "./auto-review.js";
 import { JevAutoReviewProvider } from "./jev-auto-review.js";
+import { LayaAutoReviewProvider } from "./laya-auto-review.js";
 import { ScriptedAutoReviewProvider } from "./scripted-auto-review.js";
 
 export type CreateAutoReviewProviderOptions = {
@@ -43,12 +47,21 @@ export function createAutoReviewProvider(
         minConfidence: options.minConfidence ?? autoReviewMinConfidence(env),
       });
     }
+    case "laya":
+      return new LayaAutoReviewProvider({
+        apiKey: options.apiKey ?? layaApiKey(env) ?? "",
+        baseUrl: layaUrl(env),
+        fetch: options.fetch,
+        timeoutMs: options.timeoutMs ?? autoReviewTimeoutMs(env),
+        model: options.model ?? env.ALTHIUS_AUTO_REVIEW_MODEL?.trim() ?? DEFAULT_LAYA_MODEL,
+        minConfidence: options.minConfidence ?? autoReviewMinConfidence(env),
+      });
     case "scripted":
       return new ScriptedAutoReviewProvider(options.scripted);
     case "llm":
       if (!options.llm) throw new Error("LLM auto-review requires a runtime checker");
       return new LlmAutoReviewProvider(options.llm);
     default:
-      throw new Error(`Unknown auto-review provider "${kind}". Use jev | llm | scripted.`);
+      throw new Error(`Unknown auto-review provider "${kind}". Use jev | laya | llm | scripted.`);
   }
 }

@@ -25,10 +25,11 @@ export async function autoReviewCheckerProvider(
   const { injectedReview, memberChecker, backups, registerSecrets } = options;
   if (injectedReview) return injectedReview;
   const kind =
-    memberChecker || (checker.provider !== "jev" && checker.provider !== "scripted")
+    memberChecker ||
+    (checker.provider !== "jev" && checker.provider !== "laya" && checker.provider !== "scripted")
       ? "llm"
       : resolveAutoReviewProviderKind();
-  if (kind === "jev" || kind === "scripted") {
+  if (kind === "jev" || kind === "laya" || kind === "scripted") {
     return createAutoReviewProvider(kind);
   }
   const reviewCredential = await findConnectedModelCredential(
