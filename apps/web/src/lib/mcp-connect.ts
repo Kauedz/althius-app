@@ -1,3 +1,4 @@
+import { newClientId } from "@althius/core";
 import { MCP_OAUTH_CHANNEL } from "./mcp-oauth-channel";
 import { rpc } from "./rpc";
 
@@ -62,4 +63,25 @@ export async function connectMcpOauth(serverId: string): Promise<McpOauthResult>
       finish("connected");
     };
   });
+}
+
+/** Adds a remote MCP server by its address (or reuses the one already added), signs in, and allows it for the bot. */
+export async function connectRemoteMcpServer(input: {
+  name: string;
+  url: string;
+  botId?: string;
+}): Promise<McpOauthResult> {
+  const existing = (await rpc.mcp.servers.list()).find((server) => server.endpoint === input.url);
+  const server =
+    existing ??
+    (await rpc.mcp.servers.create({
+      slug: `integration-${newClientId().slice(0, 8)}`,
+      name: input.name,
+      transport: "streamable_http",
+      endpoint: input.url,
+    }));
+  const result = await connectMcpOauth(server.id);
+  if (result === "cancelled") return result;
+  if (input.botId) await rpc.mcp.assignments.approve({ botId: input.botId, serverId: server.id });
+  return result;
 }

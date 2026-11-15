@@ -57,6 +57,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AssistantAccessPanel } from "../components/integrations/AssistantAccessPanel";
 import { AssistantCards } from "../components/integrations/AssistantCards";
+import { CuratedMcpCards } from "../components/integrations/CuratedMcpCards";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
 import type {
   ManagedAppLink,
@@ -1622,6 +1623,9 @@ export function PluginsOverlay({
                 </div>
               ) : null}
 
+              {catalogLoaded && showFeatured && !category ? (
+                <CuratedMcpCards botId={activeBotId} />
+              ) : null}
               {catalogLoaded && catalog.length === 0 && !showFeatured && !resultTiles.length ? (
                 <p className="text-muted-foreground/80">
                   <Trans>No managed app catalog is configured on this deployment.</Trans>

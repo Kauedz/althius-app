@@ -2882,6 +2882,7 @@ msgid "Confirms the company's CNPJ, size and address, and lists its partners."
 msgstr ""
 
 #: src/components/integrations/AssistantCards.tsx
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2992,6 +2993,7 @@ msgstr "Verbind je eigen API-sleutel bij Modellen of kies Althius-tegoed bij Fac
 #: src/components/ComputerDeviceSettings.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/integrations/AssistantCards.tsx
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/McpOAuthCallback.tsx
@@ -3284,6 +3286,7 @@ msgstr "OAuth voltooien mislukt"
 msgid "Could not complete the update. Try again."
 msgstr "De update kon niet worden voltooid. Probeer het opnieuw."
 
+#: src/components/integrations/CuratedMcpCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/SlackInstallCallback.tsx
