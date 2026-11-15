@@ -83,6 +83,7 @@ import {
 import { formatCurrentTimeInstruction } from "./current-time.js";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import type { ExecutorDeps } from "./executor-deps.js";
+import { fastReplyChoice } from "./fast-reply.js";
 import type { FleetRun } from "./fleet-tools.js";
 import { loadBotGroupDirectory, loadGroupContext } from "./group-handoff.js";
 import {
@@ -551,7 +552,24 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           ? undefined
           : formatAgentEnvironmentInstruction(initialBotCommandEnvironment);
         // modelPinned distinguishes the captured choice from an attempt's recorded model.
-        const modelChoice = runModelChoice(run, bot);
+        const botModelChoice = runModelChoice(run, bot);
+        // A quick message from the person goes to the fast model they chose, when there is one.
+        const fastChoice = await fastReplyChoice(deps, {
+          run,
+          current: botModelChoice,
+          blocks: messages.find((message) => message.id === run.sourceMessageId)?.blocks as
+            | MessageBlock[]
+            | undefined,
+          guest: guestRun,
+        });
+        if (fastChoice) {
+          getLogger().info("model.fast_reply", {
+            runId,
+            "model.provider": fastChoice.modelProvider,
+            "model.id": fastChoice.modelId,
+          });
+        }
+        const modelChoice = fastChoice ?? botModelChoice;
         const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
         const overrideCredential =
           hasModelOverride && modelChoice.modelProvider

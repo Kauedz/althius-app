@@ -329,6 +329,25 @@ export function ModelSettingsOverlay({
             }
             panel={connectionAt === "approval" ? panelFor(true) : null}
           />
+          <ModelRoleSettings
+            userId={me.userId}
+            spaceId={me.spaceId}
+            scope={scope}
+            credentials={credentials}
+            modelRole="fast"
+            title={t`Fast replies`}
+            description={t`Short questions and chat get an answer from this model; everything else keeps your main model.`}
+            defaultLabel={t`Choose a model`}
+            providers={providers}
+            providerLabel={providerLabel}
+            onConnect={(next, intent) => openConnection(next, intent, null, "fast")}
+            onManage={(id, credentialId) =>
+              openConnection({ id, name: id }, null, credentialId, "fast")
+            }
+            panel={connectionAt === "fast" ? panelFor(true) : null}
+            thinking
+            onChanged={() => void refresh()}
+          />
           {scope === "space" ? null : (
             <ProvidersSection
               credentials={credentials}

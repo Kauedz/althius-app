@@ -4925,6 +4925,10 @@ msgstr "실패했습니다."
 msgid "Failure handling"
 msgstr "실패했을 때 처리"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Fast replies"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Federal Revenue"
 msgstr ""
@@ -9879,6 +9883,10 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
 msgstr "함께 사용"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Show"

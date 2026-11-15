@@ -53,6 +53,8 @@ type Props = {
   credentials: ModelCredential[];
   modelRole?: ModelRole;
   title: string;
+  /** One line under the title, for a purpose whose name does not say what it does. */
+  description?: string;
   /** What runs when the first slot is empty. */
   defaultLabel: string;
   providers: ConnectableProvider[];
@@ -85,6 +87,7 @@ export function ModelRoleSettings({
   credentials,
   modelRole: role = "main",
   title,
+  description,
   defaultLabel,
   providers,
   providerLabel,
@@ -268,6 +271,9 @@ export function ModelRoleSettings({
   return (
     <section className="mb-8" data-testid={`model-role-${role}`}>
       <h3 className="mb-2.5 text-heading3 font-medium text-foreground">{title}</h3>
+      {description ? (
+        <p className="-mt-1.5 mb-2.5 text-[13px] text-muted-foreground">{description}</p>
+      ) : null}
       <ol className="divide-y divide-border rounded-xl border border-border">
         {primary ? null : (
           <li className={`${rowClass} ${ordered ? "ps-8" : ""}`} data-testid="model-role-default">

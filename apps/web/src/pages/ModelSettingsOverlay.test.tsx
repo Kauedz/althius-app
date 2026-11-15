@@ -602,6 +602,7 @@ it("shows a Space only its own role lists and makes a new connection its main mo
   try {
     expect(view.container.querySelector('[data-testid="model-role-main"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="model-role-approval"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="model-role-fast"]')).not.toBeNull();
     // Connections are the account's, so a Space does not list or add them.
     expect(view.container.querySelector('[data-testid="model-providers"]')).toBeNull();
     expect(models.role).toHaveBeenCalledWith(
