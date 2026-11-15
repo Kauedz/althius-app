@@ -1,313 +1,113 @@
 # Althius
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
+Althius é um **Revenue OS** para times comerciais B2B: um espaço de trabalho onde bots de IA pesquisam
+empresas, encontram quem decide a compra, vigiam sinais de interesse e preparam cadências de contato,
+com **aprovação humana** antes de qualquer envio.
 
-[![GitHub stars](https://img.shields.io/github/stars/Kauedz/althius-app?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/Kauedz/althius-app/stargazers)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?labelColor=black&style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/RWwKa2Sn7h)
-[![Download on the App Store](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/althius/id6801531099)
-[![Download the Android APK](https://img.shields.io/badge/Android-Download%20APK-black?labelColor=black&style=for-the-badge&logo=android&logoColor=white)](https://github.com/Kauedz/althius-app/releases/download/android/althius.apk)
+Acesso pelo navegador em [app.althius.com.br](https://app.althius.com.br). Os bots também conversam
+com você pelo Telegram e pelo WhatsApp.
 
-![Althius — AI teammates you actually own](./docs/readme-hero.png)
+## Como a Althius funciona
 
-Althius is an open source AI agent for persistent teammates, and a self-hosted AI assistant you
-can run on your own machine. It is available on the web, as an Electron desktop app, and on
-[iPhone](https://apps.apple.com/app/althius/id6801531099) and [Android](https://github.com/Kauedz/althius-app/releases/download/android/althius.apk). Bring your own model
-and computer provider, or run the complete stack locally.
+1. **Você conversa com um bot.** Cada pessoa começa com o Orbe, um assistente que lembra das conversas,
+   da empresa e do que você já pediu. Dá para criar outros bots, cada um com seu papel, e juntar pessoas
+   e bots em um mesmo grupo de conversa. Os bots só entram na conversa do grupo quando alguém os marca com `@`.
+2. **O bot monta a sua carteira.** Ele pesquisa empresas que se encaixam no seu perfil de cliente ideal
+   (ICP), cadastra as contas e os contatos e completa os dados da empresa, inclusive pela Receita Federal.
+   Em **Contas e Contatos** você vê tudo em tabela ou em funil (Kanban), importa e exporta planilhas e abre a
+   página de cada conta com o comitê de compra, as interações e o histórico.
+3. **Os sinais avisam a hora certa.** Rotinas dos bots vigiam sinais de compra e registram cada um na
+   conta. O catálogo de sinais já traz modelos prontos por nicho.
+4. **As sequências cuidam do contato.** O bot propõe uma cadência com passos por e-mail, LinkedIn e
+   WhatsApp. **Uma pessoa aprova a sequência inteira uma única vez.** Se o contato responde, a sequência
+   pausa; se agenda uma reunião, ela termina.
+5. **Você decide o que é sensível.** Em **Aprovações**, ações que mexem em dados ou falam com terceiros
+   passam por regra: perguntar sempre, deixar um modelo de aprovação decidir (Auto) ou nunca perguntar.
+6. **Tudo conecta ao que você já usa.** Cerca de cem aplicativos prontos (CRM, e-mail, agenda, anúncios,
+   geração de imagem e vídeo) e servidores MCP. As credenciais ficam cifradas no servidor.
 
-It is an open source, self-hosted alternative to Grok Bot, Meta Muse, OpenAI Dots, Instinct,
-OpenClaw, Hermes Agent, and Claude Duet.
+## Recursos
 
-Althius is in beta. Learn more at [althius.com.br](https://althius.com.br).
+- **Bots persistentes** com conversa, memória, rotinas e histórico próprios
+- **Equipe no mesmo espaço:** convites por e-mail, grupos com pessoas e bots, avisos quando alguém marca você
+- **Voz e ditado sem chave:** vozes em português e transcrição com pontuação, em um servidor aberto
+  (Kokoro e Whisper) que roda ao lado do app; microfone no campo de mensagem
+- **Respostas rápidas:** um modelo pequeno responde perguntas curtas; o resto usa o modelo principal do bot
+- **Modelos à sua escolha:** conecte o modelo que preferir, sem depender de um único fornecedor
+- **Computador do bot:** navegador, terminal e arquivos em um computador isolado por pessoa
+- **Créditos e teto de custo** por cliente, com painel do operador
+- **Idiomas da interface:** português (Brasil), inglês e mais doze
 
-## Features
+## Tecnologia
 
-- Persistent bots with their own conversations, memory, routines, and history
-- Voice mode: speak replies, dictate, and call a bot. Bring your own ElevenLabs, OpenAI, Cartesia, or Fish Audio key, or use a Mac server's installed voices
-- Shared Team Computers and isolated Private computers
-- Browser, terminal, file, and graphical desktop access
-- Bots that can delegate to peer bots or short-lived subagents
-- Bring-your-own model credentials through Pi
-- App integrations through Composio or Pipedream Connect, plus user-installed Treg, remote MCP, and OpenAPI tool sources
-- Docker, E2B, Daytona, CreateOS, Boat, and trusted local-computer support
+TypeScript, React 19 e Vite, Hono e oRPC, PostgreSQL e Prisma, Better Auth, Graphile Worker, Docker.
+O projeto é um monorepo `pnpm`: `apps/` (web, api, worker), `packages/` (domínio, contratos, banco,
+adaptadores e interface) e `infra/` (Docker e serviços auxiliares).
 
-## Demo
+## Rodando no seu computador (desenvolvimento)
 
-https://github.com/user-attachments/assets/dccdeddb-2134-4a56-8eed-b2e591736b1c
+Você precisa de Node.js 22.22.2 ou mais novo na linha 22, Node.js 24 ou 26+, `pnpm` 9 e Docker.
 
-## Thanks
+```bash
+git clone https://github.com/Kauedz/althius-app.git
+cd althius-app
+cp .env.example .env
+pnpm install
+pnpm dev
+```
 
-- [PromptLayer](https://promptlayer.com/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
-- [Inbox Zero](https://getinboxzero.com/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
-- [ConnectorMap](https://connectormap.luinbytes.dev/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
-- [CodeRabbit](https://www.coderabbit.ai/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
-- [Greptile](https://www.greptile.com/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
-- [Snyk](https://snyk.io/?utm_source=github&utm_medium=referral&utm_campaign=althius_readme)
+No `.env`, defina `POSTGRES_PASSWORD` e `POSTGRES_APP_PASSWORD` com valores de `openssl rand -hex 16` e
+repita-os em `DATABASE_MIGRATION_URL` e `DATABASE_URL`. Defina também `BETTER_AUTH_SECRET`,
+`ENCRYPTION_KEY` e `SCREEN_PROXY_SECRET` com valores longos e independentes. O app conecta ao banco com o
+próprio login `althius_app`, sob segurança por linha ([funções do banco](docs/self-host-configuration.md#database-roles)).
 
-## Stack
+O `pnpm dev` usa o Postgres do `DATABASE_URL` quando ele responde; senão, sobe um contêiner local. Ele
+aplica as migrações antes de iniciar e mostra o endereço, normalmente `http://127.0.0.1:5173`. Abra, crie
+uma conta e conecte um modelo.
 
-- TypeScript
-- React 19, Vite, and Tailwind CSS
-- Electron and Expo
-- Hono and oRPC
-- PostgreSQL and Prisma
-- Better Auth
-- Graphile Worker
-- Pi
-- Docker, E2B, Daytona, CreateOS, and Boat
-- Composio, Pipedream Connect, MCP, and OpenAPI integrations
+## Subindo em um servidor (VPS)
 
-## Quick start (published images)
-
-You need Docker Engine, the Compose plugin, curl, and OpenSSL. No clone or Node install.
+Para produção, use as imagens publicadas, com HTTPS na frente. O guia completo, com a
+configuração do Caddy e o endurecimento do servidor, está em
+[docs/self-host-production.md](./docs/self-host-production.md), e os computadores dos bots em
+[docs/computers-on-vps.md](./docs/computers-on-vps.md).
 
 ```bash
 mkdir -p althius && cd althius &&
 curl -fsSLO https://raw.githubusercontent.com/Kauedz/althius-app/main/infra/compose/install-images.sh &&
-bash install-images.sh
-```
-
-The installer downloads the Compose files, creates `.env` with random secrets, and starts Althius.
-It preserves an existing `.env` when rerun.
-
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173), create an account, and connect a model.
-Local Docker computers are on by default. Optional remote providers: `e2b`, `novita`, `daytona`, `createos`, `boat`, `boxd`, or `railway`
-with the matching API key.
-
-Default image tag is `edge` (main builds, `linux/amd64` + `linux/arm64`). Details and tags:
-[self-hosting guide](./docs/self-host.md#published-images-no-checkout).
-
-On restricted networks, override the installer download base (`ALTHIUS_DOWNLOAD_BASE`), skip
-existing Compose files (`--local` / `ALTHIUS_DOWNLOAD_SKIP_EXISTING`), or mirror the bootstrap
-script URL — see
-[Restricted networks / mirror downloads](./docs/self-host.md#restricted-networks--mirror-downloads).
-
-For an agent-assisted install, use [SETUP_PROMPT.md](./SETUP_PROMPT.md).
-
-## Run on a server
-
-Bots stay on when the backend runs on a server. Use the same installer on a VPS, then connect from
-the desktop app, the mobile app, or a browser.
-
-```bash
 bash install-images.sh --prepare-only
-# edit .env: SANDBOX_PROVIDER=boat (or e2b / daytona / createos) with its API key, ALTHIUS_HOST=your.domain
+# edite o .env (ALTHIUS_HOST=seu.dominio) e rode de novo:
 bash install-images.sh
 ```
 
-Put HTTPS in front of port 5173; [docs/self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment)
-covers the Caddy setup and host hardening. In the desktop app choose **Existing instance** and enter
-the `https://` address.
+Uma VPS pequena (1 processador e 4 GB) aguenta a pilha base, mas sem os computadores dos bots e sem os
+servidores opcionais abaixo. Quando o uso crescer, suba para 2 processadores e 8 GB.
 
-Or [deploy on Railway](https://railway.com/new/template/althius-template); see the [Railway setup guide](./infra/railway/README.md).
+### Servidores opcionais
 
-## Local development (source checkout)
+- **Voz e ditado** (`infra/voice`): Kokoro e Whisper em Docker, sem chave. Veja
+  [docs/voice-and-calls.md](./docs/voice-and-calls.md).
+- **Modelo de decisão aberto** (`infra/decide`): o Laya como modelo de aprovação do modo Auto. Veja
+  [docs/self-host-models.md](./docs/self-host-models.md).
 
-You need Node.js 22.22.2 or newer in the 22.x line, Node.js 24.x, or Node.js 26+;
-pnpm 9; and Docker. Node.js 23.x and 25.x are not supported.
+## Documentação
 
-```bash
-git clone https://github.com/Kauedz/althius-app.git
-cd althius
-cp .env.example .env
-```
+- [Hospedagem](./docs/self-host.md) e [configuração](./docs/self-host-configuration.md)
+- [Contas e login](./docs/self-host-accounts.md) e [segredos](./docs/self-host-secrets.md)
+- [Modelos](./docs/self-host-models.md) e [integrações](./docs/self-host-integrations.md)
+- [Voz e chamadas](./docs/voice-and-calls.md)
+- [Produção](./docs/self-host-production.md), [backup e restauração](./docs/self-host-backups.md) e
+  [atualização](./docs/self-host-upgrading.md)
+- [Logs e monitoramento](./docs/self-host-observability.md)
+- [Visão do produto](./VISION.md)
 
-Set `POSTGRES_PASSWORD` and `POSTGRES_APP_PASSWORD` to two values from `openssl rand -hex 16`,
-then put them in `DATABASE_MIGRATION_URL` and `DATABASE_URL`. The app connects as its own
-`althius_app` login, which row-level security applies to; migrations run as the owner
-([database roles](docs/self-host-configuration.md#database-roles)). Set `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, and `SCREEN_PROXY_SECRET` to
-independent long random values. Docker sandboxes also need a dedicated
-`SANDBOX_SUPERVISOR_TOKEN`. You can also set `OPENROUTER_API_KEY`, or connect a supported
-model provider during onboarding.
+## Contribuindo
 
-For host-side development with Docker Desktop, set `SANDBOX_CONTROL_VIA_LOOPBACK=true`
-in `.env`. The supervisor discovers Docker Desktop's user socket automatically;
-`DOCKER_HOST` or `DOCKER_SOCKET` can override it for another Docker runtime.
-
-Managed app catalogs are optional. Set `COMPOSIO_API_KEY` for Composio, or the
-`PIPEDREAM_CLIENT_ID`, `PIPEDREAM_CLIENT_SECRET`, and `PIPEDREAM_PROJECT_ID` trio for Pipedream
-Connect. Users can add an HTTPS MCP server, Treg endpoint, or OpenAPI JSON document from
-**Integrations** without enabling either managed catalog. Connector credentials are encrypted on the
-server and are never returned by the API.
-
-Treg is usage-metered. Self-hosters supply their own Treg token; operators embedding Treg in a
-hosted product should review [Treg's integration terms](https://treg.to/integrate.md), which require
-a written agreement for hosted resale.
-
-```bash
-pnpm install
-pnpm sandbox:build
-pnpm dev
-```
-
-`pnpm dev` uses the Postgres in `DATABASE_URL` when it accepts a connection. Otherwise it starts a
-local `althius-dev-postgres` container with Docker, and every checkout reuses that one. It applies
-migrations and generates the Prisma client before starting. A branch that adds migrations main
-doesn't have gets its own database on the same server, copied from the shared one when possible,
-so unmerged schema changes stay out of it. When the default ports are taken, for example by
-another git worktree, it moves to the next free block and prints the URL. Set `WEB_PORT` and
-`API_PORT` to choose ports yourself.
-
-To run Postgres from the Compose file instead, start it with the `postgres-host` overlay, which
-publishes loopback `127.0.0.1:5433`, and point `DATABASE_URL` and `DATABASE_MIGRATION_URL` at it:
-
-```bash
-docker compose --env-file .env \
-  -f infra/compose/docker-compose.yml \
-  -f infra/compose/docker-compose.postgres-host.yml \
-  up postgres -d
-```
-
-Use a URI-safe `POSTGRES_PASSWORD` (`openssl rand -hex 16`). An existing `pgdata` volume keeps the
-user, password, and database from first init, so keep those values in `.env`, or change them in
-place with `ALTER ROLE` / rename. Recreate the volume only after a backup (or when the data is
-disposable); `docker compose down -v` deletes all Postgres state.
-
-Open the printed URL ([http://127.0.0.1:5173](http://127.0.0.1:5173) by default), create an account, connect a model, and create
-your first bot.
-
-For deployment, provider selection, backups, and upgrades, see the
-[self-hosting guide](./docs/self-host.md), [production deployment](./docs/self-host-production.md),
-[backup and restore](./docs/self-host-backups.md), and [upgrading](./docs/self-host-upgrading.md).
-
-To use CreateOS, set `SANDBOX_PROVIDER=createos` and `CREATEOS_SANDBOX_API_KEY`.
-Optional `CREATEOS_SANDBOX_BASE_URL`, `CREATEOS_SANDBOX_SHAPE`, and
-`CREATEOS_SANDBOX_ROOTFS` default to `https://api.sb.createos.sh`, `s-2vcpu-2gb`,
-and `desktop:1`.
-
-To use Railway computers, set `SANDBOX_PROVIDER=railway`, `RAILWAY_API_TOKEN`
-and `RAILWAY_ENVIRONMENT_ID` on the API and worker. Choose the sandbox environment
-explicitly; Railway's automatic environment ID identifies the hosted app's environment.
-Use the narrowest Railway API token that works: prefer a project token if sufficient
-for sandbox operations and supported by the client's authentication. This provider
-currently uses bearer authentication, so use a team/workspace token rather than a
-personal account token.
-The live screen and desktop require `PRIVATE` networking so Railway's public domain
-can serve the screen. Computers use this mode and can reach other services in the
-same Railway project/environment, as well as the public internet. We recommend a
-dedicated Railway project (or at least a separate environment) for sandboxes,
-separate from the app and database. Recreate existing `ISOLATED` computers before use.
-The desktop is installed on first start. Stopping a computer saves its portable
-home and destroys the sandbox; the next start restores that home in a new sandbox.
-Railway sandbox usage is metered.
-New computers start in Railway's default region. Set `RAILWAY_SANDBOX_REGION` (for example
-`asia-southeast1-eqsg3a`) to keep them near the API; a running computer moves on its next start.
-Workspace exports reject files above 64 MiB without truncating them. Set `RAILWAY_MAX_WORKSPACE_FILE_BYTES` to change this limit.
-
-## Desktop and mobile
-
-The Electron and Expo apps are clients of the same Althius API used by the web app.
-
-With the development stack running, launch Electron with:
-
-```bash
-pnpm --filter @althius/desktop dev
-```
-
-On first run the desktop app asks whether to run Althius on this computer or connect to an existing
-server. **This computer** installs and starts the published images with Docker Compose (the same
-files as `infra/compose/install-images.sh`) under the app's data directory, so Docker Desktop,
-OrbStack, or Docker Engine must be installed; the app links to them when it is not. Installed
-builds pin the image tag to their own version; unpackaged builds pull `edge`. Developers running
-`pnpm dev` should pick **Existing instance** with `http://127.0.0.1:5173` instead. Public servers
-must use HTTPS; HTTP is accepted only for loopback and private LAN addresses (not link-local). The
-app verifies Althius's health endpoint before saving, and later launches go straight to that
-instance. The stack keeps running after the app quits; **Stop Local Stack** in the application
-menu turns it off.
-
-On Linux the desktop app ships as an AppImage, which needs FUSE 2 (`libfuse.so.2`). Distributions
-that only include FUSE 3, such as Fedora Silverblue or Ubuntu 24.04, show
-`dlopen(): error loading libfuse.so.2`. Install the FUSE 2 library (`fuse-libs` on Fedora,
-`libfuse2t64` on Ubuntu 24.04, `libfuse2` on older Ubuntu and Debian), or run the AppImage without
-FUSE:
-
-```bash
-chmod +x Althius-*.AppImage
-./Althius-*.AppImage --appimage-extract-and-run
-```
-
-**This computer** looks for the `docker` CLI and does not detect Podman. To try another
-Docker-compatible CLI that supports the `compose` commands, set `ALTHIUS_DOCKER_BINARY` to its path
-before starting the app.
-
-Use **Change Althius Server…** in the application menu to reconnect. Closing that window without
-saving returns to the previous instance. For development automation, set `ALTHIUS_WEB_URL` to point
-the shell somewhere else without changing the saved instance, or `ALTHIUS_FORCE_SETUP=1` to run
-setup again.
-
-Mobile build and release instructions live in [docs/mobile-release.md](./docs/mobile-release.md).
-
-## UI language
-
-The web (and Electron-hosted) UI supports English, Deutsch, 한국어, Türkçe, हिन्दी,
-Português (Brasil), 简体中文, 繁體中文, Español, Русский, Français, עברית, Nederlands, and 日本語 under
-**Settings → Language**. The Expo app ships English, 简体中文, 繁體中文, Русский, Deutsch,
-Nederlands, and 日本語 catalogs, and **Account → Language** lists all seven. A device language or
-`EXPO_PUBLIC_DEFAULT_UI_LOCALE` still selects the starting catalog before a saved choice.
-The marketing
-homepage (`apps/www`) is available in en/de/ko/zh/ja via footer language links (`/`, `/de/`,
-`/ko/`, `/zh/`, `/ja/`); other marketing pages stay English. The Russian marketing homepage and
-native Electron setup/menu remain separate follow-up work.
-
-## Development
-
-```text
-apps/       web, api, worker, desktop, mobile, and public website
-packages/   domain, contracts, persistence, adapters, UI, and test tooling
-infra/      local services and computer images
-docs/       architecture, operations, and release guides
-```
-
-Common checks:
+Leia o [CONTRIBUTING.md](./CONTRIBUTING.md) antes de abrir um pull request. Para falhas de segurança,
+siga o [SECURITY.md](./SECURITY.md) em vez de abrir uma issue.
 
 ```bash
 pnpm lint
 pnpm check
 pnpm test
-pnpm test:integration
-pnpm test:e2e
 ```
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the development workflow and test matrix.
-
-## Documentation
-
-- [Self-hosting](./docs/self-host.md)
-- [Self-host configuration](./docs/self-host-configuration.md)
-- [Self-host secrets](./docs/self-host-secrets.md)
-- [Sign-in and accounts](./docs/self-host-accounts.md)
-- [Models](./docs/self-host-models.md)
-- [Tools and integrations](./docs/self-host-integrations.md)
-- [Computer providers](./docs/self-host-sandbox-providers.md)
-- [Docker computers](./docs/self-host-docker-computers.md)
-- [Storage and encryption](./docs/self-host-storage.md)
-- [Production deployment](./docs/self-host-production.md)
-- [Backup and restore](./docs/self-host-backups.md)
-- [Upgrading](./docs/self-host-upgrading.md)
-- [Logs and monitoring](./docs/self-host-observability.md)
-- [Apps and clients](./docs/self-host-clients.md)
-- [Billing](./docs/self-host-billing.md)
-- [Computer runtime and isolation](./docs/computer-runtime.md)
-- [Desktop releases](./docs/desktop-release.md)
-- [Mobile releases](./docs/mobile-release.md)
-- [Performance testing](./docs/performance.md)
-- [Manage the bots it creates](./docs/fleet-management.md)
-
-## How Althius compares
-
-- [Grok Bot](https://althius.com.br/grok-bot-alternative/)
-- [Muse](https://althius.com.br/muse-alternative/)
-- [Dots](https://althius.com.br/dots-alternative/)
-- [Instinct](https://althius.com.br/instinct-alternative/)
-- [OpenClaw](https://althius.com.br/openclaw-alternative/)
-- [Hermes Agent](https://althius.com.br/hermes-alternative/)
-- [All comparisons](https://althius.com.br/alternatives/)
-
-## Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull
-request. For security vulnerabilities, follow [SECURITY.md](./SECURITY.md) instead of filing a public
-issue.
-
-Althius is licensed under the [Apache License 2.0](./LICENSE).
-
-Questions and ideas are welcome in the [Althius Discord community](https://discord.gg/RWwKa2Sn7h).
