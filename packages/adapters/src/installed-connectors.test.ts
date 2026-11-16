@@ -10,6 +10,7 @@ import {
 import {
   InstalledConnectorProvider,
   importOpenApiDocument,
+  labelledDescription,
   prepareApiInstall,
   verifyMcpInstall,
 } from "./installed-connectors.js";
@@ -1727,5 +1728,14 @@ describe("an installed MCP source that cannot be loaded", () => {
     expect(events).toHaveLength(1);
     expect(events[0]?.type).toBe("error");
     expect(events[0]?.message).toContain("could not be loaded");
+  });
+});
+
+describe("naming the source of an installed tool", () => {
+  it("puts the source in front of the tool's own description, bounded", () => {
+    expect(labelledDescription("Logcomex", "  Lists the agents.  ")).toBe(
+      "[Logcomex] Lists the agents.",
+    );
+    expect(labelledDescription("Logcomex", "x".repeat(5_000)).length).toBeLessThan(2_200);
   });
 });

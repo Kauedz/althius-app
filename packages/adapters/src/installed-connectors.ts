@@ -214,6 +214,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
         });
         return tools.map((tool) => ({
           ...tool,
+          description: labelledDescription(install.name, tool.description),
           route: {
             connectorId: "installed",
             resourceId: install.id,
@@ -889,6 +890,15 @@ function literalOpenApiSize(refs: OpenApiRefs, value: unknown): number {
 }
 
 /** Lead with the validated route; the provider's prose is bounded and labeled as the provider's. */
+/**
+ * A tool of an installed MCP source, told apart by the source it comes from. Its own name (chat_free, list_agents) says
+ * nothing about where it lives, so a person who asks for "the Logcomex tools" would otherwise find none.
+ */
+export function labelledDescription(source: string, description: string): string {
+  const prose = description.trim().slice(0, MAX_DESCRIPTION_LENGTH);
+  return `[${source}] ${prose}`;
+}
+
 function operationDescription(route: string, provided: string | undefined): string {
   const prose = provided?.trim().slice(0, MAX_DESCRIPTION_LENGTH);
   return prose && prose !== route ? `${route}. Provider description: ${prose}` : route;
