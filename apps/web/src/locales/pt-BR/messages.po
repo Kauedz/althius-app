@@ -1247,10 +1247,6 @@ msgstr "Inclui uma pessoa no comitê de compra de uma conta."
 msgid "Adjust credits and limit"
 msgstr "Ajustar créditos e limite"
 
-#: src/pages/SpaceMembersSection.tsx
-msgid "Admin"
-msgstr "Admin"
-
 #: src/pages/AdminCompanies.tsx
 msgid "Admin email"
 msgstr "E-mail do administrador"
@@ -3255,10 +3251,6 @@ msgstr "Não foi possível alterar"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "Não foi possível alterar a senha"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Could not change role"
-msgstr "Não foi possível alterar o papel"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -6449,7 +6441,6 @@ msgid "MEI"
 msgstr "MEI"
 
 #: src/lib/identity-display.ts
-#: src/pages/SpaceMembersSection.tsx
 msgid "Member"
 msgstr "Membro"
 
@@ -7963,7 +7954,6 @@ msgstr "Acima de R$ 4,8 milhões por ano"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Owner"
 msgstr "Proprietário"
 
@@ -9146,14 +9136,8 @@ msgstr "Toca seus dispositivos para uma chamada de voz."
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Role"
 msgstr "Cargo"
-
-#. placeholder {0}: member.name
-#: src/pages/SpaceMembersSection.tsx
-msgid "Role for {0}"
-msgstr "Papel de {0}"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Roles to look for"
@@ -10641,6 +10625,10 @@ msgstr "Não foi possível enviar o e-mail. Compartilhe este link."
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
 msgstr "A base da Receita Federal ainda não foi importada para este estado."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "The Federal Revenue data is still loading. Searches by activity are complete once it finishes."
+msgstr "A base da Receita Federal ainda está carregando. As buscas por atividade ficam completas quando ela terminar."
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file has more than 1000 rows."

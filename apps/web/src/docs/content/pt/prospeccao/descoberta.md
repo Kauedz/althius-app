@@ -59,6 +59,6 @@ Nada é cobrado até a busca rodar. O bot também lista e roda buscas salvas pel
 
 ## Avisos importantes
 
-- **Base da Receita.** Os dados vêm de uma base que o servidor importa da Receita Federal. Se ainda não foi importada para o estado que você escolheu, o app avisa. Quem administra o servidor faz a importação.
+- **Base da Receita.** Os dados vêm de uma base que o servidor importa da Receita Federal. Enquanto a primeira importação não termina (leva algumas horas), a Descoberta mostra o aviso *"A base da Receita Federal ainda está carregando"* e as buscas por atividade ainda não devolvem empresas. Se ela não cobre o estado que você escolheu, o app também avisa. Quem administra o servidor faz a importação.
 - **Limite mensal.** Se o limite mensal de dados do seu espaço for atingido, o app mostra *"Limite mensal de dados atingido"*. As buscas voltam no mês seguinte ou quando o administrador aumentar o limite. Veja [Créditos, uso e cobrança](/docs/equipe/creditos).
 - **LGPD.** Você é responsável por ter base legal para tratar dados pessoais das pessoas que adicionar.

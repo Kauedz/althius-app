@@ -1247,10 +1247,6 @@ msgstr "Adds a person to the buying committee of an account."
 msgid "Adjust credits and limit"
 msgstr "Adjust credits and limit"
 
-#: src/pages/SpaceMembersSection.tsx
-msgid "Admin"
-msgstr "Admin"
-
 #: src/pages/AdminCompanies.tsx
 msgid "Admin email"
 msgstr "Admin email"
@@ -3255,10 +3251,6 @@ msgstr "Could not change"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "Could not change password"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Could not change role"
-msgstr "Could not change role"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -6449,7 +6441,6 @@ msgid "MEI"
 msgstr "MEI"
 
 #: src/lib/identity-display.ts
-#: src/pages/SpaceMembersSection.tsx
 msgid "Member"
 msgstr "Member"
 
@@ -7963,7 +7954,6 @@ msgstr "Over R$ 4.8 million a year"
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Owner"
 msgstr "Owner"
 
@@ -9146,14 +9136,8 @@ msgstr "Rings your devices for a voice call."
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Role"
 msgstr "Role"
-
-#. placeholder {0}: member.name
-#: src/pages/SpaceMembersSection.tsx
-msgid "Role for {0}"
-msgstr "Role for {0}"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Roles to look for"
@@ -10641,6 +10625,10 @@ msgstr "The e-mail could not be sent. Share this link instead."
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
 msgstr "The Federal Revenue data is not imported for this state yet."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "The Federal Revenue data is still loading. Searches by activity are complete once it finishes."
+msgstr "The Federal Revenue data is still loading. Searches by activity are complete once it finishes."
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file has more than 1000 rows."

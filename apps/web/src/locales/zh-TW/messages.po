@@ -1248,10 +1248,6 @@ msgstr ""
 msgid "Adjust credits and limit"
 msgstr ""
 
-#: src/pages/SpaceMembersSection.tsx
-msgid "Admin"
-msgstr ""
-
 #: src/pages/AdminCompanies.tsx
 msgid "Admin email"
 msgstr ""
@@ -3256,10 +3252,6 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "無法修改密碼"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Could not change role"
-msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -6450,7 +6442,6 @@ msgid "MEI"
 msgstr ""
 
 #: src/lib/identity-display.ts
-#: src/pages/SpaceMembersSection.tsx
 msgid "Member"
 msgstr "成員"
 
@@ -7964,7 +7955,6 @@ msgstr ""
 
 #: src/lib/identity-display.ts
 #: src/pages/Board.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Owner"
 msgstr "擁有者"
 
@@ -9147,13 +9137,7 @@ msgstr ""
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
-#: src/pages/SpaceMembersSection.tsx
 msgid "Role"
-msgstr ""
-
-#. placeholder {0}: member.name
-#: src/pages/SpaceMembersSection.tsx
-msgid "Role for {0}"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -10641,6 +10625,10 @@ msgstr ""
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "The Federal Revenue data is still loading. Searches by activity are complete once it finishes."
 msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx

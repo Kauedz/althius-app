@@ -27,7 +27,7 @@ Só **proprietários e administradores** editam os documentos do cofre e a lista
 Em **Configurações → Espaço → Membros e convites**:
 
 1. Toque em **Convidar alguém**.
-2. Informe o **e-mail** e escolha o **papel**.
+2. Informe o **e-mail**.
 3. Toque em **Enviar convite**.
 
 A pessoa recebe um e-mail com um **link de convite**. Ao abrir, ela entra no espaço (criando a conta, se precisar). O convite fica em **Convites pendentes** até ser aceito, e você pode **Cancelar**. Se o e-mail não puder ser enviado, o app avisa e mostra o **link de convite** para você copiar e mandar por qualquer canal.
@@ -38,9 +38,9 @@ A pessoa recebe um e-mail com um **link de convite**. Ao abrir, ela entra no esp
 
 Em servidores com acesso restrito, um convite **sozinho não libera a entrada**: o e-mail da pessoa também precisa estar na lista de acesso do servidor. Quem administra o servidor cuida disso. Veja [Painel do operador](/docs/equipe/operador).
 
-## Remover membros e mudar papéis
+## Remover membros
 
-Na lista **Membros**, escolha o **papel** de cada pessoa ou **Remover**. Quem é removido perde o acesso ao espaço na hora.
+Na lista **Membros**, cada pessoa aparece com o seu papel. Para tirar alguém, toque em **Remover**: ela perde o acesso ao espaço na hora. Não há escolha de papel na tela: **quem é convidado entra sempre como Membro**.
 
 ## Personalizar por espaço
 

@@ -54,7 +54,10 @@ export function SignalCard({
         {...spotlight}
         className="group/card ui-spotlight-card relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-150 ease-out-soft hover:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       >
-        <SignalCover id={type.id} className="flex aspect-[2/1] w-full items-start justify-end p-3">
+        <SignalCover
+          id={type.id}
+          className="flex aspect-[2/1] w-full items-start justify-end rounded-t-[inherit] p-3"
+        >
           <span
             aria-hidden="true"
             className="grid size-8 place-items-center rounded-full bg-background/60 text-foreground backdrop-blur-sm"

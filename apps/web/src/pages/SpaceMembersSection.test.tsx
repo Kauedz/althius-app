@@ -288,6 +288,43 @@ describe("SpaceMembersSection", () => {
     expect(container.querySelector('[data-testid="space-invite-link-inv_1"]')).toBeNull();
   });
 
+  it("never offers a role to pick: people are invited as members and keep the role they have", async () => {
+    mockListData = {
+      members: [
+        {
+          userId: "u_you",
+          name: "Dono",
+          email: "dono@exemplo.com.br",
+          role: "owner",
+          joinedAt: "2026-11-05T15:00:00.000Z",
+          isYou: true,
+        },
+        {
+          userId: "u_other",
+          name: "Ana",
+          email: "ana@exemplo.com.br",
+          role: "member",
+          joinedAt: "2026-11-06T15:00:00.000Z",
+          isYou: false,
+        },
+      ],
+      invitations: [],
+      seats: { used: 2, limit: 5 },
+      canManage: true,
+      yourRole: "owner",
+    };
+
+    await renderComponent();
+
+    expect(container.querySelector("select")).toBeNull();
+    const row = container.querySelector('[data-testid="space-member-u_other"]');
+    expect(row?.textContent).toContain("Member");
+    expect(row?.textContent).toContain("Remove");
+    const inviteForm = container.querySelector('[data-testid="space-members-invite"]');
+    expect(inviteForm?.querySelector("select")).toBeNull();
+    expect(inviteForm?.textContent).not.toContain("Role");
+  });
+
   it("shows newly invited member in pending list after invite() and refresh; has no standalone space-invite-link below form", async () => {
     const initialData: SpaceMembersView = {
       members: [

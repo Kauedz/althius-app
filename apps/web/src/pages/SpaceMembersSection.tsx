@@ -1,12 +1,5 @@
 import type { SpaceInvitationSummary, SpaceMemberRole, SpaceMembersView } from "@althius/contracts";
-import {
-  Button,
-  Input,
-  NativeSelect,
-  NativeSelectOption,
-  Skeleton,
-  Spinner,
-} from "@althius/ui-web";
+import { Button, Input, Skeleton, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
@@ -62,12 +55,10 @@ export function SpaceMembersSection() {
   const data = listQuery.data ?? EMPTY;
   const loading = listQuery.isPending;
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"admin" | "member">("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const emailId = useId();
-  const roleId = useId();
   const emailValid = isValidMemberEmail(email);
 
   async function refresh() {
@@ -80,7 +71,7 @@ export function SpaceMembersSection() {
     setError(null);
     setNotice(null);
     try {
-      const invited = await rpc.spaces.members.invite({ email: email.trim(), role });
+      const invited = await rpc.spaces.members.invite({ email: email.trim(), role: "member" });
       setEmail("");
       await refresh();
       if (invited.emailSent === false) {
@@ -102,20 +93,6 @@ export function SpaceMembersSection() {
       await refresh();
     } catch (err) {
       setError(errorText(err, t`Could not cancel invitation`));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function setMemberRole(userId: string, next: SpaceMemberRole) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await rpc.spaces.members.setRole({ userId, role: next });
-      await refresh();
-    } catch (err) {
-      setError(errorText(err, t`Could not change role`));
     } finally {
       setBusy(false);
     }
@@ -199,25 +176,9 @@ export function SpaceMembersSection() {
               <div className="flex items-center gap-2">
                 {data.canManage && !member.isYou ? (
                   <>
-                    <NativeSelect
-                      aria-label={t`Role for ${member.name}`}
-                      value={member.role}
-                      disabled={busy}
-                      onChange={(event) =>
-                        void setMemberRole(member.userId, event.target.value as SpaceMemberRole)
-                      }
-                      className="w-28"
-                    >
-                      <NativeSelectOption value="owner">
-                        <Trans>Owner</Trans>
-                      </NativeSelectOption>
-                      <NativeSelectOption value="admin">
-                        <Trans>Admin</Trans>
-                      </NativeSelectOption>
-                      <NativeSelectOption value="member">
-                        <Trans>Member</Trans>
-                      </NativeSelectOption>
-                    </NativeSelect>
+                    <span className="text-[13px] capitalize text-muted-foreground">
+                      {roleLabel(member.role, t)}
+                    </span>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -280,25 +241,6 @@ export function SpaceMembersSection() {
                 placeholder="name@company.com"
                 className="mt-1"
               />
-            </div>
-            <div>
-              <label htmlFor={roleId} className="text-[12.5px] text-muted-foreground">
-                <Trans>Role</Trans>
-              </label>
-              <NativeSelect
-                id={roleId}
-                value={role}
-                disabled={busy}
-                onChange={(event) => setRole(event.target.value as "admin" | "member")}
-                className="mt-1 w-28"
-              >
-                <NativeSelectOption value="member">
-                  <Trans>Member</Trans>
-                </NativeSelectOption>
-                <NativeSelectOption value="admin">
-                  <Trans>Admin</Trans>
-                </NativeSelectOption>
-              </NativeSelect>
             </div>
             <Button
               variant="secondary"

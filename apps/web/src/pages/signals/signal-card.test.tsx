@@ -73,6 +73,15 @@ describe("SignalCard", () => {
     expect(container.textContent).toContain(label);
   });
 
+  it("rounds the cover with the card, so the corners stay round when the card is raised on hover", async () => {
+    await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
+    const card = container.querySelector("article");
+    expect(card?.className).toContain("rounded-xl");
+    expect(card?.className).toContain("overflow-hidden");
+    const cover = card?.querySelector(".signal-cover");
+    expect(cover?.className).toContain("rounded-t-[inherit]");
+  });
+
   it("opens the signal on a click", async () => {
     const onOpen = vi.fn();
     const signal = type();

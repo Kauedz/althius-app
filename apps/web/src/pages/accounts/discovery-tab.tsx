@@ -7,7 +7,8 @@ import {
 } from "@althius/contracts";
 import { discoveryChoices } from "@althius/core/signal-catalog";
 import { Button, cn, Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { List, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -27,6 +28,7 @@ import {
   useSearchRunner,
 } from "../../lib/discovery/use-discovery";
 import { lazyComponent } from "../../lib/preload-recovery";
+import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { BotDock } from "./bot-dock";
 import { byFreshness } from "./candidate-evidence";
@@ -89,6 +91,10 @@ export function DiscoveryTab({
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
+  const queries = useSpaceQueries();
+  // Until the first import of the Federal Revenue data finishes, a search by activity has nothing to read.
+  const registry = useQuery(queries.discovery.registryBase.queryOptions());
+  const registryLoading = registry.isSuccess && registry.data.states.length === 0;
   // The bot a search was handed to, and its message: the conversation from there on shows beside the map.
   const [dock, setDock] = useState<{ botId: string; sinceSeq: number } | null>(null);
   const [dockMinimized, setDockMinimized] = useState(false);
@@ -284,6 +290,14 @@ export function DiscoveryTab({
           branchCounts={branchCounts}
           toolbar={
             <>
+              {registryLoading ? (
+                <p className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-5 text-muted-foreground">
+                  <Trans>
+                    The Federal Revenue data is still loading. Searches by activity are complete
+                    once it finishes.
+                  </Trans>
+                </p>
+              ) : null}
               <SearchLauncher
                 filters={filters}
                 exactCount={exactCount}
