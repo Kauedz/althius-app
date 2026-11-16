@@ -47,7 +47,7 @@ VOICE_MAX_PARALLEL=2
 
 # Modelo de decisão aberto (docs/self-host-models.md)
 ALTHIUS_AUTO_REVIEW_PROVIDER=laya
-ALTHIUS_LAYA_URL=http://decide:8000
+ALTHIUS_LAYA_URL=http://decide:8000/v1/systemone
 ```
 
 Quais arquivos do Compose entram vem destas linhas (`infra/compose/compose-files.sh`). Se o domínio é o mesmo, `ALTHIUS_HOST` e as URLs ficam como estão.

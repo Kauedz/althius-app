@@ -40,6 +40,10 @@ fi
 echo "2/4 enviando o código"
 git archive HEAD | "${ssh_cmd[@]}" 'mkdir -p /srv/althius && tar -x -C /srv/althius'
 
+# As imagens de terceiros (Postgres, Caddy…) precisam estar na VPS: a pilha sobe com --pull never.
+"${ssh_cmd[@]}" 'cd /srv/althius && files=$(bash infra/compose/compose-files.sh .env) &&
+  docker compose --env-file .env $files config --images | grep -viE "althius|ghcr.io/kauedz" | sort -u | xargs -r -n1 docker pull'
+
 if [[ $build_on_server -eq 1 ]]; then
   echo "3/4 construindo a imagem na VPS (leva vários minutos)"
   "${ssh_cmd[@]}" "cd /srv/althius && docker build -f infra/compose/Dockerfile --build-arg GIT_SHA=$sha -t $image:local ."

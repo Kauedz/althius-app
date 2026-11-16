@@ -82,7 +82,7 @@ PermitEmptyPasswords no
 EOF
 if [[ $lock_ssh -eq 1 ]]; then
   if [[ -s /root/.ssh/authorized_keys ]]; then
-    printf 'PasswordAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/99-althius-lock.conf
+    printf 'PasswordAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-althius-lock.conf
     echo "Senha do SSH desligada: só entra com chave."
   else
     echo "Sem chave em /root/.ssh/authorized_keys: NÃO desliguei a senha." >&2
