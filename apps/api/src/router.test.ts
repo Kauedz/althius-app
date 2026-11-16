@@ -1203,6 +1203,8 @@ describe("MCP server deletion", () => {
     const deleteServer = vi.fn().mockResolvedValue({ id: "server-1" });
     const deleteSecrets = vi.fn().mockResolvedValue({ count: 0 });
     const prisma = {
+      bot: { findMany: vi.fn(async () => []) },
+      botMcpServer: { createMany: vi.fn(async () => ({ count: 0 })) },
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn().mockResolvedValue({ id: "server-1", secretId: "old-secret" }),
@@ -1287,6 +1289,8 @@ describe("MCP prepared credential updates", () => {
       ],
     ]);
     const prisma = {
+      bot: { findMany: vi.fn(async () => []) },
+      botMcpServer: { createMany: vi.fn(async () => ({ count: 0 })) },
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: async () => ({ ...server }),
@@ -1418,6 +1422,8 @@ describe("MCP pre-registered OAuth client", () => {
       };
     }
     const prisma = {
+      bot: { findMany: vi.fn(async () => []) },
+      botMcpServer: { createMany: vi.fn(async () => ({ count: 0 })) },
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn(async () => (server ? { ...server } : null)),
@@ -1939,6 +1945,8 @@ describe("MCP loopback endpoints", () => {
       updatedAt: new Date(0),
     }));
     const prisma = {
+      bot: { findMany: vi.fn(async () => []) },
+      botMcpServer: { createMany: vi.fn(async () => ({ count: 0 })) },
       mcpServer: {
         findMany: vi.fn(async () => []),
         create,
@@ -2094,6 +2102,8 @@ describe("MCP server health", () => {
           : (server as Row)[key] === value,
       );
     const prisma = {
+      bot: { findMany: vi.fn(async () => []) },
+      botMcpServer: { createMany: vi.fn(async () => ({ count: 0 })) },
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn(async ({ where }: { where: Row }) =>

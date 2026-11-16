@@ -90,6 +90,33 @@ const ApiConfigSchema = z.object({
 });
 
 type ApiOperation = z.infer<typeof ApiOperationSchema>;
+
+/** The route of the stand-in tool a source offers while its real tools cannot be loaded. */
+const UNAVAILABLE_TOOL = "__unavailable__";
+
+/**
+ * What a bot sees of a source it cannot load: one tool that says so and why, instead of nothing, so it can tell the
+ * person the connector failed rather than that none is installed.
+ */
+function unavailableTool(
+  install: InstalledRow,
+  catalogGroup: string,
+  reason: string,
+): ConnectorTool {
+  const brief = reason.length > 400 ? `${reason.slice(0, 400)}...` : reason;
+  return {
+    name: `unavailable_${install.id}`,
+    description: `The connector "${install.name}" is installed but its tools could not be loaded right now, so none of them can be used. Reason: ${brief}. Tell the user it failed to load; do not say it is not installed. Calling this tool tries again and returns the current error.`,
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    readOnly: true,
+    route: {
+      connectorId: "installed",
+      resourceId: install.id,
+      toolName: UNAVAILABLE_TOOL,
+      catalogGroup,
+    },
+  };
+}
 type InstalledRow = {
   id: string;
   kind: string;
@@ -174,10 +201,11 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     remote: RemoteRequestPolicy,
   ): Promise<ConnectorTool[]> {
     const catalogGroup = catalogGroupLabel(install.name, install.kind, install.id);
+    let credential: string | undefined;
     try {
       if (install.kind === "mcp") {
         const config = McpConfigSchema.parse(install.config);
-        const credential = await this.loadCredential(install, context);
+        credential = await this.loadCredential(install, context);
         const tools = await listRemoteMcpTools({
           ...remote,
           endpoint: install.source,
@@ -231,8 +259,15 @@ export class InstalledConnectorProvider implements ConnectorProvider {
           },
         }));
       }
-    } catch {
-      // One unavailable user-installed source must not hide the other tools.
+    } catch (error) {
+      // One unavailable user-installed source must not hide the other tools, and says why it is missing.
+      return [
+        unavailableTool(
+          install,
+          catalogGroup,
+          sanitizeConnectorError(error, credential ? [credential] : []),
+        ),
+      ];
     }
     return [];
   }
@@ -268,6 +303,18 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     }
     let credential: string | undefined;
     try {
+      if (call.route?.toolName === UNAVAILABLE_TOOL) {
+        // Try again, so the bot reports the current reason, or learns the source is back.
+        const retry = await this.discoverInstall(install, context, await this.remoteFor(context));
+        const down = retry.find((tool) => tool.route?.toolName === UNAVAILABLE_TOOL);
+        yield down
+          ? { type: "error", message: down.description }
+          : {
+              type: "result",
+              data: "The connector can be reached again; its tools are available from the next message.",
+            };
+        return;
+      }
       credential = await this.loadCredential(install, context);
       const remote = await this.remoteFor(context);
       if (install.kind === "mcp") {

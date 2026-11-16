@@ -1678,3 +1678,54 @@ describe("declared JSON request bodies", () => {
     },
   );
 });
+
+describe("an installed MCP source that cannot be loaded", () => {
+  const install = {
+    id: "mcp-1",
+    kind: "mcp",
+    name: "Search Tools",
+    // A private address is refused, so listing its tools fails without a network.
+    source: "http://127.0.0.1:9/mcp",
+    secretId: null,
+    createdAt: new Date(0),
+    config: { auth: { type: "none" } },
+  };
+  const prisma = {
+    capabilityInstall: {
+      findMany: vi.fn().mockResolvedValue([install]),
+      findFirst: vi.fn().mockResolvedValue(install),
+    },
+  };
+  const context = {
+    spaceId: "space-1",
+    userId: "user-1",
+    signal: new AbortController().signal,
+  } as never;
+
+  it("shows the bot a tool that says it failed and why, instead of nothing", async () => {
+    const provider = new InstalledConnectorProvider(prisma as never, {} as never);
+
+    const tools = await provider.discoverTools(context);
+
+    expect(tools).toHaveLength(1);
+    expect(tools[0]?.name).toBe("unavailable_mcp-1");
+    expect(tools[0]?.description).toContain('"Search Tools" is installed');
+    expect(tools[0]?.description).toContain("do not say it is not installed");
+    expect(tools[0]?.readOnly).toBe(true);
+  });
+
+  it("answers a call to that tool with the current error", async () => {
+    const provider = new InstalledConnectorProvider(prisma as never, {} as never);
+    const [tool] = await provider.discoverTools(context);
+    const events: Array<{ type: string; message?: string }> = [];
+    for await (const event of provider.execute(
+      { tool: tool!.name, args: {}, executionId: "call-1", route: tool!.route },
+      context,
+    )) {
+      events.push(event as { type: string; message?: string });
+    }
+    expect(events).toHaveLength(1);
+    expect(events[0]?.type).toBe("error");
+    expect(events[0]?.message).toContain("could not be loaded");
+  });
+});

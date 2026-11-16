@@ -37,6 +37,7 @@ import {
   resolveMcpApprovalCards,
   revertConnectedMcpApprovals,
 } from "../mcp-approval.js";
+import { allowMcpServerForBots } from "../mcp-assignments.js";
 import { buildMcpUpdateMaterial, legacyMcpArgs } from "../mcp-material.js";
 import {
   assertMcpOAuthTemplates,
@@ -395,9 +396,13 @@ export function mcpRoutes(ctx: RouterContext) {
         create: authed.mcp.servers.create.handler(async ({ context, input }) => {
           const stored = await prepareMcpServer(context.actor, input);
           const row = await deps.prisma
-            .$transaction((tx) =>
-              insertMcpServer(tx, context.actor, input, stored, { everywhere: true }),
-            )
+            .$transaction(async (tx) => {
+              const created = await insertMcpServer(tx, context.actor, input, stored, {
+                everywhere: true,
+              });
+              if (created.enabled) await allowMcpServerForBots(tx, context.actor, created.id);
+              return created;
+            })
             .catch((error: unknown) => {
               // The slug comes from the name, so this is a second server with the same name.
               if (isUniqueViolation(error)) {

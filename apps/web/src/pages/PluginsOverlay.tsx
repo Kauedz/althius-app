@@ -634,14 +634,6 @@ export function PluginsOverlay({
         credential: credential.trim() || undefined,
         config: sourceKind === "api" ? { openApi: true, auth } : { preset: "custom", auth },
       });
-      if (sourceKind === "mcp" && activeBotId) {
-        // A server only reaches the bots it is allowed for, so the one in front gets it, as with a connected app.
-        const address = sourceUrl.trim().replace(/\/$/, "");
-        const added = (await rpc.mcp.servers.list()).find(
-          (server) => (server.endpoint ?? "").replace(/\/$/, "") === address,
-        );
-        if (added) await rpc.mcp.assignments.approve({ botId: activeBotId, serverId: added.id });
-      }
       setCredential("");
       setSourceKind(null);
       setView("manage");
