@@ -5,9 +5,10 @@ import { dictation } from "../../lib/dictation";
 export type DictateState = "idle" | "listening" | "transcribing";
 
 /**
- * A microphone that turns speech into text in the draft: tap to start, tap again to stop, and the words land in the
- * field to read and edit before sending. Unlike hold-to-talk it never sends. When a voice provider can transcribe it
- * is used, because it punctuates; the browser's own recognizer is the fallback.
+ * A microphone that turns speech into text in the draft: tap to start, tap again to stop (or hold and let go), and the
+ * words land in the field to read and edit before sending. Unlike hold-to-talk it never sends. When a voice provider can
+ * transcribe it is used, because it punctuates; the browser's own recognizer is the fallback. `live` turns true once
+ * the microphone is really open, which can be after a permission prompt.
  */
 export function useDictateToDraft({
   transcribe,
@@ -19,6 +20,7 @@ export function useDictateToDraft({
   onText: (text: string) => void;
 }) {
   const [state, setState] = useState<DictateState>("idle");
+  const [live, setLive] = useState(false);
   const active = useRef(false);
   const started = useRef(false);
   const onTextRef = useRef(onText);
@@ -30,12 +32,16 @@ export function useDictateToDraft({
     () =>
       dictation.subscribe((snapshot) => {
         if (!active.current) return;
-        if (snapshot.status === "listening") started.current = true;
+        if (snapshot.status === "listening") {
+          started.current = true;
+          setLive(true);
+        }
         setState(snapshot.status);
         if (snapshot.status !== "idle" || !started.current) return;
         active.current = false;
         started.current = false;
         setState("idle");
+        setLive(false);
         if (snapshot.error) toast.error(snapshot.error, { id: "dictation-error" });
       }),
     [],
@@ -48,14 +54,11 @@ export function useDictateToDraft({
     [],
   );
 
-  const toggle = useCallback(() => {
-    if (disabled) return;
-    if (active.current) {
-      if (state === "listening") dictation.submitHold();
-      return;
-    }
+  const start = useCallback(() => {
+    if (disabled || active.current) return;
     active.current = true;
     started.current = false;
+    setLive(false);
     setState("listening");
     void dictation.listen({
       mode: "hold",
@@ -63,7 +66,28 @@ export function useDictateToDraft({
       preferServer: true,
       onFinal: (text) => onTextRef.current(text),
     });
-  }, [disabled, state, transcribe]);
+  }, [disabled, transcribe]);
 
-  return { state, toggle };
+  /** Stops listening and hands the words over to be written into the draft. */
+  const finish = useCallback(() => {
+    if (active.current && state === "listening") dictation.submitHold();
+  }, [state]);
+
+  /** Stops listening and drops what was said. */
+  const cancel = useCallback(() => {
+    if (!active.current) return;
+    active.current = false;
+    started.current = false;
+    setState("idle");
+    setLive(false);
+    dictation.stop("cancel");
+  }, []);
+
+  const toggle = useCallback(() => {
+    if (disabled) return;
+    if (active.current) finish();
+    else start();
+  }, [disabled, finish, start]);
+
+  return { state, live, start, finish, cancel, toggle };
 }

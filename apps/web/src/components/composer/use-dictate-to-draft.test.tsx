@@ -38,7 +38,14 @@ const emit = (snapshot: { status: string; transcript: string; error?: string }) 
     for (const watcher of fake.watchers) watcher(snapshot);
   });
 
-let handle: { state: DictateState; toggle: () => void };
+let handle: {
+  state: DictateState;
+  live: boolean;
+  toggle: () => void;
+  start: () => void;
+  finish: () => void;
+  cancel: () => void;
+};
 function Probe({ onText }: { onText: (text: string) => void }) {
   handle = useDictateToDraft({ transcribe: true, onText });
   return null;
@@ -92,4 +99,30 @@ it("cancels a recording that is still going when the composer goes away", async 
   await act(async () => handle.toggle());
   await unmount();
   expect(fake.stop).toHaveBeenCalledWith("cancel");
+});
+
+it("is live only once the microphone is really open, and cancelling drops the recording", async () => {
+  const { onText, unmount } = await mount();
+  await act(async () => handle.start());
+  expect(handle.state).toBe("listening");
+  expect(handle.live).toBe(false);
+
+  await emit({ status: "listening", transcript: "" });
+  expect(handle.live).toBe(true);
+
+  await act(async () => handle.cancel());
+  expect(fake.stop).toHaveBeenCalledWith("cancel");
+  expect(handle.state).toBe("idle");
+  expect(handle.live).toBe(false);
+  expect(onText).not.toHaveBeenCalled();
+  await unmount();
+});
+
+it("can be cancelled before the microphone has opened", async () => {
+  const { unmount } = await mount();
+  await act(async () => handle.start());
+  await act(async () => handle.cancel());
+  expect(fake.stop).toHaveBeenCalledWith("cancel");
+  expect(handle.state).toBe("idle");
+  await unmount();
 });

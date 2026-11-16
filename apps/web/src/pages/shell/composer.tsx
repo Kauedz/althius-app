@@ -18,21 +18,10 @@ import {
 } from "@althius/core";
 import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import {
-  ArrowUp,
-  AtSign,
-  Box,
-  Loader2,
-  Mic,
-  Paperclip,
-  Plus,
-  Settings,
-  Square,
-  X,
-} from "lucide-react";
+import { ArrowUp, AtSign, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent, ReactNode, RefObject } from "react";
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DictationWaveform } from "../../components/composer/DictationWaveform";
+import { DictationPill } from "../../components/composer/DictationPill";
 import {
   HoldToTalkControls,
   HoldToTalkStrip,
@@ -800,7 +789,7 @@ export const Composer = memo(function Composer({
           onChange={(event) => pickAttachments(event.target.files)}
         />
         <div className="col-span-2 col-start-1 row-start-2 min-w-0 justify-self-start">
-          {dictate.state === "idle" ? botControls : <DictationWaveform />}
+          {botControls}
         </div>
         <div
           ref={composerFieldRef}
@@ -939,27 +928,14 @@ export const Composer = memo(function Composer({
           {talk.recording?.locked ? null : (
             <>
               {canDictate ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={dictate.state === "listening" ? t`Stop dictation` : t`Dictate`}
-                  aria-pressed={dictate.state === "listening"}
-                  disabled={disabled || onCall || dictate.state === "transcribing"}
-                  onClick={dictate.toggle}
-                  className={`size-8 shrink-0 rounded-full border border-border transition-colors ${
-                    dictate.state === "listening"
-                      ? "animate-pulse bg-destructive/15 text-destructive"
-                      : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                >
-                  {dictate.state === "transcribing" ? (
-                    <Loader2 size={16} strokeWidth={2} className="animate-spin" />
-                  ) : dictate.state === "listening" ? (
-                    <Square size={12} strokeWidth={0} fill="currentColor" />
-                  ) : (
-                    <Mic size={16} strokeWidth={2} />
-                  )}
-                </Button>
+                <DictationPill
+                  state={dictate.state}
+                  live={dictate.live}
+                  disabled={disabled || onCall}
+                  onStart={dictate.start}
+                  onFinish={dictate.finish}
+                  onCancel={dictate.cancel}
+                />
               ) : null}
               <Button
                 variant="ghost"
