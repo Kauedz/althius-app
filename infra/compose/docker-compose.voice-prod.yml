@@ -1,0 +1,10 @@
+# Puts the voice server (docker-compose.voice.yml) on the production stack's `app` network, where the API
+# reaches it by name: VOICE_SERVER_URL=http://voice:8890
+#   docker compose --env-file .env \
+#     -f infra/compose/docker-compose.prod.yml \
+#     -f infra/compose/docker-compose.voice.yml \
+#     -f infra/compose/docker-compose.voice-prod.yml up -d --build --no-deps voice
+services:
+  voice:
+    networks:
+      - app

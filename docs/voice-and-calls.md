@@ -36,6 +36,17 @@ VOICE_MAX_PARALLEL=1
 The speaking model then never loads unless someone asks for it. `base` needs roughly 400 MB of
 memory; `small` is more accurate in Portuguese and needs about twice that.
 
+On the production Compose stack the API sits on the internal `app` network, so add the overlay that
+puts the voice server there too (`scripts/deploy-vps.sh` does this by itself when `.env` has
+`VOICE_SERVER_URL=http://voice…`):
+
+```
+docker compose --env-file .env \
+  -f infra/compose/docker-compose.prod.yml \
+  -f infra/compose/docker-compose.voice.yml \
+  -f infra/compose/docker-compose.voice-prod.yml up -d --build --no-deps voice
+```
+
 ## Set up a voice provider
 
 Open **Settings → Voice**, pick a **Provider** and add its **API key**:

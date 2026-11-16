@@ -33,6 +33,11 @@ echo "3/4 enviando a imagem"
 docker save "$image:local" | gzip -1 | "${ssh_cmd[@]}" 'gunzip | docker load'
 
 echo "4/4 reiniciando a pilha"
-"${ssh_cmd[@]}" 'cd /srv/althius && docker compose --env-file .env -f infra/compose/docker-compose.prod.yml up -d --wait --pull never'
+# A VPS com o servidor de voz ligado (VOICE_SERVER_URL=http://voice...) sobe junto com a pilha.
+"${ssh_cmd[@]}" 'cd /srv/althius && files="-f infra/compose/docker-compose.prod.yml" &&
+  if grep -q "^VOICE_SERVER_URL=http://voice" .env; then
+    files="$files -f infra/compose/docker-compose.voice.yml -f infra/compose/docker-compose.voice-prod.yml"
+  fi &&
+  docker compose --env-file .env $files up -d --wait --pull never'
 
 echo "Pronto: ${sha:0:9} no ar em $target"
