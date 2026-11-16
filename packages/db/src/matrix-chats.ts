@@ -62,11 +62,33 @@ const digitsOf = (value: string) => value.replace(/\D/g, "");
 /** The id a bridge gives its user for a WhatsApp number, like `@whatsapp_5511999990000:server`. */
 const whatsappIdOf = (sender: string) => /^@whatsapp_([^:]+):/.exec(sender)?.[1] ?? null;
 
+/** Extracts the bridge network id from a ghost MXID like `@linkedin_alice:server`. */
+const bridgeUserIdOf = (sender: string, channel: string) => {
+  const match = new RegExp(`^@${channel}_([^:]+):`, "i").exec(sender);
+  return match?.[1] ?? null;
+};
+
+/** Strips Brazil DDI (55) and compares exact match or optional 9th-digit variation on the same DDD. */
+function samePhoneDigits(aRaw: string, bRaw: string): boolean {
+  const a = digitsOf(aRaw);
+  const b = digitsOf(bRaw);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const strip55 = (digits: string) =>
+    digits.length >= 12 && digits.startsWith("55") ? digits.slice(2) : digits;
+  const na = strip55(a);
+  const nb = strip55(b);
+  if (na === nb) return true;
+  // Brazil mobile numbers may appear with (11 digits) or without (10 digits) the leading 9 after the 2-digit DDD.
+  const withoutNinth = (digits: string) =>
+    digits.length === 11 && digits[2] === "9" ? `${digits.slice(0, 2)}${digits.slice(3)}` : digits;
+  return na.length >= 10 && nb.length >= 10 && withoutNinth(na) === withoutNinth(nb);
+}
+
 /**
- * Who wrote a message in a chat's room: the other person, or the account's owner (typing on their phone, which the
- * bridge shows as another user of the room). The bridge's name for the person decides. A room opened before it was
- * kept falls back to the person's WhatsApp number, or to the owner's own login; with nothing to go by the message is
- * taken as the person's, as it always was, so a reply is never lost.
+ * Who wrote a message in a chat's room: the other person, or the account's owner (typing on their phone or another
+ * client, which the bridge shows as another user of the room). Checks `personMxid`, then the contact's address, then
+ * the owner's own connected login on that channel. Falls back to `"person"` only when nothing matches.
  */
 export async function whoWrote(
   prisma: Pick<PrismaClient, "matrixChat" | "senderAccount">,
@@ -84,23 +106,35 @@ export async function whoWrote(
   if (chat.channel === "whatsapp") {
     const id = whatsappIdOf(sender);
     const number = id ? digitsOf(id) : "";
-    if (number && chat.address && digitsOf(chat.address) === number) {
+    if (number && chat.address && samePhoneDigits(chat.address, number)) {
       await prisma.matrixChat
         .update({ where: { id: chat.id }, data: { personMxid: sender } })
         .catch(() => undefined);
       return "person";
     }
-    if (number) {
-      const login = await prisma.senderAccount.findFirst({
-        where: {
-          spaceId: chat.spaceId,
-          userId: chat.userId,
-          channel: "whatsapp",
-          status: "connected",
-        },
-        select: { matrixLoginId: true },
-      });
-      if (login?.matrixLoginId && digitsOf(login.matrixLoginId) === number) return "owner";
+  }
+  if (chat.channel && chat.channel !== "email") {
+    const login = await prisma.senderAccount.findFirst({
+      where: {
+        spaceId: chat.spaceId,
+        userId: chat.userId,
+        channel: chat.channel,
+        status: "connected",
+      },
+      select: { matrixLoginId: true },
+    });
+    if (login?.matrixLoginId) {
+      if (chat.channel === "whatsapp") {
+        const number = digitsOf(whatsappIdOf(sender) ?? "");
+        if (number && samePhoneDigits(login.matrixLoginId, number)) return "owner";
+      }
+      const bridgeId = bridgeUserIdOf(sender, chat.channel);
+      if (
+        sender === login.matrixLoginId ||
+        (bridgeId !== null && bridgeId.toLowerCase() === login.matrixLoginId.toLowerCase())
+      ) {
+        return "owner";
+      }
     }
   }
   return "person";

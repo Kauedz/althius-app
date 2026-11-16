@@ -13,7 +13,7 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-import { AccountSignals, formatSignalDate } from "./account-signals";
+import { AccountSignals, formatSignalDate, safeExternalUrl } from "./account-signals";
 
 const signal = (overrides: Partial<Signal>): Signal => ({
   id: "s-1",
@@ -61,6 +61,36 @@ describe("AccountSignals", () => {
   it("shows the source when there is one", () => {
     render([signal({ source: "linkedin.com" })]);
     expect(container.textContent).toContain("linkedin.com");
+  });
+
+  it("renders clickable evidence links, inline URLs and snippets safely", () => {
+    render([
+      signal({
+        id: "s-link",
+        phrase: "Expansion announced at https://news.example.com/post.",
+        snippet: "Opening a new distribution center in Campinas.",
+        evidenceUrl: "https://www.g1.example.com/economia/noticia",
+        source: "G1",
+      }),
+      signal({
+        id: "s-bad",
+        phrase: "Ignore unsafe url",
+        evidenceUrl: "javascript:alert(1)",
+        source: "Internal note",
+      }),
+    ]);
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("a")];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "https://news.example.com/post",
+      "https://www.g1.example.com/economia/noticia",
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+    expect(container.textContent).toContain("Opening a new distribution center in Campinas.");
+    expect(container.textContent).toContain("g1.example.com");
+    expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
   });
 
   it("shows the empty state for no signals", () => {

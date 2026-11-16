@@ -1,5 +1,7 @@
 import type { Signal } from "@althius/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ExternalLink } from "lucide-react";
+import { Fragment } from "react";
 import { SectionEmpty } from "./account-section";
 
 /**
@@ -21,15 +23,98 @@ export function formatSignalDate(iso: string, locale?: string): string {
   return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "short" }).format(date);
 }
 
+/** Accepts only http(s) URLs so untrusted signal strings cannot inject javascript: or data: links. */
+export function safeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)
+      ? `https://${trimmed}`
+      : null;
+  if (!candidate) return null;
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/gi;
+const TRAILING_PUNCTUATION = /[.,;:!?)]+$/;
+
+function LinkifiedText({ text }: { text: string }) {
+  const parts: Array<{ value: string; href?: string; trailing?: string }> = [];
+  let cursor = 0;
+  for (const match of text.matchAll(URL_IN_TEXT)) {
+    const index = match.index ?? 0;
+    if (index > cursor) parts.push({ value: text.slice(cursor, index) });
+    const raw = match[0];
+    const trailing = TRAILING_PUNCTUATION.exec(raw)?.[0] ?? "";
+    const clean = trailing ? raw.slice(0, -trailing.length) : raw;
+    const href = safeExternalUrl(clean);
+    parts.push(href ? { value: clean, href, trailing } : { value: raw });
+    cursor = index + raw.length;
+  }
+  if (cursor < text.length) parts.push({ value: text.slice(cursor) });
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.href ? (
+          <Fragment key={index}>
+            <a
+              href={part.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all text-link underline underline-offset-3 hover:opacity-80"
+            >
+              {part.value}
+            </a>
+            {part.trailing}
+          </Fragment>
+        ) : (
+          <Fragment key={index}>{part.value}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+function sourceHostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 function Details({ signal }: { signal: Signal }) {
   const { i18n } = useLingui();
+  const evidenceHref = safeExternalUrl(signal.evidenceUrl);
+  const sourceHref = !evidenceHref ? safeExternalUrl(signal.source) : null;
+  const linkHref = evidenceHref ?? sourceHref;
+  const sourceLabel = signal.source?.trim();
+
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
       <span className="rounded-md border border-border px-1.5 py-0.5">
         {signal.valid ? <Trans>Valid</Trans> : <Trans>Expired</Trans>}
       </span>
       <time dateTime={signal.firedAt}>{formatSignalDate(signal.firedAt, i18n?.locale)}</time>
-      {signal.source ? <span>{signal.source}</span> : null}
+      {sourceLabel && (!linkHref || evidenceHref) ? <span>{sourceLabel}</span> : null}
+      {linkHref ? (
+        <a
+          href={linkHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-link underline-offset-3 hover:underline"
+        >
+          <span>{evidenceHref ? sourceHostname(evidenceHref) : sourceLabel}</span>
+          <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
+        </a>
+      ) : null}
     </div>
   );
 }
@@ -47,14 +132,28 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
   return (
     <>
       <article className="flex flex-col gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
-        <p className="text-base">{latest.phrase}</p>
+        <p className="text-base">
+          <LinkifiedText text={latest.phrase} />
+        </p>
+        {latest.snippet ? (
+          <p className="text-xs text-muted-foreground">
+            <LinkifiedText text={latest.snippet} />
+          </p>
+        ) : null}
         <Details signal={latest} />
       </article>
       {history.length > 0 ? (
         <ol className="flex flex-col gap-3 border-l border-border pl-4">
           {history.map((signal) => (
             <li key={signal.id} className="flex flex-col gap-1">
-              <p className="text-sm">{signal.phrase}</p>
+              <p className="text-sm">
+                <LinkifiedText text={signal.phrase} />
+              </p>
+              {signal.snippet ? (
+                <p className="text-xs text-muted-foreground">
+                  <LinkifiedText text={signal.snippet} />
+                </p>
+              ) : null}
               <Details signal={signal} />
             </li>
           ))}

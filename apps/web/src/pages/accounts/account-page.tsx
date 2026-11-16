@@ -1,9 +1,8 @@
-import type { AccountDetail, SpaceMembersView } from "@althius/contracts";
-import { Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
+import type { AccountDetail } from "@althius/contracts";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Trans } from "@lingui/react/macro";
 import { ChevronLeft } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
@@ -13,57 +12,68 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
-import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
+import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
-import { useSpaceQueries } from "../../lib/query";
-import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
+import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useSequences } from "../../lib/sequences/use-sequences";
+import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
-import { AccountActions } from "./account-actions";
+import { AccountActions, EnrichAccountAction } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountCrm } from "./account-crm";
 import { AccountInteractions } from "./account-interactions";
-import { AccountLocationSection } from "./account-location";
 import { AccountNotes } from "./account-notes";
-import { CompanyMark, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
-import { AccountRegistry } from "./account-registry";
+import {
+  canTransferAccount,
+  CompanyMark,
+  FitLabel,
+  HeatBadge,
+  HeatReasons,
+} from "./account-parts";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
+import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
 import { AccountSite } from "./account-site";
 import { CommitteeSearch } from "./committee-search";
 
 const LIST_PATH = "/app/contas";
 
+type AccountTab = "signals" | "activity" | "contacts" | "sequences";
+
+function parseTab(value: string | null, hasFocusContact: boolean): AccountTab {
+  if (hasFocusContact) return "contacts";
+  if (value === "activity" || value === "contacts" || value === "sequences") return value;
+  return "signals";
+}
+
+function TabCount({ value }: { value: number }) {
+  if (value <= 0) return null;
+  return <span className="text-xs text-muted-foreground tabular-nums">{value}</span>;
+}
+
 function Header({
   account,
-  members = [],
-  canTransfer = false,
-  onTransfer,
   onSite,
   crmSlot,
 }: {
   account: AccountDetail;
-  members?: Array<{ userId: string; name: string }>;
-  canTransfer?: boolean;
-  onTransfer?: (userId: string) => Promise<void>;
   onSite: (domain: string | null) => Promise<void>;
   /** Where the account stands in the CRM, in the line under the name. */
   crmSlot?: ReactNode;
 }) {
-  const { t } = useLingui();
-  const [transferring, setTransferring] = useState(false);
-
   return (
-    <header className="flex items-start gap-4 border-b border-border pb-6">
+    <header className="flex items-start gap-4 border-b border-border pb-5">
       <CompanyMark
         name={account.name}
         domain={account.domain}
         className="size-11 rounded-md text-sm"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <h2 className="truncate text-4xl leading-none font-medium">{account.name}</h2>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <h2 className="truncate text-3xl leading-tight font-medium sm:text-4xl sm:leading-none">
+          {account.name}
+        </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <AccountSite
             domain={account.domain}
@@ -76,81 +86,14 @@ function Header({
           <FitLabel fit={account.fit} />
         </div>
         <HeatReasons fit={account.fit} hotSignals={account.hotSignals} />
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          {account.createdByName ? <p>{t`Created by ${account.createdByName}`}</p> : null}
-          {account.assignedUserName ? (
-            <span className="rounded bg-muted px-2 py-0.5 font-medium text-foreground">
-              {t`Owner: ${account.assignedUserName}`}
-            </span>
-          ) : (
-            <span className="rounded bg-muted px-2 py-0.5 italic text-muted-foreground">
-              {t`Unassigned`}
-            </span>
-          )}
-          {canTransfer && members.length > 1 && onTransfer ? (
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="transfer-user" className="text-xs text-muted-foreground">
-                <Trans>Transfer to:</Trans>
-              </label>
-              <NativeSelect
-                id="transfer-user"
-                size="sm"
-                aria-label={t`Transfer lead to member`}
-                disabled={transferring}
-                value={account.assignedUserId ?? ""}
-                onChange={async (e) => {
-                  const newUserId = e.target.value;
-                  if (!newUserId || newUserId === account.assignedUserId) return;
-                  setTransferring(true);
-                  try {
-                    await onTransfer(newUserId);
-                  } finally {
-                    setTransferring(false);
-                  }
-                }}
-              >
-                <NativeSelectOption value="" disabled>
-                  {t`Select member`}
-                </NativeSelectOption>
-                {members.map((m) => (
-                  <NativeSelectOption key={m.userId} value={m.userId}>
-                    {m.name || m.userId}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-          ) : null}
-        </div>
       </div>
     </header>
   );
 }
 
-/** One account of the workspace, on a single scroll. Sections are added below the header. */
+/** One account of the workspace: tabbed main workspace alongside a sticky details/location/registry sidebar. */
 export function AccountPage({ accountId }: { accountId: string }) {
-  const queries = useSpaceQueries();
-  const meQuery = useQuery(
-    queries.me?.queryOptions
-      ? queries.me.queryOptions()
-      : { queryKey: ["me"], queryFn: async () => null },
-  );
-  const me = meQuery.data;
-  const membersQuery = useQuery(
-    queries.spaces?.members?.list?.queryOptions
-      ? queries.spaces.members.list.queryOptions()
-      : {
-          queryKey: ["spaces", "members"],
-          queryFn: async (): Promise<SpaceMembersView> => ({
-            members: [],
-            invitations: [],
-            seats: { used: 0, limit: null },
-            canManage: false,
-            yourRole: "member",
-          }),
-        },
-  );
-  const members = membersQuery.data?.members ?? [];
-
+  const { me, members } = useWorkspaceOwnership();
   const {
     account,
     loading,
@@ -161,6 +104,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
     setSite,
     lookupLocation,
     transfer,
+    move,
+    win,
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
@@ -178,11 +123,22 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const session = authClient.useSession();
   const from = (location.state as { from?: string } | null)?.from ?? LIST_PATH;
   const archived = Boolean(account?.archivedAt);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const focusContact = params.get("contact");
-  // Coming from a contact's name opens the page scrolled to that contact, and marks the row for a moment.
+  const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
+
+  function openTab(next: AccountTab, contactId?: string) {
+    const updated = new URLSearchParams(params);
+    if (next === "signals") updated.delete("tab");
+    else updated.set("tab", next);
+    if (contactId) updated.set("contact", contactId);
+    else updated.delete("contact");
+    setParams(updated, { replace: true });
+  }
+
+  // Coming from a contact's name opens the Contacts tab scrolled to that contact, and marks the row briefly.
   useEffect(() => {
-    if (!focusContact || loading || !account) return;
+    if (!focusContact || activeTab !== "contacts" || loading || !account) return;
     const row = document.querySelector<HTMLElement>(`[data-contact-id="${focusContact}"]`);
     if (!row) return;
     row.scrollIntoView?.({ behavior: "smooth", block: "center" });
@@ -194,14 +150,18 @@ export function AccountPage({ accountId }: { accountId: string }) {
       window.clearTimeout(timer);
       delete row.dataset.found;
     };
-  }, [focusContact, loading, account, activeContacts.length]);
+  }, [focusContact, activeTab, loading, account, activeContacts.length]);
 
-  const currentOwner = account?.assignedUserId || account?.createdByUserId;
-  const isDirectOwner = currentOwner === me?.userId;
-  const isOwnerOrAdmin = Boolean(isDirectOwner || me?.isSpaceOwner || me?.isAdmin);
+  const isOwnerOrAdmin = account ? canTransferAccount(account, me) : false;
   const canCreateSequence = Boolean(
     !account?.assignedUserId || account.assignedUserId === me?.userId || me?.isSpaceOwner,
   );
+  const activityCount = interactions.length + accountNotes.notes.length;
+
+  const askBot = async (botId: string, text: string, agentContext?: string) => {
+    await actions.ask(botId, text, agentContext);
+    navigate(`/app/${botId}`);
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pb-6">
@@ -214,154 +174,195 @@ export function AccountPage({ accountId }: { accountId: string }) {
       </Link>
       {notFound ? <NotFound /> : null}
       {!loading && account ? (
-        <>
-          <Header
-            account={account}
-            members={members}
-            canTransfer={isOwnerOrAdmin}
-            onTransfer={transfer}
-            onSite={setSite}
-            crmSlot={
-              <AccountCrm
-                link={account.crmLink}
-                connected={crm.destinations.length > 0}
-                archived={archived}
-                onCheck={() => crm.check(account.id)}
-                onConfirm={(provider, externalId) => crm.confirm(account.id, provider, externalId)}
-              />
-            }
-          />
-          <AccountActions
-            account={account}
-            contacts={activeContacts}
-            signals={signals}
-            bots={actions.bots}
-            hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
-            canCreateSequence={canCreateSequence}
-            onAsk={async (botId, text, agentContext) => {
-              await actions.ask(botId, text, agentContext);
-              navigate(`/app/${botId}`);
-            }}
-            onMarkInCrm={actions.markInCrm}
-          />
-          {archived ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
-              <span>
-                <Trans>This account is archived</Trans>
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void data.restoreAccount(account.id)}
-              >
-                <Trans>Restore</Trans>
-              </Button>
-            </div>
-          ) : null}
-          <AccountSection
-            id="signals"
-            title={<Trans>Signals</Trans>}
-            count={signals.length || undefined}
-          >
-            <AccountSignals signals={signals} />
-          </AccountSection>
-          <AccountSection
-            id="contacts"
-            title={<Trans>Contacts</Trans>}
-            count={activeContacts.length || undefined}
-          >
-            <AccountContacts
+        <div className="grid min-h-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Header
+              account={account}
+              onSite={setSite}
+              crmSlot={
+                <AccountCrm
+                  link={account.crmLink}
+                  connected={crm.destinations.length > 0}
+                  archived={archived}
+                  onCheck={() => crm.check(account.id)}
+                  onConfirm={(provider, externalId) => crm.confirm(account.id, provider, externalId)}
+                />
+              }
+            />
+            <AccountActions
               account={account}
               contacts={activeContacts}
-              onCreate={data.createContact}
-              onUpdate={data.updateContact}
-              onDelete={data.deleteContacts}
-              onAddHandle={data.addContactHandle}
-              onRemoveHandle={data.removeContactHandle}
+              signals={signals}
+              bots={actions.bots}
+              hasSequence={sequences.some((sequence) => sequence.status !== "ended")}
+              canCreateSequence={canCreateSequence}
+              showEnrich={false}
+              onAsk={askBot}
+              onMarkInCrm={actions.markInCrm}
             />
-          </AccountSection>
-          <AccountSection id="committee" title={<Trans>Buying committee</Trans>}>
-            {archived ? null : (
-              <CommitteeSearch
-                account={account}
-                contacts={contacts}
-                bots={actions.bots}
-                connectors={committeeSources.connectors}
-                onConnect={committeeSources.connect}
-                lgpd={committeeSources.lgpd}
-                onAsk={async (botId, text, agentContext) => {
-                  await actions.ask(botId, text, agentContext);
-                  navigate(`/app/${botId}`);
-                }}
-              />
-            )}
-            <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
-          </AccountSection>
-          <AccountSection
-            id="interactions"
-            title={<Trans>Interactions</Trans>}
-            count={interactions.length || undefined}
-          >
-            <AccountInteractions
-              accountId={account.id}
-              interactions={interactions}
-              contacts={contacts}
-              archived={archived}
-              onCreate={createInteraction}
-              onFlip={flipInteraction}
-              gmail={gmail}
-            />
-          </AccountSection>
-          <AccountSection
-            id="notes"
-            title={<Trans>Notes</Trans>}
-            count={accountNotes.notes.length || undefined}
-          >
-            <AccountNotes
-              notes={accountNotes.notes}
-              archived={archived}
-              inCrm={account.crmLink?.status === "active"}
-              onAdd={accountNotes.add}
-              onEdit={accountNotes.edit}
-              onRemove={accountNotes.remove}
-              onRefresh={accountNotes.refresh}
-            />
-          </AccountSection>
-          <AccountSection id="sequence" title={<Trans>Sequence</Trans>}>
-            {sequences.length === 0 ? (
-              <SectionEmpty>
-                <Trans>No sequence</Trans>
-              </SectionEmpty>
-            ) : (
-              sequences.map((sequence) => (
-                <SequenceTimeline
-                  key={sequence.id}
-                  sequence={sequence}
-                  contacts={contacts}
-                  senderName={session.data?.user.name}
-                  onAction={actOnSequence}
-                />
-              ))
-            )}
-          </AccountSection>
-          <AccountSection id="location" title={<Trans>Location</Trans>}>
-            <AccountLocationSection
-              location={account.location}
-              legalIdentifier={account.legalIdentifier}
-              onSave={setLocation}
-              onLookup={lookupLocation}
-              onCompleteFromRegistry={() => refreshRegistry(undefined)}
-            />
-          </AccountSection>
-          <AccountSection id="registry" title={<Trans>Federal Revenue</Trans>}>
-            <AccountRegistry
-              legalIdentifier={account.legalIdentifier}
-              registry={account.registry}
-              onRefresh={refreshRegistry}
-              onClear={clearRegistry}
-            />
-          </AccountSection>
-        </>
+            {archived ? (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+                <span>
+                  <Trans>This account is archived</Trans>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void data.restoreAccount(account.id)}
+                >
+                  <Trans>Restore</Trans>
+                </Button>
+              </div>
+            ) : null}
+
+            <Tabs
+              value={activeTab}
+              onValueChange={(next) => openTab(next as AccountTab)}
+              className="gap-4"
+            >
+              <TabsList
+                variant="line"
+                className="w-full justify-start overflow-x-auto border-b border-border pb-0"
+              >
+                <TabsTrigger value="signals" className="gap-1.5">
+                  <Trans>Signals</Trans>
+                  <TabCount value={signals.length} />
+                </TabsTrigger>
+                <TabsTrigger value="activity" className="gap-1.5">
+                  <Trans>Interactions & notes</Trans>
+                  <TabCount value={activityCount} />
+                </TabsTrigger>
+                <TabsTrigger value="contacts" className="gap-1.5">
+                  <Trans>Contacts</Trans>
+                  <TabCount value={activeContacts.length} />
+                </TabsTrigger>
+                <TabsTrigger value="sequences" className="gap-1.5">
+                  <Trans>Sequences</Trans>
+                  <TabCount value={sequences.length} />
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="signals" className="flex flex-col">
+                <AccountSection
+                  id="signals"
+                  title={<Trans>Signals</Trans>}
+                  count={signals.length || undefined}
+                  className="border-b-0 pt-1"
+                >
+                  <AccountSignals signals={signals} />
+                </AccountSection>
+              </TabsContent>
+
+              <TabsContent value="activity" className="flex flex-col">
+                <AccountSection
+                  id="notes"
+                  title={<Trans>Notes</Trans>}
+                  count={accountNotes.notes.length || undefined}
+                  className="pt-1"
+                >
+                  <AccountNotes
+                    notes={accountNotes.notes}
+                    archived={archived}
+                    inCrm={account.crmLink?.status === "active"}
+                    onAdd={accountNotes.add}
+                    onEdit={accountNotes.edit}
+                    onRemove={accountNotes.remove}
+                    onRefresh={accountNotes.refresh}
+                  />
+                </AccountSection>
+                <AccountSection
+                  id="interactions"
+                  title={<Trans>Interactions</Trans>}
+                  count={interactions.length || undefined}
+                  className="border-b-0"
+                >
+                  <AccountInteractions
+                    accountId={account.id}
+                    interactions={interactions}
+                    contacts={contacts}
+                    archived={archived}
+                    onCreate={createInteraction}
+                    onFlip={flipInteraction}
+                    gmail={gmail}
+                  />
+                </AccountSection>
+              </TabsContent>
+
+              <TabsContent value="contacts" className="flex flex-col">
+                <AccountSection
+                  id="contacts"
+                  title={<Trans>Contacts</Trans>}
+                  count={activeContacts.length || undefined}
+                  className="pt-1"
+                >
+                  <AccountContacts
+                    account={account}
+                    contacts={activeContacts}
+                    onCreate={data.createContact}
+                    onUpdate={data.updateContact}
+                    onDelete={data.deleteContacts}
+                    onAddHandle={data.addContactHandle}
+                    onRemoveHandle={data.removeContactHandle}
+                  />
+                </AccountSection>
+                <AccountSection id="committee" title={<Trans>Buying committee</Trans>} className="border-b-0">
+                  <EnrichAccountAction account={account} bots={actions.bots} onAsk={askBot} />
+                  {archived ? null : (
+                    <CommitteeSearch
+                      account={account}
+                      contacts={contacts}
+                      bots={actions.bots}
+                      connectors={committeeSources.connectors}
+                      onConnect={committeeSources.connect}
+                      lgpd={committeeSources.lgpd}
+                      onAsk={askBot}
+                    />
+                  )}
+                  <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+                </AccountSection>
+              </TabsContent>
+
+              <TabsContent value="sequences" className="flex flex-col">
+                <AccountSection id="sequence" title={<Trans>Sequence</Trans>} className="border-b-0 pt-1">
+                  {sequences.length === 0 ? (
+                    <SectionEmpty>
+                      <Trans>No sequence</Trans>
+                    </SectionEmpty>
+                  ) : (
+                    sequences.map((sequence) => (
+                      <SequenceTimeline
+                        key={sequence.id}
+                        sequence={sequence}
+                        contacts={contacts}
+                        senderName={session.data?.user.name}
+                        onAction={actOnSequence}
+                      />
+                    ))
+                  )}
+                </AccountSection>
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <AccountSidebar
+            account={account}
+            contacts={contacts}
+            activeContacts={activeContacts}
+            members={members}
+            canTransfer={isOwnerOrAdmin}
+            archived={archived}
+            onMove={move}
+            onWin={win}
+            onTransfer={transfer}
+            onSite={setSite}
+            onLocationSave={setLocation}
+            onLocationLookup={lookupLocation}
+            onRegistryRefresh={refreshRegistry}
+            onRegistryClear={clearRegistry}
+            onOpenContacts={() => openTab("contacts")}
+            onFocusContact={(contactId) => openTab("contacts", contactId)}
+          />
+        </div>
       ) : null}
     </div>
   );

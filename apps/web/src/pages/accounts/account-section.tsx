@@ -1,3 +1,4 @@
+import { cn } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
@@ -7,19 +8,21 @@ export function AccountSection({
   title,
   count,
   action,
+  className,
   children,
 }: {
   id: string;
   title: ReactNode;
   count?: ReactNode;
   action?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`section-${id}`}
-      className="flex scroll-mt-4 flex-col gap-3 border-b border-border py-6"
+      className={cn("flex scroll-mt-4 flex-col gap-3 border-b border-border py-6", className)}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 id={`section-${id}`} className="flex items-baseline gap-2 text-lg font-medium">

@@ -760,6 +760,10 @@ msgstr "{steps} passo"
 msgid "{steps} steps"
 msgstr "{steps} passos"
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "{suggestedCount} suggestions in committee"
+msgstr "{suggestedCount} sugestões no comitê"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -812,22 +816,6 @@ msgid "@{0}"
 msgstr "@{0}"
 
 #: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{bot}</0><1> to </1><2>{person}</2>"
-msgstr "<0>{bot}</0><1> para </1><2>{person}</2>"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
-msgstr "<0>{kind}</0><1> sobre </1><2>{person}</2>"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{kind}</0><1> with </1><2>{person}</2>"
-msgstr "<0>{kind}</0><1> com </1><2>{person}</2>"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>You</0><1> to </1><2>{person}</2>"
-msgstr "<0>Você</0><1> para </1><2>{person}</2>"
-
-#: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr "1 interação"
 
@@ -877,6 +865,10 @@ msgstr "Uma credencial de assinatura está armazenada com segurança."
 msgid "About {label}"
 msgstr "Sobre {label}"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "about {person}"
+msgstr "sobre {person}"
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr "Aceitar"
@@ -912,6 +904,10 @@ msgstr "Conta"
 msgid "Account default"
 msgstr "Padrão da conta"
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "Account details"
+msgstr "Detalhes da conta"
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -936,6 +932,10 @@ msgstr "Conta não encontrada"
 #: src/pages/KnowledgeSection.tsx
 msgid "Account research"
 msgstr "Pesquisa de conta"
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Account scope"
+msgstr "Escopo das contas"
 
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
@@ -1298,6 +1298,7 @@ msgstr "Agentes:"
 msgid "Agree"
 msgstr "Concordar"
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
 msgstr "Todos"
@@ -2135,6 +2136,7 @@ msgid "Can't read images"
 msgstr "Não pode ler imagens"
 
 #: src/components/AskCard.tsx
+#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -2274,6 +2276,11 @@ msgstr "Trocar modelo"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Change password"
 msgstr "Alterar senha"
+
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-pickers.tsx
+msgid "Change stage for {0}"
+msgstr "Alterar etapa de {0}"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Change the bots' number"
@@ -3982,13 +3989,13 @@ msgid "Create your password"
 msgstr "Crie sua senha"
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "Created"
 msgstr "Criado"
 
-#. placeholder {0}: account.createdByName
-#: src/pages/accounts/account-page.tsx
-msgid "Created by {0}"
-msgstr "Criada por {0}"
+#: src/pages/accounts/account-sidebar.tsx
+msgid "Created by"
+msgstr "Criada por"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Creates a group of 2 to 16 bots."
@@ -4316,6 +4323,7 @@ msgstr "App para desktop"
 msgid "Desktop update"
 msgstr "Atualização do desktop"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Details"
@@ -4325,7 +4333,7 @@ msgstr "Detalhes"
 msgid "Developer"
 msgstr "Desenvolvedor"
 
-#: src/pages/shell/composer.tsx
+#: src/components/composer/DictationPill.tsx
 msgid "Dictate"
 msgstr "Ditar"
 
@@ -4926,7 +4934,7 @@ msgstr "Tratamento de falhas"
 msgid "Fast replies"
 msgstr "Respostas rápidas"
 
-#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "Federal Revenue"
 msgstr "Receita Federal"
 
@@ -5116,6 +5124,7 @@ msgid "First time here?"
 msgstr "Primeira vez aqui?"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Fit"
@@ -5404,6 +5413,7 @@ msgstr "Cabeçalhos"
 msgid "Hear a sample"
 msgstr "Ouvir uma amostra"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Heat"
 msgstr "Calor"
@@ -5487,6 +5497,7 @@ msgid "Hold to talk, release to send"
 msgstr "Segure para falar, solte para enviar"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Hot"
 msgstr "Quente"
 
@@ -5780,6 +5791,10 @@ msgstr "Integrações"
 msgid "Interactions"
 msgstr "Interações"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions & notes"
+msgstr "Interações e observações"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Interrogate"
 msgstr "Revisão de código"
@@ -5953,6 +5968,7 @@ msgstr "Última verificação {0}: alterações"
 msgid "Last check {0}: no changes"
 msgstr "Última verificação {0}: sem alterações"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last contact"
 msgstr "Último contato"
@@ -6190,8 +6206,8 @@ msgid "Local computer access requires the latest desktop app."
 msgstr "O acesso ao computador local exige o app de desktop mais recente."
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Location"
@@ -6857,6 +6873,10 @@ msgstr "Silenciar"
 msgid "Muted"
 msgstr "Silenciado"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "My accounts"
+msgstr "Minhas contas"
+
 #: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr "Meus sinais"
@@ -6962,6 +6982,7 @@ msgstr "Precisa de você"
 msgid "Needs: {names}"
 msgstr "Precisa de: {names}"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
 msgstr "Nunca"
@@ -7201,6 +7222,7 @@ msgid "No contacts match"
 msgstr "Nenhum contato encontrado"
 
 #: src/pages/accounts/account-contacts.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "No contacts yet"
 msgstr "Nenhum contato ainda"
 
@@ -7953,14 +7975,11 @@ msgid "Over R$ 4.8 million a year"
 msgstr "Acima de R$ 4,8 milhões por ano"
 
 #: src/lib/identity-display.ts
+#: src/pages/accounts/account-sidebar.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/Board.tsx
 msgid "Owner"
 msgstr "Proprietário"
-
-#. placeholder {0}: account.assignedUserName
-#: src/pages/accounts/account-page.tsx
-msgid "Owner: {0}"
-msgstr "Responsável: {0}"
 
 #: src/components/markdown-copy.tsx
 msgid "Page {page} of {count}"
@@ -8101,6 +8120,7 @@ msgstr "Convites pendentes"
 msgid "Pending suggestions"
 msgstr "Sugestões pendentes"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/GroupPanel.tsx
 msgid "People"
@@ -8886,6 +8906,10 @@ msgstr "Substituído pela sua nova mensagem"
 msgid "Replaces the instructions of another bot of the space."
 msgstr "Troca as instruções de outro bot do espaço."
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "replied"
+msgstr "respondeu"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
@@ -9588,6 +9612,10 @@ msgstr "Incidente de segurança"
 msgid "See accounts"
 msgstr "Ver contas"
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "See all"
+msgstr "Ver todos"
+
 #: src/lib/builtin-tool-text.ts
 msgid "See contact history"
 msgstr "Ver histórico de contato"
@@ -9637,6 +9665,7 @@ msgstr "Ver pendências"
 msgid "Seed template"
 msgstr "Template sugerido"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -9668,10 +9697,6 @@ msgstr "Selecione um bot"
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
 msgstr "Selecionar todas"
-
-#: src/pages/accounts/account-page.tsx
-msgid "Select member"
-msgstr "Selecionar membro"
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
@@ -9777,6 +9802,7 @@ msgstr "Envia uma mensagem avulsa de WhatsApp, LinkedIn ou e-mail, ou um convite
 msgid "Sends an update or a question to another bot of yours."
 msgstr "Envia uma atualização ou pergunta para outro bot seu."
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-card.tsx
 msgid "sent"
 msgstr "enviado"
@@ -9794,10 +9820,18 @@ msgstr "Enviado"
 msgid "Sent {0}"
 msgstr "Enviado {0}"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "sent an email"
+msgstr "enviou um e-mail"
+
 #. placeholder {0}: account.crmName
 #: src/pages/accounts/account-actions.tsx
 msgid "Sent to {0}"
 msgstr "Enviada ao {0}"
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "sent to {person}"
+msgstr "enviou para {person}"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Sent, waiting for a reply"
@@ -9815,6 +9849,7 @@ msgstr "Sequência"
 msgid "Sequence not found"
 msgstr "Sequência não encontrada"
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -9949,15 +9984,6 @@ msgstr "Mostrar senha"
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
 msgstr "Mostrar selecionados"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show the latest only"
-msgstr "Mostrar só as últimas"
-
-#. placeholder {0}: entry.notes.length
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show the whole conversation ({0})"
-msgstr "Ver a conversa inteira ({0})"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -10243,6 +10269,7 @@ msgstr "Modelo de fala"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO está temporariamente indisponível. Tente novamente."
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Stage"
 msgstr "Etapa"
@@ -10328,7 +10355,7 @@ msgstr "Parar"
 msgid "Stop computer"
 msgstr "Parar computador"
 
-#: src/pages/shell/composer.tsx
+#: src/components/composer/DictationPill.tsx
 msgid "Stop dictation"
 msgstr "Parar o ditado"
 
@@ -11136,13 +11163,10 @@ msgstr "O pedido de transcrição expirou."
 msgid "Transcription response is too large."
 msgstr "A resposta da transcrição é grande demais."
 
-#: src/pages/accounts/account-page.tsx
-msgid "Transfer lead to member"
-msgstr "Transferir lead para um membro"
-
-#: src/pages/accounts/account-page.tsx
-msgid "Transfer to:"
-msgstr "Transferir para:"
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-pickers.tsx
+msgid "Transfer {0} owner"
+msgstr "Transferir responsável de {0}"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Treat like a person"
@@ -11211,7 +11235,8 @@ msgstr "Digite sua resposta"
 msgid "Types"
 msgstr "Tipos"
 
-#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/Shell.tsx
 msgid "Unassigned"
@@ -11615,6 +11640,7 @@ msgstr "Apps web, desktop e para celular"
 msgid "Webhook"
 msgstr "Webhook"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -11844,6 +11870,10 @@ msgstr "Por quê"
 msgid "Widen to {name}"
 msgstr "Ampliar para {name}"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "with {person}"
+msgstr "com {person}"
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
 msgstr "Com contatos"
@@ -11860,6 +11890,7 @@ msgstr "Sem contatos"
 msgid "Without signals"
 msgstr "Sem sinais"
 
+#: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-board.tsx
 msgid "Won"
 msgstr "Ganho"
@@ -11948,10 +11979,6 @@ msgstr "Ontem"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "Você"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "You and {person}"
-msgstr "Você e {person}"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."

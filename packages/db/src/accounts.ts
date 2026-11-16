@@ -50,6 +50,7 @@ export type AccountRowWithRelations = AccountRow & {
   contacts: Pick<ContactRow, "id" | "name" | "photo" | "linkedinUrl" | "committeeStatus">[];
   signals: Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId">[];
   interactions: Pick<InteractionRow, "occurredAt">[];
+  assignedUser?: { name: string } | null;
 };
 
 /** A discarded suggestion stays in the table, so the same e-mail is not suggested again, but out of every list. */
@@ -68,6 +69,7 @@ const accountInclude = {
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
   },
   interactions: { select: { occurredAt: true }, orderBy: { occurredAt: "desc" }, take: 1 },
+  assignedUser: { select: { name: true } },
 } satisfies Prisma.TargetAccountInclude;
 
 /** Unknown or legacy stage strings fall back to `discovery`, so an old row still renders. */
@@ -128,6 +130,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     createdByBotId: row.createdByBotId,
     createdByUserId: row.createdByUserId,
     assignedUserId: row.assignedUserId ?? null,
+    assignedUserName: row.assignedUser?.name ?? null,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

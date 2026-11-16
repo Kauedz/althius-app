@@ -11,7 +11,7 @@ import {
   ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Archive, Download, Search, Upload } from "lucide-react";
+import { Archive, Download, Flame, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
@@ -27,6 +27,7 @@ import {
 } from "../../lib/accounts/filters";
 import { searchAccounts } from "../../lib/accounts/search";
 import { useAccounts } from "../../lib/accounts/use-accounts";
+import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import {
   type ColumnFilters,
   filterByColumns,
@@ -36,6 +37,7 @@ import {
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
+import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
 import { ContactsTable, useContactColumns } from "./contacts-table";
@@ -53,6 +55,7 @@ import { SelectionBar } from "./selection-bar";
 
 type Tab = "accounts" | "contacts" | "discovery";
 type View = "table" | "kanban";
+type AccountScope = "all" | "mine" | "hot";
 
 /** Contas e Contatos: the workspace's accounts as a table or a Kanban, and its contacts. */
 export function AccountsPage() {
@@ -67,6 +70,8 @@ export function AccountsPage() {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
   const data = useAccounts({ archived: archivedView });
+  const { me, members } = useWorkspaceOwnership();
+  const [scope, setScope] = useState<AccountScope>("all");
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
@@ -96,8 +101,18 @@ export function AccountsPage() {
     setParams(writeFilters(params, next, nextOrder), { replace: true });
   }
 
+  const mineCount = me?.userId
+    ? data.accounts.filter((account) => account.assignedUserId === me.userId).length
+    : 0;
+  const hotCount = data.accounts.filter((account) => account.hotSignals > 0).length;
+  const scoped =
+    scope === "mine" && me?.userId
+      ? data.accounts.filter((account) => account.assignedUserId === me.userId)
+      : scope === "hot"
+        ? data.accounts.filter((account) => account.hotSignals > 0)
+        : data.accounts;
   const shown = filterByColumns(
-    sortAccounts(filterAccounts(searchAccounts(data.accounts, query), filters), order),
+    sortAccounts(filterAccounts(searchAccounts(scoped, query), filters), order),
     accountColumnFilters,
     accountColumns,
   );
@@ -307,6 +322,37 @@ export function AccountsPage() {
         </div>
       ) : null}
 
+      {tab === "accounts" && data.accounts.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+          <ToggleGroup
+            aria-label={t`Account scope`}
+            value={[scope]}
+            onValueChange={([next]) => {
+              if (next === "all" || next === "mine" || next === "hot") setScope(next);
+            }}
+            className="gap-1 bg-transparent p-0"
+          >
+            <ToggleGroupItem value="all" className="h-7 gap-1.5 px-2.5 text-[13px]">
+              <Trans>All</Trans>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {data.accounts.length}
+              </span>
+            </ToggleGroupItem>
+            {me?.userId ? (
+              <ToggleGroupItem value="mine" className="h-7 gap-1.5 px-2.5 text-[13px]">
+                <Trans>My accounts</Trans>
+                <span className="text-xs text-muted-foreground tabular-nums">{mineCount}</span>
+              </ToggleGroupItem>
+            ) : null}
+            <ToggleGroupItem value="hot" className="h-7 gap-1.5 px-2.5 text-[13px]">
+              <Flame size={13} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Hot</Trans>
+              <span className="text-xs text-muted-foreground tabular-nums">{hotCount}</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      ) : null}
+
       {tab === "accounts" ? (
         <FilterChips
           filters={filters}
@@ -340,6 +386,7 @@ export function AccountsPage() {
               variant="outline"
               onClick={() => {
                 setQuery("");
+                setScope("all");
                 setAccountColumnFilters({});
                 applyFilters(NO_FILTERS);
               }}
@@ -363,10 +410,18 @@ export function AccountsPage() {
                 onChange: (column, ticked) =>
                   setAccountColumnFilters((current) => withColumnFilter(current, column, ticked)),
               }}
-              {...(archivedView ? {} : { selection: { ids: picked, onChange: setPicked } })}
+              members={members}
+              canTransfer={(account) => canTransferAccount(account, me)}
               {...(archivedView
                 ? { onRestore: (account) => void data.restoreAccount(account.id) }
-                : { onArchive: (account) => void data.archiveAccount(account.id) })}
+                : {
+                    selection: { ids: picked, onChange: setPicked },
+                    onArchive: (account) => void data.archiveAccount(account.id),
+                    onMove: (id, stage) => void data.moveAccount(id, stage),
+                    onWin: (id, won) => void data.winAccount(id, won),
+                    onTransfer: (id, assignedUserId) =>
+                      void data.transferAccount(id, assignedUserId),
+                  })}
             />
             {picked.size > 0 && !archivedView ? (
               <SelectionBar count={picked.size} onClear={() => setPicked(new Set())}>

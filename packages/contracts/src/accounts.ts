@@ -142,6 +142,7 @@ export const AccountSchema = z.object({
   createdByBotId: Id.nullable(),
   createdByUserId: Id.nullable(),
   assignedUserId: Id.nullable().optional(),
+  assignedUserName: z.string().nullable().optional(),
   /** Set while the account is archived: out of the lists, the board and the bots' tools. */
   archivedAt: z.string().nullable(),
   createdAt: z.string(),

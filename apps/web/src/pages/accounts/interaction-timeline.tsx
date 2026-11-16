@@ -2,7 +2,8 @@ import type { Contact, Interaction, InteractionChannel, InteractionKind } from "
 import { cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeftRight, ChevronDown } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { addressText, replyTargets } from "../../lib/accounts/contact-links";
 import type {
@@ -15,7 +16,7 @@ import { ChannelMark } from "../sequences/channel-mark";
 import { ReplyAction } from "./reply-action";
 import { MeetingScribble, NoteScribble, PhoneScribble } from "./timeline-marks";
 
-/** What each kind of touch is called, and who it was by: the reader sees "Message received" under the person. */
+/** What each kind of touch is called. */
 export function useKindLabel() {
   const { t } = useLingui();
   const labels: Record<InteractionKind, string> = {
@@ -53,13 +54,6 @@ function useReplyLabel() {
   return (channel: InteractionChannel) => labels[channel];
 }
 
-const clock = (iso: string, locale?: string) =>
-  new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-
-/** Yours is the ink of the theme, so it stays the strong side in light and in dark. Theirs stays a card. */
-const MINE = "bg-foreground text-background";
-const THEIRS = "border border-border bg-card text-card-foreground";
-
 /** Opens the conversation with the person, when there is nothing of theirs to answer. */
 function useOpenLabel() {
   const { t } = useLingui();
@@ -72,6 +66,29 @@ function useOpenLabel() {
   return (channel: InteractionChannel) => labels[channel];
 }
 
+const HOUR_MS = 3_600_000;
+
+const clock = (iso: string, locale?: string) =>
+  new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+
+function formatEntryTime(
+  iso: string,
+  nowMs: number,
+  isToday: boolean,
+  locale?: string,
+): { short: string; full: string } {
+  const date = new Date(iso);
+  const full = date.toLocaleString(locale);
+  const ageMs = nowMs - date.getTime();
+  if (isToday && ageMs >= 0 && ageMs < 12 * HOUR_MS) {
+    const minutes = Math.floor(ageMs / 60_000);
+    if (minutes < 1) return { short: "Now", full };
+    if (minutes < 60) return { short: `${minutes}m`, full };
+    return { short: `${Math.floor(minutes / 60)}h`, full };
+  }
+  return { short: clock(iso, locale), full };
+}
+
 function useDayLabel() {
   const { t, i18n } = useLingui();
   const locale = i18n?.locale;
@@ -82,42 +99,64 @@ function useDayLabel() {
       a.getFullYear() === b.getFullYear() &&
       a.getMonth() === b.getMonth() &&
       a.getDate() === b.getDate();
-    if (same(day.date, today)) return t`Today`;
-    if (same(day.date, yesterday)) return t`Yesterday`;
-    return day.date.toLocaleDateString(locale, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      ...(day.date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
-    });
+    if (same(day.date, today)) return { label: t`Today`, isToday: true };
+    if (same(day.date, yesterday)) return { label: t`Yesterday`, isToday: false };
+    return {
+      label: day.date.toLocaleDateString(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        ...(day.date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+      }),
+      isToday: false,
+    };
   };
 }
 
-/**
- * The same call Contas remetentes makes: `<ChannelMark channel={channel} />` at its default 20px,
- * sitting in an items-center row with gap-2. The page-colored backing lets the rail run behind it.
- */
-function ChannelMarker({
+/** Circular timeline node marker, showing the contact photo on replies when present or the channel/event mark. */
+function TimelineMarker({
   channel,
   kind,
   label,
+  tone,
+  avatar,
 }: {
   channel: InteractionChannel | null;
   kind: InteractionKind;
   label: string;
+  tone: "neutral" | "success";
+  avatar?: string | null | undefined;
 }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
   const sequence =
     channel === "email" || channel === "whatsapp" || channel === "linkedin" ? channel : null;
   const call = channel === "phone" || kind === "call";
   const note = kind === "note";
+
   return (
     <span
       role="img"
       aria-label={label}
-      className="relative z-1 flex size-5 shrink-0 items-center bg-background"
+      data-tone={tone}
+      className={cn(
+        "relative z-1 flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border ring-4 ring-background transition-transform duration-200 motion-reduce:transition-none",
+        tone === "success"
+          ? "border-success/50 bg-success/10"
+          : "border-border bg-card",
+      )}
     >
-      {sequence ? (
-        <ChannelMark channel={sequence} />
+      {avatar && !photoFailed ? (
+        <img
+          src={avatar}
+          alt=""
+          width={28}
+          height={28}
+          decoding="async"
+          onError={() => setPhotoFailed(true)}
+          className="size-full object-cover"
+        />
+      ) : sequence ? (
+        <ChannelMark channel={sequence} size={16} />
       ) : note ? (
         <NoteScribble />
       ) : call ? (
@@ -129,18 +168,13 @@ function ChannelMarker({
   );
 }
 
-/**
- * Moves a message that came in through a bridge to the other side. The bridge could not always tell whose it was, and
- * only the person who was there can: nothing else about a message is ever changed by hand.
- */
+/** Moves a message that came in through a bridge to the other side when it was misattributed. */
 function FlipButton({
   note,
   onFlip,
-  className,
 }: {
   note: TimelineNote;
   onFlip: ((id: string) => Promise<void>) | undefined;
-  className?: string;
 }) {
   const { t } = useLingui();
   if (!onFlip || note.origin !== "bridge") return null;
@@ -151,68 +185,15 @@ function FlipButton({
       aria-label={label}
       title={label}
       onClick={() => void onFlip(note.id).catch(() => undefined)}
-      className={cn(
-        "rounded-full p-1 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-hover/message:opacity-100",
-        className,
-      )}
+      className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <ArrowLeftRight size={12} strokeWidth={1.8} aria-hidden="true" />
+      <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
+      <span>{label}</span>
     </button>
   );
 }
 
-function NoteBubble({
-  note,
-  speaker,
-  mine,
-  locale,
-  quiet = false,
-  onFlip,
-}: {
-  note: TimelineNote;
-  speaker: string;
-  mine: boolean;
-  locale?: string;
-  /** The entry already names both sides; the speaker stays for screen readers only. */
-  quiet?: boolean;
-  onFlip?: (id: string) => Promise<void>;
-}) {
-  return (
-    <li
-      data-speaker={mine ? "workspace" : "person"}
-      className={cn(
-        "group/message relative flex w-fit max-w-[85%] flex-col gap-0.5 rounded-2xl px-3 py-1.5",
-        mine ? cn("self-end", MINE) : cn("self-start", THEIRS),
-      )}
-    >
-      <FlipButton
-        note={note}
-        onFlip={onFlip}
-        className={cn("absolute top-1/2 -translate-y-1/2", mine ? "-left-7" : "-right-7")}
-      />
-      {speaker ? (
-        <span className={cn("text-xs font-medium", mine && "opacity-80", quiet && "sr-only")}>
-          {speaker}
-        </span>
-      ) : null}
-      <span className="text-[13px] whitespace-pre-line">{note.note}</span>
-      <time
-        dateTime={note.at}
-        className={cn("text-[11px] tabular-nums", mine ? "opacity-70" : "text-muted-foreground")}
-      >
-        {clock(note.at, locale)}
-      </time>
-    </li>
-  );
-}
-
-const NAME = "font-medium";
-const QUIET = "text-muted-foreground";
-
-/**
- * Who an entry is between, as one sentence a translator can reorder: "You to Ana", "You and Ana", "Ana",
- * "Call with Ana", "Note about Ana".
- */
+/** Actor-first activity title matching the reference timeline grammar. */
 function EntryTitle({
   entry,
   person,
@@ -222,76 +203,104 @@ function EntryTitle({
   person: string;
   kind: string;
 }) {
-  if (entry.voice === "both") {
-    return person ? (
-      <span className={NAME}>
-        <Trans>You and {person}</Trans>
-      </span>
-    ) : (
-      <span className={NAME}>
-        <Trans>You</Trans>
-      </span>
-    );
-  }
-  if (entry.voice === "workspace" && entry.author?.kind === "bot") {
-    const bot = entry.author.name;
-    return person ? (
-      <Trans>
-        <span className={NAME}>{bot}</span>
-        <span className={QUIET}> to </span>
-        <span className={NAME}>{person}</span>
-      </Trans>
-    ) : (
-      <span className={NAME}>{bot}</span>
-    );
-  }
   if (entry.voice === "workspace") {
-    return person ? (
-      <Trans>
-        <span className={NAME}>You</span>
-        <span className={QUIET}> to </span>
-        <span className={NAME}>{person}</span>
-      </Trans>
-    ) : (
-      <span className={NAME}>
-        <Trans>You</Trans>
-      </span>
+    const actor = entry.author?.kind === "bot" ? entry.author.name : <Trans>You</Trans>;
+    return (
+      <>
+        <span className="font-medium text-foreground">{actor}</span>{" "}
+        <span className="text-muted-foreground">
+          {person ? <Trans>sent to {person}</Trans> : <Trans>sent</Trans>}
+        </span>
+      </>
     );
   }
-  if (entry.voice === "person") return <span className={NAME}>{person || kind}</span>;
-  if (!person) return <span className={NAME}>{kind}</span>;
+  if (entry.voice === "person") {
+    return (
+      <>
+        <span className="font-medium text-foreground">{person || kind}</span>{" "}
+        {person ? (
+          <span className="text-muted-foreground">
+            {entry.kind === "email_received" ? <Trans>sent an email</Trans> : <Trans>replied</Trans>}
+          </span>
+        ) : null}
+      </>
+    );
+  }
+  if (!person) return <span className="font-medium text-foreground">{kind}</span>;
   return entry.kind === "note" ? (
-    <Trans>
-      <span className={NAME}>{kind}</span>
-      <span className={QUIET}> about </span>
-      <span className={NAME}>{person}</span>
-    </Trans>
+    <>
+      <span className="font-medium text-foreground">{kind}</span>{" "}
+      <span className="text-muted-foreground">
+        <Trans>about {person}</Trans>
+      </span>
+    </>
   ) : (
-    <Trans>
-      <span className={NAME}>{kind}</span>
-      <span className={QUIET}> with </span>
-      <span className={NAME}>{person}</span>
-    </Trans>
+    <>
+      <span className="font-medium text-foreground">{kind}</span>{" "}
+      <span className="text-muted-foreground">
+        <Trans>with {person}</Trans>
+      </span>
+    </>
   );
 }
 
-/** How many of a conversation's latest messages show before it is opened. */
-const PREVIEW_MESSAGES = 3;
+function TimelineMessageRow({
+  note,
+  speaker,
+  locale,
+  onFlip,
+}: {
+  note: TimelineNote;
+  speaker: string;
+  locale?: string;
+  onFlip?: (id: string) => Promise<void>;
+}) {
+  const mine = note.voice === "workspace";
+  return (
+    <li
+      data-speaker={mine ? "workspace" : "person"}
+      className={cn(
+        "flex flex-col gap-1 border-l-2 py-1 pl-3",
+        mine ? "border-border" : "border-success/60",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-medium text-foreground">{speaker}</span>
+        <span className="flex items-center gap-2">
+          <FlipButton note={note} onFlip={onFlip} />
+          <time dateTime={note.at} className="text-muted-foreground tabular-nums">
+            {clock(note.at, locale)}
+          </time>
+        </span>
+      </div>
+      <p className="text-[13px] leading-relaxed whitespace-pre-line text-foreground/90">
+        {note.note}
+      </p>
+    </li>
+  );
+}
 
 function Entry({
   entry,
   contact,
   last,
+  isToday,
+  nowMs,
   gmail,
   pickerOpen,
+  expanded,
+  onToggle,
   onFlip,
 }: {
   entry: TimelineEntry;
   contact: Contact | undefined;
   last: boolean;
+  isToday: boolean;
+  nowMs: number;
   gmail: boolean;
-  /** Preview only: the address picker of this entry starts open. */
   pickerOpen?: boolean;
+  expanded: boolean;
+  onToggle: () => void;
   onFlip?: (id: string) => Promise<void>;
 }) {
   const { t, i18n } = useLingui();
@@ -299,14 +308,10 @@ function Entry({
   const channelLabel = useChannelLabel();
   const replyLabel = useReplyLabel();
   const openLabel = useOpenLabel();
-  const [open, setOpen] = useState(false);
   const detailId = useId();
   const reply =
     entry.kind === "note" ? null : replyTargets(entry.kind, entry.channel, contact, entry.address);
-  // The person spoke last (the newest touch is theirs): answering is the next step. Otherwise it only opens the chat.
   const answer = entry.kind === "message_received" || entry.kind === "email_received";
-  const first = entry.notes.length === 1 ? entry.notes[0] : undefined;
-  const conversation = entry.notes.length > 1;
   const person = contact?.name ?? "";
   const you = t`You`;
   const locale = i18n?.locale;
@@ -318,7 +323,7 @@ function Entry({
       : channelLabel(entry.channel)
     : null;
   const meta = [
-    entry.voice === "event" || entry.voice === "both" ? null : kindLabel(entry.kind),
+    kindLabel(entry.kind),
     entry.kind === "note" ? null : where,
     entry.count > 1 ? t`${entry.count} messages` : null,
     entry.origin === "manual" ? t`Recorded by hand` : null,
@@ -326,13 +331,22 @@ function Entry({
     .filter(Boolean)
     .join(" · ");
   const markerLabel = entry.channel ? channelLabel(entry.channel) : kindLabel(entry.kind);
-  // Oldest first, so a conversation reads downward to the latest line.
+  // Oldest first inside an expanded group so messages read chronologically top-to-bottom.
   const thread = [...entry.notes].reverse();
-  const shown = open ? thread : thread.slice(-PREVIEW_MESSAGES);
-  const hidden = thread.length - shown.length;
+  const hasDetail = thread.length > 0;
+  const preview = entry.notes[0];
+  const time = formatEntryTime(entry.at, nowMs, isToday, locale);
+  const tone = entry.voice === "person" ? "success" : "neutral";
+  const speakerOf = (note: TimelineNote) =>
+    note.voice === "workspace"
+      ? note.author?.kind === "bot"
+        ? note.author.name
+        : you
+      : person || kindLabel(entry.kind);
+
   return (
     <li
-      className="relative flex items-start gap-2 pb-5 pl-0 last:pb-1"
+      className="relative flex items-start gap-3 pb-5 last:pb-1"
       data-testid="interaction-entry"
       data-voice={entry.voice}
       data-contact={entry.contactId ?? ""}
@@ -340,20 +354,72 @@ function Entry({
       {last ? null : (
         <span
           aria-hidden="true"
-          className="absolute top-0 bottom-0 left-2.5 w-px -translate-x-1/2 bg-border"
+          className="absolute top-7 bottom-0 left-3.5 w-px -translate-x-1/2 bg-border"
         />
       )}
-      <ChannelMarker channel={entry.channel} kind={entry.kind} label={markerLabel} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <div className="min-w-0">
-            <p className="text-sm">
-              <EntryTitle entry={entry} person={person} kind={kindLabel(entry.kind)} />
-            </p>
-            {meta ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
-          </div>
-          <div className="flex items-center gap-2">
-            {reply ? (
+      <TimelineMarker
+        channel={entry.channel}
+        kind={entry.kind}
+        label={markerLabel}
+        tone={tone}
+        avatar={entry.voice === "person" ? contact?.photo : null}
+      />
+      <div className="min-w-0 flex-1 pt-0.5">
+        <div className="flex items-start justify-between gap-2">
+          {hasDetail ? (
+            <button
+              type="button"
+              data-timeline-trigger=""
+              aria-expanded={expanded}
+              aria-controls={expanded ? detailId : undefined}
+              onClick={onToggle}
+              className="group flex min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 rounded-md py-0.5 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm leading-snug">
+                  <EntryTitle entry={entry} person={person} kind={kindLabel(entry.kind)} />
+                </span>
+                {meta ? <span className="block text-xs text-muted-foreground">{meta}</span> : null}
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                <time
+                  className="text-xs text-muted-foreground tabular-nums"
+                  dateTime={entry.at}
+                  title={time.full}
+                >
+                  {time.short}
+                </time>
+                <ChevronDown
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className={cn(
+                    "text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+                    expanded && "rotate-180",
+                  )}
+                />
+              </span>
+            </button>
+          ) : (
+            <div className="flex min-w-0 flex-1 items-start justify-between gap-3 py-0.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm leading-snug">
+                  <EntryTitle entry={entry} person={person} kind={kindLabel(entry.kind)} />
+                </p>
+                {meta ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
+              </div>
+              <time
+                className="shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums"
+                dateTime={entry.at}
+                title={time.full}
+              >
+                {time.short}
+              </time>
+            </div>
+          )}
+
+          {reply ? (
+            <div className="shrink-0 pt-0.5">
               <ReplyAction
                 channel={reply.channel}
                 options={reply.options}
@@ -363,88 +429,34 @@ function Entry({
                 gmail={gmail}
                 {...(pickerOpen ? { defaultOpen: true } : {})}
               />
-            ) : null}
-            <time
-              className="text-xs text-muted-foreground tabular-nums"
-              dateTime={entry.at}
-              title={new Date(entry.at).toLocaleString()}
-            >
-              {clock(entry.at, locale)}
-            </time>
-          </div>
+            </div>
+          ) : null}
         </div>
-        {first && entry.voice !== "event" ? (
-          <div
-            className={cn(
-              "group/message mt-1.5 flex items-center gap-1",
-              entry.voice === "workspace" && "flex-row-reverse",
-            )}
-          >
-            <p
-              className={cn(
-                "line-clamp-3 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 text-[13px] whitespace-pre-line",
-                entry.voice === "workspace" ? MINE : THEIRS,
-              )}
-            >
-              {first.note}
-            </p>
-            <FlipButton note={first} onFlip={onFlip} />
+
+        {!expanded && preview ? (
+          <div className="mt-1.5 flex items-center justify-between gap-2 border-l-2 border-border pl-3">
+            <p className="line-clamp-2 text-[13px] text-muted-foreground">{preview.note}</p>
+            {entry.notes.length === 1 ? <FlipButton note={preview} onFlip={onFlip} /> : null}
           </div>
-        ) : first ? (
-          <p className="mt-1 line-clamp-3 text-[13px] whitespace-pre-line text-muted-foreground">
-            {first.note}
-          </p>
         ) : null}
-        {conversation ? (
-          <>
-            <ul
-              id={detailId}
-              data-testid="interaction-messages"
-              className={cn(
-                "mt-2 flex flex-col gap-1.5",
-                open && "max-h-80 overflow-y-auto rounded-lg bg-muted/40 p-2.5",
-              )}
-            >
-              {shown.map((note) => (
-                <NoteBubble
+
+        {expanded && hasDetail ? (
+          <div
+            id={detailId}
+            className="mt-2 rounded-lg border border-border bg-muted/25 px-3 py-2.5"
+          >
+            <ul data-testid="interaction-messages" className="flex flex-col gap-2">
+              {thread.map((note) => (
+                <TimelineMessageRow
                   key={note.id}
                   note={note}
+                  speaker={speakerOf(note)}
                   locale={locale}
-                  mine={note.voice === "workspace"}
-                  speaker={
-                    note.voice === "workspace"
-                      ? note.author?.kind === "bot"
-                        ? note.author.name
-                        : you
-                      : person
-                  }
-                  quiet
                   {...(onFlip ? { onFlip } : {})}
                 />
               ))}
             </ul>
-            {hidden > 0 || open ? (
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={detailId}
-                onClick={() => setOpen((current) => !current)}
-                className="mt-1.5 inline-flex items-center gap-1 rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <ChevronDown
-                  size={14}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                  className={cn("transition-transform", open && "rotate-180")}
-                />
-                {open ? (
-                  <Trans>Show the latest only</Trans>
-                ) : (
-                  <Trans>Show the whole conversation ({entry.notes.length})</Trans>
-                )}
-              </button>
-            ) : null}
-          </>
+          </div>
         ) : null}
       </div>
     </li>
@@ -452,9 +464,8 @@ function Entry({
 }
 
 /**
- * The touches with the account as a timeline inside a frame that scrolls, so a long relationship does not stretch the
- * page. Days are pinned while their entries scroll, a chat is one entry that opens to its messages, and a reply carries
- * the button that opens the conversation where it happened.
+ * Activity timeline grouped by day, with sticky day headers, connecting rails, explicit direction per side
+ * (never mixing sent and received messages), keyboard navigation and expandable message details.
  */
 export function InteractionTimeline({
   interactions,
@@ -477,12 +488,47 @@ export function InteractionTimeline({
 }) {
   const { t } = useLingui();
   const dayLabel = useDayLabel();
+  const scrollerRef = useRef<HTMLElement>(null);
   const days = useMemo(() => buildTimeline(interactions, contacts), [interactions, contacts]);
   const byId = useMemo(() => new Map(contacts.map((contact) => [contact.id, contact])), [contacts]);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const nowMs = Date.now();
+
+  function toggle(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const triggers = [
+      ...(scrollerRef.current?.querySelectorAll<HTMLElement>("[data-timeline-trigger]") ?? []),
+    ];
+    const index = triggers.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? triggers.length - 1
+          : Math.min(
+              Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0),
+              triggers.length - 1,
+            );
+    triggers[next]?.focus();
+  }
+
   return (
     <section
+      ref={scrollerRef}
       aria-label={t`Interactions`}
       data-testid="interaction-timeline"
+      onKeyDown={onKeyDown}
       className="rk-scroll max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-background"
     >
       {sources.length > 0 ? (
@@ -501,29 +547,36 @@ export function InteractionTimeline({
           ))}
         </ol>
       ) : null}
-      {days.map((day) => (
-        <section key={day.day} aria-label={dayLabel(day)}>
-          <h3 className="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-            <span className="capitalize">{dayLabel(day)}</span>
-            <span className="font-normal tabular-nums">
-              {day.count === 1 ? t`1 interaction` : t`${day.count} interactions`}
-            </span>
-          </h3>
-          <ol className="px-4 pt-4 pb-2">
-            {day.entries.map((entry, index) => (
-              <Entry
-                key={entry.id}
-                entry={entry}
-                contact={entry.contactId ? byId.get(entry.contactId) : undefined}
-                last={index === day.entries.length - 1}
-                gmail={gmail}
-                {...(onFlip ? { onFlip } : {})}
-                {...(pickerOpenFor === entry.id ? { pickerOpen: true } : {})}
-              />
-            ))}
-          </ol>
-        </section>
-      ))}
+      {days.map((day) => {
+        const { label, isToday } = dayLabel(day);
+        return (
+          <section key={day.day} aria-label={label}>
+            <h3 className="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+              <span className="capitalize">{label}</span>
+              <span className="font-normal tabular-nums">
+                {day.count === 1 ? t`1 interaction` : t`${day.count} interactions`}
+              </span>
+            </h3>
+            <ol className="px-4 pt-4 pb-2">
+              {day.entries.map((entry, index) => (
+                <Entry
+                  key={entry.id}
+                  entry={entry}
+                  contact={entry.contactId ? byId.get(entry.contactId) : undefined}
+                  last={index === day.entries.length - 1}
+                  isToday={isToday}
+                  nowMs={nowMs}
+                  gmail={gmail}
+                  expanded={expanded.has(entry.id)}
+                  onToggle={() => toggle(entry.id)}
+                  {...(onFlip ? { onFlip } : {})}
+                  {...(pickerOpenFor === entry.id ? { pickerOpen: true } : {})}
+                />
+              ))}
+            </ol>
+          </section>
+        );
+      })}
     </section>
   );
 }

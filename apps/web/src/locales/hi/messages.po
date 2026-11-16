@@ -760,6 +760,10 @@ msgstr ""
 msgid "{steps} steps"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "{suggestedCount} suggestions in committee"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -812,22 +816,6 @@ msgid "@{0}"
 msgstr "@{0}"
 
 #: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{bot}</0><1> to </1><2>{person}</2>"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{kind}</0><1> about </1><2>{person}</2>"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>{kind}</0><1> with </1><2>{person}</2>"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "<0>You</0><1> to </1><2>{person}</2>"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr ""
 
@@ -877,6 +865,10 @@ msgstr "एक सब्सक्रिप्शन क्रेडेंशि�
 msgid "About {label}"
 msgstr "{label} के बारे में"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "about {person}"
+msgstr ""
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr ""
@@ -912,6 +904,10 @@ msgstr "खाता"
 msgid "Account default"
 msgstr "खाता डिफ़ॉल्ट"
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "Account details"
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -935,6 +931,10 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Account research"
+msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+msgid "Account scope"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -1298,6 +1298,7 @@ msgstr "एजेंट:"
 msgid "Agree"
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
 msgstr ""
@@ -2135,6 +2136,7 @@ msgid "Can't read images"
 msgstr "तस्वीरें नहीं पढ़ सकता"
 
 #: src/components/AskCard.tsx
+#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -2274,6 +2276,11 @@ msgstr "मॉडल बदलें"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Change password"
 msgstr "पासवर्ड बदलें"
+
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-pickers.tsx
+msgid "Change stage for {0}"
+msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Change the bots' number"
@@ -3982,12 +3989,12 @@ msgid "Create your password"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "Created"
 msgstr ""
 
-#. placeholder {0}: account.createdByName
-#: src/pages/accounts/account-page.tsx
-msgid "Created by {0}"
+#: src/pages/accounts/account-sidebar.tsx
+msgid "Created by"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -4316,6 +4323,7 @@ msgstr ""
 msgid "Desktop update"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Details"
@@ -4325,7 +4333,7 @@ msgstr "विवरण"
 msgid "Developer"
 msgstr ""
 
-#: src/pages/shell/composer.tsx
+#: src/components/composer/DictationPill.tsx
 msgid "Dictate"
 msgstr ""
 
@@ -4926,7 +4934,7 @@ msgstr "विफलता प्रबंधन"
 msgid "Fast replies"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "Federal Revenue"
 msgstr ""
 
@@ -5116,6 +5124,7 @@ msgid "First time here?"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 msgid "Fit"
@@ -5404,6 +5413,7 @@ msgstr "हेडर"
 msgid "Hear a sample"
 msgstr "एक नमूना सुनें"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Heat"
 msgstr ""
@@ -5487,6 +5497,7 @@ msgid "Hold to talk, release to send"
 msgstr "बोलने के लिए दबाए रखें, भेजने के लिए छोड़ें"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-page.tsx
 msgid "Hot"
 msgstr ""
 
@@ -5780,6 +5791,10 @@ msgstr "इंटीग्रेशन"
 msgid "Interactions"
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
+msgid "Interactions & notes"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Interrogate"
 msgstr ""
@@ -5953,6 +5968,7 @@ msgstr "पिछली जाँच {0}: बदलाव हुए"
 msgid "Last check {0}: no changes"
 msgstr "पिछली जाँच {0}: कोई बदलाव नहीं"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last contact"
 msgstr ""
@@ -6190,8 +6206,8 @@ msgid "Local computer access requires the latest desktop app."
 msgstr ""
 
 #: src/pages/accounts/account-location.tsx
-#: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Location"
@@ -6857,6 +6873,10 @@ msgstr "म्यूट करें"
 msgid "Muted"
 msgstr "माइक बंद है"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "My accounts"
+msgstr ""
+
 #: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr ""
@@ -6962,6 +6982,7 @@ msgstr ""
 msgid "Needs: {names}"
 msgstr "ज़रूरी: {names}"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
 msgstr ""
@@ -7201,6 +7222,7 @@ msgid "No contacts match"
 msgstr ""
 
 #: src/pages/accounts/account-contacts.tsx
+#: src/pages/accounts/account-sidebar.tsx
 msgid "No contacts yet"
 msgstr ""
 
@@ -7953,14 +7975,11 @@ msgid "Over R$ 4.8 million a year"
 msgstr ""
 
 #: src/lib/identity-display.ts
+#: src/pages/accounts/account-sidebar.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/Board.tsx
 msgid "Owner"
 msgstr "मालिक"
-
-#. placeholder {0}: account.assignedUserName
-#: src/pages/accounts/account-page.tsx
-msgid "Owner: {0}"
-msgstr ""
 
 #: src/components/markdown-copy.tsx
 msgid "Page {page} of {count}"
@@ -8101,6 +8120,7 @@ msgstr ""
 msgid "Pending suggestions"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/GroupPanel.tsx
 msgid "People"
@@ -8886,6 +8906,10 @@ msgstr ""
 msgid "Replaces the instructions of another bot of the space."
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "replied"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
@@ -9588,6 +9612,10 @@ msgstr ""
 msgid "See accounts"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
+msgid "See all"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "See contact history"
 msgstr ""
@@ -9637,6 +9665,7 @@ msgstr ""
 msgid "Seed template"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -9667,10 +9696,6 @@ msgstr "एक बॉट चुनें"
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
-msgstr ""
-
-#: src/pages/accounts/account-page.tsx
-msgid "Select member"
 msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
@@ -9777,6 +9802,7 @@ msgstr ""
 msgid "Sends an update or a question to another bot of yours."
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-card.tsx
 msgid "sent"
 msgstr ""
@@ -9794,9 +9820,17 @@ msgstr ""
 msgid "Sent {0}"
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "sent an email"
+msgstr ""
+
 #. placeholder {0}: account.crmName
 #: src/pages/accounts/account-actions.tsx
 msgid "Sent to {0}"
+msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "sent to {person}"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -9815,6 +9849,7 @@ msgstr ""
 msgid "Sequence not found"
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -9948,15 +9983,6 @@ msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
-msgstr ""
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show the latest only"
-msgstr ""
-
-#. placeholder {0}: entry.notes.length
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "Show the whole conversation ({0})"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -10243,6 +10269,7 @@ msgstr "वाक् मॉडल"
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO अस्थायी रूप से उपलब्ध नहीं है। फिर कोशिश करें।"
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Stage"
 msgstr ""
@@ -10328,7 +10355,7 @@ msgstr "रोकें"
 msgid "Stop computer"
 msgstr ""
 
-#: src/pages/shell/composer.tsx
+#: src/components/composer/DictationPill.tsx
 msgid "Stop dictation"
 msgstr ""
 
@@ -11136,12 +11163,9 @@ msgstr ""
 msgid "Transcription response is too large."
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-msgid "Transfer lead to member"
-msgstr ""
-
-#: src/pages/accounts/account-page.tsx
-msgid "Transfer to:"
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-pickers.tsx
+msgid "Transfer {0} owner"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
@@ -11211,7 +11235,8 @@ msgstr "अपना उत्तर लिखें"
 msgid "Types"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/accounts/accounts-table.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/Shell.tsx
 msgid "Unassigned"
@@ -11615,6 +11640,7 @@ msgstr ""
 msgid "Webhook"
 msgstr ""
 
+#: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -11844,6 +11870,10 @@ msgstr ""
 msgid "Widen to {name}"
 msgstr ""
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "with {person}"
+msgstr ""
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
 msgstr ""
@@ -11860,6 +11890,7 @@ msgstr ""
 msgid "Without signals"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-board.tsx
 msgid "Won"
 msgstr "जीता गया"
@@ -11948,10 +11979,6 @@ msgstr "कल"
 #: src/pages/SpaceMembersSection.tsx
 msgid "You"
 msgstr "आप"
-
-#: src/pages/accounts/interaction-timeline.tsx
-msgid "You and {person}"
-msgstr ""
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."

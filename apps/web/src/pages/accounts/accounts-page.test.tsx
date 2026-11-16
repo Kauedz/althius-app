@@ -661,4 +661,25 @@ describe("AccountsPage", () => {
       expect(document.body.querySelector('[aria-label="CSV file"]')).not.toBeNull();
     });
   });
+
+  it("filters accounts by Hot scope pill and back to All", async () => {
+    api.accounts.list.mockResolvedValue([
+      account("a1", "Hot Corp", "discovery", { hotSignals: 2 }),
+      account("a2", "Cold Corp", "discovery", { hotSignals: 0 }),
+    ]);
+    await mount("/app/contas");
+    expect(document.body.textContent).toContain("Hot Corp");
+    expect(document.body.textContent).toContain("Cold Corp");
+    const hotToggle = [...document.body.querySelectorAll("button")].find((b) =>
+      b.textContent?.startsWith("Hot"),
+    );
+    await click(hotToggle);
+    expect(document.body.textContent).toContain("Hot Corp");
+    expect(document.body.textContent).not.toContain("Cold Corp");
+    const allToggle = [...document.body.querySelectorAll("button")].find((b) =>
+      b.textContent?.startsWith("All"),
+    );
+    await click(allToggle);
+    expect(document.body.textContent).toContain("Cold Corp");
+  });
 });

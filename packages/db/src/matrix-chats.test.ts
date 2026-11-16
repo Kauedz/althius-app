@@ -237,6 +237,34 @@ describe("who wrote a message in a bridged room", () => {
     expect(targetSequence.updateMany).not.toHaveBeenCalled();
   });
 
+  it("matches Brazilian numbers across missing country code or 9th digit", async () => {
+    const { prisma, targetInteraction } = room({ address: "(11) 98765-4321" }, "1111112222");
+    await recordMatrixReply(prisma, { ...text, eventId: "$4b", sender: owner });
+    expect(created(targetInteraction)).toMatchObject({ kind: "message_sent" });
+
+    const contactNo9 = room({ address: "(11) 98765-4321" });
+    await recordMatrixReply(contactNo9.prisma, {
+      ...text,
+      eventId: "$4c",
+      sender: "@whatsapp_551187654321:althius.local",
+    });
+    expect(created(contactNo9.targetInteraction)).toMatchObject({ kind: "message_received" });
+  });
+
+  it("knows the owner on LinkedIn by their connected login id when personMxid is missing", async () => {
+    const { prisma, targetInteraction, targetSequence } = room(
+      { channel: "linkedin", address: "https://linkedin.com/in/rita" },
+      "owner-li-42",
+    );
+    await recordMatrixReply(prisma, {
+      ...text,
+      eventId: "$4d",
+      sender: "@linkedin_owner-li-42:althius.local",
+    });
+    expect(created(targetInteraction)).toMatchObject({ kind: "message_sent" });
+    expect(targetSequence.updateMany).not.toHaveBeenCalled();
+  });
+
   it("keeps taking a sender it cannot place as the person's, so a reply is never lost", async () => {
     const { prisma, targetInteraction } = room({ address: "+5511987654321" }, null);
     await recordMatrixReply(prisma, {

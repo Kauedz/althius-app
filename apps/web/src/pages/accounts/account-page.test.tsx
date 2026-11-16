@@ -90,9 +90,27 @@ const api = vi.hoisted(() => ({
   accounts: {
     get: vi.fn(),
     list: vi.fn(),
+    move: vi.fn(),
+    win: vi.fn(),
+    transfer: vi.fn(),
     restore: vi.fn(),
     subscribe: vi.fn(),
     setLocation: vi.fn(),
+  },
+  me: vi.fn(async () => ({ userId: "u-1", isSpaceOwner: true, isAdmin: false })),
+  spaces: {
+    members: {
+      list: vi.fn(async () => ({
+        members: [
+          { userId: "u-1", name: "Alice" },
+          { userId: "u-2", name: "Bruno" },
+        ],
+        invitations: [],
+        seats: { used: 2, limit: null },
+        canManage: true,
+        yourRole: "owner",
+      })),
+    },
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
@@ -157,6 +175,15 @@ async function mount(state?: unknown, search = "") {
       </QueryClientProvider>,
     ),
   );
+  await settle();
+}
+
+async function openTab(name: string) {
+  const tab = [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) =>
+    el.textContent?.includes(name),
+  );
+  expect(tab).toBeTruthy();
+  await act(async () => tab?.click());
   await settle();
 }
 
@@ -251,23 +278,24 @@ describe("AccountPage", () => {
     });
   });
 
-  it("puts the buying committee right after the contacts, where the person looks for it", async () => {
+  it("puts the buying committee right after the contacts on the Contacts tab", async () => {
     api.accounts.get.mockResolvedValue(detail());
     await mount();
+    await openTab("Contacts");
     const sections = [...container.querySelectorAll("section[id]")].map((section) => section.id);
     expect(sections.indexOf("committee")).toBe(sections.indexOf("contacts") + 1);
-    expect(sections.indexOf("committee")).toBeLessThan(sections.indexOf("interactions"));
-    expect(sections.indexOf("committee")).toBeLessThan(sections.indexOf("sequence"));
+    expect(sections).toContain("location");
+    expect(sections).toContain("registry");
   });
 
-  it("shows the header of the account", async () => {
+  it("shows the header of the account and details in the sidebar", async () => {
     api.accounts.get.mockResolvedValue(detail());
     await mount();
     expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
     const site = container.querySelector<HTMLAnchorElement>('a[href="https://acme.example"]');
     expect(site?.getAttribute("rel")).toContain("noopener");
     expect(container.textContent).toContain("Logística");
-    expect(container.textContent).toContain("Created by Prospectora");
+    expect(container.querySelector("#details")?.textContent).toContain("Prospectora");
     // A score from 1 to 3, with the reasons, and never "hot" or "cold" in words.
     expect(
       container.querySelector(
@@ -284,7 +312,7 @@ describe("AccountPage", () => {
     );
   });
 
-  it("shows the signals and the contacts of this account only", async () => {
+  it("shows the signals on the Signals tab and the contacts of this account on Contacts and sidebar People", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.signals.list.mockResolvedValue([
       {
@@ -302,7 +330,7 @@ describe("AccountPage", () => {
         accountId: "acc-1",
         accountName: "Acme Cargas",
         name: "Rita Souza",
-        role: null,
+        role: "CFO",
         email: null,
         phone: null,
         linkedinUrl: null,
@@ -323,6 +351,10 @@ describe("AccountPage", () => {
     await mount();
     expect(api.signals.list).toHaveBeenCalledWith({ accountId: "acc-1" }, expect.anything());
     expect(container.querySelector("#signals")?.textContent).toContain("Hired a head of sales");
+    const peopleSidebar = container.querySelector("#people")?.textContent ?? "";
+    expect(peopleSidebar).toContain("Rita Souza");
+    expect(peopleSidebar).not.toContain("Paulo Lima");
+    await openTab("Contacts");
     const contacts = container.querySelector("#contacts")?.textContent ?? "";
     expect(contacts).toContain("Rita Souza");
     expect(contacts).not.toContain("Paulo Lima");
@@ -345,6 +377,7 @@ describe("AccountPage", () => {
       },
     ]);
     await mount();
+    await openTab("Contacts");
     const contactsSection = container.querySelector("#contacts");
     const countBadge = contactsSection?.querySelector("[data-slot='badge'], .tabular-nums");
     expect(countBadge).toBeNull();
@@ -365,11 +398,12 @@ describe("AccountPage", () => {
     expect(sent[0].text).toContain("Acme Cargas");
   });
 
-  it("asks the bot to enrich the account with clean text, showing credit ceiling and opens its conversation", async () => {
+  it("asks the bot to enrich the account from the Contacts tab, showing credit ceiling and opening its conversation", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
     api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
     await mount();
+    await openTab("Contacts");
     expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
     const enrich = [...container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Enrich account"),
@@ -409,6 +443,7 @@ describe("AccountPage", () => {
     api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
     api.lgpd.status.mockResolvedValue({ accepted: true });
     await mount();
+    await openTab("Contacts");
     const find = [...container.querySelectorAll("button")].find(
       (b) => b.textContent?.trim() === "Find committee",
     );
@@ -429,10 +464,11 @@ describe("AccountPage", () => {
     api.accounts.get.mockResolvedValue(detail({ archivedAt: "2026-11-01T00:00:00.000Z" }));
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
     await mount();
+    await openTab("Contacts");
     expect(container.textContent).not.toContain("Find committee");
   });
 
-  it("shows the sequence of this account and lets the person approve it", async () => {
+  it("shows the sequence of this account on the Sequences tab and lets the person approve it", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.sequences.list.mockResolvedValue([
       {
@@ -461,12 +497,59 @@ describe("AccountPage", () => {
     api.sequences.approve.mockResolvedValue({});
     await mount();
     expect(api.sequences.list).toHaveBeenCalledWith({ accountId: "acc-1" }, expect.anything());
+    await openTab("Sequences");
     expect(container.querySelector("#sequence")?.textContent).toContain("Acme outreach");
     const approve = [...container.querySelectorAll("button")].find(
       (b) => b.textContent === "Approve",
     );
     await act(async () => approve?.click());
     expect(api.sequences.approve).toHaveBeenCalledWith({ id: "seq-1" });
+  });
+
+  it("combines notes and interactions in the Interactions & notes tab", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.notes.list.mockResolvedValue([
+      {
+        id: "n-1",
+        body: "Asked for proposal",
+        authorName: "Alice",
+        crmLabel: null,
+        occurredAt: "2026-11-10T10:00:00.000Z",
+        editable: true,
+      },
+    ]);
+    await mount();
+    await openTab("Interactions & notes");
+    expect(container.querySelector("#notes")?.textContent).toContain("Asked for proposal");
+    expect(container.querySelector("#interactions")).not.toBeNull();
+  });
+
+  it("allows changing stage and transferring owner from the Details sidebar", async () => {
+    api.accounts.get.mockResolvedValue(
+      detail({ assignedUserId: "u-1", assignedUserName: "Alice" }),
+    );
+    api.accounts.move.mockResolvedValue(detail({ stage: "meeting" }));
+    api.accounts.transfer.mockResolvedValue(detail({ assignedUserId: "u-2", assignedUserName: "Bruno" }));
+    await mount();
+    const stageTrigger = container.querySelector<HTMLElement>(
+      '[aria-label="Change stage for Acme Cargas"]',
+    );
+    await act(async () => stageTrigger?.click());
+    const meetingItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent === "Meeting",
+    ) as HTMLElement | undefined;
+    await act(async () => meetingItem?.click());
+    expect(api.accounts.move).toHaveBeenCalledWith({ id: "acc-1", stage: "meeting" });
+
+    const ownerTrigger = container.querySelector<HTMLElement>(
+      '[aria-label="Transfer Acme Cargas owner"]',
+    );
+    await act(async () => ownerTrigger?.click());
+    const brunoItem = [...document.body.querySelectorAll('[role="menuitem"]')].find((item) =>
+      item.textContent?.includes("Bruno"),
+    ) as HTMLElement | undefined;
+    await act(async () => brunoItem?.click());
+    expect(api.accounts.transfer).toHaveBeenCalledWith({ id: "acc-1", assignedUserId: "u-2" });
   });
 
   it("shows a not-found page for an unknown id", async () => {

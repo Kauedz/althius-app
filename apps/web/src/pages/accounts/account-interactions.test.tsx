@@ -175,13 +175,16 @@ describe("AccountInteractions", () => {
         }),
       );
 
-    it("makes a long chat one entry that opens to its messages", async () => {
+    it("makes a long chat one entry that opens in place to all its messages", async () => {
       render({ contacts: [person], interactions: chat(40, { channel: "whatsapp" }) });
       expect(container.querySelectorAll('[data-testid="interaction-entry"]')).toHaveLength(1);
       expect(container.textContent).toContain("40 messages");
-      // The latest three read at once; the rest opens on demand.
-      expect(container.querySelectorAll('[data-testid="interaction-messages"] li')).toHaveLength(3);
-      await act(async () => button("Show the whole conversation (40)")?.click());
+      expect(container.textContent).toContain("mensagem 39");
+      expect(container.querySelector('[data-testid="interaction-messages"]')).toBeNull();
+      const trigger = container.querySelector<HTMLButtonElement>("[data-timeline-trigger]");
+      expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+      await act(async () => trigger?.click());
+      expect(trigger?.getAttribute("aria-expanded")).toBe("true");
       expect(container.querySelectorAll('[data-testid="interaction-messages"] li')).toHaveLength(
         40,
       );
@@ -285,25 +288,25 @@ describe("AccountInteractions", () => {
       const items = [
         ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
       ];
-      expect(items[0]?.textContent).toContain("You to Rita Souza");
+      expect(items[0]?.textContent).toContain("You sent to Rita Souza");
       expect(items[0]?.textContent).toContain("Email sent");
       const email = items[0]?.querySelector("svg");
       expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
       expect(email?.getAttribute("data-channel")).toBe("email");
-      expect(email?.getAttribute("width")).toBe("20");
+      expect(email?.getAttribute("width")).toBe("16");
       // The very drawing of Contas remetentes: hand-drawn shapes in the brand colors, no filter.
       expect(email?.innerHTML).not.toContain("<filter");
       expect(email?.innerHTML.toUpperCase()).toContain("#EA4335");
-      expect(items[1]?.textContent).toContain("Rita Souza");
+      expect(items[1]?.textContent).toContain("Rita Souza replied");
       expect(items[1]?.textContent).toContain("Message received");
       const whatsapp = items[1]?.querySelector("svg");
       expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
       expect(whatsapp?.getAttribute("data-channel")).toBe("whatsapp");
-      expect(whatsapp?.getAttribute("width")).toBe("20");
+      expect(whatsapp?.getAttribute("width")).toBe("16");
       expect(whatsapp?.innerHTML.toUpperCase()).toContain("#25D366");
     });
 
-    it("opens one conversation and names who spoke, oldest first", async () => {
+    it("keeps sent and received messages in separate timeline entries with expandable detail", async () => {
       render({
         contacts: [person],
         interactions: [
@@ -333,34 +336,26 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      expect(container.querySelectorAll('[data-testid="interaction-entry"]')).toHaveLength(1);
-      expect(container.textContent).toContain("You and Rita Souza");
-      const marker = container.querySelector("[role='img']");
-      expect(marker?.getAttribute("aria-label")).toBe("LinkedIn");
-      const linkedin = marker?.querySelector("svg");
-      expect(linkedin?.getAttribute("data-channel")).toBe("linkedin");
-      expect(linkedin?.getAttribute("width")).toBe("20");
-      expect(linkedin?.innerHTML.toUpperCase()).toContain("#0A66C2");
-      const rows = [
-        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-messages"] li'),
+      const entries = [
+        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
       ];
-      expect(rows.map((row) => row.getAttribute("data-speaker"))).toEqual([
+      expect(entries).toHaveLength(3);
+      expect(entries.map((entry) => entry.getAttribute("data-voice"))).toEqual([
         "workspace",
         "person",
         "workspace",
       ]);
-      expect(rows[0]?.textContent).toContain("You");
-      expect(rows[0]?.textContent).toContain("oi Rita");
-      expect(rows[1]?.textContent).toContain("Rita Souza");
-      expect(rows[1]?.textContent).toContain("pode mandar");
-      expect(rows[2]?.textContent).toContain("segue o material");
-      expect(rows[0]?.className).toContain("self-end");
-      expect(rows[0]?.className).toContain("bg-foreground");
-      expect(rows[1]?.className).toContain("self-start");
-      expect(rows[1]?.className).toContain("bg-card");
+      expect(entries[0]?.textContent).toContain("You sent to Rita Souza");
+      expect(entries[1]?.textContent).toContain("Rita Souza replied");
+      expect(entries[1]?.querySelector("[role='img']")?.getAttribute("data-tone")).toBe("success");
+      const triggers = [...container.querySelectorAll<HTMLButtonElement>("[data-timeline-trigger]")];
+      await act(async () => triggers[1]?.click());
+      const expandedRow = entries[1]?.querySelector('[data-testid="interaction-messages"] li');
+      expect(expandedRow?.getAttribute("data-speaker")).toBe("person");
+      expect(expandedRow?.textContent).toContain("pode mandar");
     });
 
-    it("names a call with a plain glyph, not a brand mark or a plate", () => {
+    it("names a call with a plain glyph inside a circular timeline marker", () => {
       render({
         interactions: [
           interaction({
@@ -385,8 +380,7 @@ describe("AccountInteractions", () => {
         "Meeting",
       ]);
       for (const marker of markers) {
-        expect(marker.className).not.toContain("rounded");
-        expect(marker.className).toContain("bg-background");
+        expect(marker.className).toContain("rounded-full");
         expect(marker.querySelector("[data-connector]")).toBeNull();
         expect(marker.querySelector("[data-channel]")).toBeNull();
       }
@@ -621,13 +615,12 @@ describe("who sent what", () => {
       ...overrides,
     });
 
-  it("puts what the workspace wrote on its side and what the person wrote on theirs", () => {
+  it("separates what the workspace wrote from what the person wrote", () => {
     render({ interactions: [theirs({}), mine({ origin: "bridge" })] });
-    const sides = [...container.querySelectorAll("[data-speaker]")].map((bubble) =>
-      bubble.getAttribute("data-speaker"),
+    const voices = [...container.querySelectorAll('[data-testid="interaction-entry"]')].map(
+      (entry) => entry.getAttribute("data-voice"),
     );
-    // Oldest first inside the conversation, each on its own side.
-    expect(sides).toEqual(["workspace", "person"]);
+    expect(voices).toEqual(["person", "workspace"]);
   });
 
   it("names the bot that wrote to the person, and says You for a person of the workspace", () => {

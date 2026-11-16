@@ -124,7 +124,7 @@ describe("buildTimeline", () => {
     ]);
   });
 
-  it("joins a back-and-forth on one channel into one conversation, oldest note last", () => {
+  it("keeps sent and received messages as separate entries even on the same channel and hour", () => {
     const [day] = buildTimeline(
       [
         touch({
@@ -134,21 +134,28 @@ describe("buildTimeline", () => {
         }),
         touch({
           kind: "message_received",
-          occurredAt: "2026-11-09T12:10:00.000",
+          occurredAt: "2026-11-09T12:15:00.000",
           note: "pode mandar",
+        }),
+        touch({
+          kind: "message_received",
+          occurredAt: "2026-11-09T12:10:00.000",
+          note: "sim, tenho interesse",
         }),
         touch({ kind: "message_sent", occurredAt: "2026-11-09T12:00:00.000", note: "oi" }),
       ],
       [contact()],
     );
-    expect(day?.entries).toHaveLength(1);
-    const [entry] = day?.entries ?? [];
-    expect(entry?.voice).toBe("both");
-    expect(entry?.count).toBe(3);
-    expect(entry?.notes.map((note) => [note.note, note.voice])).toEqual([
-      ["mando o material", "workspace"],
-      ["pode mandar", "person"],
-      ["oi", "workspace"],
+    expect(day?.entries).toHaveLength(3);
+    expect(
+      day?.entries.map((entry) => ({
+        voice: entry.voice,
+        notes: entry.notes.map((note) => note.note),
+      })),
+    ).toEqual([
+      { voice: "workspace", notes: ["mando o material"] },
+      { voice: "person", notes: ["pode mandar", "sim, tenho interesse"] },
+      { voice: "workspace", notes: ["oi"] },
     ]);
   });
 

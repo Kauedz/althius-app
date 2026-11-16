@@ -98,6 +98,56 @@ function useRequestParts() {
   };
 }
 
+/** Button that asks the workspace bot to enrich an account, showing the credit reservation ceiling. */
+export function EnrichAccountAction({
+  account,
+  bots,
+  onAsk,
+}: {
+  account: AccountDetail;
+  bots: ActionBot[];
+  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
+}) {
+  const { t } = useLingui();
+  const parts = useRequestParts();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const chosen = bots[0]?.id;
+
+  if (account.archivedAt || !chosen) return null;
+
+  async function runEnrich() {
+    if (busy || !chosen) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const request = parts.enrich(account);
+      await onAsk(chosen, request.text, request.agentContext);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => void runEnrich()}>
+        <Sparkles strokeWidth={1.8} aria-hidden="true" />
+        <Trans>Enrich account</Trans>
+      </Button>
+      <span className="text-xs text-muted-foreground">
+        {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+      </span>
+      {failed ? (
+        <p role="alert" className="text-[13px] text-destructive">
+          <Trans>Couldn't do it. Try again.</Trans>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Send to CRM and Search for new signals. Both ask a bot, which does the work with its own tools; Send to CRM can
  * also be done by hand, for an account the user already put in the CRM. Nothing here for an archived account.
@@ -109,6 +159,7 @@ export function AccountActions({
   bots,
   hasSequence,
   canCreateSequence = true,
+  showEnrich = true,
   onAsk,
   onMarkInCrm,
 }: {
@@ -119,6 +170,7 @@ export function AccountActions({
   /** The account already has a proposed, active or paused sequence. */
   hasSequence: boolean;
   canCreateSequence?: boolean;
+  showEnrich?: boolean;
   onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
   onMarkInCrm: (input: Omit<MarkInCrmInput, "id">) => Promise<void>;
 }) {
@@ -170,7 +222,7 @@ export function AccountActions({
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-4">
       <div className="flex flex-wrap items-center gap-2">
-        {chosen ? (
+        {showEnrich && chosen ? (
           <div className="flex items-center gap-1.5">
             <Button
               variant="outline"

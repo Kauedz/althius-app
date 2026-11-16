@@ -95,7 +95,7 @@ describe("AccountsTable", () => {
       />,
     );
     const lasts = [...container.querySelectorAll("tbody tr")].map(
-      (row) => row.querySelectorAll("td")[7]?.textContent,
+      (row) => row.querySelectorAll("td")[8]?.textContent,
     );
     expect(lasts[0]).toBe("Never");
     expect(lasts[1]).toBe(new Date("2026-10-20T00:00:00.000Z").toLocaleDateString());
@@ -109,6 +109,7 @@ describe("AccountsTable", () => {
       "Heat",
       "Fit",
       "Stage",
+      "Owner",
       "Contacts",
       "Last signal",
       "Segment",
@@ -116,7 +117,7 @@ describe("AccountsTable", () => {
     ]);
   });
 
-  it("renders one row per account and displays the stage", async () => {
+  it("renders one row per account and displays the stage with its highlighter scribble", async () => {
     await show(
       <AccountsTable
         accounts={[
@@ -127,13 +128,65 @@ describe("AccountsTable", () => {
     );
     const rows = container.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);
-    expect(rows[0]?.querySelectorAll("td")[3]?.textContent).toBe("New");
-    expect(rows[1]?.querySelectorAll("td")[3]?.textContent).toBe("Meeting");
+    const firstStage = rows[0]?.querySelectorAll("td")[3];
+    const secondStage = rows[1]?.querySelectorAll("td")[3];
+    expect(firstStage?.textContent).toBe("New");
+    expect(firstStage?.querySelector('[data-stage="discovery"] svg')).not.toBeNull();
+    expect(secondStage?.textContent).toBe("Meeting");
+    expect(secondStage?.querySelector('[data-stage="meeting"] svg')).not.toBeNull();
+  });
+
+  it("lets the user change stage directly from the table", async () => {
+    const onMove = vi.fn();
+    await show(
+      <AccountsTable
+        accounts={[account({ id: "a1", stage: "discovery" })]}
+        onMove={onMove}
+      />,
+    );
+    const trigger = container.querySelector<HTMLElement>(
+      '[aria-label="Change stage for Acme Cargas"]',
+    );
+    expect(trigger).not.toBeNull();
+    await act(async () => trigger?.click());
+    const meetingItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent === "Meeting",
+    ) as HTMLElement | undefined;
+    expect(meetingItem).toBeDefined();
+    await act(async () => meetingItem?.click());
+    expect(onMove).toHaveBeenCalledWith("a1", "meeting");
+  });
+
+  it("shows the owner column and allows transferring ownership when permitted", async () => {
+    const onTransfer = vi.fn();
+    await show(
+      <AccountsTable
+        accounts={[account({ id: "a1", assignedUserId: "u1", assignedUserName: "Alice Silva" })]}
+        members={[
+          { userId: "u1", name: "Alice Silva" },
+          { userId: "u2", name: "Bruno Costa" },
+        ]}
+        canTransfer={() => true}
+        onTransfer={onTransfer}
+      />,
+    );
+    const ownerCell = container.querySelectorAll("tbody tr td")[4];
+    expect(ownerCell?.textContent).toContain("Alice Silva");
+    const trigger = container.querySelector<HTMLElement>(
+      '[aria-label="Transfer Acme Cargas owner"]',
+    );
+    await act(async () => trigger?.click());
+    const bruno = [...document.body.querySelectorAll('[role="menuitem"]')].find((item) =>
+      item.textContent?.includes("Bruno Costa"),
+    ) as HTMLElement | undefined;
+    expect(bruno).toBeDefined();
+    await act(async () => bruno?.click());
+    expect(onTransfer).toHaveBeenCalledWith("a1", "u2");
   });
 
   it("shows the contact count beside the avatar stack", async () => {
     await show(<AccountsTable accounts={[account({ contactCount: 4 })]} />);
-    const cell = container.querySelectorAll("tbody tr td")[4];
+    const cell = container.querySelectorAll("tbody tr td")[5];
     expect(cell?.querySelectorAll('[role="img"]')).toHaveLength(3);
     expect(cell?.textContent).toContain("4");
   });
@@ -145,7 +198,7 @@ describe("AccountsTable", () => {
       />,
     );
     const rows = container.querySelectorAll("tbody tr");
-    const segment = (row: Element | undefined) => row?.querySelectorAll("td")[6]?.textContent;
+    const segment = (row: Element | undefined) => row?.querySelectorAll("td")[7]?.textContent;
     expect(segment(rows[0])).toBe("Logística");
     expect(segment(rows[1])).toBe("—");
   });
@@ -188,7 +241,7 @@ describe("AccountsTable", () => {
     await show(<AccountsTable accounts={[account(), account({ id: "a2", lastSignal: null })]} />);
     const rows = container.querySelectorAll("tbody tr");
     expect(rows[0]?.textContent).toContain("Opened 3 jobs");
-    expect(rows[1]?.querySelectorAll("td")[5]?.textContent).toBe("—");
+    expect(rows[1]?.querySelectorAll("td")[6]?.textContent).toBe("—");
   });
 });
 

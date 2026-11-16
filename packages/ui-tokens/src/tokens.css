@@ -55,6 +55,15 @@
   --graph-out: #d1d5db;
   --graph-pains: #fb7185;
   --graph-ideal: #fbbf24;
+  --stage-discovery: #9ca3af;
+  --stage-hot: #fb923c;
+  --stage-fit: #2dd4bf;
+  --stage-reaching-out: #fbbf24;
+  --stage-replied: #60a5fa;
+  --stage-meeting: #a78bfa;
+  --stage-in-crm: #34d399;
+  --stage-discarded: #f87171;
+  --stage-won: #4ade80;
   --radius: 0.75rem;
 }
 
@@ -112,5 +121,14 @@
   --graph-out: #4b5563;
   --graph-pains: #9f1239;
   --graph-ideal: #b45309;
+  --stage-discovery: #6b7280;
+  --stage-hot: #ea580c;
+  --stage-fit: #0d9488;
+  --stage-reaching-out: #d97706;
+  --stage-replied: #2563eb;
+  --stage-meeting: #7c3aed;
+  --stage-in-crm: #059669;
+  --stage-discarded: #dc2626;
+  --stage-won: #16a34a;
   --radius: 0.75rem;
 }

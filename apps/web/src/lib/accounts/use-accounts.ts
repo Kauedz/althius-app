@@ -32,6 +32,7 @@ export interface AccountsData {
   moveAccount(id: string, stage: AssignableAccountStage): Promise<void>;
   /** Marks the company won, or takes that back; it also teaches the company profile. */
   winAccount(id: string, won: boolean): Promise<void>;
+  transferAccount(id: string, assignedUserId: string): Promise<void>;
   setFit(id: string, fit: Fit | null): Promise<void>;
   createAccount(input: Pick<CreateAccountInput, "name" | "domain" | "segment">): Promise<void>;
   createContact(input: CreateContactInput): Promise<void>;
@@ -58,6 +59,8 @@ export function useAccount(id: string): {
   /** Changes the site, or removes it with null; the server refuses what is no site or another account has. */
   setSite(domain: string | null): Promise<void>;
   transfer(assignedUserId: string): Promise<void>;
+  move(stage: AssignableAccountStage): Promise<void>;
+  win(won: boolean): Promise<void>;
   /** What a CEP says, to check before saving; null when it is unknown. */
   lookupLocation(postalCode: string): Promise<AccountLocation | null>;
 } {
@@ -70,6 +73,16 @@ export function useAccount(id: string): {
     notFound: query.isError,
     async transfer(assignedUserId: string) {
       await rpc.accounts.transfer({ id, assignedUserId });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+    },
+    async move(stage: AssignableAccountStage) {
+      await rpc.accounts.move({ id, stage });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+    },
+    async win(won: boolean) {
+      await rpc.accounts.win({ id, won });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
     },
@@ -251,6 +264,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async winAccount(id, won) {
       await rpc.accounts.win({ id, won });
+      await reload();
+    },
+    async transferAccount(id, assignedUserId) {
+      await rpc.accounts.transfer({ id, assignedUserId });
       await reload();
     },
     async setFit(id, fit) {

@@ -10,15 +10,15 @@ import { inferredChannel } from "./contact-links";
 /** A run of messages with the same person, on the same channel, close together, shown as one conversation. */
 const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
-/** Who spoke. A call or a meeting is an event, not one side of a conversation. */
-export type TimelineVoice = "workspace" | "person" | "both" | "event";
+/** Who spoke. Each timeline entry belongs to one side (`workspace` or `person`) or is an event, never mixed. */
+export type TimelineVoice = "workspace" | "person" | "event";
 
 export interface TimelineNote {
   id: string;
   at: string;
   note: string;
   /** The side that wrote this note. */
-  voice: Exclude<TimelineVoice, "both">;
+  voice: TimelineVoice;
   /** Who wrote it down, when it was a person or a bot of the workspace. */
   author: InteractionAuthor | null;
   /** A message that came in through a bridge can be moved to the other side by hand. */
@@ -66,17 +66,13 @@ const dayOf = (date: Date) =>
 /** Chat messages merge across both directions; an e-mail, a call or a meeting is an event of its own. */
 const isMessage = (kind: InteractionKind) => kind === "message_received" || kind === "message_sent";
 
-function voiceOf(kind: InteractionKind): Exclude<TimelineVoice, "both"> {
+function voiceOf(kind: InteractionKind): TimelineVoice {
   if (kind === "email_sent" || kind === "message_sent") return "workspace";
   if (kind === "email_received" || kind === "message_received") return "person";
   return "event";
 }
 
-function noteOf(
-  interaction: Interaction,
-  note: string,
-  voice: Exclude<TimelineVoice, "both">,
-): TimelineNote {
+function noteOf(interaction: Interaction, note: string, voice: TimelineVoice): TimelineNote {
   return {
     id: interaction.id,
     at: interaction.occurredAt,
@@ -87,18 +83,14 @@ function noteOf(
   };
 }
 
-function mergeVoice(current: TimelineVoice, next: Exclude<TimelineVoice, "both">): TimelineVoice {
-  if (current === "both" || current === next) return current;
-  if (current === "event") return next;
-  if (next === "event") return current;
-  return "both";
+function sameAuthor(a: InteractionAuthor | null, b: InteractionAuthor | null | undefined): boolean {
+  return (a?.kind ?? null) === (b?.kind ?? null) && (a?.name ?? null) === (b?.name ?? null);
 }
 
 /**
- * The touches as a timeline: days newest first, and inside each day the entries newest first. A back and forth that
- * took a hundred touches reads as a few entries, each opening to its messages, so the history stays the size of the
- * relationship and not of the chat. Messages you sent and messages the person sent share one entry when they are the
- * same conversation.
+ * The touches as a timeline: days newest first, and inside each day the entries newest first. Consecutive messages
+ * from the same speaker on the same channel close together group into one entry, while sent and received messages
+ * always stay separate so your outreach and the contact's replies are never mixed.
  */
 export function buildTimeline(
   interactions: readonly Interaction[],
@@ -133,13 +125,14 @@ export function buildTimeline(
       previous &&
       isMessage(interaction.kind) &&
       isMessage(previous.kind) &&
+      previous.voice === voice &&
+      sameAuthor(previous.author, interaction.author) &&
       previous.contactId === interaction.contactId &&
       previous.channel === channel &&
       Date.parse(previous.earliestAt) - at.getTime() <= SESSION_GAP_MS;
     if (joins && previous) {
       previous.count += 1;
       previous.earliestAt = interaction.occurredAt;
-      previous.voice = mergeVoice(previous.voice, voice);
       if (note) previous.notes.push(noteOf(interaction, note, voice));
     } else {
       group.entries.push({

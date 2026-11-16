@@ -1,5 +1,5 @@
 import { useLinkFavicon } from "@althius/chat-ui/web";
-import type { AccountStage, CommitteeMember, Fit, HeatItem } from "@althius/contracts";
+import type { Account, AccountStage, CommitteeMember, Fit, HeatItem } from "@althius/contracts";
 import { accountHeat } from "@althius/contracts";
 import { Badge, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
@@ -7,6 +7,7 @@ import { Flame } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
+import { type Point, curve, seeded, sketch } from "../../components/scribble/primitives";
 
 const COMMITTEE_VISIBLE = 3;
 
@@ -301,4 +302,150 @@ export function useStageLabel(): (stage: AccountStage) => string {
     discarded: t`Discarded`,
   };
   return (stage) => labels[stage];
+}
+
+export type DisplayStage = AccountStage | "won";
+
+const STAGE_COLOR: Record<DisplayStage, string> = {
+  discovery: "var(--stage-discovery)",
+  hot: "var(--stage-hot)",
+  fit: "var(--stage-fit)",
+  reaching_out: "var(--stage-reaching-out)",
+  replied: "var(--stage-replied)",
+  meeting: "var(--stage-meeting)",
+  in_crm: "var(--stage-in-crm)",
+  discarded: "var(--stage-discarded)",
+  won: "var(--stage-won)",
+};
+
+const STAGE_SEED: Record<DisplayStage, number> = {
+  discovery: 11,
+  hot: 23,
+  fit: 37,
+  reaching_out: 53,
+  replied: 71,
+  meeting: 89,
+  in_crm: 103,
+  discarded: 131,
+  won: 151,
+};
+
+const STAGE_PATHS: Record<DisplayStage, { marker: string; underline: string }> = Object.fromEntries(
+  (Object.keys(STAGE_SEED) as DisplayStage[]).map((stage) => {
+    const random = seeded(STAGE_SEED[stage]);
+    const markerPoints: Point[] = [
+      [3, 8.8 + random() * 1.4],
+      [32, 7.6 + random() * 1.6],
+      [64, 8.6 + random() * 1.6],
+      [96, 7.5 + random() * 1.6],
+      [117, 8.4 + random() * 1.4],
+    ];
+    const underlinePoints: Point[] = [
+      [2, 11.8 + random() * 1.1],
+      [40, 12.4 + random() * 1.1],
+      [82, 11.6 + random() * 1.1],
+      [118, 12.1 + random() * 1.1],
+    ];
+    return [
+      stage,
+      {
+        marker: curve(markerPoints, false),
+        underline: sketch(underlinePoints, STAGE_SEED[stage] + 7, 0.9, false),
+      },
+    ];
+  }),
+) as Record<DisplayStage, { marker: string; underline: string }>;
+
+/** Stage label with an always-visible hand-drawn highlighter underline in the stage's token color. */
+export function StageMark({
+  stage,
+  label,
+  className,
+}: {
+  stage: DisplayStage;
+  label?: string;
+  className?: string;
+}) {
+  const { t } = useLingui();
+  const stageLabel = useStageLabel();
+  const text = label ?? (stage === "won" ? t`Won` : stageLabel(stage));
+  const color = STAGE_COLOR[stage];
+  const paths = STAGE_PATHS[stage];
+  return (
+    <span
+      data-stage={stage}
+      className={cn(
+        "relative inline-flex items-center px-1 pb-1 text-[13px] font-medium whitespace-nowrap text-foreground",
+        className,
+      )}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 15"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-3.5 w-full overflow-visible"
+      >
+        <path
+          d={paths.marker}
+          fill="none"
+          stroke={color}
+          strokeWidth={7.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.34}
+        />
+        <path
+          d={paths.underline}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.92}
+        />
+      </svg>
+      <span className="relative">{text}</span>
+    </span>
+  );
+}
+
+/** Avatar initials + owner name (or Unassigned) for table cells and sidebars. */
+export function OwnerChip({
+  name,
+  className,
+}: {
+  name?: string | null | undefined;
+  className?: string;
+}) {
+  const { t } = useLingui();
+  const clean = name?.trim();
+  if (!clean) {
+    return (
+      <span className={cn("truncate text-sm text-muted-foreground italic", className)}>
+        {t`Unassigned`}
+      </span>
+    );
+  }
+  return (
+    <span className={cn("flex min-w-0 items-center gap-2", className)}>
+      <span
+        aria-hidden="true"
+        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground"
+      >
+        {initials(clean)}
+      </span>
+      <span className="truncate text-sm text-foreground">{clean}</span>
+    </span>
+  );
+}
+
+/** Whether the current actor can transfer ownership of this account, matching the API rule. */
+export function canTransferAccount(
+  account: Pick<Account, "assignedUserId" | "createdByUserId">,
+  me: { userId?: string | null; isSpaceOwner?: boolean; isAdmin?: boolean } | null | undefined,
+): boolean {
+  if (!me?.userId) return false;
+  if (me.isSpaceOwner || me.isAdmin) return true;
+  const currentOwner = account.assignedUserId || account.createdByUserId;
+  return currentOwner === me.userId;
 }

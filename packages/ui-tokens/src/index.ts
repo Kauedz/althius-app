@@ -166,6 +166,15 @@ export type WebColorTokens = ColorTokens & {
   graphOut: string;
   graphPains: string;
   graphIdeal: string;
+  stageDiscovery: string;
+  stageHot: string;
+  stageFit: string;
+  stageReachingOut: string;
+  stageReplied: string;
+  stageMeeting: string;
+  stageInCrm: string;
+  stageDiscarded: string;
+  stageWon: string;
 };
 
 /**
@@ -221,6 +230,15 @@ export const webDarkOverrides = {
   graphOut: "#D1D5DB",
   graphPains: "#FB7185",
   graphIdeal: "#FBBF24",
+  stageDiscovery: "#9CA3AF",
+  stageHot: "#FB923C",
+  stageFit: "#2DD4BF",
+  stageReachingOut: "#FBBF24",
+  stageReplied: "#60A5FA",
+  stageMeeting: "#A78BFA",
+  stageInCrm: "#34D399",
+  stageDiscarded: "#F87171",
+  stageWon: "#4ADE80",
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
@@ -273,6 +291,15 @@ export const webLightOverrides = {
   graphOut: "#4B5563",
   graphPains: "#9F1239",
   graphIdeal: "#B45309",
+  stageDiscovery: "#6B7280",
+  stageHot: "#EA580C",
+  stageFit: "#0D9488",
+  stageReachingOut: "#D97706",
+  stageReplied: "#2563EB",
+  stageMeeting: "#7C3AED",
+  stageInCrm: "#059669",
+  stageDiscarded: "#DC2626",
+  stageWon: "#16A34A",
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",
