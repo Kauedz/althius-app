@@ -20,13 +20,18 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
 const SERVER_NAME = "althius.local";
-const DATA = dataDir(process.env, existsSync);
+// No servidor (ALTHIUS_MATRIX_MODE=server ou --server) tudo fica ao lado da pilha de produção, na rede do Docker.
+const SERVER = process.env.ALTHIUS_MATRIX_MODE === "server" || process.argv.includes("--server");
+const DATA =
+  SERVER && !process.env.ALTHIUS_MATRIX_DATA?.trim()
+    ? "/srv/althius-matrix"
+    : dataDir(process.env, existsSync);
 const COMPOSE = [
   "compose",
   "--env-file",
   join(DATA, ".env"),
   "-f",
-  join(HERE, "docker-compose.yml"),
+  join(HERE, SERVER ? "docker-compose.server.yml" : "docker-compose.yml"),
 ];
 const say = (text) => console.log(`[matrix] ${text}`);
 
@@ -157,8 +162,10 @@ function patch(path, edits) {
 const pgUri = (database) =>
   `postgres://matrix:${secrets.postgresPassword}@postgres/${database}?sslmode=disable`;
 
-// URL por onde o Synapse, dentro do Docker, alcança a API do Althius rodando no computador.
-const apiUrl = process.env.ALTHIUS_API_URL_FOR_MATRIX ?? "http://host.docker.internal:3100";
+// URL por onde o Synapse, dentro do Docker, alcança a API do Althius: rodando no computador, ou em contêiner (servidor).
+const apiUrl =
+  process.env.ALTHIUS_API_URL_FOR_MATRIX ??
+  (SERVER ? `http://api:${process.env.API_PORT ?? 3100}` : "http://host.docker.internal:3100");
 const althiusRegistration = `id: althius
 url: ${apiUrl}
 as_token: ${secrets.asToken}
@@ -264,8 +271,13 @@ docker(
 );
 
 // 6. As variáveis que o Althius lê, no .env do repositório.
-const vars = matrixEnv({ secrets, serverName: SERVER_NAME, bridges });
-const envPath = join(REPO, ".env");
+const vars = matrixEnv({
+  secrets,
+  serverName: SERVER_NAME,
+  bridges,
+  hosts: SERVER ? "service" : "loopback",
+});
+const envPath = process.env.ALTHIUS_ENV_FILE ?? join(REPO, ".env");
 if (existsSync(envPath)) {
   const before = readFileSync(envPath, "utf8");
   const after = setEnvLines(before, vars);
@@ -300,5 +312,7 @@ if (!ready) {
   );
 }
 say(
-  "Pronto. Reinicie o `pnpm dev` para o Althius enxergar o Matrix. WhatsApp e LinkedIn se conectam na tela de Sequências.",
+  SERVER
+    ? "Pronto. Reinicie a API e o worker (docker compose up -d --no-deps api worker) para enxergarem o Matrix. WhatsApp e LinkedIn se conectam na tela de Sequências."
+    : "Pronto. Reinicie o `pnpm dev` para o Althius enxergar o Matrix. WhatsApp e LinkedIn se conectam na tela de Sequências.",
 );

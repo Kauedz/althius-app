@@ -76,3 +76,19 @@ test("cada ponte tem imagem local, banco e repositório próprios", () => {
     assert.match(bridge.database, /^mautrix_/);
   }
 });
+
+test("no servidor o Althius alcança o Matrix pelo nome dos serviços na rede do Docker", () => {
+  const vars = matrixEnv({
+    secrets: { asToken: "as", hsToken: "hs", provisioningSecret: "ps" },
+    serverName: "althius.local",
+    bridges: [
+      { name: "whatsapp", port: "29318" },
+      { name: "linkedin", port: "29341" },
+    ],
+    hosts: "service",
+  });
+  assert.equal(vars.MATRIX_HOMESERVER_URL, "http://synapse:8008");
+  assert.equal(vars.MATRIX_BRIDGE_WHATSAPP_URL, "http://whatsapp:29318");
+  assert.equal(vars.MATRIX_BRIDGE_LINKEDIN_URL, "http://linkedin:29341");
+  assert.equal(vars.MATRIX_BRIDGE_WHATSAPP_SECRET, "ps");
+});

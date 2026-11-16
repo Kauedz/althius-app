@@ -1,0 +1,82 @@
+# O Matrix da Althius em um SERVIDOR (VPS), ao lado da pilha de produção. Veja README.md e
+# docs/desenvolvedores/migrar-vps.md. Instalar e subir: ALTHIUS_MATRIX_MODE=server node infra/matrix/setup.mjs
+#
+# Diferenças do docker-compose.yml do computador:
+#  - Synapse e pontes entram na rede `app` da produção, para a API alcançá-los por nome (synapse, whatsapp, linkedin)
+#    e o Synapse alcançar a API (appservice) em http://api:3100.
+#  - Cada serviço tem limite de memória, para o Matrix nunca tomar a memória do app.
+#  - Nada é publicado fora do servidor: as portas abaixo escutam só em 127.0.0.1.
+name: althius-matrix
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: matrix
+      POSTGRES_PASSWORD: ${MATRIX_POSTGRES_PASSWORD:?rode o setup primeiro}
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:?rode o setup primeiro}/postgres:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matrix"]
+      interval: 5s
+      retries: 20
+    networks:
+      - matrix
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:?rode o setup primeiro}/synapse:/data
+    ports:
+      - "127.0.0.1:8008:8008"
+    networks:
+      - matrix
+      - app
+
+  whatsapp:
+    image: althius-mautrix-whatsapp:local
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_healthy
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:?rode o setup primeiro}/whatsapp:/data
+    ports:
+      - "127.0.0.1:29318:29318"
+    networks:
+      - matrix
+      - app
+
+  linkedin:
+    image: althius-mautrix-linkedin:local
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_healthy
+    volumes:
+      - ${ALTHIUS_MATRIX_DATA:?rode o setup primeiro}/linkedin:/data
+    ports:
+      - "127.0.0.1:29341:29341"
+    networks:
+      - matrix
+      - app
+
+networks:
+  matrix:
+  app:
+    external: true
+    name: ${ALTHIUS_APP_NETWORK:-althius-prod_app}

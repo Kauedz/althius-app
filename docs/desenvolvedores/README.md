@@ -19,6 +19,7 @@ Leia na ordem se for a primeira vez:
 | 11 | [Testes e qualidade](./testes.md) | O que roda onde, e as regras para testes determinísticos. |
 | 12 | [Deploy](./deploy.md) | Imagem, Compose, VPS e o script de atualização. |
 | 13 | [Central de ajuda](./central-de-ajuda.md) | Como o portal de documentação do usuário funciona e como escrever páginas. |
+| 14 | [Migrar para uma VPS nova](./migrar-vps.md) | Roteiro para levar tudo (app, dados, voz, Matrix, computadores) para outro servidor. |
 
 ## Documentos que já existem
 

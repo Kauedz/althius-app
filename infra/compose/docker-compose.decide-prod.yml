@@ -1,0 +1,7 @@
+# Puts the decision server (docker-compose.decide.yml) on the production stack's `app` network, where the API
+# reaches it by name: ALTHIUS_LAYA_URL=http://decide:8000
+# compose-files.sh adds this file by itself when .env has that line.
+services:
+  decide:
+    networks:
+      - app

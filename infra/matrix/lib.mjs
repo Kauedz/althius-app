@@ -65,16 +65,18 @@ export function setEnvLines(text, vars) {
 }
 
 /** As variáveis que o Althius lê para falar com o Matrix. */
-export function matrixEnv({ secrets, serverName, bridges }) {
+export function matrixEnv({ secrets, serverName, bridges, hosts = "loopback" }) {
+  // No computador, a API alcança tudo por 127.0.0.1; no servidor, pelo nome do serviço na rede do Docker.
+  const onServer = hosts === "service";
   const vars = {
-    MATRIX_HOMESERVER_URL: "http://127.0.0.1:8008",
+    MATRIX_HOMESERVER_URL: onServer ? "http://synapse:8008" : "http://127.0.0.1:8008",
     MATRIX_SERVER_NAME: serverName,
     MATRIX_AS_TOKEN: secrets.asToken,
     MATRIX_HS_TOKEN: secrets.hsToken,
   };
   for (const { name, port } of bridges) {
     const key = `MATRIX_BRIDGE_${name.toUpperCase()}`;
-    vars[`${key}_URL`] = `http://127.0.0.1:${port}`;
+    vars[`${key}_URL`] = `http://${onServer ? name : "127.0.0.1"}:${port}`;
     vars[`${key}_SECRET`] = secrets.provisioningSecret;
   }
   return vars;
