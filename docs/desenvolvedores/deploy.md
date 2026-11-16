@@ -75,7 +75,7 @@ A API **antiga** e a **nova** rodam lado a lado por alguns segundos depois das m
 - Backup lógico: `scripts/backup.sh` e `scripts/restore.sh`, e `infra/compose/backup-prod.sh`.
 - Ponto no tempo (PITR): perfil `pitr`.
 - Faça **ensaios de restauração** (`backup-drill.sh`).
-- Guarde cópias **fora do servidor**: um backup no mesmo disco não protege contra a perda da máquina.
+- Guarde cópias **fora do servidor**: um backup no mesmo disco não protege contra a perda da máquina. O roteiro pronto está em [Backup para fora do servidor](./backup-offsite.md).
 - Para **copiar dados entre servidores**, veja a seção de cópia de dados em [Banco de dados](./banco-de-dados.md).
 
 ## Dimensionamento

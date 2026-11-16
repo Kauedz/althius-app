@@ -20,6 +20,7 @@ Leia na ordem se for a primeira vez:
 | 12 | [Deploy](./deploy.md) | Imagem, Compose, VPS e o script de atualização. |
 | 13 | [Central de ajuda](./central-de-ajuda.md) | Como o portal de documentação do usuário funciona e como escrever páginas. |
 | 14 | [Migrar para uma VPS nova](./migrar-vps.md) | Roteiro para levar tudo (app, dados, voz, Matrix, computadores) para outro servidor. |
+| 15 | [Backup para fora do servidor](./backup-offsite.md) | Backup diário cifrado para um bucket S3 e como restaurar. |
 
 ## Documentos que já existem
 
