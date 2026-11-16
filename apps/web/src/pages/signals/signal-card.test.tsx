@@ -90,12 +90,15 @@ describe("SignalCard", () => {
     expect(onOpen).toHaveBeenCalledWith(signal);
   });
 
-  it("gives every signal the same cover, drawn from the four of the brand", () => {
+  it("gives every signal the same cover, drawn from the brand's drawing and six scribbles", () => {
     expect(coverOf("vagas")).toEqual(coverOf("vagas"));
-    const images = new Set(
-      ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map((id) => coverOf(id).image),
+    const covers = new Set(
+      Array.from({ length: 40 }, (_, index) => coverOf(`signal-${index}`).scribble),
     );
-    expect(images.size).toBeGreaterThan(1);
-    expect(images.size).toBeLessThanOrEqual(4);
+    expect(covers.size).toBeGreaterThan(3);
+    expect(covers.size).toBeLessThanOrEqual(7);
+    for (const scribble of covers) {
+      if (scribble !== null) expect(scribble).toBeLessThan(6);
+    }
   });
 });
