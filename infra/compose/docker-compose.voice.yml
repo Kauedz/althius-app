@@ -11,6 +11,10 @@ services:
     environment:
       # How many requests run at once; the rest wait their turn. Inference uses the processor.
       VOICE_MAX_PARALLEL: ${VOICE_MAX_PARALLEL:-2}
+      # The dictation model: tiny, base, small or larger. A smaller one needs less memory and answers sooner.
+      VOICE_WHISPER_SIZE: ${VOICE_WHISPER_SIZE:-small}
+      # 1 loads both models at start, stt only the dictation one, 0 each on first use.
+      VOICE_PRELOAD: ${VOICE_PRELOAD:-1}
     volumes:
       - voice-models:/models
 

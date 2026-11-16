@@ -37,6 +37,11 @@ export function roleLabel(
   }
 }
 
+/** Whether the person can take this member out: only an owner can remove an owner, so an admin is not offered it. */
+export function canRemove(yourRole: SpaceMemberRole, memberRole: SpaceMemberRole): boolean {
+  return memberRole !== "owner" || yourRole === "owner";
+}
+
 const EMPTY: SpaceMembersView = {
   members: [],
   invitations: [],
@@ -174,7 +179,7 @@ export function SpaceMembersSection() {
                 <p className="truncate text-[12.5px] text-muted-foreground">{member.email}</p>
               </div>
               <div className="flex items-center gap-2">
-                {data.canManage && !member.isYou ? (
+                {data.canManage && !member.isYou && canRemove(data.yourRole, member.role) ? (
                   <>
                     <span className="text-[13px] capitalize text-muted-foreground">
                       {roleLabel(member.role, t)}

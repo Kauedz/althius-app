@@ -70,7 +70,7 @@ vi.mock("../lib/query", () => ({
   }),
 }));
 
-import { SpaceMembersSection } from "./SpaceMembersSection";
+import { canRemove, SpaceMembersSection } from "./SpaceMembersSection";
 
 describe("space members view contract", () => {
   it("describes an empty roster and a manager roster", () => {
@@ -323,6 +323,56 @@ describe("SpaceMembersSection", () => {
     const inviteForm = container.querySelector('[data-testid="space-members-invite"]');
     expect(inviteForm?.querySelector("select")).toBeNull();
     expect(inviteForm?.textContent).not.toContain("Role");
+  });
+
+  it("does not offer Remove on the owner to an admin, since only an owner can remove an owner", async () => {
+    mockListData = {
+      members: [
+        {
+          userId: "u_owner",
+          name: "Dono",
+          email: "dono@exemplo.com.br",
+          role: "owner",
+          joinedAt: "2026-11-05T15:00:00.000Z",
+          isYou: false,
+        },
+        {
+          userId: "u_admin",
+          name: "Admin",
+          email: "admin@exemplo.com.br",
+          role: "admin",
+          joinedAt: "2026-11-06T15:00:00.000Z",
+          isYou: true,
+        },
+        {
+          userId: "u_member",
+          name: "Ana",
+          email: "ana@exemplo.com.br",
+          role: "member",
+          joinedAt: "2026-11-07T15:00:00.000Z",
+          isYou: false,
+        },
+      ],
+      invitations: [],
+      seats: { used: 3, limit: 5 },
+      canManage: true,
+      yourRole: "admin",
+    };
+
+    await renderComponent();
+
+    const ownerRow = container.querySelector('[data-testid="space-member-u_owner"]');
+    expect(ownerRow?.textContent).toContain("Owner");
+    expect(ownerRow?.textContent).not.toContain("Remove");
+    const memberRow = container.querySelector('[data-testid="space-member-u_member"]');
+    expect(memberRow?.textContent).toContain("Remove");
+  });
+
+  it("decides who can be removed by role", () => {
+    expect(canRemove("owner", "owner")).toBe(true);
+    expect(canRemove("owner", "admin")).toBe(true);
+    expect(canRemove("admin", "owner")).toBe(false);
+    expect(canRemove("admin", "member")).toBe(true);
   });
 
   it("shows newly invited member in pending list after invite() and refresh; has no standalone space-invite-link below form", async () => {

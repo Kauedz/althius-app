@@ -206,7 +206,8 @@ export function spacesRoutes(ctx: RouterContext) {
               targetSpaceId: input.spaceId,
               inviterUserId: context.actor.userId,
               email: input.email,
-              role: input.role,
+              // Whoever is invited joins as a member; the role is never chosen at the invitation.
+              role: "member",
             });
             const org = await deps.prisma.organization.findUnique({
               where: { id: invited.organizationId },

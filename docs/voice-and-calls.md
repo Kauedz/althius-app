@@ -21,6 +21,21 @@ Speaking runs on the server's processor: a 10-second reply takes about 5 seconds
 `VOICE_MAX_PARALLEL` (default 2) sets how many requests run at once. The voice server uses
 [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL v3) inside its container.
 
+### Dictation only, on a small server
+
+To get the microphone working on a small server without the speaking voice, run the same server
+with a smaller dictation model and load only that one:
+
+```
+VOICE_SERVER_URL=http://voice:8890
+VOICE_WHISPER_SIZE=base   # tiny, base or small; smaller needs less memory and answers sooner
+VOICE_PRELOAD=stt         # 1 loads both models at start, stt only dictation, 0 each on first use
+VOICE_MAX_PARALLEL=1
+```
+
+The speaking model then never loads unless someone asks for it. `base` needs roughly 400 MB of
+memory; `small` is more accurate in Portuguese and needs about twice that.
+
 ## Set up a voice provider
 
 Open **Settings → Voice**, pick a **Provider** and add its **API key**:

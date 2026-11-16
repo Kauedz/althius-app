@@ -32,6 +32,8 @@ MAX_PARALLEL = max(1, int(os.environ.get("VOICE_MAX_PARALLEL", "2")))
 MAX_TEXT_CHARS = 8000
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 WHISPER_SIZE = os.environ.get("VOICE_WHISPER_SIZE", "small")
+# "1" loads both models at start, "stt" only the dictation one, "0" each on first use.
+PRELOAD = os.environ.get("VOICE_PRELOAD", "1")
 # Names the brand so the transcript spells it the way the product does.
 WHISPER_PROMPT = "Althius, Orbe."
 
@@ -156,10 +158,13 @@ class Engines:
     transcription: TranscribeEngine
 
 
-def _warm_up(engines: Engines) -> None:
-    """Downloads and loads both models in the background, so the first person to speak or dictate does not wait."""
+def _warm_up(engines: Engines, speech: bool = True) -> None:
+    """Downloads and loads the models in the background, so the first person to speak or dictate does not wait.
+
+    With `speech` off, only the dictation model loads: a server that only transcribes never pays for the voice."""
     try:
-        engines.speech._load()  # type: ignore[attr-defined]
+        if speech:
+            engines.speech._load()  # type: ignore[attr-defined]
         engines.transcription._load()  # type: ignore[attr-defined]
     except Exception as error:  # noqa: BLE001 - the first real request reports the failure
         print(f"voice warm-up failed: {error}", flush=True)
@@ -171,7 +176,7 @@ def create_app(
     if engines is None:
         engines = Engines(KokoroEngine(), WhisperEngine())
         if preload:
-            threading.Thread(target=_warm_up, args=(engines,), daemon=True).start()
+            threading.Thread(target=_warm_up, args=(engines, PRELOAD != "stt"), daemon=True).start()
     # The one resource that needs a limit: inference runs on the machine's processor, so only a few at once.
     slots = asyncio.Semaphore(max_parallel)
     app = FastAPI(title="Althius voice", docs_url=None, redoc_url=None, openapi_url=None)
@@ -228,4 +233,4 @@ def create_app(
     return app
 
 
-app = create_app(preload=os.environ.get("VOICE_PRELOAD", "1") != "0")
+app = create_app(preload=PRELOAD != "0")
