@@ -634,6 +634,14 @@ export function PluginsOverlay({
         credential: credential.trim() || undefined,
         config: sourceKind === "api" ? { openApi: true, auth } : { preset: "custom", auth },
       });
+      if (sourceKind === "mcp" && activeBotId) {
+        // A server only reaches the bots it is allowed for, so the one in front gets it, as with a connected app.
+        const address = sourceUrl.trim().replace(/\/$/, "");
+        const added = (await rpc.mcp.servers.list()).find(
+          (server) => (server.endpoint ?? "").replace(/\/$/, "") === address,
+        );
+        if (added) await rpc.mcp.assignments.approve({ botId: activeBotId, serverId: added.id });
+      }
       setCredential("");
       setSourceKind(null);
       setView("manage");
@@ -1063,15 +1071,9 @@ export function PluginsOverlay({
               value={authType}
               onChange={(event) => setAuthType(event.target.value as typeof authType)}
             >
-              <NativeSelectOption value="none">
-                <Trans>No authentication</Trans>
-              </NativeSelectOption>
-              <NativeSelectOption value="bearer">
-                <Trans>Bearer token</Trans>
-              </NativeSelectOption>
-              <NativeSelectOption value="header">
-                <Trans>API key header</Trans>
-              </NativeSelectOption>
+              <NativeSelectOption value="none">{t`No authentication`}</NativeSelectOption>
+              <NativeSelectOption value="bearer">{t`Bearer token`}</NativeSelectOption>
+              <NativeSelectOption value="header">{t`API key header`}</NativeSelectOption>
             </NativeSelect>
           </Field>
           {authType === "header" ? (

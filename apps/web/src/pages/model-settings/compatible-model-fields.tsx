@@ -157,9 +157,7 @@ export function CompatibleModelFields({
                 {id}
               </NativeSelectOption>
             ))}
-            <NativeSelectOption value="">
-              <Trans>Other model…</Trans>
-            </NativeSelectOption>
+            <NativeSelectOption value="">{t`Other model…`}</NativeSelectOption>
           </NativeSelect>
         ) : (
           <Input
