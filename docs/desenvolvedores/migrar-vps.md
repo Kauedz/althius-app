@@ -48,6 +48,13 @@ VOICE_MAX_PARALLEL=2
 # Modelo de decisão aberto (docs/self-host-models.md)
 ALTHIUS_AUTO_REVIEW_PROVIDER=laya
 ALTHIUS_LAYA_URL=http://decide:8000/v1/systemone
+
+# Sem esta linha a API recusa falar com os serviços internos "voice" e "decide":
+# o ditado dá "fetch failed" e as respostas não são faladas
+ALTHIUS_OPENAI_COMPAT_PRIVATE_HOSTS=voice,decide
+
+# Tempo parado até o computador de um bot dormir (30 minutos)
+SANDBOX_IDLE_MS=1800000
 ```
 
 Quais arquivos do Compose entram vem destas linhas (`infra/compose/compose-files.sh`). Se o domínio é o mesmo, `ALTHIUS_HOST` e as URLs ficam como estão.
