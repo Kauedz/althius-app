@@ -80,6 +80,9 @@ const AdminIntelligencePage = lazyComponent(() =>
 const NavLinkPage = lazyComponent(() =>
   import("./pages/NavLinkPage").then((module) => module.NavLinkPage),
 );
+const DocsPortalPage = lazyComponent(() =>
+  import("./docs/DocsPortal").then((module) => module.DocsPortalPage),
+);
 const AcceptInvitePage = lazyComponent(() =>
   import("./pages/AcceptInvitePage").then((module) => module.AcceptInvitePage),
 );
@@ -238,6 +241,9 @@ function SessionApp() {
                 }
               />
               <Route path="/reset-password" element={<PasswordResetPage />} />
+              <Route path="/docs" element={<DocsPortalPage />} />
+              <Route path="/docs/:section" element={<DocsPortalPage />} />
+              <Route path="/docs/:section/:page" element={<DocsPortalPage />} />
               <Route
                 path={MCP_OAUTH_CALLBACK_PATH}
                 element={

@@ -1850,6 +1850,10 @@ msgstr ""
 msgid "Back to sign in"
 msgstr "חזרה להתחברות"
 
+#: src/docs/DocsPortal.tsx
+msgid "Back to the app"
+msgstr ""
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Base URL"
 msgstr "Base URL"
@@ -4810,6 +4814,10 @@ msgstr "כל שבוע"
 msgid "Everyone"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
+msgstr ""
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr ""
@@ -5413,9 +5421,13 @@ msgstr ""
 msgid "Heat {0} of 3"
 msgstr ""
 
-#: src/components/DocsDialog.tsx
 #: src/components/SidebarFooter.tsx
+#: src/pages/Welcome.tsx
 msgid "Help"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Help center"
 msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -5509,6 +5521,10 @@ msgstr "שעות"
 
 #: src/components/SignupSurvey.tsx
 msgid "How big is your team?"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "How can we help?"
 msgstr ""
 
 #: src/components/SignupSurvey.tsx
@@ -6163,6 +6179,7 @@ msgstr "טוען ספקי קול…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/PageLoading.tsx
+#: src/docs/DocsPortal.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/PeerMessagesOverlay.tsx
@@ -6790,6 +6807,10 @@ msgstr "עוד אפליקציות"
 msgid "More computer actions"
 msgstr "פעולות נוספות במחשב"
 
+#: src/docs/DocsPortal.tsx
+msgid "More pages"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -7071,6 +7092,7 @@ msgstr ""
 msgid "News and presence"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next"
 msgstr ""
@@ -7285,6 +7307,7 @@ msgstr ""
 msgid "No reply in 24 h"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/command-palette.tsx
@@ -7603,6 +7626,10 @@ msgstr "ב-1 לחודש בשעה {0}"
 msgid "On the map"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "On this page"
+msgstr ""
+
 #. placeholder {0}: progress.percent
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Onboarding {0}%"
@@ -7759,6 +7786,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Open the menu"
 msgstr ""
 
 #. placeholder {0}: target?.name
@@ -8236,6 +8267,10 @@ msgstr "תצוגה מקדימה של {0}"
 #: src/pages/Artifacts.tsx
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr "תצוגה מקדימה אינה זמינה לסוג הקובץ הזה — אפשר להוריד אותו כדי לצפות בו."
+
+#: src/docs/DocsPortal.tsx
+msgid "Previous"
+msgstr ""
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -9506,6 +9541,10 @@ msgstr "חיפוש הרצות"
 msgid "Search service not set up"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "Search the help center"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Search the web"
 msgstr ""
@@ -9539,6 +9578,10 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Sections"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9957,6 +10000,7 @@ msgid "Sidebar density"
 msgstr "צפיפות סרגל הצד"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/docs/DocsPortal.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/AcceptInvitePage.tsx
 #: src/pages/Auth.tsx
@@ -10879,6 +10923,14 @@ msgstr "החודש"
 msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "This page could not be loaded."
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "This page is not available in your language yet. Showing it in Portuguese."
+msgstr ""
+
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."
 msgstr "פעולה זו מוחקת לצמיתות את החשבון ואת הנתונים."
@@ -11146,6 +11198,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "סוג"
+
+#: src/docs/DocsPortal.tsx
+msgid "Type a word, such as “sequence” or “credits”."
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Type the company name to confirm"

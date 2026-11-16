@@ -92,6 +92,8 @@ servidores opcionais abaixo. Quando o uso crescer, suba para 2 processadores e 8
 
 ## Documentação
 
+- **Para quem usa:** a central de ajuda fica dentro do app, em `/docs` (por exemplo, [app.althius.com.br/docs](https://app.althius.com.br/docs)). O conteúdo está em [`apps/web/src/docs/content`](./apps/web/src/docs/content).
+- **Para quem desenvolve:** o [guia do desenvolvedor](./docs/desenvolvedores/README.md) explica a arquitetura, a estrutura do repositório, o ambiente local, o banco, a API, os adaptadores, o worker, o front-end, a segurança, os testes e o deploy.
 - [Hospedagem](./docs/self-host.md) e [configuração](./docs/self-host-configuration.md)
 - [Contas e login](./docs/self-host-accounts.md) e [segredos](./docs/self-host-secrets.md)
 - [Modelos](./docs/self-host-models.md) e [integrações](./docs/self-host-integrations.md)

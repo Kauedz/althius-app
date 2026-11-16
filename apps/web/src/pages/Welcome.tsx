@@ -1,21 +1,37 @@
-import { AlthiusLogo } from "@althius/ui-web";
+import { BOT_AVATAR_COLORS } from "@althius/core";
+import { AlthiusLogo, buttonVariants, CelestialBody, cn } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { WindowChrome } from "./WindowChrome";
 
+/** The team on the cover: five bots, the middle one in front. Decorative, so the page needs no words for it. */
+const TEAM = [
+  { body: "ringed", size: 34, color: 3, lift: 14 },
+  { body: "crater", size: 46, color: 6, lift: 5 },
+  { body: "earth", size: 62, color: 0, lift: 0 },
+  { body: "swirl", size: 46, color: 9, lift: 5 },
+  { body: "pebble", size: 34, color: 12, lift: 14 },
+] as const;
+
 export function WelcomePage() {
-  const navigate = useNavigate();
   return (
-    <div className="flex min-h-full flex-col bg-background" data-althius-surface="welcome">
-      <div className="app-drag flex gap-2 px-5 py-[18px]">
+    <div
+      className="relative flex min-h-full flex-col overflow-hidden bg-background"
+      data-althius-surface="welcome"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-foreground/[0.05] to-transparent"
+      />
+      <div className="app-drag relative flex gap-2 px-5 py-[18px]">
         <WindowChrome />
       </div>
-      <main className="flex flex-1 flex-col items-center justify-center gap-11 px-5 pb-[90px]">
+      <main className="relative flex flex-1 flex-col items-center justify-center px-6 pb-20 text-center">
         <h1 className="ui-blur-in">
-          <AlthiusLogo className="h-14 sm:h-20" />
+          <AlthiusLogo className="h-11 sm:h-14" />
         </h1>
         <p
-          className="ui-blur-in max-w-[600px] text-center text-[27px] leading-[1.4] text-foreground/75"
+          className="ui-blur-in mt-7 max-w-[480px] text-balance text-[19px] leading-[1.45] text-foreground/70 sm:text-[24px]"
           style={{ animationDelay: "70ms" }}
         >
           <Trans>
@@ -25,25 +41,58 @@ export function WelcomePage() {
           </Trans>
         </p>
         <div
-          className="ui-blur-in flex flex-wrap items-center justify-center gap-2"
+          className="ui-blur-in mt-8 flex flex-wrap items-center justify-center gap-2"
           style={{ animationDelay: "140ms" }}
         >
-          <button
-            type="button"
-            onClick={() => navigate("/sign-up")}
-            className="app-no-drag rounded-full bg-accent px-[34px] py-[15px] text-[19px] text-foreground transition duration-150 ease-out-soft hover:scale-[1.03] hover:bg-accent active:scale-[0.99] motion-reduce:transition-none"
+          <Link
+            to="/sign-up"
+            className={cn(
+              buttonVariants({ variant: "default", size: "lg" }),
+              "app-no-drag rounded-full px-6 text-[15px]",
+            )}
           >
             <Trans>Sign up</Trans>
-            <span aria-hidden="true">&nbsp;&nbsp;→</span>
-          </button>
+            <span aria-hidden="true">→</span>
+          </Link>
           <Link
             to="/sign-in"
-            className="app-no-drag rounded-full px-[34px] py-[15px] text-[19px] text-foreground/75 transition duration-150 ease-out-soft hover:text-foreground motion-reduce:transition-none"
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "lg" }),
+              "app-no-drag rounded-full px-6 text-[15px] text-foreground/70 hover:text-foreground",
+            )}
           >
             <Trans>Sign in</Trans>
           </Link>
         </div>
+        <div
+          aria-hidden="true"
+          className="ui-blur-in mt-14 flex items-end justify-center gap-4"
+          style={{ animationDelay: "240ms" }}
+        >
+          {TEAM.map((member, index) => (
+            <div
+              key={member.body}
+              className="welcome-float"
+              style={{ marginBottom: member.lift, animationDelay: `${index * 450}ms` }}
+            >
+              <CelestialBody
+                body={member.body}
+                color={BOT_AVATAR_COLORS[member.color % BOT_AVATAR_COLORS.length] ?? ""}
+                size={member.size}
+                motion={false}
+              />
+            </div>
+          ))}
+        </div>
       </main>
+      <footer className="relative flex justify-center px-6 pb-6">
+        <Link
+          to="/docs"
+          className="app-no-drag text-sm text-foreground/50 transition-colors hover:text-foreground"
+        >
+          <Trans>Help</Trans>
+        </Link>
+      </footer>
     </div>
   );
 }

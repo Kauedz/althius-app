@@ -36,6 +36,7 @@ async function render(
   logos?: Array<{ name: string; logo?: string }>,
   mini = false,
   onSettings = vi.fn(),
+  onHelp = vi.fn(),
 ) {
   const email = "account@althius.test";
   await act(async () =>
@@ -61,6 +62,7 @@ async function render(
           onArtifacts={() => {}}
           onSettings={onSettings}
           onUsage={() => {}}
+          onHelp={onHelp}
           onLogOut={() => {}}
           signingOut={false}
           logOutError={null}
@@ -302,14 +304,14 @@ it("keeps at most three marks with the same tile and a missing-logo fallback", a
   expect(tiles[1]!.textContent).toBe("N");
 });
 
-it("opens the guide from Help", async () => {
-  await render();
+it("opens the help center from Help", async () => {
+  const onHelp = vi.fn();
+  await render("Demo User", undefined, vi.fn(), undefined, undefined, false, vi.fn(), onHelp);
   const help = [...document.querySelectorAll("button")].find(
     (button) => button.textContent === "Help",
   )!;
   await act(async () => help.click());
-  expect(document.body.textContent).toContain("How it works");
-  expect(document.body.textContent).toContain("Orb");
+  expect(onHelp).toHaveBeenCalledTimes(1);
 });
 it("draws one line between Help and Log out when there is no invitation to show, not two", async () => {
   await render();

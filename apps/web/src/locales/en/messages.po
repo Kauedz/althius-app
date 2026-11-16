@@ -1850,6 +1850,10 @@ msgstr "Back in {title}"
 msgid "Back to sign in"
 msgstr "Back to sign in"
 
+#: src/docs/DocsPortal.tsx
+msgid "Back to the app"
+msgstr "Back to the app"
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Base URL"
 msgstr "Base URL"
@@ -4810,6 +4814,10 @@ msgstr "Every week"
 msgid "Everyone"
 msgstr "Everyone"
 
+#: src/docs/DocsPortal.tsx
+msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
+msgstr "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr "Exact company count"
@@ -5413,10 +5421,14 @@ msgstr "Heat"
 msgid "Heat {0} of 3"
 msgstr "Heat {0} of 3"
 
-#: src/components/DocsDialog.tsx
 #: src/components/SidebarFooter.tsx
+#: src/pages/Welcome.tsx
 msgid "Help"
 msgstr "Help"
+
+#: src/docs/DocsPortal.tsx
+msgid "Help center"
+msgstr "Help center"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
@@ -5510,6 +5522,10 @@ msgstr "hours"
 #: src/components/SignupSurvey.tsx
 msgid "How big is your team?"
 msgstr "How big is your team?"
+
+#: src/docs/DocsPortal.tsx
+msgid "How can we help?"
+msgstr "How can we help?"
 
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
@@ -6163,6 +6179,7 @@ msgstr "Loading voice providers…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/PageLoading.tsx
+#: src/docs/DocsPortal.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/PeerMessagesOverlay.tsx
@@ -6790,6 +6807,10 @@ msgstr "More apps"
 msgid "More computer actions"
 msgstr "More computer actions"
 
+#: src/docs/DocsPortal.tsx
+msgid "More pages"
+msgstr "More pages"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -7071,6 +7092,7 @@ msgstr "News"
 msgid "News and presence"
 msgstr "News and presence"
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next"
 msgstr "Next"
@@ -7285,6 +7307,7 @@ msgstr "No reply"
 msgid "No reply in 24 h"
 msgstr "No reply in 24 h"
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/command-palette.tsx
@@ -7603,6 +7626,10 @@ msgstr "on the 1st at {0}"
 msgid "On the map"
 msgstr "On the map"
 
+#: src/docs/DocsPortal.tsx
+msgid "On this page"
+msgstr "On this page"
+
 #. placeholder {0}: progress.percent
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Onboarding {0}%"
@@ -7760,6 +7787,10 @@ msgstr "Open on LinkedIn"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
 msgstr "Open on WhatsApp"
+
+#: src/docs/DocsPortal.tsx
+msgid "Open the menu"
+msgstr "Open the menu"
 
 #. placeholder {0}: target?.name
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -8236,6 +8267,10 @@ msgstr "Preview {0}"
 #: src/pages/Artifacts.tsx
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr "Preview isn't available for this file type — download it to view it."
+
+#: src/docs/DocsPortal.tsx
+msgid "Previous"
+msgstr "Previous"
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -9506,6 +9541,10 @@ msgstr "Search runs"
 msgid "Search service not set up"
 msgstr "Search service not set up"
 
+#: src/docs/DocsPortal.tsx
+msgid "Search the help center"
+msgstr "Search the help center"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Search the web"
 msgstr "Search the web"
@@ -9540,6 +9579,10 @@ msgstr "Seats"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
 msgstr "Secondary CNAEs"
+
+#: src/docs/DocsPortal.tsx
+msgid "Sections"
+msgstr "Sections"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Sector"
@@ -9957,6 +10000,7 @@ msgid "Sidebar density"
 msgstr "Sidebar density"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/docs/DocsPortal.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/AcceptInvitePage.tsx
 #: src/pages/Auth.tsx
@@ -10879,6 +10923,14 @@ msgstr "This month"
 msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 msgstr "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 
+#: src/docs/DocsPortal.tsx
+msgid "This page could not be loaded."
+msgstr "This page could not be loaded."
+
+#: src/docs/DocsPortal.tsx
+msgid "This page is not available in your language yet. Showing it in Portuguese."
+msgstr "This page is not available in your language yet. Showing it in Portuguese."
+
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."
 msgstr "This permanently deletes your account and data."
@@ -11146,6 +11198,10 @@ msgstr "Turn notes or transcripts into minutes, tasks, and follow-up."
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Type"
+
+#: src/docs/DocsPortal.tsx
+msgid "Type a word, such as “sequence” or “credits”."
+msgstr "Type a word, such as “sequence” or “credits”."
 
 #: src/pages/AdminCompanies.tsx
 msgid "Type the company name to confirm"

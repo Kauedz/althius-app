@@ -387,6 +387,11 @@ function ShellSidebarFooter({
           closeMobileSidebar();
           navigate("/app/artifacts");
         }}
+        onHelp={() => {
+          setMenuOpen(false);
+          closeMobileSidebar();
+          navigate("/docs");
+        }}
         onUsage={() => {
           setMenuOpen(false);
           openSettings("usage");

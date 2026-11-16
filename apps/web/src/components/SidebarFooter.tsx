@@ -20,7 +20,6 @@ import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
 import { AppearancePicker } from "./AppearancePicker";
 import { useSidebarUpdate } from "./DesktopUpdates";
-import { DocsDialog } from "./DocsDialog";
 import { IconTooltip } from "./IconTooltip";
 
 type Props = {
@@ -40,6 +39,7 @@ type Props = {
   onArtifacts: () => void;
   onSettings: () => void;
   onUsage: () => void;
+  onHelp: () => void;
   onInvite?: () => void;
   onLogOut: () => void;
   signingOut: boolean;
@@ -86,6 +86,7 @@ export function SidebarFooter({
   onArtifacts,
   onSettings,
   onUsage,
+  onHelp,
   onInvite,
   onLogOut,
   signingOut,
@@ -94,7 +95,6 @@ export function SidebarFooter({
   const { t } = useLingui();
   const update = useSidebarUpdate();
   const [failedImage, setFailedImage] = useState<string | null>(null);
-  const [docsOpen, setDocsOpen] = useState(false);
   const pillRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [markCount, setMarkCount] = useState(3);
@@ -229,7 +229,7 @@ export function SidebarFooter({
               className="h-9 w-full justify-start gap-2.5 font-normal"
               onClick={() => {
                 onOpenChange(false);
-                setDocsOpen(true);
+                onHelp();
               }}
             >
               <BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -266,7 +266,6 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
-      <DocsDialog open={docsOpen} onOpenChange={setDocsOpen} />
       {!mini ? (
         <Button
           variant="outline"

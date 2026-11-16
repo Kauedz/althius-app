@@ -1851,6 +1851,10 @@ msgstr ""
 msgid "Back to sign in"
 msgstr "返回登入"
 
+#: src/docs/DocsPortal.tsx
+msgid "Back to the app"
+msgstr ""
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Base URL"
 msgstr "基底網址"
@@ -4811,6 +4815,10 @@ msgstr "每週"
 msgid "Everyone"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
+msgstr ""
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr ""
@@ -5414,9 +5422,13 @@ msgstr ""
 msgid "Heat {0} of 3"
 msgstr ""
 
-#: src/components/DocsDialog.tsx
 #: src/components/SidebarFooter.tsx
+#: src/pages/Welcome.tsx
 msgid "Help"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Help center"
 msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -5511,6 +5523,10 @@ msgstr "小時"
 #: src/components/SignupSurvey.tsx
 msgid "How big is your team?"
 msgstr "你的團隊有多大？"
+
+#: src/docs/DocsPortal.tsx
+msgid "How can we help?"
+msgstr ""
 
 #: src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
@@ -6164,6 +6180,7 @@ msgstr "正在載入語音供應商…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/PageLoading.tsx
+#: src/docs/DocsPortal.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/PeerMessagesOverlay.tsx
@@ -6791,6 +6808,10 @@ msgstr "更多應用程式"
 msgid "More computer actions"
 msgstr "更多電腦操作"
 
+#: src/docs/DocsPortal.tsx
+msgid "More pages"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -7072,6 +7093,7 @@ msgstr ""
 msgid "News and presence"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next"
 msgstr ""
@@ -7286,6 +7308,7 @@ msgstr ""
 msgid "No reply in 24 h"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/command-palette.tsx
@@ -7604,6 +7627,10 @@ msgstr "每月 1 日 {0}"
 msgid "On the map"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "On this page"
+msgstr ""
+
 #. placeholder {0}: progress.percent
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Onboarding {0}%"
@@ -7760,6 +7787,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Open the menu"
 msgstr ""
 
 #. placeholder {0}: target?.name
@@ -8237,6 +8268,10 @@ msgstr "預覽 {0}"
 #: src/pages/Artifacts.tsx
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr "此檔案類型無法預覽，請下載後檢視。"
+
+#: src/docs/DocsPortal.tsx
+msgid "Previous"
+msgstr ""
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -9507,6 +9542,10 @@ msgstr "搜尋執行紀錄"
 msgid "Search service not set up"
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "Search the help center"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Search the web"
 msgstr ""
@@ -9540,6 +9579,10 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Secondary CNAEs"
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "Sections"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9958,6 +10001,7 @@ msgid "Sidebar density"
 msgstr "側邊欄密度"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/docs/DocsPortal.tsx
 #: src/lib/localized-provider-hint.ts
 #: src/pages/AcceptInvitePage.tsx
 #: src/pages/Auth.tsx
@@ -10880,6 +10924,14 @@ msgstr "本月"
 msgid "This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots."
 msgstr ""
 
+#: src/docs/DocsPortal.tsx
+msgid "This page could not be loaded."
+msgstr ""
+
+#: src/docs/DocsPortal.tsx
+msgid "This page is not available in your language yet. Showing it in Portuguese."
+msgstr ""
+
 #: src/components/AccountAccess.tsx
 msgid "This permanently deletes your account and data."
 msgstr "此操作將永久刪除你的帳號和資料。"
@@ -11147,6 +11199,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "類型"
+
+#: src/docs/DocsPortal.tsx
+msgid "Type a word, such as “sequence” or “credits”."
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Type the company name to confirm"
