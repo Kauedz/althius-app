@@ -201,8 +201,20 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
       </header>
 
       {sequence.status === "active" && nextPending && nextPlanned ? (
-        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div
+          className={
+            waitText(nextPlanned)
+              ? "flex items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+              : "flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+          }
+        >
+          <span
+            className={
+              waitText(nextPlanned)
+                ? "flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning"
+                : "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"
+            }
+          >
             <Clock className="size-4" aria-hidden="true" />
           </span>
           <div className="flex flex-col">
@@ -222,31 +234,38 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         </p>
       ) : null}
 
-      <p className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
-        <Pause aria-hidden="true" className="size-4 shrink-0" />
-        {steps.some((item) => item.condition === "replied") ? (
-          <Trans>Replies follow the Yes branch; no reply moves to the No branch.</Trans>
-        ) : (
-          <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
-        )}
-      </p>
-      {people.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
-          {people.map((person) => (
-            <li key={person} className="rounded-full border border-border px-2.5 py-0.5 text-sm">
-              {person}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <Pause aria-hidden="true" className="size-3.5 shrink-0" />
+          {steps.some((item) => item.condition === "replied") ? (
+            <Trans>Replies follow the Yes branch; no reply moves to the No branch.</Trans>
+          ) : (
+            <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
+          )}
+        </span>
+        {people.length > 0 ? (
+          <ul className="flex flex-wrap items-center gap-1.5">
+            {people.map((person) => (
+              <li
+                key={person}
+                className="max-w-44 truncate rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-foreground"
+                title={person}
+              >
+                {person}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
       <SequenceScheduleCard
         key={JSON.stringify(sequence.schedule)}
         schedule={sequence.schedule}
         editable={sequence.status !== "ended"}
+        defaultOpen={false}
         onSave={(schedule) => edit(sequenceId, { schedule })}
       />
       {step ? (
-        <div className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(25rem,35rem)_minmax(0,1fr)]">
+        <div className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(24rem,33rem)_minmax(0,1fr)]">
           <StepList
             steps={steps}
             sent={sequence.steps.map((item) => item.status === "sent")}
@@ -273,7 +292,10 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 : undefined
             }
           />
-          <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-border/70 lg:pl-5">
+          <div
+            key={current}
+            className="t-panel-reveal flex min-w-0 flex-col gap-4 lg:border-l lg:border-border/70 lg:pl-5"
+          >
             {isStepSent ? (
               <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 <Trans>This step was already sent and is read-only.</Trans>

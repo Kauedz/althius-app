@@ -161,7 +161,7 @@ export function StepEditor({
       <div className="relative flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-xs">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-sky-500/60 bg-background px-3 py-1 ring-2 ring-sky-500/15">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-2.5 py-1">
               <ChannelMark channel={step.channel} size={16} />
               {editable ? (
                 <div role="tablist" className="flex items-center gap-1">
@@ -173,9 +173,9 @@ export function StepEditor({
                       aria-selected={channel === step.channel}
                       onClick={() => onChange({ channel })}
                       className={cn(
-                        "rounded-md px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        "rounded-lg px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         channel === step.channel
-                          ? "bg-sky-500/15 text-foreground"
+                          ? "bg-background text-foreground shadow-2xs"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -469,7 +469,7 @@ export function StepEditor({
                           type="button"
                           onMouseDown={(event) => event.preventDefault()}
                           onClick={() => insert(variable.token)}
-                          className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 font-mono text-caption hover:border-sky-500 hover:text-sky-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 font-mono text-caption hover:border-foreground/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {variable.token}
                         </button>

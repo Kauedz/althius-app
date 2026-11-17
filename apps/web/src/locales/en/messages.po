@@ -227,6 +227,11 @@ msgstr "{0} members"
 msgid "{0} messages"
 msgstr "{0} messages"
 
+#. placeholder {0}: schedule.intervalMinutes
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "{0} min"
+msgstr "{0} min"
+
 #. placeholder {0}: result.created
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "{0} new companies"
@@ -249,6 +254,12 @@ msgstr "{0} of {1} in data this month"
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} of {1} seats used"
 msgstr "{0} of {1} seats used"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} of {1} sequences"
+msgstr "{0} of {1} sequences"
 
 #. placeholder {0}: setup.usedThisMonth
 #. placeholder {1}: setup.monthlyLimit
@@ -281,6 +292,16 @@ msgstr "{0} seats"
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
 msgstr "{0} selected"
+
+#. placeholder {0}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequence"
+msgstr "{0} sequence"
+
+#. placeholder {0}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequences"
+msgstr "{0} sequences"
 
 #. placeholder {0}: steps.length
 #: src/pages/sequences/sequence-page.tsx
@@ -320,6 +341,11 @@ msgstr "{0} wants to connect"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "{0} will still respond to direct mentions."
+
+#. placeholder {0}: schedule.dailyLimit
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "{0}/day"
+msgstr "{0}/day"
 
 #: src/pages/signals/signal-card.tsx
 msgid "{active} active monitor"
@@ -978,6 +1004,7 @@ msgstr "Action requested from the app"
 
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Actions"
 msgstr "Actions"
@@ -1303,7 +1330,9 @@ msgid "Agree"
 msgstr "Agree"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sequences-page.tsx
 msgid "All"
 msgstr "All"
 
@@ -1525,6 +1554,10 @@ msgstr "Answered: {answer}"
 #: src/pages/Onboarding.tsx
 msgid "Anthropic API"
 msgstr "Anthropic API"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Any contact"
+msgstr "Any contact"
 
 #: src/pages/Paywall.tsx
 msgid "Any model, with your own key"
@@ -2313,6 +2346,7 @@ msgid "Channel"
 msgstr "Channel"
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Channels"
 msgstr "Channels"
 
@@ -2515,8 +2549,14 @@ msgstr "Clear filter {label}"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/sequences/sequences-page.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Clear search"
+msgstr "Clear search"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Clear search and filters"
@@ -2764,6 +2804,7 @@ msgstr "Companies you won, and what they have in common."
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr "Company"
@@ -2810,6 +2851,8 @@ msgid "Complete from CNPJ"
 msgstr "Complete from CNPJ"
 
 #: src/components/SubagentCard.tsx
+#: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "Completed"
 
@@ -2856,6 +2899,10 @@ msgstr "Computers are set up but not responding. Ask whoever runs this server to
 #: src/pages/sequences/step-editor.tsx
 msgid "Condition"
 msgstr "Condition"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Conditional branches"
+msgstr "Conditional branches"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
@@ -2999,6 +3046,11 @@ msgstr "Connect to a third-party agent"
 msgid "Connect WhatsApp"
 msgstr "Connect WhatsApp"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Connect WhatsApp first to validate numbers"
+msgstr "Connect WhatsApp first to validate numbers"
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Connect your CRM in Connectors to monitor this signal."
 msgstr "Connect your CRM in Connectors to monitor this signal."
@@ -3071,6 +3123,7 @@ msgstr "Connector"
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
@@ -3138,6 +3191,7 @@ msgstr "Continue with Orb"
 msgid "Contracts signed in the national public procurement registry (PNCP)."
 msgstr "Contracts signed in the national public procurement registry (PNCP)."
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
 msgstr "Conversations"
@@ -4009,6 +4063,10 @@ msgstr "Created"
 msgid "Created by"
 msgstr "Created by"
 
+#: src/pages/sequences/sequences-table.tsx
+msgid "Created by {createdBy}"
+msgstr "Created by {createdBy}"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Creates a group of 2 to 16 bots."
 msgstr "Creates a group of 2 to 16 bots."
@@ -4077,6 +4135,10 @@ msgstr "Cron expression"
 #: src/pages/accounts/import-dialog.tsx
 msgid "CSV file"
 msgstr "CSV file"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "cURL or cookie JSON"
+msgstr "cURL or cookie JSON"
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
@@ -4541,6 +4603,7 @@ msgstr "Each person's work e-mail."
 #: src/pages/AdminCompanies.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
 msgstr "Edit"
@@ -4608,6 +4671,7 @@ msgstr "Edits a recipe made by the user."
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -4643,6 +4707,10 @@ msgstr "Email sent"
 msgid "Email verification required"
 msgstr "Email verification required"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Empty message"
+msgstr "Empty message"
+
 #: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr "End"
@@ -4652,8 +4720,13 @@ msgid "End the call"
 msgstr "End the call"
 
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/sequences-page.tsx
 msgid "Ended"
 msgstr "Ended"
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Ended manually"
+msgstr "Ended manually"
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Ends {day}"
@@ -4823,6 +4896,7 @@ msgid "Every week"
 msgstr "Every week"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Everyone"
 msgstr "Everyone"
 
@@ -5006,6 +5080,14 @@ msgstr "Filter bots"
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "Filter by date"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter replies by channel"
+msgstr "Filter replies by channel"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter replies by contact"
+msgstr "Filter replies by contact"
 
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5458,6 +5540,7 @@ msgid "Hidden customer"
 msgstr "Hidden customer"
 
 #: src/components/VaultSettings.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "Hide"
@@ -5680,6 +5763,10 @@ msgstr "In {0}"
 msgid "In Accounts"
 msgstr "In Accounts"
 
+#: src/pages/sequences/sequences-page.tsx
+msgid "In cadence"
+msgstr "In cadence"
+
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
 msgstr "In CRM"
@@ -5840,6 +5927,11 @@ msgstr "Invalid e-mail"
 #: src/lib/user-error.ts
 msgid "Invalid email or password"
 msgstr "Invalid email or password"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Invalid phone number format"
+msgstr "Invalid phone number format"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Invalid website"
@@ -6016,6 +6108,14 @@ msgstr "Later"
 msgid "Lawsuits"
 msgstr "Lawsuits"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Lead"
+msgstr "Lead"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Lead reply threads"
+msgstr "Lead reply threads"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
 msgstr "Least rating"
@@ -6044,6 +6144,10 @@ msgstr "Let bots use this computer"
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
 msgstr "Lets bots save and recall facts by meaning, alongside MEMORY.md."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "li_at + JSESSIONID"
+msgstr "li_at + JSESSIONID"
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -6078,6 +6182,7 @@ msgstr "Linked. You can now talk to {0} on {1}."
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
@@ -6088,6 +6193,14 @@ msgstr "LinkedIn"
 msgid "LinkedIn ads"
 msgstr "LinkedIn ads"
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn asked for browser verification because this server runs on a cloud IP (locally it asks only for the email code). With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
+msgstr "LinkedIn asked for browser verification because this server runs on a cloud IP (locally it asks only for the email code). With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
+msgstr "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn jobs"
 msgstr "LinkedIn jobs"
@@ -6097,6 +6210,11 @@ msgstr "LinkedIn jobs"
 msgid "LinkedIn posts"
 msgstr "LinkedIn posts"
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies."
+msgstr "LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies."
+
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "LinkedIn type"
 msgstr "LinkedIn type"
@@ -6627,6 +6745,10 @@ msgstr "Messaged {peer}"
 msgid "Messages and sequences"
 msgstr "Messages and sequences"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Messages received from leads across email, LinkedIn, and WhatsApp appear here by day."
+msgstr "Messages received from leads across email, LinkedIn, and WhatsApp appear here by day."
+
 #: src/pages/settings-nav.ts
 msgid "Messengers"
 msgstr "Messengers"
@@ -6705,6 +6827,10 @@ msgstr "Missing a value for {detail}"
 #: src/pages/sequences/sequence-times.ts
 msgid "Missing a value in the message"
 msgstr "Missing a value in the message"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL."
+msgstr "Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL."
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Missing name"
@@ -7135,6 +7261,10 @@ msgstr "Next"
 msgid "Next batch"
 msgstr "Next batch"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Next conversation"
+msgstr "Next conversation"
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "Next page"
@@ -7142,6 +7272,10 @@ msgstr "Next page"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Next settings sections"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Next step"
+msgstr "Next step"
 
 #. placeholder {0}: next.title
 #: src/pages/sequences/sequence-timeline.tsx
@@ -7237,6 +7371,7 @@ msgid "No computer"
 msgstr "No computer"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "No contact"
 msgstr "No contact"
 
@@ -7268,10 +7403,6 @@ msgstr "no human in 24 h"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No human in 24 h"
 msgstr "No human in 24 h"
-
-#: src/pages/accounts/account-interactions.tsx
-msgid "No interactions"
-msgstr "No interactions"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -7335,6 +7466,14 @@ msgstr "No OpenClaw, Hermes or agent document found."
 msgid "No remote MCP servers found"
 msgstr "No remote MCP servers found"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "No replies match these filters"
+msgstr "No replies match these filters"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "No replies received yet"
+msgstr "No replies received yet"
+
 #: src/lib/signals/localized-signals.ts
 msgid "No reply"
 msgstr "No reply"
@@ -7378,6 +7517,10 @@ msgstr "No seat limit"
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr "No sequence"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "No sequences match this filter"
+msgstr "No sequences match this filter"
 
 #: src/pages/sequences/sequences-page.tsx
 msgid "No sequences yet"
@@ -8009,6 +8152,7 @@ msgstr "Over R$ 4.8 million a year"
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Owner"
 msgstr "Owner"
 
@@ -8094,6 +8238,14 @@ msgstr "Past due"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste a replacement key"
 msgstr "Paste a replacement key"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste Copy as cURL, cookie JSON, or Cookie header here"
+msgstr "Paste Copy as cURL, cookie JSON, or Cookie header here"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste cURL / JSON"
+msgstr "Paste cURL / JSON"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Paste the address of the LinkedIn profile."
@@ -8312,6 +8464,10 @@ msgstr "Preview isn't available for this file type — download it to view it."
 #: src/docs/DocsPortal.tsx
 msgid "Previous"
 msgstr "Previous"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Previous conversation"
+msgstr "Previous conversation"
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -8585,6 +8741,7 @@ msgid "Reconnecting"
 msgstr "Reconnecting"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Record"
 msgstr "Record"
 
@@ -8601,6 +8758,7 @@ msgid "Record an interaction"
 msgstr "Record an interaction"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Recorded by hand"
 msgstr "Recorded by hand"
 
@@ -8954,12 +9112,17 @@ msgstr "Replied?"
 msgid "Replies"
 msgstr "Replies"
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Replies follow the Yes branch; no reply moves to the No branch."
+msgstr "Replies follow the Yes branch; no reply moves to the No branch."
+
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
 msgstr "Reply"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply by email"
 msgstr "Reply by email"
 
@@ -8968,10 +9131,12 @@ msgid "Reply cancelled"
 msgstr "Reply cancelled"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on LinkedIn"
 msgstr "Reply on LinkedIn"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on WhatsApp"
 msgstr "Reply on WhatsApp"
 
@@ -9054,6 +9219,10 @@ msgstr "Reset computer"
 msgid "Reset computer?"
 msgstr "Reset computer?"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Reset filters"
+msgstr "Reset filters"
+
 #: src/pages/Auth.tsx
 msgid "Reset password"
 msgstr "Reset password"
@@ -9125,6 +9294,7 @@ msgstr "Resume"
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/step-editor.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Retry"
 msgstr "Retry"
@@ -9468,6 +9638,7 @@ msgstr "Scan with the WhatsApp of the number people will message. The connection
 msgid "Scan with your phone"
 msgstr "Scan with your phone"
 
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr "Schedule"
@@ -9509,6 +9680,7 @@ msgstr "Screen not connected"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 #: src/pages/shell/command-palette.tsx
@@ -9576,9 +9748,21 @@ msgstr "Search models"
 msgid "Search old chats"
 msgstr "Search old chats"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Search replies"
+msgstr "Search replies"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Search replies..."
+msgstr "Search replies..."
+
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Search runs"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "Search sequences"
+msgstr "Search sequences"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
@@ -9821,6 +10005,14 @@ msgstr "Send with Enter"
 msgid "Sender accounts"
 msgstr "Sender accounts"
 
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed ({detail}). Retry or edit the step."
+msgstr "Sending failed ({detail}). Retry or edit the step."
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed. Retry or edit the step."
+msgstr "Sending failed. Retry or edit the step."
+
 #: src/components/AskCard.tsx
 msgid "Sending…"
 msgstr "Sending…"
@@ -9877,6 +10069,7 @@ msgid "Sentry alert"
 msgstr "Sentry alert"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequence"
 
@@ -10362,6 +10555,7 @@ msgstr "State expansion"
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
 msgstr "Status"
@@ -10376,6 +10570,7 @@ msgid "Step {0} of {total}"
 msgstr "Step {0} of {total}"
 
 #: src/components/teach/SkillDraftCard.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Steps"
 msgstr "Steps"
 
@@ -10671,6 +10866,14 @@ msgstr "The connection timed out."
 #: src/pages/sequences/sequence-times.ts
 msgid "The contact has no address for this channel"
 msgstr "The contact has no address for this channel"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact LinkedIn URL is invalid"
+msgstr "The contact LinkedIn URL is invalid"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact phone number is invalid"
+msgstr "The contact phone number is invalid"
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The contact replied"
@@ -11061,6 +11264,12 @@ msgstr "This test was already handled."
 msgid "This week"
 msgstr "This week"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-times.ts
+#: src/pages/sequences/step-editor.tsx
+msgid "This WhatsApp number is not registered on WhatsApp"
+msgstr "This WhatsApp number is not registered on WhatsApp"
+
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "Thursday"
@@ -11102,6 +11311,7 @@ msgstr "To"
 msgid "To {0}"
 msgstr "To {0}"
 
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "To approve"
 msgstr "To approve"
@@ -11123,6 +11333,7 @@ msgid "today"
 msgstr "today"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "Today"
@@ -11233,6 +11444,10 @@ msgstr "Trusted sites"
 msgid "Try again"
 msgstr "Try again"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Try another channel, contact, or search term."
+msgstr "Try another channel, contact, or search term."
+
 #: src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "Try the test again."
@@ -11281,6 +11496,7 @@ msgstr "Types"
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/BotContextMenu.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "Unassigned"
@@ -11292,6 +11508,10 @@ msgstr "Undo"
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
 msgstr "Uninstall"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Unknown contact"
+msgstr "Unknown contact"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"
@@ -11543,6 +11763,16 @@ msgstr "Using your API key. Free plan ends {freeUntil}."
 #: src/pages/accounts/account-signals.tsx
 msgid "Valid"
 msgstr "Valid"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Valid WhatsApp number"
+msgstr "Valid WhatsApp number"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Validate WhatsApp"
+msgstr "Validate WhatsApp"
 
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx
@@ -11811,6 +12041,7 @@ msgstr "What was written"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr "WhatsApp"
@@ -11994,6 +12225,7 @@ msgid "Writing the reply…"
 msgstr "Writing the reply…"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Written by me"
 msgstr "Written by me"
 
@@ -12016,6 +12248,7 @@ msgid "yesterday"
 msgstr "yesterday"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Yesterday"

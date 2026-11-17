@@ -25,12 +25,10 @@ import {
   ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plus } from "lucide-react";
-import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { addressesOn, addressText } from "../../lib/accounts/contact-links";
 import { ChannelMark } from "../sequences/channel-mark";
-import { SectionEmpty } from "./account-section";
-import { InteractionTimeline } from "./interaction-timeline";
+import { InteractionsInbox } from "./interactions-inbox";
 
 /** What a person records by hand. A message and an e-mail have a side; a call, a meeting and a note do not. */
 export type RecordWhat = "message" | "email" | "call" | "meeting" | "note";
@@ -548,7 +546,7 @@ export function ContactFilter({
   );
 }
 
-/** The touches with this account as a timeline, filtered by person, and a way to record one by hand. */
+/** Unified replies inbox across Email, LinkedIn, and WhatsApp, plus a manual record dialog. */
 export function AccountInteractions({
   accountId,
   interactions,
@@ -568,7 +566,7 @@ export function AccountInteractions({
   onCreate: (input: CreateInteractionInput) => Promise<void>;
   /** Moves a message that came in through a bridge to the other side. */
   onFlip?: (id: string) => Promise<void>;
-  /** Connectors a record came from, drawn beside the timeline. */
+  /** Connectors a record came from, drawn beside the inbox controls. */
   sources?: readonly { name: string; slug: string }[];
   /** The person has Gmail connected, so writing an e-mail opens it instead of the mail app. */
   gmail?: boolean;
@@ -576,66 +574,25 @@ export function AccountInteractions({
   /** Preview only. */
   pickerOpenFor?: string;
 }) {
-  const [filter, setFilter] = useState<string | null>(initialFilter);
   const [recording, setRecording] = useState(false);
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const interaction of interactions) {
-      if (interaction.contactId)
-        map.set(interaction.contactId, (map.get(interaction.contactId) ?? 0) + 1);
-    }
-    return map;
-  }, [interactions]);
-  const withoutContact = interactions.filter((interaction) => !interaction.contactId).length;
-  // A filter on a person whose touches are gone (deleted, or the last one moved) reads everyone again.
-  const active =
-    filter === NO_CONTACT
-      ? withoutContact > 0
-        ? filter
-        : null
-      : filter && counts.has(filter)
-        ? filter
-        : null;
-  const shown = active
-    ? interactions.filter((interaction) =>
-        active === NO_CONTACT ? !interaction.contactId : interaction.contactId === active,
-      )
-    : interactions;
+  const [recordContactId, setRecordContactId] = useState<string>("");
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {counts.size + (withoutContact > 0 ? 1 : 0) > 1 ? (
-          <ContactFilter
-            contacts={contacts}
-            counts={counts}
-            withoutContact={withoutContact}
-            value={active}
-            onChange={setFilter}
-          />
-        ) : (
-          <span />
-        )}
-        {archived ? null : (
-          <Button variant="outline" size="sm" onClick={() => setRecording(true)}>
-            <Plus aria-hidden="true" />
-            <Trans>Record</Trans>
-          </Button>
-        )}
-      </div>
-      {interactions.length === 0 && !sources?.length ? (
-        <SectionEmpty>
-          <Trans>No interactions</Trans>
-        </SectionEmpty>
-      ) : (
-        <InteractionTimeline
-          interactions={shown}
-          contacts={contacts}
-          sources={active ? [] : (sources ?? [])}
-          gmail={gmail}
-          {...(onFlip && !archived ? { onFlip } : {})}
-          {...(pickerOpenFor ? { pickerOpenFor } : {})}
-        />
-      )}
+      <InteractionsInbox
+        interactions={interactions}
+        contacts={contacts}
+        archived={archived}
+        gmail={gmail}
+        sources={sources ?? []}
+        initialContactId={initialFilter}
+        {...(pickerOpenFor ? { pickerOpenFor } : {})}
+        {...(onFlip && !archived ? { onFlip } : {})}
+        onOpenRecord={(activeContactId) => {
+          setRecordContactId(activeContactId ?? "");
+          setRecording(true);
+        }}
+      />
       {archived ? null : (
         <RecordDialog
           accountId={accountId}
@@ -643,7 +600,7 @@ export function AccountInteractions({
           open={recording}
           onOpenChange={setRecording}
           onCreate={onCreate}
-          initialContactId={active && active !== NO_CONTACT ? active : ""}
+          initialContactId={recordContactId}
         />
       )}
     </>

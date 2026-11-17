@@ -228,6 +228,11 @@ msgstr ""
 msgid "{0} messages"
 msgstr ""
 
+#. placeholder {0}: schedule.intervalMinutes
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "{0} min"
+msgstr ""
+
 #. placeholder {0}: result.created
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "{0} new companies"
@@ -249,6 +254,12 @@ msgstr ""
 #. placeholder {1}: data.seats.limit
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} of {1} seats used"
+msgstr ""
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} of {1} sequences"
 msgstr ""
 
 #. placeholder {0}: setup.usedThisMonth
@@ -281,6 +292,16 @@ msgstr ""
 #. placeholder {0}: picked.size
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
+msgstr ""
+
+#. placeholder {0}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequence"
+msgstr ""
+
+#. placeholder {0}: inDivision.length
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequences"
 msgstr ""
 
 #. placeholder {0}: steps.length
@@ -321,6 +342,11 @@ msgstr "{0} 要求連線"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "直接提及 {0} 時，它仍會回應。"
+
+#. placeholder {0}: schedule.dailyLimit
+#: src/pages/sequences/sequence-schedule-card.tsx
+msgid "{0}/day"
+msgstr ""
 
 #: src/pages/signals/signal-card.tsx
 msgid "{active} active monitor"
@@ -979,6 +1005,7 @@ msgstr ""
 
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Actions"
 msgstr ""
@@ -1304,7 +1331,9 @@ msgid "Agree"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sequences-page.tsx
 msgid "All"
 msgstr ""
 
@@ -1526,6 +1555,10 @@ msgstr "已回答：{answer}"
 #: src/pages/Onboarding.tsx
 msgid "Anthropic API"
 msgstr "Anthropic API"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Any contact"
+msgstr ""
 
 #: src/pages/Paywall.tsx
 msgid "Any model, with your own key"
@@ -2314,6 +2347,7 @@ msgid "Channel"
 msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Channels"
 msgstr ""
 
@@ -2516,7 +2550,13 @@ msgstr "清除篩選條件 {label}"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/sequences/sequences-page.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Clear filters"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Clear search"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -2765,6 +2805,7 @@ msgstr "您贏得的企業及其共同點。"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr ""
@@ -2811,6 +2852,8 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "已完成"
 
@@ -2856,6 +2899,10 @@ msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
 msgid "Condition"
+msgstr ""
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Conditional branches"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -3000,6 +3047,11 @@ msgstr ""
 msgid "Connect WhatsApp"
 msgstr ""
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Connect WhatsApp first to validate numbers"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Connect your CRM in Connectors to monitor this signal."
 msgstr ""
@@ -3072,6 +3124,7 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
@@ -3139,6 +3192,7 @@ msgstr ""
 msgid "Contracts signed in the national public procurement registry (PNCP)."
 msgstr ""
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
 msgstr "對話"
@@ -4010,6 +4064,10 @@ msgstr "已建立"
 msgid "Created by"
 msgstr ""
 
+#: src/pages/sequences/sequences-table.tsx
+msgid "Created by {createdBy}"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Creates a group of 2 to 16 bots."
 msgstr ""
@@ -4077,6 +4135,10 @@ msgstr "Cron 表示式"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "CSV file"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "cURL or cookie JSON"
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -4542,6 +4604,7 @@ msgstr ""
 #: src/pages/AdminCompanies.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Edit"
 msgstr "編輯"
@@ -4609,6 +4672,7 @@ msgstr ""
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -4644,6 +4708,10 @@ msgstr ""
 msgid "Email verification required"
 msgstr "需要驗證電子信箱"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Empty message"
+msgstr ""
+
 #: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr ""
@@ -4653,7 +4721,12 @@ msgid "End the call"
 msgstr ""
 
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/sequences/sequences-page.tsx
 msgid "Ended"
+msgstr ""
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Ended manually"
 msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
@@ -4824,6 +4897,7 @@ msgid "Every week"
 msgstr "每週"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Everyone"
 msgstr ""
 
@@ -5007,6 +5081,14 @@ msgstr "篩選機器人"
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "依日期篩選"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter replies by channel"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter replies by contact"
+msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5459,6 +5541,7 @@ msgid "Hidden customer"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Hide"
 msgstr "隱藏"
@@ -5681,6 +5764,10 @@ msgstr ""
 msgid "In Accounts"
 msgstr ""
 
+#: src/pages/sequences/sequences-page.tsx
+msgid "In cadence"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
 msgstr ""
@@ -5840,6 +5927,11 @@ msgstr ""
 
 #: src/lib/user-error.ts
 msgid "Invalid email or password"
+msgstr ""
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Invalid phone number format"
 msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
@@ -6017,6 +6109,14 @@ msgstr "稍後"
 msgid "Lawsuits"
 msgstr ""
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Lead"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Lead reply threads"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
 msgstr ""
@@ -6045,6 +6145,10 @@ msgstr ""
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
 msgstr "讓機器人在 MEMORY.md 之外，依語意儲存和回想事實。"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "li_at + JSESSIONID"
+msgstr ""
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -6079,6 +6183,7 @@ msgstr "已連結。現在可以在 {1} 上與 {0} 對話了。"
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
@@ -6087,6 +6192,14 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn ads"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn asked for browser verification because this server runs on a cloud IP (locally it asks only for the email code). With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -6098,6 +6211,11 @@ msgstr ""
 msgid "LinkedIn posts"
 msgstr ""
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies."
+msgstr ""
+
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "LinkedIn type"
 msgstr ""
@@ -6628,6 +6746,10 @@ msgstr "已發給 {peer}"
 msgid "Messages and sequences"
 msgstr ""
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Messages received from leads across email, LinkedIn, and WhatsApp appear here by day."
+msgstr ""
+
 #: src/pages/settings-nav.ts
 msgid "Messengers"
 msgstr ""
@@ -6705,6 +6827,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Missing a value in the message"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL."
 msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
@@ -7136,6 +7262,10 @@ msgstr ""
 msgid "Next batch"
 msgstr ""
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Next conversation"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Next page"
 msgstr "下一頁"
@@ -7143,6 +7273,10 @@ msgstr "下一頁"
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "下一組設定區段"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Next step"
+msgstr ""
 
 #. placeholder {0}: next.title
 #: src/pages/sequences/sequence-timeline.tsx
@@ -7238,6 +7372,7 @@ msgid "No computer"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "No contact"
 msgstr ""
 
@@ -7268,10 +7403,6 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No human in 24 h"
-msgstr ""
-
-#: src/pages/accounts/account-interactions.tsx
-msgid "No interactions"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -7336,6 +7467,14 @@ msgstr "找不到 OpenClaw、Hermes 或代理程式文件。"
 msgid "No remote MCP servers found"
 msgstr "找不到遠端 MCP 伺服器"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "No replies match these filters"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "No replies received yet"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "No reply"
 msgstr ""
@@ -7378,6 +7517,10 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
+msgstr ""
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "No sequences match this filter"
 msgstr ""
 
 #: src/pages/sequences/sequences-page.tsx
@@ -8010,6 +8153,7 @@ msgstr ""
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Owner"
 msgstr "擁有者"
 
@@ -8095,6 +8239,14 @@ msgstr "付款逾期"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste a replacement key"
 msgstr "貼上替換金鑰"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste Copy as cURL, cookie JSON, or Cookie header here"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste cURL / JSON"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Paste the address of the LinkedIn profile."
@@ -8312,6 +8464,10 @@ msgstr "此檔案類型無法預覽，請下載後檢視。"
 
 #: src/docs/DocsPortal.tsx
 msgid "Previous"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Previous conversation"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -8586,6 +8742,7 @@ msgid "Reconnecting"
 msgstr "正在重新連線"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Record"
 msgstr ""
 
@@ -8602,6 +8759,7 @@ msgid "Record an interaction"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Recorded by hand"
 msgstr ""
 
@@ -8955,12 +9113,17 @@ msgstr ""
 msgid "Replies"
 msgstr ""
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "Replies follow the Yes branch; no reply moves to the No branch."
+msgstr ""
+
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
 msgstr "回覆"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply by email"
 msgstr ""
 
@@ -8969,10 +9132,12 @@ msgid "Reply cancelled"
 msgstr "已取消回覆"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on LinkedIn"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on WhatsApp"
 msgstr ""
 
@@ -9055,6 +9220,10 @@ msgstr "重設電腦"
 msgid "Reset computer?"
 msgstr "重設電腦？"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Reset filters"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Reset password"
 msgstr "重設密碼"
@@ -9126,6 +9295,7 @@ msgstr ""
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/sequences/step-editor.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Retry"
 msgstr "重試"
@@ -9469,6 +9639,7 @@ msgstr ""
 msgid "Scan with your phone"
 msgstr ""
 
+#: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
@@ -9510,6 +9681,7 @@ msgstr "螢幕未連線"
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 #: src/pages/shell/command-palette.tsx
@@ -9577,9 +9749,21 @@ msgstr "搜尋模型"
 msgid "Search old chats"
 msgstr ""
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Search replies"
+msgstr ""
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Search replies..."
+msgstr ""
+
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "搜尋執行紀錄"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "Search sequences"
+msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Search service not set up"
@@ -9822,6 +10006,14 @@ msgstr "按 Enter 傳送"
 msgid "Sender accounts"
 msgstr ""
 
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed ({detail}). Retry or edit the step."
+msgstr ""
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed. Retry or edit the step."
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Sending…"
 msgstr "正在傳送…"
@@ -9878,6 +10070,7 @@ msgid "Sentry alert"
 msgstr "Sentry 警示"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr ""
 
@@ -10363,6 +10556,7 @@ msgstr ""
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
 msgstr "狀態"
@@ -10377,6 +10571,7 @@ msgid "Step {0} of {total}"
 msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
+#: src/pages/sequences/sequences-table.tsx
 msgid "Steps"
 msgstr "步驟"
 
@@ -10671,6 +10866,14 @@ msgstr "連線超時。"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "The contact has no address for this channel"
+msgstr ""
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact LinkedIn URL is invalid"
+msgstr ""
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact phone number is invalid"
 msgstr ""
 
 #: src/pages/sequences/sequence-labels.ts
@@ -11062,6 +11265,12 @@ msgstr ""
 msgid "This week"
 msgstr "本週"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-times.ts
+#: src/pages/sequences/step-editor.tsx
+msgid "This WhatsApp number is not registered on WhatsApp"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "週四"
@@ -11103,6 +11312,7 @@ msgstr "到"
 msgid "To {0}"
 msgstr "截至 {0}"
 
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "To approve"
 msgstr ""
@@ -11124,6 +11334,7 @@ msgid "today"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "Today"
@@ -11234,6 +11445,10 @@ msgstr "受信任的網站"
 msgid "Try again"
 msgstr "重試"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Try another channel, contact, or search term."
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "請重試測試。"
@@ -11282,6 +11497,7 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/BotContextMenu.tsx
+#: src/pages/sequences/sequences-table.tsx
 #: src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "未分配"
@@ -11293,6 +11509,10 @@ msgstr "復原"
 #: src/pages/PluginsOverlay.tsx
 msgid "Uninstall"
 msgstr "解除安裝"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Unknown contact"
+msgstr ""
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"
@@ -11543,6 +11763,16 @@ msgstr "正在使用你的 API 金鑰。免費方案將於 {freeUntil} 結束。
 
 #: src/pages/accounts/account-signals.tsx
 msgid "Valid"
+msgstr ""
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Valid WhatsApp number"
+msgstr ""
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Validate WhatsApp"
 msgstr ""
 
 #: src/components/LoginFields.tsx
@@ -11812,6 +12042,7 @@ msgstr ""
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "WhatsApp"
 msgstr ""
@@ -11995,6 +12226,7 @@ msgid "Writing the reply…"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Written by me"
 msgstr ""
 
@@ -12017,6 +12249,7 @@ msgid "yesterday"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Yesterday"

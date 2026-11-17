@@ -9,6 +9,7 @@ import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Check, Clock, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Fragment } from "react";
 import { ChannelMark } from "./channel-mark";
 import type { StepDraft } from "./sequence-draft";
@@ -117,14 +118,17 @@ export function StepList({
         ) : index > 0 ? (
           <Gap />
         ) : null}
-        <li className={cn("w-full", leftOut && "opacity-50")}>
+        <li
+          style={{ "--stagger-index": index } as CSSProperties}
+          className={cn("rb-stagger-item w-full", leftOut && "opacity-50")}
+        >
           <button
             type="button"
             aria-current={index === selected ? "step" : undefined}
             onClick={() => onSelect(index)}
             className={cn(
-              "flex w-full items-center gap-3 rounded-2xl border border-border/90 bg-card p-3.5 text-left text-sm shadow-xs transition-all hover:border-sky-500/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              index === selected && "border-sky-500/80 ring-4 ring-sky-500/15",
+              "flex w-full items-center gap-3 rounded-xl border border-border/80 bg-card p-3.5 text-left text-sm transition-colors hover:border-foreground/30 hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              index === selected && "border-foreground bg-card shadow-xs ring-1 ring-foreground/15",
             )}
           >
             <span className="sr-only">{index + 1}</span>

@@ -107,24 +107,69 @@ function render(props: Partial<Parameters<typeof AccountInteractions>[0]> = {}) 
 }
 
 describe("AccountInteractions", () => {
-  it("lists interactions in the order given, naming the contact", () => {
+  const person: Contact = {
+    ...contact,
+    phone: "(11) 91234-5678",
+    email: "rita@acme.test",
+    linkedinUrl: "linkedin.com/in/rita",
+  };
+  const chat = (count: number, extra: Partial<Interaction> = {}) =>
+    Array.from({ length: count }, (_, index) =>
+      interaction({
+        id: `m-${String(index).padStart(3, "0")}`,
+        kind: "message_received",
+        channel: "whatsapp",
+        contactId: "c-1",
+        occurredAt: `2026-10-20T12:${String(index).padStart(2, "0")}:00.000`,
+        note: `mensagem ${index}`,
+        ...extra,
+      }),
+    );
+
+  it("shows only inbound replies across email, LinkedIn, and WhatsApp, hiding outbound sends", () => {
     render({
+      contacts: [person],
       interactions: [
-        interaction({ id: "i-2", kind: "meeting", contactId: "c-1" }),
-        interaction({ id: "i-1", kind: "email_sent", note: "Sent the proposal" }),
+        interaction({
+          id: "out-1",
+          kind: "email_sent",
+          channel: "email",
+          contactId: "c-1",
+          note: "Sent the proposal",
+          occurredAt: "2026-10-20T15:00:00.000",
+        }),
+        interaction({
+          id: "out-2",
+          kind: "meeting",
+          contactId: "c-1",
+          note: "Alinhamento",
+          occurredAt: "2026-10-20T14:30:00.000",
+        }),
+        interaction({
+          id: "in-1",
+          kind: "message_received",
+          channel: "linkedin",
+          contactId: "c-1",
+          note: "Recebi seu convite, vamos conversar!",
+          occurredAt: "2026-10-20T14:00:00.000",
+        }),
       ],
     });
-    const items = [...container.querySelectorAll("li")].map((item) => item.textContent ?? "");
-    expect(items).toHaveLength(2);
-    expect(items[0]).toContain("Meeting");
-    expect(items[0]).toContain("Rita Souza");
-    expect(items[1]).toContain("Email sent");
-    expect(items[1]).toContain("Sent the proposal");
+    const threads = [...container.querySelectorAll('[data-testid="inbox-thread"]')];
+    expect(threads).toHaveLength(1);
+    expect(threads[0]?.textContent).toContain("Rita Souza");
+    expect(threads[0]?.textContent).toContain("Recebi seu convite, vamos conversar!");
+    expect(container.textContent).not.toContain("Sent the proposal");
+    expect(container.textContent).not.toContain("Alinhamento");
   });
 
-  it("shows the empty state for no interactions", () => {
-    render();
-    expect(container.textContent).toContain("No interactions");
+  it("shows the empty state when there are no inbound replies", () => {
+    render({
+      interactions: [
+        interaction({ id: "sent-only", kind: "email_sent", channel: "email", note: "Oi" }),
+      ],
+    });
+    expect(container.textContent).toContain("No replies received yet");
   });
 
   it("records a meeting from the form", async () => {
@@ -156,63 +201,42 @@ describe("AccountInteractions", () => {
     expect(toggle("Meeting")?.getAttribute("aria-pressed")).toBe("false");
   });
 
-  describe("as a timeline", () => {
-    const person: Contact = {
-      ...contact,
-      phone: "(11) 91234-5678",
-      email: "rita@acme.test",
-      linkedinUrl: "linkedin.com/in/rita",
-    };
-    const chat = (count: number, extra: Partial<Interaction> = {}) =>
-      Array.from({ length: count }, (_, index) =>
-        interaction({
-          id: `m-${String(index).padStart(3, "0")}`,
-          kind: "message_received",
-          contactId: "c-1",
-          occurredAt: `2026-10-20T12:${String(index).padStart(2, "0")}:00.000`,
-          note: `mensagem ${index}`,
-          ...extra,
-        }),
-      );
-
-    it("makes a long chat one entry that opens in place to all its messages", async () => {
+  describe("as a unified replies inbox", () => {
+    it("groups same-day messages from a lead and channel into one thread with full detail", () => {
       render({ contacts: [person], interactions: chat(40, { channel: "whatsapp" }) });
-      expect(container.querySelectorAll('[data-testid="interaction-entry"]')).toHaveLength(1);
-      expect(container.textContent).toContain("40 messages");
-      expect(container.textContent).toContain("mensagem 39");
-      expect(container.querySelector('[data-testid="interaction-messages"]')).toBeNull();
-      const trigger = container.querySelector<HTMLButtonElement>("[data-timeline-trigger]");
-      expect(trigger?.getAttribute("aria-expanded")).toBe("false");
-      await act(async () => trigger?.click());
-      expect(trigger?.getAttribute("aria-expanded")).toBe("true");
-      expect(container.querySelectorAll('[data-testid="interaction-messages"] li')).toHaveLength(
-        40,
-      );
+      const threads = [...container.querySelectorAll('[data-testid="inbox-thread"]')];
+      expect(threads).toHaveLength(1);
+      expect(threads[0]?.textContent).toContain("mensagem 39");
+      expect(threads[0]?.textContent).toContain("40");
+      expect(container.querySelectorAll('[data-testid="inbox-message"]')).toHaveLength(40);
     });
 
-    it("keeps the timeline in a frame that scrolls", () => {
-      render({ contacts: [person], interactions: chat(5) });
-      const frame = container.querySelector('[data-testid="interaction-timeline"]');
-      expect(frame?.className).toContain("overflow-y-auto");
-      expect(frame?.className).toContain("max-h-");
-    });
-
-    it("lets the person answer a reply where it came from", () => {
+    it("separates threads by lead and channel, with Reply links and Next/Prev navigation", async () => {
+      const other: Contact = {
+        ...person,
+        id: "c-2",
+        name: "Bruno Lima",
+        phone: "(11) 98888-7777",
+        email: "bruno@acme.test",
+        linkedinUrl: "linkedin.com/in/bruno",
+      };
       render({
-        contacts: [person],
+        contacts: [person, other],
         interactions: [
           interaction({
             id: "e-1",
             kind: "email_received",
             channel: "email",
             contactId: "c-1",
+            note: "Resposta por email",
             occurredAt: "2026-10-20T10:00:00.000",
           }),
           interaction({
             id: "w-1",
             kind: "message_received",
             channel: "whatsapp",
-            contactId: "c-1",
+            contactId: "c-2",
+            note: "Oi pelo WhatsApp",
             occurredAt: "2026-10-20T11:00:00.000",
           }),
           interaction({
@@ -220,186 +244,95 @@ describe("AccountInteractions", () => {
             kind: "message_received",
             channel: "linkedin",
             contactId: "c-1",
+            note: "Oi pelo LinkedIn",
             occurredAt: "2026-10-20T14:00:00.000",
           }),
         ],
       });
-      const links = [...container.querySelectorAll<HTMLAnchorElement>("a")].map((link) => [
-        link.textContent,
-        link.getAttribute("href"),
-      ]);
-      expect(links).toEqual([
-        ["Reply on LinkedIn", "https://linkedin.com/in/rita"],
-        ["Reply on WhatsApp", "https://wa.me/5511912345678"],
-        ["Reply by email", "mailto:rita@acme.test"],
-      ]);
-    });
+      const threads = [...container.querySelectorAll<HTMLButtonElement>('[data-testid="inbox-thread"]')];
+      expect(threads).toHaveLength(3);
+      // Most recent thread is selected by default (Rita on LinkedIn)
+      expect(container.querySelector("a")?.textContent).toBe("Reply on LinkedIn");
+      expect(container.querySelector("a")?.getAttribute("href")).toBe(
+        "https://linkedin.com/in/rita",
+      );
 
-    it("works out where an old reply came from, and only opens the chat after what you sent", () => {
-      render({
-        contacts: [person],
-        interactions: [
-          interaction({
-            id: "old",
-            kind: "message_received",
-            contactId: "c-1",
-            occurredAt: "2026-10-20T11:00:00.000",
-          }),
-          interaction({
-            id: "sent",
-            kind: "message_sent",
-            channel: "whatsapp",
-            contactId: "c-1",
-            occurredAt: "2026-10-20T06:00:00.000",
-          }),
-        ],
+      // Next moves to Bruno on WhatsApp
+      await act(async () =>
+        container.querySelector<HTMLButtonElement>('button[aria-label="Next conversation"]')?.click(),
+      );
+      expect(container.querySelector("a")?.textContent).toBe("Reply on WhatsApp");
+      expect(container.querySelector("a")?.getAttribute("href")).toBe("https://wa.me/5511988887777");
+
+      // Clicking Email tab filters to Email thread
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('[role="tab"]:nth-of-type(2)')?.click();
       });
-      const links = [...container.querySelectorAll("a")].map((link) => link.textContent);
-      expect(links).toEqual(["Reply on WhatsApp", "Open on WhatsApp"]);
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
+      expect(container.querySelector("a")?.textContent).toBe("Reply by email");
+      expect(container.querySelector("a")?.getAttribute("href")).toBe("mailto:rita@acme.test");
     });
 
-    it("names the day and counts what happened in it", () => {
-      render({ contacts: [person], interactions: chat(3) });
-      expect(container.textContent).toContain("3 interactions");
-    });
-
-    it("names you on a message you sent and the person on one they sent", () => {
+    it("filters by contact chips and by unnamed replies", async () => {
+      const other: Contact = { ...person, id: "c-2", name: "Bruno Lima" };
       render({
-        contacts: [person],
-        interactions: [
-          interaction({
-            id: "out",
-            kind: "email_sent",
-            channel: "email",
-            contactId: "c-1",
-            note: "proposta",
-            occurredAt: "2026-10-20T15:00:00.000",
-          }),
-          interaction({
-            id: "in",
-            kind: "message_received",
-            channel: "whatsapp",
-            contactId: "c-1",
-            note: "oi",
-            occurredAt: "2026-10-20T14:00:00.000",
-          }),
-        ],
-      });
-      const items = [
-        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
-      ];
-      expect(items[0]?.textContent).toContain("You sent to Rita Souza");
-      expect(items[0]?.textContent).toContain("Email sent");
-      const email = items[0]?.querySelector("svg");
-      expect(items[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Email");
-      expect(email?.getAttribute("data-channel")).toBe("email");
-      expect(email?.getAttribute("width")).toBe("16");
-      // The very drawing of Contas remetentes: hand-drawn shapes in the brand colors, no filter.
-      expect(email?.innerHTML).not.toContain("<filter");
-      expect(email?.innerHTML.toUpperCase()).toContain("#EA4335");
-      expect(items[1]?.textContent).toContain("Rita Souza replied");
-      expect(items[1]?.textContent).toContain("Message received");
-      const whatsapp = items[1]?.querySelector("svg");
-      expect(items[1]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("WhatsApp");
-      expect(whatsapp?.getAttribute("data-channel")).toBe("whatsapp");
-      expect(whatsapp?.getAttribute("width")).toBe("16");
-      expect(whatsapp?.innerHTML.toUpperCase()).toContain("#25D366");
-    });
-
-    it("keeps sent and received messages in separate timeline entries with expandable detail", async () => {
-      render({
-        contacts: [person],
+        contacts: [person, other],
         interactions: [
           interaction({
             id: "a",
-            kind: "message_sent",
-            channel: "linkedin",
+            kind: "email_received",
+            channel: "email",
             contactId: "c-1",
-            note: "segue o material",
-            occurredAt: "2026-10-20T12:20:00.000",
+            note: "Email da Rita",
+            occurredAt: "2026-10-20T09:00:00.000",
           }),
           interaction({
             id: "b",
             kind: "message_received",
-            channel: "linkedin",
-            contactId: "c-1",
-            note: "pode mandar",
-            occurredAt: "2026-10-20T12:10:00.000",
+            channel: "whatsapp",
+            contactId: "c-2",
+            note: "WhatsApp do Bruno",
+            occurredAt: "2026-10-20T10:00:00.000",
           }),
           interaction({
             id: "c",
-            kind: "message_sent",
-            channel: "linkedin",
-            contactId: "c-1",
-            note: "oi Rita",
-            occurredAt: "2026-10-20T12:00:00.000",
+            kind: "email_received",
+            channel: "email",
+            note: "Sem contato",
+            occurredAt: "2026-10-20T11:00:00.000",
           }),
         ],
       });
-      const entries = [
-        ...container.querySelectorAll<HTMLElement>('[data-testid="interaction-entry"]'),
-      ];
-      expect(entries).toHaveLength(3);
-      expect(entries.map((entry) => entry.getAttribute("data-voice"))).toEqual([
-        "workspace",
-        "person",
-        "workspace",
-      ]);
-      expect(entries[0]?.textContent).toContain("You sent to Rita Souza");
-      expect(entries[1]?.textContent).toContain("Rita Souza replied");
-      expect(entries[1]?.querySelector("[role='img']")?.getAttribute("data-tone")).toBe("success");
-      const triggers = [...container.querySelectorAll<HTMLButtonElement>("[data-timeline-trigger]")];
-      await act(async () => triggers[1]?.click());
-      const expandedRow = entries[1]?.querySelector('[data-testid="interaction-messages"] li');
-      expect(expandedRow?.getAttribute("data-speaker")).toBe("person");
-      expect(expandedRow?.textContent).toContain("pode mandar");
-    });
-
-    it("names a call with a plain glyph inside a circular timeline marker", () => {
-      render({
-        interactions: [
-          interaction({
-            id: "call-1",
-            kind: "call",
-            channel: "phone",
-            occurredAt: "2026-10-20T09:00:00.000",
-            note: "falamos do piloto",
-          }),
-          interaction({
-            id: "meet-1",
-            kind: "meeting",
-            channel: null,
-            occurredAt: "2026-10-20T08:00:00.000",
-            note: "alinhamento",
-          }),
-        ],
+      const chips = [...container.querySelectorAll("fieldset button")].map(
+        (chip) => chip.textContent?.trim(),
+      );
+      expect(chips).toHaveLength(4);
+      await act(async () => {
+        const noContact = [...container.querySelectorAll<HTMLButtonElement>("fieldset button")].find(
+          (b) => b.textContent?.includes("No contact"),
+        );
+        noContact?.click();
       });
-      const markers = [...container.querySelectorAll("[role='img']")];
-      expect(markers.map((marker) => marker.getAttribute("aria-label"))).toEqual([
-        "Phone",
-        "Meeting",
-      ]);
-      for (const marker of markers) {
-        expect(marker.className).toContain("rounded-full");
-        expect(marker.querySelector("[data-connector]")).toBeNull();
-        expect(marker.querySelector("[data-channel]")).toBeNull();
-      }
-      expect(markers[0]?.querySelector("svg")?.getAttribute("data-mark")).toBe("phone");
-      expect(markers[1]?.querySelector("svg")?.getAttribute("data-mark")).toBe("meeting");
-      expect(markers[0]?.querySelector("svg")?.getAttribute("width")).toBe("20");
-      for (const marker of markers) {
-        const svg = marker.querySelector("svg");
-        // Colored in with the ChannelMark pen, in the theme ink, not a grey wash.
-        expect(svg?.querySelector("clipPath")).not.toBeNull();
-        expect(svg?.getAttribute("class")).toContain("text-foreground");
-        expect(svg?.innerHTML).toContain('fill="currentColor"');
-        expect(svg?.querySelector("mask")).toBeNull();
-      }
-      expect(container.textContent).toContain("Call");
-      expect(container.textContent).toContain("falamos do piloto");
+      expect(
+        [...container.querySelectorAll('[data-testid="inbox-thread"]')].map((e) =>
+          e.getAttribute("data-contact"),
+        ),
+      ).toEqual([""]);
+
+      await act(async () => {
+        const bruno = [...container.querySelectorAll<HTMLButtonElement>("fieldset button")].find((b) =>
+          b.textContent?.includes("Bruno Lima"),
+        );
+        bruno?.click();
+      });
+      expect(
+        [...container.querySelectorAll('[data-testid="inbox-thread"]')].map((e) =>
+          e.getAttribute("data-contact"),
+        ),
+      ).toEqual(["c-2"]);
     });
 
-    it("draws a connector source with ConnectorMark at the channel size and no plate", () => {
+    it("draws connector sources cleanly in the inbox header", () => {
       render({
         sources: [{ name: "HubSpot", slug: "hubspot" }],
         interactions: [
@@ -411,14 +344,10 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      const source = container.querySelector('[data-testid="interaction-source"]');
+      const source = container.querySelector('[data-testid="inbox-source"]');
       const mark = source?.querySelector("svg");
       expect(source?.textContent).toContain("HubSpot");
       expect(mark?.getAttribute("data-connector")).toBe("hubspot");
-      expect(mark?.getAttribute("width")).toBe("20");
-      expect(source?.querySelector(".rounded-full")).toBeNull();
-      expect(source?.querySelector("span")?.className).not.toContain("border");
-      expect(container.querySelector('[data-channel="email"]')).not.toBeNull();
     });
 
     it("records a WhatsApp the person sent, at the number it came from", async () => {
@@ -464,33 +393,13 @@ describe("AccountInteractions", () => {
       );
     });
 
-    it("writes a note down as a note, about the person, with nothing to open", () => {
-      render({
-        contacts: [person],
-        interactions: [
-          interaction({
-            id: "n-1",
-            kind: "note",
-            contactId: "c-1",
-            note: "Conversamos no evento",
-            occurredAt: "2026-10-20T09:00:00.000",
-          }),
-        ],
-      });
-      const entry = container.querySelector('[data-testid="interaction-entry"]');
-      expect(entry?.textContent).toContain("Note about Rita Souza");
-      expect(entry?.textContent).toContain("Conversamos no evento");
-      expect(entry?.querySelector("a")).toBeNull();
-      expect(entry?.querySelector("svg")?.getAttribute("data-mark")).toBe("note");
-    });
-
-    it("says where a touch went and that it was recorded by hand", () => {
+    it("says where a reply came from and marks manual entries", () => {
       render({
         contacts: [person],
         interactions: [
           interaction({
             id: "w-1",
-            kind: "message_sent",
+            kind: "message_received",
             channel: "whatsapp",
             contactId: "c-1",
             address: "(11) 91234-5678",
@@ -499,7 +408,7 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      expect(container.textContent).toContain("WhatsApp +55 (11) 91234-5678");
+      expect(container.textContent).toContain("+55 (11) 91234-5678");
       expect(container.textContent).toContain("Recorded by hand");
     });
 
@@ -552,110 +461,45 @@ describe("AccountInteractions", () => {
       render({ contacts: [person], interactions: emails, gmail: false });
       expect(container.querySelector("a")?.getAttribute("href")).toBe("mailto:rita@acme.test");
     });
-
-    it("filters by person by name, and by the touches with no one", async () => {
-      const other: Contact = { ...person, id: "c-2", name: "Bruno Lima" };
-      render({
-        contacts: [person, other],
-        interactions: [
-          interaction({
-            id: "a",
-            kind: "call",
-            contactId: "c-1",
-            occurredAt: "2026-10-20T09:00:00.000",
-          }),
-          interaction({
-            id: "b",
-            kind: "call",
-            contactId: "c-2",
-            occurredAt: "2026-10-20T10:00:00.000",
-          }),
-          interaction({ id: "c", kind: "meeting", occurredAt: "2026-10-20T11:00:00.000" }),
-        ],
-      });
-      const chips = [...container.querySelectorAll("fieldset button")].map((chip) =>
-        chip.textContent?.trim(),
-      );
-      expect(chips).toEqual(["Everyone", "Rita Souza", "Bruno Lima", "No contact"]);
-      await act(async () => button("No contact")?.click());
-      const shown = [...container.querySelectorAll('[data-testid="interaction-entry"]')];
-      expect(shown.map((entry) => entry.getAttribute("data-contact"))).toEqual([""]);
-      await act(async () => button("Bruno Lima")?.click());
-      expect(
-        [...container.querySelectorAll('[data-testid="interaction-entry"]')].map((entry) =>
-          entry.getAttribute("data-contact"),
-        ),
-      ).toEqual(["c-2"]);
-    });
-
-    it("shows no filter when everything is with one person", () => {
-      render({ contacts: [person], interactions: chat(2, { kind: "call" }) });
-      expect(container.querySelector("fieldset")).toBeNull();
-    });
-  });
-});
-
-describe("who sent what", () => {
-  const mine = (overrides: Partial<Interaction>) =>
-    interaction({
-      kind: "message_sent",
-      channel: "whatsapp",
-      contactId: "c-1",
-      note: "Oi, Rita",
-      ...overrides,
-    });
-  const theirs = (overrides: Partial<Interaction>) =>
-    interaction({
-      id: "i-2",
-      kind: "message_received",
-      channel: "whatsapp",
-      contactId: "c-1",
-      note: "Oi!",
-      occurredAt: "2026-10-20T00:05:00.000Z",
-      ...overrides,
-    });
-
-  it("separates what the workspace wrote from what the person wrote", () => {
-    render({ interactions: [theirs({}), mine({ origin: "bridge" })] });
-    const voices = [...container.querySelectorAll('[data-testid="interaction-entry"]')].map(
-      (entry) => entry.getAttribute("data-voice"),
-    );
-    expect(voices).toEqual(["person", "workspace"]);
   });
 
-  it("names the bot that wrote to the person, and says You for a person of the workspace", () => {
-    render({
-      interactions: [mine({ author: { kind: "bot", name: "Sofia" } })],
-    });
-    expect(container.querySelector('[data-testid="interaction-entry"]')?.textContent).toContain(
-      "Sofia",
-    );
-    render({ interactions: [mine({ author: { kind: "user", name: "Ana" } })] });
-    const entry = container.querySelector('[data-testid="interaction-entry"]');
-    expect(entry?.textContent).toContain("You");
-    expect(entry?.textContent).not.toContain("Ana ");
-  });
-
-  it("offers to move a bridged message to the other side, and no other", async () => {
+  it("offers to move a bridged message to the other side, and hides flip when archived", async () => {
     const onFlip = vi.fn(async () => undefined);
     render({
       onFlip,
       interactions: [
-        theirs({ origin: "bridge" }),
-        mine({ id: "i-3", origin: "bot", occurredAt: "2026-10-20T00:10:00.000Z" }),
+        interaction({
+          id: "i-2",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          note: "Oi!",
+          origin: "bridge",
+          occurredAt: "2026-10-20T00:05:00.000Z",
+        }),
       ],
     });
-    const flips = [
-      ...container.querySelectorAll<HTMLButtonElement>("button[aria-label^='Written by']"),
-    ];
-    expect(flips.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Written by me"]);
-    await act(async () => flips[0]?.click());
+    const flip = container.querySelector<HTMLButtonElement>("button[aria-label='Written by me']");
+    expect(flip).not.toBeNull();
+    await act(async () => flip?.click());
     expect(onFlip).toHaveBeenCalledWith("i-2");
-  });
 
-  it("offers nothing on an archived account", () => {
-    render({ archived: true, onFlip: vi.fn(), interactions: [theirs({ origin: "bridge" })] });
-    expect(container.querySelector("button[aria-label^='Written by']")).toBeNull();
+    render({
+      archived: true,
+      onFlip,
+      interactions: [
+        interaction({
+          id: "i-2",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          note: "Oi!",
+          origin: "bridge",
+          occurredAt: "2026-10-20T00:05:00.000Z",
+        }),
+      ],
+    });
+    expect(container.querySelector("button[aria-label='Written by me']")).toBeNull();
   });
 });
 

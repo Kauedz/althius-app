@@ -377,6 +377,10 @@ describe("SequencePage", () => {
       sequence({ status: "active", approvedAt: "2026-11-02T00:00:00.000Z" }),
     ]);
     await mount();
+    const toggle = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Schedule"),
+    );
+    await act(async () => toggle?.click());
     await type("Daily limit", "8");
     const saveSchedule = [...container.querySelectorAll("button")].find(
       (b) => b.textContent === "Save schedule",
