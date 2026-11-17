@@ -172,6 +172,8 @@ export const SequenceSchema = z.object({
   approvedAt: z.string().nullable(),
   nextStep: NextStepSchema.nullable(),
   createdByName: z.string().nullable(),
+  /** The workspace user responsible for approving/sending the sequence (or account assignee). */
+  ownerName: z.string().nullable().optional(),
   createdAt: z.string(),
   schedule: SequenceScheduleSchema,
   steps: z.array(SequenceStepSchema),

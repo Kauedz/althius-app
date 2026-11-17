@@ -28,14 +28,28 @@ export const SEQUENCE_LIST_LIMIT = 200;
 
 const sequenceInclude = {
   steps: { orderBy: { order: "asc" } },
-  account: { select: { name: true, domain: true, archivedAt: true } },
+  account: {
+    select: {
+      name: true,
+      domain: true,
+      archivedAt: true,
+      assignedUser: { select: { name: true } },
+    },
+  },
+  approvedByUser: { select: { name: true } },
   createdByBot: { select: { name: true } },
   createdByUser: { select: { name: true } },
 } as const;
 
 export type SequenceRowFull = SequenceRow & {
   steps: StepRow[];
-  account: { name: string; domain: string | null; archivedAt: Date | null };
+  account: {
+    name: string;
+    domain: string | null;
+    archivedAt: Date | null;
+    assignedUser?: { name: string } | null;
+  };
+  approvedByUser?: { name: string } | null;
   createdByBot: { name: string } | null;
   createdByUser: { name: string } | null;
 };
@@ -104,6 +118,11 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     approvedAt,
     nextStep: nextStepOf({ status, approvedAt, outcomes: outcomesOf(row.outcomes), steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
+    ownerName:
+      row.approvedByUser?.name ??
+      row.createdByUser?.name ??
+      row.account.assignedUser?.name ??
+      null,
     createdAt: row.createdAt.toISOString(),
     schedule: scheduleOf(row),
     steps,

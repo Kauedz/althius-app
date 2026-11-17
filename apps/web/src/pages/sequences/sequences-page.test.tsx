@@ -214,6 +214,8 @@ describe("SequencesPage", () => {
     api.sequences.list.mockResolvedValue([
       {
         ...sequence("b", "active", "Running"),
+        ownerName: "Ana Lima",
+        createdByName: "Sofia",
         steps: [step(1, "Intro"), step(2, "Nudge")],
         nextStep: { order: 2, dueAt: "2026-11-04T12:00:00.000Z" },
       },
@@ -221,8 +223,31 @@ describe("SequencesPage", () => {
     await mount();
     const row = container.querySelector("tbody tr")?.textContent ?? "";
     expect(row).toContain("Acme Cargas");
+    expect(row).toContain("Ana Lima");
+    expect(row).toContain("Created by Sofia");
     expect(row).toContain("1/2");
     expect(row).toContain("Nudge");
+  });
+
+  it("keeps table headers and Clear filters accessible when unchecking Select all in column filter", async () => {
+    api.sequences.list.mockResolvedValue([
+      { ...sequence("b", "active", "Running"), ownerName: "Ana Lima" },
+    ]);
+    await mount();
+    const filterBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Filter Status"]');
+    expect(filterBtn).not.toBeNull();
+    await act(async () => filterBtn?.click());
+    const selectAll = document.body.querySelector<HTMLElement>('[aria-label="Select all"]');
+    expect(selectAll).not.toBeNull();
+    await act(async () => selectAll?.click());
+
+    // Header and Clear filters stay visible even with 0 matched rows so the user is never trapped.
+    expect(container.querySelector("table thead")).not.toBeNull();
+    expect(container.textContent).toContain("No sequences match this filter");
+    const clearBtn = button(container, "Clear filters");
+    expect(clearBtn).toBeDefined();
+    await act(async () => clearBtn?.click());
+    expect(container.textContent).toContain("Running");
   });
 
   it("creates a sequence by hand and opens it", async () => {

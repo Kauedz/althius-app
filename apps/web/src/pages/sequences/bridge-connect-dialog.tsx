@@ -65,7 +65,6 @@ function refusalText(error: unknown): string | null {
 }
 
 const COOKIE_STEP_ID = "fi.mau.linkedin.login.enter_cookies";
-const CREDENTIALS_STEP_ID = "fi.mau.linkedin.login.credentials";
 
 export function BridgeConnectDialog({
   channel,
@@ -184,7 +183,6 @@ export function BridgeConnectDialog({
   }
 
   const isCookiesStep = step?.status === "input" && step.stepId === COOKIE_STEP_ID;
-  const isCredentialsStep = step?.status === "input" && step.stepId === CREDENTIALS_STEP_ID;
   const inputReady =
     step?.status === "input" &&
     (isCookiesStep
@@ -203,16 +201,6 @@ export function BridgeConnectDialog({
         : { cookies: (values.cookies ?? "").trim() }
       : values;
     void run(() => api.submit(channel, answered.loginId, answered.stepId, payload));
-  }
-
-  async function switchToCookiesFlow() {
-    if (busy) return;
-    const prevLoginId = unfinished.current;
-    if (prevLoginId) {
-      unfinished.current = null;
-      await api.cancel(channel, prevLoginId).catch(() => undefined);
-    }
-    await run(() => api.start(channel, "cookies"));
   }
 
   return (
@@ -236,9 +224,10 @@ export function BridgeConnectDialog({
             <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 <Trans>
-                  With linkedin.com signed in on your browser, open DevTools (F12) → Application →
-                  Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as
-                  cURL from the Network tab.
+                  LinkedIn asked for browser verification because this server runs on a cloud IP
+                  (locally it asks only for the email code). With linkedin.com signed in on your
+                  browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com
+                  and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab.
                 </Trans>
               </p>
               <div className="flex gap-1.5">
@@ -300,15 +289,6 @@ export function BridgeConnectDialog({
                   onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
                 />
               ))}
-              {channel === "linkedin" && isCredentialsStep ? (
-                <button
-                  type="button"
-                  onClick={() => void switchToCookiesFlow()}
-                  className="self-start text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground"
-                >
-                  <Trans>Sign in with browser cookies instead</Trans>
-                </button>
-              ) : null}
             </form>
           )
         ) : null}

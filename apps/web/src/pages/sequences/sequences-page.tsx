@@ -5,7 +5,7 @@ import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnFilters } from "../../lib/column-filters";
-import { filterByColumns } from "../../lib/column-filters";
+import { filterByColumns, filteredColumns, withColumnFilter } from "../../lib/column-filters";
 import { rpc } from "../../lib/rpc";
 import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import {
@@ -76,7 +76,10 @@ export function SequencesPage() {
     if (!q) return inDivision;
     return inDivision.filter(
       (seq) =>
-        seq.name.toLowerCase().includes(q) || seq.accountName.toLowerCase().includes(q),
+        seq.name.toLowerCase().includes(q) ||
+        seq.accountName.toLowerCase().includes(q) ||
+        (seq.ownerName ?? "").toLowerCase().includes(q) ||
+        (seq.createdByName ?? "").toLowerCase().includes(q),
     );
   }, [inDivision, query]);
   const shown = useMemo(
@@ -94,7 +97,11 @@ export function SequencesPage() {
     }),
     [sorted],
   );
-  const activeFilterCount = Object.values(columnFilters).filter((set) => set.size > 0).length;
+  const activeFilterCount = filteredColumns(columnFilters);
+  const resetFilters = () => {
+    setQuery("");
+    setColumnFilters({});
+  };
 
   function setDivision(next: SequenceDivision) {
     const updated = new URLSearchParams(params);
@@ -167,14 +174,7 @@ export function SequencesPage() {
           </span>
         ) : null}
         {activeFilterCount > 0 || query.trim() ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setQuery("");
-              setColumnFilters({});
-            }}
-          >
+          <Button size="sm" variant="outline" onClick={resetFilters}>
             <Trans>Clear filters</Trans>
           </Button>
         ) : null}
@@ -184,29 +184,21 @@ export function SequencesPage() {
         <p className="text-sm text-muted-foreground">
           <Trans>Couldn't load the sequences</Trans>
         </p>
-      ) : !loading && shown.length === 0 ? (
+      ) : !loading && sorted.length === 0 ? (
         <p className="font-hand text-lg text-muted-foreground">
-          {sorted.length === 0 ? (
-            <Trans>No sequences yet</Trans>
-          ) : (
-            <Trans>No sequences match this filter</Trans>
-          )}
+          <Trans>No sequences yet</Trans>
         </p>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card">
+        <div className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
           <SequencesTable
             sequences={shown}
             onAction={act}
+            onResetFilters={activeFilterCount > 0 || query.trim() ? resetFilters : undefined}
             filters={{
               all: inDivision,
               ticked: columnFilters,
               onChange: (column: SequenceColumn, ticked) =>
-                setColumnFilters((prev) => {
-                  const next = { ...prev };
-                  if (ticked) next[column] = ticked;
-                  else delete next[column];
-                  return next;
-                }),
+                setColumnFilters((prev) => withColumnFilter(prev, column, ticked)),
             }}
           />
         </div>
