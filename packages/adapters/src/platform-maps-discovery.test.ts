@@ -459,7 +459,7 @@ describe("what a map search lists and costs", () => {
     expect(costs[0]).toBe(200 + 2 * 4_000);
   });
 
-  it("refuses generic single-word false collisions unless trade/legal core equals that single word or domain/phone agrees", () => {
+  it("refuses generic single-word false collisions unless trade/legal core equals or leads with a distinctive brand word", () => {
     expect(
       matchScore(
         place({ name: "Cortex" }),
@@ -468,8 +468,20 @@ describe("what a map search lists and costs", () => {
     ).toBe(0);
     expect(
       matchScore(
+        place({ name: "Tecnologia" }),
+        row({ tradeName: null, legalName: "TECNOLOGIA AVANCADA LTDA" }),
+      ),
+    ).toBe(0);
+    expect(
+      matchScore(
         place({ name: "Translog" }),
         row({ tradeName: "TRANSLOG", legalName: "TRANSLOG TRANSPORTES LTDA" }),
+      ),
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      matchScore(
+        place({ name: "Contabilizei" }),
+        row({ tradeName: null, legalName: "CONTABILIZEI CONTABILIDADE LTDA" }),
       ),
     ).toBeGreaterThanOrEqual(1);
   });

@@ -374,14 +374,43 @@ function domainLabel(domain: string | undefined): string | undefined {
  * distinctive word; the site's name holding a distinctive word of the registry's name; the same CEP and street number.
  */
 const CORPORATE_SUFFIXES = new Set(["ltda", "sa", "me", "epp", "eireli", "ss", "slu", "mei", "ei"]);
+const GENERIC_SINGLE_BRAND_WORDS = new Set([
+  "grupo",
+  "brasil",
+  "nacional",
+  "central",
+  "comercio",
+  "servicos",
+  "solucoes",
+  "consultoria",
+  "tecnologia",
+  "sistema",
+  "sistemas",
+  "engenharia",
+  "contabilidade",
+  "advocacia",
+  "industria",
+  "distribuidora",
+  "transportes",
+  "comercial",
+  "global",
+  "digital",
+  "clinica",
+  "loja",
+  "casa",
+  "auto",
+  "mega",
+  "nova",
+  "real",
+]);
 
 const coreWords = (value: string | null | undefined) =>
   nameWords(value ?? "").filter((word) => !CORPORATE_SUFFIXES.has(word));
 
 /**
- * How sure a registry row is the map's business, and by what. Single-word names only match on their own when the
- * registry's trade/legal core is that exact single brand word (preventing generic 1-word false matches), or when phone,
- * CEP or domain corroborates it.
+ * How sure a registry row is the map's business, and by what. Single-word names match on their own when the
+ * registry's trade/legal core is that exact single word, or leads a 2-word core (`"BRAND CONTABILIDADE LTDA"`) with a
+ * non-generic brand word, preventing generic 1-word false matches.
  */
 export function matchOf(
   place: FoundCompany,
@@ -397,9 +426,13 @@ export function matchOf(
     const onlyWord = [...placeWords][0]!;
     const tradeCore = coreWords(row.tradeName);
     const legalCore = coreWords(row.legalName);
+    const distinctiveLead = onlyWord.length >= 4 && !GENERIC_SINGLE_BRAND_WORDS.has(onlyWord);
     strongNameMatch =
       (tradeCore.length === 1 && tradeCore[0] === onlyWord) ||
-      (legalCore.length === 1 && legalCore[0] === onlyWord);
+      (legalCore.length === 1 && legalCore[0] === onlyWord) ||
+      (distinctiveLead &&
+        ((tradeCore.length === 2 && tradeCore[0] === onlyWord) ||
+          (legalCore.length === 2 && legalCore[0] === onlyWord)));
   }
   const nameScore = strongNameMatch ? 1 + shared / placeWords.size : 0;
   const original = (samePhone ? 3 : 0) + nameScore;

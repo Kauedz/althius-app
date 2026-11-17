@@ -1,6 +1,9 @@
+import { CNAE_DIVISION_NAMES, cnaeByCode } from "./cnae-catalog.js";
+
 /**
  * What a company does, as a person picks it. Each segment knows how to ask every discovery source: the English
- * industry name, Portuguese search words, Meta Ads commercial keywords, CNAE prefixes, and matching signal niches.
+ * industry name, Portuguese search words, concise 1-to-2-word Meta Ads search queries (Facebook Ads Library AND-joins
+ * space-separated words, so queries stay short), CNAE prefixes, and matching signal niches.
  */
 export const DISCOVERY_SEGMENTS = [
   {
@@ -8,7 +11,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Construção civil",
     industry: "Construction",
     terms: "construção civil obras construtora",
-    adTerms: "construtora incorporadora apartamento financiamento obra",
+    adQueries: ["construtora", "incorporadora"],
     cnaes: ["41", "42", "43"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -17,7 +20,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Engenharia",
     industry: "Civil Engineering",
     terms: "engenharia projetos consultoria de engenharia",
-    adTerms: "projetos de engenharia laudo técnico consultoria engenharia",
+    adQueries: ["engenharia", "laudo técnico"],
     cnaes: ["71"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -26,7 +29,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Imobiliário",
     industry: "Real Estate",
     terms: "imobiliária incorporadora imóveis",
-    adTerms: "imobiliária lançamento apartamentos imóveis à venda",
+    adQueries: ["imobiliária", "lançamento imóveis"],
     cnaes: ["68"],
     nicheIds: ["vendas-e-gtm", "juridico-empresarial"],
   },
@@ -35,7 +38,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Logística e transporte",
     industry: "Logistics and Supply Chain",
     terms: "logística transportadora frete",
-    adTerms: "transportadora frete logística armazenagem cargas",
+    adQueries: ["transportadora", "logística"],
     cnaes: ["49", "50", "51", "52"],
     nicheIds: ["logistica-e-transporte", "comex-e-importacao"],
   },
@@ -44,7 +47,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Comércio exterior",
     industry: "Import and Export",
     terms: "importadora exportadora comércio exterior",
-    adTerms: "importação exportação despacho aduaneiro comércio exterior",
+    adQueries: ["comércio exterior", "importação"],
     cnaes: ["46", "52"],
     nicheIds: ["comex-e-importacao", "logistica-e-transporte"],
   },
@@ -53,7 +56,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Indústria",
     industry: "Industrial Manufacturing",
     terms: "indústria fábrica manufatura",
-    adTerms: "fábrica indústria fornecedor industrial equipamentos peças",
+    adQueries: ["indústria", "fábrica"],
     cnaes: ["25", "28", "22", "20", "24", "27", "10", "29", "23", "33"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte", "vendas-e-gtm"],
   },
@@ -62,7 +65,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Metalurgia e siderurgia",
     industry: "Metal Fabrication",
     terms: "metalurgia siderurgia aço",
-    adTerms: "metalúrgica aço estruturas metálicas corte dobra chapas",
+    adQueries: ["metalúrgica", "estruturas metálicas"],
     cnaes: ["24", "25"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte"],
   },
@@ -71,7 +74,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Químicos",
     industry: "Chemical Manufacturing",
     terms: "indústria química químicos",
-    adTerms: "produtos químicos indústria química solventes reagentes",
+    adQueries: ["indústria química", "produtos químicos"],
     cnaes: ["20"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte"],
   },
@@ -80,7 +83,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Embalagens e plásticos",
     industry: "Packaging and Containers",
     terms: "embalagens plásticos",
-    adTerms: "fábrica de embalagens caixa papelão embalagem plástica",
+    adQueries: ["embalagens", "embalagem plástica"],
     cnaes: ["17", "22"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte"],
   },
@@ -89,7 +92,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Têxtil e confecção",
     industry: "Textile Manufacturing",
     terms: "indústria têxtil confecção vestuário",
-    adTerms: "confecção atacado fábrica roupas tecidos uniformes",
+    adQueries: ["confecção", "atacado roupas"],
     cnaes: ["13", "14"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -98,7 +101,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Automotivo",
     industry: "Motor Vehicle Manufacturing",
     terms: "automotivo autopeças veículos",
-    adTerms: "autopeças concessionária frota veículos peças automotivas",
+    adQueries: ["autopeças", "concessionária"],
     cnaes: ["29", "45"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte", "vendas-e-gtm"],
   },
@@ -107,7 +110,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Máquinas e equipamentos",
     industry: "Machinery Manufacturing",
     terms: "máquinas equipamentos industriais",
-    adTerms: "máquinas industriais equipamentos automação industrial",
+    adQueries: ["máquinas industriais", "equipamentos industriais"],
     cnaes: ["28", "33"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -116,7 +119,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Eletroeletrônicos",
     industry: "Electrical Equipment Manufacturing",
     terms: "eletroeletrônicos eletrônicos",
-    adTerms: "equipamentos elétricos automação painel elétrico eletrônicos",
+    adQueries: ["automação industrial", "painel elétrico"],
     cnaes: ["26", "27"],
     nicheIds: ["industria-fornecedores-b2b", "tecnologia-e-ti"],
   },
@@ -125,7 +128,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Agronegócio",
     industry: "Farming",
     terms: "agronegócio agropecuária fazenda",
-    adTerms: "agronegócio máquinas agrícolas insumos sementes fazenda",
+    adQueries: ["agronegócio", "máquinas agrícolas"],
     cnaes: ["01", "02", "03"],
     nicheIds: ["agro-b2b", "logistica-e-transporte"],
   },
@@ -134,7 +137,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Alimentos e bebidas",
     industry: "Food and Beverage Manufacturing",
     terms: "alimentos bebidas indústria alimentícia",
-    adTerms: "fábrica de alimentos distribuidora alimentos bebidas food service",
+    adQueries: ["distribuidora alimentos", "indústria alimentos"],
     cnaes: ["10", "11"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte", "vendas-e-gtm"],
   },
@@ -143,7 +146,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Varejo",
     industry: "Retail",
     terms: "varejo lojas",
-    adTerms: "loja online comprar promoção entrega todo brasil",
+    adQueries: ["loja online", "ecommerce"],
     cnaes: ["47"],
     nicheIds: ["vendas-e-gtm", "logistica-e-transporte"],
   },
@@ -152,7 +155,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Distribuição e atacado",
     industry: "Wholesale",
     terms: "distribuidora atacado atacadista",
-    adTerms: "distribuidora atacado fornecedor revenda atacadista",
+    adQueries: ["distribuidora", "atacado"],
     cnaes: ["46"],
     nicheIds: ["vendas-e-gtm", "logistica-e-transporte", "comex-e-importacao"],
   },
@@ -161,7 +164,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Saúde",
     industry: "Hospitals and Health Care",
     terms: "saúde hospital clínica",
-    adTerms: "clínica médica hospital exame consulta odontológica",
+    adQueries: ["clínica médica", "odontologia"],
     cnaes: ["86", "87"],
     nicheIds: ["corretoras-de-beneficios", "vendas-e-gtm"],
   },
@@ -170,7 +173,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Farmacêutico",
     industry: "Pharmaceutical Manufacturing",
     terms: "farmacêutica laboratório medicamentos",
-    adTerms: "farmácia manipulação laboratório medicamentos suplementos",
+    adQueries: ["farmácia manipulação", "laboratório"],
     cnaes: ["21", "4771"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -179,7 +182,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Educação",
     industry: "Education",
     terms: "educação escola faculdade ensino",
-    adTerms: "curso graduação pós-graduação matrículas abertas escola",
+    adQueries: ["pós graduação", "cursos"],
     cnaes: ["85"],
     nicheIds: ["vendas-e-gtm", "tecnologia-e-ti"],
   },
@@ -188,7 +191,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Tecnologia e software",
     industry: "Software Development",
     terms: "software tecnologia desenvolvimento de sistemas",
-    adTerms: "sistema ERP CRM automação software gestão clínica empresa",
+    adQueries: ["software", "sistema erp"],
     cnaes: ["62", "63"],
     nicheIds: ["tecnologia-e-ti", "vendas-e-gtm"],
   },
@@ -197,7 +200,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Times de vendas B2B",
     industry: "Sales Enablement",
     terms: "times de vendas comerciais SaaS B2B",
-    adTerms: "sistema vendas B2B CRM consultoria comercial prospecção",
+    adQueries: ["crm vendas", "consultoria comercial"],
     cnaes: ["62", "70", "73", "82"],
     nicheIds: ["vendas-e-gtm", "tecnologia-e-ti"],
   },
@@ -206,7 +209,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Jurídico e jurimetria",
     industry: "Legal Services",
     terms: "advocacia jurídico escritório de advocacia jurimetria",
-    adTerms: "escritório de advocacia advogado trabalhista tributário empresarial",
+    adQueries: ["advocacia", "consultoria jurídica"],
     cnaes: ["6911", "6912"],
     nicheIds: ["juridico-empresarial", "vendas-e-gtm"],
   },
@@ -215,7 +218,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Telecomunicações",
     industry: "Telecommunications",
     terms: "telecomunicações provedor internet",
-    adTerms: "internet fibra empresarial provedor telecom pabx nuvem",
+    adQueries: ["internet fibra", "telecom"],
     cnaes: ["61"],
     nicheIds: ["tecnologia-e-ti", "vendas-e-gtm"],
   },
@@ -224,7 +227,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Energia",
     industry: "Utilities",
     terms: "energia elétrica geração solar",
-    adTerms: "energia solar mercado livre de energia economia conta de luz",
+    adQueries: ["energia solar", "usina solar"],
     cnaes: ["35", "4321"],
     nicheIds: ["energia-e-mercado-livre", "industria-fornecedores-b2b"],
   },
@@ -233,7 +236,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Petróleo e gás",
     industry: "Oil and Gas",
     terms: "petróleo gás combustíveis",
-    adTerms: "combustíveis lubrificantes distribuição gás petróleo",
+    adQueries: ["combustíveis", "distribuidora gás"],
     cnaes: ["06", "19", "4681", "4682"],
     nicheIds: ["energia-e-mercado-livre", "industria-fornecedores-b2b", "logistica-e-transporte"],
   },
@@ -242,7 +245,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Mineração",
     industry: "Mining",
     terms: "mineração mineradora",
-    adTerms: "mineração extração mineral agregados brita areia",
+    adQueries: ["mineração", "agregados"],
     cnaes: ["05", "07", "08", "09"],
     nicheIds: ["industria-fornecedores-b2b", "logistica-e-transporte"],
   },
@@ -251,7 +254,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Serviços financeiros",
     industry: "Financial Services",
     terms: "serviços financeiros financeira banco",
-    adTerms: "crédito empresarial antecipação recebíveis consórcio financeira",
+    adQueries: ["crédito empresarial", "financeira"],
     cnaes: ["64", "66"],
     nicheIds: ["contabilidade-e-tributario", "juridico-empresarial", "vendas-e-gtm"],
   },
@@ -260,7 +263,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Seguros",
     industry: "Insurance",
     terms: "seguros corretora de seguros",
-    adTerms: "plano de saúde empresarial corretora de seguros seguro vida",
+    adQueries: ["corretora seguros", "plano saúde"],
     cnaes: ["65", "6622"],
     nicheIds: ["corretoras-de-beneficios", "vendas-e-gtm"],
   },
@@ -269,7 +272,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Marketing e publicidade",
     industry: "Advertising Services",
     terms: "marketing publicidade agência",
-    adTerms: "agência de marketing tráfego pago performance branding vendas",
+    adQueries: ["agência marketing", "tráfego pago"],
     cnaes: ["73"],
     nicheIds: ["vendas-e-gtm", "tecnologia-e-ti"],
   },
@@ -278,7 +281,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Consultoria empresarial",
     industry: "Business Consulting and Services",
     terms: "consultoria empresarial gestão",
-    adTerms: "consultoria empresarial BPO financeiro contabilidade consultiva",
+    adQueries: ["consultoria empresarial", "bpo financeiro"],
     cnaes: ["70", "6920"],
     nicheIds: ["contabilidade-e-tributario", "vendas-e-gtm"],
   },
@@ -287,7 +290,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Turismo e hotelaria",
     industry: "Hospitality",
     terms: "turismo hotelaria hotel",
-    adTerms: "hotel pousada resort agência de turismo viagens corporativas",
+    adQueries: ["hotel", "agência turismo"],
     cnaes: ["55", "79"],
     nicheIds: ["vendas-e-gtm"],
   },
@@ -296,7 +299,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Segurança",
     industry: "Security and Investigations",
     terms: "segurança patrimonial vigilância",
-    adTerms: "segurança patrimonial portaria remota monitoramento câmeras",
+    adQueries: ["segurança patrimonial", "portaria remota"],
     cnaes: ["80"],
     nicheIds: ["industria-fornecedores-b2b", "vendas-e-gtm"],
   },
@@ -305,7 +308,7 @@ export const DISCOVERY_SEGMENTS = [
     pt: "Facilities e serviços",
     industry: "Facilities Services",
     terms: "facilities limpeza manutenção terceirização",
-    adTerms: "terceirização limpeza portaria facilities manutenção predial",
+    adQueries: ["terceirização", "facilities"],
     cnaes: ["81", "82"],
     nicheIds: ["corretoras-de-beneficios", "vendas-e-gtm"],
   },
@@ -377,9 +380,93 @@ export function segmentCnaes(raw: string | undefined | null): readonly string[] 
   return resolveSegment(raw)?.cnaes ?? [];
 }
 
-/** Returns commercial Portuguese Meta Ads query phrases for a segment id or label. */
+/** Returns concise 1-to-2-word Meta Ads query phrases for a segment id or label. */
+export function segmentAdQueries(raw: string | undefined | null): readonly string[] {
+  return resolveSegment(raw)?.adQueries ?? [];
+}
+
+/** Returns the primary concise Meta Ads query phrase for a segment id or label. */
 export function segmentAdTerms(raw: string | undefined | null): string | undefined {
-  return resolveSegment(raw)?.adTerms;
+  return segmentAdQueries(raw)[0];
+}
+
+const CNAE_AD_KEYWORDS: ReadonlyArray<readonly [prefix: string, queries: readonly string[]]> = [
+  ["6920", ["contabilidade", "bpo financeiro"]],
+  ["6911", ["advocacia", "consultoria jurídica"]],
+  ["6912", ["advocacia", "consultoria jurídica"]],
+  ["4321", ["energia solar", "instalação elétrica"]],
+  ["4681", ["combustíveis", "lubrificantes"]],
+  ["4682", ["distribuidora gás", "combustíveis"]],
+  ["4771", ["farmácia manipulação", "drogaria"]],
+  ["6622", ["corretora seguros", "plano saúde"]],
+  ["56", ["restaurantes", "food service"]],
+];
+
+const GENERIC_CNAE_WORDS = new Set([
+  "atividades",
+  "servicos",
+  "comercio",
+  "fabricacao",
+  "producao",
+  "outras",
+  "outros",
+  "relacionados",
+  "especificados",
+  "anteriormente",
+  "encomenda",
+  "programas",
+  "computador",
+  "exclusivamente",
+  "varejista",
+  "atacadista",
+]);
+
+function fallbackAdQueryForCnae(digits: string): string | undefined {
+  const description =
+    cnaeByCode(digits)?.description ?? CNAE_DIVISION_NAMES[digits.slice(0, 2)] ?? "";
+  if (!description) return undefined;
+  const words = description
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((word) => word.length >= 4 && !GENERIC_CNAE_WORDS.has(fold(word)))
+    .slice(0, 2);
+  return words.length > 0 ? words.join(" ").toLowerCase() : undefined;
+}
+
+/**
+ * Resolves concise Meta Ads query phrases for one or more CNAE codes/prefixes, interleaving one query per distinct
+ * CNAE activity so a multi-CNAE search covers every selected branch instead of collapsing to the first match.
+ */
+export function adQueriesForCnaes(cnaes: readonly string[], limit = 4): string[] {
+  const groups: string[][] = [];
+  for (const raw of cnaes) {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) continue;
+    const exactPrefix = CNAE_AD_KEYWORDS.find(([prefix]) => digits.startsWith(prefix))?.[1];
+    const fromSegment = segmentForCnaes([digits])?.adQueries;
+    const queries = exactPrefix ?? fromSegment;
+    if (queries?.length) {
+      groups.push([...queries]);
+      continue;
+    }
+    const fallback = fallbackAdQueryForCnae(digits);
+    if (fallback) groups.push([fallback]);
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const depth = Math.max(0, ...groups.map((group) => group.length));
+  for (let i = 0; i < depth && out.length < limit; i += 1) {
+    for (const group of groups) {
+      const term = group[i];
+      if (!term) continue;
+      const key = fold(term);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(term);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
 }
 
 /** Finds the closest matching segment for a set of CNAE codes or prefixes. */

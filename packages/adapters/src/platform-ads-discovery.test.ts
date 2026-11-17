@@ -2,6 +2,7 @@ import type { CnpjBaseResult } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   adsLibraryUrl,
+  adsQueriesOf,
   adsQueryOf,
   companyOfMetaAd,
   PlatformAdsDiscovery,
@@ -172,7 +173,7 @@ describe("companies running ads, through the platform's ads search", () => {
 
   it("uses commercial segment terms instead of bureaucratic CNAE prose and accepts segment without explicit query", async () => {
     expect(adsQueryOf({ country: "BR", cnaes: ["6204000", "6202300"] })).toContain("software");
-    expect(adsQueryOf({ country: "BR", segment: "legal" })).toContain("escritório de advocacia");
+    expect(adsQueryOf({ country: "BR", segment: "legal" })).toBe("advocacia");
     const { provider, fetcher } = ads(
       [ad("Silva & Souza Advogados")],
       [
@@ -195,5 +196,61 @@ describe("companies running ads, through the platform's ads search", () => {
     expect(fetcher).toHaveBeenCalledOnce();
     expect(found).toHaveLength(1);
     expect(found[0]?.cnpj).toBe("11222333000181");
+  });
+
+  it("fans out concise 1-to-2-word startUrls across distinct CNAEs and scales resultsLimit when registry filters narrow results", async () => {
+    const queries = adsQueriesOf({ country: "BR", cnaes: ["6201501", "6920601"] });
+    expect(queries).toEqual(["software", "contabilidade", "sistema erp", "bpo financeiro"]);
+    for (const q of queries) {
+      expect(q.split(/\s+/).length).toBeLessThanOrEqual(2);
+    }
+
+    const { provider, fetcher } = ads(
+      [
+        ad("Contabilizei", { linkUrl: "https://wa.me/5511999990000" }),
+        ad("Ploomes", { linkUrl: "https://ploomes.example" }),
+      ],
+      [
+        baseRow({
+          cnpj: "22333444000155",
+          root: "22333444",
+          tradeName: null,
+          legalName: "CONTABILIZEI CONTABILIDADE LTDA",
+          mainCnae: "6920601",
+          size: "05",
+        }),
+        baseRow({
+          cnpj: "33444555000166",
+          root: "33444555",
+          tradeName: "PLOOMES",
+          legalName: "PLOOMES SOFTWARE LTDA",
+          mainCnae: "6201501",
+          size: "03",
+        }),
+      ],
+    );
+
+    const found = await provider.search(
+      {
+        country: "BR",
+        signal: "anuncios-meta",
+        cnaes: ["6201501", "6920601"],
+        sizes: ["epp", "demais"],
+      },
+      10,
+      undefined,
+      undefined,
+      { spaceId: "ws", target: 10 },
+    );
+
+    expect(fetcher).toHaveBeenCalledOnce();
+    const init = fetcher.mock.calls[0]?.[1] as { body: string };
+    const body = JSON.parse(String(init.body));
+    const urlQueries = (body.startUrls as { url: string }[]).map((item) =>
+      new URL(item.url).searchParams.get("q"),
+    );
+    expect(urlQueries).toEqual(["software", "contabilidade", "sistema erp", "bpo financeiro"]);
+    expect(body.resultsLimit).toBe(25);
+    expect(found.map((company) => company.cnpj)).toEqual(["22333444000155", "33444555000166"]);
   });
 });

@@ -363,19 +363,23 @@ export async function cnpjCandidatesForPlaces(
 
   const branches: Prisma.Sql[] = [];
   if (phones.length > 0) {
-    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
-      WHERE ${baseWhere} AND e."phone" = ANY(${phones}::text[])`);
+    branches.push(Prisma.sql`(SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${baseWhere} AND e."phone" = ANY(${phones}::text[])
+      LIMIT ${lookup.limit})`);
   }
   if (postalCodes.length > 0) {
-    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
-      WHERE ${baseWhere} AND e."postalCode" = ANY(${postalCodes}::text[])`);
+    branches.push(Prisma.sql`(SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${baseWhere} AND e."postalCode" = ANY(${postalCodes}::text[])
+      LIMIT ${lookup.limit})`);
   }
   if (patterns.length > 0) {
-    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
-      WHERE ${baseWhere} AND e."tradeName" ILIKE ANY(${patterns}::text[])`);
-    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_companies" c
+    branches.push(Prisma.sql`(SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${baseWhere} AND e."tradeName" ILIKE ANY(${patterns}::text[])
+      LIMIT ${lookup.limit})`);
+    branches.push(Prisma.sql`(SELECT e."cnpj" FROM "cnpj_companies" c
       JOIN "cnpj_establishments" e ON e."root" = c."root"
-      WHERE c."legalName" ILIKE ANY(${patterns}::text[]) AND ${baseWhere}`);
+      WHERE c."legalName" ILIKE ANY(${patterns}::text[]) AND ${baseWhere}
+      LIMIT ${lookup.limit})`);
   }
   if (branches.length === 0) return [];
   return db.$queryRaw<CnpjBaseResult[]>`

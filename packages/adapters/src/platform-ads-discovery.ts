@@ -1,5 +1,10 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { normalizeDomain, segmentAdTerms, segmentCnaes, segmentForCnaes } from "@althius/contracts";
+import {
+  adQueriesForCnaes,
+  normalizeDomain,
+  segmentAdQueries,
+  segmentCnaes,
+} from "@althius/contracts";
 import { knownCnpjRoots } from "@althius/db";
 import { runApifyActor } from "./apify-client.js";
 import type {
@@ -25,8 +30,12 @@ export const ADS_ACTOR = "apify~facebook-ads-scraper";
 const ADS_AD_COST_MICROS = 5_800;
 /** Ads listed for each company asked: a company often runs several, and not every advertiser is in the registry. */
 const ADS_PER_COMPANY = 4;
+/** When size/CNAE/city registry filters narrow the funnel (~80% of CNPJs are ME/MEI), pull more ads per company. */
+const ADS_PER_FILTERED_COMPANY = 10;
 const MIN_ADS = 20;
-const MAX_ADS = 100;
+const MIN_FILTERED_ADS = 40;
+const MAX_ADS = 120;
+const MAX_AD_URLS = 4;
 const ADS_TIMEOUT_SECONDS = 120;
 /** What one run may cost at most, in US dollars: the service bills only the ads it lists. */
 const MAX_CHARGE_PER_ADS_RUN_USD = 0.75;
@@ -54,11 +63,18 @@ export function adsLibraryUrl(words: string): string {
   return `https://www.facebook.com/ads/library/?${query.toString()}`;
 }
 
-/** What the actor is asked: the search's ads, only the active ones, without the extra detail it bills apart. */
-export function adsInput(words: string, limit: number): Record<string, unknown> {
+/** What the actor is asked: the search's ads, only the active ones, distributing resultsLimit across each startUrl. */
+export function adsInput(
+  words: string | readonly string[],
+  limit: number,
+): Record<string, unknown> {
+  const queries = [
+    ...new Set((typeof words === "string" ? [words] : words).map((w) => w.trim()).filter(Boolean)),
+  ].slice(0, MAX_AD_URLS);
+  const perUrl = Math.max(10, Math.ceil(limit / Math.max(1, queries.length)));
   return {
-    startUrls: [{ url: adsLibraryUrl(words) }],
-    resultsLimit: limit,
+    startUrls: queries.map((query) => ({ url: adsLibraryUrl(query) })),
+    resultsLimit: queries.length <= 1 ? limit : perUrl,
     activeStatus: "active",
     isDetailsPerAd: false,
     includeAboutPage: false,
@@ -117,17 +133,25 @@ function advertiserKey(row: unknown, company: FoundCompany): string {
   );
 }
 
-/** Picks commercial Portuguese keywords suited to Meta Ads Library search instead of bureaucratic CNAE descriptions. */
-export function adsQueryOf(criteria: DiscoveryCriteria): string {
+/**
+ * Picks up to four concise 1-to-2-word Portuguese search queries suited to Meta Ads Library search instead of
+ * stuffing many words into one URL (Facebook AND-joins space-separated words in `q=`).
+ */
+export function adsQueriesOf(criteria: DiscoveryCriteria): string[] {
   const explicit = criteria.query ?? criteria.technology;
-  if (explicit) return explicit;
-  const fromSegment = segmentAdTerms(criteria.segment);
-  if (fromSegment) return fromSegment;
+  if (explicit) return [explicit];
   if (criteria.cnaes?.length) {
-    const inferred = segmentForCnaes(criteria.cnaes);
-    if (inferred?.adTerms) return inferred.adTerms;
+    const fromCnaes = adQueriesForCnaes(criteria.cnaes, MAX_AD_URLS);
+    if (fromCnaes.length > 0) return fromCnaes;
   }
-  return criteria.industry ?? mapQuery(criteria);
+  const fromSegment = segmentAdQueries(criteria.segment);
+  if (fromSegment.length > 0) return [...fromSegment].slice(0, MAX_AD_URLS);
+  return [criteria.industry ?? mapQuery(criteria)];
+}
+
+/** Primary concise keyword phrase for Meta Ads Library search. */
+export function adsQueryOf(criteria: DiscoveryCriteria): string {
+  return adsQueriesOf(criteria)[0] ?? mapQuery(criteria);
 }
 
 /**
@@ -165,9 +189,16 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     }
     const token = await this.deps.token();
     if (!token) throw new Error("Discovery ads is not set up");
+    const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
+    const registryCriteria: DiscoveryCriteria =
+      segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
+    const explicitCities = Boolean(criteria.city || (criteria.cities?.length ?? 0) > 0);
+    const requiresRegistry = asksRegistry(registryCriteria) || explicitCities;
     const wanted = scope?.target ?? limit;
-    const asked = Math.min(MAX_ADS, Math.max(MIN_ADS, wanted * ADS_PER_COMPANY));
-    const searchQuery = adsQueryOf(criteria);
+    const perCompany = requiresRegistry ? ADS_PER_FILTERED_COMPANY : ADS_PER_COMPANY;
+    const minAds = requiresRegistry ? MIN_FILTERED_ADS : MIN_ADS;
+    const asked = Math.min(MAX_ADS, Math.max(minAds, wanted * perCompany));
+    const searchQueries = adsQueriesOf(criteria);
     // The run may bill up to its limit: that much room is kept under the monthly ceiling, and the cost replaces it.
     const rows = await underCeiling(
       scope?.ceiling?.hold,
@@ -178,7 +209,7 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
         const found = await runApifyActor({
           token,
           actorId: this.deps.actorId ?? ADS_ACTOR,
-          input: adsInput(searchQuery, asked),
+          input: adsInput(searchQueries, asked),
           timeoutSeconds: ADS_TIMEOUT_SECONDS,
           maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
           ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
@@ -209,11 +240,6 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     const companies = [...advertisers.values()];
 
     const known = new Set(scope ? await knownCnpjRoots(this.deps.prisma, scope.spaceId) : []);
-    const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
-    const registryCriteria: DiscoveryCriteria =
-      segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
-    const explicitCities = Boolean(criteria.city || (criteria.cities?.length ?? 0) > 0);
-    const requiresRegistry = asksRegistry(registryCriteria) || explicitCities;
     const places: { name?: string; state?: string }[] = explicitCities
       ? mapCities(registryCriteria)
       : [{ ...(criteria.state ? { state: criteria.state } : {}) }];
