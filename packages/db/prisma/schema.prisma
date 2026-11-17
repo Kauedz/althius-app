@@ -2684,6 +2684,8 @@ model TargetSequence {
   intervalMinutes  Int                  @default(30)
   /// Whether it may send on a Brazilian holiday; off, it waits for the next day that is not one.
   sendOnHolidays   Boolean              @default(false)
+  /// What the person answered to each question the tree asks, such as { "connection_accepted": "yes" }.
+  outcomes         Json                 @default("{}")
   createdByBotId   String?
   createdByBot     Bot?                 @relation("TargetSequenceCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId  String?
@@ -2712,6 +2714,10 @@ model TargetSequenceStep {
   linkedinKind String         @default("message")
   /// Business days after the step before it.
   delayDays    Int            @default(0)
+  /// The question the step waits on (connection_accepted | replied | opened); null for a step that always goes out.
+  condition    String?
+  /// yes | no: the answer to that question the step belongs to.
+  branch       String?
   title        String
   subject      String?
   body         String

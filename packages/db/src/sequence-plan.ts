@@ -6,11 +6,12 @@ import type {
   QueueStep,
   SendCategory,
   SequenceChannel,
+  SequenceCondition,
   WaitReason,
 } from "@althius/contracts";
 import { bestStart, missingVariables, planSenderQueue, sendCategory } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
-import { scheduleOf } from "./sequences.js";
+import { outcomesOf, scheduleOf } from "./sequences.js";
 
 type PlanDb = Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
 
@@ -18,6 +19,16 @@ type PlanDb = Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
 const HISTORY_DAYS = 8;
 
 type Blocker = { reason: WaitReason; detail?: string };
+
+/** Whether a conditional step cannot be scheduled yet because its branch question lacks a matching answer. */
+function awaitingBranchAnswer(
+  step: { condition?: string | null | undefined; branch?: string | null | undefined },
+  outcomes: ReturnType<typeof outcomesOf>,
+): boolean {
+  if (!step.condition) return false;
+  const answer = outcomes[step.condition as SequenceCondition];
+  return !answer || answer !== (step.branch ?? "yes");
+}
 
 /** The address a channel needs; a contact without it cannot receive the step. */
 function reachable(
@@ -49,7 +60,11 @@ function blockerOf(
   },
   data: Parameters<typeof missingVariables>[1],
   hasAccount: boolean,
+  /** The step belongs to a question of the tree that nobody has answered yet. */
+  awaitingAnswer = false,
 ): Blocker | undefined {
+  // Nothing after a question goes out on a guess: the steps behind it wait until it is answered.
+  if (awaitingAnswer) return { reason: "awaiting_answer" };
   const { contact } = step;
   if (!contact) return { reason: "no_contact" };
   if (!reachable(step.channel as SequenceChannel, contact)) return { reason: "unreachable" };
@@ -116,6 +131,7 @@ export async function replanSender(
   >();
   for (const row of rows) {
     if (!row.approvedAt) continue;
+    const outcomes = outcomesOf(row.outcomes);
     const data = {
       account: row.account,
       sender: { name: row.approvedByUser?.name },
@@ -140,6 +156,7 @@ export async function replanSender(
                 : undefined,
             },
             await accountFor(channel),
+            awaitingBranchAnswer(step, outcomes),
           )
         : undefined;
       steps.push({
@@ -250,6 +267,7 @@ export async function previewApproval(
   const sequences: QueueSequence[] = [];
   for (const row of rows) {
     if (!row.approvedAt) continue;
+    const outcomes = outcomesOf(row.outcomes);
     const data = {
       account: row.account,
       sender: { name: row.approvedByUser?.name },
@@ -269,6 +287,7 @@ export async function previewApproval(
                 : undefined,
             },
             true,
+            awaitingBranchAnswer(step, outcomes),
           )
         : undefined;
       steps.push({
@@ -303,6 +322,7 @@ export async function previewApproval(
               : undefined,
           },
           true,
+          Boolean(step.condition),
         )
       : undefined;
     candidateSteps.push({

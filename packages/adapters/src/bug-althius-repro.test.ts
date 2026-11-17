@@ -80,7 +80,7 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
       country: "BR",
       ...(cnpj ? { cnpj } : {}),
       evidence: {
-        signalId: "hiring",
+        typeId: "hiring",
         phrase: "Contratando 5 vendedores B2B em São Paulo",
         source: "linkedin.com",
         url: "https://linkedin.com/jobs/view/123",
@@ -91,19 +91,19 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
       country: "BR",
       states: ["SP"],
       cnaes: ["4930202"],
-      sizes: ["DEMAIS"],
+      sizes: ["demais" as const],
       openedFrom: "2020-01-01",
       signal: "hiring",
     };
 
     // Sem CNPJ não há como conferir CNAE nem data de abertura: não entra como se tivesse passado.
-    expect(fitsRegistry(found({ size: "DEMAIS" }), filters)).toBe(false);
+    expect(fitsRegistry(found({ size: "demais" }), filters)).toBe(false);
     // Com o cadastro conferido e aderente, entra, e a evidência do sinal continua na empresa.
     expect(
       fitsRegistry(
         found(
           {
-            size: "DEMAIS",
+            size: "demais",
             cnae: { code: "4930202", description: "Transporte rodoviário" },
             openedAt: "2021-03-01",
           },
@@ -117,7 +117,7 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
       fitsRegistry(
         found(
           {
-            size: "DEMAIS",
+            size: "demais",
             cnae: { code: "4930202", description: "Transporte rodoviário" },
             openedAt: "2010-03-01",
           },

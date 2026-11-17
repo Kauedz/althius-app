@@ -1,23 +1,31 @@
 import type {
   LinkedinKind,
+  SequenceBranch,
   SequenceChannel,
+  SequenceCondition,
   VariableData,
   VariableGroup,
 } from "@althius/contracts";
 import {
   LINKEDIN_KINDS,
   LINKEDIN_NOTE_MAX_LENGTH,
+  SEQUENCE_BRANCHES,
   SEQUENCE_CHANNELS,
   SEQUENCE_VARIABLES,
 } from "@althius/contracts";
 import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ChevronDown, ChevronUp, Cloud, Code2, Gift, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Code2, Trash2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { ChannelMark } from "./channel-mark";
 import type { StepDraft } from "./sequence-draft";
 import { isPlainConnection } from "./sequence-draft";
-import { useChannelLabels, useLinkedinKindLabels } from "./sequence-labels";
+import {
+  useBranchLabels,
+  useChannelLabels,
+  useConditionLabels,
+  useLinkedinKindLabels,
+} from "./sequence-labels";
 import { StepPreview } from "./step-preview";
 
 const GROUPS: VariableGroup[] = ["contact", "account", "sender"];
@@ -30,7 +38,7 @@ export function StepEditor({
   step,
   index,
   total,
-  dayNumber = 2,
+  hasInviteBefore = false,
   senderEmail,
   editable,
   contacts,
@@ -42,7 +50,8 @@ export function StepEditor({
   step: StepDraft;
   index: number;
   total: number;
-  dayNumber?: number | undefined;
+  /** Whether an earlier step in this sequence is a LinkedIn connection request. */
+  hasInviteBefore?: boolean | undefined;
   senderEmail?: string | undefined;
   editable: boolean;
   contacts: { id: string; name: string }[];
@@ -54,22 +63,35 @@ export function StepEditor({
   const { t } = useLingui();
   const channels = useChannelLabels();
   const kinds = useLinkedinKindLabels();
+  const conditions = useConditionLabels();
+  const branches = useBranchLabels();
   const writesMessage = !isPlainConnection(step);
   const subject = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
+  const delayId = useId();
   const [last, setLast] = useState<"subject" | "body">("body");
-  const [offer, setOffer] = useState("");
   const [showVars, setShowVars] = useState(false);
   const groupLabels: Record<VariableGroup, string> = {
     contact: t`Contact`,
     account: t`Account`,
     sender: t`You`,
   };
-  const senderName = data.sender?.name || "Kaue Zanato";
-  const senderDisplay = senderEmail ? `${senderName} <${senderEmail}>` : senderName;
+  const senderName = data.sender?.name?.trim() || "";
+  const senderDisplay = senderEmail
+    ? senderName
+      ? `${senderName} <${senderEmail}>`
+      : senderEmail
+    : senderName;
   const isLinkedinInvite =
     step.channel === "linkedin" &&
     (step.linkedinKind === "connection" || step.linkedinKind === "connection_note");
+  const availableConditions: SequenceCondition[] = [
+    ...(hasInviteBefore || step.condition === "connection_accepted"
+      ? (["connection_accepted"] as const)
+      : []),
+    "replied",
+    "opened",
+  ];
 
   /** Puts a variable where the cursor is in the field last used, and keeps the cursor after it. */
   function insert(token: string) {
@@ -89,41 +111,7 @@ export function StepEditor({
   return (
     <section className="flex min-w-0 flex-col gap-4">
       {editable ? (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
-              <Plus aria-hidden="true" className="size-3.5" />
-              <span>Versão por cargo</span>
-            </span>
-            <span className="text-xs text-muted-foreground">{t`Step ${index + 1} of ${total}`}</span>
-          </div>
-
-          <div className="flex flex-col gap-2.5 rounded-2xl border border-dashed border-border bg-card/40 p-4">
-            <div className="flex items-start gap-2.5">
-              <Gift aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div className="flex flex-col gap-0.5">
-                <p className="text-xs font-semibold text-foreground">
-                  O que a campanha oferece
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Algo concreto que você entrega antes de pedir o tempo da pessoa. As mensagens oferecem isso. Escreva como complemento de &apos;te mando...&apos;.
-                </p>
-              </div>
-            </div>
-            <textarea
-              rows={2}
-              value={offer}
-              onChange={(event) => setOffer(event.target.value)}
-              placeholder="Ex.: um diagnóstico dos três gargalos do funil"
-              className="w-full resize-none rounded-xl border border-transparent bg-muted/60 px-3.5 py-2 text-sm placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-background focus-visible:outline-none"
-            />
-            <div>
-              <span className="inline-flex cursor-pointer items-center rounded-full border border-border bg-background px-3.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">
-                Salvar
-              </span>
-            </div>
-          </div>
-        </>
+        <p className="text-xs text-muted-foreground">{t`Step ${index + 1} of ${total}`}</p>
       ) : null}
 
       <div className="relative flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-xs">
@@ -156,10 +144,14 @@ export function StepEditor({
               )}
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
-              <span>{`Dia ${dayNumber}`}</span>
-              {editable && index > 0 ? (
+            {editable && index > 0 ? (
+              <label
+                htmlFor={delayId}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
+              >
+                <span>{t`Business days`}</span>
                 <Input
+                  id={delayId}
                   aria-label={t`Business days`}
                   type="number"
                   min={0}
@@ -170,10 +162,8 @@ export function StepEditor({
                   }
                   className="h-5 w-12 border-border/60 px-1.5 py-0 text-xs"
                 />
-              ) : (
-                <ChevronDown aria-hidden="true" className="size-3 text-muted-foreground" />
-              )}
-            </div>
+              </label>
+            ) : null}
 
             {editable ? (
               <NativeSelect
@@ -194,9 +184,7 @@ export function StepEditor({
               <NativeSelect
                 aria-label={t`LinkedIn type`}
                 value={step.linkedinKind}
-                onChange={(event) =>
-                  onChange({ linkedinKind: event.target.value as LinkedinKind })
-                }
+                onChange={(event) => onChange({ linkedinKind: event.target.value as LinkedinKind })}
               >
                 {LINKEDIN_KINDS.map((kind) => (
                   <NativeSelectOption key={kind} value={kind}>
@@ -205,15 +193,46 @@ export function StepEditor({
                 ))}
               </NativeSelect>
             ) : null}
+
+            {editable && index > 0 ? (
+              <>
+                <NativeSelect
+                  aria-label={t`Condition`}
+                  value={step.condition ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value as SequenceCondition | "";
+                    onChange(
+                      value
+                        ? { condition: value, branch: step.branch ?? "yes" }
+                        : { condition: undefined, branch: undefined },
+                    );
+                  }}
+                >
+                  <NativeSelectOption value="">{t`Always`}</NativeSelectOption>
+                  {availableConditions.map((cond) => (
+                    <NativeSelectOption key={cond} value={cond}>
+                      {conditions[cond]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                {step.condition ? (
+                  <NativeSelect
+                    aria-label={t`Tree branch`}
+                    value={step.branch ?? "yes"}
+                    onChange={(event) => onChange({ branch: event.target.value as SequenceBranch })}
+                  >
+                    {SEQUENCE_BRANCHES.map((b) => (
+                      <NativeSelectOption key={b} value={b}>
+                        {branches[b]}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                ) : null}
+              </>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1.5">
-            {editable && step.channel === "email" ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
-                <Cloud aria-hidden="true" className="size-3.5" />
-                <span>Testar outra versão</span>
-              </span>
-            ) : null}
             {editable ? (
               <div className="flex gap-1">
                 <Button
@@ -288,25 +307,30 @@ export function StepEditor({
                     )}
                   />
                 </button>
-                <span className="font-medium text-foreground">Mandar nota</span>
+                <span className="font-medium text-foreground">{t`Include a note`}</span>
                 <span
                   className={cn(
                     "text-muted-foreground",
                     step.body.length > LINKEDIN_NOTE_MAX_LENGTH && "text-destructive",
                   )}
                 >
-                  {`${step.body.length} de ${LINKEDIN_NOTE_MAX_LENGTH} caracteres`}
-                  <span className="sr-only">{`${step.body.length}/${LINKEDIN_NOTE_MAX_LENGTH}`}</span>
+                  {`${step.body.length}/${LINKEDIN_NOTE_MAX_LENGTH} `}
+                  {t`characters`}
                 </span>
               </div>
             ) : null}
 
             {step.channel === "email" ? (
               <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-2.5 text-xs">
-                <span className="text-muted-foreground">De</span>
-                <span className="truncate font-semibold text-foreground">{senderDisplay}</span>
-                <ChevronDown aria-hidden="true" className="size-3 text-muted-foreground" />
-                <span className="ml-2 shrink-0 text-muted-foreground">Assunto</span>
+                {senderDisplay ? (
+                  <>
+                    <span className="text-muted-foreground">{t`From`}</span>
+                    <span className="truncate font-semibold text-foreground">{senderDisplay}</span>
+                  </>
+                ) : null}
+                <span className={cn("shrink-0 text-muted-foreground", senderDisplay && "ml-2")}>
+                  {t`Subject`}
+                </span>
                 <Input
                   ref={subject}
                   aria-label={t`Subject`}
@@ -361,14 +385,17 @@ export function StepEditor({
               />
             ) : null}
 
-            <button
-              type="button"
-              onClick={() => setShowVars((v) => !v)}
-              className="hidden cursor-pointer items-center gap-1 rounded-l-lg border border-r-0 border-border bg-card px-1.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-2xs hover:text-foreground lg:absolute lg:top-1/2 lg:right-0 lg:flex lg:-translate-y-1/2 lg:[writing-mode:vertical-rl]"
-            >
-              <Code2 aria-hidden="true" className="size-3" />
-              <span>Variáveis</span>
-            </button>
+            {writesMessage ? (
+              <button
+                type="button"
+                aria-expanded={showVars}
+                onClick={() => setShowVars((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-1 self-end rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-2xs hover:text-foreground lg:absolute lg:top-1/2 lg:right-0 lg:-translate-y-1/2 lg:rounded-r-none lg:border-r-0 lg:px-1.5 lg:py-2.5 lg:[writing-mode:vertical-rl]"
+              >
+                <Code2 aria-hidden="true" className="size-3" />
+                <span>{t`Variables`}</span>
+              </button>
+            ) : null}
           </>
         ) : null}
       </div>

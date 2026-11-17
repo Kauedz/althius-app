@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addBusinessDays, nextStepOf, SequenceStepInput } from "./sequences.js";
+import {
+  addBusinessDays,
+  CreateSequenceInput,
+  nextStepOf,
+  SequenceStepInput,
+} from "./sequences.js";
 
 // 2026-10-30 is a Friday and 2026-10-31 a Saturday.
 const FRIDAY = "2026-10-30T12:00:00.000Z";
@@ -87,5 +92,42 @@ describe("SequenceStepInput", () => {
 
   it("reads a LinkedIn step as a message when no kind is given", () => {
     expect(SequenceStepInput.parse({ ...linkedin, body: "Hi" }).linkedinKind).toBe("message");
+  });
+
+  it("refuses connection_accepted on the first step or without an earlier LinkedIn invite", () => {
+    expect(
+      CreateSequenceInput.safeParse({
+        accountId: "acc-1",
+        name: "No invite",
+        steps: [
+          { channel: "email", title: "Email 1", subject: "Hi", body: "Hello" },
+          {
+            channel: "whatsapp",
+            title: "WA",
+            body: "Oi",
+            delayDays: 2,
+            condition: "connection_accepted",
+            branch: "no",
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      CreateSequenceInput.safeParse({
+        accountId: "acc-1",
+        name: "First conditional",
+        steps: [
+          {
+            channel: "linkedin",
+            linkedinKind: "connection_note",
+            title: "Invite",
+            body: "Hi",
+            condition: "connection_accepted",
+            branch: "yes",
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });

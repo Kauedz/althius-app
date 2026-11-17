@@ -55,7 +55,7 @@ afterEach(() => {
 
 function show(
   value: StepDraft = step(),
-  props: { index?: number; total?: number; editable?: boolean } = {},
+  props: { index?: number; total?: number; editable?: boolean; hasInviteBefore?: boolean } = {},
 ) {
   const handlers = { onChange: vi.fn(), onMove: vi.fn(), onDelete: vi.fn() };
   act(() =>
@@ -64,6 +64,7 @@ function show(
         step={value}
         index={props.index ?? 1}
         total={props.total ?? 3}
+        hasInviteBefore={props.hasInviteBefore}
         editable={props.editable ?? true}
         contacts={contacts}
         data={data}
@@ -217,6 +218,32 @@ describe("StepEditor", () => {
     show(step({ body: "Oi {{primeiro_nome}}" }));
     const preview = container.querySelector('[aria-label="How it arrives"]');
     expect(preview?.textContent).toContain("Oi Marina");
+  });
+
+  it("offers connection_accepted only when an earlier LinkedIn invite exists and edits branches", async () => {
+    const withoutInvite = show(step(), { index: 1, hasInviteBefore: false });
+    expect(await optionValues("Condition")).toEqual(["", "replied", "opened"]);
+    await closeMenu();
+    await chooseOption("Condition", "replied");
+    expect(withoutInvite.onChange).toHaveBeenCalledWith({ condition: "replied", branch: "yes" });
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    const withInvite = show(step({ condition: "connection_accepted", branch: "yes" }), {
+      index: 1,
+      hasInviteBefore: true,
+    });
+    expect(await optionValues("Condition")).toEqual([
+      "",
+      "connection_accepted",
+      "replied",
+      "opened",
+    ]);
+    await closeMenu();
+    await chooseOption("Tree branch", "no");
+    expect(withInvite.onChange).toHaveBeenCalledWith({ branch: "no" });
+    await chooseOption("Condition", "");
+    expect(withInvite.onChange).toHaveBeenCalledWith({ condition: undefined, branch: undefined });
   });
 
   it("is read-only when the step cannot be edited, and still shows how it arrives", () => {

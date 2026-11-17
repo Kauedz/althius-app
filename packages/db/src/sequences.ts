@@ -1,10 +1,17 @@
-import type { Sequence, SequenceStatus, UpdateSequenceInput } from "@althius/contracts";
+import type {
+  Sequence,
+  SequenceBranch,
+  SequenceCondition,
+  SequenceStatus,
+  UpdateSequenceInput,
+} from "@althius/contracts";
 import {
   CreateSequenceInput,
   clampWindow,
   DEFAULT_SCHEDULE,
   LIVE_SEQUENCE_STATUSES,
   nextStepOf,
+  SequenceSchema,
   UpdateSequenceInput as UpdateSequenceSchema,
 } from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
@@ -80,12 +87,8 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     scheduledAt: step.scheduledAt ? step.scheduledAt.toISOString() : null,
     waitReason: step.waitReason,
     waitDetail: step.waitDetail,
-    ...("condition" in step && step.condition
-      ? { condition: step.condition as Sequence["steps"][number]["condition"] }
-      : {}),
-    ...("branch" in step && step.branch
-      ? { branch: step.branch as Sequence["steps"][number]["branch"] }
-      : {}),
+    condition: step.condition as Sequence["steps"][number]["condition"],
+    branch: step.branch as Sequence["steps"][number]["branch"],
   }));
   const status = coerceStatus(row.status);
   const approvedAt = row.approvedAt ? row.approvedAt.toISOString() : null;
@@ -99,12 +102,19 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     pauseReason: row.pauseReason,
     endedBy: row.endedBy,
     approvedAt,
-    nextStep: nextStepOf({ status, approvedAt, steps }),
+    nextStep: nextStepOf({ status, approvedAt, outcomes: outcomesOf(row.outcomes), steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     createdAt: row.createdAt.toISOString(),
     schedule: scheduleOf(row),
     steps,
+    outcomes: outcomesOf(row.outcomes),
   };
+}
+
+/** What the person answered to the questions of the tree; anything that is not an answer is left out. */
+export function outcomesOf(value: unknown): NonNullable<Sequence["outcomes"]> {
+  const parsed = SequenceSchema.shape.outcomes.safeParse(value);
+  return parsed.success ? (parsed.data ?? {}) : {};
 }
 
 /** The sequences of the space, newest first; one account's, or one status's, when asked. */
@@ -179,6 +189,9 @@ const stepRows = (spaceId: string, steps: StepInputs) =>
     linkedinKind: step.channel === "linkedin" ? step.linkedinKind : "message",
     contactId: step.contactId ?? null,
     delayDays: step.delayDays,
+    // A step that waits on a question belongs to one answer of it; with none named it is the "yes" one.
+    condition: step.condition ?? null,
+    branch: step.condition ? (step.branch ?? "yes") : null,
     title: step.title,
     subject: step.subject ?? null,
     body: step.body,
@@ -265,7 +278,12 @@ export async function updateSequence(
   }
   if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
   if (parsed.steps) {
-    const contactError = await validateStepContacts(prisma, spaceId, before.accountId, parsed.steps);
+    const contactError = await validateStepContacts(
+      prisma,
+      spaceId,
+      before.accountId,
+      parsed.steps,
+    );
     if (contactError) return { ok: false, error: contactError };
   }
 
@@ -286,6 +304,8 @@ export async function updateSequence(
           linkedinKind: step.channel === "linkedin" ? step.linkedinKind : "message",
           contactId: step.contactId ?? null,
           delayDays: index === 0 ? 0 : step.delayDays,
+          condition: step.condition ?? null,
+          branch: step.condition ? (step.branch ?? "yes") : null,
           title: step.title,
           subject: step.subject ?? null,
           body: step.body,
@@ -444,8 +464,14 @@ export async function markStepSent(
   const pending = [...before.steps]
     .sort((a, b) => a.order - b.order)
     .filter((s) => s.status === "pending");
-  if (pending[0]?.id !== stepId)
-    return { ok: false, error: "Only the next step can be marked as sent." };
+  const head = pending[0];
+  if (head?.id !== stepId) return { ok: false, error: "Only the next step can be marked as sent." };
+  if (head.condition) {
+    const answered = outcomesOf(before.outcomes)[head.condition as SequenceCondition];
+    if (answered !== (head.branch ?? "yes")) {
+      return { ok: false, error: "Answer the sequence question before marking this step as sent." };
+    }
+  }
   const taken = await prisma.targetSequenceStep.updateMany({
     where: { id: stepId, sequenceId: id, spaceId, status: "pending" },
     data: { status: "sent", sentAt: now },
@@ -458,6 +484,53 @@ export async function markStepSent(
     });
   }
   const after = await getSequenceRow(prisma, spaceId, id);
+  return after ? { ok: true, value: after } : { ok: false, error: "Sequence not found." };
+}
+
+/**
+ * Records how a question of the tree turned out (was the invitation accepted?). The pending steps that belong to the
+ * other answer are left out of the sequence, so only the steps of the answer given go on.
+ */
+export async function answerSequence(
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  spaceId: string,
+  input: { id: string; condition: SequenceCondition; outcome: SequenceBranch },
+): Promise<AccountOpResult<SequenceRowFull>> {
+  const before = await getSequenceRow(prisma, spaceId, input.id);
+  if (!before) return { ok: false, error: "Sequence not found." };
+  if (before.status !== "active" && before.status !== "paused") {
+    return {
+      ok: false,
+      error: "Only a sequence that was approved and has not ended can be answered.",
+    };
+  }
+  if (!before.steps.some((step) => step.condition === input.condition)) {
+    return { ok: false, error: "This sequence does not ask that question." };
+  }
+  await prisma.targetSequence.updateMany({
+    where: { id: input.id, spaceId },
+    data: { outcomes: { ...outcomesOf(before.outcomes), [input.condition]: input.outcome } },
+  });
+  await prisma.targetSequenceStep.updateMany({
+    where: {
+      sequenceId: input.id,
+      spaceId,
+      status: "pending",
+      condition: input.condition,
+      branch: { not: input.outcome },
+    },
+    data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+  });
+  const pending = await prisma.targetSequenceStep.count({
+    where: { sequenceId: input.id, spaceId, status: "pending" },
+  });
+  if (pending === 0) {
+    await prisma.targetSequence.updateMany({
+      where: { id: input.id, spaceId, status: { in: [...LIVE_SEQUENCE_STATUSES] } },
+      data: { status: "ended", endedBy: "completed" },
+    });
+  }
+  const after = await getSequenceRow(prisma, spaceId, input.id);
   return after ? { ok: true, value: after } : { ok: false, error: "Sequence not found." };
 }
 

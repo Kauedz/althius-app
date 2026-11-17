@@ -52,7 +52,9 @@ export type WaitReason =
   | "no_contact"
   | "unreachable"
   | "missing_variable"
-  | "no_account";
+  | "no_account"
+  // A step of a tree waits for the person to say how the question before it turned out:
+  | "awaiting_answer";
 
 export interface QueueStep {
   id: string;

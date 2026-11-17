@@ -56,6 +56,10 @@ export const SequenceStepInput = z
     condition: SequenceConditionSchema.optional(),
     branch: SequenceBranchSchema.optional(),
   })
+  .refine((step) => !step.branch || Boolean(step.condition), {
+    message: "A branch needs the question it answers",
+    path: ["branch"],
+  })
   .refine((step) => step.channel !== "email" || Boolean(step.subject), {
     message: "An e-mail step needs a subject",
     path: ["subject"],
@@ -75,10 +79,42 @@ export const SequenceStepInput = z
   );
 export type SequenceStepInput = z.input<typeof SequenceStepInput>;
 
+const SequenceStepsInput = z
+  .array(SequenceStepInput)
+  .min(1)
+  .max(SEQUENCE_MAX_STEPS)
+  .superRefine((steps, ctx) => {
+    if (steps[0]?.condition) {
+      ctx.addIssue({
+        code: "custom",
+        message: "The first step cannot wait on a condition",
+        path: [0, "condition"],
+      });
+    }
+    let hasInvite = false;
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i]!;
+      if (step.condition === "connection_accepted" && !hasInvite) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "A connection_accepted condition requires an earlier LinkedIn connection request",
+          path: [i, "condition"],
+        });
+      }
+      if (
+        step.channel === "linkedin" &&
+        (step.linkedinKind === "connection" || step.linkedinKind === "connection_note")
+      ) {
+        hasInvite = true;
+      }
+    }
+  });
+
 export const CreateSequenceInput = z.object({
   accountId: Id,
   name: z.string().trim().min(1).max(SEQUENCE_NAME_MAX_LENGTH),
-  steps: z.array(SequenceStepInput).min(1).max(SEQUENCE_MAX_STEPS),
+  steps: SequenceStepsInput,
 });
 export type CreateSequenceInput = z.input<typeof CreateSequenceInput>;
 
@@ -90,7 +126,7 @@ export const UpdateSequenceInput = z.object({
   id: Id,
   schedule: SequenceScheduleSchema.optional(),
   name: z.string().trim().min(1).max(SEQUENCE_NAME_MAX_LENGTH).optional(),
-  steps: z.array(SequenceStepInput).min(1).max(SEQUENCE_MAX_STEPS).optional(),
+  steps: SequenceStepsInput.optional(),
 });
 export type UpdateSequenceInput = z.input<typeof UpdateSequenceInput>;
 
@@ -139,6 +175,8 @@ export const SequenceSchema = z.object({
   createdAt: z.string(),
   schedule: SequenceScheduleSchema,
   steps: z.array(SequenceStepSchema),
+  /** What the person answered to each question of the tree, so the steps of the other answer are left out. */
+  outcomes: z.partialRecord(SequenceConditionSchema, SequenceBranchSchema).optional(),
 });
 export type Sequence = z.infer<typeof SequenceSchema>;
 
@@ -151,6 +189,14 @@ export type ListSequencesInput = z.infer<typeof ListSequencesInput>;
 /** The step a person sent by hand, to record it as sent. */
 export const MarkStepSentInput = z.object({ id: Id, stepId: Id });
 export type MarkStepSentInput = z.infer<typeof MarkStepSentInput>;
+
+/** How a question of the tree turned out: the steps of the other answer are then left out of the sequence. */
+export const AnswerSequenceInput = z.object({
+  id: Id,
+  condition: SequenceConditionSchema,
+  outcome: SequenceBranchSchema,
+});
+export type AnswerSequenceInput = z.infer<typeof AnswerSequenceInput>;
 
 export const SequenceIdInput = z.object({ id: Id });
 export type SequenceIdInput = z.infer<typeof SequenceIdInput>;
@@ -171,11 +217,24 @@ export function addBusinessDays(fromIso: string, days: number): string {
 export function nextStepOf(sequence: {
   status: SequenceStatus;
   approvedAt: string | null;
-  steps: { order: number; delayDays: number; status: string; sentAt: string | null }[];
+  outcomes?: Partial<Record<SequenceCondition, SequenceBranch>> | undefined;
+  steps: {
+    order: number;
+    delayDays: number;
+    status: string;
+    sentAt: string | null;
+    condition?: SequenceCondition | null | undefined;
+    branch?: SequenceBranch | null | undefined;
+  }[];
 }): NextStep | null {
   if (sequence.status !== "active" || !sequence.approvedAt) return null;
   const ordered = [...sequence.steps].sort((a, b) => a.order - b.order);
-  const next = ordered.find((step) => step.status === "pending");
+  const next = ordered.find((step) => {
+    if (step.status !== "pending") return false;
+    if (!step.condition) return true;
+    const answered = sequence.outcomes?.[step.condition];
+    return answered === undefined || answered === (step.branch ?? "yes");
+  });
   if (!next) return null;
   const lastSent = ordered.findLast(
     (step) => step.order < next.order && step.status === "sent" && step.sentAt,

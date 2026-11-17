@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
     resume: vi.fn(),
     end: vi.fn(),
     markStepSent: vi.fn(),
+    answer: vi.fn(),
   },
   accounts: { list: vi.fn() },
   contacts: { list: vi.fn() },
@@ -174,6 +175,46 @@ describe("SequencePage", () => {
       await mount();
       await act(async () => stepButtons()[1]?.click());
       expect(button("Mark as sent")).toBeUndefined();
+    });
+
+    it("holds manual sending on a gated step until the tree question is answered", async () => {
+      const gated = sequence({
+        status: "active",
+        approvedAt: "2026-11-01T00:00:00.000Z",
+        steps: [
+          step(1, {
+            channel: "linkedin",
+            linkedinKind: "connection",
+            status: "sent",
+            sentAt: "2026-11-01T00:00:00.000Z",
+          }),
+          step(2, {
+            channel: "linkedin",
+            linkedinKind: "message",
+            condition: "connection_accepted",
+            branch: "yes",
+          }),
+          step(3, {
+            channel: "email",
+            subject: "Alt",
+            condition: "connection_accepted",
+            branch: "no",
+          }),
+        ],
+      });
+      api.sequences.list.mockResolvedValue([gated]);
+      await mount();
+      await act(async () => stepButtons()[1]?.click());
+      expect(button("Mark as sent")).toBeUndefined();
+
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      api.sequences.list.mockResolvedValue([
+        { ...gated, outcomes: { connection_accepted: "yes" } },
+      ]);
+      await mount();
+      await act(async () => stepButtons()[1]?.click());
+      expect(button("Mark as sent")).toBeDefined();
     });
 
     it("offers nothing before the sequence is approved, or after it ended", async () => {

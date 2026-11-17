@@ -1,17 +1,23 @@
-import type { SequenceChannel, SequenceStep } from "@althius/contracts";
+import type {
+  Sequence,
+  SequenceBranch,
+  SequenceChannel,
+  SequenceCondition,
+  SequenceStep,
+} from "@althius/contracts";
 import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Check, ChevronDown, Clock, Info, MoreHorizontal, Plus } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Check, Clock, Plus } from "lucide-react";
+import type { ReactNode } from "react";
+import { Fragment } from "react";
 import { ChannelMark } from "./channel-mark";
 import type { StepDraft } from "./sequence-draft";
 import { totalWait } from "./sequence-draft";
-import { useChannelLabels } from "./sequence-labels";
+import { useBranchLabels, useChannelLabels, useConditionLabels } from "./sequence-labels";
 import { useWaitReason, useWhen } from "./sequence-times";
 
 function senderInitials(name: string | undefined): string {
-  if (!name?.trim()) return "KZ";
-  return name
+  return (name ?? "")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -19,13 +25,22 @@ function senderInitials(name: string | undefined): string {
     .join("");
 }
 
-function visualChannelOf(step: Pick<StepDraft, "channel" | "title">): SequenceChannel {
-  if (/\blinkedin\b/i.test(step.title)) return "linkedin";
-  if (/\bwhats\s*app\b/i.test(step.title)) return "whatsapp";
-  return step.channel;
+/** The wait and the plus sign that sit between two cards, drawn the same in the trunk and in a branch. */
+function Gap({ children }: { children?: ReactNode }) {
+  return (
+    <li aria-hidden={children ? undefined : "true"} className="flex flex-col items-center">
+      <div aria-hidden="true" className="h-3 w-px bg-border" />
+      {children}
+      <div aria-hidden="true" className="h-3 w-px bg-border" />
+    </li>
+  );
 }
 
-/** The steps of a sequence in order, with the wait between them; picking one opens it in the editor. */
+/**
+ * The steps of a sequence in order, with the wait between them; picking one opens it in the editor. When a step waits
+ * on a question (was the invitation accepted?) the steps of each answer are drawn side by side, and the person says
+ * how the question turned out, so only the steps of that answer go on.
+ */
 export function StepList({
   steps,
   sent,
@@ -35,6 +50,8 @@ export function StepList({
   agenda,
   timezone,
   senderName,
+  outcomes,
+  onAnswer,
 }: {
   steps: StepDraft[];
   /** Whether each step already went out. */
@@ -48,116 +65,142 @@ export function StepList({
   /** The time zone the times are shown in. */
   timezone?: string | undefined;
   senderName?: string | undefined;
+  /** What was answered to each question of the tree so far. */
+  outcomes?: Sequence["outcomes"] | undefined;
+  /** Offered only while the sequence is approved and not ended; saying how a question turned out cannot be undone. */
+  onAnswer?: ((condition: SequenceCondition, outcome: SequenceBranch) => void) | undefined;
 }) {
   const { t } = useLingui();
   const when = useWhen(timezone ?? "America/Sao_Paulo");
   const reasonOf = useWaitReason();
   const channels = useChannelLabels();
+  const questions = useConditionLabels();
+  const answers = useBranchLabels();
   const count = steps.length;
   const days = totalWait(steps);
   const initials = senderInitials(senderName);
-  const [selectedBranch, setSelectedBranch] = useState<"yes" | "no">("yes");
-  const dayNumbers = steps.map((_, idx) =>
-    steps.slice(1, idx + 1).reduce((sum, s) => sum + s.delayDays, 2),
-  );
 
-  // Split into the 2-column Sim / Não tree whenever the sequence has 2 or more steps
-  const splitIndex = steps.length >= 4 ? 2 : steps.length >= 2 ? 1 : -1;
-  const trunkIndices =
-    splitIndex >= 0
-      ? Array.from({ length: splitIndex }, (_, i) => i)
-      : Array.from({ length: steps.length }, (_, i) => i);
-  const branchIndices =
-    splitIndex >= 0
-      ? Array.from({ length: steps.length - splitIndex }, (_, i) => splitIndex + i)
+  // The tree starts at the first step that waits on a question; what comes before it is the trunk.
+  const gateAt = steps.findIndex((step) => Boolean(step.condition));
+  const question = gateAt >= 0 ? steps[gateAt]?.condition : undefined;
+  const indices = steps.map((_, index) => index);
+  const trunk = gateAt >= 0 ? indices.slice(0, gateAt) : indices;
+  const branchOf = (index: number): SequenceBranch => steps[index]?.branch ?? "yes";
+  const onBranch = (answer: SequenceBranch) =>
+    indices.filter(
+      (index) =>
+        index >= gateAt && steps[index]?.condition === question && branchOf(index) === answer,
+    );
+  const trailing =
+    gateAt >= 0
+      ? indices.filter((index) => index >= gateAt && steps[index]?.condition !== question)
       : [];
-  const noBranchIndices = branchIndices.filter((idx) => {
-    const item = steps[idx];
-    return item && !(visualChannelOf(item) === "linkedin" && item.linkedinKind === "message");
-  });
-  const fallbackNoIndices =
-    noBranchIndices.length > 0 ? noBranchIndices : branchIndices;
-  const hasLinkedinFirstAfterSplit =
-    branchIndices.length > 1 &&
-    steps[branchIndices[0] ?? -1] !== undefined &&
-    visualChannelOf(steps[branchIndices[0]!]!) === "linkedin";
+  const answered = question ? outcomes?.[question] : undefined;
 
-  const renderCardContent = (
-    step: StepDraft,
-    index: number,
-    opts?: { timingLabel?: string; approxDay?: boolean },
-  ) => {
+  const card = (index: number, leftOut = false) => {
+    const step = steps[index];
+    if (!step) return null;
     const planned = agenda?.[index];
-    const dayNumber = dayNumbers[index] ?? 2;
-    const vChannel = visualChannelOf(step);
     const subtitle =
       (step.channel === "email" ? step.subject || step.body : step.body) || channels[step.channel];
     return (
       <>
-        <span className="sr-only">{index + 1}</span>
-        <div className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground">
-          {opts?.timingLabel ? (
-            <span className="inline-flex items-center gap-1.5">
-              <Clock aria-hidden="true" className="size-3.5" />
-              <span>{opts.timingLabel}</span>
-            </span>
-          ) : index === 0 ? (
-            <span className="inline-flex items-center gap-1.5">
-              <Clock aria-hidden="true" className="size-3.5" />
-              <span>1 dia após o início</span>
-            </span>
-          ) : (
+        {index > 0 && step.delayDays > 0 ? (
+          <Gap>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-foreground">
               <Clock aria-hidden="true" className="size-3 text-muted-foreground" />
-              <span>{`Esperar ${step.delayDays} ${step.delayDays === 1 ? "dia" : "dias"}`}</span>
-              <ChevronDown aria-hidden="true" className="size-3 text-muted-foreground" />
+              {step.delayDays === 1
+                ? t`Wait ${step.delayDays} business day`
+                : t`Wait ${step.delayDays} business days`}
             </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-            <span>{opts?.approxDay ? `~Dia ${dayNumber}` : `Dia ${dayNumber}`}</span>
-            <MoreHorizontal aria-hidden="true" className="size-3.5 opacity-60" />
-          </span>
-        </div>
-        <div className="mt-2.5 flex w-full items-center gap-3">
-          <span className="relative grid size-8 shrink-0 place-items-center rounded-lg bg-muted/40 text-xs">
-            {sent[index] ? (
-              <Check aria-label={t`Sent`} className="size-4 text-success" />
-            ) : (
-              <ChannelMark channel={vChannel} size={18} />
+          </Gap>
+        ) : index > 0 ? (
+          <Gap />
+        ) : null}
+        <li className={cn("w-full", leftOut && "opacity-50")}>
+          <button
+            type="button"
+            aria-current={index === selected ? "step" : undefined}
+            onClick={() => onSelect(index)}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-2xl border border-border/90 bg-card p-3.5 text-left text-sm shadow-xs transition-all hover:border-sky-500/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              index === selected && "border-sky-500/80 ring-4 ring-sky-500/15",
             )}
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-semibold leading-snug text-foreground">
-              {step.title || t`New step`}
+          >
+            <span className="sr-only">{index + 1}</span>
+            <span className="relative grid size-8 shrink-0 place-items-center rounded-lg bg-muted/40 text-xs">
+              {sent[index] ? (
+                <Check aria-label={t`Sent`} className="size-4 text-success" />
+              ) : (
+                <ChannelMark channel={step.channel as SequenceChannel} size={18} />
+              )}
             </span>
-            <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
-            {planned ? (
-              <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px] text-muted-foreground">
-                {sent[index] && planned.sentAt ? (
-                  <span className="text-success">{t`Sent ${when(planned.sentAt)}`}</span>
-                ) : planned.scheduledAt ? (
-                  <>
-                    <Clock aria-hidden="true" className="size-3 shrink-0" />
-                    <span>{when(planned.scheduledAt)}</span>
-                  </>
-                ) : null}
-                {!sent[index] && reasonOf(planned) ? (
-                  <span className="text-warning">{reasonOf(planned)}</span>
-                ) : null}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold leading-snug text-foreground">
+                {step.title || t`New step`}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+              {leftOut ? (
+                <span className="mt-0.5 text-[11px] text-muted-foreground">
+                  {t`Left out: the other answer was chosen`}
+                </span>
+              ) : planned ? (
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px] text-muted-foreground">
+                  {sent[index] && planned.sentAt ? (
+                    <span className="text-success">{t`Sent ${when(planned.sentAt)}`}</span>
+                  ) : planned.scheduledAt ? (
+                    <>
+                      <Clock aria-hidden="true" className="size-3 shrink-0" />
+                      <span>{when(planned.scheduledAt)}</span>
+                    </>
+                  ) : null}
+                  {!sent[index] && reasonOf(planned) ? (
+                    <span className="text-warning">{reasonOf(planned)}</span>
+                  ) : null}
+                </span>
+              ) : null}
+            </span>
+            {step.channel !== "linkedin" && initials ? (
+              <span
+                aria-hidden="true"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground"
+              >
+                {initials}
               </span>
             ) : null}
-          </div>
-          {vChannel !== "linkedin" ? (
-            <span
-              aria-hidden="true"
-              className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground"
-            >
-              {initials}
-            </span>
-          ) : null}
-          <span className="sr-only">{channels[step.channel]}</span>
-        </div>
+            <span className="sr-only">{channels[step.channel]}</span>
+          </button>
+        </li>
       </>
+    );
+  };
+
+  const column = (answer: SequenceBranch) => {
+    const list = onBranch(answer);
+    const leftOut = Boolean(answered) && answered !== answer;
+    return (
+      <div key={answer} className="flex min-w-0 flex-col items-center">
+        <span
+          className={cn(
+            "rounded-full border px-3 py-0.5 text-xs font-semibold",
+            answer === "yes"
+              ? "border-success/30 bg-success/15 text-success"
+              : "border-warning/30 bg-warning/15 text-warning",
+          )}
+        >
+          {answers[answer]}
+        </span>
+        <ol className="mt-2 flex w-full flex-col items-center">
+          {list.map((index) => (
+            <Fragment key={index}>{card(index, leftOut)}</Fragment>
+          ))}
+        </ol>
+        {list.length === 0 ? (
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            {t`No steps on this branch`}
+          </p>
+        ) : null}
+      </div>
     );
   };
 
@@ -177,217 +220,64 @@ export function StepList({
         </p>
       </div>
 
-      <div
-        aria-hidden="true"
-        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-2xs"
-      >
-        <span>Início da cadência</span>
-        <Info className="size-3.5 opacity-60" />
-      </div>
-      <div aria-hidden="true" className="-my-2 h-4 w-px bg-border" />
-
-      <ol className="flex w-full flex-col items-center">
-        {trunkIndices.map((index, pos) => {
-          const step = steps[index];
-          if (!step) return null;
-          return (
-            <Fragment key={index}>
-              {index > 0 && step.delayDays > 0 ? (
-                <li className="sr-only">
-                  {step.delayDays === 1
-                    ? t`Wait ${step.delayDays} business day`
-                    : t`Wait ${step.delayDays} business days`}
-                </li>
-              ) : null}
-              {pos > 0 ? (
-                <li aria-hidden="true" className="h-4 w-px bg-border" />
-              ) : null}
-              <li className="w-full max-w-[19rem]">
-                <button
-                  type="button"
-                  aria-current={index === selected ? "step" : undefined}
-                  onClick={() => onSelect(index)}
-                  className={cn(
-                    "flex w-full flex-col rounded-2xl border border-border/90 bg-card p-3.5 text-left text-sm shadow-xs transition-all hover:border-sky-500/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    index === selected && "border-sky-500/80 ring-4 ring-sky-500/15",
-                  )}
-                >
-                  {renderCardContent(step, index)}
-                </button>
-              </li>
-            </Fragment>
-          );
-        })}
+      <ol className="flex w-full max-w-[19rem] flex-col items-center">
+        {trunk.map((index) => (
+          <Fragment key={index}>{card(index)}</Fragment>
+        ))}
       </ol>
 
-      {splitIndex >= 0 ? (
+      {question ? (
         <>
-          <div aria-hidden="true" className="-my-3 flex w-full flex-col items-center">
-            <div className="h-4 w-px bg-border" />
-            <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-2xs">
-              <Check className="size-3.5 text-foreground" />
-              <span>Aceitou o convite?</span>
-            </div>
-            <div className="h-3.5 w-px bg-border" />
-            <div className="flex w-1/2 justify-between border-t border-border">
-              <div className="h-3.5 w-px bg-border" />
-              <div className="h-3.5 w-px bg-border" />
-            </div>
-          </div>
-
-          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Ramo Sim */}
-            <div className="flex flex-col items-center">
-              <span className="rounded-full border border-success/30 bg-success/15 px-3 py-0.5 text-xs font-semibold text-success">
-                Sim
-              </span>
-              <span className="mt-1 text-xs font-medium text-foreground">
-                Aceitou o convite
-              </span>
+          <div className="flex w-full flex-col items-center">
+            {trunk.length > 0 ? <div aria-hidden="true" className="h-3 w-px bg-border" /> : null}
+            <fieldset className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-2xs">
+              <legend className="sr-only">{questions[question]}</legend>
+              <span aria-hidden="true">{questions[question]}</span>
+              {answered ? (
+                <span className="rounded-full bg-muted px-2 py-0.5 font-medium">
+                  {answers[answered]}
+                </span>
+              ) : onAnswer ? (
+                (["yes", "no"] as const).map((answer) => (
+                  <Button
+                    key={answer}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onAnswer(question, answer)}
+                  >
+                    {answers[answer]}
+                  </Button>
+                ))
+              ) : null}
+            </fieldset>
+            {!answered && onAnswer ? (
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                {t`The steps below wait for your answer.`}
+              </p>
+            ) : null}
+            <div aria-hidden="true" className="h-3 w-px bg-border" />
+            <div
+              aria-hidden="true"
+              className="hidden w-1/2 justify-between border-t border-border sm:flex"
+            >
               <div className="h-3 w-px bg-border" />
-              <ol className="flex w-full flex-col items-center">
-                {branchIndices.map((index, bPos) => {
-                  const step = steps[index];
-                  if (!step) return null;
-                  const isFirstAfterAccept = bPos === 0 && visualChannelOf(step) === "linkedin";
-                  return (
-                    <Fragment key={index}>
-                      {index > 0 && step.delayDays > 0 ? (
-                        <li className="sr-only">
-                          {step.delayDays === 1
-                            ? t`Wait ${step.delayDays} business day`
-                            : t`Wait ${step.delayDays} business days`}
-                        </li>
-                      ) : null}
-                      {bPos > 0 ? (
-                        <li aria-hidden="true" className="flex flex-col items-center">
-                          <div className="h-3 w-px bg-border" />
-                          <span className="grid size-5 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs">
-                            <Plus className="size-3" />
-                          </span>
-                          <div className="h-3 w-px bg-border" />
-                        </li>
-                      ) : null}
-                      <li className="w-full">
-                        <button
-                          type="button"
-                          aria-current={index === selected ? "step" : undefined}
-                          onClick={() => {
-                            setSelectedBranch("yes");
-                            onSelect(index);
-                          }}
-                          className={cn(
-                            "flex w-full flex-col rounded-2xl border border-border/90 bg-card p-3.5 text-left text-sm shadow-xs transition-all hover:border-sky-500/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                            index === selected &&
-                              selectedBranch === "yes" &&
-                              "border-sky-500/80 ring-4 ring-sky-500/15",
-                          )}
-                        >
-                          {renderCardContent(
-                            step,
-                            index,
-                            isFirstAfterAccept
-                              ? { timingLabel: "1 dia após o aceite", approxDay: true }
-                              : undefined,
-                          )}
-                        </button>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ol>
-              <div aria-hidden="true" className="flex flex-col items-center">
-                <div className="h-3 w-px bg-border" />
-                <span className="grid size-5 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs">
-                  <Plus className="size-3" />
-                </span>
-                <div className="h-2.5 w-px bg-border" />
-                <span className="rounded-full border border-border bg-card px-3 py-0.5 text-[11px] text-muted-foreground">
-                  Fim
-                </span>
-              </div>
-            </div>
-
-            {/* Ramo Não */}
-            <div className="flex flex-col items-center" aria-hidden="true">
-              <span className="rounded-full border border-warning/30 bg-warning/15 px-3 py-0.5 text-xs font-semibold text-warning">
-                Não
-              </span>
-              <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground shadow-2xs">
-                <Clock className="size-3" />
-                <span>Não aceitou em 8 dias</span>
-                <ChevronDown className="size-3 opacity-60" />
-              </span>
-              <div className={cn("w-px bg-border", hasLinkedinFirstAfterSplit ? "h-36" : "h-3")} />
-              {fallbackNoIndices.map((index, nPos) => {
-                const step = steps[index];
-                if (!step) return null;
-                return (
-                  <Fragment key={`no-${index}`}>
-                    {nPos > 0 ? (
-                      <div className="flex flex-col items-center">
-                        <div className="h-3 w-px bg-border" />
-                        <span className="grid size-5 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs">
-                          <Plus className="size-3" />
-                        </span>
-                        <div className="h-3 w-px bg-border" />
-                      </div>
-                    ) : null}
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        setSelectedBranch("no");
-                        onSelect(index);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSelectedBranch("no");
-                          onSelect(index);
-                        }
-                      }}
-                      className={cn(
-                        "flex w-full cursor-pointer flex-col rounded-2xl border border-border/90 bg-card p-3.5 text-left text-sm shadow-xs transition-all hover:border-sky-500/40",
-                        index === selected &&
-                          selectedBranch === "no" &&
-                          "border-sky-500/80 ring-4 ring-sky-500/15",
-                      )}
-                    >
-                      {renderCardContent(
-                        step,
-                        index,
-                        nPos === 0 ? { timingLabel: "8 dias após o convite" } : undefined,
-                      )}
-                    </div>
-                  </Fragment>
-                );
-              })}
-              <div className="flex flex-col items-center">
-                <div className="h-3 w-px bg-border" />
-                <span className="grid size-5 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs">
-                  <Plus className="size-3" />
-                </span>
-                <div className="h-2.5 w-px bg-border" />
-                <span className="rounded-full border border-border bg-card px-3 py-0.5 text-[11px] text-muted-foreground">
-                  Fim
-                </span>
-              </div>
+              <div className="h-3 w-px bg-border" />
             </div>
           </div>
+          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+            {column("yes")}
+            {column("no")}
+          </div>
+          {trailing.length > 0 ? (
+            <ol className="flex w-full max-w-[19rem] flex-col items-center">
+              {trailing.map((index) => (
+                <Fragment key={index}>{card(index)}</Fragment>
+              ))}
+            </ol>
+          ) : null}
         </>
-      ) : (
-        <div aria-hidden="true" className="-mt-3 flex flex-col items-center">
-          <div className="h-3 w-px bg-border" />
-          <span className="grid size-5 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs">
-            <Plus className="size-3" />
-          </span>
-          <div className="h-2.5 w-px bg-border" />
-          <span className="rounded-full border border-border bg-card px-3 py-0.5 text-[11px] text-muted-foreground">
-            Fim
-          </span>
-        </div>
-      )}
+      ) : null}
 
       {onAdd ? (
         <Button

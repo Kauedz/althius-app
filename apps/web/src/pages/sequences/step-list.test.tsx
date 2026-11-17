@@ -150,3 +150,95 @@ describe("StepList", () => {
     expect(text).toMatch(/\d{2}:\d{2}/);
   });
 });
+
+describe("StepList as a tree", () => {
+  const tree = [
+    step({ channel: "linkedin", linkedinKind: "connection", title: "Invite", delayDays: 0 }),
+    step({
+      channel: "linkedin",
+      title: "Thanks",
+      delayDays: 1,
+      condition: "connection_accepted",
+      branch: "yes",
+    }),
+    step({
+      title: "By e-mail",
+      delayDays: 5,
+      condition: "connection_accepted",
+      branch: "no",
+    }),
+  ];
+
+  function showTree(
+    props: {
+      outcomes?: { connection_accepted?: "yes" | "no" };
+      onAnswer?: (condition: string, outcome: string) => void;
+    } = {},
+  ) {
+    act(() =>
+      root.render(
+        <StepList
+          steps={tree}
+          sent={[true, false, false]}
+          selected={0}
+          onSelect={vi.fn()}
+          outcomes={props.outcomes}
+          onAnswer={props.onAnswer as never}
+        />,
+      ),
+    );
+  }
+
+  it("draws no tree for a sequence with no question: it stays one list", () => {
+    show();
+    expect(container.querySelector("fieldset")).toBeNull();
+    expect(container.textContent).not.toContain("Yes");
+  });
+
+  it("puts the steps of each answer in their own column, from the steps themselves", () => {
+    showTree();
+    const text = container.textContent ?? "";
+    expect(text).toContain("Accepted the invitation?");
+    const buttons = [...container.querySelectorAll("li button")].map((b) => b.textContent ?? "");
+    expect(buttons[0]).toContain("Invite");
+    expect(buttons.some((label) => label.includes("Thanks"))).toBe(true);
+    expect(buttons.some((label) => label.includes("By e-mail"))).toBe(true);
+    // The real wait, not a number made up for the picture.
+    expect(text).toContain("Wait 5 business days");
+  });
+
+  it("lets the person say how the question turned out, and only while it is open", async () => {
+    const onAnswer = vi.fn();
+    showTree({ onAnswer });
+    const yes = [...container.querySelectorAll("fieldset button")].find(
+      (b) => b.textContent === "Yes",
+    );
+    await act(async () => (yes as HTMLElement).click());
+    expect(onAnswer).toHaveBeenCalledWith("connection_accepted", "yes");
+    expect(container.textContent).toContain("The steps below wait for your answer.");
+  });
+
+  it("shows the answer given, takes the buttons away and marks the other answer's steps as left out", () => {
+    showTree({ outcomes: { connection_accepted: "yes" }, onAnswer: vi.fn() });
+    expect(container.querySelectorAll("fieldset button")).toHaveLength(0);
+    expect(container.querySelector("fieldset")?.textContent).toContain("Yes");
+    const text = container.textContent ?? "";
+    expect(text).toContain("Left out: the other answer was chosen");
+    expect(text.match(/Left out/g)).toHaveLength(1);
+  });
+
+  it("keeps rendering trailing unconditional steps added after a conditional branch", () => {
+    act(() =>
+      root.render(
+        <StepList
+          steps={[...tree, step({ title: "Extra trailing step", delayDays: 2 })]}
+          sent={[true, false, false, false]}
+          selected={0}
+          onSelect={vi.fn()}
+        />,
+      ),
+    );
+    const buttons = [...container.querySelectorAll("li button")].map((b) => b.textContent ?? "");
+    expect(buttons.some((label) => label.includes("Extra trailing step"))).toBe(true);
+  });
+});

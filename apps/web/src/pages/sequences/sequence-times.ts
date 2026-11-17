@@ -72,6 +72,8 @@ export function useWaitReason(): (
         return detail ? t`Missing a value for ${detail}` : t`Missing a value in the message`;
       case "no_account":
         return t`Connect an account for this channel`;
+      case "awaiting_answer":
+        return t`Waiting for the answer to the tree question`;
       default:
         return null;
     }

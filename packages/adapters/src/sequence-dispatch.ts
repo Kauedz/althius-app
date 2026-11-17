@@ -7,7 +7,7 @@ import {
   renderSequenceText,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { replanSender, scheduleOf } from "@althius/db";
+import { outcomesOf, replanSender, scheduleOf } from "@althius/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
@@ -137,6 +137,13 @@ export async function dispatchDueSteps(deps: {
       brazilHolidayOn(localClock(now, schedule.timezone).day)?.kind === "holiday"
     ) {
       continue;
+    }
+    // A step of the tree goes out only for the answer it belongs to; with the question unanswered it waits.
+    if (step.condition) {
+      const answered = outcomesOf(sequence.outcomes)[
+        step.condition as keyof ReturnType<typeof outcomesOf>
+      ];
+      if (answered !== (step.branch ?? "yes")) continue;
     }
     const channel = step.channel as SequenceChannel;
     const linkedinKind = (step.linkedinKind as LinkedinKind | undefined) ?? "message";

@@ -873,6 +873,10 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
+#: src/pages/sequences/sequence-labels.ts
+msgid "Accepted the invitation?"
+msgstr ""
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Accepting invitation…"
 msgstr ""
@@ -1403,6 +1407,10 @@ msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Always"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
@@ -2064,10 +2072,6 @@ msgstr "기본 제공"
 msgid "Business days"
 msgstr ""
 
-#: src/pages/sequences/step-editor.tsx
-msgid "business days after the step before"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Buy"
 msgstr ""
@@ -2310,6 +2314,10 @@ msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "characters"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -2843,6 +2851,10 @@ msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Condition"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5194,6 +5206,7 @@ msgstr "금요일"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "From"
 msgstr ""
 
@@ -5699,6 +5712,10 @@ msgstr ""
 msgid "Inbox & email"
 msgstr ""
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Include a note"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
 msgstr "API 키 포함"
@@ -6009,6 +6026,11 @@ msgstr "나가기"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Leave out"
+msgstr ""
+
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/sequences/step-list.tsx
+msgid "Left out: the other answer was chosen"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
@@ -7145,6 +7167,7 @@ msgid "Next: step {0} {1}"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "No"
 msgstr ""
 
@@ -7375,6 +7398,10 @@ msgstr ""
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "아직 스킬이 없습니다"
+
+#: src/pages/sequences/step-list.tsx
+msgid "No steps on this branch"
+msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
@@ -7835,6 +7862,10 @@ msgstr "OpenClaw 또는 Hermes"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opened"
+msgstr ""
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Opened the message?"
 msgstr ""
 
 #: src/pages/sequences/step-manual-send.tsx
@@ -8913,6 +8944,10 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
+msgstr ""
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Replied?"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -10720,6 +10755,10 @@ msgstr "선택한 기억 서비스는 현재 빌드에서 사용할 수 없습�
 msgid "The sender account needs attention"
 msgstr ""
 
+#: src/pages/sequences/step-list.tsx
+msgid "The steps below wait for your answer."
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "The test e-mail could not be sent"
 msgstr ""
@@ -11172,6 +11211,10 @@ msgstr ""
 msgid "Treat like a person"
 msgstr ""
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Tree branch"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr ""
@@ -11507,6 +11550,10 @@ msgstr ""
 msgid "Value"
 msgstr "값"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Variables"
+msgstr ""
+
 #: src/pages/settings-nav.ts
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Vault"
@@ -11594,6 +11641,10 @@ msgstr "잠시 기다린 뒤 다시 테스트하세요."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
+msgstr ""
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Waiting for the answer to the tree question"
 msgstr ""
 
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -11956,6 +12007,7 @@ msgstr ""
 
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Yes"
 msgstr ""
 

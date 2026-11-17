@@ -873,6 +873,10 @@ msgstr "about {person}"
 msgid "Accept"
 msgstr "Accept"
 
+#: src/pages/sequences/sequence-labels.ts
+msgid "Accepted the invitation?"
+msgstr "Accepted the invitation?"
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Accepting invitation…"
 msgstr "Accepting invitation…"
@@ -1404,6 +1408,10 @@ msgstr "Althius voices"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared and IDs starting with bot- are reserved for Althius."
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Always"
+msgstr "Always"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -2064,10 +2072,6 @@ msgstr "Built-in"
 msgid "Business days"
 msgstr "Business days"
 
-#: src/pages/sequences/step-editor.tsx
-msgid "business days after the step before"
-msgstr "business days after the step before"
-
 #: src/lib/builtin-tool-text.ts
 msgid "Buy"
 msgstr "Buy"
@@ -2311,6 +2315,10 @@ msgstr "Channel"
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
 msgstr "Channels"
+
+#: src/pages/sequences/step-editor.tsx
+msgid "characters"
+msgstr "characters"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Chart failed to render: {error}"
@@ -2844,6 +2852,10 @@ msgstr "Computers are off on this server. Whoever runs it can turn them on in th
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
 msgstr "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Condition"
+msgstr "Condition"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
@@ -5194,6 +5206,7 @@ msgstr "Friday"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "From"
 msgstr "From"
 
@@ -5699,6 +5712,10 @@ msgstr "Inactive"
 msgid "Inbox & email"
 msgstr "Inbox & email"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Include a note"
+msgstr "Include a note"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
 msgstr "Include API keys"
@@ -6010,6 +6027,11 @@ msgstr "Leave"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Leave out"
 msgstr "Leave out"
+
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/sequences/step-list.tsx
+msgid "Left out: the other answer was chosen"
+msgstr "Left out: the other answer was chosen"
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Legal name"
@@ -7145,6 +7167,7 @@ msgid "Next: step {0} {1}"
 msgstr "Next: step {0} {1}"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "No"
 msgstr "No"
 
@@ -7375,6 +7398,10 @@ msgstr "No signals monitored yet"
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "No skills yet"
+
+#: src/pages/sequences/step-list.tsx
+msgid "No steps on this branch"
+msgstr "No steps on this branch"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
@@ -7836,6 +7863,10 @@ msgstr "OpenClaw or Hermes"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opened"
 msgstr "Opened"
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Opened the message?"
+msgstr "Opened the message?"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Opening copies the message"
@@ -8914,6 +8945,10 @@ msgstr "replied"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
 msgstr "Replied"
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Replied?"
+msgstr "Replied?"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replies"
@@ -10720,6 +10755,10 @@ msgstr "The selected memory provider is not available in this build."
 msgid "The sender account needs attention"
 msgstr "The sender account needs attention"
 
+#: src/pages/sequences/step-list.tsx
+msgid "The steps below wait for your answer."
+msgstr "The steps below wait for your answer."
+
 #: src/pages/AdminCompanies.tsx
 msgid "The test e-mail could not be sent"
 msgstr "The test e-mail could not be sent"
@@ -11172,6 +11211,10 @@ msgstr "Transfer {0} owner"
 msgid "Treat like a person"
 msgstr "Treat like a person"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Tree branch"
+msgstr "Tree branch"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr "Trial"
@@ -11507,6 +11550,10 @@ msgstr "Valid"
 msgid "Value"
 msgstr "Value"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Variables"
+msgstr "Variables"
+
 #: src/pages/settings-nav.ts
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Vault"
@@ -11595,6 +11642,10 @@ msgstr "Wait a moment and test again."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr "Waiting for approval"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Waiting for the answer to the tree question"
+msgstr "Waiting for the answer to the tree question"
 
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Waiting for you to connect…"
@@ -11956,6 +12007,7 @@ msgstr "year"
 
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Yes"
 msgstr "Yes"
 

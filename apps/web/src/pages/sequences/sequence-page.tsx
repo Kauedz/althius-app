@@ -1,7 +1,7 @@
 import type { VariableData } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Clock, History, Pause, Redo2, Sparkles, Undo2 } from "lucide-react";
+import { ArrowLeft, Clock, Pause } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
@@ -43,7 +43,7 @@ function BackLink() {
  */
 export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const { t } = useLingui();
-  const { sequences, loading, act, edit, markSent } = useSequences();
+  const { sequences, loading, act, edit, markSent, answer } = useSequences();
   const navigate = useNavigate();
   const sequence = sequences.find((item) => item.id === sequenceId);
   const { account, contacts } = useSequenceContext(sequence?.accountId);
@@ -83,8 +83,11 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const steps = editable ? (drafts ?? server) : server;
   const current = Math.min(selected, steps.length - 1);
   const step = steps[current];
-  const isStepSent = sequence.steps[current]?.status === "sent";
-  const stepEditable = editable && !isStepSent;
+  const ordered = [...sequence.steps].sort((a, b) => a.order - b.order);
+  const currentStepRow = ordered[current];
+  const isStepSent = currentStepRow?.status === "sent";
+  const isStepSkipped = currentStepRow?.status === "skipped";
+  const stepEditable = editable && !isStepSent && !isStepSkipped;
   const sentCount = sequence.steps.filter((s) => s.status === "sent").length;
   const shownName = editable ? (name ?? sequence.name) : sequence.name;
   const dirty =
@@ -93,13 +96,17 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
       (name !== null && name.trim() !== sequence.name));
   const savable = dirty && shownName.trim() !== "" && steps.every(isComplete);
 
-  // Only the next step of a running sequence can be sent by hand, and only once it has been saved as it is.
-  const ordered = [...sequence.steps].sort((a, b) => a.order - b.order);
-  const nextPending = ordered.find((item) => item.status === "pending");
+  // Only the next eligible step of a running sequence can be sent by hand, once saved and with any tree question answered.
+  const nextPending = ordered.find(
+    (item) =>
+      item.status === "pending" &&
+      (!item.condition || sequence.outcomes?.[item.condition] === (item.branch ?? "yes")),
+  );
   const sendable =
     (sequence.status === "active" || sequence.status === "paused") &&
-    ordered[current] !== undefined &&
-    ordered[current]?.id === nextPending?.id;
+    !dirty &&
+    currentStepRow !== undefined &&
+    currentStepRow.id === nextPending?.id;
 
   const people = [
     ...new Set(steps.flatMap((item) => (item.contactId ? [item.contactId] : []))),
@@ -243,6 +250,15 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             agenda={steps.length === sequence.steps.length ? sequence.steps : undefined}
             timezone={sequence.schedule.timezone}
             senderName={senderName}
+            outcomes={sequence.outcomes}
+            onAnswer={
+              (sequence.status === "active" || sequence.status === "paused") && !dirty
+                ? (condition, outcome) =>
+                    void answer({ id: sequence.id, condition, outcome }).catch(() =>
+                      setFailed(true),
+                    )
+                : undefined
+            }
             onAdd={
               editable
                 ? () => {
@@ -257,12 +273,22 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
               <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 <Trans>This step was already sent and is read-only.</Trans>
               </div>
+            ) : isStepSkipped ? (
+              <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                <Trans>Left out: the other answer was chosen</Trans>
+              </div>
             ) : null}
             <StepEditor
               step={step}
               index={current}
               total={steps.length}
-              dayNumber={steps.slice(1, current + 1).reduce((sum, s) => sum + s.delayDays, 2)}
+              hasInviteBefore={steps
+                .slice(0, current)
+                .some(
+                  (s) =>
+                    s.channel === "linkedin" &&
+                    (s.linkedinKind === "connection" || s.linkedinKind === "connection_note"),
+                )}
               senderEmail={senderEmail}
               editable={stepEditable}
               contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
@@ -284,28 +310,6 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             {editable ? (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
-                    <Sparkles aria-hidden="true" className="size-3.5" />
-                    <span>Reescrever com o Agent</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
-                    <History aria-hidden="true" className="size-3.5" />
-                    <span>Histórico de versões</span>
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground"
-                  >
-                    <Undo2 className="size-3.5" />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground"
-                  >
-                    <Redo2 className="size-3.5" />
-                  </span>
                   {dirty ? (
                     <Button
                       variant="outline"

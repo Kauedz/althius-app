@@ -1,9 +1,30 @@
-import type { LinkedinKind, Sequence, SequenceChannel, SequenceStatus } from "@althius/contracts";
+import type {
+  LinkedinKind,
+  Sequence,
+  SequenceBranch,
+  SequenceChannel,
+  SequenceCondition,
+  SequenceStatus,
+} from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
 
 export function useChannelLabels(): Record<SequenceChannel, string> {
   const { t } = useLingui();
   return { email: t`Email`, linkedin: t`LinkedIn`, whatsapp: t`WhatsApp` };
+}
+
+export function useConditionLabels(): Record<SequenceCondition, string> {
+  const { t } = useLingui();
+  return {
+    connection_accepted: t`Accepted the invitation?`,
+    replied: t`Replied?`,
+    opened: t`Opened the message?`,
+  };
+}
+
+export function useBranchLabels(): Record<SequenceBranch, string> {
+  const { t } = useLingui();
+  return { yes: t`Yes`, no: t`No` };
 }
 
 export function useLinkedinKindLabels(): Record<LinkedinKind, string> {

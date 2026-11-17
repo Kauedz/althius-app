@@ -1,4 +1,5 @@
 import {
+  answerSequence,
   approveSequence,
   createSequence,
   deleteSequence,
@@ -101,6 +102,11 @@ export function targetSequencesRoutes(ctx: RouterContext) {
           input.id,
           input.stepId,
         );
+        if (!result.ok) throw refuse(result.error);
+        return planned(context.actor.spaceId, result.value);
+      }),
+      answer: authed.sequences.answer.handler(async ({ context, input }) => {
+        const result = await answerSequence(deps.prisma, context.actor.spaceId, input);
         if (!result.ok) throw refuse(result.error);
         return planned(context.actor.spaceId, result.value);
       }),

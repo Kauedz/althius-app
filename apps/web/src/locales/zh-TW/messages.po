@@ -874,6 +874,10 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
+#: src/pages/sequences/sequence-labels.ts
+msgid "Accepted the invitation?"
+msgstr ""
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Accepting invitation…"
 msgstr ""
@@ -1405,6 +1409,10 @@ msgstr ""
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "althius-shared and IDs starting with bot- are reserved for Althius."
 msgstr "althius-shared 與以 bot- 開頭的 ID 保留給 Althius 使用。"
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Always"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -2065,10 +2073,6 @@ msgstr "內建"
 msgid "Business days"
 msgstr ""
 
-#: src/pages/sequences/step-editor.tsx
-msgid "business days after the step before"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Buy"
 msgstr ""
@@ -2311,6 +2315,10 @@ msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Channels"
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "characters"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -2844,6 +2852,10 @@ msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+msgstr ""
+
+#: src/pages/sequences/step-editor.tsx
+msgid "Condition"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5195,6 +5207,7 @@ msgstr "週五"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/sequences/step-editor.tsx
 msgid "From"
 msgstr "從"
 
@@ -5700,6 +5713,10 @@ msgstr "未啟用"
 msgid "Inbox & email"
 msgstr "收件匣和郵件"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Include a note"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Include API keys"
 msgstr "包含 API 金鑰"
@@ -6010,6 +6027,11 @@ msgstr "退出"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Leave out"
+msgstr ""
+
+#: src/pages/sequences/sequence-page.tsx
+#: src/pages/sequences/step-list.tsx
+msgid "Left out: the other answer was chosen"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
@@ -7146,6 +7168,7 @@ msgid "Next: step {0} {1}"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "No"
 msgstr ""
 
@@ -7376,6 +7399,10 @@ msgstr ""
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "尚無技能"
+
+#: src/pages/sequences/step-list.tsx
+msgid "No steps on this branch"
+msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
@@ -7836,6 +7863,10 @@ msgstr "OpenClaw 或 Hermes"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opened"
+msgstr ""
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Opened the message?"
 msgstr ""
 
 #: src/pages/sequences/step-manual-send.tsx
@@ -8914,6 +8945,10 @@ msgstr ""
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
+msgstr ""
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Replied?"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -10721,6 +10756,10 @@ msgstr "所選記憶供應商在此版本中不可用。"
 msgid "The sender account needs attention"
 msgstr ""
 
+#: src/pages/sequences/step-list.tsx
+msgid "The steps below wait for your answer."
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "The test e-mail could not be sent"
 msgstr ""
@@ -11173,6 +11212,10 @@ msgstr ""
 msgid "Treat like a person"
 msgstr "視為真人"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Tree branch"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr "試用"
@@ -11508,6 +11551,10 @@ msgstr ""
 msgid "Value"
 msgstr "值"
 
+#: src/pages/sequences/step-editor.tsx
+msgid "Variables"
+msgstr ""
+
 #: src/pages/settings-nav.ts
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Vault"
@@ -11595,6 +11642,10 @@ msgstr "請稍候並重新測試。"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
+msgstr ""
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Waiting for the answer to the tree question"
 msgstr ""
 
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -11957,6 +12008,7 @@ msgstr "年"
 
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/sequences/sequence-labels.ts
 msgid "Yes"
 msgstr ""
 

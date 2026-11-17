@@ -18,6 +18,8 @@ type FakeStep = {
   scheduledAt: Date | null;
   waitReason: string | null;
   waitDetail: string | null;
+  condition?: string | null;
+  branch?: string | null;
   contact: {
     id: string;
     name: string;
@@ -149,6 +151,38 @@ describe("replanSender", () => {
       const write = stored(updateMany).find((item) => item.where.id === "s1");
       expect(write?.data).toMatchObject({ scheduledAt: null, waitReason: reason });
     }
+  });
+
+  it("holds a step of the tree until its question is answered, and what comes after it", async () => {
+    const steps = [
+      step(1, { status: "sent", sentAt: new Date("2026-11-07T12:00:00.000Z") }),
+      step(2, { condition: "connection_accepted", branch: "yes" }),
+      step(3, { condition: "connection_accepted", branch: "no" }),
+    ];
+    const { prisma, updateMany } = setup([sequence("a", steps)]);
+    await run(prisma);
+    const writes = stored(updateMany).filter((write) => write.where.id);
+    expect(writes.find((write) => write.where.id === "s2")?.data).toMatchObject({
+      scheduledAt: null,
+      waitReason: "awaiting_answer",
+    });
+    // Nothing is planned for what comes after it: it stays unscheduled, so there is nothing to write.
+    expect(writes.find((write) => write.where.id === "s3")).toBeUndefined();
+  });
+
+  it("plans the step of the answer given, once the question was answered", async () => {
+    const steps = [
+      step(1, { status: "sent", sentAt: new Date("2026-11-07T12:00:00.000Z") }),
+      step(2, { condition: "connection_accepted", branch: "yes" }),
+      step(3, { condition: "connection_accepted", branch: "no", status: "skipped" }),
+    ];
+    const { prisma, updateMany } = setup([
+      sequence("a", steps, { outcomes: { connection_accepted: "yes" } }),
+    ]);
+    await run(prisma);
+    const write = stored(updateMany).find((item) => item.where.id === "s2");
+    expect(write?.data.waitReason).not.toBe("awaiting_answer");
+    expect(write?.data.scheduledAt).toBeInstanceOf(Date);
   });
 
   it("names the variable that is missing", async () => {

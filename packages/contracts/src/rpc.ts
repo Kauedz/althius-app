@@ -245,6 +245,7 @@ import {
   SenderChannelInput,
 } from "./sender-accounts.js";
 import {
+  AnswerSequenceInput,
   CreateSequenceInput,
   ListSequencesInput,
   MarkStepSentInput,
@@ -1298,6 +1299,8 @@ export const appContract = {
     resume: oc.input(SequenceIdInput).output(SequenceSchema),
     end: oc.input(SequenceIdInput).output(SequenceSchema),
     markStepSent: oc.input(MarkStepSentInput).output(SequenceSchema),
+    /** Says how a question of the tree turned out, such as whether the invitation was accepted. */
+    answer: oc.input(AnswerSequenceInput).output(SequenceSchema),
     delete: oc.input(SequenceIdInput).output(z.object({ ok: z.literal(true) })),
   },
   interactions: {

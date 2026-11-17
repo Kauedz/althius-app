@@ -204,6 +204,32 @@ describe("dispatchDueSteps", () => {
     });
   });
 
+  describe("the steps of a tree", () => {
+    const gated = (branch: "yes" | "no", outcomes: Record<string, string>) =>
+      step(2, { condition: "connection_accepted", branch, sequence: sequenceRow({ outcomes }) });
+
+    it("holds a step that waits on a question nobody answered, even when its time has come", async () => {
+      const t = setup([gated("yes", {})], { left: 1 });
+      expect(await run(t)).toMatchObject({ sent: 0, uncertain: 0 });
+      expect(t.claimStep).not.toHaveBeenCalled();
+      expect(t.send).not.toHaveBeenCalled();
+    });
+
+    it("sends the step of the answer that was given and never the one of the other answer", async () => {
+      const yes = setup([gated("yes", { connection_accepted: "yes" })], { left: 1 });
+      expect(await run(yes)).toMatchObject({ sent: 1 });
+
+      const other = setup([gated("no", { connection_accepted: "yes" })], { left: 1 });
+      expect(await run(other)).toMatchObject({ sent: 0 });
+      expect(other.send).not.toHaveBeenCalled();
+    });
+
+    it("still sends a step that asks nothing", async () => {
+      const t = setup([step(1)], { left: 1 });
+      expect(await run(t)).toMatchObject({ sent: 1 });
+    });
+  });
+
   describe("the checks made once more at the moment of sending", () => {
     it("never sends in the night, even when the agenda says a step is due", async () => {
       const t = setup([step(1)]);

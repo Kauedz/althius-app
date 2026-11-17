@@ -1,5 +1,6 @@
 import type {
   Account,
+  AnswerSequenceInput,
   Contact,
   CreateSequenceInput,
   ListSequencesInput,
@@ -23,6 +24,8 @@ export function useSequences(filter: ListSequencesInput = {}): {
   act(action: SequenceAction, id: string): Promise<void>;
   edit(id: string, input: Omit<UpdateSequenceInput, "id">): Promise<void>;
   markSent(id: string, stepId: string): Promise<void>;
+  /** Says how a question of the tree turned out; the steps of the other answer are left out. */
+  answer(input: AnswerSequenceInput): Promise<void>;
   create(input: CreateSequenceInput): Promise<Sequence>;
 } {
   const queries = useSpaceQueries();
@@ -54,6 +57,13 @@ export function useSequences(filter: ListSequencesInput = {}): {
     async markSent(id, stepId) {
       try {
         await rpc.sequences.markStepSent({ id, stepId });
+      } finally {
+        await reload();
+      }
+    },
+    async answer(input) {
+      try {
+        await rpc.sequences.answer(input);
       } finally {
         await reload();
       }

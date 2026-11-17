@@ -1823,7 +1823,7 @@ export const builtinAgentTools: ConnectorTool[] = [
                 type: "string",
                 enum: ["connection_accepted", "replied", "opened"],
                 description:
-                  "Optional conditional tree gate before this step (e.g. connection_accepted after a LinkedIn connection step).",
+                  "Optional conditional tree gate before this step (cannot be on the first step; use connection_accepted only when an earlier step is a LinkedIn connection request).",
               },
               branch: {
                 type: "string",
