@@ -116,6 +116,26 @@ describe("AccountsBoard", () => {
     ]);
   });
 
+  it("renders a StageMark highlighter in every column header", async () => {
+    await show([account("a", "hot")]);
+    const stages = [...container.querySelectorAll("section h3 [data-stage]")].map((el) => ({
+      stage: el.getAttribute("data-stage"),
+      hasSvg: el.querySelector("svg") !== null,
+      text: el.textContent,
+    }));
+    expect(stages).toEqual([
+      { stage: "discovery", hasSvg: true, text: "New" },
+      { stage: "hot", hasSvg: true, text: "Hot" },
+      { stage: "fit", hasSvg: true, text: "Fit" },
+      { stage: "reaching_out", hasSvg: true, text: "Reaching out" },
+      { stage: "replied", hasSvg: true, text: "Replied" },
+      { stage: "meeting", hasSvg: true, text: "Meeting" },
+      { stage: "in_crm", hasSvg: true, text: "In CRM" },
+      { stage: "won", hasSvg: true, text: "Won" },
+      { stage: "discarded", hasSvg: true, text: "Discarded" },
+    ]);
+  });
+
   it("links the company name on a card to its page", async () => {
     await show([account("a", "hot")]);
     expect(container.querySelector('article a[href="/app/contas/a"]')?.textContent).toBe(

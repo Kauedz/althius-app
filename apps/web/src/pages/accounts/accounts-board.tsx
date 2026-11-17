@@ -10,6 +10,7 @@ import {
   CompanyMark,
   FitLabel,
   HeatBadge,
+  StageMark,
   useStageLabel,
 } from "./account-parts";
 import { setCardDragImage } from "./drag-preview";
@@ -204,7 +205,7 @@ export function AccountsBoard({
             )}
           >
             <h3 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
-              <span>{columnLabel(column)}</span>
+              <StageMark stage={column} label={columnLabel(column)} />
               <span className="tabular-nums">{cards.length}</span>
             </h3>
             {cards.map((account) => (
