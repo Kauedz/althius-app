@@ -220,6 +220,15 @@ body,
   animation: t-panel-reveal 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* A day with nothing planned: the square-ui calendar's diagonal hatch, drawn with the border token. */
+.agenda-empty {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in oklab, var(--border) 60%, transparent) 7px 8px
+  );
+}
+
 .rb-stagger-item {
   animation: t-panel-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(min(var(--stagger-index, 0), 10) * 28ms);

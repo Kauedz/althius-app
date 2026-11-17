@@ -558,6 +558,14 @@ msgstr ""
 msgid "{hours}h ago"
 msgstr "hace {hours} h"
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} send"
+msgstr ""
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} sends"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{known} already-known companies were updated in this search"
 msgstr "{known} empresas ya conocidas se actualizaron en esta búsqueda"
@@ -1492,10 +1500,6 @@ msgstr "Una herramienta de integración"
 
 #: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
-msgstr ""
-
-#: src/pages/sequences/sequence-agenda.tsx
-msgid "and {more} more"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -7277,6 +7281,10 @@ msgstr "Siguientes secciones de configuración"
 msgid "Next step"
 msgstr ""
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Next week"
+msgstr ""
+
 #. placeholder {0}: next.title
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next: {0}"
@@ -7799,6 +7807,10 @@ msgstr "Con un horario"
 #: src/lib/cron.ts
 msgid "on day {day} at {time}"
 msgstr "el día {day} a las {time}"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "On hold"
+msgstr ""
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -8476,6 +8488,10 @@ msgstr "Página anterior"
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "Secciones de configuración anteriores"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Previous week"
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx

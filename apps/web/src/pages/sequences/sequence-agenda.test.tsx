@@ -114,6 +114,32 @@ describe("SequenceAgenda", () => {
     expect(container.querySelector('a[href="/app/sequencias/b"]')).not.toBeNull();
   });
 
+  it("puts each send in the column of its day and walks the weeks", () => {
+    const later = sequence("later", {
+      steps: [step(1, { scheduledAt: "2026-11-19T12:00:00.000Z" })],
+    });
+    act(() =>
+      root.render(
+        <MemoryRouter>
+          <SequenceAgenda sequences={[...sequences, later]} />
+        </MemoryRouter>,
+      ),
+    );
+    const day = (key: string) => container.querySelector(`[data-day="${key}"]`);
+    expect(day("2026-11-10")?.textContent).toContain("Sequência b");
+    expect(day("2026-11-10")?.textContent).toContain("09:00");
+    expect(day("2026-11-12")?.textContent).toContain("Sequência a");
+    expect(day("2026-11-11")?.className).toContain("agenda-empty");
+    expect(day("2026-11-19")).toBeNull();
+    const previous = container.querySelector<HTMLButtonElement>('button[aria-label="Previous week"]');
+    const next = container.querySelector<HTMLButtonElement>('button[aria-label="Next week"]');
+    expect(previous?.disabled).toBe(true);
+    act(() => next?.click());
+    expect(day("2026-11-19")?.textContent).toContain("Sequência later");
+    expect(day("2026-11-10")).toBeNull();
+    expect(next?.disabled).toBe(true);
+  });
+
   it("shows nothing when no running sequence has a send to plan", () => {
     act(() =>
       root.render(

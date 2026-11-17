@@ -1,7 +1,8 @@
 import type { SequenceStep } from "@althius/contracts";
 import { useLingui } from "@lingui/react/macro";
 
-const dayKey = (date: Date, timeZone: string) =>
+/** The calendar day (`YYYY-MM-DD`) a moment falls on in a time zone. */
+export const dayKey = (date: Date, timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -9,7 +10,8 @@ const dayKey = (date: Date, timeZone: string) =>
     day: "2-digit",
   }).format(date);
 
-const clock = (date: Date, timeZone: string) =>
+/** The time of day (`HH:mm`) of a moment in a time zone. */
+export const clock = (date: Date, timeZone: string) =>
   new Intl.DateTimeFormat(undefined, {
     timeZone,
     hour: "2-digit",

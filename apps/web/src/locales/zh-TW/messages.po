@@ -559,6 +559,14 @@ msgstr ""
 msgid "{hours}h ago"
 msgstr "{hours} 小時前"
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} send"
+msgstr ""
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} sends"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{known} already-known companies were updated in this search"
 msgstr ""
@@ -1493,10 +1501,6 @@ msgstr "整合工具"
 
 #: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
-msgstr ""
-
-#: src/pages/sequences/sequence-agenda.tsx
-msgid "and {more} more"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -7278,6 +7282,10 @@ msgstr "下一組設定區段"
 msgid "Next step"
 msgstr ""
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Next week"
+msgstr ""
+
 #. placeholder {0}: next.title
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next: {0}"
@@ -7800,6 +7808,10 @@ msgstr "依排程"
 #: src/lib/cron.ts
 msgid "on day {day} at {time}"
 msgstr "{day} 日 {time}"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "On hold"
+msgstr ""
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -8477,6 +8489,10 @@ msgstr "上一頁"
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "上一組設定區段"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Previous week"
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx

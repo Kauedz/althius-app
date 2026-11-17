@@ -558,6 +558,14 @@ msgstr "{hours} h {rest} min"
 msgid "{hours}h ago"
 msgstr "{hours}h atrás"
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} send"
+msgstr "{inWeek} envio"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "{inWeek} sends"
+msgstr "{inWeek} envios"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{known} already-known companies were updated in this search"
 msgstr "{known} empresas já conhecidas foram atualizadas nesta busca"
@@ -1493,10 +1501,6 @@ msgstr "Uma ferramenta de integração"
 #: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
 msgstr "Analisando vagas…"
-
-#: src/pages/sequences/sequence-agenda.tsx
-msgid "and {more} more"
-msgstr "e mais {more}"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Announced investment"
@@ -7277,6 +7281,10 @@ msgstr "Próximas seções de configurações"
 msgid "Next step"
 msgstr "Próximo passo"
 
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Next week"
+msgstr "Próxima semana"
+
 #. placeholder {0}: next.title
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Next: {0}"
@@ -7799,6 +7807,10 @@ msgstr "Em horário programado"
 #: src/lib/cron.ts
 msgid "on day {day} at {time}"
 msgstr "no dia {day} às {time}"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "On hold"
+msgstr "Em espera"
 
 #. placeholder {0}: preset.time
 #: src/lib/cron.ts
@@ -8476,6 +8488,10 @@ msgstr "Página anterior"
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "Seções anteriores de configurações"
+
+#: src/pages/sequences/sequence-agenda.tsx
+msgid "Previous week"
+msgstr "Semana anterior"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx
