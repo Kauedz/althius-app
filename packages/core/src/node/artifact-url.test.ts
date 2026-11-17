@@ -13,6 +13,15 @@ describe("artifact-url", () => {
     expect(parseArtifactRef("attachments/cmwkki3l9002f07n1z9btb6fu.jpg")).toBe(
       "cmwkki3l9002f07n1z9btb6fu",
     );
+    expect(parseArtifactRef("./attachments/cmwkki3l9002f07n1z9btb6fu.jpg")).toBe(
+      "cmwkki3l9002f07n1z9btb6fu",
+    );
+    expect(parseArtifactRef("/workspace/attachments/cmwkki3l9002f07n1z9btb6fu.jpg")).toBe(
+      "cmwkki3l9002f07n1z9btb6fu",
+    );
+    expect(
+      parseArtifactRef("https://app.example.test/attachments/cmwkki3l9002f07n1z9btb6fu.jpg"),
+    ).toBeUndefined();
     expect(parseArtifactRef("attachments/../etc/passwd")).toBeUndefined();
     expect(parseArtifactRef("short")).toBeUndefined();
   });

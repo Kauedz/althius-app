@@ -4,11 +4,13 @@ export const ARTIFACT_DOWNLOAD_PATH_PREFIX = "/api/artifacts/";
 export const ARTIFACT_DOWNLOAD_DEFAULT_TTL_MS = 15 * 60_000;
 const MAX_ARTIFACT_DOWNLOAD_TTL_MS = 24 * 60 * 60_000;
 const ARTIFACT_REF_PATTERN =
-  /^(?:artifact:\/\/|attachments\/)([a-zA-Z0-9_-]{8,})(?:\.[a-z0-9]+)?$/i;
+  /^(?:artifact:\/\/|(?:[^?#\s]+\/)?attachments\/)([a-zA-Z0-9_-]{8,})(?:\.[a-z0-9]+)?$/i;
 
-/** Parse an `artifact://<id>` or `attachments/<id>[.ext]` reference into its artifact id. */
+/** Parse an `artifact://<id>` or `[.../ ]attachments/<id>[.ext]` reference into its artifact id. */
 export function parseArtifactRef(value: string): string | undefined {
-  const match = ARTIFACT_REF_PATTERN.exec(value.trim());
+  const trimmed = value.trim();
+  if (/^https?:\/\//i.test(trimmed)) return undefined;
+  const match = ARTIFACT_REF_PATTERN.exec(trimmed);
   return match?.[1] || undefined;
 }
 

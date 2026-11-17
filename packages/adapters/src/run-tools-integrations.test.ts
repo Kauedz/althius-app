@@ -116,4 +116,88 @@ describe("connectorTool guards and media preparation", () => {
       ctx.context,
     );
   });
+
+  it("promotes generated computer workspace files passed to connector media/url fields into owned artifacts", async () => {
+    const put = vi.fn().mockResolvedValue({ id: "stored-key-1" });
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "artifact-promoted",
+      ...data,
+    }));
+    const prisma = {
+      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          $queryRaw: vi.fn().mockResolvedValue([{ lock: "1" }]),
+          $executeRaw: vi.fn().mockResolvedValue(0),
+          artifact: {
+            findFirst: vi.fn().mockResolvedValue(null),
+            create,
+          },
+        }),
+      ),
+      artifact: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const sandbox = {
+      readFile: vi.fn().mockResolvedValue(new Uint8Array([255, 216, 255])),
+    };
+    const computerGet = vi.fn().mockResolvedValue({ id: "comp-1", providerRef: "comp-1", kind: "docker" });
+    const execSpy = vi.fn(async function* () {
+      yield { type: "result" as const, data: { ok: true } };
+    });
+    const { ctx } = makeContext({
+      computer: { mode: "private", get: computerGet } as never,
+      deps: {
+        connector: {
+          execute: execSpy,
+        },
+        sandbox,
+        prisma,
+        artifacts: { put, remove: vi.fn(), get: vi.fn() },
+        artifactMediaUrl: (id: string) => `https://api.example.test/api/artifacts/${id}?sig=ok`,
+        events: { append: vi.fn().mockResolvedValue(undefined) },
+      } as never,
+    });
+
+    await connectorTool(
+      ctx,
+      makeCall(COMPOSIO_MULTI_EXECUTE_TOOL, {
+        tools: [
+          {
+            tool_slug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
+            arguments: {
+              image_url: "./charts/post.jpg",
+              ignored_escape: "../../secret.jpg",
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(computerGet).toHaveBeenCalledWith("tool", COMPOSIO_MULTI_EXECUTE_TOOL);
+    expect(sandbox.readFile).toHaveBeenCalledWith(
+      { id: "comp-1", providerRef: "comp-1", kind: "docker" },
+      "charts/post.jpg",
+      ctx.context,
+      expect.objectContaining({ maxBytes: expect.any(Number) }),
+    );
+    expect(put).toHaveBeenCalledOnce();
+    expect(create).toHaveBeenCalledOnce();
+    expect(execSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        args: {
+          tools: [
+            {
+              tool_slug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
+              arguments: {
+                image_url: "https://api.example.test/api/artifacts/artifact-promoted?sig=ok",
+                ignored_escape: "../../secret.jpg",
+              },
+            },
+          ],
+        },
+      }),
+      ctx.context,
+    );
+  });
 });

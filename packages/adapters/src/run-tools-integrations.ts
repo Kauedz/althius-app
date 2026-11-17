@@ -1,9 +1,13 @@
+import path from "node:path";
 import type { ConnectorMediaResolver, ResolvedConnectorAttachment } from "@althius/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
+import { attachmentExtensionForMimeType, inferAttachmentMimeType } from "@althius/core";
 import { normalizedHttpUrl } from "@althius/core/egress";
 import { parseArtifactRef } from "@althius/core/node/artifact-url";
 import { executeCloudAgentTool } from "./cloud-agent-service.js";
 import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import { collectLogIds } from "./composio-connector.js";
+import { resolveBotUploadPath } from "./computer-support.js";
 import { connectApp } from "./connect-app.js";
 import { enrichWithCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { addMcpServerFromTool } from "./mcp-server-tool.js";
@@ -12,6 +16,7 @@ import { runScopedToolExecutionId } from "./run-effects.js";
 import { flushProgress, publishMidTurnNarration, showNarrationStatus } from "./run-progress.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "./run-tool-selection.js";
+import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
 import { webFetchFromTool, webSearchFromTool } from "./web-tools.js";
 
 export async function cloudAgentTool(ctx: RunContext, call: ToolCall) {
@@ -87,19 +92,153 @@ function misplacedBuiltinInMultiExecute(
   return undefined;
 }
 
+const WORKSPACE_MEDIA_KEY =
+  /(?:url|uri|link|file|image|photo|video|audio|media|attachment|document|path|s3key)/i;
+
+function isCandidateWorkspaceFileRef(value: string, fieldKey?: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 512 || /[\r\n]/.test(trimmed)) return false;
+  if (/^(?:https?:|data:|mailto:|artifact:\/\/)/i.test(trimmed)) return false;
+  if (parseArtifactRef(trimmed)) return false;
+  if (trimmed.split(/[\\/]/).some((segment) => segment === "..")) return false;
+  if (!inferAttachmentMimeType(trimmed)) return false;
+  return Boolean(
+    trimmed.includes("/") ||
+      trimmed.includes("\\") ||
+      (fieldKey && WORKSPACE_MEDIA_KEY.test(fieldKey)),
+  );
+}
+
+function collectCandidateWorkspaceRefs(
+  value: unknown,
+  fieldKey?: string,
+  refs = new Set<string>(),
+): string[] {
+  if (typeof value === "string") {
+    if (isCandidateWorkspaceFileRef(value, fieldKey)) refs.add(value);
+    return [...refs];
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectCandidateWorkspaceRefs(item, fieldKey, refs);
+    return [...refs];
+  }
+  if (value && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      collectCandidateWorkspaceRefs(nested, key, refs);
+    }
+  }
+  return [...refs];
+}
+
+function replacePromotedRefs(value: unknown, promotedByRaw: Map<string, string>): unknown {
+  if (typeof value === "string") return promotedByRaw.get(value) ?? value;
+  if (Array.isArray(value)) return value.map((item) => replacePromotedRefs(item, promotedByRaw));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        replacePromotedRefs(v, promotedByRaw),
+      ]),
+    );
+  }
+  return value;
+}
+
+type PromotedArtifact = {
+  id: string;
+  ref: string;
+  name: string;
+  mimeType: string;
+  bytes: Uint8Array;
+};
+
+async function promoteWorkspaceMediaArgs(
+  ctx: RunContext,
+  call: ToolCall,
+): Promise<{ args: Record<string, unknown>; promoted: Map<string, PromotedArtifact> }> {
+  const { deps, run, bot, thread, context } = ctx;
+  const promoted = new Map<string, PromotedArtifact>();
+  const candidates = collectCandidateWorkspaceRefs(call.args);
+  if (
+    candidates.length === 0 ||
+    !deps.artifacts ||
+    !deps.sandbox ||
+    typeof ctx.computer?.get !== "function"
+  ) {
+    return { args: call.args, promoted };
+  }
+  const computer = await ctx.computer.get("tool", call.name);
+  const promotedByRaw = new Map<string, string>();
+  let index = 0;
+  for (const raw of candidates) {
+    const normalized = raw.trim().replace(/^(?:\.[\\/])+/, "").replace(/\\/g, "/");
+    let storedPath: string;
+    try {
+      storedPath = resolveBotUploadPath(ctx.computer.mode, bot.id, normalized);
+    } catch {
+      continue;
+    }
+    const baseName = path.posix.basename(storedPath);
+    const mimeType = inferAttachmentMimeType(baseName);
+    if (!mimeType) continue;
+    let bytes: Uint8Array;
+    try {
+      bytes = await deps.sandbox.readFile(computer, storedPath, context, {
+        maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+      });
+    } catch {
+      continue;
+    }
+    const attached = await attachWorkspaceFileToThread(
+      {
+        prisma: deps.prisma,
+        artifacts: deps.artifacts,
+        maxUploadSizeBytes: deps.maxUploadSizeBytes,
+      },
+      {
+        spaceId: run.spaceId,
+        userId: run.userId,
+        botId: bot.id,
+        groupId: thread.groupId ?? undefined,
+        runId: run.id,
+        filePath: baseName,
+        bytes,
+        operationId: `${call.effectKey}:workspace-media:${index}`,
+      },
+    );
+    index += 1;
+    const ref = `attachments/${attached.artifactId}${attachmentExtensionForMimeType(mimeType)}`;
+    promotedByRaw.set(raw, ref);
+    promoted.set(attached.artifactId, {
+      id: attached.artifactId,
+      ref,
+      name: baseName,
+      mimeType,
+      bytes,
+    });
+  }
+  if (promotedByRaw.size === 0) return { args: call.args, promoted };
+  return {
+    args: replacePromotedRefs(call.args, promotedByRaw) as Record<string, unknown>,
+    promoted,
+  };
+}
+
 async function prepareConnectorCallArgs(
   ctx: RunContext,
   call: ToolCall,
 ): Promise<Record<string, unknown>> {
   const { deps, run, context } = ctx;
-  const { name, args, effectKey, connectorCall } = call;
+  const { name, effectKey, connectorCall } = call;
+  const { args, promoted } = await promoteWorkspaceMediaArgs(ctx, call);
   const referencedIds = collectReferencedArtifactIds(args);
   if (referencedIds.length === 0) return args;
 
+  const missingDbIds = referencedIds.filter((id) => !promoted.has(id));
   const ownedRows =
-    referencedIds.length > 0 && deps.prisma?.artifact
+    missingDbIds.length > 0 && deps.prisma?.artifact
       ? await deps.prisma.artifact.findMany({
-          where: { id: { in: referencedIds }, spaceId: run.spaceId, userId: run.userId },
+          where: { id: { in: missingDbIds }, spaceId: run.spaceId, userId: run.userId },
           select: { id: true, name: true, mimeType: true, storageKey: true },
         })
       : [];
@@ -109,13 +248,17 @@ async function prepareConnectorCallArgs(
     async readAttachment(ref): Promise<ResolvedConnectorAttachment | undefined> {
       const artifactId = parseArtifactRef(ref);
       if (!artifactId) return undefined;
+      const inMemory = promoted.get(artifactId);
+      if (inMemory) {
+        return { name: inMemory.name, mimeType: inMemory.mimeType, bytes: inMemory.bytes };
+      }
       const row = ownedById.get(artifactId);
       if (!row || !deps.artifacts) return undefined;
       const bytes = await deps.artifacts.get(row.storageKey, context);
       return { name: row.name, mimeType: row.mimeType, bytes };
     },
     signArtifactUrl(artifactId) {
-      if (!ownedById.has(artifactId)) return undefined;
+      if (!promoted.has(artifactId) && !ownedById.has(artifactId)) return undefined;
       return deps.artifactMediaUrl?.(artifactId);
     },
   };
