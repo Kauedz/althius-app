@@ -1,6 +1,7 @@
 import type {
   AdapterContext,
   ConnectorCall,
+  ConnectorMediaResolver,
   ManagedConnectorProvider,
   SecretStore,
 } from "@althius/adapter-kit";
@@ -114,6 +115,12 @@ export class IntegrationProviderSettings {
     );
   }
 
+  /** Clear in-memory session caches on already-loaded adapters without touching the secret store. */
+  invalidateCachedSessions(id: IntegrationProviderId, userId: string): void {
+    this.cache.get(id)?.adapter.invalidateUserSessions?.(userId);
+    this.fallbacks[id]?.invalidateUserSessions?.(userId);
+  }
+
   /** Warm catalogs for env- and DB-configured providers. Fire-and-forget. */
   warmDirectories(): void {
     for (const id of IntegrationProviderIdSchema.options) {
@@ -182,6 +189,13 @@ class ConfiguredIntegrationProvider implements ManagedConnectorProvider {
   async listReconnectRefs(context: AdapterContext) {
     return (await (await this.resolve())?.listReconnectRefs?.(context)) ?? [];
   }
+  async listActiveAccounts(context: AdapterContext) {
+    return (await (await this.resolve())?.listActiveAccounts?.(context)) ?? [];
+  }
+  invalidateUserSessions(userId: string) {
+    this.prepared?.invalidateUserSessions?.(userId);
+    this.settings.invalidateCachedSessions(this.id, userId);
+  }
   async connectionReady(context: AdapterContext, externalId: string) {
     return (await this.required()).connectionReady(context, externalId);
   }
@@ -200,6 +214,14 @@ class ConfiguredIntegrationProvider implements ManagedConnectorProvider {
   async resolveCall(call: ConnectorCall, context: AdapterContext) {
     const provider = await (call.route ? this.required() : this.resolve());
     return provider?.resolveCall?.(call, context);
+  }
+  async prepareCallMedia(
+    call: ConnectorCall,
+    media: ConnectorMediaResolver,
+    context: AdapterContext,
+  ) {
+    const provider = await (call.route ? this.required() : this.resolve());
+    return provider?.prepareCallMedia?.(call, media, context);
   }
   async *execute(call: ConnectorCall, context: AdapterContext) {
     yield* (await this.required()).execute(call, context);

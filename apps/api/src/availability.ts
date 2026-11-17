@@ -8,6 +8,7 @@ import {
   spaceAvailability,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
+import { allowMcpServerWhereAvailable } from "./mcp-assignments.js";
 
 /** Serializes one owner's writes of a kind across all their spaces, until the transaction ends. */
 export function lockOwner(tx: Prisma.TransactionClient, userId: string, scope: string) {
@@ -117,7 +118,7 @@ async function applyToSkill(
 async function applyToServer(
   tx: Prisma.TransactionClient,
   actor: Pick<Actor, "userId">,
-  server: { id: string; secretId: string | null },
+  server: { id: string; secretId: string | null; enabled: boolean },
   home: string,
   availability: SpaceAvailability,
 ) {
@@ -132,6 +133,15 @@ async function applyToServer(
       .map((spaceId) => ({ serverId: server.id, spaceId, userId: actor.userId })),
   });
   await settleSecret(tx, actor, server.secretId, home, availability);
+  if (server.enabled) {
+    await allowMcpServerWhereAvailable(tx, {
+      id: server.id,
+      userId: actor.userId,
+      spaceId: home,
+      allSpaces: availability.allSpaces,
+      extraSpaceIds: availability.spaceIds,
+    });
+  }
 }
 
 /** Place one of the actor's items in every space or exactly the chosen ones. */

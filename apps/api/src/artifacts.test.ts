@@ -1,12 +1,15 @@
 import type { ArtifactStore } from "@althius/adapter-kit";
 import type { Actor } from "@althius/contracts";
+import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
 import type { PrismaClient } from "@althius/db";
+import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import {
   ArtifactListCursorError,
   createOwnedArtifact,
   deleteArtifactFamily,
   listSpaceArtifacts,
+  mountArtifactDownloadRoute,
   resolveGroupSendAttachments,
   resolveSendAttachments,
   storeInboundAttachment,
@@ -574,5 +577,72 @@ describe("send attachment count", () => {
       await expect(send(limit, effective)).resolves.toMatchObject({ blocks: expect.any(Array) });
       expect(findMany).toHaveBeenCalledOnce();
     }
+  });
+});
+
+describe("signed artifact download HTTP route", () => {
+  it("enforces HMAC validity, handles missing artifacts, and serves GET/HEAD safely", async () => {
+    const app = new Hono();
+    const signingSecret = "test-signing-secret";
+    const row = {
+      id: "artifact-1",
+      spaceId: "space-1",
+      userId: "user-1",
+      botId: "bot-1",
+      groupId: null,
+      storageKey: "spaces/space-1/artifact-1",
+      mimeType: "application/pdf",
+    };
+    const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      $executeRaw: vi.fn().mockResolvedValue(0),
+      artifact: {
+        findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
+          where.id === "artifact-1" ? row : null,
+        ),
+      },
+    } as unknown as PrismaClient;
+    const artifacts = {
+      get: vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70])),
+    } as unknown as ArtifactStore;
+
+    mountArtifactDownloadRoute(app, { prisma, artifacts, signingSecret });
+
+    expect((await app.request("http://api.example.test/api/artifacts/artifact-1")).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await app.request(
+          "http://api.example.test/api/artifacts/artifact-1?exp=9999999999&sig=bad",
+        )
+      ).status,
+    ).toBe(403);
+
+    const signedUrl = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-1",
+    })!;
+    expect(signedUrl).toBeDefined();
+    const okGet = await app.request(signedUrl);
+    expect(okGet.status).toBe(200);
+    expect(okGet.headers.get("content-type")).toBe("application/pdf");
+    expect(okGet.headers.get("content-security-policy")).toBe("sandbox");
+    expect(okGet.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(new Uint8Array(await okGet.arrayBuffer())).toEqual(new Uint8Array([37, 80, 68, 70]));
+
+    const okHead = await app.request(signedUrl, { method: "HEAD" });
+    expect(okHead.status).toBe(200);
+    expect(okHead.headers.get("content-length")).toBe("4");
+    expect(await okHead.text()).toBe("");
+
+    const missingUrl = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-missing",
+    })!;
+    expect(missingUrl).toBeDefined();
+    expect((await app.request(missingUrl)).status).toBe(404);
   });
 });

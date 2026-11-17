@@ -17,8 +17,13 @@ import {
   promptTextForAttachments,
   validateAttachmentMimeType,
 } from "@althius/core";
+import {
+  ARTIFACT_DOWNLOAD_PATH_PREFIX,
+  verifyArtifactDownloadToken,
+} from "@althius/core/node/artifact-url";
 import type { PrismaClient } from "@althius/db";
-import { IsolationError, Prisma, withResolvedArtifactVersion } from "@althius/db";
+import { IsolationError, Prisma, runAsSystem, withResolvedArtifactVersion } from "@althius/db";
+import type { Hono } from "hono";
 
 export async function createOwnedArtifact(
   deps: {
@@ -701,4 +706,66 @@ export function buildSendPrompt(
   const context = agentContext?.trim();
   if (!context) return withConnectors;
   return withConnectors ? `${withConnectors}\n\n${context}` : context;
+}
+
+/**
+ * Serve one artifact over HTTP only to requests carrying an unexpired HMAC token
+ * minted for that exact artifact id, so external connectors can fetch attachments
+ * without session cookies.
+ */
+export function mountArtifactDownloadRoute(
+  app: Hono,
+  deps: { prisma: PrismaClient; artifacts: ArtifactStore; signingSecret: string },
+) {
+  app.on(["GET", "HEAD"], `${ARTIFACT_DOWNLOAD_PATH_PREFIX}:id`, async (c) => {
+    const artifactId = c.req.param("id");
+    const url = new URL(c.req.url);
+    const valid = verifyArtifactDownloadToken({
+      secret: deps.signingSecret,
+      artifactId,
+      exp: url.searchParams.get("exp"),
+      sig: url.searchParams.get("sig"),
+    });
+    if (!valid) return c.body(null, 403);
+    const row = await runAsSystem("serve signed artifact download", () =>
+      deps.prisma.artifact.findUnique({
+        where: { id: artifactId },
+        select: {
+          id: true,
+          spaceId: true,
+          userId: true,
+          botId: true,
+          groupId: true,
+          storageKey: true,
+          mimeType: true,
+        },
+      }),
+    );
+    if (!row) return c.body(null, 404);
+    let bytes: Uint8Array;
+    try {
+      bytes = await deps.artifacts.get(
+        row.storageKey,
+        createAdapterContext(
+          { spaceId: row.spaceId, userId: row.userId },
+          row.botId ?? row.groupId ?? row.id,
+          `artifact-download:${row.id}`,
+        ),
+      );
+    } catch (error) {
+      if (isAlreadyRemoved(error)) return c.body(null, 404);
+      throw error;
+    }
+    const headers = {
+      "content-type": row.mimeType || "application/octet-stream",
+      "content-length": String(bytes.byteLength),
+      "cache-control": "no-store",
+      "content-security-policy": "sandbox",
+      "x-content-type-options": "nosniff",
+    };
+    return new Response(c.req.method === "HEAD" ? null : Buffer.from(bytes), {
+      status: 200,
+      headers,
+    });
+  });
 }

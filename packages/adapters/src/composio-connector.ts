@@ -4,12 +4,14 @@ import type {
   ConnectorCall,
   ConnectorCatalogItem,
   ConnectorEvent,
+  ConnectorMediaResolver,
   ConnectorProvider,
   ConnectorTool,
   ManagedConnectorProvider,
 } from "@althius/adapter-kit";
 import { ConnectorAuthUnavailableError } from "@althius/adapter-kit";
 import { curatedConnector } from "@althius/core";
+import { parseArtifactRef } from "@althius/core/node/artifact-url";
 import { getLogger } from "@althius/logging";
 import type { ConnectedAccountStatus, ToolRouterCreateSessionConfig } from "@composio/core";
 import { Composio } from "@composio/core";
@@ -34,7 +36,26 @@ export type ComposioClient = {
   create(userId: string, config: ToolRouterCreateSessionConfig): Promise<ComposioSession>;
   sessions: { use(sessionId: string): Promise<ComposioSession> };
   connectedAccounts: Pick<Composio["connectedAccounts"], "list" | "waitForConnection" | "delete">;
+  files?: {
+    upload(params: {
+      file: File | string;
+      toolSlug: string;
+      toolkitSlug: string;
+    }): Promise<{ name: string; mimetype: string; s3key: string }>;
+  };
+  tools?: {
+    getRawComposioToolBySlug?(
+      slug: string,
+      options?: unknown,
+      requestOptions?: { signal?: AbortSignal },
+    ): Promise<{ inputParameters?: unknown }>;
+  };
 };
+
+const COMPOSIO_READ_ONLY_META_TOOLS = new Set([
+  "COMPOSIO_SEARCH_TOOLS",
+  "COMPOSIO_GET_TOOL_SCHEMAS",
+]);
 
 /** Account states the user can only leave by reconnecting. */
 const RECONNECT_STATUSES: ConnectedAccountStatus[] = ["EXPIRED", "INACTIVE", "FAILED", "REVOKED"];
@@ -68,6 +89,7 @@ function mapOneTool(item: unknown): ConnectorTool | undefined {
       name,
       description: String(fn.description ?? name),
       inputSchema: asObject(fn.parameters) ?? { type: "object", properties: {} },
+      ...(COMPOSIO_READ_ONLY_META_TOOLS.has(name) ? { readOnly: true } : {}),
       batch: composioToolBatch(name),
       route: { connectorId: "composio", toolName: name },
     };
@@ -80,6 +102,7 @@ function mapOneTool(item: unknown): ConnectorTool | undefined {
     inputSchema: asObject(raw.inputParameters) ??
       asObject(raw.inputSchema) ??
       asObject(raw.parameters) ?? { type: "object", properties: {} },
+    ...(COMPOSIO_READ_ONLY_META_TOOLS.has(name) ? { readOnly: true } : {}),
     batch: composioToolBatch(name),
     route: { connectorId: "composio", toolName: name },
   };
@@ -263,7 +286,27 @@ export type PluginConnectionRow = {
   provider: string;
   status: string;
   displayName: string;
+  providerRef?: string | null;
 };
+
+export type ComposioConnectionRow = PluginConnectionRow;
+
+export type ActiveComposioAccount = {
+  id: string;
+  externalId?: string;
+};
+
+export type LiveConnectionReconcilePlan = {
+  connectUpdates: Array<{ id: string; providerRef?: string }>;
+  revokeIds: string[];
+  errorIds: string[];
+};
+
+export function isConcreteProviderRef(ref: string | null | undefined, provider: string): boolean {
+  const trimmed = ref?.trim();
+  if (!trimmed) return false;
+  return composioSlugKey(trimmed) !== composioSlugKey(provider);
+}
 
 export function needsLivePluginSync(rows: { status: string }[]): boolean {
   return rows.some((row) => row.status === "pending" || row.status === "error");
@@ -347,11 +390,86 @@ export function planLiveConnectionSync(
   return { connectIds, revokeIds };
 }
 
+export function reconcileComposioConnectionPlan(
+  rows: ComposioConnectionRow[],
+  input: {
+    liveSlugs: string[];
+    activeAccounts?: ActiveComposioAccount[] | null;
+    reconnectRefs?: string[];
+  },
+): LiveConnectionReconcilePlan {
+  const activeAccounts = Array.isArray(input.activeAccounts) ? input.activeAccounts : null;
+  const activeIds = activeAccounts
+    ? new Set(activeAccounts.map((account) => account.id.trim()).filter(Boolean))
+    : null;
+  const reconnectSet = new Set(
+    (input.reconnectRefs ?? []).map((ref) => ref.trim()).filter(Boolean),
+  );
+  const errorIds = rows
+    .filter((row) => {
+      if (row.status !== "connected") return false;
+      if (!isConcreteProviderRef(row.providerRef, row.provider)) return false;
+      const ref = row.providerRef!.trim();
+      return reconnectSet.has(ref) || (activeIds !== null && !activeIds.has(ref));
+    })
+    .map((row) => row.id);
+  const errorIdSet = new Set(errorIds);
+  const sync = planLiveConnectionSync(rows, input.liveSlugs);
+  if (!activeAccounts || !activeIds) {
+    return {
+      connectUpdates: sync.connectIds.map((id) => ({ id })),
+      revokeIds: sync.revokeIds,
+      errorIds,
+    };
+  }
+  const hasSlugMetadata = activeAccounts.some((account) => Boolean(account.externalId?.trim()));
+  const claimedIds = new Set<string>();
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
+  const connectSet = new Set(sync.connectIds);
+  for (const row of rows) {
+    if (row.status === "revoked" || errorIdSet.has(row.id) || connectSet.has(row.id)) continue;
+    if (!isConcreteProviderRef(row.providerRef, row.provider)) continue;
+    const ref = row.providerRef!.trim();
+    if (activeIds.has(ref)) claimedIds.add(ref);
+  }
+  const connectUpdates: Array<{ id: string; providerRef?: string }> = [];
+  for (const id of sync.connectIds) {
+    const row = rowsById.get(id);
+    if (!row) continue;
+    const currentRef = row.providerRef?.trim();
+    const concrete = isConcreteProviderRef(currentRef, row.provider);
+    if (concrete && currentRef && activeIds.has(currentRef)) {
+      claimedIds.add(currentRef);
+      connectUpdates.push({ id });
+      continue;
+    }
+    if (hasSlugMetadata) {
+      const providerKey = composioSlugKey(row.provider);
+      const unclaimed = activeAccounts.find(
+        (account) =>
+          account.externalId &&
+          composioSlugKey(account.externalId) === providerKey &&
+          !claimedIds.has(account.id.trim()),
+      );
+      if (unclaimed) {
+        const nextId = unclaimed.id.trim();
+        claimedIds.add(nextId);
+        connectUpdates.push({ id, providerRef: nextId });
+        continue;
+      }
+      if (concrete) continue;
+    }
+    connectUpdates.push({ id });
+  }
+  return { connectUpdates, revokeIds: sync.revokeIds, errorIds };
+}
+
 export class ComposioConnector implements ComposioProvider {
   private client: ComposioClient | undefined;
   private readonly apiKey: string | undefined;
   /** An injected client has its own catalog, so it must not share the process-wide cache. */
   private readonly directoryCache: typeof composioToolkitDirectory;
+  private readonly toolSchemaCache = new Map<string, Record<string, unknown> | null>();
 
   constructor(options: { apiKey?: string; client?: ComposioClient } = {}) {
     this.apiKey = options.apiKey;
@@ -360,6 +478,11 @@ export class ComposioConnector implements ComposioProvider {
   }
   private readonly catalogSessions = new Map<string, string>();
   private readonly executeSessions = new Map<string, { sessionId: string; key: string }>();
+
+  invalidateUserSessions(userId: string): void {
+    this.catalogSessions.delete(userId);
+    this.executeSessions.delete(userId);
+  }
 
   describe() {
     return {
@@ -539,6 +662,193 @@ export class ComposioConnector implements ComposioProvider {
     return this.accountIds(context.userId, [], RECONNECT_STATUSES, { signal: context.signal });
   }
 
+  async listActiveAccounts(
+    context: AdapterContext,
+  ): Promise<Array<{ id: string; externalId?: string }>> {
+    return this.listAccounts(context.userId, [], ["ACTIVE"], { signal: context.signal });
+  }
+
+  async prepareCallMedia(
+    call: ConnectorCall,
+    media: ConnectorMediaResolver,
+    context: AdapterContext,
+  ): Promise<Record<string, unknown> | undefined> {
+    const args = call.args ?? {};
+    const connectedToolkits = connectedComposioConnections(context).map((c) => c.externalId);
+    if (call.tool === COMPOSIO_MULTI_EXECUTE_TOOL && Array.isArray(args.tools)) {
+      let changed = false;
+      const tools = await Promise.all(
+        args.tools.map(async (item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+          const record = item as Record<string, unknown>;
+          const slug = typeof record.tool_slug === "string" ? record.tool_slug.trim() : "";
+          const rawArgs = asObject(record.arguments);
+          if (!slug || !rawArgs) return item;
+          const toolkitSlug = inferToolkitSlug(slug, connectedToolkits);
+          const resolvedArgs = await this.resolveMediaObject(
+            rawArgs,
+            slug,
+            toolkitSlug,
+            media,
+            context.signal,
+          );
+          if (!resolvedArgs) return item;
+          changed = true;
+          return { ...record, arguments: resolvedArgs };
+        }),
+      );
+      return changed ? { ...args, tools } : undefined;
+    }
+    const toolkitSlug = inferToolkitSlug(call.tool, connectedToolkits);
+    return this.resolveMediaObject(args, call.tool, toolkitSlug, media, context.signal);
+  }
+
+  private async resolveMediaObject(
+    args: Record<string, unknown>,
+    toolSlug: string,
+    toolkitSlug: string,
+    media: ConnectorMediaResolver,
+    signal: AbortSignal,
+  ): Promise<Record<string, unknown> | undefined> {
+    let changed = false;
+    const entries = await Promise.all(
+      Object.entries(args).map(async ([key, value]) => {
+        const resolved = await this.resolveMediaValue(
+          value,
+          key,
+          toolSlug,
+          toolkitSlug,
+          media,
+          signal,
+        );
+        if (resolved !== value) changed = true;
+        return [key, resolved] as const;
+      }),
+    );
+    return changed ? Object.fromEntries(entries) : undefined;
+  }
+
+  private async resolveMediaValue(
+    value: unknown,
+    fieldKey: string,
+    toolSlug: string,
+    toolkitSlug: string,
+    media: ConnectorMediaResolver,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    if (typeof value === "string") {
+      const artifactId = parseArtifactRef(value);
+      if (!artifactId) return value;
+      const expectsStagedObject =
+        !/(?:url|uri|link)$/i.test(fieldKey) &&
+        Boolean(this.sdk().files?.upload) &&
+        (await this.isFileUploadableField(toolSlug, fieldKey, signal));
+      if (expectsStagedObject) {
+        const attachment = await media.readAttachment(value);
+        if (!attachment) {
+          throw new Error(`Attached file ${JSON.stringify(value)} could not be read.`);
+        }
+        return this.uploadAttachmentToComposio(attachment, toolSlug, toolkitSlug);
+      }
+      const signed = media.signArtifactUrl?.(artifactId);
+      if (!signed) {
+        throw new Error(
+          `Cannot pass local file ${JSON.stringify(value)} as URL parameter "${fieldKey}": public artifact download URL is unavailable.`,
+        );
+      }
+      return signed;
+    }
+    if (Array.isArray(value)) {
+      let changed = false;
+      const items = await Promise.all(
+        value.map(async (item) => {
+          const next = await this.resolveMediaValue(
+            item,
+            fieldKey,
+            toolSlug,
+            toolkitSlug,
+            media,
+            signal,
+          );
+          if (next !== item) changed = true;
+          return next;
+        }),
+      );
+      return changed ? items : value;
+    }
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      const s3key = typeof record.s3key === "string" ? record.s3key.trim() : "";
+      if (s3key && parseArtifactRef(s3key)) {
+        const attachment = await media.readAttachment(s3key);
+        if (!attachment) {
+          throw new Error(`Attached file ${JSON.stringify(s3key)} could not be read.`);
+        }
+        const fileName =
+          typeof record.name === "string" && record.name.trim()
+            ? record.name.trim()
+            : attachment.name;
+        const mimeType =
+          typeof record.mimetype === "string" && record.mimetype.trim()
+            ? record.mimetype.trim()
+            : attachment.mimeType;
+        return this.uploadAttachmentToComposio(
+          { ...attachment, name: fileName, mimeType },
+          toolSlug,
+          toolkitSlug,
+        );
+      }
+      return (await this.resolveMediaObject(record, toolSlug, toolkitSlug, media, signal)) ?? value;
+    }
+    return value;
+  }
+
+  private async uploadAttachmentToComposio(
+    attachment: { name: string; mimeType: string; bytes: Uint8Array },
+    toolSlug: string,
+    toolkitSlug: string,
+  ): Promise<{ name: string; mimetype: string; s3key: string }> {
+    const files = this.sdk().files;
+    if (!files?.upload) {
+      throw new Error(`Composio file upload is unavailable for ${toolSlug}.`);
+    }
+    const bytes = new Uint8Array(attachment.bytes);
+    const file = new File([bytes], attachment.name, { type: attachment.mimeType });
+    const uploaded = await files.upload({ file, toolSlug, toolkitSlug });
+    return {
+      name: uploaded.name || attachment.name,
+      mimetype: uploaded.mimetype || attachment.mimeType,
+      s3key: uploaded.s3key,
+    };
+  }
+
+  private async isFileUploadableField(
+    toolSlug: string,
+    fieldKey: string,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    let schema = this.toolSchemaCache.get(toolSlug);
+    if (schema === undefined) {
+      const lookup = this.sdk().tools?.getRawComposioToolBySlug;
+      if (!lookup) return false;
+      try {
+        const raw = await lookup.call(this.sdk().tools, toolSlug, undefined, { signal });
+        schema = asObject(raw?.inputParameters) ?? null;
+        if (this.toolSchemaCache.size >= 200) this.toolSchemaCache.clear();
+        this.toolSchemaCache.set(toolSlug, schema);
+      } catch {
+        return false;
+      }
+    }
+    if (!schema) return false;
+    const props = asObject(schema.properties);
+    const prop = asObject(props?.[fieldKey]);
+    if (!prop) return false;
+    if (prop.file_uploadable === true) return true;
+    const nested = asObject(prop.properties);
+    return Boolean(nested?.s3key);
+  }
+
   async discoverTools(context: AdapterContext): Promise<ConnectorTool[]> {
     const connections = connectedComposioConnections(context);
     if (connections.length === 0) return [];
@@ -637,6 +947,7 @@ export class ComposioConnector implements ComposioProvider {
       const connectionRequest = await session.authorize(request.provider, {
         callbackUrl: request.redirectUrl,
       });
+      this.invalidateUserSessions(context.userId);
       if (!connectionRequest.redirectUrl) {
         const account = await connectionRequest.waitForConnection(20_000).catch(() => undefined);
         return {
@@ -669,8 +980,9 @@ export class ComposioConnector implements ComposioProvider {
 
   async complete(
     request: { state: string; code?: string },
-    _context: AdapterContext,
+    context: AdapterContext,
   ): Promise<{ connectionRef: string }> {
+    this.invalidateUserSessions(context.userId);
     return { connectionRef: request.state };
   }
 
@@ -710,6 +1022,8 @@ export class ComposioConnector implements ComposioProvider {
     } catch (error) {
       // Already deleted upstream: the revoke goal is met.
       if (!isComposioNotFoundError(error)) throw error;
+    } finally {
+      this.invalidateUserSessions(context.userId);
     }
   }
 
@@ -765,6 +1079,16 @@ export class ComposioConnector implements ComposioProvider {
     statuses: ConnectedAccountStatus[],
     requestOptions?: { signal?: AbortSignal },
   ): Promise<string[]> {
+    const accounts = await this.listAccounts(userId, toolkits, statuses, requestOptions);
+    return accounts.map((item) => item.id);
+  }
+
+  private async listAccounts(
+    userId: string,
+    toolkits: string[],
+    statuses: ConnectedAccountStatus[],
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<ActiveComposioAccount[]> {
     const accounts = await collectPages(async (cursor) => {
       const page = await this.sdk().connectedAccounts.list(
         {
@@ -777,7 +1101,16 @@ export class ComposioConnector implements ComposioProvider {
       );
       return { items: page.items ?? [], cursor: page.nextCursor ?? undefined };
     }, MAX_ACCOUNT_PAGES);
-    return accounts.map((item) => item.id).filter((id): id is string => Boolean(id));
+    return accounts.flatMap((item) => {
+      if (!item?.id) return [];
+      const toolkit = (item as { toolkit?: { slug?: unknown } }).toolkit?.slug;
+      return [
+        {
+          id: item.id,
+          ...(typeof toolkit === "string" && toolkit.trim() ? { externalId: toolkit.trim() } : {}),
+        },
+      ];
+    });
   }
 
   /**
@@ -796,6 +1129,8 @@ export class ComposioConnector implements ComposioProvider {
       await this.sdk().connectedAccounts.delete(id, { signal: context.signal });
     } catch (error) {
       if (!isComposioNotFoundError(error)) throw error;
+    } finally {
+      this.invalidateUserSessions(context.userId);
     }
   }
 
@@ -835,6 +1170,17 @@ export class ComposioConnector implements ComposioProvider {
     this.client ??= new Composio(this.apiKey ? { apiKey: this.apiKey } : undefined);
     return this.client;
   }
+}
+
+function inferToolkitSlug(toolSlug: string, connectedToolkits: readonly string[]): string {
+  const normalizedTool = composioSlugKey(toolSlug);
+  const matched = [...connectedToolkits]
+    .map((slug) => composioSlugKey(slug))
+    .filter((slug) => slug && normalizedTool.startsWith(`${slug}_`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (matched) return matched;
+  const [prefix] = normalizedTool.split("_");
+  return prefix || normalizedTool;
 }
 
 function isComposioNotFoundError(error: unknown): boolean {
@@ -931,6 +1277,21 @@ export class ConnectorRegistry implements ConnectorProvider {
     }
     const provider = this.providers.get(connectorId);
     return provider?.resolveCall?.({ ...call, tool: call.route?.toolName ?? call.tool }, context);
+  }
+
+  async prepareCallMedia(
+    call: ConnectorCall,
+    media: ConnectorMediaResolver,
+    context: AdapterContext,
+  ): Promise<Record<string, unknown> | undefined> {
+    const connectorId = call.route?.connectorId ?? "composio";
+    const provider = this.providers.get(connectorId);
+    if (!provider?.prepareCallMedia) return undefined;
+    return provider.prepareCallMedia(
+      { ...call, tool: call.route?.toolName ?? call.tool },
+      media,
+      context,
+    );
   }
 }
 

@@ -37,7 +37,7 @@ import {
   resolveMcpApprovalCards,
   revertConnectedMcpApprovals,
 } from "../mcp-approval.js";
-import { allowMcpServerForBots } from "../mcp-assignments.js";
+import { allowMcpServerWhereAvailable } from "../mcp-assignments.js";
 import { buildMcpUpdateMaterial, legacyMcpArgs } from "../mcp-material.js";
 import {
   assertMcpOAuthTemplates,
@@ -400,7 +400,9 @@ export function mcpRoutes(ctx: RouterContext) {
               const created = await insertMcpServer(tx, context.actor, input, stored, {
                 everywhere: true,
               });
-              if (created.enabled) await allowMcpServerForBots(tx, context.actor, created.id);
+              if (created.enabled) {
+                await allowMcpServerWhereAvailable(tx, created);
+              }
               return created;
             })
             .catch((error: unknown) => {
@@ -861,7 +863,7 @@ export function mcpRoutes(ctx: RouterContext) {
         complete: authed.mcp.oauth.complete.handler(async ({ context, input }) => {
           try {
             // complete() consumes the session, so which server it belongs to is read first.
-            const session = deps.mcp
+            const session = deps.prisma.mcpOAuthSession?.findFirst
               ? await deps.prisma.mcpOAuthSession
                   .findFirst({
                     where: {
@@ -879,23 +881,40 @@ export function mcpRoutes(ctx: RouterContext) {
               userId: context.actor.userId,
             });
             if (session) {
-              // The account is connected now: check the server so it shows ok/error.
-              void (async () => {
-                const server = await deps.prisma.mcpServer.findFirst({
-                  where: {
-                    id: session.serverId,
-                    ...availableInSpace(context.actor),
-                  },
-                });
-                if (server)
+              const server = deps.prisma.mcpServer?.findFirst
+                ? await deps.prisma.mcpServer.findFirst({
+                    where: {
+                      id: session.serverId,
+                      ...availableInSpace(context.actor),
+                    },
+                    include: { availableIn: AVAILABILITY_SELECT },
+                  })
+                : null;
+              if (server?.enabled && deps.prisma.botMcpServer && deps.prisma.bot) {
+                const grant = (client: Prisma.TransactionClient | typeof deps.prisma) =>
+                  allowMcpServerWhereAvailable(client, {
+                    id: server.id,
+                    userId: server.userId,
+                    spaceId: server.spaceId,
+                    allSpaces: server.allSpaces,
+                    extraSpaceIds: (server.availableIn ?? []).map((entry) => entry.spaceId),
+                  });
+                await (typeof deps.prisma.$transaction === "function"
+                  ? deps.prisma.$transaction((tx) => grant(tx))
+                  : grant(deps.prisma));
+              }
+              if (deps.mcp && server) {
+                // The account is connected now: check the server so it shows ok/error.
+                void (async () => {
                   await beginMcpProbe(
                     server,
                     context.actor,
                     await mcpOAuth.summaryFor(server, context.actor),
                   );
-              })().catch((error) =>
-                getLogger().error("mcp server probe after oauth failed", error),
-              );
+                })().catch((error) =>
+                  getLogger().error("mcp server probe after oauth failed", error),
+                );
+              }
             }
             return { ok: true as const };
           } catch (error) {

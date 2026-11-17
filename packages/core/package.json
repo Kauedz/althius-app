@@ -64,6 +64,11 @@
       "development": "./src/node/screen-capability.ts",
       "default": "./src/node/screen-capability.ts"
     },
+    "./node/artifact-url": {
+      "types": "./src/node/artifact-url.ts",
+      "development": "./src/node/artifact-url.ts",
+      "default": "./src/node/artifact-url.ts"
+    },
     "./egress": {
       "types": "./src/egress.ts",
       "development": "./src/egress.ts",

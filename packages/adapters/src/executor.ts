@@ -78,6 +78,7 @@ import {
   connectedContext,
   loadLivePluginSlugs,
   persistLivePluginConnections,
+  selectReconnectConnections,
   selectRunConnections,
 } from "./connection-context.js";
 import { formatCurrentTimeInstruction } from "./current-time.js";
@@ -591,13 +592,24 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           (connection) => connection.connectorId === "composio",
         );
         let liveSlugs: string[] = [];
-        if (needsLivePluginSync(composioRows)) {
-          const listing = await loadLivePluginSlugs(deps.listConnectedPluginSlugs, run.userId);
+        if (
+          composioRows.length > 0 &&
+          (deps.syncLivePluginConnections || needsLivePluginSync(composioRows))
+        ) {
+          const listing = await loadLivePluginSlugs(
+            deps.listConnectedPluginSlugs,
+            run.userId,
+            deps.syncLivePluginConnections,
+          );
           if (listing.ok) {
             liveSlugs = listing.slugs;
-            await persistLivePluginConnections(deps.prisma, run, composioRows, listing.slugs).catch(
-              () => undefined,
-            );
+            await persistLivePluginConnections(
+              deps.prisma,
+              run,
+              composioRows,
+              listing.slugs,
+              listing.activeAccounts,
+            ).catch(() => undefined);
           }
         }
         const connectedComposio = mergeConnectedPlugins(composioRows, liveSlugs);
@@ -605,6 +617,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           storedConnections,
           connectedComposio.map((connection) => connection.provider),
         );
+        const reconnectPlugins = selectReconnectConnections(composioRows, connectedPlugins);
         const context = {
           operationId: runId,
           traceId: runId,
@@ -1371,10 +1384,28 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           settleRunningHelpers: settleHelpers,
           stopHeartbeatAfterCompletion,
         };
-        const pluginLine =
+        const hasComposioRouter = exposedConnectorTools.some(
+          (tool) => tool.name === "COMPOSIO_SEARCH_TOOLS",
+        );
+        const formatPlugins = (rows: ReadonlyArray<{ connectorId: string; provider: string; displayName: string }>) =>
+          rows
+            .map(
+              (row) =>
+                `${row.displayName} (${row.connectorId === "composio" ? row.provider : `${row.connectorId}:${row.provider}`})`,
+            )
+            .join(", ");
+        const pluginParts = [
           connectedPlugins.length > 0
-            ? `Connected plugins: ${connectedPlugins.map((row) => `${row.displayName} (${row.connectorId === "composio" ? row.provider : `${row.connectorId}:${row.provider}`})`).join(", ")}. Prefer those plugin tools over the computer browser or web search when reading or acting on app data (repos, releases, mail, calendar, social posts, CRM, files, and similar); chain connected tools directly when a task spans multiple apps, and offer connect_app before falling back to the computer when a supported app is not connected yet.`
-            : "No plugins are connected yet.";
+            ? `Connected plugins: ${formatPlugins(connectedPlugins)}. Prefer those plugin tools over the computer browser or web search when reading or acting on app data (repos, releases, mail, calendar, social posts, CRM, files, and similar); chain connected tools directly when a task spans multiple apps, and offer connect_app before falling back to the computer when a supported app is not connected yet.`
+            : "No plugins are connected yet.",
+          hasComposioRouter
+            ? "Use COMPOSIO_SEARCH_TOOLS -> COMPOSIO_GET_TOOL_SCHEMAS -> COMPOSIO_MULTI_EXECUTE_TOOL only for Composio app tool slugs returned by search; never pass Althius built-in tools (such as discovery_search, committee_find, enrich, or web_search) into COMPOSIO_MULTI_EXECUTE_TOOL."
+            : undefined,
+          reconnectPlugins.length > 0
+            ? `Disconnected plugins needing reconnection (unavailable until reconnected via connect_app): ${formatPlugins(reconnectPlugins)}.`
+            : undefined,
+        ].filter(Boolean);
+        const pluginLine = pluginParts.join(" ");
         const taughtSkillIndex = ownerSkills.slice(0, 20);
         const taughtSkillsLine =
           taughtSkillIndex.length > 0

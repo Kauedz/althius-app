@@ -45,6 +45,7 @@ import {
   createDiscoveryDependencies,
   createIdleComputerSweeper,
   createJobReconciler,
+  createLiveComposioSync,
   createMatrixClient,
   createMessagingContextLoader,
   createMessagingTeamChatHistory,
@@ -132,6 +133,7 @@ import {
   setBrlPerUsd,
 } from "@althius/contracts";
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@althius/core";
+import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
 import type { Pool, PrismaClient } from "@althius/db";
 import {
   createAccountEvents,
@@ -175,7 +177,7 @@ import { deleteAccountContent, removeAccountRecords } from "./account-deletion.j
 import { mountAccountExportRoute } from "./account-export.js";
 import { mountAccountImportRoute } from "./account-import.js";
 import { mountAppAssociation, nativePasskeys } from "./app-association.js";
-import { storeInboundAttachment } from "./artifacts.js";
+import { mountArtifactDownloadRoute, storeInboundAttachment } from "./artifacts.js";
 import { mountAssistantAccess } from "./assistant-access.js";
 import { createBillingService } from "./billing.js";
 import { mountBillingRoutes } from "./billing-webhook.js";
@@ -732,6 +734,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ? new UserDevices({ prisma, forwardSecret: userDeviceSecret, hub: userDeviceHub })
     : undefined;
   const discovery = createDiscoveryDependencies({ prisma, secrets });
+  const mediaBaseUrl =
+    env.apiUrl !== "http://127.0.0.1:3100" && env.apiUrl.startsWith("https://")
+      ? env.apiUrl
+      : env.authUrl;
   const executor = createRunExecutor({
     discovery,
     billingEnabled: modelCreditsEnabled,
@@ -745,19 +751,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     memoryProviders,
     home,
     artifacts,
+    artifactMediaUrl: (artifactId) =>
+      signArtifactDownloadUrl({
+        baseUrl: mediaBaseUrl,
+        secret: env.encryptionKey,
+        artifactId,
+      }),
     connector: stack.connector,
     connectors: stack.connector,
-    listConnectedPluginSlugs: async (userId) => {
-      const provider = await integrationSettings.resolve("composio");
-      if (!provider) return [];
-      return provider.listConnectedExternalIds({
-        userId,
-        spaceId: "",
-        operationId: "connections.sync",
-        traceId: "connections.sync",
-        signal: AbortSignal.timeout(15_000),
-      });
-    },
+    syncLivePluginConnections: createLiveComposioSync(integrationSettings),
     secrets: [
       env.deploymentModelKey ?? "",
       env.composioApiKey ?? "",
@@ -1038,6 +1040,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app, env.maxUploadSizeBytes);
   mountScreenTarget(app, prisma, env.screenProxySecret);
+  mountArtifactDownloadRoute(app, { prisma, artifacts, signingSecret: env.encryptionKey });
   mountDiagramScript(app);
   const auditAuthResponse = createAuthResponseAudit();
   // Account and session tables, signup bootstrap and account deletion span tenants;

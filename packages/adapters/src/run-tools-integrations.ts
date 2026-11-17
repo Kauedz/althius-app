@@ -1,5 +1,8 @@
+import type { ConnectorMediaResolver, ResolvedConnectorAttachment } from "@althius/adapter-kit";
 import { normalizedHttpUrl } from "@althius/core/egress";
+import { parseArtifactRef } from "@althius/core/node/artifact-url";
 import { executeCloudAgentTool } from "./cloud-agent-service.js";
+import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import { collectLogIds } from "./composio-connector.js";
 import { connectApp } from "./connect-app.js";
 import { enrichWithCredits, platformCreditsOf } from "./enrichment-credits.js";
@@ -8,6 +11,7 @@ import type { RunContext } from "./run-context.js";
 import { runScopedToolExecutionId } from "./run-effects.js";
 import { flushProgress, publishMidTurnNarration, showNarrationStatus } from "./run-progress.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
+import { BUILTIN_AGENT_TOOL_NAMES } from "./run-tool-selection.js";
 import { webFetchFromTool, webSearchFromTool } from "./web-tools.js";
 
 export async function cloudAgentTool(ctx: RunContext, call: ToolCall) {
@@ -24,32 +28,126 @@ export async function cloudAgentTool(ctx: RunContext, call: ToolCall) {
   );
 }
 
-function resolveConnectorMediaArgs(args: Record<string, unknown>): Record<string, unknown> {
-  const baseUrl = (process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "");
-  if (!baseUrl) return args;
-  const rewrite = (value: unknown): unknown => {
-    if (typeof value === "string") {
-      const m = /^(?:artifact:\/\/|attachments\/)([a-zA-Z0-9_-]{8,})(?:\.[a-z0-9]+)?$/i.exec(
-        value.trim(),
-      );
-      if (m?.[1]) return `${baseUrl}/api/artifacts/${m[1]}`;
-      return value;
+function collectReferencedArtifactIds(value: unknown, ids = new Set<string>()): string[] {
+  if (typeof value === "string") {
+    const id = parseArtifactRef(value);
+    if (id) ids.add(id);
+    return [...ids];
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectReferencedArtifactIds(item, ids);
+    return [...ids];
+  }
+  if (value && typeof value === "object") {
+    for (const nested of Object.values(value as Record<string, unknown>)) {
+      collectReferencedArtifactIds(nested, ids);
     }
-    if (Array.isArray(value)) return value.map(rewrite);
-    if (value && typeof value === "object") {
-      return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, rewrite(v)]),
-      );
-    }
-    return value;
+  }
+  return [...ids];
+}
+
+function rewriteArtifactUrls(
+  value: unknown,
+  signArtifactUrl: (artifactId: string) => string | undefined,
+): unknown {
+  if (typeof value === "string") {
+    const id = parseArtifactRef(value);
+    if (!id) return value;
+    return signArtifactUrl(id) ?? value;
+  }
+  if (Array.isArray(value)) return value.map((item) => rewriteArtifactUrls(item, signArtifactUrl));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        rewriteArtifactUrls(v, signArtifactUrl),
+      ]),
+    );
+  }
+  return value;
+}
+
+function misplacedBuiltinInMultiExecute(
+  toolName: string,
+  args: Record<string, unknown>,
+): string | undefined {
+  if (toolName !== COMPOSIO_MULTI_EXECUTE_TOOL || !Array.isArray(args.tools)) return undefined;
+  for (const entry of args.tools) {
+    if (!entry || typeof entry !== "object") continue;
+    const rawSlug = (entry as { tool_slug?: unknown }).tool_slug;
+    const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
+    if (!slug) continue;
+    const match = BUILTIN_AGENT_TOOL_NAMES.has(slug)
+      ? slug
+      : BUILTIN_AGENT_TOOL_NAMES.has(slug.toLowerCase())
+        ? slug.toLowerCase()
+        : undefined;
+    if (match) return match;
+  }
+  return undefined;
+}
+
+async function prepareConnectorCallArgs(
+  ctx: RunContext,
+  call: ToolCall,
+): Promise<Record<string, unknown>> {
+  const { deps, run, context } = ctx;
+  const { name, args, effectKey, connectorCall } = call;
+  const referencedIds = collectReferencedArtifactIds(args);
+  if (referencedIds.length === 0) return args;
+
+  const ownedRows =
+    referencedIds.length > 0 && deps.prisma?.artifact
+      ? await deps.prisma.artifact.findMany({
+          where: { id: { in: referencedIds }, spaceId: run.spaceId, userId: run.userId },
+          select: { id: true, name: true, mimeType: true, storageKey: true },
+        })
+      : [];
+  const ownedById = new Map(ownedRows.map((row) => [row.id, row]));
+
+  const media: ConnectorMediaResolver = {
+    async readAttachment(ref): Promise<ResolvedConnectorAttachment | undefined> {
+      const artifactId = parseArtifactRef(ref);
+      if (!artifactId) return undefined;
+      const row = ownedById.get(artifactId);
+      if (!row || !deps.artifacts) return undefined;
+      const bytes = await deps.artifacts.get(row.storageKey, context);
+      return { name: row.name, mimeType: row.mimeType, bytes };
+    },
+    signArtifactUrl(artifactId) {
+      if (!ownedById.has(artifactId)) return undefined;
+      return deps.artifactMediaUrl?.(artifactId);
+    },
   };
-  return rewrite(args) as Record<string, unknown>;
+
+  if (deps.connector?.prepareCallMedia) {
+    const prepared = await deps.connector.prepareCallMedia(
+      { ...connectorCall, tool: name, args, executionId: effectKey },
+      media,
+      context,
+    );
+    if (prepared) return prepared;
+  }
+  return rewriteArtifactUrls(args, (id) => media.signArtifactUrl?.(id)) as Record<string, unknown>;
 }
 
 export async function connectorTool(ctx: RunContext, call: ToolCall) {
   const { deps, run, bot, thread, context } = ctx;
   const { name, args, effectKey, connectorCall } = call;
-  const resolvedArgs = resolveConnectorMediaArgs(args);
+  const builtinMisuse = misplacedBuiltinInMultiExecute(name, args);
+  if (builtinMisuse) {
+    return call.finish({
+      error: `"${builtinMisuse}" is a built-in Althius tool, not a Composio connector tool. Call "${builtinMisuse}" directly instead of passing it inside COMPOSIO_MULTI_EXECUTE_TOOL.`,
+    });
+  }
+  let resolvedArgs: Record<string, unknown>;
+  try {
+    resolvedArgs = await prepareConnectorCallArgs(ctx, call);
+  } catch (error) {
+    return call.finish({
+      error: error instanceof Error ? error.message : "Could not prepare attached media.",
+    });
+  }
   if (deps.connector) {
     let result: unknown = { error: `unknown tool ${name}` };
     for await (const event of deps.connector.execute(

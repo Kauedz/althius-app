@@ -1,7 +1,11 @@
 import type { PrismaClient } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import { mergeConnectedPlugins } from "./composio-connector.js";
-import { persistLivePluginConnections, selectRunConnections } from "./connection-context.js";
+import {
+  persistLivePluginConnections,
+  selectReconnectConnections,
+  selectRunConnections,
+} from "./connection-context.js";
 
 describe("run connection selection", () => {
   it("uses synchronized account statuses in the current run", async () => {
@@ -125,5 +129,43 @@ describe("run connection selection", () => {
         ["youtube"],
       ),
     ).toEqual([{ ...pending, status: "connected" }, other]);
+  });
+
+  it("heals pending rows to active account refs, marks dead concrete refs as error, and surfaces reconnect plugins", async () => {
+    const pendingHeal = {
+      id: "conn-heal",
+      connectorId: "composio",
+      provider: "github",
+      displayName: "GitHub",
+      status: "pending",
+      providerRef: "req_old",
+    };
+    const deadConnected = {
+      id: "conn-dead",
+      connectorId: "composio",
+      provider: "whatsapp",
+      displayName: "WhatsApp",
+      status: "connected",
+      providerRef: "ca_deleted",
+    };
+    const rows = [pendingHeal, deadConnected];
+    const prisma = {
+      connection: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    } as unknown as PrismaClient;
+
+    await persistLivePluginConnections(
+      prisma,
+      { userId: "user-1", spaceId: "space-1" },
+      rows,
+      ["github"],
+      [{ id: "ca_github_live", externalId: "github" }],
+    );
+
+    expect(pendingHeal.status).toBe("connected");
+    expect(pendingHeal.providerRef).toBe("ca_github_live");
+    expect(deadConnected.status).toBe("error");
+    expect(selectReconnectConnections(rows, [{ connectorId: "composio", provider: "github" }])).toEqual([
+      { connectorId: "composio", provider: "whatsapp", displayName: "WhatsApp" },
+    ]);
   });
 });

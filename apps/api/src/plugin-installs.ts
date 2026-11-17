@@ -18,6 +18,7 @@ import {
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { assertNameFreeWhereAvailable, lockOwner } from "./availability.js";
+import { allowMcpServerWhereAvailable } from "./mcp-assignments.js";
 
 export type PluginInstallDeps = {
   prisma: PrismaClient;
@@ -219,6 +220,15 @@ async function addServerRows(
         userId: install.userId,
       })),
     });
+    if (row.enabled) {
+      await allowMcpServerWhereAvailable(tx, {
+        id: row.id,
+        userId: install.userId,
+        spaceId: install.spaceId,
+        allSpaces: install.allSpaces,
+        extraSpaceIds: extraSpaces(install),
+      });
+    }
   }
 }
 

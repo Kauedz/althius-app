@@ -122,6 +122,7 @@ describe("toolRequiresApproval", () => {
 describe("connectorToolRequiresApproval", () => {
   it("matches read-only connector tool names", () => {
     expect(connectorToolRequiresApproval("list_items")).toBe(false);
+    expect(connectorToolRequiresApproval("GMAIL_FETCH_EMAILS")).toBe(false);
     expect(connectorToolRequiresApproval("send_message")).toBe(true);
   });
 

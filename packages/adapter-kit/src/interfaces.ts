@@ -237,6 +237,17 @@ export interface SandboxProvider {
   destroy(computer: ComputerRef, context: AdapterContext): Promise<void>;
 }
 
+export type ResolvedConnectorAttachment = {
+  name: string;
+  mimeType: string;
+  bytes: Uint8Array;
+};
+
+export interface ConnectorMediaResolver {
+  readAttachment(ref: string): Promise<ResolvedConnectorAttachment | undefined>;
+  signArtifactUrl?(artifactId: string): string | undefined;
+}
+
 export interface ConnectorProvider {
   describe(): AdapterDescriptor<ConnectorCapabilities>;
   discoverTools(context: AdapterContext): Promise<ConnectorTool[]>;
@@ -245,6 +256,12 @@ export interface ConnectorProvider {
     call: ConnectorCall,
     context: AdapterContext,
   ): Promise<{ call: ConnectorCall; tool: ConnectorTool } | undefined>;
+  /** Translate local attachment references into provider-staged descriptors or signed URLs. */
+  prepareCallMedia?(
+    call: ConnectorCall,
+    media: ConnectorMediaResolver,
+    context: AdapterContext,
+  ): Promise<Record<string, unknown> | undefined>;
   execute(call: ConnectorCall, context: AdapterContext): AsyncIterable<ConnectorEvent>;
 }
 
@@ -269,6 +286,12 @@ export interface ManagedConnectorProvider
   listConnectedExternalIds(context: AdapterContext): Promise<string[]>;
   /** Connection refs the provider reports as dead until the user reconnects them. */
   listReconnectRefs?(context: AdapterContext): Promise<string[]>;
+  /** Active remote accounts owned by the user (id and optional provider/toolkit slug). */
+  listActiveAccounts?(
+    context: AdapterContext,
+  ): Promise<Array<{ id: string; externalId?: string }>>;
+  /** Evict cached per-user provider sessions after OAuth state changes. */
+  invalidateUserSessions?(userId: string): void;
   connectionReady(context: AdapterContext, externalId: string): Promise<boolean>;
   warmDirectory?(): Promise<void>;
   /** Map a begin() state or stored ref to the concrete remote account id, skipping excluded ids. */

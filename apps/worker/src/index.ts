@@ -13,6 +13,7 @@ import {
   createComposioApifyCollector,
   createDiscoveryDependencies,
   createDiscoveryRunner,
+  createLiveComposioSync,
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
@@ -107,6 +108,7 @@ import {
   withSecretPersistence,
 } from "@althius/adapters";
 import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@althius/core";
+import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
 import {
   createAccountEvents,
   createBoardEvents,
@@ -356,6 +358,8 @@ async function main() {
     },
   };
   const discovery = createDiscoveryDependencies({ prisma, secrets });
+  const workerEncryptionKey = resolveEncryptionKey(process.env);
+  const workerMediaBaseUrl = (process.env.API_URL ?? "").trim();
   const executor = createRunExecutor({
     discovery,
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),
@@ -368,19 +372,15 @@ async function main() {
     memoryProviders,
     home,
     artifacts,
+    artifactMediaUrl: (artifactId) =>
+      signArtifactDownloadUrl({
+        baseUrl: workerMediaBaseUrl,
+        secret: workerEncryptionKey,
+        artifactId,
+      }),
     connector: stack.connector,
     connectors: stack.connector,
-    listConnectedPluginSlugs: async (userId) => {
-      const provider = await integrationSettings.resolve("composio");
-      if (!provider) return [];
-      return provider.listConnectedExternalIds({
-        userId,
-        spaceId: "",
-        operationId: "connections.sync",
-        traceId: "connections.sync",
-        signal: AbortSignal.timeout(15_000),
-      });
-    },
+    syncLivePluginConnections: createLiveComposioSync(integrationSettings),
     secrets: [
       deploymentModelKey ?? "",
       process.env.COMPOSIO_API_KEY ?? "",

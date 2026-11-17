@@ -2,6 +2,7 @@ import type { AdapterContext, ConnectorEvent, ConnectorTool } from "@althius/ada
 import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import type { ToolkitConnectionState } from "@composio/core";
 import { describe, expect, it, vi } from "vitest";
+import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import { composioToolkitDirectory } from "./composio-catalog-cache.js";
 import {
   asConnectorTools,
@@ -14,12 +15,14 @@ import {
   expandComposioMultiExecute,
   filterCatalog,
   isComposioEnabled,
+  isConcreteProviderRef,
   isNoAuthToolkitError,
   isNoManagedAuthError,
   mergeConnectedPlugins,
   needsLivePluginSync,
   pickReusableConnection,
   planLiveConnectionSync,
+  reconcileComposioConnectionPlan,
   sanitizeComposioError,
 } from "./composio-connector.js";
 import { DestinationEmulator } from "./destination-emulator.js";
@@ -35,6 +38,12 @@ const composioSdkState = vi.hoisted(() => ({
   executeResult: null as null | { data: Record<string, unknown>; error: string | null },
   failTools: null as null | string[],
   logIds: null as null | string[],
+  filesUpload: vi.fn(async (input: { file: File; toolSlug: string; toolkitSlug: string }) => ({
+    name: input.file.name,
+    mimetype: input.file.type,
+    s3key: `s3/${input.toolkitSlug}/${input.toolSlug}/${input.file.name}`,
+  })),
+  toolSchemas: new Map<string, Record<string, unknown>>(),
   connectedAccounts: {
     list: async (_query?: Record<string, unknown>) => ({ items: [] as Array<{ id: string }> }),
     waitForConnection: async (id: string, _timeout?: number) => ({ id: `resolved-${id}` }),
@@ -79,6 +88,17 @@ vi.mock("@composio/core", () => ({
         composioSdkState.connectedAccounts.waitForConnection(id, timeout),
       get: (id: string) => composioSdkState.connectedAccounts.get(id),
       delete: (id: string) => composioSdkState.connectedAccounts.delete(id),
+    };
+
+    readonly files = {
+      upload: (input: { file: File; toolSlug: string; toolkitSlug: string }) =>
+        composioSdkState.filesUpload(input),
+    };
+
+    readonly tools = {
+      getRawComposioToolBySlug: async (slug: string) => ({
+        inputParameters: composioSdkState.toolSchemas.get(slug),
+      }),
     };
 
     async create(userId: string, config: Record<string, unknown>) {
@@ -1358,5 +1378,185 @@ describe("Composio during pnpm test", () => {
     vi.stubEnv("VITEST", value);
     expect(isComposioEnabled("ck_configured")).toBe(true);
     vi.unstubAllEnvs();
+  });
+});
+
+describe("Composio meta-tool discovery, reconciliation, invalidation, and media", () => {
+  it("marks COMPOSIO_SEARCH_TOOLS and COMPOSIO_GET_TOOL_SCHEMAS read-only", () => {
+    const tools = asConnectorTools([
+      { slug: "COMPOSIO_SEARCH_TOOLS" },
+      { slug: "COMPOSIO_GET_TOOL_SCHEMAS" },
+      { slug: COMPOSIO_MULTI_EXECUTE_TOOL },
+    ]);
+    expect(tools.map((tool) => [tool.name, Boolean(tool.readOnly)])).toEqual([
+      ["COMPOSIO_SEARCH_TOOLS", true],
+      ["COMPOSIO_GET_TOOL_SCHEMAS", true],
+      [COMPOSIO_MULTI_EXECUTE_TOOL, false],
+    ]);
+  });
+
+  it("reconciles dead request/concrete refs without stealing sibling IDs or reviving revoked rows", () => {
+    expect(isConcreteProviderRef("ca_live_1", "gmail")).toBe(true);
+    expect(isConcreteProviderRef("gmail", "gmail")).toBe(false);
+    expect(isConcreteProviderRef(null, "gmail")).toBe(false);
+
+    const plan = reconcileComposioConnectionPlan(
+      [
+        {
+          id: "row-claimed",
+          provider: "gmail",
+          providerRef: "ca_claimed",
+          displayName: "Primary",
+          status: "connected",
+        },
+        {
+          id: "row-healed",
+          provider: "slack",
+          providerRef: "req_dead_or_pending",
+          displayName: "Slack",
+          status: "pending",
+        },
+        {
+          id: "row-revoked",
+          provider: "whatsapp",
+          providerRef: "ca_revoked",
+          displayName: "Revoked",
+          status: "revoked",
+        },
+        {
+          id: "row-apify-expired",
+          provider: "apify",
+          providerRef: "ca_expired",
+          displayName: "Apify",
+          status: "connected",
+        },
+        {
+          id: "row-whatsapp-deleted",
+          provider: "whatsapp",
+          providerRef: "ca_deleted_404",
+          displayName: "WhatsApp",
+          status: "connected",
+        },
+      ],
+      {
+        liveSlugs: ["gmail", "slack", "whatsapp"],
+        activeAccounts: [
+          { id: "ca_claimed", externalId: "gmail" },
+          { id: "ca_slack_live", externalId: "slack" },
+        ],
+        reconnectRefs: ["ca_apify_reconnect"],
+      },
+    );
+
+    expect(plan.connectUpdates).toEqual([{ id: "row-healed", providerRef: "ca_slack_live" }]);
+    expect(plan.errorIds).toEqual(["row-apify-expired", "row-whatsapp-deleted"]);
+    expect(plan.revokeIds).toEqual([]);
+  });
+
+  it("invalidates cached user sessions after OAuth complete and revoke", async () => {
+    const connector = new ComposioConnector();
+    composioSdkState.created.length = 0;
+    const context: AdapterContext = {
+      userId: "user-inv",
+      spaceId: "space-1",
+      operationId: "op-1",
+      traceId: "trace-1",
+      signal: AbortSignal.timeout(5_000),
+      connectedConnections: [
+        { id: "c1", connectorId: "composio", externalId: "github", displayName: "GitHub" },
+      ],
+    };
+
+    await connector.discoverTools(context);
+    const createdAfterFirst = composioSdkState.created.length;
+    await connector.discoverTools(context);
+    expect(composioSdkState.created.length).toBe(createdAfterFirst);
+
+    await connector.complete({ state: "req-1" }, context);
+    await connector.discoverTools(context);
+    const createdAfterComplete = composioSdkState.created.length;
+    expect(createdAfterComplete).toBeGreaterThan(createdAfterFirst);
+
+    await connector.revoke("github", context);
+    await connector.discoverTools(context);
+    expect(composioSdkState.created.length).toBeGreaterThan(createdAfterComplete);
+  });
+
+  it("uploads s3key and file_uploadable artifact refs to Composio and signs URL refs", async () => {
+    const connector = new ComposioConnector();
+    composioSdkState.filesUpload.mockClear();
+    composioSdkState.toolSchemas.set("WHATSAPP_SEND_MEDIA", {
+      type: "object",
+      properties: {
+        media_file: { type: "string", file_uploadable: true },
+        caption_url: { type: "string" },
+      },
+    });
+    const context: AdapterContext = {
+      userId: "user-media",
+      spaceId: "space-1",
+      operationId: "op-media",
+      traceId: "trace-media",
+      signal: AbortSignal.timeout(5_000),
+    };
+    const media = {
+      readAttachment: vi.fn(async (ref: string) => ({
+        name: ref.endsWith("artifact-1") ? "report.pdf" : "photo.png",
+        mimeType: ref.endsWith("artifact-1") ? "application/pdf" : "image/png",
+        bytes: new Uint8Array([1, 2, 3]),
+      })),
+      signArtifactUrl: vi.fn((id: string) => `https://api.example.test/api/artifacts/${id}?sig=ok`),
+    };
+
+    const prepared = await connector.prepareCallMedia(
+      {
+        tool: COMPOSIO_MULTI_EXECUTE_TOOL,
+        executionId: "exec-1",
+        args: {
+          tools: [
+            {
+              tool_slug: "GMAIL_SEND_EMAIL",
+              arguments: { attachment: { s3key: "attachments/artifact-1" } },
+            },
+            {
+              tool_slug: "WHATSAPP_SEND_MEDIA",
+              arguments: {
+                media_file: "attachments/artifact-2",
+                caption_url: "attachments/artifact-3",
+              },
+            },
+          ],
+        },
+      },
+      media,
+      context,
+    );
+
+    expect(composioSdkState.filesUpload).toHaveBeenCalledTimes(2);
+    expect(prepared).toEqual({
+      tools: [
+        {
+          tool_slug: "GMAIL_SEND_EMAIL",
+          arguments: {
+            attachment: {
+              name: "report.pdf",
+              mimetype: "application/pdf",
+              s3key: "s3/gmail/GMAIL_SEND_EMAIL/report.pdf",
+            },
+          },
+        },
+        {
+          tool_slug: "WHATSAPP_SEND_MEDIA",
+          arguments: {
+            media_file: {
+              name: "photo.png",
+              mimetype: "image/png",
+              s3key: "s3/whatsapp/WHATSAPP_SEND_MEDIA/photo.png",
+            },
+            caption_url: "https://api.example.test/api/artifacts/artifact-3?sig=ok",
+          },
+        },
+      ],
+    });
   });
 });

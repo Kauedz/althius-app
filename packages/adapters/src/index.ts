@@ -65,6 +65,7 @@ export * from "./computer-support.js";
 export * from "./computer-tools.js";
 export * from "./computer-update.js";
 export * from "./computer-workspace.js";
+export * from "./connection-context.js";
 export * from "./context-decision-log.js";
 export * from "./createos-sandbox.js";
 export * from "./crm-sync.js";

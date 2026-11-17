@@ -66,6 +66,8 @@ function setup() {
       findMany: vi.fn().mockResolvedValue([]),
     },
     mcpServerSpace: { createMany: vi.fn() },
+    bot: { findMany: vi.fn().mockResolvedValue([]) },
+    botMcpServer: { createMany: vi.fn().mockResolvedValue({ count: 0 }) },
     secret: { create: vi.fn(), count: vi.fn().mockResolvedValue(1) },
     botSecret: { count: vi.fn().mockResolvedValue(0) },
     vaultCredential: { count: vi.fn().mockResolvedValue(0) },
@@ -390,5 +392,29 @@ describe("plugin RPC boundary", () => {
       }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("grants enabled plugin MCP servers to existing active bots of the owner", async () => {
+    const { deps, prisma } = setup();
+    prisma.bot.findMany.mockResolvedValue([{ id: "bot-active", spaceId: actor.spaceId }]);
+
+    await installPlugin(deps, actor, {
+      ...(await input()),
+      pluginParts: ["connector"],
+    });
+
+    expect(prisma.botMcpServer.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          spaceId: actor.spaceId,
+          userId: actor.userId,
+          botId: "bot-active",
+          serverId: "server-test",
+          allowAllTools: true,
+          allowedTools: [],
+        },
+      ],
+      skipDuplicates: true,
+    });
   });
 });
