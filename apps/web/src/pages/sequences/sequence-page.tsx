@@ -286,11 +286,11 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
                     <Sparkles aria-hidden="true" className="size-3.5" />
-                    <span>{t`Reescrever com o Agent`}</span>
+                    <span>Reescrever com o Agent</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
                     <History aria-hidden="true" className="size-3.5" />
-                    <span>{t`Histórico de versões`}</span>
+                    <span>Histórico de versões</span>
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -323,7 +323,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                   ) : null}
                   <Button
                     disabled={!savable || saving}
-                    className="rounded-full"
+                    className="rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:bg-muted disabled:text-muted-foreground"
                     onClick={() => void save()}
                   >
                     <Trans>Save</Trans>
