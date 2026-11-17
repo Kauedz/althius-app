@@ -1,7 +1,7 @@
 import type { VariableData } from "@althius/contracts";
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Clock, Pause } from "lucide-react";
+import { ArrowLeft, Clock, History, Pause, Redo2, Sparkles, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
@@ -47,7 +47,11 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const navigate = useNavigate();
   const sequence = sequences.find((item) => item.id === sequenceId);
   const { account, contacts } = useSequenceContext(sequence?.accountId);
-  const senderName = authClient.useSession().data?.user.name;
+  const sessionUser = authClient.useSession().data?.user as
+    | { name?: string; email?: string }
+    | undefined;
+  const senderName = sessionUser?.name;
+  const senderEmail = sessionUser?.email;
   const statuses = useStatusLabels();
   const note = useSequenceNote(
     sequence ?? { status: "proposed", pauseReason: null, endedBy: null },
@@ -230,7 +234,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         onSave={(schedule) => edit(sequenceId, { schedule })}
       />
       {step ? (
-        <div className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(25rem,35rem)_minmax(0,1fr)]">
           <StepList
             steps={steps}
             sent={sequence.steps.map((item) => item.status === "sent")}
@@ -238,6 +242,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             onSelect={setSelected}
             agenda={steps.length === sequence.steps.length ? sequence.steps : undefined}
             timezone={sequence.schedule.timezone}
+            senderName={senderName}
             onAdd={
               editable
                 ? () => {
@@ -247,7 +252,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 : undefined
             }
           />
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-border/70 lg:pl-5">
             {isStepSent ? (
               <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 <Trans>This step was already sent and is read-only.</Trans>
@@ -257,6 +262,8 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
               step={step}
               index={current}
               total={steps.length}
+              dayNumber={steps.slice(1, current + 1).reduce((sum, s) => sum + s.delayDays, 2)}
+              senderEmail={senderEmail}
               editable={stepEditable}
               contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
               data={data}
@@ -274,6 +281,56 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                 setSelected(Math.max(sentCount, current - 1));
               }}
             />
+            {editable ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
+                    <Sparkles aria-hidden="true" className="size-3.5" />
+                    <span>{t`Reescrever com o Agent`}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs">
+                    <History aria-hidden="true" className="size-3.5" />
+                    <span>{t`Histórico de versões`}</span>
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground"
+                  >
+                    <Undo2 className="size-3.5" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground"
+                  >
+                    <Redo2 className="size-3.5" />
+                  </span>
+                  {dirty ? (
+                    <Button
+                      variant="outline"
+                      disabled={saving}
+                      className="rounded-full"
+                      onClick={() => {
+                        setDrafts(null);
+                        setName(null);
+                        setFailed(false);
+                        setActiveEditing(false);
+                      }}
+                    >
+                      <Trans>Discard</Trans>
+                    </Button>
+                  ) : null}
+                  <Button
+                    disabled={!savable || saving}
+                    className="rounded-full"
+                    onClick={() => void save()}
+                  >
+                    <Trans>Save</Trans>
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             {sendable && step ? (
               <StepManualSend
                 step={step}
@@ -283,27 +340,6 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
               />
             ) : null}
           </div>
-        </div>
-      ) : null}
-      {editable ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={!savable || saving} onClick={() => void save()}>
-            <Trans>Save</Trans>
-          </Button>
-          {dirty ? (
-            <Button
-              variant="outline"
-              disabled={saving}
-              onClick={() => {
-                setDrafts(null);
-                setName(null);
-                setFailed(false);
-                setActiveEditing(false);
-              }}
-            >
-              <Trans>Discard</Trans>
-            </Button>
-          ) : null}
         </div>
       ) : null}
       {/* Outside the editable part: a save that fails may be because someone decided first, and the page is then read-only. */}
