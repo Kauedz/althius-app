@@ -131,18 +131,19 @@ describe("AccountsTable", () => {
     const firstStage = rows[0]?.querySelectorAll("td")[3];
     const secondStage = rows[1]?.querySelectorAll("td")[3];
     expect(firstStage?.textContent).toBe("New");
-    expect(firstStage?.querySelector('[data-stage="discovery"] svg')).not.toBeNull();
     expect(secondStage?.textContent).toBe("Meeting");
-    expect(secondStage?.querySelector('[data-stage="meeting"] svg')).not.toBeNull();
+    const firstSvg = firstStage?.querySelector('[data-stage="discovery"] svg');
+    const secondSvg = secondStage?.querySelector('[data-stage="meeting"] svg');
+    expect(firstSvg).not.toBeNull();
+    expect(secondSvg).not.toBeNull();
+    expect(firstSvg?.getAttribute("class")).toContain("size-full");
+    expect(firstSvg?.querySelector("path")?.getAttribute("fill")).toBe("var(--stage-discovery)");
   });
 
   it("lets the user change stage directly from the table", async () => {
     const onMove = vi.fn();
     await show(
-      <AccountsTable
-        accounts={[account({ id: "a1", stage: "discovery" })]}
-        onMove={onMove}
-      />,
+      <AccountsTable accounts={[account({ id: "a1", stage: "discovery" })]} onMove={onMove} />,
     );
     const trigger = container.querySelector<HTMLElement>(
       '[aria-label="Change stage for Acme Cargas"]',

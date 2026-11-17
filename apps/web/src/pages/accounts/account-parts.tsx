@@ -7,7 +7,7 @@ import { Flame } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
-import { type Point, curve, seeded, sketch } from "../../components/scribble/primitives";
+import { curve, type Point, seeded } from "../../components/scribble/primitives";
 
 const COMMITTEE_VISIBLE = 3;
 
@@ -236,13 +236,7 @@ export function FitLabel({ fit }: { fit: Fit | null }) {
   );
 }
 
-function StackAvatar({
-  name,
-  photo,
-}: {
-  name: string;
-  photo?: string | null | undefined;
-}) {
+function StackAvatar({ name, photo }: { name: string; photo?: string | null | undefined }) {
   const [failed, setFailed] = useState(false);
   return (
     <span
@@ -266,13 +260,7 @@ function StackAvatar({
 }
 
 /** Up to three people's pictures or initials, overlapped, and how many more there are. */
-export function CommitteeStack({
-  names,
-  total,
-}: {
-  names: CommitteeMember[];
-  total: number;
-}) {
+export function CommitteeStack({ names, total }: { names: CommitteeMember[]; total: number }) {
   if (total <= 0) return <span className="text-muted-foreground">—</span>;
   const shown = names.slice(0, COMMITTEE_VISIBLE);
   const rest = total - shown.length;
@@ -330,33 +318,32 @@ const STAGE_SEED: Record<DisplayStage, number> = {
   won: 151,
 };
 
-const STAGE_PATHS: Record<DisplayStage, { marker: string; underline: string }> = Object.fromEntries(
+const STAGE_PATHS: Record<DisplayStage, { base: string; wash: string }> = Object.fromEntries(
   (Object.keys(STAGE_SEED) as DisplayStage[]).map((stage) => {
     const random = seeded(STAGE_SEED[stage]);
-    const markerPoints: Point[] = [
-      [3, 8.8 + random() * 1.4],
-      [32, 7.6 + random() * 1.6],
-      [64, 8.6 + random() * 1.6],
-      [96, 7.5 + random() * 1.6],
-      [117, 8.4 + random() * 1.4],
-    ];
-    const underlinePoints: Point[] = [
-      [2, 11.8 + random() * 1.1],
-      [40, 12.4 + random() * 1.1],
-      [82, 11.6 + random() * 1.1],
-      [118, 12.1 + random() * 1.1],
-    ];
-    return [
-      stage,
-      {
-        marker: curve(markerPoints, false),
-        underline: sketch(underlinePoints, STAGE_SEED[stage] + 7, 0.9, false),
-      },
-    ];
+    const jitter = (amplitude: number) => random() * amplitude;
+    // Chisel-tip highlighter stroke behind the word, matching a hand-drawn marker wash end-to-end.
+    const band = (dy: number) =>
+      curve(
+        [
+          [3.6 + jitter(0.8), 2.4 + dy + jitter(0.7)],
+          [28, 2.0 + dy + jitter(0.8)],
+          [66, 2.5 + dy + jitter(0.8)],
+          [94.8 + jitter(0.8), 1.4 + dy + jitter(0.7)],
+          [97.2 + jitter(0.6), 11.2 + dy + jitter(0.6)],
+          [99.1 + jitter(0.6), 20.6 + dy + jitter(0.7)],
+          [72, 22.0 + dy + jitter(0.8)],
+          [34, 21.6 + dy + jitter(0.8)],
+          [0.9 + jitter(0.7), 21.1 + dy + jitter(0.7)],
+          [2.8 + jitter(0.6), 12.2 + dy + jitter(0.6)],
+        ] as readonly Point[],
+        true,
+      );
+    return [stage, { base: band(0), wash: band(0.7) }];
   }),
-) as Record<DisplayStage, { marker: string; underline: string }>;
+) as Record<DisplayStage, { base: string; wash: string }>;
 
-/** Stage label with an always-visible hand-drawn highlighter underline in the stage's token color. */
+/** Stage label wrapped from start to end in a hand-drawn highlighter fill using the stage's semantic color. */
 export function StageMark({
   stage,
   label,
@@ -375,34 +362,19 @@ export function StageMark({
     <span
       data-stage={stage}
       className={cn(
-        "relative inline-flex items-center px-1 pb-1 text-[13px] font-medium whitespace-nowrap text-foreground",
+        "relative inline-flex items-center px-1.5 py-0.5 text-[13px] leading-tight font-medium whitespace-nowrap text-foreground",
         className,
       )}
     >
+      {/* Keep `size-full` so DropdownMenuItem's `[&_svg:not([class*='size-'])]:size-4` rule never shrinks the highlight box to 16px. */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 120 15"
+        viewBox="0 0 100 24"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-3.5 w-full overflow-visible"
+        className="pointer-events-none absolute inset-0 size-full overflow-visible"
       >
-        <path
-          d={paths.marker}
-          fill="none"
-          stroke={color}
-          strokeWidth={7.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={0.34}
-        />
-        <path
-          d={paths.underline}
-          fill="none"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={0.92}
-        />
+        <path d={paths.base} fill={color} opacity={0.34} />
+        <path d={paths.wash} fill={color} opacity={0.14} />
       </svg>
       <span className="relative">{text}</span>
     </span>

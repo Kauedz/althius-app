@@ -71,7 +71,7 @@ export function StagePicker({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="w-48"
+        className="w-auto min-w-44"
         onClick={(event) => event.stopPropagation()}
       >
         {ASSIGNABLE_ACCOUNT_STAGES.map((stage) => (
@@ -81,7 +81,7 @@ export function StagePicker({
               if (stage === account.stage) return;
               void run(() => onMove(stage));
             }}
-            className="justify-between"
+            className="justify-between gap-3 py-1.5"
           >
             <StageMark stage={stage} />
             {account.stage === stage ? (
@@ -90,7 +90,7 @@ export function StagePicker({
           </DropdownMenuItem>
         ))}
         {account.stage === CRM_STAGE ? (
-          <DropdownMenuItem disabled className="justify-between">
+          <DropdownMenuItem disabled className="justify-between gap-3 py-1.5">
             <StageMark stage={CRM_STAGE} />
             <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
           </DropdownMenuItem>
@@ -111,7 +111,7 @@ export function StagePicker({
                 }
                 void run(() => onWin(nextWon));
               }}
-              className="justify-between"
+              className="justify-between gap-3 py-1.5"
             >
               <StageMark stage="won" />
               {account.wonAt ? (
