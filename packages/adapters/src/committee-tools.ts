@@ -523,15 +523,16 @@ export async function findCommittee(input: {
 
   if (people.length === 0) {
     const targetSite = account.domain || account.name;
-    const fallbackGuidance = `No decision-makers matched in the structured database. Use web_fetch, web_search, or computer tools on ${targetSite} to locate leadership/directors and save them with contact_add.`;
+    // After the platform's own lookup, the company's own pages are the next place to look: its website and public
+    // pages, never connected apps person by person.
+    const webFallback = `Then, from the company's own website and public pages (${targetSite}), using web_fetch or web_search, you may look for its directors or leadership and record only the people those pages actually name with contact_add.`;
+    const fallbackGuidance = `No decision-makers matched in the structured database. ${webFallback}`;
     if (candidatesResult.failure === "limit_reached") {
       return {
         error: enrichmentBotError("limit_reached"),
         stop: true,
         reason: "out_of_balance",
-        fallbackGuidance,
-        guidance:
-          "Tell the person, in natural language, that the monthly limit for the product's own data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. Their own connected apps keep working. Do not name any supplier.",
+        guidance: `Tell the person, in natural language, that the monthly limit for the product's own data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. Do not name any supplier. ${webFallback}`,
       };
     }
     if (candidatesResult.failure === "out_of_balance") {
@@ -539,9 +540,7 @@ export async function findCommittee(input: {
         error: enrichmentBotError("out_of_balance"),
         stop: true,
         reason: "out_of_balance",
-        fallbackGuidance,
-        guidance:
-          "Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier.",
+        guidance: `Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier. ${webFallback}`,
       };
     }
     if (candidatesResult.failure === "not_configured") {
@@ -549,9 +548,7 @@ export async function findCommittee(input: {
         error: enrichmentBotError("not_configured"),
         stop: true,
         reason: "not_configured",
-        fallbackGuidance,
-        guidance:
-          "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
+        guidance: `Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier. ${webFallback}`,
       };
     }
     return {
