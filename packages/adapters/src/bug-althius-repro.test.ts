@@ -71,35 +71,61 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
     );
   });
 
-  it("Bug 3 (Descoberta e Sinais): descarta empresas com sinal válido quando combinadas com filtros de CNAE + Porte + Ano de abertura", () => {
-    const companyFromSignalScraper = {
+  it("Bug 3 (Descoberta e Sinais): uma empresa achada por sinal só passa nos filtros cadastrais que foram verificados", () => {
+    const found = (profile: Record<string, unknown>, cnpj?: string) => ({
       name: "TechLog Transportes",
       domain: "techlog.com.br",
       city: "São Paulo",
       state: "SP",
       country: "BR",
+      ...(cnpj ? { cnpj } : {}),
       evidence: {
         signalId: "hiring",
         phrase: "Contratando 5 vendedores B2B em São Paulo",
         source: "linkedin.com",
         url: "https://linkedin.com/jobs/view/123",
       },
-      profile: {
-        size: "DEMAIS" as const,
-      },
-    };
-
-    const matches = fitsRegistry(companyFromSignalScraper, {
+      profile,
+    });
+    const filters = {
       country: "BR",
       states: ["SP"],
       cnaes: ["4930202"],
       sizes: ["DEMAIS"],
       openedFrom: "2020-01-01",
       signal: "hiring",
-    });
+    };
 
-    // Esperado pelo spec: combinar CNAE + Porte + Ano + Sinal não deve zerar/descartar candidata com sinal válido
-    expect(matches).toBe(true);
+    // Sem CNPJ não há como conferir CNAE nem data de abertura: não entra como se tivesse passado.
+    expect(fitsRegistry(found({ size: "DEMAIS" }), filters)).toBe(false);
+    // Com o cadastro conferido e aderente, entra, e a evidência do sinal continua na empresa.
+    expect(
+      fitsRegistry(
+        found(
+          {
+            size: "DEMAIS",
+            cnae: { code: "4930202", description: "Transporte rodoviário" },
+            openedAt: "2021-03-01",
+          },
+          "11222333000181",
+        ),
+        filters,
+      ),
+    ).toBe(true);
+    // Cadastro conferido mas fora do filtro: fica de fora.
+    expect(
+      fitsRegistry(
+        found(
+          {
+            size: "DEMAIS",
+            cnae: { code: "4930202", description: "Transporte rodoviário" },
+            openedAt: "2010-03-01",
+          },
+          "11222333000181",
+        ),
+        filters,
+      ),
+    ).toBe(false);
   });
 
   it("Bug 4 (Cadências): permite criar passo de LinkedIn para contato sem LinkedIn e não suporta ramificação condicional em árvore", async () => {

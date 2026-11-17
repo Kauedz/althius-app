@@ -270,16 +270,7 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
    */
   async covers(criteria: DiscoveryCriteria): Promise<boolean> {
     const recipe = registryRecipe(criteria);
-    const hasRegistryFilter = Boolean(
-      criteria.cnaes?.length ||
-        criteria.sizes?.length ||
-        criteria.openedFrom ||
-        criteria.openedTo ||
-        criteria.branch !== undefined ||
-        criteria.simples !== undefined ||
-        criteria.mei !== undefined,
-    );
-    if (criteria.signal ? !recipe : !hasRegistryFilter || Boolean(criteria.query)) return false;
+    if (criteria.signal ? !recipe : !criteria.cnaes?.length) return false;
     const states = await cnpjBaseStates(this.prisma);
     return states.includes("*") || Boolean(criteria.state && states.includes(criteria.state));
   }
