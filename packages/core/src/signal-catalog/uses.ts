@@ -114,6 +114,60 @@ export interface SegmentSuggestions {
  * The suggestion per segment the product sells to. Segments absent here keep the generic list: every signal a search
  * can look for today. A signal stays available to every niche; only the suggestion follows the segment.
  */
+/**
+ * Discoverable-only signal order per segment, strictly limited to signals that have a live recipe in
+ * SIGNAL_DISCOVERY_RECIPES so Discovery never proposes monitoring-only or upcoming signals as search filters.
+ */
+export const DISCOVERY_SEGMENT_SIGNALS: Partial<Record<DiscoverySegmentId, string[]>> = {
+  sales: ["crescimento-de-equipes", "abertura-de-vagas", "anuncios-meta", "nova-empresa-aberta"],
+  software: ["crescimento-de-equipes", "abertura-de-vagas", "anuncios-meta", "nova-empresa-aberta"],
+  marketing: ["anuncios-meta", "loja-virtual", "abertura-de-vagas", "nova-empresa-aberta"],
+  legal: ["abertura-de-vagas", "anuncios-meta", "nova-empresa-aberta", "licitacoes"],
+  foreign_trade: [
+    "abertura-de-vagas",
+    "nova-filial-ou-sede",
+    "expansao-geografica",
+    "financiamento-bndes-finep",
+  ],
+  manufacturing: [
+    "nova-filial-ou-sede",
+    "licitacoes",
+    "financiamento-bndes-finep",
+    "abertura-de-vagas",
+    "expansao-geografica",
+  ],
+  metals: ["nova-filial-ou-sede", "licitacoes", "financiamento-bndes-finep", "abertura-de-vagas"],
+  chemicals: [
+    "nova-filial-ou-sede",
+    "licitacoes",
+    "abertura-de-vagas",
+    "financiamento-bndes-finep",
+  ],
+  construction: [
+    "licitacoes",
+    "nova-filial-ou-sede",
+    "financiamento-bndes-finep",
+    "abertura-de-vagas",
+  ],
+  agribusiness: ["financiamento-bndes-finep", "abertura-de-vagas", "frota", "nova-filial-ou-sede"],
+  logistics: [
+    "frota",
+    "nova-filial-ou-sede",
+    "licitacoes",
+    "abertura-de-vagas",
+    "expansao-geografica",
+  ],
+  retail: ["loja-virtual", "anuncios-meta", "nova-filial-ou-sede", "abertura-de-vagas"],
+  wholesale: ["abertura-de-vagas", "loja-virtual", "anuncios-meta", "nova-filial-ou-sede"],
+  health: ["anuncios-meta", "nova-empresa-aberta", "abertura-de-vagas", "licitacoes"],
+  education: ["anuncios-meta", "abertura-de-vagas", "nova-filial-ou-sede"],
+  real_estate: ["anuncios-meta", "nova-empresa-aberta", "abertura-de-vagas"],
+  finance: ["anuncios-meta", "abertura-de-vagas", "nova-empresa-aberta"],
+  insurance: ["anuncios-meta", "abertura-de-vagas", "nova-empresa-aberta"],
+  consulting: ["abertura-de-vagas", "anuncios-meta", "licitacoes", "nova-empresa-aberta"],
+  energy: ["financiamento-bndes-finep", "licitacoes", "nova-filial-ou-sede", "abertura-de-vagas"],
+};
+
 export const SEGMENT_SUGGESTIONS: Partial<Record<DiscoverySegmentId, SegmentSuggestions>> = {
   // Sales teams and SaaS B2B: companies hiring sellers and changing commercial leadership.
   sales: {

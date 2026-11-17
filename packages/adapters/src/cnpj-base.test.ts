@@ -237,4 +237,24 @@ describe("searching the base", () => {
       expect.objectContaining({ where: expect.objectContaining({ spaceId: "ws" }) }),
     );
   });
+
+  it("expands segment into CNAEs, excludes MEIs by default on nova-empresa-aberta, and passes capitalMin", async () => {
+    const { provider, queryRaw } = base();
+    expect(
+      await provider.covers(DiscoveryCriteriaSchema.parse({ segment: "legal", state: "RS" })),
+    ).toBe(true);
+    await provider.search(
+      DiscoveryCriteriaSchema.parse({
+        signal: "nova-empresa-aberta",
+        segment: "legal",
+        state: "RS",
+        capitalMin: 50_000,
+      }),
+      5,
+    );
+    const sqlText = JSON.stringify(queryRaw.mock.calls.at(-1));
+    expect(sqlText).toContain("6911701");
+    expect(sqlText).toContain("IS NOT TRUE");
+    expect(sqlText).toContain("capital");
+  });
 });

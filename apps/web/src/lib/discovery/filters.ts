@@ -5,7 +5,7 @@ import type {
   DiscoverySegmentId,
   Round,
 } from "@althius/contracts";
-import { criteriaForSegment, segmentById } from "@althius/contracts";
+import { criteriaForSegment, segmentById, splitCityPlace } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 
 /** Yes, no, or either. */
@@ -30,6 +30,8 @@ export type DiscoveryFilters = {
   excludeCities: string[];
   excludeDistricts: string[];
   sizes: CompanySize[];
+  capitalMin?: number | undefined;
+  capitalMax?: number | undefined;
   branch: "" | "matriz" | "filial";
   openedFrom: string;
   openedTo: string;
@@ -71,7 +73,10 @@ export function anyFilter(filters: DiscoveryFilters): boolean {
       const value = filters[key];
       const none = NO_FILTERS[key];
       return Array.isArray(value) ? value.length > 0 : value !== none;
-    }) || filters.minRating !== undefined
+    }) ||
+    filters.minRating !== undefined ||
+    filters.capitalMin !== undefined ||
+    filters.capitalMax !== undefined
   );
 }
 
@@ -120,6 +125,8 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
     ...list("excludeCities", filters.excludeCities),
     ...list("excludeDistricts", filters.excludeDistricts),
     ...list("sizes", filters.sizes),
+    ...(filters.capitalMin !== undefined ? { capitalMin: filters.capitalMin } : {}),
+    ...(filters.capitalMax !== undefined ? { capitalMax: filters.capitalMax } : {}),
     ...(filters.branch ? { branch: filters.branch } : {}),
     ...(filters.openedFrom ? { openedFrom: filters.openedFrom } : {}),
     ...(filters.openedTo ? { openedTo: filters.openedTo } : {}),
@@ -162,6 +169,8 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     excludeCities: criteria.excludeCities ?? [],
     excludeDistricts: criteria.excludeDistricts ?? [],
     sizes: sizesWithMei(criteria),
+    capitalMin: criteria.capitalMin,
+    capitalMax: criteria.capitalMax,
     branch: criteria.branch ?? "",
     openedFrom: criteria.openedFrom ?? "",
     openedTo: criteria.openedTo ?? "",
@@ -178,13 +187,31 @@ const fold = (value: string | null | undefined) =>
   (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 const among = (value: string | null | undefined, values: string[]) =>
-  Boolean(value) && values.some((item) => fold(item) === fold(value));
+  Boolean(value) && values.some((item) => fold(splitCityPlace(item).name) === fold(value));
+
+const amongCities = (
+  city: string | null | undefined,
+  state: string | null | undefined,
+  values: string[],
+) => {
+  if (!city) return false;
+  const foldedCity = fold(splitCityPlace(city).name);
+  return values.some((item) => {
+    const parsed = splitCityPlace(item);
+    return (
+      fold(parsed.name) === foldedCity &&
+      (!parsed.state || !state || state.toUpperCase() === parsed.state)
+    );
+  });
+};
 
 /** Whether a choice needs what the registry says of the company. */
 export function asksRegistry(filters: DiscoveryFilters): boolean {
   return (
     filters.cnaes.length > 0 ||
     filters.sizes.length > 0 ||
+    filters.capitalMin !== undefined ||
+    filters.capitalMax !== undefined ||
     filters.branch !== "" ||
     filters.openedFrom !== "" ||
     filters.openedTo !== "" ||
@@ -195,29 +222,37 @@ export function asksRegistry(filters: DiscoveryFilters): boolean {
 
 /**
  * Whether a company found fits the choices. A registry choice keeps only companies whose CNPJ the registry confirmed,
- * with the fact asked for; the place and the map listing are judged on what the company says, and a site or a phone is
- * asked of it only when the person asked for them.
+ * with the fact asked for; explicit location, signal and contact choices filter strictly against confirmed fields.
  */
 export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   const location = candidate.location;
   const profile = candidate.profile ?? {};
-  if (
-    filters.state &&
-    location?.state &&
-    location.state.toUpperCase() !== filters.state.toUpperCase()
-  ) {
+  if (filters.state && location?.state?.toUpperCase() !== filters.state.toUpperCase()) {
     return false;
   }
-  if (filters.cities.length > 0 && location?.city && !among(location.city, filters.cities)) {
+  if (filters.cities.length > 0 && !amongCities(location?.city, location?.state, filters.cities)) {
     return false;
   }
   if (filters.districts.length > 0 && !among(location?.district, filters.districts)) return false;
   if (among(location?.city, filters.excludeCities)) return false;
   if (among(location?.district, filters.excludeDistricts)) return false;
+  if (filters.signal && candidate.evidence?.typeId !== filters.signal) return false;
   if (asksRegistry(filters) && !candidate.legalIdentifier) return false;
   if (
     filters.sizes.length > 0 &&
     !(profile.size && filters.sizes.some((s) => s.toLowerCase() === profile.size?.toLowerCase()))
+  ) {
+    return false;
+  }
+  if (
+    filters.capitalMin !== undefined &&
+    (profile.capital === undefined || profile.capital < filters.capitalMin)
+  ) {
+    return false;
+  }
+  if (
+    filters.capitalMax !== undefined &&
+    (profile.capital === undefined || profile.capital > filters.capitalMax)
   ) {
     return false;
   }

@@ -2264,6 +2264,17 @@ msgstr "Cancela uma rotina."
 msgid "Candidate rule"
 msgstr "Regra proposta"
 
+#. placeholder {0}: capitalOption.label
+#. placeholder {0}: item.label
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Capital {0}"
+msgstr "Capital social {0}"
+
+#. placeholder {0}: filters.capitalMin
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Capital >= {0}"
+msgstr "Capital social >= {0}"
+
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Visualização em cartões"
@@ -4942,6 +4953,10 @@ msgstr "Expandir {0}"
 msgid "Expand table"
 msgstr "Expandir tabela"
 
+#: src/lib/signals/localized-signals.ts
+msgid "Expansion: branch in another state"
+msgstr "Expansão: filial em outro estado"
+
 #: src/components/CloudAgentCard.tsx
 msgid "expired"
 msgstr "expirado"
@@ -5557,6 +5572,10 @@ msgstr "Ocultar detalhes"
 msgid "Hide message"
 msgstr "Ocultar mensagem"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Hide other areas"
+msgstr "Ocultar outras áreas"
+
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "Ocultar senha"
@@ -5579,6 +5598,10 @@ msgstr "Alto"
 #: src/lib/voice-description.ts
 msgid "Hindi"
 msgstr "Hindi"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Hiring in volume (3+ open roles)"
+msgstr "Contratação em escala (3+ vagas)"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
@@ -6022,6 +6045,10 @@ msgstr "Japonês"
 #: src/lib/signals/localized-signals.ts
 msgid "Job openings"
 msgstr "Vagas"
+
+#: src/lib/signals/localized-signals.ts
+msgid "Job openings by role"
+msgstr "Contratação aberta por cargo"
 
 #: src/lib/signals/signal-source.ts
 msgid "Job postings"
@@ -6807,6 +6834,10 @@ msgstr "Minimizar bots"
 msgid "Minimize call"
 msgstr "Minimizar chamada"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum share capital"
+msgstr "Capital social mínimo"
+
 #: src/lib/cron.ts
 msgid "minute"
 msgstr "minuto"
@@ -6961,6 +6992,10 @@ msgstr "Mais"
 #: src/pages/PluginsOverlay.tsx
 msgid "More apps"
 msgstr "Mais apps"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "More areas"
+msgstr "Outras áreas"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
@@ -7161,12 +7196,12 @@ msgid "New bot"
 msgstr "Novo bot"
 
 #: src/lib/signals/localized-signals.ts
-msgid "New branch or relocation"
-msgstr "Nova filial ou mudança de sede"
+msgid "New branch opened (Receita Federal)"
+msgstr "Nova filial aberta (Receita Federal)"
 
 #: src/lib/signals/localized-signals.ts
-msgid "New company opened"
-msgstr "Empresa nova"
+msgid "New company opened (90 days)"
+msgstr "Empresa nova (últimos 90 dias)"
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -10178,6 +10213,10 @@ msgstr "Forma {0}"
 msgid "Share capital"
 msgstr "Capital social"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Share capital: any"
+msgstr "Capital social: qualquer"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Share progress"
 msgstr "Avisar progresso"
@@ -10564,10 +10603,6 @@ msgstr "Iniciando…"
 msgid "State"
 msgstr "Estado"
 
-#: src/lib/signals/localized-signals.ts
-msgid "State expansion"
-msgstr "Expansão para outro estado"
-
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
@@ -10767,10 +10802,6 @@ msgstr "Equipe"
 #: src/pages/shell/computer-view.tsx
 msgid "Team Computer"
 msgstr "Computador da equipe"
-
-#: src/lib/signals/localized-signals.ts
-msgid "Team growth"
-msgstr "Crescimento de equipe"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"

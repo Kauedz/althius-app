@@ -69,8 +69,8 @@ export function createDiscoveryDependencies(
     apify: mapsFirst,
     apifyJobs: new PlatformJobsDiscovery({ prisma, token: platformKey }),
     registryBase,
-    tenders: new PncpTenderDiscovery(),
-    bndes: new BndesDiscovery(),
+    tenders: new PncpTenderDiscovery({ prisma }),
+    bndes: new BndesDiscovery({ prisma }),
     ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
     // The signals the company data lists by itself, each company dear: only the companies delivered are charged.
     fleet: new KipflowDiscovery({ ...kipflowOptions, variant: KIPFLOW_FLEET_SEARCH }),

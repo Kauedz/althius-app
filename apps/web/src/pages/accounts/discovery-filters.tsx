@@ -1,6 +1,6 @@
 import { BRAZIL_STATES, segmentById } from "@althius/contracts";
 import type { CnaeActivityItem } from "@althius/contracts/cnae-synonyms";
-import { SIGNAL_NICHES, suggestedSignalsForSegment } from "@althius/core/signal-catalog";
+import { discoverableSignalsForSegment, nichesForDiscovery } from "@althius/core/signal-catalog";
 import {
   Button,
   Checkbox,
@@ -684,6 +684,14 @@ function useRevenueText() {
   };
 }
 
+const CAPITAL_OPTIONS = [
+  { value: 50_000, label: "R$ 50 mil+" },
+  { value: 200_000, label: "R$ 200 mil+" },
+  { value: 500_000, label: "R$ 500 mil+" },
+  { value: 1_000_000, label: "R$ 1 mi+" },
+  { value: 5_000_000, label: "R$ 5 mi+" },
+] as const;
+
 /** A range on a line with its two ends to drag, and what it holds said above it. */
 function RangeField({
   label,
@@ -792,8 +800,24 @@ export function DiscoveryFiltersPanel({
   // The cities of the state chosen, or every city of Brazil with its state.
   const cities = useCities(filters.state);
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
+  const [showOtherNiches, setShowOtherNiches] = useState(false);
   const segment = segmentById(filters.segment);
-  const suggestedSignals = suggestedSignalsForSegment(filters.segment || undefined);
+  const suggestedSignals = discoverableSignalsForSegment(
+    filters.segment || undefined,
+    filters.cnaes,
+  );
+  const nicheGroup = nichesForDiscovery(filters.segment || undefined, filters.cnaes);
+  const setActivity = (patch: { cnaes?: string[]; segment?: DiscoveryFilters["segment"] }) => {
+    const nextSegment = patch.segment !== undefined ? patch.segment : filters.segment;
+    const nextCnaes = patch.cnaes ?? filters.cnaes;
+    const nextGroup = nichesForDiscovery(nextSegment || undefined, nextCnaes);
+    const allowed = new Set(nextGroup.recommended.flatMap((niche) => niche.suggestedRoles));
+    const nextRoles =
+      filters.roles.length > 0 && nextGroup.other.length > 0
+        ? filters.roles.filter((role) => allowed.has(role))
+        : filters.roles;
+    set({ ...patch, roles: nextRoles });
+  };
   const signalName = suggestedSignals.find((item) => item.id === filters.signal)?.name;
   const now = new Date().getFullYear();
   const ceilings = revenueCeilings(now);
@@ -819,21 +843,34 @@ export function DiscoveryFiltersPanel({
         : "";
 
   const activityChips: RowChip[] = [
-    ...(segment ? [{ label: segment.pt, onRemove: () => set({ segment: "" }) }] : []),
+    ...(segment
+      ? [{ label: segment.pt, onRemove: () => setActivity({ segment: "" as const }) }]
+      : []),
     ...filters.cnaes.map((code) => ({
       label: synonyms?.activityByCode(code)?.title ?? code,
-      onRemove: () => set({ cnaes: filters.cnaes.filter((item) => item !== code) }),
+      onRemove: () => setActivity({ cnaes: filters.cnaes.filter((item) => item !== code) }),
     })),
   ];
   const signalChips: RowChip[] = filters.signal
     ? [{ label: signalName ?? filters.signal, onRemove: () => set({ signal: "", roles: [] }) }]
     : [];
+  const capitalOption = CAPITAL_OPTIONS.find((item) => item.value === filters.capitalMin);
   const revenueChips: RowChip[] = [
     ...(filters.sizes.length > 0
       ? [
           {
             label: revenueText(revenue, ceilings),
             onRemove: () => set({ sizes: [], mei: "" }),
+          },
+        ]
+      : []),
+    ...(filters.capitalMin !== undefined
+      ? [
+          {
+            label: capitalOption
+              ? t`Capital ${capitalOption.label}`
+              : t`Capital >= ${filters.capitalMin}`,
+            onRemove: () => set({ capitalMin: undefined, capitalMax: undefined }),
           },
         ]
       : []),
@@ -917,14 +954,16 @@ export function DiscoveryFiltersPanel({
             title={t`Activity`}
             layout={layout}
             chips={activityChips}
-            onClear={() => set({ cnaes: [], segment: "" })}
+            onClear={() => setActivity({ cnaes: [], segment: "" })}
             defaultOpen={activityChips.length === 0}
           >
-            {segment ? <Chips values={[segment.pt]} onRemove={() => set({ segment: "" })} /> : null}
+            {segment ? (
+              <Chips values={[segment.pt]} onRemove={() => setActivity({ segment: "" })} />
+            ) : null}
             <CnaePicker
               chosen={filters.cnaes}
               scope={filters.cnaeScope}
-              onChange={(cnaes) => set({ cnaes })}
+              onChange={(cnaes) => setActivity({ cnaes })}
               onScope={(cnaeScope) => set({ cnaeScope })}
               idPrefix={idOf("")}
             />
@@ -950,7 +989,7 @@ export function DiscoveryFiltersPanel({
               >
                 <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
                 {suggestedSignals.map((item) => (
-                  <NativeSelectOption key={item.id} value={item.id} disabled={item.soon}>
+                  <NativeSelectOption key={item.id} value={item.id}>
                     {item.name}
                   </NativeSelectOption>
                 ))}
@@ -959,7 +998,7 @@ export function DiscoveryFiltersPanel({
             {recipeOf(filters.signal)?.source === "jobs" ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">{t`Roles to look for`}</legend>
-                {SIGNAL_NICHES.map((niche) => (
+                {nicheGroup.recommended.map((niche) => (
                   <div key={niche.id} className="flex flex-col gap-1">
                     <span className="text-xs font-medium">{niche.name}</span>
                     {niche.suggestedRoles.map((role) => (
@@ -977,6 +1016,39 @@ export function DiscoveryFiltersPanel({
                     ))}
                   </div>
                 ))}
+                {nicheGroup.other.length > 0 ? (
+                  <div className="flex flex-col gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowOtherNiches((open) => !open)}
+                      className="self-start text-xs text-muted-foreground underline hover:text-foreground"
+                    >
+                      {showOtherNiches ? t`Hide other areas` : t`More areas`}
+                    </button>
+                    {showOtherNiches
+                      ? nicheGroup.other.map((niche) => (
+                          <div key={niche.id} className="flex flex-col gap-1">
+                            <span className="text-xs font-medium text-muted-foreground">
+                              {niche.name}
+                            </span>
+                            {niche.suggestedRoles.map((role) => (
+                              <Tick
+                                key={role}
+                                id={idOf(`role-${role}`)}
+                                checked={filters.roles.includes(role)}
+                                disabled={
+                                  !filters.roles.includes(role) && filters.roles.length >= MAX_ROLES
+                                }
+                                onChange={(on) => set({ roles: toggled(filters.roles, role, on) })}
+                              >
+                                {role}
+                              </Tick>
+                            ))}
+                          </div>
+                        ))
+                      : null}
+                  </div>
+                ) : null}
               </fieldset>
             ) : null}
           </FilterRow>
@@ -984,7 +1056,15 @@ export function DiscoveryFiltersPanel({
             title={t`Estimated yearly revenue`}
             layout={layout}
             chips={revenueChips}
-            onClear={() => set({ sizes: [], simples: "", mei: "" })}
+            onClear={() =>
+              set({
+                sizes: [],
+                capitalMin: undefined,
+                capitalMax: undefined,
+                simples: "",
+                mei: "",
+              })
+            }
           >
             <RangeField
               label={t`Estimated yearly revenue`}
@@ -1002,6 +1082,24 @@ export function DiscoveryFiltersPanel({
                 set({ sizes: sizesOfRange(moved.range), simples: moved.simples, mei: "" });
               }}
             />
+            <NativeSelect
+              aria-label={t`Minimum share capital`}
+              className="w-full"
+              value={filters.capitalMin?.toString() ?? ""}
+              onChange={(event) =>
+                set({
+                  capitalMin: event.target.value ? Number(event.target.value) : undefined,
+                  capitalMax: undefined,
+                })
+              }
+            >
+              <NativeSelectOption value="">{t`Share capital: any`}</NativeSelectOption>
+              {CAPITAL_OPTIONS.map((item) => (
+                <NativeSelectOption key={item.value} value={String(item.value)}>
+                  {t`Capital ${item.label}`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
             <ChoiceSelect
               label={t`Simples Nacional`}
               any={t`Simples Nacional: any`}

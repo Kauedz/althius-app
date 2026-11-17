@@ -24,6 +24,8 @@ export const DiscoverySearchRequestSchema = z.object({
   excludeCities: z.array(z.string()).optional(),
   excludeDistricts: z.array(z.string()).optional(),
   sizes: z.array(CompanySizeCodeSchema).optional(),
+  capitalMin: z.number().nonnegative().optional(),
+  capitalMax: z.number().nonnegative().optional(),
   branch: z.enum(["matriz", "filial"]).optional(),
   openedFrom: z.string().optional(),
   openedTo: z.string().optional(),
@@ -65,6 +67,8 @@ export type GenericFiltersInput = {
   excludeCities?: string[] | undefined;
   excludeDistricts?: string[] | undefined;
   sizes?: CompanySizeCode[] | undefined;
+  capitalMin?: number | undefined;
+  capitalMax?: number | undefined;
   branch?: "" | "matriz" | "filial" | undefined;
   openedFrom?: string | undefined;
   openedTo?: string | undefined;
@@ -102,6 +106,8 @@ export function filtersToSearchRequest(
     ...(filters.excludeCities?.length ? { excludeCities: filters.excludeCities } : {}),
     ...(filters.excludeDistricts?.length ? { excludeDistricts: filters.excludeDistricts } : {}),
     ...(filters.sizes?.length ? { sizes: filters.sizes } : {}),
+    ...(filters.capitalMin !== undefined ? { capitalMin: filters.capitalMin } : {}),
+    ...(filters.capitalMax !== undefined ? { capitalMax: filters.capitalMax } : {}),
     ...(filters.branch ? { branch: filters.branch } : {}),
     ...(filters.openedFrom ? { openedFrom: filters.openedFrom } : {}),
     ...(filters.openedTo ? { openedTo: filters.openedTo } : {}),

@@ -37,4 +37,8 @@ export interface SignalNiche {
   id: string;
   name: string;
   suggestedRoles: string[];
+  /** 2-digit IBGE CNAE divisions that natively operate in this niche (empty = applies across sectors). */
+  cnaeDivisions?: readonly string[];
+  /** Functional departments present across most B2B companies regardless of CNAE. */
+  transversal?: boolean;
 }

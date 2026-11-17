@@ -1080,12 +1080,12 @@ describe("searching by signal", () => {
     );
     expect(options).toEqual([
       "Any signal",
-      "Vagas: Abertura de vagas",
-      "Vagas: Crescimento de equipe",
+      "Vagas: Contratação aberta por cargo",
+      "Vagas: Contratação em escala (3+ vagas)",
       "Anúncios: Meta (Facebook e Instagram)",
       "Registro na Receita: Empresa nova",
-      "Registro na Receita: Nova filial ou mudança de sede",
-      "Registro na Receita: Expansão para outro estado",
+      "Registro na Receita: Nova filial aberta (Receita Federal)",
+      "Registro na Receita: Expansão para outro estado (nova filial)",
       "Contratos públicos",
       "Financiamento BNDES/Finep",
       "Frota de veículos",
@@ -1154,7 +1154,7 @@ describe("searching by signal", () => {
     await act(async () => button("Save", document.body)?.click());
     expect(api.discovery.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: "Vagas: Abertura de vagas",
+        name: "Vagas: Contratação aberta por cargo",
         criteria: expect.objectContaining({
           signal: "abertura-de-vagas",
           jobRoles: ["Analista de comércio exterior"],
@@ -1163,6 +1163,17 @@ describe("searching by signal", () => {
         enabled: true,
       }),
     );
+  });
+
+  it("prioritizes matching sector roles and hides mismatched sector roles when a CNAE is active", async () => {
+    await mount();
+    await typeInto("Search CNAE", "6911");
+    await vi.waitFor(() => expect(document.querySelector("#cnae-6911701")).not.toBeNull());
+    await click("#cnae-6911701");
+    await pick("Signal", "abertura-de-vagas");
+    expect(container.textContent).toContain("Jurídico empresarial");
+    expect(container.textContent).not.toContain("Analista de comércio exterior");
+    expect(container.textContent).toContain("More areas");
   });
 
   it("shows the signal that brought a company, as a link with its age, newest first", async () => {

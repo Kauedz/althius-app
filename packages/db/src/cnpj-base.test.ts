@@ -88,11 +88,11 @@ describe("candidates for a place with no activity chosen", () => {
     expect(asked).toHaveLength(0);
   });
 
-  it("keeps the old query when an activity is chosen", async () => {
+  it("splits into UNION branches even when an activity is chosen, avoiding slow cross-table OR scans", async () => {
     const { db, asked } = fakeDb(() => []);
     await cnpjCandidatesForPlaces(db, { ...lookup, cnaes: ["6911701"] });
     expect(asked).toHaveLength(1);
-    expect(asked[0]).not.toContain("UNION");
+    expect(asked[0]).toContain("UNION");
     expect(asked[0]).toContain(`e."mainCnae" = ANY`);
   });
 });

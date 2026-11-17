@@ -122,4 +122,51 @@ describe("companies BNDES financed", () => {
       },
     });
   });
+
+  it("enriches PNCP suppliers from the local base and enforces state/CNAE filters before truncating", async () => {
+    const fetcher = answering([
+      [
+        contract({ niFornecedor: "11222333000181", nomeRazaoSocialFornecedor: "ALPHA" }),
+        contract({ niFornecedor: "44555666000100", nomeRazaoSocialFornecedor: "BETA" }),
+      ],
+    ]);
+    const prisma = {
+      $queryRaw: vi.fn(async () => [
+        {
+          cnpj: "44555666000100",
+          root: "44555666",
+          headOffice: true,
+          tradeName: "BETA TECH",
+          openedAt: "2020-01-01",
+          mainCnae: "6201501",
+          secondaryCnaes: [],
+          state: "SP",
+          cityCode: "7107",
+          street: null,
+          number: null,
+          complement: null,
+          district: null,
+          districtKey: null,
+          postalCode: null,
+          phone: null,
+          cityName: "SAO PAULO",
+          legalName: "BETA TECH LTDA",
+          size: "03",
+          capital: 100_000,
+          simples: false,
+          mei: false,
+        },
+      ]),
+    };
+    const found = await new PncpTenderDiscovery({
+      fetcher,
+      now: NOW,
+      prisma: prisma as never,
+    }).search(
+      DiscoveryCriteriaSchema.parse({ signal: "licitacoes", state: "SP", cnaes: ["6201"] }),
+      1,
+    );
+    expect(found.map((c) => c.cnpj)).toEqual(["44555666000100"]);
+    expect(found[0]?.profile?.cnae?.code).toBe("6201501");
+  });
 });

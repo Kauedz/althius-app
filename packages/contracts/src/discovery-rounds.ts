@@ -48,10 +48,13 @@ export const DiscoveryCriteriaSchema = z
     taxRegimes: z.array(TaxRegimeSchema).max(3).optional(),
     /** Sizes wanted (MEI, micro, small, the rest); a company whose size is unknown is kept. */
     sizes: z.array(CompanySizeSchema).max(4).optional(),
+    /** Minimum and maximum share capital (capital social) in reais. */
+    capitalMin: z.number().nonnegative().optional(),
+    capitalMax: z.number().nonnegative().optional(),
     /** CNAE codes or their first digits, such as "4120" for building construction. */
     cnaes: z
       .array(z.string().regex(/^\d{2,7}$/))
-      .max(10)
+      .max(25)
       .optional(),
     /** Whether the CNAE must be the company's main activity, or may be one of its secondary ones. */
     cnaeScope: z.enum(["primary", "any"]).optional(),

@@ -1,5 +1,5 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { normalizeDomain } from "@althius/contracts";
+import { normalizeDomain, segmentAdTerms, segmentCnaes, segmentForCnaes } from "@althius/contracts";
 import { knownCnpjRoots } from "@althius/db";
 import { runApifyActor } from "./apify-client.js";
 import type {
@@ -11,6 +11,7 @@ import type {
 } from "./discovery-provider.js";
 import { isoOf } from "./discovery-provider.js";
 import {
+  asksRegistry,
   confirmInRegistry,
   type MapsFirstDeps,
   mapCities,
@@ -116,10 +117,23 @@ function advertiserKey(row: unknown, company: FoundCompany): string {
   );
 }
 
+/** Picks commercial Portuguese keywords suited to Meta Ads Library search instead of bureaucratic CNAE descriptions. */
+export function adsQueryOf(criteria: DiscoveryCriteria): string {
+  const explicit = criteria.query ?? criteria.technology;
+  if (explicit) return explicit;
+  const fromSegment = segmentAdTerms(criteria.segment);
+  if (fromSegment) return fromSegment;
+  if (criteria.cnaes?.length) {
+    const inferred = segmentForCnaes(criteria.cnaes);
+    if (inferred?.adTerms) return inferred.adTerms;
+  }
+  return criteria.industry ?? mapQuery(criteria);
+}
+
 /**
- * Companies running ads now for the words of a search, from Meta's ads library through the platform's own key. An
- * advertiser has no place and no CNPJ, so each one is told apart in the Federal Revenue's data in the cities of the
- * search, and is kept only when it is found there: the place and the registry filters apply to it.
+ * Companies running ads now for the words of a search, from Meta's ads library through the platform's own key. When a
+ * city is named, each advertiser is confirmed in the Federal Revenue's data there; when searching nationwide or by
+ * state, a fast trigram lookup across the registry avoids limiting results to a few capitals.
  */
 export class PlatformAdsDiscovery implements DiscoveryProvider {
   constructor(
@@ -138,11 +152,12 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     onStats?: (stats: SearchStats) => void,
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
-    // Ads are found by words: without the activity named there is nothing to look for.
+    // Ads are found by words, segment, or CNAE activity: without any of them there is nothing to search.
     if (
       !criteria.query &&
       !criteria.industry &&
       !criteria.technology &&
+      !criteria.segment &&
       (criteria.cnaes?.length ?? 0) === 0
     ) {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
@@ -152,6 +167,7 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     if (!token) throw new Error("Discovery ads is not set up");
     const wanted = scope?.target ?? limit;
     const asked = Math.min(MAX_ADS, Math.max(MIN_ADS, wanted * ADS_PER_COMPANY));
+    const searchQuery = adsQueryOf(criteria);
     // The run may bill up to its limit: that much room is kept under the monthly ceiling, and the cost replaces it.
     const rows = await underCeiling(
       scope?.ceiling?.hold,
@@ -162,7 +178,7 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
         const found = await runApifyActor({
           token,
           actorId: this.deps.actorId ?? ADS_ACTOR,
-          input: adsInput(mapQuery(criteria), asked),
+          input: adsInput(searchQuery, asked),
           timeoutSeconds: ADS_TIMEOUT_SECONDS,
           maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
           ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
@@ -193,33 +209,40 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     const companies = [...advertisers.values()];
 
     const known = new Set(scope ? await knownCnpjRoots(this.deps.prisma, scope.spaceId) : []);
-    // The place is told by the registry: an advertiser is checked city by city, and kept in the first city that has it.
+    const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
+    const registryCriteria: DiscoveryCriteria =
+      segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
+    const explicitCities = Boolean(criteria.city || (criteria.cities?.length ?? 0) > 0);
+    const requiresRegistry = asksRegistry(registryCriteria) || explicitCities;
+    const places: { name?: string; state?: string }[] = explicitCities
+      ? mapCities(registryCriteria)
+      : [{ ...(criteria.state ? { state: criteria.state } : {}) }];
+
     const found: FoundCompany[] = [];
     let remaining = companies;
     let left: Partial<Record<LeftReason, number>> = {};
-    for (const city of mapCities(criteria)) {
+    for (const place of places) {
       if (remaining.length === 0) break;
       const passLeft: Partial<Record<LeftReason, number>> = {};
       const kept = await confirmInRegistry(
         this.deps.prisma,
         remaining,
-        city,
-        criteria,
+        place,
+        registryCriteria,
         known,
         (reason) => {
           passLeft[reason] = (passLeft[reason] ?? 0) + 1;
         },
       );
-      // With no registry fact asked, a company the registry does not know is kept in the city by default; an
-      // advertiser has no place of its own, so only one the registry confirmed counts.
-      const confirmed = kept.filter((company) => company.cnpj);
-      if (kept.length > confirmed.length) {
-        passLeft.not_in_registry = (passLeft.not_in_registry ?? 0) + kept.length - confirmed.length;
+      const accepted = kept.filter(
+        (company) => Boolean(company.cnpj) || (!requiresRegistry && Boolean(company.domain)),
+      );
+      if (kept.length > accepted.length) {
+        passLeft.not_in_registry = (passLeft.not_in_registry ?? 0) + kept.length - accepted.length;
       }
-      found.push(...confirmed);
-      const taken = new Set(confirmed.map((company) => company.name.toLowerCase()));
+      found.push(...accepted);
+      const taken = new Set(accepted.map((company) => company.name.toLowerCase()));
       remaining = remaining.filter((company) => !taken.has(company.name.toLowerCase()));
-      // What is left out is what the last city did not keep.
       left = passLeft;
     }
     onStats?.({ returned: rows.length, named, inPlace: found.length, left });

@@ -4,7 +4,7 @@ import type {
   DiscoveryCriteria,
   YesNoAny,
 } from "@althius/contracts";
-import { cnpjRootOf, normalizeDomain } from "@althius/contracts";
+import { cnpjRootOf, normalizeDomain, resolveSegment } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
@@ -51,6 +51,8 @@ export type DiscoverySearchInput = {
   excludeCities?: string[];
   excludeDistricts?: string[];
   sizes?: CompanySizeCode[];
+  capitalMin?: number;
+  capitalMax?: number;
   branch?: "matriz" | "filial";
   openedFrom?: string;
   openedTo?: string;
@@ -71,17 +73,23 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
   const anyInput = input as Record<string, unknown>;
   const roles = input.roles ?? (anyInput.jobRoles as string[] | undefined);
   const signal = input.signal ?? (anyInput.signalId as string | undefined);
-  const segment = input.segment ?? (anyInput.segmentId as string | undefined);
+  const rawSegment = input.segment ?? (anyInput.segmentId as string | undefined);
+  const resolvedSegment = resolveSegment(rawSegment);
+  const segment = resolvedSegment?.id ?? rawSegment;
+  const industry = resolvedSegment?.industry;
   const minRating = input.minRating ?? (anyInput.minGoogleRating as number | undefined);
   const rawCnaes = input.cnaes ?? (anyInput.cnaeCodes as string[] | undefined);
   const cnaes = rawCnaes?.map((c) => c.replace(/\D/g, "")).filter(Boolean);
   const rawSizes = input.sizes ?? (anyInput.companySizes as string[] | undefined);
   const sizes = rawSizes?.map((s) => s.toLowerCase() as CompanySizeCode);
+  const capitalMin = input.capitalMin;
+  const capitalMax = input.capitalMax;
   return {
     country: "BR",
     ...(signal ? { signal } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
     ...(segment ? { segment } : {}),
+    ...(industry ? { industry } : {}),
     ...(cnaes?.length ? { cnaes } : {}),
     ...(input.cnaeScope ? { cnaeScope: input.cnaeScope } : {}),
     ...(input.state ? { state: input.state.toUpperCase() } : {}),
@@ -90,6 +98,8 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
     ...(input.excludeCities?.length ? { excludeCities: input.excludeCities } : {}),
     ...(input.excludeDistricts?.length ? { excludeDistricts: input.excludeDistricts } : {}),
     ...(sizes?.length ? { sizes } : {}),
+    ...(capitalMin !== undefined ? { capitalMin } : {}),
+    ...(capitalMax !== undefined ? { capitalMax } : {}),
     ...(input.branch ? { branch: input.branch } : {}),
     ...(input.openedFrom ? { openedFrom: input.openedFrom } : {}),
     ...(input.openedTo ? { openedTo: input.openedTo } : {}),
@@ -334,34 +344,46 @@ export async function discoverySearch(
         seenKeys.add(key);
 
         // Criteria validation against registry facts
-        if (!fitsRegistry(company, criteria)) continue;
+        if (!fitsRegistry(company, criteria)) {
+          const reason: LeftReason = !company.cnpj ? "not_in_registry" : "activity";
+          funnel.left[reason] = (funnel.left[reason] ?? 0) + 1;
+          continue;
+        }
 
         // Check workspace exclusions
         if (input.excludeDismissedAndSimilar ?? true) {
+          const exclusionKeys = [
+            ...(normDomain ? [{ domain: normDomain }] : []),
+            ...(cnpjRoot ? [{ cnpjRoot }] : []),
+          ];
           const excluded = await deps.prisma.discoveryExclusion.findFirst({
             where: {
               spaceId: input.spaceId,
-              OR: [
-                ...(normDomain ? [{ domain: normDomain }] : []),
-                ...(cnpjRoot ? [{ cnpjRoot }] : []),
-              ],
+              ...(exclusionKeys.length > 0 ? { OR: exclusionKeys } : { name: company.name.trim() }),
             },
           });
-          if (excluded) continue;
+          if (excluded) {
+            funnel.left.known = (funnel.left.known ?? 0) + 1;
+            continue;
+          }
         }
 
         // Check workspace accounts
         if (input.excludeAlreadyInAccounts ?? true) {
+          const accountKeys = [
+            ...(normDomain ? [{ domain: normDomain }] : []),
+            ...(cnpjRoot ? [{ legalIdentifier: { startsWith: cnpjRoot } }] : []),
+          ];
           const inAccounts = await deps.prisma.targetAccount.findFirst({
             where: {
               spaceId: input.spaceId,
-              OR: [
-                ...(normDomain ? [{ domain: normDomain }] : []),
-                ...(cnpjRoot ? [{ legalIdentifier: { startsWith: cnpjRoot } }] : []),
-              ],
+              ...(accountKeys.length > 0 ? { OR: accountKeys } : { name: company.name.trim() }),
             },
           });
-          if (inAccounts) continue;
+          if (inAccounts) {
+            funnel.left.known = (funnel.left.known ?? 0) + 1;
+            continue;
+          }
         }
 
         // The monthly import may be weeks old: a company it lists is asked of the Receita now, and one closed since is not

@@ -455,7 +455,7 @@ describe("running a round", () => {
     });
   });
 
-  it("keeps a company without CNPJ in a search with sizes and marks sizeUnconfirmed: true in profile", async () => {
+  it("drops a company without CNPJ in a search with sizes and refunds its hold", async () => {
     const db = database([
       roundRow({
         criteria: {
@@ -471,14 +471,11 @@ describe("running a round", () => {
       cnpj: { find: vi.fn(async () => null) },
       registry: { lookup: vi.fn(async () => null) },
     };
-    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme])), cascade })();
-    expect(run).toMatchObject({ status: "ok", found: 1 });
-    expect(db.created).toHaveLength(1);
-    expect(db.created[0]).toMatchObject({
-      name: "Acme Cargas",
-      roundId: "round-1",
-      profile: expect.objectContaining({ sizeUnconfirmed: true }),
-    });
+    const c = credits();
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme]), c), cascade })();
+    expect(run).toMatchObject({ status: "ok", found: 0 });
+    expect(db.created).toHaveLength(0);
+    expect(c.refund).toHaveBeenCalledOnce();
   });
 
   it("passes when CNPJ sede is in SP and vacancy was in RJ, saving CNPJ location (CNPJ > vaga)", async () => {

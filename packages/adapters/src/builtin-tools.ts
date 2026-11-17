@@ -1399,7 +1399,7 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "string",
           enum: Object.keys(SIGNAL_DISCOVERY_RECIPES),
           description:
-            "A buying signal a search can look for. Running ads are not one: search without it, then check the ads of the companies delivered.",
+            "Buying signal filter for company discovery. Use 'anuncios-meta' for companies advertising on Meta (Facebook/Instagram), 'abertura-de-vagas' or 'crescimento-de-equipes' for hiring, 'nova-empresa-aberta'/'nova-filial-ou-sede'/'expansao-geografica' for Federal Revenue events, 'licitacoes' for PNCP tenders, 'financiamento-bndes-finep' for BNDES, 'frota' for fleets, 'loja-virtual' for e-commerce. Google/LinkedIn ads cannot be discovered yet.",
         },
         segment: { type: "string", description: "Segment identifier or name." },
         cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
@@ -1417,7 +1417,15 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string", enum: ["mei", "me", "epp", "demais"] },
           description:
-            "Company sizes as the registry keeps them. A head count such as 2 to 20 people is me and epp; say so in one short sentence.",
+            "Legal company size bands in Federal Revenue (mei, me, epp, demais). A head count such as 2 to 20 people maps to me and epp; say so in one short sentence.",
+        },
+        capitalMin: {
+          type: "number",
+          description: "Minimum registered share capital (capital social) in BRL.",
+        },
+        capitalMax: {
+          type: "number",
+          description: "Maximum registered share capital (capital social) in BRL.",
         },
         branch: { type: "string", enum: ["matriz", "filial"] },
         openedFrom: { type: "string" },

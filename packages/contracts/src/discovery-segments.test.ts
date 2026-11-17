@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { BRAZIL_STATES } from "./brazil-states-list.js";
 import { DiscoveryCriteriaSchema } from "./discovery-rounds.js";
-import { criteriaForSegment, DISCOVERY_SEGMENTS, segmentById } from "./discovery-segments.js";
+import {
+  criteriaForSegment,
+  DISCOVERY_SEGMENTS,
+  resolveSegment,
+  segmentById,
+  segmentCnaes,
+  segmentForCnaes,
+} from "./discovery-segments.js";
 
 describe("the segments a search can pick", () => {
-  it("has a unique id, a Portuguese name, an industry and words for each", () => {
+  it("has a unique id, a Portuguese name, an industry, CNAEs, ad terms and words for each", () => {
     const ids = DISCOVERY_SEGMENTS.map((segment) => segment.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const segment of DISCOVERY_SEGMENTS) {
       expect(segment.pt.length).toBeGreaterThan(2);
       expect(segment.industry.length).toBeGreaterThan(2);
       expect(segment.terms.length).toBeGreaterThan(2);
+      expect(segment.adTerms.length).toBeGreaterThan(2);
+      expect(segment.cnaes.length).toBeGreaterThan(0);
     }
   });
 
@@ -47,6 +56,15 @@ describe("the segments a search can pick", () => {
 
   it("is enough to describe a search on its own", () => {
     expect(DiscoveryCriteriaSchema.safeParse({ segment: "construction" }).success).toBe(true);
+  });
+
+  it("resolves Portuguese or English segment labels, CNAEs and inferred segments", () => {
+    expect(resolveSegment("Indústria")?.id).toBe("manufacturing");
+    expect(resolveSegment("industria")?.id).toBe("manufacturing");
+    expect(resolveSegment("Industrial Manufacturing")?.id).toBe("manufacturing");
+    expect(segmentCnaes("legal")).toEqual(["6911", "6912"]);
+    expect(segmentForCnaes(["6911701"])?.id).toBe("legal");
+    expect(segmentForCnaes(["4930202"])?.id).toBe("logistics");
   });
 });
 

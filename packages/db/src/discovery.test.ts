@@ -738,4 +738,22 @@ describe("a company found by a signal", () => {
       candidate: null,
     });
   });
+
+  it("deduplicates unconfirmed candidates lacking domain and CNPJ by exact name and normalizes city state suffix", async () => {
+    const ctx = setup();
+    const first = await addCandidate(
+      ctx.prisma,
+      SPACE,
+      { name: "abler Vagas", location: { city: "Campinas - SP" } },
+      bot,
+    );
+    expect(first).toMatchObject({ result: "added" });
+    expect(ctx.discoveryCandidate.rows[0]?.location).toMatchObject({
+      city: "Campinas",
+      state: "SP",
+    });
+    const second = await addCandidate(ctx.prisma, SPACE, { name: "abler Vagas" }, bot);
+    expect(second).toMatchObject({ result: "exists" });
+    expect(ctx.discoveryCandidate.rows).toHaveLength(1);
+  });
 });

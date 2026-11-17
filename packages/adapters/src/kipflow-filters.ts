@@ -1,5 +1,5 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { splitCityPlace } from "@althius/contracts";
+import { segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES } from "@althius/contracts/cnae-catalog";
 
 /**
@@ -53,7 +53,8 @@ function subclassesOf(codes: string[]): string[] {
  * wide choice lists classes instead of subclasses.
  */
 function activityCondition(criteria: DiscoveryCriteria): Condition | undefined {
-  const subclasses = subclassesOf(criteria.cnaes ?? []);
+  const effective = criteria.cnaes?.length ? criteria.cnaes : [...segmentCnaes(criteria.segment)];
+  const subclasses = subclassesOf(effective);
   if (subclasses.length === 0) return undefined;
   const wide = subclasses.length > MAX_SUBCLASSES;
   const values = wide ? [...new Set(subclasses.map((code) => code.slice(0, 5)))] : subclasses;
@@ -187,13 +188,13 @@ export function asksBeyondRegistry(criteria: DiscoveryCriteria): boolean {
   );
 }
 
-/** The `$filter` of a search of active companies, head offices unless branches are asked. */
+/** The `$filter` of a search of active companies; filters `matriz` only when the user chose head offices or branches. */
 export function kipflowFilterOf(criteria: DiscoveryCriteria): Condition {
   const conditions: Condition[] = [{ situacao_cadastral: "ATIVA" }];
   const activity = activityCondition(criteria);
   if (activity) conditions.push(activity);
   conditions.push(...placeConditions(criteria));
-  conditions.push({ matriz: criteria.branch !== "filial" });
+  if (criteria.branch) conditions.push({ matriz: criteria.branch === "matriz" });
   conditions.push(...sizeConditions(criteria));
   if (criteria.openedFrom || criteria.openedTo) {
     conditions.push({

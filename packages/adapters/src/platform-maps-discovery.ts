@@ -123,6 +123,8 @@ export function asksRegistry(criteria: DiscoveryCriteria): boolean {
   return Boolean(
     criteria.cnaes?.length ||
       criteria.sizes?.length ||
+      criteria.capitalMin !== undefined ||
+      criteria.capitalMax !== undefined ||
       criteria.branch ||
       criteria.openedFrom ||
       criteria.openedTo ||
@@ -371,6 +373,16 @@ function domainLabel(domain: string | undefined): string | undefined {
  * words of the name agreeing. Added: the phone with or without the mobile's ninth digit; the same CEP and one
  * distinctive word; the site's name holding a distinctive word of the registry's name; the same CEP and street number.
  */
+const CORPORATE_SUFFIXES = new Set(["ltda", "sa", "me", "epp", "eireli", "ss", "slu", "mei", "ei"]);
+
+const coreWords = (value: string | null | undefined) =>
+  nameWords(value ?? "").filter((word) => !CORPORATE_SUFFIXES.has(word));
+
+/**
+ * How sure a registry row is the map's business, and by what. Single-word names only match on their own when the
+ * registry's trade/legal core is that exact single brand word (preventing generic 1-word false matches), or when phone,
+ * CEP or domain corroborates it.
+ */
 export function matchOf(
   place: FoundCompany,
   row: CnpjBaseResult,
@@ -380,10 +392,16 @@ export function matchOf(
   const placeWords = new Set(nameWords(place.name));
   const rowWords = new Set([...nameWords(row.tradeName ?? ""), ...nameWords(row.legalName ?? "")]);
   const shared = [...placeWords].filter((word) => rowWords.has(word)).length;
-  const nameScore =
-    placeWords.size > 0 && shared >= Math.min(2, placeWords.size)
-      ? 1 + shared / placeWords.size
-      : 0;
+  let strongNameMatch = placeWords.size >= 2 && shared >= 2;
+  if (!strongNameMatch && placeWords.size === 1 && shared === 1) {
+    const onlyWord = [...placeWords][0]!;
+    const tradeCore = coreWords(row.tradeName);
+    const legalCore = coreWords(row.legalName);
+    strongNameMatch =
+      (tradeCore.length === 1 && tradeCore[0] === onlyWord) ||
+      (legalCore.length === 1 && legalCore[0] === onlyWord);
+  }
+  const nameScore = strongNameMatch ? 1 + shared / placeWords.size : 0;
   const original = (samePhone ? 3 : 0) + nameScore;
   if (original >= 1) return { score: original, method: samePhone ? "phone" : "name" };
   if (row.phone && phoneVariants(phone).includes(row.phone)) {
@@ -709,7 +727,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
 export async function confirmInRegistry(
   prisma: MapsFirstDeps["prisma"],
   listed: FoundCompany[],
-  city: { name: string; state: string },
+  city: { name?: string; state?: string },
   criteria: DiscoveryCriteria,
   known: ReadonlySet<string>,
   leave: (reason: LeftReason) => void,
@@ -717,11 +735,11 @@ export async function confirmInRegistry(
 ): Promise<FoundCompany[]> {
   const registry = asksRegistry(criteria);
   const cnaes = subclassesOf(criteria.cnaes ?? []);
-  // With no activity chosen, names are looked up in the city only once their trigram indexes are built.
+  // With no activity chosen, names are looked up only once their trigram indexes are built.
   const nameIndexed = cnaes.length === 0 && (await cnpjNameIndexReady(prisma));
   const rows = await cnpjCandidatesForPlaces(prisma, {
-    state: city.state,
-    cityKey: foldKey(city.name),
+    ...(city.state ? { state: city.state } : {}),
+    ...(city.name ? { cityKey: foldKey(city.name) } : {}),
     cnaes,
     anyCnae: criteria.cnaeScope !== "primary",
     phones: listed.flatMap((place) => phoneVariants(registryPhone(place.profile?.phone))),
@@ -756,7 +774,7 @@ export async function confirmInRegistry(
     }
     const company = best
       ? merged(place, best.row, criteria.signal)
-      : { ...place, state: place.state ?? city.state };
+      : { ...place, ...(city.state ? { state: place.state ?? city.state } : {}) };
     if (!fitsRegistry(company, criteria)) {
       leave(registryMiss(company, criteria));
       continue;
@@ -795,6 +813,13 @@ export function registryMiss(company: FoundCompany, criteria: DiscoveryCriteria)
   const sizes = criteria.sizes ?? [];
   if (sizes.length > 0 && !sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase()))
     return "size";
+  if (
+    (criteria.capitalMin !== undefined && (profile.capital ?? -1) < criteria.capitalMin) ||
+    (criteria.capitalMax !== undefined &&
+      (profile.capital === undefined || profile.capital > criteria.capitalMax))
+  ) {
+    return "size";
+  }
   if (criteria.simples !== undefined && profile.simples !== criteria.simples) return "simples";
   if (criteria.mei !== undefined && profile.mei !== criteria.mei) return "mei";
   if (

@@ -458,4 +458,19 @@ describe("what a map search lists and costs", () => {
     });
     expect(costs[0]).toBe(200 + 2 * 4_000);
   });
+
+  it("refuses generic single-word false collisions unless trade/legal core equals that single word or domain/phone agrees", () => {
+    expect(
+      matchScore(
+        place({ name: "Cortex" }),
+        row({ tradeName: null, legalName: "PAPELARIA CORTEX BRASIL LTDA" }),
+      ),
+    ).toBe(0);
+    expect(
+      matchScore(
+        place({ name: "Translog" }),
+        row({ tradeName: "TRANSLOG", legalName: "TRANSLOG TRANSPORTES LTDA" }),
+      ),
+    ).toBeGreaterThanOrEqual(1);
+  });
 });

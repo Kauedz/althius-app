@@ -161,5 +161,31 @@ describe("companies hiring, through the platform's job search", () => {
       expect(await search(prisma)).toEqual([]);
       expect(asked.some((text) => text.includes("ILIKE"))).toBe(false);
     });
+
+    it("drops ATS boards and mismatched job titles, while confirming remote jobs in the requested state", async () => {
+      const prisma = registry([baseRow({ state: "SP" })], true).prisma;
+      const fetcher = vi.fn(async () =>
+        Response.json([
+          { companyName: "abler Vagas", title: "Motorista", city: "Campinas", state: "SP" },
+          {
+            companyName: "Translog",
+            title: "Estagiário Administrativo",
+            city: "Campinas",
+            state: "SP",
+          },
+          { companyName: "Translog", title: "Motorista", city: "Remoto" },
+        ]),
+      );
+      const found = await new PlatformJobsDiscovery({
+        prisma: prisma as never,
+        token: async () => "fake-token",
+        fetcher: fetcher as never,
+      }).search(
+        { country: "BR", signal: "abertura-de-vagas", jobRoles: ["Motorista"], state: "SP" },
+        5,
+      );
+      expect(found).toHaveLength(1);
+      expect(found[0]?.cnpj).toBe("11222333000181");
+    });
   });
 });

@@ -1,4 +1,5 @@
-import type { DiscoverySegmentId } from "@althius/contracts";
+import type { DiscoverySegment, DiscoverySegmentId } from "@althius/contracts";
+import { resolveSegment, segmentForCnaes } from "@althius/contracts";
 import { SIGNAL_ALIASES } from "./aliases.js";
 import type { SignalCollector, SignalConnectorId, SignalSourceId } from "./collectors.js";
 import {
@@ -10,7 +11,12 @@ import {
 } from "./collectors.js";
 import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPE_DEFINITIONS } from "./data.js";
 import type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse } from "./types.js";
-import { SEGMENT_SUGGESTIONS, SIGNAL_DISCOVERY_RECIPES, SIGNAL_USES } from "./uses.js";
+import {
+  DISCOVERY_SEGMENT_SIGNALS,
+  SEGMENT_SUGGESTIONS,
+  SIGNAL_DISCOVERY_RECIPES,
+  SIGNAL_USES,
+} from "./uses.js";
 
 export type {
   SignalAvailability,
@@ -31,6 +37,7 @@ export {
 export type { SegmentSuggestions, SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse };
 export {
+  DISCOVERY_SEGMENT_SIGNALS,
   SEGMENT_SUGGESTIONS,
   SIGNAL_ALIASES,
   SIGNAL_DISCOVERY_RECIPES,
@@ -131,6 +138,95 @@ export function suggestedSignalsForSegment(
   const first = map.signalIds.flatMap((id) => suggestionFor(id) ?? []);
   const picked = new Set(first.map((item) => item.id));
   return [...first, ...rest.filter((item) => !picked.has(item.id))];
+}
+
+/**
+ * Only signals that can actually run in a Discovery search today, ordered for the selected segment or CNAE
+ * activities. Guarantees no monitoring-only or unimplemented ("soon") signals appear in the Discovery filter list.
+ */
+export function discoverableSignalsForSegment(
+  segmentId?: string | null,
+  cnaes: readonly string[] = [],
+): DiscoveryChoice[] {
+  const choices = discoveryChoices();
+  const byId = new Map(choices.map((choice) => [choice.id, choice]));
+  const resolved = resolveSegment(segmentId) ?? segmentForCnaes(cnaes);
+  const preferredIds = resolved ? (DISCOVERY_SEGMENT_SIGNALS[resolved.id] ?? []) : [];
+  const first = preferredIds.flatMap((id) => {
+    const choice = byId.get(id);
+    return choice ? [choice] : [];
+  });
+  const seen = new Set(first.map((item) => item.id));
+  return [...first, ...choices.filter((choice) => !seen.has(choice.id))];
+}
+
+export interface DiscoveryNicheGroup {
+  recommended: SignalNiche[];
+  other: SignalNiche[];
+  inferredSegment?: DiscoverySegment;
+}
+
+/**
+ * Orders and separates hiring role niches based on the chosen segment or CNAE codes so incompatible sector roles
+ * (e.g. foreign-trade customs roles next to a law-firm CNAE) are never pushed upfront.
+ */
+export function nichesForDiscovery(
+  segmentId?: string | null,
+  cnaes: readonly string[] = [],
+): DiscoveryNicheGroup {
+  const resolved = resolveSegment(segmentId) ?? segmentForCnaes(cnaes);
+  const activeDivisions = new Set<string>(
+    cnaes
+      .map((code) => code.replace(/\D/g, "").slice(0, 2))
+      .filter((division) => division.length === 2),
+  );
+  if (activeDivisions.size === 0 && resolved) {
+    for (const prefix of resolved.cnaes) {
+      const div = prefix.slice(0, 2);
+      if (div.length === 2) activeDivisions.add(div);
+    }
+  }
+  if (!resolved && activeDivisions.size === 0) {
+    return { recommended: [...SIGNAL_NICHES], other: [] };
+  }
+  const preferredIds = new Set<string>(resolved?.nicheIds ?? []);
+  const matchesDivision = (niche: SignalNiche) =>
+    Boolean(niche.cnaeDivisions?.some((div) => activeDivisions.has(div)));
+
+  const matched: SignalNiche[] = [];
+  const transversalFallback: SignalNiche[] = [];
+  const incompatible: SignalNiche[] = [];
+
+  for (const niche of SIGNAL_NICHES) {
+    if (matchesDivision(niche)) {
+      matched.push(niche);
+    } else if (
+      preferredIds.has(niche.id) &&
+      (!niche.cnaeDivisions?.length || activeDivisions.size === 0)
+    ) {
+      matched.push(niche);
+    } else if (niche.transversal) {
+      transversalFallback.push(niche);
+    } else {
+      incompatible.push(niche);
+    }
+  }
+
+  // Keep matched niches in sector-relevance order (explicit division/niche match first), then transversal depts
+  const recommended =
+    matched.length > 0
+      ? [...matched, ...transversalFallback.filter((item) => !matched.includes(item))]
+      : [...transversalFallback];
+  const recommendedSet = new Set(recommended.map((niche) => niche.id));
+  const other = [
+    ...transversalFallback.filter((niche) => !recommendedSet.has(niche.id)),
+    ...incompatible,
+  ];
+  return {
+    recommended,
+    other,
+    ...(resolved ? { inferredSegment: resolved } : {}),
+  };
 }
 
 export function signalTypesByFamily(familyId: string): SignalType[] {

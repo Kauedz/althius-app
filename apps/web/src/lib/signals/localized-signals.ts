@@ -96,9 +96,9 @@ export function useLocalizedSignals() {
   };
 
   const kinds: Record<string, string> = {
-    "abertura-de-vagas": t`Job openings`,
+    "abertura-de-vagas": t`Job openings by role`,
     "primeira-contratacao": t`First role hire`,
-    "crescimento-de-equipes": t`Team growth`,
+    "crescimento-de-equipes": t`Hiring in volume (3+ open roles)`,
     "contratacao-gtm-revops": t`Sales, marketing, and RevOps`,
     "dores-em-vagas": t`Pains and projects described in postings`,
     "nova-lideranca": t`New leadership`,
@@ -131,9 +131,9 @@ export function useLocalizedSignals() {
     "mudanca-de-ferramenta": t`Tool adoption or change`,
     migracoes: t`Announced migration`,
     certificacoes: t`Certification`,
-    "nova-empresa-aberta": t`New company opened`,
-    "nova-filial-ou-sede": t`New branch or relocation`,
-    "expansao-geografica": t`State expansion`,
+    "nova-empresa-aberta": t`New company opened (90 days)`,
+    "nova-filial-ou-sede": t`New branch opened (Receita Federal)`,
+    "expansao-geografica": t`Expansion: branch in another state`,
     "negociacao-parada": t`Stalled negotiation`,
     "sem-resposta": t`No reply`,
     "proposta-recusada": t`Rejected proposal`,

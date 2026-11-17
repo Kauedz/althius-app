@@ -162,6 +162,8 @@ export type CnpjBaseQuery = {
   excludeDistrictKeys: string[];
   /** Sizes as the product names them: an MEI, or a micro (ME), small (EPP) or other company that is not an MEI. */
   sizes: ("mei" | "me" | "epp" | "demais")[];
+  capitalMin?: number | undefined;
+  capitalMax?: number | undefined;
   mei?: boolean | undefined;
   simples?: boolean | undefined;
   headOffice?: boolean | undefined;
@@ -238,7 +240,17 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     const bySize = Prisma.sql`(c."size" = ANY(${codes}::text[]) AND c."mei" IS NOT TRUE)`;
     where.push(query.sizes.includes("mei") ? Prisma.sql`(${bySize} OR c."mei" = true)` : bySize);
   }
-  if (query.mei !== undefined) where.push(Prisma.sql`c."mei" IS NOT DISTINCT FROM ${query.mei}`);
+  if (query.capitalMin !== undefined) {
+    where.push(Prisma.sql`c."capital" >= ${query.capitalMin}`);
+  }
+  if (query.capitalMax !== undefined) {
+    where.push(Prisma.sql`c."capital" <= ${query.capitalMax}`);
+  }
+  if (query.mei === true) {
+    where.push(Prisma.sql`c."mei" = true`);
+  } else if (query.mei === false) {
+    where.push(Prisma.sql`c."mei" IS NOT TRUE`);
+  }
   if (query.simples !== undefined) {
     where.push(Prisma.sql`c."simples" IS NOT DISTINCT FROM ${query.simples}`);
   }
@@ -290,28 +302,35 @@ export async function knownCnpjRoots(
 
 /** What a map place can be told by in the registry: its phone numbers (DDD and number) and words of its name. */
 export type CnpjPlaceLookup = {
-  state: string;
-  /** The folded name of the city it is in. */
-  cityKey: string;
-  /** Seven-digit CNAE subclasses the company must have; none: any activity, and only a phone can match it. */
+  /** Two-letter state code; when omitted, searches across all states (only with indexed names, CNAEs or phones). */
+  state?: string | undefined;
+  /** Folded name of the city to narrow to; when omitted, looks across the whole state/country. */
+  cityKey?: string | undefined;
+  /** Seven-digit CNAE subclasses the company must have; none: any activity. */
   cnaes: string[];
   anyCnae: boolean;
   phones: string[];
   /**
-   * ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used with CNAEs, which narrow the scan, or, with no
-   * CNAE, only when `nameIndexed` says the names have their trigram indexes.
+   * ILIKE patterns of the place's name, such as "%SILVA%ADVOGADOS%". Used with CNAEs or when `nameIndexed` says the
+   * names have their trigram indexes.
    */
   namePatterns: string[];
-  /** The names can be looked up in the whole city with no CNAE: true only when `cnpjNameIndexReady` is. */
+  /** The names can be looked up across the table via trigram GIN indexes: true only when `cnpjNameIndexReady` is. */
   nameIndexed?: boolean;
   /** CEPs (eight digits) of the places: with CNAEs, the companies of the activity at the same CEP. */
   postalCodes?: string[];
   limit: number;
 };
 
+/** The columns a candidate carries, from `cnpj_establishments e`, `cnpj_cities ci` and `cnpj_companies c`. */
+const CANDIDATE_COLUMNS = Prisma.sql`e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae",
+  e."secondaryCnaes", e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
+  e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
+
 /**
- * The active establishments of one city that may be the businesses a map listed there: the same phone, or, among the
- * companies of the activity asked, a name with the same words or the same CEP. The caller decides which one each place is.
+ * Active establishments that may correspond to places/ads/jobs discovered externally: each lookup strategy (phone, CEP,
+ * tradeName trigram, legalName trigram) runs as its own UNION branch so Postgres always uses the dedicated index instead
+ * of falling back to slow full-table scans when cross-table OR conditions meet broad CNAE prefixes.
  */
 export async function cnpjCandidatesForPlaces(
   db: Db,
@@ -325,69 +344,40 @@ export async function cnpjCandidatesForPlaces(
       ? [...new Set((lookup.postalCodes ?? []).filter((code) => /^\d{8}$/.test(code)))]
       : [];
   if (phones.length === 0 && patterns.length === 0 && postalCodes.length === 0) return [];
-  if (lookup.cnaes.length === 0) return cnpjCandidatesByNameInCity(db, lookup, phones, patterns);
-  const where: Prisma.Sql[] = [
-    Prisma.sql`e."state" = ${lookup.state}`,
-    Prisma.sql`ci."nameKey" = ${lookup.cityKey}`,
-  ];
+
+  const placeTerms: Prisma.Sql[] = [];
+  if (lookup.state) placeTerms.push(Prisma.sql`e."state" = ${lookup.state}`);
+  if (lookup.cityKey) {
+    placeTerms.push(
+      Prisma.sql`e."cityCode" IN (SELECT "code" FROM "cnpj_cities" WHERE "nameKey" = ${lookup.cityKey})`,
+    );
+  }
   if (lookup.cnaes.length > 0) {
-    where.push(
+    placeTerms.push(
       lookup.anyCnae
         ? Prisma.sql`(e."mainCnae" = ANY(${lookup.cnaes}::text[]) OR e."secondaryCnaes" && ${lookup.cnaes}::text[])`
         : Prisma.sql`e."mainCnae" = ANY(${lookup.cnaes}::text[])`,
     );
   }
-  const matches: Prisma.Sql[] = [];
-  if (phones.length > 0) matches.push(Prisma.sql`e."phone" = ANY(${phones}::text[])`);
-  if (patterns.length > 0) {
-    matches.push(Prisma.sql`e."tradeName" ILIKE ANY(${patterns}::text[])`);
-    matches.push(Prisma.sql`c."legalName" ILIKE ANY(${patterns}::text[])`);
-  }
-  if (postalCodes.length > 0) {
-    matches.push(Prisma.sql`e."postalCode" = ANY(${postalCodes}::text[])`);
-  }
-  where.push(Prisma.sql`(${Prisma.join(matches, " OR ")})`);
-  return db.$queryRaw<CnpjBaseResult[]>`
-    SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
-      e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
-      e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
-    FROM "cnpj_establishments" e
-    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
-    WHERE ${Prisma.join(where, " AND ")}
-    LIMIT ${lookup.limit}`;
-}
+  const baseWhere = placeTerms.length > 0 ? Prisma.join(placeTerms, " AND ") : Prisma.sql`TRUE`;
 
-/** The columns a candidate carries, from `cnpj_establishments e`, `cnpj_cities ci` and `cnpj_companies c`. */
-const CANDIDATE_COLUMNS = Prisma.sql`e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae",
-  e."secondaryCnaes", e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
-  e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
-
-/**
- * With no activity to narrow the scan, a name is looked up through the trigram indexes of the trade names and the legal
- * names, each branch on its own so each uses its index, and only then kept to the city. Without those indexes this
- * scans the whole table: the caller asks `cnpjNameIndexReady` first.
- */
-async function cnpjCandidatesByNameInCity(
-  db: Db,
-  lookup: CnpjPlaceLookup,
-  phones: string[],
-  patterns: string[],
-): Promise<CnpjBaseResult[]> {
-  const inCity = Prisma.sql`e."state" = ${lookup.state}
-    AND e."cityCode" IN (SELECT "code" FROM "cnpj_cities" WHERE "nameKey" = ${lookup.cityKey})`;
   const branches: Prisma.Sql[] = [];
   if (phones.length > 0) {
     branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
-      WHERE ${inCity} AND e."phone" = ANY(${phones}::text[])`);
+      WHERE ${baseWhere} AND e."phone" = ANY(${phones}::text[])`);
+  }
+  if (postalCodes.length > 0) {
+    branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
+      WHERE ${baseWhere} AND e."postalCode" = ANY(${postalCodes}::text[])`);
   }
   if (patterns.length > 0) {
     branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_establishments" e
-      WHERE ${inCity} AND e."tradeName" ILIKE ANY(${patterns}::text[])`);
+      WHERE ${baseWhere} AND e."tradeName" ILIKE ANY(${patterns}::text[])`);
     branches.push(Prisma.sql`SELECT e."cnpj" FROM "cnpj_companies" c
       JOIN "cnpj_establishments" e ON e."root" = c."root"
-      WHERE c."legalName" ILIKE ANY(${patterns}::text[]) AND ${inCity}`);
+      WHERE c."legalName" ILIKE ANY(${patterns}::text[]) AND ${baseWhere}`);
   }
+  if (branches.length === 0) return [];
   return db.$queryRaw<CnpjBaseResult[]>`
     SELECT ${CANDIDATE_COLUMNS}
     FROM "cnpj_establishments" e

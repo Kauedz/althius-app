@@ -22,9 +22,12 @@ describe("a search before its card", () => {
     });
   });
 
-  it("refuses a signal no source can look for, so no card is shown for it", () => {
+  it("refuses a signal no source can look for, while allowing Meta ads discovery", () => {
     const ads = shapeDiscoverySearchArgs({ exactCount: 10, signal: "anuncios" });
     expect(ads).toMatchObject({ error: expect.stringContaining("not a filter") });
+    expect(shapeDiscoverySearchArgs({ exactCount: 10, signal: "anuncios-meta" })).toEqual({
+      args: { exactCount: 10, signal: "anuncios-meta" },
+    });
     expect(shapeDiscoverySearchArgs({ exactCount: 10, signal: "abertura-de-vagas" })).toEqual({
       args: { exactCount: 10, signal: "abertura-de-vagas" },
     });

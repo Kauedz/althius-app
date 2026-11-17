@@ -1,5 +1,5 @@
 import type { DiscoveryCriteria, TaxRegime } from "@althius/contracts";
-import { brlToCostMicros, normalizeDomain, splitCityPlace } from "@althius/contracts";
+import { brlToCostMicros, normalizeDomain, segmentCnaes, splitCityPlace } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { knownCnpjRoots } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -147,7 +147,7 @@ export function completedByFilters(
   if (criteria.simples !== undefined && profile.simples === undefined)
     profile.simples = criteria.simples;
   if (criteria.mei !== undefined && profile.mei === undefined) profile.mei = criteria.mei;
-  profile.branch = criteria.branch ?? "matriz";
+  if (criteria.branch) profile.branch = criteria.branch;
   const named = [criteria.city, ...(criteria.cities ?? [])]
     .filter((value): value is string => Boolean(value))
     .map((value) => splitCityPlace(value).name);
@@ -197,7 +197,7 @@ function canAnswerSignal(signal: string) {
   return (criteria: DiscoveryCriteria) =>
     criteria.signal === signal &&
     (criteria.country ?? "BR") === "BR" &&
-    Boolean(criteria.cnaes?.length || criteria.state) &&
+    Boolean(criteria.cnaes?.length || segmentCnaes(criteria.segment).length || criteria.state) &&
     !criteria.districts?.length &&
     !criteria.excludeDistricts?.length &&
     criteria.minRating === undefined &&

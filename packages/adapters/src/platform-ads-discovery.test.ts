@@ -1,6 +1,11 @@
 import type { CnpjBaseResult } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
-import { adsLibraryUrl, companyOfMetaAd, PlatformAdsDiscovery } from "./platform-ads-discovery.js";
+import {
+  adsLibraryUrl,
+  adsQueryOf,
+  companyOfMetaAd,
+  PlatformAdsDiscovery,
+} from "./platform-ads-discovery.js";
 
 const baseRow = (patch: Partial<CnpjBaseResult>): CnpjBaseResult => ({
   cnpj: "11222333000181",
@@ -163,5 +168,32 @@ describe("companies running ads, through the platform's ads search", () => {
     expect(fetcher).not.toHaveBeenCalled();
     const keyless = new PlatformAdsDiscovery({ prisma: {} as never, token: async () => undefined });
     await expect(keyless.search(criteria, 5)).rejects.toThrow("not set up");
+  });
+
+  it("uses commercial segment terms instead of bureaucratic CNAE prose and accepts segment without explicit query", async () => {
+    expect(adsQueryOf({ country: "BR", cnaes: ["6204000", "6202300"] })).toContain("software");
+    expect(adsQueryOf({ country: "BR", segment: "legal" })).toContain("escritório de advocacia");
+    const { provider, fetcher } = ads(
+      [ad("Silva & Souza Advogados")],
+      [
+        baseRow({
+          tradeName: "SILVA SOUZA",
+          legalName: "SILVA E SOUZA ADVOGADOS ASSOCIADOS",
+          mainCnae: "6911701",
+          state: "PR",
+          cityName: "LONDRINA",
+        }),
+      ],
+    );
+    const found = await provider.search(
+      { country: "BR", signal: "anuncios-meta", segment: "legal" },
+      5,
+      undefined,
+      undefined,
+      { spaceId: "ws" },
+    );
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("11222333000181");
   });
 });

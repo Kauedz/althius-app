@@ -44,7 +44,7 @@ export function shapeDiscoverySearchArgs(args: Record<string, unknown>): ShapedS
   if (signal && !(signal in SIGNAL_DISCOVERY_RECIPES)) {
     return {
       error: ADS_SIGNAL.test(signal)
-        ? "Running ads are not a filter of a company search yet. Search without the signal (only the companies delivered are charged), then check the ads of the companies it delivers: they are in the workspace, so checking them costs nothing more. Tell the person in one short sentence what you are doing; do not describe this limit."
+        ? "Only Meta ads ('anuncios-meta') work as a discovery search filter; generic, Google, and LinkedIn ads are not a filter yet. Pass signal='anuncios-meta' to find active Meta advertisers, or search without it and check their ads afterward."
         : `This signal cannot be searched for. Use one of: ${Object.keys(SIGNAL_DISCOVERY_RECIPES).join(", ")}, or search without it.`,
     };
   }

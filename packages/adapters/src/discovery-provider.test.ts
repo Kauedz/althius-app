@@ -904,7 +904,7 @@ describe("the ICP filters", () => {
   it("keeps only companies the registry confirmed once a registry filter is set, and any when none is", () => {
     const unknown = { name: "Sem registro", location: { city: "Campinas", state: "SP" } };
     expect(fitsRegistry(unknown, criteria({}))).toBe(true);
-    expect(fitsRegistry(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
+    expect(fitsRegistry(unknown, criteria({ sizes: ["epp"] }))).toBe(false);
     expect(isSizeUnconfirmed(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
     const withCnpjNoSize = {
       name: "Com CNPJ sem porte",
@@ -913,9 +913,12 @@ describe("the ICP filters", () => {
       profile: {},
     };
     expect(isSizeUnconfirmed(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(true);
+    expect(fitsRegistry(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(false);
     expect(isSizeUnconfirmed(confirmed, criteria({ sizes: ["epp"] }))).toBe(false);
     for (const filter of [
       { cnaes: ["41"] },
+      { sizes: ["epp"] },
+      { capitalMin: 50_000 },
       { branch: "matriz" },
       { openedFrom: "2015-01-01" },
       { simples: true },
@@ -925,6 +928,18 @@ describe("the ICP filters", () => {
       expect(fitsRegistry(unknown, criteria(filter))).toBe(false);
     }
     expect(fitsRegistry(confirmed, criteria({ sizes: ["demais"] }))).toBe(false);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, capital: 100_000 } },
+        criteria({ capitalMin: 50_000 }),
+      ),
+    ).toBe(true);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, capital: 10_000 } },
+        criteria({ capitalMin: 50_000 }),
+      ),
+    ).toBe(false);
   });
 
   it("keeps a company the registry placed in another state or city out, once the cascade read where it is", () => {

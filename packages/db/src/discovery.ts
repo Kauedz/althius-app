@@ -21,6 +21,7 @@ import {
   normalizeCnpj,
   normalizeDomain,
   normalizePostalCode,
+  splitCityPlace,
   TAX_REGIMES,
 } from "@althius/contracts";
 import { createAccountWithDomain, createSignal } from "./accounts.js";
@@ -170,8 +171,52 @@ export async function addCandidate(
         ...(inRound ? { inRound } : {}),
       };
     }
+  } else {
+    const cleanName = input.name.trim();
+    const excludedByName = await prisma.discoveryExclusion.findFirst({
+      where: { spaceId, name: cleanName },
+    });
+    if (excludedByName) {
+      return { result: "excluded", candidate: null };
+    }
+    const accountByName = await prisma.targetAccount.findFirst({
+      where: { spaceId, name: cleanName },
+      select: { id: true, assignedUserId: true },
+    });
+    if (accountByName) {
+      const signalAdded = input.evidence
+        ? await addEvidenceSignal(prisma, spaceId, accountByName.id, input.evidence, creator)
+        : false;
+      return {
+        result: "in_accounts",
+        candidate: null,
+        assignedUserId: accountByName.assignedUserId,
+        ...(input.evidence ? { signalAdded } : {}),
+      };
+    }
+    const existingByName = await prisma.discoveryCandidate.findFirst({
+      where: { spaceId, name: cleanName },
+    });
+    if (existingByName) {
+      const tagged = input.roundId
+        ? (
+            await prisma.discoveryCandidate.updateMany({
+              where: { spaceId, id: existingByName.id },
+              data: { roundId: input.roundId },
+            })
+          ).count > 0
+        : false;
+      return {
+        result: "exists",
+        candidate: toCandidateDto(
+          tagged ? { ...existingByName, roundId: input.roundId ?? null } : existingByName,
+        ),
+        ...(tagged ? { inRound: tagged } : {}),
+      };
+    }
   }
 
+  const normalizedCity = input.location?.city ? splitCityPlace(input.location.city) : undefined;
   const location = input.location
     ? AccountLocationSchema.parse({
         ...Object.fromEntries(
@@ -179,6 +224,8 @@ export async function addCandidate(
             ([, value]) => value !== undefined && value !== null && value !== "",
           ),
         ),
+        ...(normalizedCity?.name ? { city: normalizedCity.name } : {}),
+        ...(!input.location.state && normalizedCity?.state ? { state: normalizedCity.state } : {}),
         ...(normalizePostalCode(input.location.postalCode)
           ? { postalCode: normalizePostalCode(input.location.postalCode) as string }
           : {}),

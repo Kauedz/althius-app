@@ -1,6 +1,10 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
+import { segmentCnaes } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import type { CnpjBaseResult, PrismaClient } from "@althius/db";
+import { companyOfBase } from "./cnpj-base.js";
 import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import { fitsRegistry } from "./discovery-provider.js";
 
 /** Public sources, read without a key: they are free and need no vendor. */
 const PNCP_CONTRACTS = "https://pncp.gov.br/api/consulta/v1/contratos";
@@ -21,8 +25,55 @@ const BNDES_OPERATIONS = [
 
 const PNCP_PAGE = 500;
 const PNCP_PAGES = 4;
-const BNDES_ROWS = 300;
+const PNCP_PAGES_FILTERED = 10;
+const BNDES_ROWS = 500;
 const DAY_MS = 86_400_000;
+
+type RegistryDb = Pick<PrismaClient, "$queryRaw">;
+
+async function enrichBatchFromCnpjBase(
+  prisma: RegistryDb | undefined,
+  companies: FoundCompany[],
+  criteria: DiscoveryCriteria,
+): Promise<FoundCompany[]> {
+  if (!prisma || companies.length === 0) return companies;
+  const cnpjs = [
+    ...new Set(
+      companies.map((c) => c.cnpj?.replace(/\D/g, "")).filter((c): c is string => Boolean(c)),
+    ),
+  ];
+  if (cnpjs.length === 0) return companies;
+  let rows: CnpjBaseResult[] = [];
+  try {
+    rows = await prisma.$queryRaw<CnpjBaseResult[]>`
+      SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
+        e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
+        e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
+      FROM "cnpj_establishments" e
+      JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+      LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+      WHERE e."cnpj" = ANY(${cnpjs}::text[])`;
+  } catch {
+    return companies;
+  }
+  const byCnpj = new Map(rows.map((r) => [r.cnpj, r]));
+  const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
+  const effective: DiscoveryCriteria =
+    segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
+  return companies
+    .map((company) => {
+      const row = company.cnpj ? byCnpj.get(company.cnpj) : undefined;
+      if (!row) return company;
+      const base = companyOfBase(row, company.evidence?.typeId);
+      return {
+        ...base,
+        ...(company.name ? { name: company.name } : {}),
+        ...(company.domain ? { domain: company.domain } : {}),
+        ...(company.evidence ? { evidence: company.evidence } : {}),
+      };
+    })
+    .filter((company) => fitsRegistry(company, effective));
+}
 
 type Row = Record<string, unknown>;
 
@@ -74,10 +125,12 @@ async function readJson(fetcher: typeof fetch, url: string): Promise<Row> {
 export class PncpTenderDiscovery implements DiscoveryProvider {
   private readonly fetcher: typeof fetch;
   private readonly now: () => Date;
+  private readonly prisma?: RegistryDb;
 
-  constructor(options: { fetcher?: typeof fetch; now?: () => Date } = {}) {
+  constructor(options: { fetcher?: typeof fetch; now?: () => Date; prisma?: RegistryDb } = {}) {
     this.fetcher = options.fetcher ?? fetch;
     this.now = options.now ?? (() => new Date());
+    this.prisma = options.prisma;
   }
 
   async search(
@@ -88,11 +141,22 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
   ): Promise<FoundCompany[]> {
     const now = this.now();
     const from = new Date(now.getTime() - windowOf(criteria, "tenders") * DAY_MS);
-    // More suppliers than companies wanted: the place and the registry take some out afterwards.
-    const wanted = limit * 3;
+    const hasNarrowFilter = Boolean(
+      criteria.state ||
+        criteria.city ||
+        criteria.cities?.length ||
+        criteria.cnaes?.length ||
+        criteria.segment ||
+        criteria.sizes?.length ||
+        criteria.capitalMin !== undefined ||
+        criteria.branch,
+    );
+    const maxPages = hasNarrowFilter ? PNCP_PAGES_FILTERED : PNCP_PAGES;
+    // Collect a deep pool when filtered by place/CNAE so national contracts don't crowd out the target state/sector.
+    const poolTarget = hasNarrowFilter ? Math.max(limit * 30, 300) : limit * 3;
     const bySupplier = new Map<string, FoundCompany>();
     let returned = 0;
-    for (let page = 1; page <= PNCP_PAGES && bySupplier.size < wanted; page += 1) {
+    for (let page = 1; page <= maxPages && bySupplier.size < poolTarget; page += 1) {
       const query = new URLSearchParams({
         dataInicial: ymd(from),
         dataFinal: ymd(now),
@@ -127,7 +191,9 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
       }
       if (rows.length < PNCP_PAGE) break;
     }
-    const found = [...bySupplier.values()].slice(0, wanted);
+    const pool = [...bySupplier.values()];
+    const enriched = await enrichBatchFromCnpjBase(this.prisma, pool, criteria);
+    const found = enriched.slice(0, limit * 3);
     onStats?.({ returned, named: bySupplier.size, inPlace: found.length });
     return found;
   }
@@ -140,10 +206,12 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
 export class BndesDiscovery implements DiscoveryProvider {
   private readonly fetcher: typeof fetch;
   private readonly now: () => Date;
+  private readonly prisma?: RegistryDb;
 
-  constructor(options: { fetcher?: typeof fetch; now?: () => Date } = {}) {
+  constructor(options: { fetcher?: typeof fetch; now?: () => Date; prisma?: RegistryDb } = {}) {
     this.fetcher = options.fetcher ?? fetch;
     this.now = options.now ?? (() => new Date());
+    this.prisma = options.prisma;
   }
 
   async search(
@@ -205,7 +273,8 @@ export class BndesDiscovery implements DiscoveryProvider {
         },
       });
     }
-    const found = [...byCompany.values()].slice(0, limit * 3);
+    const enriched = await enrichBatchFromCnpjBase(this.prisma, [...byCompany.values()], criteria);
+    const found = enriched.slice(0, limit * 3);
     onStats?.({ returned, named: byCompany.size, inPlace: found.length });
     return found;
   }

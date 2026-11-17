@@ -12,6 +12,7 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "comex-e-importacao",
     name: "Comex e importação",
+    cnaeDivisions: ["46", "49", "50", "51", "52"],
     suggestedRoles: [
       "Analista de comércio exterior",
       "Coordenador de importação",
@@ -22,6 +23,8 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "contabilidade-e-tributario",
     name: "Contabilidade e tributário",
+    cnaeDivisions: ["69", "70", "64", "66"],
+    transversal: true,
     suggestedRoles: [
       "Analista fiscal",
       "Coordenador tributário",
@@ -32,6 +35,8 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "juridico-empresarial",
     name: "Jurídico empresarial",
+    cnaeDivisions: ["69"],
+    transversal: true,
     suggestedRoles: [
       "Advogado empresarial",
       "Analista jurídico",
@@ -42,6 +47,7 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "energia-e-mercado-livre",
     name: "Energia e mercado livre",
+    cnaeDivisions: ["35", "06", "19", "27", "42", "43"],
     suggestedRoles: [
       "Analista de energia",
       "Gestor de mercado livre",
@@ -51,7 +57,41 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   },
   {
     id: "industria-fornecedores-b2b",
-    name: "Indústria, fornecedores B2B",
+    name: "Indústria e produção",
+    cnaeDivisions: [
+      "05",
+      "07",
+      "08",
+      "09",
+      "10",
+      "11",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "71",
+      "80",
+    ],
     suggestedRoles: [
       "Engenheiro de manutenção",
       "Comprador industrial",
@@ -62,6 +102,7 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "logistica-e-transporte",
     name: "Logística e transporte",
+    cnaeDivisions: ["49", "50", "51", "52", "53", "45", "46", "47"],
     suggestedRoles: [
       "Analista de logística",
       "Coordenador de transporte",
@@ -71,7 +112,9 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   },
   {
     id: "corretoras-de-beneficios",
-    name: "Corretoras de benefícios",
+    name: "RH e benefícios",
+    cnaeDivisions: ["65", "66", "78", "81", "82", "86", "87"],
+    transversal: true,
     suggestedRoles: [
       "Consultor de benefícios",
       "Analista de recursos humanos",
@@ -82,6 +125,7 @@ export const SIGNAL_NICHES: SignalNiche[] = [
   {
     id: "agro-b2b",
     name: "Agro B2B",
+    cnaeDivisions: ["01", "02", "03"],
     suggestedRoles: [
       "Agrônomo",
       "Gerente comercial agro",
@@ -90,8 +134,23 @@ export const SIGNAL_NICHES: SignalNiche[] = [
     ],
   },
   {
+    id: "tecnologia-e-ti",
+    name: "Tecnologia e TI",
+    cnaeDivisions: ["61", "62", "63", "26"],
+    transversal: true,
+    suggestedRoles: [
+      "Desenvolvedor Full Stack",
+      "Tech Lead",
+      "Product Manager",
+      "Engenheiro DevOps",
+      "Analista de TI",
+    ],
+  },
+  {
     id: "vendas-e-gtm",
     name: "Vendas e GTM",
+    cnaeDivisions: [],
+    transversal: true,
     suggestedRoles: ["SDR", "BDR", "Closer", "RevOps", "Gerente comercial"],
   },
 ];
@@ -111,9 +170,9 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     description: "Vagas abertas pela empresa, por função ou área.",
     nicheIds: ALL_NICHES,
     kinds: [
-      { id: "abertura-de-vagas", name: "Abertura de vagas" },
+      { id: "abertura-de-vagas", name: "Contratação aberta por cargo" },
       { id: "primeira-contratacao", name: "Primeira vaga da função" },
-      { id: "crescimento-de-equipes", name: "Crescimento de equipe" },
+      { id: "crescimento-de-equipes", name: "Contratação em escala (3+ vagas)" },
       {
         id: "contratacao-gtm-revops",
         name: "Vendas, marketing e RevOps",
@@ -279,8 +338,8 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     nicheIds: ALL_NICHES,
     kinds: [
       { id: "nova-empresa-aberta", name: "Empresa nova" },
-      { id: "nova-filial-ou-sede", name: "Nova filial ou mudança de sede" },
-      { id: "expansao-geografica", name: "Expansão para outro estado" },
+      { id: "nova-filial-ou-sede", name: "Nova filial aberta (Receita Federal)" },
+      { id: "expansao-geografica", name: "Expansão para outro estado (nova filial)" },
     ],
   },
   {

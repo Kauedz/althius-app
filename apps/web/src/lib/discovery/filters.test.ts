@@ -180,11 +180,28 @@ describe("the choices over the companies found", () => {
     }
   });
 
-  it("keeps a company whose place is unknown, but asks a site or a phone of it when asked", () => {
+  it("drops candidates lacking required place, capital, signal or contact details", () => {
     const silent = company({ location: null, profile: null });
-    expect(fits(silent, choose({ state: "PE", cities: ["Recife"] }))).toBe(true);
+    expect(fits(silent, choose({ state: "PE", cities: ["Recife"] }))).toBe(false);
     expect(fits(silent, choose({ districts: ["Centro"] }))).toBe(false);
     expect(fits(silent, choose({ hasPhone: true }))).toBe(false);
     expect(fits(company({ domain: null }), choose({ hasWebsite: true }))).toBe(false);
+    expect(fits(company(), choose({ cities: ["Campinas - SP"] }))).toBe(true);
+    expect(fits(company(), choose({ cities: ["Campinas - MG"] }))).toBe(false);
+    expect(fits(company(), choose({ capitalMin: 50_000 }))).toBe(false);
+    expect(
+      fits(
+        company({ profile: { ...company().profile, capital: 100_000 } }),
+        choose({ capitalMin: 50_000 }),
+      ),
+    ).toBe(true);
+    expect(
+      fits(
+        company({
+          evidence: { typeId: "anuncios-meta", phrase: "Ad", source: "anuncios" },
+        }),
+        choose({ signal: "licitacoes" }),
+      ),
+    ).toBe(false);
   });
 });

@@ -7,8 +7,10 @@ import {
 } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  discoverableSignalsForSegment,
   discoveryChoices,
   findSignalType,
+  nichesForDiscovery,
   resolveSignal,
   SEGMENT_SUGGESTIONS,
   SIGNAL_ALIASES,
@@ -66,7 +68,7 @@ describe("Signal Catalog", () => {
 
   it("mantém o catálogo enxuto: 22 sinais, e cada tipo pertence a um deles", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(5);
-    expect(SIGNAL_NICHES).toHaveLength(9);
+    expect(SIGNAL_NICHES).toHaveLength(10);
     expect(SIGNAL_TYPES).toHaveLength(22);
     expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
     expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
@@ -316,5 +318,20 @@ describe("Signal Catalog", () => {
     for (const id of Object.keys(DISCOVERY_SIGNAL_CREDITS_PER_COMPANY)) {
       expect(SIGNAL_DISCOVERY_RECIPES[id], id).toBeDefined();
     }
+  });
+
+  it("acopla sinais descobríveis e nichos de vagas ao CNAE e segmento selecionados", () => {
+    const legalSignals = discoverableSignalsForSegment("legal");
+    expect(legalSignals.every((s) => SIGNAL_DISCOVERY_RECIPES[s.id] !== undefined)).toBe(true);
+    expect(legalSignals[0]?.id).toBe("abertura-de-vagas");
+
+    const legalNiches = nichesForDiscovery(undefined, ["6911701"]);
+    expect(legalNiches.recommended.map((n) => n.id)).toContain("juridico-empresarial");
+    expect(legalNiches.recommended.map((n) => n.id)).not.toContain("comex-e-importacao");
+    expect(legalNiches.other.map((n) => n.id)).toContain("comex-e-importacao");
+
+    const comexNiches = nichesForDiscovery("foreign_trade");
+    expect(comexNiches.recommended[0]?.id).toBe("comex-e-importacao");
+    expect(comexNiches.other.map((n) => n.id)).toContain("agro-b2b");
   });
 });

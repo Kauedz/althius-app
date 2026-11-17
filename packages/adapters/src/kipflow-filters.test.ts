@@ -17,10 +17,11 @@ const conditions = (own: Partial<DiscoveryCriteria>) =>
   (kipflowFilterOf(criteria(own)) as { $and: Record<string, unknown>[] }).$and;
 
 describe("the filter a search asks of the company data service", () => {
-  it("always asks for active head offices", () => {
+  it("asks for active companies and only filters matriz when branch is explicitly chosen", () => {
     const all = conditions({ cnaes: ["4120400"] });
     expect(all).toContainEqual({ situacao_cadastral: "ATIVA" });
-    expect(all).toContainEqual({ matriz: true });
+    expect(all.some((item) => "matriz" in item)).toBe(false);
+    expect(conditions({ cnaes: ["4120400"], branch: "matriz" })).toContainEqual({ matriz: true });
     expect(conditions({ cnaes: ["4120400"], branch: "filial" })).toContainEqual({ matriz: false });
   });
 

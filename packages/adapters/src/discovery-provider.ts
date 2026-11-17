@@ -6,7 +6,7 @@ import type {
   Evidence,
   TaxRegime,
 } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain, splitCityPlace } from "@althius/contracts";
+import { BRAZIL_STATES, normalizeDomain, segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { CostReport } from "./enrichment.js";
@@ -708,9 +708,12 @@ export function isSizeUnconfirmed(company: FoundCompany, criteria: DiscoveryCrit
 export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
-  const cnaes = criteria.cnaes ?? [];
+  const effectiveCnaes = criteria.cnaes?.length ? criteria.cnaes : segmentCnaes(criteria.segment);
   const asksOtherRegistry =
-    cnaes.length > 0 ||
+    sizes.length > 0 ||
+    criteria.capitalMin !== undefined ||
+    criteria.capitalMax !== undefined ||
+    effectiveCnaes.length > 0 ||
     criteria.branch !== undefined ||
     criteria.openedFrom !== undefined ||
     criteria.openedTo !== undefined ||
@@ -719,12 +722,23 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   if (asksOtherRegistry && !company.cnpj) return false;
   if (
     sizes.length > 0 &&
-    profile.size &&
-    !sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase())
+    !(profile.size && sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase()))
   ) {
     return false;
   }
-  if (cnaes.length > 0) {
+  if (
+    criteria.capitalMin !== undefined &&
+    (profile.capital === undefined || profile.capital < criteria.capitalMin)
+  ) {
+    return false;
+  }
+  if (
+    criteria.capitalMax !== undefined &&
+    (profile.capital === undefined || profile.capital > criteria.capitalMax)
+  ) {
+    return false;
+  }
+  if (effectiveCnaes.length > 0) {
     const codes = [
       profile.cnae?.code,
       ...(criteria.cnaeScope === "primary"
@@ -733,7 +747,7 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
     ]
       .filter((code): code is string => Boolean(code))
       .map((code) => code.replace(/\D/g, ""));
-    const wantedCnaes = cnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
+    const wantedCnaes = effectiveCnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
     if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
   }
   if (criteria.branch && profile.branch !== criteria.branch) return false;
@@ -925,9 +939,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
-    const searchCities = [criteria.city, ...(criteria.cities ?? [])].filter((c): c is string =>
-      Boolean(c),
-    );
+    const searchCities = [criteria.city, ...(criteria.cities ?? [])]
+      .filter((c): c is string => Boolean(c))
+      .map((c) => splitCityPlace(c).name)
+      .filter(Boolean);
     const hasRegionFilter = Boolean(criteria.state || searchCities.length > 0);
     const maxResults = hasRegionFilter
       ? Math.min(MAX_JOB_ROWS, Math.max(limit * 8, 25))

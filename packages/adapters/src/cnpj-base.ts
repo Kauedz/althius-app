@@ -1,5 +1,5 @@
 import type { CompanySize, DiscoveryCriteria } from "@althius/contracts";
-import { splitCityPlace } from "@althius/contracts";
+import { segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import type { SignalDiscoveryRecipe } from "@althius/core/signal-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -270,7 +270,10 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
    */
   async covers(criteria: DiscoveryCriteria): Promise<boolean> {
     const recipe = registryRecipe(criteria);
-    if (criteria.signal ? !recipe : !criteria.cnaes?.length) return false;
+    const effectiveCnaes = criteria.cnaes?.length
+      ? criteria.cnaes
+      : [...segmentCnaes(criteria.segment)];
+    if (criteria.signal ? !recipe : effectiveCnaes.length === 0) return false;
     const states = await cnpjBaseStates(this.prisma);
     return states.includes("*") || Boolean(criteria.state && states.includes(criteria.state));
   }
@@ -293,8 +296,18 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
             .slice(0, 10)
         : undefined);
     const branch = criteria.branch ?? recipe?.branch;
+    const effectiveCnaes = criteria.cnaes?.length
+      ? criteria.cnaes
+      : (recipe?.cnaes ?? [...segmentCnaes(criteria.segment)]);
+    // For new companies ("nova-empresa-aberta"), exclude MEI freelancers by default unless the user requested MEIs.
+    const defaultNoMei =
+      criteria.signal === "nova-empresa-aberta" &&
+      criteria.mei === undefined &&
+      !criteria.sizes?.includes("mei")
+        ? false
+        : criteria.mei;
     const rows = await searchCnpjBase(this.prisma, {
-      cnaes: subclassesOf(criteria.cnaes?.length ? criteria.cnaes : (recipe?.cnaes ?? [])),
+      cnaes: subclassesOf(effectiveCnaes),
       anyCnae: criteria.cnaeScope !== "primary",
       state: criteria.state,
       ...citiesOf([criteria.city, ...(criteria.cities ?? [])]),
@@ -302,7 +315,9 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       districtKeys: keys(criteria.districts),
       excludeDistrictKeys: keys(criteria.excludeDistricts),
       sizes: criteria.sizes ?? [],
-      mei: criteria.mei,
+      ...(criteria.capitalMin !== undefined ? { capitalMin: criteria.capitalMin } : {}),
+      ...(criteria.capitalMax !== undefined ? { capitalMax: criteria.capitalMax } : {}),
+      mei: defaultNoMei,
       simples: criteria.simples,
       headOffice: branch === "matriz" ? true : branch === "filial" ? false : undefined,
       openedFrom,
