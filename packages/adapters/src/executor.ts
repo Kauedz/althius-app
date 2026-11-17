@@ -1373,7 +1373,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         };
         const pluginLine =
           connectedPlugins.length > 0
-            ? `Connected plugins: ${connectedPlugins.map((row) => `${row.displayName} (${row.connectorId}:${row.provider})`).join(", ")}. Prefer those plugin tools over the computer browser or web search when reading app data (repos, releases, mail, calendar, and similar).`
+            ? `Connected plugins: ${connectedPlugins.map((row) => `${row.displayName} (${row.connectorId === "composio" ? row.provider : `${row.connectorId}:${row.provider}`})`).join(", ")}. Prefer those plugin tools over the computer browser or web search when reading or acting on app data (repos, releases, mail, calendar, social posts, CRM, files, and similar); chain connected tools directly when a task spans multiple apps, and offer connect_app before falling back to the computer when a supported app is not connected yet.`
             : "No plugins are connected yet.";
         const taughtSkillIndex = ownerSkills.slice(0, 20);
         const taughtSkillsLine =

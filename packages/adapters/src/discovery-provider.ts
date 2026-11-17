@@ -709,6 +709,7 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
   const cnaes = criteria.cnaes ?? [];
+  const hasSignalEvidence = Boolean(company.evidence && criteria.signal);
   const asksOtherRegistry =
     cnaes.length > 0 ||
     criteria.branch !== undefined ||
@@ -716,7 +717,7 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
     criteria.openedTo !== undefined ||
     criteria.simples !== undefined ||
     criteria.mei !== undefined;
-  if (asksOtherRegistry && !company.cnpj) return false;
+  if (asksOtherRegistry && !company.cnpj && !hasSignalEvidence) return false;
   if (
     sizes.length > 0 &&
     profile.size &&
@@ -724,7 +725,8 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
   ) {
     return false;
   }
-  if (cnaes.length > 0) {
+  const hasCnaeOnProfile = Boolean(profile.cnae?.code || (profile.secondaryCnaes?.length ?? 0) > 0);
+  if (cnaes.length > 0 && (!hasSignalEvidence || hasCnaeOnProfile)) {
     const codes = [
       profile.cnae?.code,
       ...(criteria.cnaeScope === "primary"
@@ -736,15 +738,37 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
     const wantedCnaes = cnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
     if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
   }
-  if (criteria.branch && profile.branch !== criteria.branch) return false;
-  if (criteria.openedFrom && !(profile.openedAt && profile.openedAt >= criteria.openedFrom)) {
+  if (criteria.branch && (!hasSignalEvidence || profile.branch !== undefined) && profile.branch !== criteria.branch) {
     return false;
   }
-  if (criteria.openedTo && !(profile.openedAt && profile.openedAt <= criteria.openedTo)) {
+  if (
+    criteria.openedFrom &&
+    (!hasSignalEvidence || profile.openedAt !== undefined) &&
+    !(profile.openedAt && profile.openedAt >= criteria.openedFrom)
+  ) {
     return false;
   }
-  if (criteria.simples !== undefined && profile.simples !== criteria.simples) return false;
-  if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
+  if (
+    criteria.openedTo &&
+    (!hasSignalEvidence || profile.openedAt !== undefined) &&
+    !(profile.openedAt && profile.openedAt <= criteria.openedTo)
+  ) {
+    return false;
+  }
+  if (
+    criteria.simples !== undefined &&
+    (!hasSignalEvidence || profile.simples !== undefined) &&
+    profile.simples !== criteria.simples
+  ) {
+    return false;
+  }
+  if (
+    criteria.mei !== undefined &&
+    (!hasSignalEvidence || profile.mei !== undefined) &&
+    profile.mei !== criteria.mei
+  ) {
+    return false;
+  }
   if (criteria.hasWebsite && !company.domain) return false;
   if (criteria.hasPhone && !profile.phone) return false;
   if (!inPlace(company, criteria)) return false;

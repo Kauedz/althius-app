@@ -489,7 +489,8 @@ export function appendToolCallSegment(
 }
 
 export function humanizeToolName(name: string): string {
-  const spaced = name.replace(/_/g, " ").trim();
+  const stripped = name.replace(/^(?:mcp__)?composio_/i, "");
+  const spaced = stripped.replace(/_/g, " ").trim();
   if (!spaced) return name;
   const lower = spaced.toLowerCase();
   return lower.charAt(0).toUpperCase() + lower.slice(1);

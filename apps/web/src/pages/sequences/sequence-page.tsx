@@ -230,7 +230,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         onSave={(schedule) => edit(sequenceId, { schedule })}
       />
       {step ? (
-        <div className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-[22rem_minmax(0,1fr)]">
           <StepList
             steps={steps}
             sent={sequence.steps.map((item) => item.status === "sent")}

@@ -1,7 +1,9 @@
 import type {
   LinkedinKind,
   Sequence,
+  SequenceBranch,
   SequenceChannel,
+  SequenceCondition,
   SequenceStepInput,
 } from "@althius/contracts";
 import { LINKEDIN_NOTE_MAX_LENGTH } from "@althius/contracts";
@@ -17,6 +19,8 @@ export interface StepDraft {
   title: string;
   subject: string;
   body: string;
+  condition?: SequenceCondition | undefined;
+  branch?: SequenceBranch | undefined;
 }
 
 /** A step to write: an e-mail that waits two business days after the one before it. */
@@ -41,6 +45,8 @@ export function draftsOf(sequence: Pick<Sequence, "steps">): StepDraft[] {
       title: step.title,
       subject: step.subject ?? "",
       body: step.body,
+      ...(step.condition ? { condition: step.condition } : {}),
+      ...(step.branch ? { branch: step.branch } : {}),
     }));
 }
 
@@ -54,6 +60,8 @@ export function toStepInputs(drafts: StepDraft[]): SequenceStepInput[] {
     body: isPlainConnection(step) ? "" : step.body,
     delayDays: step.delayDays,
     ...(step.contactId ? { contactId: step.contactId } : {}),
+    ...(step.condition ? { condition: step.condition } : {}),
+    ...(step.branch ? { branch: step.branch } : {}),
   }));
 }
 
@@ -117,7 +125,9 @@ export function sameDrafts(a: StepDraft[], b: StepDraft[]): boolean {
         step.delayDays === other.delayDays &&
         step.title === other.title &&
         step.subject === other.subject &&
-        step.body === other.body
+        step.body === other.body &&
+        step.condition === other.condition &&
+        step.branch === other.branch
       );
     })
   );

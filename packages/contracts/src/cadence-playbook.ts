@@ -2,7 +2,12 @@
  * Tabela de cadências por família de setor.
  * Estes números são valores iniciais baseados em práticas comuns de prospecção B2B, não dados medidos.
  */
-import type { LinkedinKind, SequenceChannel } from "./sequences.js";
+import type {
+  LinkedinKind,
+  SequenceBranch,
+  SequenceChannel,
+  SequenceCondition,
+} from "./sequences.js";
 
 export type CadenceFamily =
   | "industria"
@@ -16,6 +21,8 @@ export interface CadenceStepPlan {
   linkedinKind?: LinkedinKind;
   delayDays: number;
   purpose: string;
+  condition?: SequenceCondition;
+  branch?: SequenceBranch;
 }
 
 export interface CadencePlan {
@@ -256,12 +263,24 @@ export function cadenceFor(input: {
     }
 
     const delayDays = singleChannel && i > 0 ? original.delayDays + 1 : original.delayDays;
+    const prevHadInvite = steps.some(
+      (s) =>
+        s.channel === "linkedin" &&
+        (s.linkedinKind === "connection" || s.linkedinKind === "connection_note"),
+    );
+    const branchMeta: { condition?: SequenceCondition; branch?: SequenceBranch } =
+      prevHadInvite && i >= 2
+        ? channel === "linkedin" && linkedinKind === "message"
+          ? { condition: "connection_accepted", branch: "yes" }
+          : { condition: "connection_accepted", branch: "no" }
+        : {};
 
     steps.push({
       channel,
       ...(linkedinKind ? { linkedinKind } : {}),
       delayDays,
       purpose: original.purpose,
+      ...branchMeta,
     });
   }
 

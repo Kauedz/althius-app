@@ -1,5 +1,10 @@
 import type { ActionApprovalRule as StoredActionApprovalRule } from "@althius/contracts";
 
+const SCHEMA_DISCOVERY_TOOLS = new Set([
+  "COMPOSIO_GET_TOOL_SCHEMAS",
+  "COMPOSIO_SEARCH_TOOLS",
+]);
+
 const APPROVAL_EXEMPT_TOOLS = new Set([
   "computer_observe",
   "computer_act",
@@ -29,6 +34,7 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "organize_bot",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
   "request_purchase",
+  ...SCHEMA_DISCOVERY_TOOLS,
 ]);
 
 const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set([
@@ -442,7 +448,15 @@ export function resolveActionApprovalDetail(input: {
     ruleMatches(rule, input.toolName, connectorKind, input.readOnly, input.site),
   );
   if (matchingRules.length === 0) {
-    return { decision: "allow", source: "default", matchingRules, decisiveRules: [] };
+    const isSchemaLookup = SCHEMA_DISCOVERY_TOOLS.has(
+      input.toolName.replace(/^mcp__[^_]+__/, "").toUpperCase(),
+    );
+    return {
+      decision: "allow",
+      source: isSchemaLookup ? "always_allow" : "default",
+      matchingRules,
+      decisiveRules: [],
+    };
   }
   const denyingRules = matchingRules.filter((rule) => rule.effect === "deny");
   if (denyingRules.length > 0) {

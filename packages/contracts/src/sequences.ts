@@ -15,6 +15,14 @@ export const LINKEDIN_KINDS = ["message", "connection", "connection_note"] as co
 export const LinkedinKindSchema = z.enum(LINKEDIN_KINDS);
 export type LinkedinKind = z.infer<typeof LinkedinKindSchema>;
 
+export const SEQUENCE_CONDITIONS = ["connection_accepted", "replied", "opened"] as const;
+export const SequenceConditionSchema = z.enum(SEQUENCE_CONDITIONS);
+export type SequenceCondition = z.infer<typeof SequenceConditionSchema>;
+
+export const SEQUENCE_BRANCHES = ["yes", "no"] as const;
+export const SequenceBranchSchema = z.enum(SEQUENCE_BRANCHES);
+export type SequenceBranch = z.infer<typeof SequenceBranchSchema>;
+
 /** LinkedIn cuts the note of a connection request at 300 characters. */
 export const LINKEDIN_NOTE_MAX_LENGTH = 300;
 
@@ -45,6 +53,8 @@ export const SequenceStepInput = z
     title: z.string().trim().min(1).max(120),
     subject: z.string().trim().max(200).optional(),
     body: z.string().trim().max(SEQUENCE_STEP_BODY_MAX_LENGTH),
+    condition: SequenceConditionSchema.optional(),
+    branch: SequenceBranchSchema.optional(),
   })
   .refine((step) => step.channel !== "email" || Boolean(step.subject), {
     message: "An e-mail step needs a subject",
@@ -102,6 +112,8 @@ export const SequenceStepSchema = z.object({
   waitReason: z.string().nullable().optional(),
   /** What the reason is about, such as a holiday's name or a missing variable. */
   waitDetail: z.string().nullable().optional(),
+  condition: SequenceConditionSchema.nullable().optional(),
+  branch: SequenceBranchSchema.nullable().optional(),
 });
 export type SequenceStep = z.infer<typeof SequenceStepSchema>;
 

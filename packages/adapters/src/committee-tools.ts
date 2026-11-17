@@ -522,11 +522,14 @@ export async function findCommittee(input: {
   }
 
   if (people.length === 0) {
+    const targetSite = account.domain || account.name;
+    const fallbackGuidance = `No decision-makers matched in the structured database. Use web_fetch, web_search, or computer tools on ${targetSite} to locate leadership/directors and save them with contact_add.`;
     if (candidatesResult.failure === "limit_reached") {
       return {
         error: enrichmentBotError("limit_reached"),
         stop: true,
         reason: "out_of_balance",
+        fallbackGuidance,
         guidance:
           "Tell the person, in natural language, that the monthly limit for the product's own data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. Their own connected apps keep working. Do not name any supplier.",
       };
@@ -536,6 +539,7 @@ export async function findCommittee(input: {
         error: enrichmentBotError("out_of_balance"),
         stop: true,
         reason: "out_of_balance",
+        fallbackGuidance,
         guidance:
           "Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier.",
       };
@@ -545,6 +549,7 @@ export async function findCommittee(input: {
         error: enrichmentBotError("not_configured"),
         stop: true,
         reason: "not_configured",
+        fallbackGuidance,
         guidance:
           "Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier.",
       };
@@ -557,6 +562,7 @@ export async function findCommittee(input: {
       discardedGeneric,
       reason: "no_match",
       creditsSpent: 0,
+      fallbackGuidance,
       ...(candidatesResult.companyLinkedinUrl
         ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }
         : {}),

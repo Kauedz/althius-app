@@ -80,6 +80,12 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     scheduledAt: step.scheduledAt ? step.scheduledAt.toISOString() : null,
     waitReason: step.waitReason,
     waitDetail: step.waitDetail,
+    ...("condition" in step && step.condition
+      ? { condition: step.condition as Sequence["steps"][number]["condition"] }
+      : {}),
+    ...("branch" in step && step.branch
+      ? { branch: step.branch as Sequence["steps"][number]["branch"] }
+      : {}),
   }));
   const status = coerceStatus(row.status);
   const approvedAt = row.approvedAt ? row.approvedAt.toISOString() : null;
@@ -131,20 +137,38 @@ type SequenceDb = Pick<PrismaClient, "targetAccount" | "targetContact" | "target
 
 type StepInputs = ReturnType<typeof CreateSequenceInput.parse>["steps"];
 
-/** Every contact named by a step must belong to the account. */
-async function contactsBelong(
+/** Every contact named by a step must belong to the account and have the step's channel address. */
+async function validateStepContacts(
   prisma: Pick<PrismaClient, "targetContact">,
   spaceId: string,
   accountId: string,
   steps: StepInputs,
-): Promise<boolean> {
+): Promise<string | null> {
   const ids = [...new Set(steps.flatMap((step) => (step.contactId ? [step.contactId] : [])))];
-  if (ids.length === 0) return true;
+  if (ids.length === 0) return null;
   const found = await prisma.targetContact.findMany({
     where: { id: { in: ids }, accountId, spaceId },
-    select: { id: true },
+    select: { id: true, email: true, phone: true, linkedinUrl: true },
   });
-  return found.length === ids.length;
+  if (found.length !== ids.length) return "Contact not found on this account.";
+  const byId = new Map(found.map((contact) => [contact.id, contact]));
+  for (const step of steps) {
+    if (!step.contactId) continue;
+    const contact = byId.get(step.contactId) as
+      | { id: string; email?: string | null; phone?: string | null; linkedinUrl?: string | null }
+      | undefined;
+    if (!contact) return "Contact not found on this account.";
+    if (step.channel === "linkedin" && "linkedinUrl" in contact && !contact.linkedinUrl) {
+      return "Contact does not have a LinkedIn profile on this account.";
+    }
+    if (step.channel === "email" && "email" in contact && !contact.email) {
+      return "Contact does not have an email address on this account.";
+    }
+    if (step.channel === "whatsapp" && "phone" in contact && !contact.phone) {
+      return "Contact does not have a phone number on this account.";
+    }
+  }
+  return null;
 }
 
 const stepRows = (spaceId: string, steps: StepInputs) =>
@@ -182,8 +206,9 @@ export async function createSequence(
         "Esta conta está atribuída a outro usuário. Apenas o responsável pode criar sequências para ela.",
     };
   }
-  if (!(await contactsBelong(prisma, spaceId, parsed.accountId, parsed.steps))) {
-    return { ok: false, error: "Contact not found on this account." };
+  const contactError = await validateStepContacts(prisma, spaceId, parsed.accountId, parsed.steps);
+  if (contactError) {
+    return { ok: false, error: contactError };
   }
   const row = await prisma.targetSequence.create({
     data: {
@@ -239,8 +264,9 @@ export async function updateSequence(
     return { ok: false, error: "This sequence already ended." };
   }
   if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
-  if (parsed.steps && !(await contactsBelong(prisma, spaceId, before.accountId, parsed.steps))) {
-    return { ok: false, error: "Contact not found on this account." };
+  if (parsed.steps) {
+    const contactError = await validateStepContacts(prisma, spaceId, before.accountId, parsed.steps);
+    if (contactError) return { ok: false, error: contactError };
   }
 
   const sentSteps = before.steps

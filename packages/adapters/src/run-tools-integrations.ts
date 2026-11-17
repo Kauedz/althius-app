@@ -24,13 +24,36 @@ export async function cloudAgentTool(ctx: RunContext, call: ToolCall) {
   );
 }
 
+function resolveConnectorMediaArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const baseUrl = (process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "");
+  if (!baseUrl) return args;
+  const rewrite = (value: unknown): unknown => {
+    if (typeof value === "string") {
+      const m = /^(?:artifact:\/\/|attachments\/)([a-zA-Z0-9_-]{8,})(?:\.[a-z0-9]+)?$/i.exec(
+        value.trim(),
+      );
+      if (m?.[1]) return `${baseUrl}/api/artifacts/${m[1]}`;
+      return value;
+    }
+    if (Array.isArray(value)) return value.map(rewrite);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, rewrite(v)]),
+      );
+    }
+    return value;
+  };
+  return rewrite(args) as Record<string, unknown>;
+}
+
 export async function connectorTool(ctx: RunContext, call: ToolCall) {
   const { deps, run, bot, thread, context } = ctx;
   const { name, args, effectKey, connectorCall } = call;
+  const resolvedArgs = resolveConnectorMediaArgs(args);
   if (deps.connector) {
     let result: unknown = { error: `unknown tool ${name}` };
     for await (const event of deps.connector.execute(
-      { ...connectorCall, tool: name, args, executionId: effectKey },
+      { ...connectorCall, tool: name, args: resolvedArgs, executionId: effectKey },
       context,
     )) {
       if (event.type === "result") {

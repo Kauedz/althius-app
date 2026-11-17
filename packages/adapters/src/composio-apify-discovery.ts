@@ -358,11 +358,20 @@ export function routeDiscovery(providers: {
           }
         }
         try {
-          return await providers.dataService.search(criteria, limit, onCost, onStats, scope);
+          const found = await providers.dataService.search(criteria, limit, onCost, onStats, scope);
+          if (found.length > 0) return found;
         } catch (error) {
-          if (providers.apifyJobs && isNotSetUpError(error)) return [];
-          throw error;
+          if (!providers.apifyJobs || !isNotSetUpError(error)) throw error;
         }
+        if (
+          providers.registryBase &&
+          criteria.cnaes?.length &&
+          !(criteria.jobRoles?.length) &&
+          (await providers.registryBase.covers({ ...criteria, signal: undefined }))
+        ) {
+          return providers.registryBase.search(criteria, limit, onCost, onStats, scope);
+        }
+        return [];
       }
       const bySource =
         recipe?.source === "registry" || criteria.via === "registry"

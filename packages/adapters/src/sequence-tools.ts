@@ -36,10 +36,25 @@ export async function sequencePropose(
     select: { name: true, segment: true },
   });
   if (account) {
+    const contacts =
+      (await deps.prisma.targetContact
+        ?.findMany?.({
+          where: { accountId: input.accountId, spaceId: input.spaceId },
+          select: { email: true, phone: true, linkedinUrl: true },
+        })
+        .catch(() => [])) ?? [];
+    const usable =
+      contacts.length > 0
+        ? {
+            email: contacts.some((c) => Boolean(c.email)),
+            whatsapp: contacts.some((c) => Boolean(c.phone)),
+            linkedin: contacts.some((c) => Boolean(c.linkedinUrl)),
+          }
+        : { email: true, whatsapp: true, linkedin: true };
     const plan = cadenceFor({
       segment: account.segment,
       name: account.name,
-      usable: { email: true, whatsapp: true, linkedin: true },
+      usable,
     });
     if (parsed.data.steps.length < plan.minSteps && input.shortOnPurpose !== true) {
       return {

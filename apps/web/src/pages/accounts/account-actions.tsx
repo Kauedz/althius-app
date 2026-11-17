@@ -61,6 +61,16 @@ function useRequestParts() {
     },
     sequence: (account: AccountDetail, contacts: Contact[], signals: Signal[]) => {
       const label = accountDisplayName(account, t`this account`);
+      const contactChannels = contacts.map(
+        (c) =>
+          `${c.name} (${c.id}): ${[
+            c.email ? "email" : null,
+            c.linkedinUrl ? "linkedin" : null,
+            c.phone ? "whatsapp" : null,
+          ]
+            .filter(Boolean)
+            .join(", ") || "no channels"}`,
+      );
       return {
         text: [
           t`Draft an outreach sequence for ${label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it.`,
@@ -69,6 +79,10 @@ function useRequestParts() {
         agentContext: [
           `Account id for every tool call about this account: ${account.id}.`,
           "Propose the sequence with sequence_propose using that account id.",
+          contactChannels.length > 0
+            ? `Available channels per contact: ${contactChannels.join("; ")}. Never assign a channel to a contact that lacks it (e.g. never use linkedin if the contact has no linkedinUrl).`
+            : "This account has no contacts with channels yet: enrich and find the buying committee first before proposing steps tied to a missing channel.",
+          "Build an intelligent B2B tree cadence tailored to the account's segment, role, and buying signals: when starting with a LinkedIn connection request, include conditional branching (condition: 'connection_accepted', branch: 'yes' for LinkedIn message follow-ups and branch: 'no' for fallback e-mail/WhatsApp steps).",
         ].join("\n"),
       };
     },
@@ -91,7 +105,7 @@ function useRequestParts() {
         text: t`Enrich ${name}: find the website, CNPJ, company size and the buying committee with verified contacts.`,
         agentContext: [
           `Account id for every tool call about this account: ${account.id}.`,
-          "Find the website, CNPJ, company size and the buying committee with verified contacts.",
+          "Find the website, CNPJ, company size and the buying committee with verified contacts. If structured lookups return no decision-makers, fall back to web_search, web_fetch, or computer tools on the company's website and public pages to identify directors/leadership and save them with contact_add.",
         ].join("\n"),
       };
     },
