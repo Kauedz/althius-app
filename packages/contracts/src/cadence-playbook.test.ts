@@ -92,4 +92,15 @@ describe("cadenceFor", () => {
     expect(plan.family).toBe("tecnologia");
     expect(plan.steps).toEqual(CADENCE_PLAYBOOKS.tecnologia.steps);
   });
+
+  it("automatically generates replied yes/no branches when multiple channels are usable without a linkedin invite", () => {
+    const plan = cadenceFor({
+      segment: "Escritório de contabilidade", // linkedin replaced when linkedin=false
+      usable: { email: true, whatsapp: true, linkedin: false },
+    });
+    expect(plan.steps[0]?.condition).toBeUndefined();
+    expect(plan.steps[1]?.condition).toBeUndefined();
+    expect(plan.steps[2]).toMatchObject({ condition: "replied", branch: "yes" });
+    expect(plan.steps[3]).toMatchObject({ condition: "replied", branch: "no" });
+  });
 });

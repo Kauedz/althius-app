@@ -73,6 +73,23 @@ export async function matrixLoginFor(
   return row?.matrixLoginId ?? null;
 }
 
+/**
+ * Marks a connected bridge account as needing attention when the bridge itself reports no active session,
+ * without deleting the record so the UI prompts the user to reconnect.
+ */
+export async function markMatrixAccountAttention(
+  prisma: Pick<PrismaClient, "senderAccount">,
+  spaceId: string,
+  userId: string,
+  channel: SequenceChannel,
+  purpose: SenderPurpose = SEQUENCE,
+): Promise<void> {
+  await prisma.senderAccount.updateMany({
+    where: { spaceId, userId, channel, purpose, status: "connected" },
+    data: { status: "attention" },
+  });
+}
+
 /** The bridge logins the person has for the channel, to log them out of the bridge before the rows go. */
 export async function senderMatrixLogins(
   prisma: Pick<PrismaClient, "senderAccount">,

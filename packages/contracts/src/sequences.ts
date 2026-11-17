@@ -190,6 +190,10 @@ export type ListSequencesInput = z.infer<typeof ListSequencesInput>;
 export const MarkStepSentInput = z.object({ id: Id, stepId: Id });
 export type MarkStepSentInput = z.infer<typeof MarkStepSentInput>;
 
+/** Clears a blocked error state on a pending step so the dispatcher retries it. */
+export const RetrySequenceStepInput = z.object({ id: Id, stepId: Id });
+export type RetrySequenceStepInput = z.infer<typeof RetrySequenceStepInput>;
+
 /** How a question of the tree turned out: the steps of the other answer are then left out of the sequence. */
 export const AnswerSequenceInput = z.object({
   id: Id,

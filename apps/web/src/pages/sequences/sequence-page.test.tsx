@@ -20,8 +20,10 @@ const api = vi.hoisted(() => ({
     resume: vi.fn(),
     end: vi.fn(),
     markStepSent: vi.fn(),
+    retryStep: vi.fn(),
     answer: vi.fn(),
   },
+  senderAccounts: { validateWhatsapp: vi.fn() },
   accounts: { list: vi.fn() },
   contacts: { list: vi.fn() },
 }));
@@ -410,5 +412,22 @@ describe("SequencePage", () => {
     await mount("nope");
     expect(container.textContent).toContain("Sequence not found");
     expect(container.querySelector('a[href="/app/sequencias"]')).not.toBeNull();
+  });
+
+  it("shows a retry action on blocked steps of an active sequence and calls retryStep", async () => {
+    api.sequences.list.mockResolvedValue([
+      sequence({
+        status: "active",
+        approvedAt: "2026-11-02T00:00:00.000Z",
+        steps: [step(1, { waitReason: "send_failed", waitDetail: "bridge_error" })],
+      }),
+    ]);
+    api.sequences.retryStep.mockResolvedValue(
+      sequence({ status: "active", approvedAt: "2026-11-02T00:00:00.000Z" }),
+    );
+    await mount();
+    expect(container.textContent).toContain("Sending failed (bridge_error)");
+    await act(async () => button("Retry")?.click());
+    expect(api.sequences.retryStep).toHaveBeenCalledWith({ id: "seq-1", stepId: "st-1" });
   });
 });

@@ -11,6 +11,7 @@ import {
   previewApproval,
   rejectSequence,
   resumeSequence,
+  retrySequenceStep,
   toSequenceDto,
   updateSequence,
 } from "@althius/db";
@@ -97,6 +98,16 @@ export function targetSequencesRoutes(ctx: RouterContext) {
       }),
       markStepSent: authed.sequences.markStepSent.handler(async ({ context, input }) => {
         const result = await markStepSent(
+          deps.prisma,
+          context.actor.spaceId,
+          input.id,
+          input.stepId,
+        );
+        if (!result.ok) throw refuse(result.error);
+        return planned(context.actor.spaceId, result.value);
+      }),
+      retryStep: authed.sequences.retryStep.handler(async ({ context, input }) => {
+        const result = await retrySequenceStep(
           deps.prisma,
           context.actor.spaceId,
           input.id,

@@ -243,12 +243,15 @@ import {
   MatrixLoginWaitInput,
   SenderAccountSchema,
   SenderChannelInput,
+  ValidateWhatsappInput,
+  ValidateWhatsappResultSchema,
 } from "./sender-accounts.js";
 import {
   AnswerSequenceInput,
   CreateSequenceInput,
   ListSequencesInput,
   MarkStepSentInput,
+  RetrySequenceStepInput,
   SequenceChannelSchema,
   SequenceIdInput,
   SequenceSchema,
@@ -1021,6 +1024,8 @@ export const appContract = {
     list: oc.output(z.array(SenderAccountSchema)),
     refresh: oc.output(z.array(SenderAccountSchema)),
     disconnect: oc.input(SenderChannelInput).output(z.object({ ok: z.literal(true) })),
+    /** Checks whether a phone number is reachable on WhatsApp before creating or sending a sequence. */
+    validateWhatsapp: oc.input(ValidateWhatsappInput).output(ValidateWhatsappResultSchema),
     /** The channels this deployment connects through a bridge, with the person's acceptance of the risk. */
     bridged: oc.output(z.array(SequenceChannelSchema)),
     matrixStart: oc.input(MatrixLoginStartInput).output(MatrixLoginStateSchema),
@@ -1299,6 +1304,7 @@ export const appContract = {
     resume: oc.input(SequenceIdInput).output(SequenceSchema),
     end: oc.input(SequenceIdInput).output(SequenceSchema),
     markStepSent: oc.input(MarkStepSentInput).output(SequenceSchema),
+    retryStep: oc.input(RetrySequenceStepInput).output(SequenceSchema),
     /** Says how a question of the tree turned out, such as whether the invitation was accepted. */
     answer: oc.input(AnswerSequenceInput).output(SequenceSchema),
     delete: oc.input(SequenceIdInput).output(z.object({ ok: z.literal(true) })),

@@ -234,6 +234,27 @@ describe("remembering the chat", () => {
     });
     expect(client.sendText).not.toHaveBeenCalled();
   });
+
+  it("checks whatsapp reachability via resolveIdentifier and refuses before startChat when unavailable", async () => {
+    const client = {
+      ...fakeClient(),
+      resolveIdentifier: vi.fn(async () => false),
+    };
+    const sender = createMatrixSequenceSender({
+      client: client as never,
+      logins: { loginFor: vi.fn(async () => "login-1") },
+    });
+    await expect(sender.send(message({ ...forContact }))).rejects.toMatchObject({
+      reason: "whatsapp_unavailable",
+    });
+    expect(client.resolveIdentifier).toHaveBeenCalledWith(
+      "u1",
+      "whatsapp",
+      "login-1",
+      "+5511999998888",
+    );
+    expect(client.startChat).not.toHaveBeenCalled();
+  });
 });
 
 describe("identifiers", () => {

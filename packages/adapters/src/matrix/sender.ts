@@ -125,6 +125,10 @@ export function createMatrixSequenceSender(deps: {
           sent += 1;
           return;
         }
+        if (message.channel === "whatsapp" && typeof client.resolveIdentifier === "function") {
+          const valid = await client.resolveIdentifier(userId, "whatsapp", login, identifier);
+          if (!valid) throw new SequenceSendRefused("whatsapp_unavailable", identifier);
+        }
         const { roomId, personMxid } = await client.startChat(userId, network, login, identifier);
         await client.joinRoom(userId, roomId);
         if (deps.chats && message.accountId) {

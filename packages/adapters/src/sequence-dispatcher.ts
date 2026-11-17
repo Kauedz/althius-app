@@ -52,15 +52,41 @@ function routedSender(routes: SenderRoutes): SequenceSender {
 
 /**
  * Whether a person has an account connected that can send on a channel: their Gmail for e-mail, a bridged login for
- * WhatsApp or LinkedIn. The planner holds a step with none and says so, instead of retrying it every few seconds.
+ * WhatsApp or LinkedIn. When the Matrix bridge reports zero active logins for a DB-connected channel, it triggers
+ * `onAccountLost` so the database and UI stop claiming the channel is connected.
  */
-export function senderAvailability(routes: SenderRoutes) {
+export function senderAvailability(
+  routes: SenderRoutes,
+  options?: {
+    onAccountLost?: (
+      spaceId: string,
+      userId: string,
+      channel: SequenceChannel,
+    ) => Promise<void> | void;
+  },
+) {
   return async (spaceId: string, userId: string, channel: SequenceChannel): Promise<boolean> => {
     if (channel === "email" && routes.mail) {
       if (await routes.mail.connections.forUser(spaceId, userId)) return true;
     }
     if (routes.matrix) {
-      return Boolean(await routes.matrix.logins.loginFor(spaceId, userId, channel));
+      const login = await routes.matrix.logins.loginFor(spaceId, userId, channel);
+      if (!login) return false;
+      if (
+        (channel === "whatsapp" || channel === "linkedin") &&
+        typeof routes.matrix.client?.logins === "function"
+      ) {
+        try {
+          const liveLogins = await routes.matrix.client.logins(userId, channel);
+          if (liveLogins.length === 0) {
+            await options?.onAccountLost?.(spaceId, userId, channel);
+            return false;
+          }
+        } catch {
+          // Transient bridge error: keep current status so the dispatch pass can report the actual error.
+        }
+      }
+      return true;
     }
     return false;
   };
@@ -89,6 +115,12 @@ export function createSequenceDispatcher(
     now?: () => Date;
     /** The planning, replaceable in tests. */
     replan?: Parameters<typeof dispatchDueSteps>[0]["replan"];
+    onAccountLost?: (
+      spaceId: string,
+      userId: string,
+      channel: SequenceChannel,
+    ) => Promise<void> | void;
+    onRefused?: Parameters<typeof dispatchDueSteps>[0]["onRefused"];
   },
 ): () => Promise<SequenceDispatchResult> {
   return async () => {
@@ -97,8 +129,10 @@ export function createSequenceDispatcher(
       prisma: deps.prisma,
       sender: routedSender(deps),
       now: (deps.now ?? (() => new Date()))(),
-      hasAccount: senderAvailability(deps),
+      hasAccount: senderAvailability(deps, { onAccountLost: deps.onAccountLost }),
       replan: deps.replan,
+      onAccountLost: deps.onAccountLost,
+      onRefused: deps.onRefused,
     });
   };
 }

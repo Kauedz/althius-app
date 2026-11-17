@@ -1,5 +1,12 @@
-import type { LimitHit, LinkedinKind, SequenceChannel } from "@althius/contracts";
+import type {
+  LimitHit,
+  LinkedinKind,
+  SequenceChannel,
+  SequenceCondition,
+  WaitReason,
+} from "@althius/contracts";
 import {
+  addBusinessDays,
   brazilHolidayOn,
   isSendTime,
   localClock,
@@ -65,13 +72,117 @@ function reachable(channel: SequenceChannel, to: SequenceMessage["to"]): boolean
 /** Where the planner could not place a send because a limit held it back, so someone can be told. */
 export type OwnedLimitHit = LimitHit & { spaceId: string; userId: string };
 
+export type SequenceSendRefusal = {
+  spaceId: string;
+  userId: string;
+  sequenceId: string;
+  stepId: string;
+  channel: SequenceChannel;
+  reason: string;
+  detail?: string;
+};
+
+function refusalBlocker(error: SequenceSendRefused): {
+  waitReason: WaitReason;
+  waitDetail: string | null;
+} {
+  if (error.reason === "no_sender_account") {
+    return { waitReason: "no_account", waitDetail: null };
+  }
+  if (
+    error.reason === "invalid_phone" ||
+    error.reason === "linkedin_profile_invalid" ||
+    error.reason === "whatsapp_unavailable"
+  ) {
+    return { waitReason: "unreachable", waitDetail: error.reason };
+  }
+  if (
+    error.reason === "daily_limit" ||
+    error.reason === "weekly_limit" ||
+    error.reason === "sequence_daily_limit"
+  ) {
+    return { waitReason: error.reason, waitDetail: null };
+  }
+  return { waitReason: "send_failed", waitDetail: error.reason };
+}
+
+type ActiveSequenceOverview = {
+  id: string;
+  spaceId: string;
+  approvedByUserId: string | null;
+  outcomes?: unknown;
+  steps?: Array<{
+    order: number;
+    status: string;
+    sentAt: Date | null;
+    delayDays: number;
+    condition: string | null;
+    branch: string | null;
+  }>;
+};
+
 /**
- * One pass of sending. It first plans again what each person sends, from their connected accounts, across all their
- * sequences (the agenda the screen shows), then sends the steps that have come due in that agenda. The step is taken
- * before it is sent and given back only if the sender refused for good, so a step goes out at most once: an uncertain
- * failure leaves it spent and is counted apart. The window, the sending days, holidays and the night block are
- * checked again at the moment of sending, so a stale agenda can never send in the night. `prisma` must see every
- * space (the worker's system client).
+ * Resolves timed-out `no` branches automatically once the preceding trunk steps have all finished sending and the `no`
+ * branch wait window (at least 1 business day) has elapsed with no recorded answer.
+ */
+async function resolveDueBranchTimeouts(
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  sequences: ActiveSequenceOverview[],
+  now: Date,
+): Promise<void> {
+  for (const seq of sequences) {
+    if (!Array.isArray(seq.steps) || seq.steps.length === 0) continue;
+    const ordered = [...seq.steps].sort((a, b) => a.order - b.order);
+    const currentOutcomes = outcomesOf(seq.outcomes);
+    const updatedOutcomes = { ...currentOutcomes };
+    let changed = false;
+
+    const conditions: SequenceCondition[] = ["replied", "connection_accepted", "opened"];
+    for (const condition of conditions) {
+      if (updatedOutcomes[condition] !== undefined) continue;
+      const firstCondStep = ordered.find((s) => s.condition === condition && s.status === "pending");
+      if (!firstCondStep) continue;
+      const firstNoStep = ordered.find(
+        (s) => s.condition === condition && s.status === "pending" && s.branch === "no",
+      );
+      if (!firstNoStep) continue;
+      const before = ordered.filter((s) => s.order < firstCondStep.order);
+      if (before.some((s) => s.status === "pending")) continue;
+      const sentBefore = before.filter((s) => s.status === "sent" && s.sentAt !== null);
+      const lastSentAt = sentBefore[sentBefore.length - 1]?.sentAt;
+      if (!lastSentAt) continue;
+
+      const waitDays = Math.max(1, firstNoStep.delayDays);
+      const cutoff = new Date(addBusinessDays(lastSentAt.toISOString(), waitDays));
+      if (now.getTime() < cutoff.getTime()) continue;
+
+      updatedOutcomes[condition] = "no";
+      changed = true;
+      await prisma.targetSequenceStep.updateMany({
+        where: {
+          sequenceId: seq.id,
+          spaceId: seq.spaceId,
+          status: "pending",
+          condition,
+          branch: { not: "no" },
+        },
+        data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+      });
+    }
+
+    if (!changed) continue;
+    await prisma.targetSequence.updateMany({
+      where: { id: seq.id, spaceId: seq.spaceId, status: "active" },
+      data: { outcomes: updatedOutcomes },
+    });
+  }
+}
+
+/**
+ * One pass of sending. It first resolves any timed-out conditional branches, then plans again what each person sends,
+ * from their connected accounts, across all their sequences (the agenda the screen shows), then sends the steps that
+ * have come due in that agenda. The step is taken before it is sent and given back only if the sender refused for good,
+ * setting the blocking wait reason so a permanent refusal does not spin in an infinite reschedule loop.
  */
 export async function dispatchDueSteps(deps: {
   prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
@@ -83,20 +194,47 @@ export async function dispatchDueSteps(deps: {
     | undefined;
   /** The planning, replaceable in tests. */
   replan?: typeof replanSender | undefined;
+  /** Called when sending fails with no_sender_account so the DB row can be flagged for reconnection. */
+  onAccountLost?:
+    | ((spaceId: string, userId: string, channel: SequenceChannel) => Promise<void> | void)
+    | undefined;
+  /** Called whenever a step send is refused cleanly so callers can log the root reason. */
+  onRefused?: ((refusal: SequenceSendRefusal) => Promise<void> | void) | undefined;
 }): Promise<SequenceDispatchResult> {
   const { prisma, sender, now } = deps;
   if (!sender) return { sent: 0, uncertain: 0, limitHits: [] };
   const replan = deps.replan ?? replanSender;
   const hasAccount = deps.hasAccount ?? (async () => true);
 
-  const owners = await prisma.targetSequence.findMany({
+  const active = (await prisma.targetSequence.findMany({
     where: { status: "active", approvedByUserId: { not: null }, account: { archivedAt: null } },
-    select: { spaceId: true, approvedByUserId: true },
-    distinct: ["spaceId", "approvedByUserId"],
-  });
+    select: {
+      id: true,
+      spaceId: true,
+      approvedByUserId: true,
+      outcomes: true,
+      steps: {
+        orderBy: { order: "asc" },
+        select: {
+          order: true,
+          status: true,
+          sentAt: true,
+          delayDays: true,
+          condition: true,
+          branch: true,
+        },
+      },
+    },
+  })) as unknown as ActiveSequenceOverview[];
+  await resolveDueBranchTimeouts(prisma, active, now);
+
   const limitHits: OwnedLimitHit[] = [];
-  for (const owner of owners) {
+  const seenOwners = new Set<string>();
+  for (const owner of active) {
     if (!owner.approvedByUserId) continue;
+    const ownerKey = `${owner.spaceId}\0${owner.approvedByUserId}`;
+    if (seenOwners.has(ownerKey)) continue;
+    seenOwners.add(ownerKey);
     const planned = await replan(prisma, {
       spaceId: owner.spaceId,
       userId: owner.approvedByUserId,
@@ -187,9 +325,28 @@ export async function dispatchDueSteps(deps: {
       sent += 1;
     } catch (error) {
       if (error instanceof SequenceSendRefused) {
+        const blocker = refusalBlocker(error);
         await prisma.targetSequenceStep.updateMany({
           where: { id: step.id, status: "sent" },
-          data: { status: "pending", sentAt: null },
+          data: {
+            status: "pending",
+            sentAt: null,
+            scheduledAt: null,
+            waitReason: blocker.waitReason,
+            waitDetail: blocker.waitDetail,
+          },
+        });
+        if (error.reason === "no_sender_account" && deps.onAccountLost) {
+          await deps.onAccountLost(sequence.spaceId, sequence.approvedByUserId, channel);
+        }
+        await deps.onRefused?.({
+          spaceId: sequence.spaceId,
+          userId: sequence.approvedByUserId,
+          sequenceId: sequence.id,
+          stepId: step.id,
+          channel,
+          reason: error.reason,
+          ...(error.detail ? { detail: error.detail } : {}),
         });
         continue;
       }

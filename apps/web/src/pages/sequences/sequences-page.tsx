@@ -1,26 +1,108 @@
-import type { SequenceStatus } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
-import { Trans } from "@lingui/react/macro";
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import type { Sequence, SequenceStatus } from "@althius/contracts";
+import { Button, Input, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Plus, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type { ColumnFilters } from "../../lib/column-filters";
+import { filterByColumns } from "../../lib/column-filters";
+import { rpc } from "../../lib/rpc";
 import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
-import { useAccountChoices, useSequences } from "../../lib/sequences/use-sequences";
+import {
+  useAccountChoices,
+  useSequenceContext,
+  useSequences,
+} from "../../lib/sequences/use-sequences";
 import { NewSequenceDialog } from "./new-sequence-dialog";
 import { SenderAccounts } from "./sender-accounts";
 import { SequenceAgenda } from "./sequence-agenda";
-import { SequenceRow } from "./sequence-row";
+import type { SequenceColumn } from "./sequences-table";
+import { SequencesTable, useSequenceColumns } from "./sequences-table";
 
 const ORDER: SequenceStatus[] = ["proposed", "active", "paused", "ended"];
 
-/** Every sequence of the workspace, the ones waiting for a decision first. */
+type SequenceDivision = "all" | "to_approve" | "running" | "completed" | "ended";
+
+function matchesDivision(sequence: Sequence, division: SequenceDivision): boolean {
+  if (division === "all") return true;
+  if (division === "to_approve") return sequence.status === "proposed";
+  if (division === "running") return sequence.status === "active" || sequence.status === "paused";
+  if (division === "completed") {
+    return (
+      sequence.status === "ended" &&
+      (sequence.endedBy === "completed" || sequence.endedBy === "meeting")
+    );
+  }
+  return (
+    sequence.status === "ended" &&
+    sequence.endedBy !== "completed" &&
+    sequence.endedBy !== "meeting"
+  );
+}
+
+/** Workspace sequences organized by lifecycle divisions in a table matching Accounts. */
 export function SequencesPage() {
+  const { t } = useLingui();
   const { sequences, loading, error, act, create } = useSequences();
   const accounts = useAccountChoices();
   const senders = useSenderAccounts();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
-  const sorted = [...sequences].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  const [creatingAccountId, setCreatingAccountId] = useState("");
+  const [query, setQuery] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFilters>({});
+  const columns = useSequenceColumns();
+
+  const rawTab = params.get("tab");
+  const division: SequenceDivision =
+    rawTab === "to_approve" || rawTab === "running" || rawTab === "completed" || rawTab === "ended"
+      ? rawTab
+      : "all";
+
+  const activeAccountId = creating ? creatingAccountId || accounts[0]?.id : undefined;
+  const { contacts: dialogContacts } = useSequenceContext(activeAccountId);
+
+  const sorted = useMemo(
+    () => [...sequences].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)),
+    [sequences],
+  );
+  const inDivision = useMemo(
+    () => sorted.filter((seq) => matchesDivision(seq, division)),
+    [sorted, division],
+  );
+  const searched = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return inDivision;
+    return inDivision.filter(
+      (seq) =>
+        seq.name.toLowerCase().includes(q) || seq.accountName.toLowerCase().includes(q),
+    );
+  }, [inDivision, query]);
+  const shown = useMemo(
+    () => filterByColumns(searched, columnFilters, columns),
+    [searched, columnFilters, columns],
+  );
+
+  const counts = useMemo(
+    () => ({
+      all: sorted.length,
+      to_approve: sorted.filter((s) => matchesDivision(s, "to_approve")).length,
+      running: sorted.filter((s) => matchesDivision(s, "running")).length,
+      completed: sorted.filter((s) => matchesDivision(s, "completed")).length,
+      ended: sorted.filter((s) => matchesDivision(s, "ended")).length,
+    }),
+    [sorted],
+  );
+  const activeFilterCount = Object.values(columnFilters).filter((set) => set.size > 0).length;
+
+  function setDivision(next: SequenceDivision) {
+    const updated = new URLSearchParams(params);
+    if (next === "all") updated.delete("tab");
+    else updated.set("tab", next);
+    setParams(updated, { replace: true });
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6">
       <SenderAccounts
@@ -32,29 +114,118 @@ export function SequencesPage() {
         onBridgeConnected={() => void senders.reload()}
       />
       <SequenceAgenda sequences={sequences} />
-      <div className="flex justify-end">
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <Tabs value={division} onValueChange={(next) => setDivision(next as SequenceDivision)}>
+          <TabsList variant="line">
+            <TabsTrigger value="all">
+              {t`All`} ({counts.all})
+            </TabsTrigger>
+            <TabsTrigger value="to_approve">
+              {t`To approve`} ({counts.to_approve})
+            </TabsTrigger>
+            <TabsTrigger value="running">
+              {t`In cadence`} ({counts.running})
+            </TabsTrigger>
+            <TabsTrigger value="completed">
+              {t`Completed`} ({counts.completed})
+            </TabsTrigger>
+            <TabsTrigger value="ended">
+              {t`Ended`} ({counts.ended})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
           <Trans>New sequence</Trans>
         </Button>
       </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search
+            size={16}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label={t`Search sequences`}
+            placeholder={t`Search`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="pl-8"
+          />
+        </div>
+        {inDivision.length > 0 ? (
+          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+            {shown.length !== inDivision.length
+              ? t`${shown.length} of ${inDivision.length} sequences`
+              : inDivision.length === 1
+                ? t`${inDivision.length} sequence`
+                : t`${inDivision.length} sequences`}
+          </span>
+        ) : null}
+        {activeFilterCount > 0 || query.trim() ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setQuery("");
+              setColumnFilters({});
+            }}
+          >
+            <Trans>Clear filters</Trans>
+          </Button>
+        ) : null}
+      </div>
+
       {error ? (
         <p className="text-sm text-muted-foreground">
           <Trans>Couldn't load the sequences</Trans>
         </p>
-      ) : !loading && sorted.length === 0 ? (
+      ) : !loading && shown.length === 0 ? (
         <p className="font-hand text-lg text-muted-foreground">
-          <Trans>No sequences yet</Trans>
+          {sorted.length === 0 ? (
+            <Trans>No sequences yet</Trans>
+          ) : (
+            <Trans>No sequences match this filter</Trans>
+          )}
         </p>
       ) : (
-        sorted.map((sequence) => (
-          <SequenceRow key={sequence.id} sequence={sequence} onAction={act} />
-        ))
+        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card">
+          <SequencesTable
+            sequences={shown}
+            onAction={act}
+            filters={{
+              all: inDivision,
+              ticked: columnFilters,
+              onChange: (column: SequenceColumn, ticked) =>
+                setColumnFilters((prev) => {
+                  const next = { ...prev };
+                  if (ticked) next[column] = ticked;
+                  else delete next[column];
+                  return next;
+                }),
+            }}
+          />
+        </div>
       )}
+
       <NewSequenceDialog
         open={creating}
-        onOpenChange={setCreating}
+        onOpenChange={(open) => {
+          setCreating(open);
+          if (!open) setCreatingAccountId("");
+        }}
         accounts={accounts}
+        contacts={dialogContacts}
+        onAccountChange={setCreatingAccountId}
+        onValidateWhatsapp={
+          rpc.senderAccounts?.validateWhatsapp
+            ? (phone) => rpc.senderAccounts.validateWhatsapp({ phone })
+            : undefined
+        }
         onCreate={async (input) => {
           const created = await create(input);
           navigate(`/app/sequencias/${created.id}`);

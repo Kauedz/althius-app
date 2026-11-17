@@ -273,7 +273,11 @@ export function cadenceFor(input: {
         ? channel === "linkedin" && linkedinKind === "message"
           ? { condition: "connection_accepted", branch: "yes" }
           : { condition: "connection_accepted", branch: "no" }
-        : {};
+        : !prevHadInvite && !singleChannel && i >= 2
+          ? i % 2 === 0
+            ? { condition: "replied", branch: "yes" }
+            : { condition: "replied", branch: "no" }
+          : {};
 
     steps.push({
       channel,

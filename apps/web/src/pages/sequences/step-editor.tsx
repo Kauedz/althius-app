@@ -3,6 +3,7 @@ import type {
   SequenceBranch,
   SequenceChannel,
   SequenceCondition,
+  ValidateWhatsappResult,
   VariableData,
   VariableGroup,
 } from "@althius/contracts";
@@ -15,7 +16,16 @@ import {
 } from "@althius/contracts";
 import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ChevronDown, ChevronUp, Code2, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  Loader2,
+  RotateCcw,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { ChannelMark } from "./channel-mark";
 import type { StepDraft } from "./sequence-draft";
@@ -40,6 +50,10 @@ export function StepEditor({
   total,
   hasInviteBefore = false,
   senderEmail,
+  selectedContactPhone,
+  waitReasonText,
+  onValidateWhatsapp,
+  onRetry,
   editable,
   contacts,
   data,
@@ -53,6 +67,10 @@ export function StepEditor({
   /** Whether an earlier step in this sequence is a LinkedIn connection request. */
   hasInviteBefore?: boolean | undefined;
   senderEmail?: string | undefined;
+  selectedContactPhone?: string | null | undefined;
+  waitReasonText?: string | null | undefined;
+  onValidateWhatsapp?: ((phone: string) => Promise<ValidateWhatsappResult>) | undefined;
+  onRetry?: (() => Promise<void>) | undefined;
   editable: boolean;
   contacts: { id: string; name: string }[];
   data: VariableData;
@@ -71,6 +89,32 @@ export function StepEditor({
   const delayId = useId();
   const [last, setLast] = useState<"subject" | "body">("body");
   const [showVars, setShowVars] = useState(false);
+  const [checkingWhatsapp, setCheckingWhatsapp] = useState(false);
+  const [whatsappStatus, setWhatsappStatus] = useState<ValidateWhatsappResult | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  async function checkWhatsapp() {
+    if (!onValidateWhatsapp || !selectedContactPhone || checkingWhatsapp) return;
+    setCheckingWhatsapp(true);
+    setWhatsappStatus(null);
+    try {
+      setWhatsappStatus(await onValidateWhatsapp(selectedContactPhone));
+    } catch {
+      setWhatsappStatus({ status: "no_account", identifier: null });
+    } finally {
+      setCheckingWhatsapp(false);
+    }
+  }
+
+  async function retry() {
+    if (!onRetry || retrying) return;
+    setRetrying(true);
+    try {
+      await onRetry();
+    } finally {
+      setRetrying(false);
+    }
+  }
   const groupLabels: Record<VariableGroup, string> = {
     contact: t`Contact`,
     account: t`Account`,
@@ -169,7 +213,10 @@ export function StepEditor({
               <NativeSelect
                 aria-label={t`Contact`}
                 value={step.contactId ?? ""}
-                onChange={(event) => onChange({ contactId: event.target.value || null })}
+                onChange={(event) => {
+                  setWhatsappStatus(null);
+                  onChange({ contactId: event.target.value || null });
+                }}
               >
                 <NativeSelectOption value="">—</NativeSelectOption>
                 {contacts.map((contact) => (
@@ -178,6 +225,21 @@ export function StepEditor({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
+            ) : null}
+
+            {step.channel === "whatsapp" && selectedContactPhone && onValidateWhatsapp ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={checkingWhatsapp}
+                onClick={() => void checkWhatsapp()}
+              >
+                {checkingWhatsapp ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : null}
+                {t`Validate WhatsApp`}
+              </Button>
             ) : null}
 
             {editable && step.channel === "linkedin" ? (
@@ -266,6 +328,51 @@ export function StepEditor({
             ) : null}
           </div>
         </header>
+
+        {waitReasonText ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+            <span>{waitReasonText}</span>
+            {onRetry ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={retrying}
+                onClick={() => void retry()}
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                {t`Retry`}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {whatsappStatus ? (
+          <p className="flex items-center gap-1.5 text-xs">
+            {whatsappStatus.status === "valid" ? (
+              <>
+                <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+                <span className="text-success">
+                  {t`Valid WhatsApp number`} ({whatsappStatus.identifier})
+                </span>
+              </>
+            ) : whatsappStatus.status === "unavailable" || whatsappStatus.status === "invalid" ? (
+              <>
+                <ShieldAlert className="size-3.5 text-destructive" aria-hidden="true" />
+                <span className="text-destructive">
+                  {whatsappStatus.status === "invalid"
+                    ? t`Invalid phone number format`
+                    : t`This WhatsApp number is not registered on WhatsApp`}
+                </span>
+              </>
+            ) : (
+              <>
+                <ShieldAlert className="size-3.5 text-warning" aria-hidden="true" />
+                <span className="text-warning">{t`Connect WhatsApp first to validate numbers`}</span>
+              </>
+            )}
+          </p>
+        ) : null}
 
         <div className="flex items-center gap-2">
           {editable ? (

@@ -12148,3 +12148,88 @@ msgstr "Aumentar zoom"
 #: src/pages/company-graph/company-graph.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "This WhatsApp number is not registered on WhatsApp"
+msgstr "Este número não está cadastrado no WhatsApp"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact phone number is invalid"
+msgstr "O telefone do contato é inválido"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "The contact LinkedIn URL is invalid"
+msgstr "O link do LinkedIn do contato é inválido"
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed ({detail}). Retry or edit the step."
+msgstr "Falha no envio ({detail}). Tente novamente ou edite o passo."
+
+#: src/pages/sequences/sequence-times.ts
+msgid "Sending failed. Retry or edit the step."
+msgstr "Falha no envio. Tente novamente ou edite o passo."
+
+#: src/pages/sequences/sequence-labels.ts
+msgid "Ended manually"
+msgstr "Encerrada manualmente"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "In cadence"
+msgstr "Em cadência"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "Search sequences"
+msgstr "Buscar sequências"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} of {1} sequences"
+msgstr "{0} de {1} sequências"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequence"
+msgstr "{0} sequência"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "{0} sequences"
+msgstr "{0} sequências"
+
+#: src/pages/sequences/sequences-page.tsx
+msgid "No sequences match this filter"
+msgstr "Nenhuma sequência corresponde a este filtro"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Next step"
+msgstr "Próximo passo"
+
+#: src/pages/sequences/sequences-table.tsx
+msgid "Conditional branches"
+msgstr "Ramificações condicionais"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Any contact"
+msgstr "Qualquer contato"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Validate WhatsApp"
+msgstr "Validar WhatsApp"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Valid WhatsApp number"
+msgstr "WhatsApp válido"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Invalid phone number format"
+msgstr "Formato de telefone inválido"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/step-editor.tsx
+msgid "Connect WhatsApp first to validate numbers"
+msgstr "Conecte o WhatsApp primeiro para validar números"
+
+#: src/pages/sequences/sequence-page.tsx
+msgid "Replies follow the Yes branch; no reply moves to the No branch."
+msgstr "As respostas seguem pelo caminho Sim; sem resposta, avança pelo caminho Não."
+

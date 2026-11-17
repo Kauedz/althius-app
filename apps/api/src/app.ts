@@ -145,6 +145,7 @@ import {
   describeRowSecurity,
   IsolationError,
   installSecurityEventStore,
+  markMatrixAccountAttention,
   matrixLoginFor,
   ProviderTransactionBusyError,
   parsePositiveInteger,
@@ -892,7 +893,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       await removeAccountRecords(prisma, userId);
     },
     signupAllowlist,
-    senderAvailability: senderAvailability(senderRoutes),
+    senderAvailability: senderAvailability(senderRoutes, {
+      onAccountLost: async (spaceId, userId, channel) => {
+        await markMatrixAccountAttention(prisma, spaceId, userId, channel);
+        await accountEvents.notify(spaceId);
+      },
+    }),
     profilePhotos: new EnrichmentProfilePhoto({ credentials: () => enrichment.resolve() }),
     auth,
     jobs,

@@ -417,17 +417,30 @@ export function pauseSequence(
   });
 }
 
-export function resumeSequence(
-  prisma: Pick<PrismaClient, "targetSequence">,
+export async function resumeSequence(
+  prisma: Pick<PrismaClient, "targetSequence"> & Partial<Pick<PrismaClient, "targetSequenceStep">>,
   spaceId: string,
   id: string,
-) {
-  return transition(prisma, spaceId, id, {
+): Promise<AccountOpResult<SequenceRowFull>> {
+  const result = await transition(prisma, spaceId, id, {
     from: "paused",
     data: { status: "active", pauseReason: null },
     needsLiveAccount: true,
     refusal: "Only a paused sequence can be resumed.",
   });
+  if (!result.ok || !prisma.targetSequenceStep) return result;
+  const cleared = await prisma.targetSequenceStep.updateMany({
+    where: {
+      sequenceId: id,
+      spaceId,
+      status: "pending",
+      waitReason: { in: ["send_failed", "unreachable", "no_account"] },
+    },
+    data: { scheduledAt: null, waitReason: null, waitDetail: null },
+  });
+  if (cleared.count === 0) return result;
+  const after = await getSequenceRow(prisma, spaceId, id);
+  return after ? { ok: true, value: after } : result;
 }
 
 /** Removes an ended sequence with its steps; one that is still live must be ended first. */
@@ -544,4 +557,26 @@ export function endSequence(
     data: { status: "ended", endedBy: "manual" },
     refusal: "This sequence already ended.",
   });
+}
+
+/** Clears a blocked error state on a pending step so the dispatcher schedules and retries it cleanly. */
+export async function retrySequenceStep(
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  spaceId: string,
+  id: string,
+  stepId: string,
+): Promise<AccountOpResult<SequenceRowFull>> {
+  const before = await getSequenceRow(prisma, spaceId, id);
+  if (!before) return { ok: false, error: "Sequence not found." };
+  if (before.status === "ended") return { ok: false, error: "This sequence already ended." };
+  if (before.account.archivedAt) return { ok: false, error: "Account is archived." };
+  const updated = await prisma.targetSequenceStep.updateMany({
+    where: { id: stepId, sequenceId: id, spaceId, status: "pending" },
+    data: { scheduledAt: null, waitReason: null, waitDetail: null },
+  });
+  if (updated.count === 0) {
+    return { ok: false, error: "Only a pending step can be retried." };
+  }
+  const after = await getSequenceRow(prisma, spaceId, id);
+  return after ? { ok: true, value: after } : { ok: false, error: "Sequence not found." };
 }

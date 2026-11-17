@@ -104,7 +104,7 @@ export async function createInteraction(
     PrismaClient,
     "targetAccount" | "targetContact" | "targetInteraction" | "targetSequence"
   > &
-    Partial<Pick<PrismaClient, "targetContactHandle">>,
+    Partial<Pick<PrismaClient, "targetContactHandle" | "targetSequenceStep">>,
   spaceId: string,
   input: CreateInteractionInput,
   creator: Creator,
@@ -179,16 +179,65 @@ function addressKinds(input: CreateInteractionInput) {
 }
 
 /**
- * A reply pauses the account's active sequence, and the person decides whether to resume it. A meeting means the
- * sequence did its job, so what is still going ends. Other kinds leave it alone, and so does a note, which is no touch.
+ * Resolves `replied` branches automatically when an inbound reply lands on a branched sequence, keeping the `yes`
+ * branch active; sequences without pending `replied` `yes` steps pause for a person to review. A booked meeting ends
+ * every live sequence.
  */
 async function stopSequenceFor(
-  prisma: Pick<PrismaClient, "targetSequence">,
+  prisma: Pick<PrismaClient, "targetSequence"> & Partial<Pick<PrismaClient, "targetSequenceStep">>,
   spaceId: string,
   accountId: string,
   kind: InteractionKind,
 ) {
   if (kind === "email_received" || kind === "message_received") {
+    if (typeof prisma.targetSequence.findMany === "function" && prisma.targetSequenceStep) {
+      const active = await prisma.targetSequence.findMany({
+        where: { accountId, spaceId, status: "active" },
+        select: {
+          id: true,
+          outcomes: true,
+          steps: {
+            select: { status: true, condition: true, branch: true },
+          },
+        },
+      });
+      const linearIds: string[] = [];
+      for (const seq of active) {
+        const outcomes =
+          seq.outcomes && typeof seq.outcomes === "object" && !Array.isArray(seq.outcomes)
+            ? (seq.outcomes as Record<string, string>)
+            : {};
+        const hasPendingYesReplied = seq.steps.some(
+          (s) =>
+            s.status === "pending" && s.condition === "replied" && (s.branch ?? "yes") === "yes",
+        );
+        if (hasPendingYesReplied && outcomes.replied === undefined) {
+          await prisma.targetSequenceStep.updateMany({
+            where: {
+              sequenceId: seq.id,
+              spaceId,
+              status: "pending",
+              condition: "replied",
+              branch: "no",
+            },
+            data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+          });
+          await prisma.targetSequence.updateMany({
+            where: { id: seq.id, spaceId, status: "active" },
+            data: { outcomes: { ...outcomes, replied: "yes" } },
+          });
+        } else {
+          linearIds.push(seq.id);
+        }
+      }
+      if (linearIds.length > 0) {
+        await prisma.targetSequence.updateMany({
+          where: { id: { in: linearIds }, accountId, spaceId, status: "active" },
+          data: { status: "paused", pauseReason: "replied" },
+        });
+      }
+      return;
+    }
     await prisma.targetSequence.updateMany({
       where: { accountId, spaceId, status: "active" },
       data: { status: "paused", pauseReason: "replied" },

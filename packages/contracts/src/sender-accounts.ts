@@ -83,3 +83,14 @@ export type MatrixLoginState = z.infer<typeof MatrixLoginStateSchema>;
 
 export const SenderChannelInput = z.object({ channel: SequenceChannelSchema });
 export type SenderChannelInput = z.infer<typeof SenderChannelInput>;
+
+export const ValidateWhatsappInput = z.object({
+  phone: z.string().trim().min(1).max(60),
+});
+export type ValidateWhatsappInput = z.infer<typeof ValidateWhatsappInput>;
+
+export const ValidateWhatsappResultSchema = z.object({
+  status: z.enum(["valid", "invalid", "unavailable", "no_account"]),
+  identifier: z.string().nullable(),
+});
+export type ValidateWhatsappResult = z.infer<typeof ValidateWhatsappResultSchema>;

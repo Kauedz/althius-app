@@ -5,6 +5,7 @@ import {
   MATRIX_LINE_USER,
   MatrixRequestError,
   probeMatrixUser,
+  whatsappIdentifier,
 } from "@althius/adapters";
 import { teamInviteEmail, testEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
@@ -16,6 +17,8 @@ import {
   listPendingInvitations,
   listSenderAccounts,
   listWaitlist,
+  markMatrixAccountAttention,
+  matrixLoginFor,
   personalWhatsappLogin,
   providerCostSettings,
   provisionCompany,
@@ -57,8 +60,32 @@ export function senderAccountsRoutes(ctx: RouterContext) {
   /** The person's accounts: the ones they connected here, and their Gmail when it came through Composio. */
   const accountsOf = async (spaceId: string, userId: string) => {
     // E-mail is the Gmail of Composio now: an unfinished legacy attempt says nothing.
-    const accounts = (await listSenderAccounts(deps.prisma, spaceId, userId)).filter(
+    const rawAccounts = (await listSenderAccounts(deps.prisma, spaceId, userId)).filter(
       (account) => account.channel !== "email" || account.status === "connected",
+    );
+    const accounts = await Promise.all(
+      rawAccounts.map(async (account) => {
+        const network = CHANNEL_NETWORK[account.channel];
+        if (
+          account.status === "connected" &&
+          network &&
+          deps.matrix?.channels.includes(account.channel) &&
+          typeof deps.matrix.client?.logins === "function"
+        ) {
+          try {
+            const liveLogins = await deps.matrix.client.logins(userId, network);
+            if (liveLogins.length === 0) {
+              if (typeof deps.prisma.senderAccount?.updateMany === "function") {
+                await markMatrixAccountAttention(deps.prisma, spaceId, userId, account.channel);
+              }
+              return { ...account, status: "attention" as const };
+            }
+          } catch {
+            // Transient bridge failure: leave current state untouched.
+          }
+        }
+        return account;
+      }),
     );
     if (accounts.some((account) => account.channel === "email")) return accounts;
     const mailbox = await connectedMailbox(deps.prisma, spaceId, userId);
@@ -226,6 +253,47 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         await removeSenderAccount(deps.prisma, spaceId, userId, input.channel);
         return { ok: true as const };
       }),
+      validateWhatsapp: authed.senderAccounts.validateWhatsapp.handler(
+        async ({ context, input }) => {
+          const identifier = whatsappIdentifier(input.phone);
+          if (!identifier) return { status: "invalid" as const, identifier: null };
+          if (!deps.matrix || !deps.matrix.channels.includes("whatsapp")) {
+            return { status: "no_account" as const, identifier };
+          }
+          const { spaceId, userId } = context.actor;
+          const senderLogin = await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp");
+          const probeLogin = senderLogin
+            ? null
+            : await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp", "signal_probe");
+          const matrixUser = senderLogin ? userId : probeMatrixUser(userId);
+          const candidateLogin = senderLogin ?? probeLogin;
+          if (!candidateLogin) return { status: "no_account" as const, identifier };
+          const liveLogins = await deps.matrix.client
+            .logins(matrixUser, "whatsapp")
+            .catch(() => [candidateLogin]);
+          const loginId = liveLogins.includes(candidateLogin) ? candidateLogin : liveLogins[0];
+          if (!loginId) {
+            if (senderLogin && typeof deps.prisma.senderAccount?.updateMany === "function") {
+              await markMatrixAccountAttention(deps.prisma, spaceId, userId, "whatsapp");
+            }
+            return { status: "no_account" as const, identifier };
+          }
+          try {
+            const valid = await deps.matrix.client.resolveIdentifier(
+              matrixUser,
+              "whatsapp",
+              loginId,
+              identifier,
+            );
+            return { status: valid ? ("valid" as const) : ("unavailable" as const), identifier };
+          } catch (error) {
+            if (error instanceof MatrixRequestError && error.status >= 400 && error.status < 500) {
+              return { status: "unavailable" as const, identifier };
+            }
+            throw bridgeFailure(error);
+          }
+        },
+      ),
     },
     enrichmentSetup: {
       get: authed.enrichmentSetup.get.handler(async ({ context }) => ({

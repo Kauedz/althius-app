@@ -230,4 +230,66 @@ describe("the address an interaction used", () => {
     expect(dto.origin).toBeNull();
     expect(dto.address).toBeNull();
   });
+
+  it("resolves replied=yes and skips no steps when an active sequence has pending replied branches", async () => {
+    const seqUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = {
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: { findFirst: vi.fn(async () => ({ id: "c-1" })) },
+      targetInteraction: {
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: "i-1",
+          createdAt: NOW,
+          ...data,
+        })),
+      },
+      targetSequence: {
+        findMany: vi.fn(async () => [
+          {
+            id: "seq-branch",
+            outcomes: {},
+            steps: [
+              { status: "sent", condition: null, branch: null },
+              { status: "pending", condition: "replied", branch: "yes" },
+              { status: "pending", condition: "replied", branch: "no" },
+            ],
+          },
+          {
+            id: "seq-linear",
+            outcomes: {},
+            steps: [{ status: "pending", condition: null, branch: null }],
+          },
+        ]),
+        updateMany: seqUpdateMany,
+      },
+      targetSequenceStep: { updateMany: stepUpdateMany },
+    } as never;
+
+    const result = await createInteraction(
+      prisma,
+      "ws",
+      { accountId: "acc-1", kind: "message_received", channel: "whatsapp" },
+      {},
+    );
+    expect(result.ok).toBe(true);
+    expect(stepUpdateMany).toHaveBeenCalledWith({
+      where: {
+        sequenceId: "seq-branch",
+        spaceId: "ws",
+        status: "pending",
+        condition: "replied",
+        branch: "no",
+      },
+      data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+    });
+    expect(seqUpdateMany).toHaveBeenCalledWith({
+      where: { id: "seq-branch", spaceId: "ws", status: "active" },
+      data: { outcomes: { replied: "yes" } },
+    });
+    expect(seqUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["seq-linear"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
+      data: { status: "paused", pauseReason: "replied" },
+    });
+  });
 });

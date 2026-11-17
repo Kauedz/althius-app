@@ -20,10 +20,11 @@ const api = vi.hoisted(() => ({
     resume: vi.fn(),
     end: vi.fn(),
   },
-  senderAccounts: {
+    senderAccounts: {
     list: vi.fn(),
     refresh: vi.fn(),
     disconnect: vi.fn(),
+    validateWhatsapp: vi.fn(),
     bridged: vi.fn(),
     matrixStart: vi.fn(),
     matrixWait: vi.fn(),
@@ -31,6 +32,7 @@ const api = vi.hoisted(() => ({
     matrixCancel: vi.fn(),
   },
   accounts: { list: vi.fn() },
+  contacts: { list: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
@@ -92,12 +94,13 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  for (const group of [api.sequences, api.senderAccounts, api.accounts]) {
+  for (const group of [api.sequences, api.senderAccounts, api.accounts, api.contacts]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.accounts.list.mockResolvedValue([
     { id: "acc-1", name: "Acme Cargas", domain: "acme.example" },
   ]);
+  api.contacts.list.mockResolvedValue([]);
   api.senderAccounts.list.mockResolvedValue([]);
   api.senderAccounts.refresh.mockResolvedValue([]);
   api.senderAccounts.bridged.mockResolvedValue(["whatsapp", "linkedin"]);
@@ -112,7 +115,7 @@ const button = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent === label);
 
 describe("SequencesPage", () => {
-  it("lists the proposed ones first, then active, paused and ended", async () => {
+  it("lists the proposed ones first, then active, paused and ended in table rows", async () => {
     api.sequences.list.mockResolvedValue([
       sequence("a", "ended", "Old one"),
       sequence("b", "active", "Running"),
@@ -120,8 +123,41 @@ describe("SequencesPage", () => {
       sequence("d", "paused", "Held"),
     ]);
     await mount();
-    const names = [...container.querySelectorAll("article h3")].map((h) => h.textContent);
+    const names = [...container.querySelectorAll("tbody tr")].map(
+      (row) => row.querySelectorAll("a")[1]?.textContent,
+    );
     expect(names).toEqual(["Waiting", "Running", "Held", "Old one"]);
+  });
+
+  it("filters sequences by lifecycle division tabs", async () => {
+    api.sequences.list.mockResolvedValue([
+      sequence("p1", "proposed", "Prop 1"),
+      sequence("a1", "active", "Run 1"),
+      { ...sequence("c1", "ended", "Done 1"), endedBy: "completed" },
+      { ...sequence("e1", "ended", "Stop 1"), endedBy: "manual" },
+    ]);
+    await mount();
+    const tab = (prefix: string) =>
+      [...container.querySelectorAll('[role="tab"]')].find((el) =>
+        el.textContent?.startsWith(prefix),
+      ) as HTMLElement | undefined;
+
+    const rowsText = () =>
+      [...container.querySelectorAll("tbody tr")].map(
+        (row) => row.querySelectorAll("a")[1]?.textContent,
+      );
+
+    await act(async () => tab("To approve")?.click());
+    expect(rowsText()).toEqual(["Prop 1"]);
+
+    await act(async () => tab("In cadence")?.click());
+    expect(rowsText()).toEqual(["Run 1"]);
+
+    await act(async () => tab("Completed")?.click());
+    expect(rowsText()).toEqual(["Done 1"]);
+
+    await act(async () => tab("Ended")?.click());
+    expect(rowsText()).toEqual(["Stop 1"]);
   });
 
   it("acts on a sequence through the API and reads fresh data back", async () => {
@@ -154,12 +190,12 @@ describe("SequencesPage", () => {
   it("links each sequence to its own page", async () => {
     api.sequences.list.mockResolvedValue([sequence("b", "active", "Running")]);
     await mount();
-    const link = container.querySelector("article h3 a");
+    const link = container.querySelector("tbody tr td:nth-child(2) a");
     expect(link?.textContent).toBe("Running");
     expect(link?.getAttribute("href")).toBe("/app/sequencias/b");
   });
 
-  it("shows the company, how many steps and the next one on each row", async () => {
+  it("shows the company, progress and next step on each row", async () => {
     const step = (order: number, title: string) => ({
       id: `st-${order}`,
       order,
@@ -169,8 +205,11 @@ describe("SequencesPage", () => {
       title,
       subject: "Hello",
       body: "Hi",
-      status: "pending" as const,
-      sentAt: null,
+      status: order === 1 ? ("sent" as const) : ("pending" as const),
+      sentAt: order === 1 ? "2026-11-03T12:00:00.000Z" : null,
+      scheduledAt: order === 2 ? "2026-11-04T12:00:00.000Z" : null,
+      waitReason: null,
+      waitDetail: null,
     });
     api.sequences.list.mockResolvedValue([
       {
@@ -180,10 +219,10 @@ describe("SequencesPage", () => {
       },
     ]);
     await mount();
-    const row = container.querySelector("article")?.textContent ?? "";
+    const row = container.querySelector("tbody tr")?.textContent ?? "";
     expect(row).toContain("Acme Cargas");
-    expect(row).toContain("2 steps");
-    expect(row).toContain("Next: Nudge");
+    expect(row).toContain("1/2");
+    expect(row).toContain("Nudge");
   });
 
   it("creates a sequence by hand and opens it", async () => {

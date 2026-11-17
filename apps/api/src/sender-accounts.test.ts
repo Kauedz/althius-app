@@ -394,4 +394,45 @@ describe("a login that asks for fields", () => {
     expect(failure).toMatchObject({ code: "BAD_REQUEST" });
     expect(String((failure as Error).message)).not.toContain("hunter2");
   });
+
+  it("validates whatsapp numbers against the active bridge login", async () => {
+    const findFirst = vi.fn(async () => ({ matrixLoginId: "L7" }));
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client, matrixClient } = setup({
+      senderAccount: { findFirst, updateMany },
+      channels: ["whatsapp"],
+    });
+    (matrixClient as Record<string, unknown>).logins = vi.fn(async () => ["L7"]);
+    (matrixClient as Record<string, unknown>).resolveIdentifier = vi.fn(async () => true);
+
+    expect(await client.senderAccounts.validateWhatsapp({ phone: "(11) 99999-8888" })).toEqual({
+      status: "valid",
+      identifier: "+5511999998888",
+    });
+    expect(await client.senderAccounts.validateWhatsapp({ phone: "123" })).toEqual({
+      status: "invalid",
+      identifier: null,
+    });
+  });
+
+  it("marks bridge sessions with zero live logins as attention on list", async () => {
+    const findMany = vi.fn(async () => [
+      { channel: "whatsapp", status: "connected", connectedAt: new Date("2026-11-01T00:00:00.000Z") },
+    ]);
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const { client, matrixClient } = setup({
+      senderAccount: { findMany, updateMany },
+      channels: ["whatsapp"],
+    });
+    (matrixClient as Record<string, unknown>).logins = vi.fn(async () => []);
+
+    expect(await client.senderAccounts.list()).toEqual([
+      {
+        channel: "whatsapp",
+        status: "attention",
+        connectedAt: "2026-11-01T00:00:00.000Z",
+      },
+    ]);
+    expect(updateMany).toHaveBeenCalled();
+  });
 });

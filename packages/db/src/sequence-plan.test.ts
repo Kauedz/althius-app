@@ -224,6 +224,20 @@ describe("replanSender", () => {
       sequence: { approvedByUserId: USER, spaceId: SPACE, status: { in: ["paused", "ended"] } },
     });
   });
+
+  it("keeps persisted send_failed and whatsapp_unavailable blockers without rescheduling into a loop", async () => {
+    const { prisma, updateMany } = setup([
+      sequence("a", [step(1, { waitReason: "send_failed", waitDetail: "rate_limited" })]),
+      sequence("b", [
+        { ...step(1, { id: "b1" }), waitReason: "unreachable", waitDetail: "whatsapp_unavailable" },
+      ]),
+    ]);
+    await run(prisma);
+    const writes = stored(updateMany);
+    // Neither step already matching waitReason/waitDetail & scheduledAt: null is rescheduled.
+    expect(writes.find((item) => item.where.id === "s1")).toBeUndefined();
+    expect(writes.find((item) => item.where.id === "b1")).toBeUndefined();
+  });
 });
 
 describe("previewApproval", () => {

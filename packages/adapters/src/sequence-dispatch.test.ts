@@ -322,9 +322,101 @@ describe("dispatchDueSteps", () => {
     expect(await run(t)).toMatchObject({ sent: 1, uncertain: 0 });
     expect(t.claimStep).toHaveBeenCalledWith({
       where: { id: "st-1", status: "sent" },
-      data: { status: "pending", sentAt: null },
+      data: {
+        status: "pending",
+        sentAt: null,
+        scheduledAt: null,
+        waitReason: "no_account",
+        waitDetail: null,
+      },
     });
     expect(failing.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("writes blocking waitReason on refusal, calls onAccountLost/onRefused, and resolves timed-out no branches automatically", async () => {
+    const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const seqUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const onAccountLost = vi.fn();
+    const onRefused = vi.fn();
+    const prisma = {
+      targetSequence: {
+        findMany: vi.fn(async () => [
+          {
+            id: "seq-branch",
+            spaceId: "ws",
+            approvedByUserId: "user-1",
+            outcomes: {},
+            steps: [
+              {
+                order: 1,
+                status: "sent",
+                sentAt: new Date("2026-11-04T13:00:00.000Z"), // 3 business days before NOW (Nov 9)
+                delayDays: 0,
+                condition: null,
+                branch: null,
+              },
+              {
+                order: 2,
+                status: "pending",
+                sentAt: null,
+                delayDays: 2,
+                condition: "replied",
+                branch: "yes",
+              },
+              {
+                order: 3,
+                status: "pending",
+                sentAt: null,
+                delayDays: 3,
+                condition: "replied",
+                branch: "no",
+              },
+            ],
+          },
+        ]),
+        updateMany: seqUpdateMany,
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => [step(4, { id: "st-4", channel: "whatsapp" })]),
+        updateMany: stepUpdateMany,
+        count: vi.fn(async () => 1),
+      },
+    } as never;
+
+    await dispatchDueSteps({
+      prisma,
+      now: NOW,
+      replan: vi.fn(async () => ({ limitHits: [] })) as never,
+      sender: {
+        send: vi.fn().mockRejectedValueOnce(new SequenceSendRefused("no_sender_account")),
+      },
+      onAccountLost,
+      onRefused,
+    });
+
+    expect(stepUpdateMany).toHaveBeenCalledWith({
+      where: {
+        sequenceId: "seq-branch",
+        spaceId: "ws",
+        status: "pending",
+        condition: "replied",
+        branch: { not: "no" },
+      },
+      data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+    });
+    expect(seqUpdateMany).toHaveBeenCalledWith({
+      where: { id: "seq-branch", spaceId: "ws", status: "active" },
+      data: { outcomes: { replied: "no" } },
+    });
+    expect(onAccountLost).toHaveBeenCalledWith("ws", "user-1", "whatsapp");
+    expect(onRefused).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sequenceId: "seq-1",
+        stepId: "st-4",
+        channel: "whatsapp",
+        reason: "no_sender_account",
+      }),
+    );
   });
 
   it("keeps the step as sent when the outcome is uncertain, so it never goes out twice", async () => {

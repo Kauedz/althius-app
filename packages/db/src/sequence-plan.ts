@@ -50,6 +50,8 @@ function blockerOf(
     linkedinKind: string;
     subject: string | null;
     body: string;
+    waitReason: string | null;
+    waitDetail: string | null;
     contact: {
       name: string;
       role: string | null;
@@ -74,6 +76,13 @@ function blockerOf(
   );
   if (missing.length > 0) return { reason: "missing_variable", detail: missing[0] };
   if (!hasAccount) return { reason: "no_account" };
+  // Keep bridge/delivery refusals across replan passes until a user retries or edits the step.
+  if (step.waitReason === "send_failed") {
+    return { reason: "send_failed", ...(step.waitDetail ? { detail: step.waitDetail } : {}) };
+  }
+  if (step.waitReason === "unreachable" && step.waitDetail) {
+    return { reason: "unreachable", detail: step.waitDetail };
+  }
   return undefined;
 }
 

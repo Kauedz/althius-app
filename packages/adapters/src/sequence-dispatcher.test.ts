@@ -116,7 +116,13 @@ describe("through a Matrix bridge", () => {
     expect(claim).toHaveBeenCalledTimes(2);
     expect(claim).toHaveBeenLastCalledWith({
       where: { id: "st-1", status: "sent" },
-      data: { status: "pending", sentAt: null },
+      data: {
+        status: "pending",
+        sentAt: null,
+        scheduledAt: null,
+        waitReason: "no_account",
+        waitDetail: null,
+      },
     });
   });
 });
@@ -192,5 +198,20 @@ describe("senderAvailability", () => {
     const available = senderAvailability({ mail, matrix: matrixRoute(null) });
     expect(await available("ws", "u1", "whatsapp")).toBe(false);
     expect(mail.connections.forUser).not.toHaveBeenCalled();
+  });
+
+  it("marks bridge accounts as lost when DB says connected yet client.logins returns empty", async () => {
+    const onAccountLost = vi.fn();
+    const available = senderAvailability(
+      {
+        matrix: {
+          client: { logins: vi.fn(async () => []) } as never,
+          logins: { loginFor: vi.fn(async () => "5511970384606") },
+        },
+      },
+      { onAccountLost },
+    );
+    expect(await available("ws", "u1", "whatsapp")).toBe(false);
+    expect(onAccountLost).toHaveBeenCalledWith("ws", "u1", "whatsapp");
   });
 });

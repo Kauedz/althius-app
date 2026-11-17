@@ -55,7 +55,16 @@ afterEach(() => {
 
 function show(
   value: StepDraft = step(),
-  props: { index?: number; total?: number; editable?: boolean; hasInviteBefore?: boolean } = {},
+  props: {
+    index?: number;
+    total?: number;
+    editable?: boolean;
+    hasInviteBefore?: boolean;
+    selectedContactPhone?: string | null;
+    onValidateWhatsapp?: (
+      phone: string,
+    ) => Promise<{ status: "valid" | "invalid" | "unavailable" | "no_account"; identifier: string | null }>;
+  } = {},
 ) {
   const handlers = { onChange: vi.fn(), onMove: vi.fn(), onDelete: vi.fn() };
   act(() =>
@@ -65,6 +74,8 @@ function show(
         index={props.index ?? 1}
         total={props.total ?? 3}
         hasInviteBefore={props.hasInviteBefore}
+        selectedContactPhone={props.selectedContactPhone}
+        onValidateWhatsapp={props.onValidateWhatsapp}
         editable={props.editable ?? true}
         contacts={contacts}
         data={data}
@@ -255,5 +266,26 @@ describe("StepEditor", () => {
     expect(container.querySelector('[aria-label="How it arrives"]')?.textContent).toContain(
       "Oi Marina",
     );
+  });
+
+  it("validates WhatsApp numbers inline and displays the status", async () => {
+    const validate = vi
+      .fn()
+      .mockResolvedValueOnce({ status: "valid", identifier: "+5511999998888" })
+      .mockResolvedValueOnce({ status: "unavailable", identifier: "+5511999998888" });
+    show(step({ channel: "whatsapp" }), {
+      selectedContactPhone: "(11) 99999-8888",
+      onValidateWhatsapp: validate,
+    });
+    const validateBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Validate WhatsApp"),
+    );
+    expect(validateBtn).toBeDefined();
+    await act(async () => validateBtn?.click());
+    expect(validate).toHaveBeenCalledWith("(11) 99999-8888");
+    expect(container.textContent).toContain("Valid WhatsApp number (+5511999998888)");
+
+    await act(async () => validateBtn?.click());
+    expect(container.textContent).toContain("This WhatsApp number is not registered on WhatsApp");
   });
 });

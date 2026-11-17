@@ -67,11 +67,24 @@ export function useWaitReason(): (
       case "no_contact":
         return t`Choose a contact to send this step`;
       case "unreachable":
+        if (detail === "whatsapp_unavailable") {
+          return t`This WhatsApp number is not registered on WhatsApp`;
+        }
+        if (detail === "invalid_phone") {
+          return t`The contact phone number is invalid`;
+        }
+        if (detail === "linkedin_profile_invalid") {
+          return t`The contact LinkedIn URL is invalid`;
+        }
         return t`The contact has no address for this channel`;
       case "missing_variable":
         return detail ? t`Missing a value for ${detail}` : t`Missing a value in the message`;
       case "no_account":
         return t`Connect an account for this channel`;
+      case "send_failed":
+        return detail
+          ? t`Sending failed (${detail}). Retry or edit the step.`
+          : t`Sending failed. Retry or edit the step.`;
       case "awaiting_answer":
         return t`Waiting for the answer to the tree question`;
       default:

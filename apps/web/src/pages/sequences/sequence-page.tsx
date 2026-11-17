@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, Pause } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
+import { rpc } from "../../lib/rpc";
 import { useSequenceContext, useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
 import { SequenceActions } from "./sequence-actions";
@@ -43,7 +44,7 @@ function BackLink() {
  */
 export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const { t } = useLingui();
-  const { sequences, loading, act, edit, markSent, answer } = useSequences();
+  const { sequences, loading, act, edit, markSent, retryStep, answer } = useSequences();
   const navigate = useNavigate();
   const sequence = sequences.find((item) => item.id === sequenceId);
   const { account, contacts } = useSequenceContext(sequence?.accountId);
@@ -223,7 +224,11 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
 
       <p className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
         <Pause aria-hidden="true" className="size-4 shrink-0" />
-        <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
+        {steps.some((item) => item.condition === "replied") ? (
+          <Trans>Replies follow the Yes branch; no reply moves to the No branch.</Trans>
+        ) : (
+          <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
+        )}
       </p>
       {people.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
@@ -290,6 +295,26 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
                     (s.linkedinKind === "connection" || s.linkedinKind === "connection_note"),
                 )}
               senderEmail={senderEmail}
+              selectedContactPhone={contact?.phone}
+              waitReasonText={
+                currentStepRow && currentStepRow.status === "pending"
+                  ? waitText(currentStepRow)
+                  : null
+              }
+              onValidateWhatsapp={
+                rpc.senderAccounts?.validateWhatsapp
+                  ? (phone) => rpc.senderAccounts.validateWhatsapp({ phone })
+                  : undefined
+              }
+              onRetry={
+                currentStepRow &&
+                sequence.status === "active" &&
+                (currentStepRow.waitReason === "send_failed" ||
+                  currentStepRow.waitReason === "unreachable" ||
+                  currentStepRow.waitReason === "no_account")
+                  ? () => retryStep(sequenceId, currentStepRow.id)
+                  : undefined
+              }
               editable={stepEditable}
               contacts={contacts.map(({ id, name: contactName }) => ({ id, name: contactName }))}
               data={data}

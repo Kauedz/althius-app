@@ -119,6 +119,7 @@ import {
   installSecurityEventStore,
   isPoolCheckoutTimeout,
   isTooManyDatabaseConnections,
+  markMatrixAccountAttention,
   matrixLoginFor,
   parsePositiveInteger,
   probeAccountUser,
@@ -483,7 +484,22 @@ async function main() {
   let lastCrmPassAt = 0;
   const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;
   // The steps of approved sequences that fell due go out from the approver's connected account.
-  const dispatchSequences = createSequenceDispatcher({ prisma, ...senderRoutes });
+  const dispatchSequences = createSequenceDispatcher({
+    prisma,
+    ...senderRoutes,
+    onAccountLost: async (spaceId, userId, channel) => {
+      await markMatrixAccountAttention(prisma, spaceId, userId, channel);
+      logger.warn("Sender bridge session missing; marked channel for reconnection", {
+        spaceId,
+        userId,
+        channel,
+      });
+      accountEvents.notify(spaceId);
+    },
+    onRefused: (refusal) => {
+      logger.warn("Sequence step send refused", refusal);
+    },
+  });
   // The discovery rounds that fell due search through the operator's data service, charged to the workspace.
   const runDiscovery = createDiscoveryRunner({
     prisma,

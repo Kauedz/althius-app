@@ -54,6 +54,8 @@ export function useSequenceNote(
   if (sequence.status === "ended") {
     if (sequence.endedBy === "rejected") return t`Rejected`;
     if (sequence.endedBy === "meeting") return t`Meeting booked`;
+    if (sequence.endedBy === "completed") return t`Completed`;
+    if (sequence.endedBy === "manual") return t`Ended manually`;
   }
   return null;
 }
