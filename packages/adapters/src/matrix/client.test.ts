@@ -371,4 +371,82 @@ describe("createMatrixClient", () => {
       createMatrixClient(config, { fetcher: reply({}) }).startLogin("u1", "linkedin", "qr"),
     ).rejects.toMatchObject({ code: "NO_BRIDGE" });
   });
+
+  it("transitions browser_fallback into enter_cookies when Continue in browser is offered and submits parsed cURL/cookies", async () => {
+    const requests: Array<{ url: string; body?: string }> = [];
+    const withLinkedin = {
+      ...config,
+      bridges: { ...config.bridges, linkedin: { url: "http://li.example:29341", secret: "s" } },
+    };
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      requests.push({ url, body: typeof init?.body === "string" ? init.body : undefined });
+      if (url.includes("fi.mau.linkedin.login.credentials")) {
+        return new Response(
+          JSON.stringify({
+            login_id: "L9",
+            type: "user_input",
+            step_id: "fi.mau.linkedin.login.browser_fallback",
+            user_input: {
+              fields: [
+                { id: "action", options: ["Continue in browser", "Try email and password again"] },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("fi.mau.linkedin.login.browser_fallback")) {
+        return new Response(
+          JSON.stringify({
+            login_id: "L9",
+            type: "cookies",
+            step_id: "fi.mau.linkedin.login.enter_cookies",
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          login_id: "L9",
+          type: "complete",
+          complete: { user_login_id: "ACoAAD123" },
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const client = createMatrixClient(withLinkedin, { fetcher });
+    const next = await client.submitLogin(
+      "u1",
+      "linkedin",
+      "L9",
+      "fi.mau.linkedin.login.credentials",
+      { identifier: "a", password: "b" },
+    );
+    expect(next).toEqual({
+      kind: "input",
+      loginId: "L9",
+      stepId: "fi.mau.linkedin.login.enter_cookies",
+      fields: [{ id: "cookies", label: "Browser cookies or cURL", secret: true }],
+    });
+
+    const done = await client.submitLogin(
+      "u1",
+      "linkedin",
+      "L9",
+      "fi.mau.linkedin.login.enter_cookies",
+      {
+        cookies:
+          "curl 'https://www.linkedin.com/voyager/api/me' -H 'Cookie: li_at=ABC; JSESSIONID=\"ajax:999\"' -H 'X-LI-Track: {\"clientVersion\":\"1.13.3000\"}' -H 'X-LI-Page-Instance: urn:li:page:feed;1'",
+      },
+    );
+    expect(done).toEqual({ kind: "complete", loginId: "ACoAAD123" });
+    const lastReq = requests.at(-1);
+    expect(lastReq?.url).toContain("/login/step/L9/fi.mau.linkedin.login.enter_cookies/cookies");
+    expect(JSON.parse(lastReq?.body ?? "{}")).toMatchObject({
+      "fi.mau.linkedin.login.cookie_header": 'li_at=ABC; JSESSIONID="ajax:999"',
+      "fi.mau.linkedin.login.x_li_track": '{"clientVersion":"1.13.3000"}',
+      "fi.mau.linkedin.login.x_li_page_instance": "urn:li:page:feed;1",
+    });
+  });
 });

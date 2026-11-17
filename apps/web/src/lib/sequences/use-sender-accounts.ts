@@ -14,7 +14,10 @@ export function useSenderAccounts(): {
   /** The channels connected through a bridge: scanning a code, after accepting the risk. */
   bridged: SequenceChannel[];
   bridge: {
-    start(channel: SequenceChannel): Promise<MatrixLoginState>;
+    start(
+      channel: SequenceChannel,
+      flow?: "qr" | "password" | "cookies",
+    ): Promise<MatrixLoginState>;
     submit(
       channel: SequenceChannel,
       loginId: string,
@@ -41,8 +44,12 @@ export function useSenderAccounts(): {
   // One object for the life of the screen, so a login in progress is not restarted by a new render.
   const bridge = useMemo(
     () => ({
-      start: (channel: SequenceChannel) =>
-        rpc.senderAccounts.matrixStart({ channel, acceptedRisk: true as const }),
+      start: (channel: SequenceChannel, flow?: "qr" | "password" | "cookies") =>
+        rpc.senderAccounts.matrixStart({
+          channel,
+          acceptedRisk: true as const,
+          ...(flow ? { flow } : {}),
+        }),
       submit: (
         channel: SequenceChannel,
         loginId: string,

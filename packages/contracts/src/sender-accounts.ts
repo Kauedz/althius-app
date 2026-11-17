@@ -22,6 +22,12 @@ export const SenderPurposeSchema = z.enum(["sequence", "signal_probe", "bot_line
 
 /** The number scanned for the bots' WhatsApp line is someone's own WhatsApp here: nobody could message it. */
 export const WHATSAPP_LINE_IS_PERSONAL = "WHATSAPP_LINE_IS_PERSONAL";
+/** LinkedIn cookies or cURL pasted by the user lacked required session tokens or failed parsing. */
+export const LINKEDIN_COOKIES_INVALID = "LINKEDIN_COOKIES_INVALID";
+/** LinkedIn rejected the provided browser cookies as expired or unauthorized. */
+export const LINKEDIN_COOKIES_REJECTED = "FI.MAU.LINKEDIN.BAD_COOKIES";
+/** LinkedIn flagged the login attempt from the bridge host IP. */
+export const LINKEDIN_LOGIN_BLOCKED = "FI.MAU.LINKEDIN.LOGIN_BLOCKED";
 /** A bot answers on one chat app: linking another is refused until the first is disconnected. */
 export const BOT_ALREADY_LINKED = "BOT_ALREADY_LINKED";
 export type SenderPurpose = z.infer<typeof SenderPurposeSchema>;
@@ -31,6 +37,7 @@ export const MatrixLoginStartInput = z.object({
   channel: SequenceChannelSchema,
   acceptedRisk: z.literal(true),
   purpose: SenderPurposeSchema.optional(),
+  flow: z.enum(["qr", "password", "cookies"]).optional(),
 });
 export type MatrixLoginStartInput = z.infer<typeof MatrixLoginStartInput>;
 

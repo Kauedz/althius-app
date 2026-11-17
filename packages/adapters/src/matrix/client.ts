@@ -147,7 +147,183 @@ function toStep(raw: Record<string, unknown>): LoginStep {
     );
     return { kind: "input", loginId, stepId: String(raw.step_id ?? ""), fields };
   }
+  if (raw.type === "cookies") {
+    return {
+      kind: "input",
+      loginId,
+      stepId: String(raw.step_id ?? "fi.mau.linkedin.login.enter_cookies"),
+      fields: [{ id: "cookies", label: "Browser cookies or cURL", secret: true }],
+    };
+  }
   return { kind: "unsupported", loginId, type: String(raw.type ?? "unknown") };
+}
+
+const DEFAULT_LI_TRACK = JSON.stringify({
+  clientVersion: "1.13.3000",
+  mpVersion: "1.13.3000",
+  osName: "web",
+  timezoneOffset: -3,
+  deviceFormFactor: "DESKTOP",
+  mpName: "voyager-web",
+});
+const DEFAULT_LI_PAGE = "urn:li:page:d_flagship3_feed;0";
+
+function cleanShellArg(value: string): string {
+  return value.replace(/\^(.)/g, "$1").trim();
+}
+
+function normalizeCookieHeader(raw: string): string {
+  const cleaned = raw.replace(/^cookie:\s*/i, "").trim();
+  const liAt = /(?:^|;\s*)li_at=([^;\s]+)/i.exec(cleaned)?.[1];
+  const jsession = /(?:^|;\s*)JSESSIONID=([^;]+)/i.exec(cleaned)?.[1]?.trim();
+  if (liAt && jsession) {
+    const quotedJsession =
+      jsession.startsWith('"') && jsession.endsWith('"') ? jsession : `"${jsession}"`;
+    // Keep any other cookies intact while guaranteeing quoted JSESSIONID format.
+    if (cleaned.includes("JSESSIONID=")) {
+      return cleaned.replace(/JSESSIONID=([^;]+)/i, `JSESSIONID=${quotedJsession}`);
+    }
+    return `li_at=${liAt}; JSESSIONID=${quotedJsession}`;
+  }
+  return cleaned;
+}
+
+/**
+ * Turns a pasted DevTools `Copy as cURL`, cookie JSON, Cookie header, or separate `li_at` / `JSESSIONID` values
+ * into the header map expected by mautrix-linkedin's `/cookies` provisioning step.
+ */
+export function parseLinkedinCookiesInput(
+  values: Record<string, string>,
+): Record<string, string> | null {
+  if (values["fi.mau.linkedin.login.cookie_header"]) {
+    return {
+      "fi.mau.linkedin.login.x_li_track": DEFAULT_LI_TRACK,
+      "fi.mau.linkedin.login.x_li_page_instance": DEFAULT_LI_PAGE,
+      ...values,
+      "fi.mau.linkedin.login.cookie_header": normalizeCookieHeader(
+        values["fi.mau.linkedin.login.cookie_header"],
+      ),
+    };
+  }
+
+  const directLiAt = values.li_at?.trim();
+  const directJsession = values.jsessionid?.trim() ?? values.JSESSIONID?.trim();
+  if (directLiAt && directJsession) {
+    const jsessionVal =
+      directJsession.startsWith('"') && directJsession.endsWith('"')
+        ? directJsession
+        : `"${directJsession}"`;
+    return {
+      "fi.mau.linkedin.login.cookie_header": `li_at=${directLiAt}; JSESSIONID=${jsessionVal}`,
+      "fi.mau.linkedin.login.x_li_track": DEFAULT_LI_TRACK,
+      "fi.mau.linkedin.login.x_li_page_instance": DEFAULT_LI_PAGE,
+    };
+  }
+
+  const raw = (values.cookies ?? values.curl ?? Object.values(values)[0] ?? "").trim();
+  if (!raw) return null;
+
+  // 1) JSON object or Cookie-Editor JSON array
+  if (raw.startsWith("{") || raw.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        const pairs = parsed
+          .filter(
+            (item): item is { name: string; value: string } =>
+              Boolean(item && typeof item === "object" && "name" in item && "value" in item),
+          )
+          .map((item) => `${item.name}=${item.value}`);
+        const header = normalizeCookieHeader(pairs.join("; "));
+        if (!/\bli_at=/.test(header) || !/\bJSESSIONID=/.test(header)) return null;
+        return {
+          "fi.mau.linkedin.login.cookie_header": header,
+          "fi.mau.linkedin.login.x_li_track": DEFAULT_LI_TRACK,
+          "fi.mau.linkedin.login.x_li_page_instance": DEFAULT_LI_PAGE,
+        };
+      }
+      if (parsed && typeof parsed === "object") {
+        const obj = parsed as Record<string, unknown>;
+        if (typeof obj["fi.mau.linkedin.login.cookie_header"] === "string") {
+          const out: Record<string, string> = {};
+          for (const [k, v] of Object.entries(obj)) {
+            if (typeof v === "string") out[k] = v;
+          }
+          out["fi.mau.linkedin.login.cookie_header"] = normalizeCookieHeader(
+            out["fi.mau.linkedin.login.cookie_header"]!,
+          );
+          out["fi.mau.linkedin.login.x_li_track"] ??= DEFAULT_LI_TRACK;
+          out["fi.mau.linkedin.login.x_li_page_instance"] ??= DEFAULT_LI_PAGE;
+          return out;
+        }
+        const liAtVal = typeof obj.li_at === "string" ? obj.li_at : undefined;
+        const jsVal =
+          typeof obj.JSESSIONID === "string"
+            ? obj.JSESSIONID
+            : typeof obj.jsessionid === "string"
+              ? obj.jsessionid
+              : undefined;
+        if (liAtVal && jsVal) {
+          return parseLinkedinCookiesInput({ li_at: liAtVal, jsessionid: jsVal });
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  // 2) cURL command copied from DevTools (bash single/double quotes or cmd ^ escapes)
+  if (/^\s*curl\b/i.test(raw)) {
+    const normalized = raw
+      .replace(/\\\r?\n/g, " ")
+      .replace(/\^\r?\n/g, " ");
+    const headerRegex = /(?:^|\s)(?:-H|--header)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/gi;
+    const headers = new Map<string, string>();
+    for (const match of normalized.matchAll(headerRegex)) {
+      const content = cleanShellArg(match[1] ?? match[2] ?? match[3]?.replace(/\\"/g, '"') ?? "");
+      const colon = content.indexOf(":");
+      if (colon > 0) {
+        headers.set(content.slice(0, colon).trim().toLowerCase(), content.slice(colon + 1).trim());
+      }
+    }
+    const cookieFlag = /(?:^|\s)(?:-b|--cookie)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/i.exec(
+      normalized,
+    );
+    const flagCookie = cookieFlag
+      ? cleanShellArg(cookieFlag[1] ?? cookieFlag[2] ?? cookieFlag[3]?.replace(/\\"/g, '"') ?? "")
+      : undefined;
+    const cookieHeader = normalizeCookieHeader(headers.get("cookie") ?? flagCookie ?? "");
+    if (!/\bli_at=/.test(cookieHeader) || !/\bJSESSIONID=/.test(cookieHeader)) return null;
+    const result: Record<string, string> = {
+      "fi.mau.linkedin.login.cookie_header": cookieHeader,
+      "fi.mau.linkedin.login.x_li_track": headers.get("x-li-track") || DEFAULT_LI_TRACK,
+      "fi.mau.linkedin.login.x_li_page_instance":
+        headers.get("x-li-page-instance") || DEFAULT_LI_PAGE,
+    };
+    const headerMap: Array<[string, string]> = [
+      ["user-agent", "fi.mau.linkedin.login.header.user-agent"],
+      ["sec-ch-ua", "fi.mau.linkedin.login.header.sec-ch-ua"],
+      ["sec-ch-ua-platform", "fi.mau.linkedin.login.header.sec-ch-ua-platform"],
+      ["sec-ch-ua-mobile", "fi.mau.linkedin.login.header.sec-ch-ua-mobile"],
+      ["sec-ch-prefers-color-scheme", "fi.mau.linkedin.login.header.sec-ch-prefers-color-scheme"],
+    ];
+    for (const [src, dst] of headerMap) {
+      const val = headers.get(src);
+      if (val) result[dst] = val;
+    }
+    return result;
+  }
+
+  // 3) Raw Cookie header string containing li_at & JSESSIONID
+  const header = normalizeCookieHeader(raw);
+  if (/\bli_at=/.test(header) && /\bJSESSIONID=/.test(header)) {
+    return {
+      "fi.mau.linkedin.login.cookie_header": header,
+      "fi.mau.linkedin.login.x_li_track": DEFAULT_LI_TRACK,
+      "fi.mau.linkedin.login.x_li_page_instance": DEFAULT_LI_PAGE,
+    };
+  }
+  return null;
 }
 
 export function createMatrixClient(
@@ -254,6 +430,23 @@ export function createMatrixClient(
     },
 
     async submitLogin(userId, network, loginId, stepId, values) {
+      if (stepId === "fi.mau.linkedin.login.enter_cookies") {
+        const parsed = parseLinkedinCookiesInput(values);
+        if (!parsed) {
+          throw new MatrixRequestError(
+            400,
+            "LINKEDIN_COOKIES_INVALID",
+            "Missing li_at or JSESSIONID session cookies.",
+          );
+        }
+        const raw = await provision(
+          userId,
+          network,
+          `/login/step/${encodeURIComponent(loginId)}/${encodeURIComponent(stepId)}/cookies`,
+          { method: "POST", body: parsed },
+        );
+        return toStep(raw);
+      }
       let raw = await provision(
         userId,
         network,
@@ -275,6 +468,19 @@ export function createMatrixClient(
         }
       }
       if (raw.type === "user_input" && raw.step_id === "fi.mau.linkedin.login.browser_fallback") {
+        const fields = (
+          raw.user_input as { fields?: Array<{ id?: string; options?: unknown }> } | undefined
+        )?.fields;
+        const options = fields?.find((f) => f.id === "action")?.options;
+        if (Array.isArray(options) && options.includes("Continue in browser")) {
+          raw = await provision(
+            userId,
+            network,
+            `/login/step/${encodeURIComponent(loginId)}/fi.mau.linkedin.login.browser_fallback/user_input`,
+            { method: "POST", body: { action: "Continue in browser" } },
+          );
+          return toStep(raw);
+        }
         await provision(
           userId,
           network,

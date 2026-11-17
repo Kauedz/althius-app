@@ -205,4 +205,54 @@ describe("a login that asks for fields", () => {
       "",
     );
   });
+
+  it("supports switching LinkedIn credentials to browser cookies and submits li_at + JSESSIONID", async () => {
+    const options = setup(() => new Promise(() => {}));
+    options.api.start = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: "input",
+        loginId: "L1",
+        stepId: "fi.mau.linkedin.login.credentials",
+        fields: [
+          { id: "identifier", label: "Email or phone number", secret: false },
+          { id: "password", label: "Password", secret: true },
+        ],
+      })
+      .mockResolvedValueOnce({
+        status: "input",
+        loginId: "L2",
+        stepId: "fi.mau.linkedin.login.enter_cookies",
+        fields: [{ id: "cookies", label: "Browser cookies or cURL", secret: true }],
+      });
+
+    await act(async () =>
+      root.render(
+        <BridgeConnectDialog
+          channel="linkedin"
+          open
+          onOpenChange={options.onOpenChange}
+          api={options.api}
+          onConnected={options.onConnected}
+        />,
+      ),
+    );
+    await act(async () => button("I understand, connect")?.click());
+    const switchBtn = button("Sign in with browser cookies instead");
+    expect(switchBtn).toBeDefined();
+    await act(async () => switchBtn?.click());
+    expect(options.api.cancel).toHaveBeenCalledWith("linkedin", "L1");
+    expect(options.api.start).toHaveBeenNthCalledWith(2, "linkedin", "cookies");
+
+    await type("li_at", "AQEDA_TOKEN");
+    await type("JSESSIONID", '"ajax:123"');
+    await act(async () => button("Connect")?.click());
+    expect(options.api.submit).toHaveBeenCalledWith(
+      "linkedin",
+      "L2",
+      "fi.mau.linkedin.login.enter_cookies",
+      { li_at: "AQEDA_TOKEN", jsessionid: '"ajax:123"' },
+    );
+    expect(options.onConnected).toHaveBeenCalled();
+  });
 });

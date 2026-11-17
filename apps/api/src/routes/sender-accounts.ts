@@ -9,7 +9,13 @@ import {
 } from "@althius/adapters";
 import { teamInviteEmail, testEmail } from "@althius/auth";
 import type { SenderPurpose, SequenceChannel } from "@althius/contracts";
-import { setBrlPerUsd, WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
+import {
+  LINKEDIN_COOKIES_INVALID,
+  LINKEDIN_COOKIES_REJECTED,
+  LINKEDIN_LOGIN_BLOCKED,
+  setBrlPerUsd,
+  WHATSAPP_LINE_IS_PERSONAL,
+} from "@althius/contracts";
 import {
   CompanyNotFoundError,
   connectedMailbox,
@@ -162,12 +168,21 @@ export function senderAccountsRoutes(ctx: RouterContext) {
   };
 
   /** A bridge's refusal is the person's to fix; anything else is the bridge being unavailable. */
-  const bridgeFailure = (error: unknown) =>
-    error instanceof MatrixRequestError
-      ? refuse("The connection was refused. Try again.")
-      : new ORPCError("SERVICE_UNAVAILABLE", {
-          message: "The connection service is unavailable. Try again.",
-        });
+  const bridgeFailure = (error: unknown) => {
+    if (error instanceof MatrixRequestError) {
+      if (
+        error.code === LINKEDIN_COOKIES_INVALID ||
+        error.code === LINKEDIN_COOKIES_REJECTED ||
+        error.code === LINKEDIN_LOGIN_BLOCKED
+      ) {
+        return new ORPCError(error.code, { status: 400, message: error.message });
+      }
+      return refuse("The connection was refused. Try again.");
+    }
+    return new ORPCError("SERVICE_UNAVAILABLE", {
+      message: "The connection service is unavailable. Try again.",
+    });
+  };
 
   return {
     senderAccounts: {
@@ -181,7 +196,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         const userId = matrixUserFor(context.actor.userId, input.channel, input.purpose);
         try {
           await client.ensureUser(userId);
-          const step = await client.startLogin(userId, network, LOGIN_FLOW[network]);
+          const step = await client.startLogin(userId, network, input.flow ?? LOGIN_FLOW[network]);
           return await loginState(step, input.channel, context.actor, input.purpose);
         } catch (error) {
           if (error instanceof ORPCError) throw error;

@@ -1,5 +1,10 @@
 import type { MatrixLoginState, SequenceChannel } from "@althius/contracts";
-import { WHATSAPP_LINE_IS_PERSONAL } from "@althius/contracts";
+import {
+  LINKEDIN_COOKIES_INVALID,
+  LINKEDIN_COOKIES_REJECTED,
+  LINKEDIN_LOGIN_BLOCKED,
+  WHATSAPP_LINE_IS_PERSONAL,
+} from "@althius/contracts";
 import {
   Button,
   Dialog,
@@ -8,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Textarea,
 } from "@althius/ui-web";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -16,9 +22,11 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { errorCode } from "../../lib/user-error";
 import { useChannelLabels } from "./sequence-labels";
 
+export type BridgeLoginFlow = "qr" | "password" | "cookies";
+
 /** What the dialog asks of the server: start a login, answer it, wait for its next step, give it up. */
 export interface BridgeApi {
-  start(channel: SequenceChannel): Promise<MatrixLoginState>;
+  start(channel: SequenceChannel, flow?: BridgeLoginFlow): Promise<MatrixLoginState>;
   submit(
     channel: SequenceChannel,
     loginId: string,
@@ -40,10 +48,24 @@ type InputStep = Extract<MatrixLoginState, { status: "input" }>;
  */
 /** What the person is told when the server refused for a reason they can fix. */
 function refusalText(error: unknown): string | null {
-  return errorCode(error) === WHATSAPP_LINE_IS_PERSONAL
-    ? t`This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots.`
-    : null;
+  const code = errorCode(error);
+  if (code === WHATSAPP_LINE_IS_PERSONAL) {
+    return t`This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots.`;
+  }
+  if (code === LINKEDIN_COOKIES_INVALID) {
+    return t`Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL.`;
+  }
+  if (code === LINKEDIN_COOKIES_REJECTED) {
+    return t`LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies.`;
+  }
+  if (code === LINKEDIN_LOGIN_BLOCKED) {
+    return t`LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies.`;
+  }
+  return null;
 }
+
+const COOKIE_STEP_ID = "fi.mau.linkedin.login.enter_cookies";
+const CREDENTIALS_STEP_ID = "fi.mau.linkedin.login.credentials";
 
 export function BridgeConnectDialog({
   channel,
@@ -67,6 +89,9 @@ export function BridgeConnectDialog({
   const labels = useChannelLabels();
   const [step, setStep] = useState<Qr | InputStep | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [cookieMode, setCookieMode] = useState<"tokens" | "curl">("tokens");
+  const [liAt, setLiAt] = useState("");
+  const [jsessionId, setJsessionId] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // A refusal the person can act on says what to do; anything else is the plain failure.
@@ -82,6 +107,8 @@ export function BridgeConnectDialog({
   /** Moves to what the server says comes next. */
   function follow(next: MatrixLoginState) {
     setValues({});
+    setLiAt("");
+    setJsessionId("");
     if (next.status === "qr" || next.status === "input") {
       unfinished.current = next.loginId;
       setStep(next);
@@ -132,6 +159,8 @@ export function BridgeConnectDialog({
       unfinished.current = null;
       setStep(null);
       setValues({});
+      setLiAt("");
+      setJsessionId("");
       setFailed(false);
     }
     onOpenChange(next);
@@ -154,16 +183,41 @@ export function BridgeConnectDialog({
     }
   }
 
+  const isCookiesStep = step?.status === "input" && step.stepId === COOKIE_STEP_ID;
+  const isCredentialsStep = step?.status === "input" && step.stepId === CREDENTIALS_STEP_ID;
+  const inputReady =
+    step?.status === "input" &&
+    (isCookiesStep
+      ? cookieMode === "tokens"
+        ? Boolean(liAt.trim() && jsessionId.trim())
+        : Boolean(values.cookies?.trim())
+      : step.fields.every((field) => Boolean(values[field.id]?.trim())));
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (step?.status !== "input") return;
+    if (step?.status !== "input" || !inputReady) return;
     const answered = step;
-    void run(() => api.submit(channel, answered.loginId, answered.stepId, values));
+    const payload = isCookiesStep
+      ? cookieMode === "tokens"
+        ? { li_at: liAt.trim(), jsessionid: jsessionId.trim() }
+        : { cookies: (values.cookies ?? "").trim() }
+      : values;
+    void run(() => api.submit(channel, answered.loginId, answered.stepId, payload));
+  }
+
+  async function switchToCookiesFlow() {
+    if (busy) return;
+    const prevLoginId = unfinished.current;
+    if (prevLoginId) {
+      unfinished.current = null;
+      await api.cancel(channel, prevLoginId).catch(() => undefined);
+    }
+    await run(() => api.start(channel, "cookies"));
   }
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent className={isCookiesStep ? "sm:max-w-lg" : undefined}>
         <DialogHeader>
           <DialogTitle>{title ?? labels[channel]}</DialogTitle>
         </DialogHeader>
@@ -178,19 +232,85 @@ export function BridgeConnectDialog({
           </div>
         ) : null}
         {step?.status === "input" ? (
-          <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
-            {step.fields.map((field) => (
-              <Input
-                key={field.id}
-                aria-label={field.label}
-                placeholder={field.label}
-                type={field.secret ? "password" : "text"}
-                autoComplete="off"
-                value={values[field.id] ?? ""}
-                onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
-              />
-            ))}
-          </form>
+          isCookiesStep ? (
+            <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                <Trans>
+                  With linkedin.com signed in on your browser, open DevTools (F12) → Application →
+                  Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as
+                  cURL from the Network tab.
+                </Trans>
+              </p>
+              <div className="flex gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={cookieMode === "tokens" ? "default" : "outline"}
+                  onClick={() => setCookieMode("tokens")}
+                >
+                  {t`li_at + JSESSIONID`}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={cookieMode === "curl" ? "default" : "outline"}
+                  onClick={() => setCookieMode("curl")}
+                >
+                  {t`Paste cURL / JSON`}
+                </Button>
+              </div>
+              {cookieMode === "tokens" ? (
+                <>
+                  <Input
+                    aria-label="li_at"
+                    placeholder="li_at (AQEDA...)"
+                    type="password"
+                    autoComplete="off"
+                    value={liAt}
+                    onChange={(event) => setLiAt(event.target.value)}
+                  />
+                  <Input
+                    aria-label="JSESSIONID"
+                    placeholder='JSESSIONID ("ajax:...")'
+                    autoComplete="off"
+                    value={jsessionId}
+                    onChange={(event) => setJsessionId(event.target.value)}
+                  />
+                </>
+              ) : (
+                <Textarea
+                  aria-label={t`cURL or cookie JSON`}
+                  placeholder={t`Paste Copy as cURL, cookie JSON, or Cookie header here`}
+                  value={values.cookies ?? ""}
+                  onChange={(event) => setValues({ cookies: event.target.value })}
+                  className="min-h-28 font-mono text-xs"
+                />
+              )}
+            </form>
+          ) : (
+            <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
+              {step.fields.map((field) => (
+                <Input
+                  key={field.id}
+                  aria-label={field.label}
+                  placeholder={field.label}
+                  type={field.secret ? "password" : "text"}
+                  autoComplete="off"
+                  value={values[field.id] ?? ""}
+                  onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
+                />
+              ))}
+              {channel === "linkedin" && isCredentialsStep ? (
+                <button
+                  type="button"
+                  onClick={() => void switchToCookiesFlow()}
+                  className="self-start text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground"
+                >
+                  <Trans>Sign in with browser cookies instead</Trans>
+                </button>
+              ) : null}
+            </form>
+          )
         ) : null}
         {step === null && notice ? notice : null}
         {step === null && !notice ? (
@@ -217,11 +337,7 @@ export function BridgeConnectDialog({
             </Button>
           ) : null}
           {step?.status === "input" ? (
-            <Button
-              type="submit"
-              form="bridge-login"
-              disabled={busy || step.fields.some((field) => !values[field.id]?.trim())}
-            >
+            <Button type="submit" form="bridge-login" disabled={busy || !inputReady}>
               <Trans>Connect</Trans>
             </Button>
           ) : null}

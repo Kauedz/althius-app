@@ -12233,3 +12233,39 @@ msgstr "Conecte o WhatsApp primeiro para validar números"
 msgid "Replies follow the Yes branch; no reply moves to the No branch."
 msgstr "As respostas seguem pelo caminho Sim; sem resposta, avança pelo caminho Não."
 
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL."
+msgstr "Faltam os cookies li_at ou JSESSIONID. Copie no DevTools do navegador ou cole o Copiar como cURL."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies."
+msgstr "O LinkedIn recusou esses cookies ou eles expiraram. Entre novamente e copie cookies novos."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
+msgstr "O LinkedIn bloqueou a tentativa de login. Abra o LinkedIn em uma guia anônima, conclua qualquer verificação, feche a guia e cole os cookies novos."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
+msgstr "Com o linkedin.com aberto e logado no seu navegador, abra o DevTools (F12) → Aplicativo → Cookies → https://www.linkedin.com e cole li_at e JSESSIONID, ou cole Copiar como cURL da aba Rede."
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "li_at + JSESSIONID"
+msgstr "li_at + JSESSIONID"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste cURL / JSON"
+msgstr "Colar cURL / JSON"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "cURL or cookie JSON"
+msgstr "cURL ou JSON de cookies"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Paste Copy as cURL, cookie JSON, or Cookie header here"
+msgstr "Cole aqui Copiar como cURL, JSON de cookies ou o cabeçalho Cookie"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Sign in with browser cookies instead"
+msgstr "Entrar com cookies do navegador"
+
