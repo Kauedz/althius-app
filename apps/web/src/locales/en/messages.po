@@ -1038,7 +1038,6 @@ msgid "Active"
 msgstr "Active"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr "Active debt"
 
@@ -1626,6 +1625,10 @@ msgstr "Appearance: {label}"
 msgid "Apply"
 msgstr "Apply"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Applying filters…"
+msgstr "Applying filters…"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Approval"
 msgstr "Approval"
@@ -2075,6 +2078,10 @@ msgstr "Branches only"
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
 msgstr "Brand or competitor"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Brand/product"
+msgstr "Brand/product"
 
 #: src/lib/voice-description.ts
 msgid "Brazilian Portuguese"
@@ -6135,7 +6142,6 @@ msgid "Later"
 msgstr "Later"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Lawsuits"
 msgstr "Lawsuits"
 
@@ -6595,7 +6601,6 @@ msgid "MCP servers"
 msgstr "MCP servers"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Meal voucher registry"
 msgstr "Meal voucher registry"
 
@@ -7889,10 +7894,6 @@ msgstr "online"
 msgid "Online store"
 msgstr "Online store"
 
-#: src/lib/signals/signal-source.ts
-msgid "Online stores"
-msgstr "Online stores"
-
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -8548,6 +8549,10 @@ msgstr "Private workspace with its own bots and groups."
 #: src/lib/accounts/contact-origin.ts
 msgid "probable"
 msgstr "probable"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Probable"
+msgstr "Probable"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
@@ -9840,6 +9845,15 @@ msgstr "Search: {detail}"
 msgid "Searches the internet and brings titles, links and excerpts."
 msgstr "Searches the internet and brings titles, links and excerpts."
 
+#. placeholder {0}: seen.place
+#: src/pages/accounts/saved-searches.tsx
+msgid "Searching companies for {0}…"
+msgstr "Searching companies for {0}…"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Searching companies…"
+msgstr "Searching companies…"
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
 msgstr "Searching for companies…"
@@ -10779,7 +10793,6 @@ msgid "Talking to you"
 msgstr "Talking to you"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
 msgstr "Tax offsets"
 
@@ -11548,6 +11561,11 @@ msgstr "Types"
 msgid "Unassigned"
 msgstr "Unassigned"
 
+#. placeholder {0}: unconfirmedCandidates.length
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Unconfirmed ({0})"
+msgstr "Unconfirmed ({0})"
+
 #: src/components/AskCard.tsx
 msgid "Undo"
 msgstr "Undo"
@@ -11837,13 +11855,8 @@ msgid "Vault"
 msgstr "Vault"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Vehicle fleet"
 msgstr "Vehicle fleet"
-
-#: src/lib/signals/signal-source.ts
-msgid "Vehicle registry"
-msgstr "Vehicle registry"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Vehicles registered under the company's CNPJ: how many and of what type."
@@ -11856,6 +11869,10 @@ msgstr "Vendor replacement"
 #: src/lib/accounts/contact-origin.ts
 msgid "verified"
 msgstr "verified"
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Verified"
+msgstr "Verified"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Verify and add"

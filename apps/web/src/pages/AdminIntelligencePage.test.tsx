@@ -11,13 +11,10 @@ const save = vi.hoisted(() => vi.fn());
 const saveSecond = vi.hoisted(() => vi.fn());
 const remove = vi.hoisted(() => vi.fn());
 const removeSecond = vi.hoisted(() => vi.fn());
-const saveCompanyData = vi.hoisted(() => vi.fn());
-const removeCompanyData = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
   isAdmin: true,
   configured: false,
   secondConfigured: false,
-  companyDataConfigured: false,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -51,8 +48,6 @@ vi.mock("../lib/rpc", () => ({
       saveSecond,
       remove,
       removeSecond,
-      saveCompanyData,
-      removeCompanyData,
     },
   },
 }));
@@ -94,7 +89,6 @@ vi.mock("../lib/query", () => ({
             canConfigure: true,
             configured: state.configured,
             secondConfigured: state.secondConfigured,
-            companyDataConfigured: state.companyDataConfigured,
           }),
         }),
       },
@@ -114,10 +108,7 @@ afterEach(() => {
   saveSecond.mockReset();
   remove.mockReset();
   removeSecond.mockReset();
-  saveCompanyData.mockReset();
-  removeCompanyData.mockReset();
   state.secondConfigured = false;
-  state.companyDataConfigured = false;
   state.isAdmin = true;
   state.configured = false;
 });
@@ -183,12 +174,11 @@ it("names each paid service by its own name, with what it cost this month across
   await show();
   expect(host.textContent).toContain("Not set");
   const cards = [...host.querySelectorAll("section")].map((section) => section.textContent ?? "");
+  expect(cards).toHaveLength(2);
   expect(cards[0]).toContain("Treg.to");
   expect(cards[0]).toContain("R$2.25 this month");
   expect(cards[1]).toContain("Apify");
   expect(cards[1]).toContain("R$3.00 this month");
-  expect(cards[2]).toContain("Kipflow");
-  expect(cards[2]).toContain("R$13.50 this month");
 });
 
 it("offers nothing to someone who is not an admin", async () => {
@@ -234,7 +224,6 @@ const button = (label: string, section = 0) =>
 
 it("offers to replace or remove a saved key, and shows the field only once asked to replace", async () => {
   state.configured = true;
-  state.companyDataConfigured = true;
   await show();
   expect(host.querySelectorAll("input")).toHaveLength(1);
   expect(button("Replace")).toBeDefined();
@@ -271,47 +260,6 @@ it("asks before removing a key, and removes only the one it was asked about", as
   )!;
   await act(async () => confirm.click());
   expect(remove).toHaveBeenCalledTimes(1);
-  expect(removeSecond).not.toHaveBeenCalled();
-});
-
-it("saves the Brazilian company data key on its own", async () => {
-  await show();
-  const sections = [...host.querySelectorAll("section")];
-  expect(sections[2]!.textContent).toContain("Kipflow");
-  expect(sections[2]!.textContent).toContain("Not set");
-  const input = sections[2]!.querySelector("input")!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-      input,
-      "third-key",
-    );
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  saveCompanyData.mockResolvedValue({ ok: true });
-  await act(async () =>
-    sections[2]!
-      .querySelector("form")!
-      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
-  );
-  expect(saveCompanyData).toHaveBeenCalledWith({ token: "third-key" });
-  expect(save).not.toHaveBeenCalled();
-  expect(saveSecond).not.toHaveBeenCalled();
-  expect(host.textContent).not.toContain("third-key");
-});
-
-it("removes the Brazilian company data key on its own", async () => {
-  state.companyDataConfigured = true;
-  removeCompanyData.mockResolvedValue({ ok: true });
-  await show();
-  expect(host.querySelectorAll("section")[2]!.textContent).toContain("Active");
-  await act(async () => button("Remove", 2)!.click());
-  await act(async () =>
-    [...host.querySelectorAll("section")[2]!.querySelectorAll("button")]
-      .find((item) => item.textContent === "Remove")!
-      .click(),
-  );
-  expect(removeCompanyData).toHaveBeenCalledTimes(1);
-  expect(remove).not.toHaveBeenCalled();
   expect(removeSecond).not.toHaveBeenCalled();
 });
 

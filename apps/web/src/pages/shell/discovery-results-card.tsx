@@ -1,6 +1,6 @@
 import type { Candidate, Round } from "@althius/contracts";
 import { discoveryCredits, formatCnpj, ROUND_MAX_RESULTS } from "@althius/contracts";
-import { Button, cn, Skeleton } from "@althius/ui-web";
+import { Badge, Button, cn, Skeleton } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -318,6 +318,40 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
     );
   }
 
+  const verifiedCandidates = roundCandidates.filter(
+    (c) => !c.profile?.match || c.profile.match.tier === "high",
+  );
+  const unconfirmedCandidates = roundCandidates.filter(
+    (c) => Boolean(c.profile?.match) && c.profile?.match?.tier !== "high",
+  );
+
+  function renderMatchBadge(candidate: Candidate) {
+    const match = candidate.profile?.match;
+    if (!match) return null;
+    if (match.tier === "high") {
+      return (
+        <Badge variant="secondary" className="text-[11px] font-normal">
+          {t`Verified`}
+        </Badge>
+      );
+    }
+    if (match.note === "marca/produto") {
+      return (
+        <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+          {t`Brand/product`}
+        </Badge>
+      );
+    }
+    if (match.tier === "medium") {
+      return (
+        <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+          {t`Probable`}
+        </Badge>
+      );
+    }
+    return null;
+  }
+
   function renderStatus(candidate: Candidate) {
     switch (candidate.status) {
       case "new":
@@ -364,7 +398,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
             </TableRow>
           </TableHeader>
           <TableBody>
-            {roundCandidates.map((candidate) => {
+            {verifiedCandidates.map((candidate) => {
               const place =
                 [candidate.location?.city, candidate.location?.state].filter(Boolean).join(" – ") ||
                 "—";
@@ -425,7 +459,10 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                     </div>
                   </TableCell>
                   <TableCell className="w-[12%] truncate text-xs text-muted-foreground">
-                    {renderStatus(candidate)}
+                    <div className="flex flex-col items-start gap-1">
+                      {renderMatchBadge(candidate)}
+                      <span>{renderStatus(candidate)}</span>
+                    </div>
                   </TableCell>
                   <TableCell className="sticky right-0 z-1 w-[20%] min-w-[6.5rem] bg-card pr-3 text-right">
                     {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
@@ -436,6 +473,44 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
           </TableBody>
         </Table>
       </div>
+      {unconfirmedCandidates.length > 0 ? (
+        <details
+          className="rounded-xl border border-border bg-card px-3 py-2"
+          data-testid="discovery-unconfirmed"
+        >
+          <summary className="cursor-pointer select-none text-[13px] font-medium text-muted-foreground">
+            {t`Unconfirmed (${unconfirmedCandidates.length})`}
+          </summary>
+          <div className="mt-2 flex flex-col divide-y divide-border">
+            {unconfirmedCandidates.map((candidate) => (
+              <div
+                key={candidate.id}
+                data-testid={`discovery-result-${candidate.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <CompanyMark name={candidate.name} domain={candidate.domain} />
+                  <div className="flex min-w-0 flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-medium">{candidate.name}</span>
+                      {renderMatchBadge(candidate)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      {candidate.domain ? <SiteLink domain={candidate.domain} /> : null}
+                      {candidate.legalIdentifier ? (
+                        <span className="tabular-nums">
+                          {formatCnpj(candidate.legalIdentifier)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+                {candidate.status === "new" ? <RowActions {...actionsOf(candidate)} /> : null}
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
       <div className="flex justify-end px-1">
         <Link
           to="/app/contas?tab=discovery"

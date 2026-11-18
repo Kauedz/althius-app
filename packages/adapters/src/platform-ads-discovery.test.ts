@@ -126,18 +126,24 @@ describe("companies running ads, through the platform's ads search", () => {
       onProviderCost: (_provider, micros) => costs.push(micros),
     });
     expect(fetcher).toHaveBeenCalledOnce();
-    const init = fetcher.mock.calls[0]?.[1] as { body: string };
-    const body = JSON.parse(String(init.body));
-    expect(body).toMatchObject({ activeStatus: "active", isDetailsPerAd: false });
-    expect(new URL(body.startUrls[0].url).searchParams.get("q")).toBe("transportadora de cargas");
+    const [requestUrl, requestInit] = fetcher.mock.calls[0] as [string, { body: string }];
+    expect(requestUrl).toContain("curious_coder~facebook-ads-library-scraper");
+    expect(requestUrl).toContain("build=nBL14crQOGdlaI8bp");
+    const body = JSON.parse(String(requestInit.body));
+    expect(body).toMatchObject({
+      scrapeAdDetails: false,
+      "scrapePageAds.activeStatus": "active",
+      "scrapePageAds.countryCode": "BR",
+    });
+    expect(new URL(body.urls[0].url).searchParams.get("q")).toBe("transportadora de cargas");
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       name: "Translog",
       cnpj: "11222333000181",
       evidence: { typeId: "anuncios-meta", phrase: "Fretes com Translog", source: "anuncios" },
     });
-    // Two ads were listed and billed, whatever the advertisers.
-    expect(costs).toEqual([2 * 5_800]);
+    // Two ads were listed and billed at curious_coder rate ($0.00075/ad), whatever the advertisers.
+    expect(costs).toEqual([2 * 750]);
   });
 
   it("leaves out an advertiser the registry does not have in the city, and says why", async () => {
@@ -246,11 +252,26 @@ describe("companies running ads, through the platform's ads search", () => {
     expect(fetcher).toHaveBeenCalledOnce();
     const init = fetcher.mock.calls[0]?.[1] as { body: string };
     const body = JSON.parse(String(init.body));
-    const urlQueries = (body.startUrls as { url: string }[]).map((item) =>
+    const urlQueries = (body.urls as { url: string }[]).map((item) =>
       new URL(item.url).searchParams.get("q"),
     );
     expect(urlQueries).toEqual(["software", "contabilidade", "sistema erp", "bpo financeiro"]);
-    expect(body.resultsLimit).toBe(25);
-    expect(found.map((company) => company.cnpj)).toEqual(["22333444000155", "33444555000166"]);
+    expect(body.count).toBe(25);
+    expect(found.map((company) => company.cnpj)).toEqual(["33444555000166", "22333444000155"]);
+  });
+
+  it("never accepts a candidate with only a domain when the Federal Revenue has no matching CNPJ", async () => {
+    const { provider } = ads(
+      [ad("Empresa Sem Receita", { linkUrl: "https://semreceita.example" })],
+      [],
+    );
+    const found = await provider.search(
+      { country: "BR", signal: "anuncios-meta", query: "software" },
+      5,
+      undefined,
+      undefined,
+      { spaceId: "ws" },
+    );
+    expect(found).toEqual([]);
   });
 });

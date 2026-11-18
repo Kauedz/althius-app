@@ -75,9 +75,6 @@ import {
   isComposioEnabled,
   isPipedreamEnabled,
   isVitestRuntime,
-  KipflowPeopleSource,
-  KipflowSignalCollector,
-  kipflowSettings,
   logContextDecision,
   MATRIX_LINE_USER,
   McpConnector,
@@ -561,7 +558,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   integrationSettings.warmDirectories();
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const apifySettings = new ApifySettings(prisma, secrets);
-  const companyDataSettings = kipflowSettings(prisma, secrets);
   const matrix =
     matrixConfig && matrixClient
       ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
@@ -787,15 +783,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     web: createWebProvider(),
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
-      kipflow: new KipflowPeopleSource({ token: () => companyDataSettings.resolve() }),
       apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
       budget: platformProviderBudget(prisma),
     }),
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
-      companyData: new KipflowSignalCollector({ token: () => companyDataSettings.resolve() }),
     }),
-    companyData: { token: () => companyDataSettings.resolve() },
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,
     paymentWallet,
@@ -887,7 +880,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     accountEvents,
     enrichment,
     secondEnrichment: apifySettings,
-    companyData: companyDataSettings,
     deleteAccount: async (userId) => {
       await tearDownAccount(userId);
       await removeAccountRecords(prisma, userId);

@@ -818,7 +818,7 @@ export async function confirmInRegistry(
 }
 
 /** Every seven-digit subclass a search's CNAE codes stand for: a code prefix stands for all the subclasses under it. */
-function subclassesOf(codes: string[]): string[] {
+export function subclassesOf(codes: string[]): string[] {
   return [
     ...new Set(
       codes.flatMap((raw) => {

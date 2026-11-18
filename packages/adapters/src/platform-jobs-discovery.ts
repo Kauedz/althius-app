@@ -1,10 +1,18 @@
+import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { segmentCnaes } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
-import { knownCnpjRoots } from "@althius/db";
-import { runApifyActor } from "./apify-client.js";
-import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
+import type { PrismaClient } from "@althius/db";
+import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
 import { companyOfGupyJob, gupyDiscoveryInput } from "./composio-apify-discovery.js";
+import {
+  linkedinJobsSearchUrls,
+  mapGupyJobRows,
+  mapLinkedinJobRows,
+  type ScrapedCompanyItem,
+} from "./discovery-actor-mappers.js";
+import { DiscoveryActorRegistry } from "./discovery-actor-registry.js";
+import { matchDiscoveryCompanies } from "./discovery-match.js";
 import type {
   DiscoveryProvider,
   FoundCompany,
@@ -12,18 +20,13 @@ import type {
   SearchScope,
   SearchStats,
 } from "./discovery-provider.js";
-import { fitsRegistry, inPlace, normalizePlace } from "./discovery-provider.js";
-import { asksRegistry, confirmInRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
+import { inPlace, normalizePlace } from "./discovery-provider.js";
+import { EnrichmentCallError } from "./enrichment.js";
+import { asksRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
 
-/** What the job service really billed on 12/11/2026 for each posting listed, in millionths of a US dollar. */
-const JOB_COST_MICROS = 3_000;
-/** The most roles one search looks for. */
 const MAX_ROLES = 3;
-/** The most postings one run of one role lists. */
 const MAX_POSTINGS_PER_RUN = 120;
-const JOBS_TIMEOUT_SECONDS = 120;
-/** The least the service accepts as the most a run may cost; it bills only what the run lists. */
 const MAX_CHARGE_PER_JOBS_RUN_USD = 0.5;
 
 const ATS_OR_STAFFING_NAME =
@@ -32,7 +35,7 @@ const ATS_OR_STAFFING_NAME =
 const foldText = (value: string) =>
   value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-/** Ensures Gupy's fuzzy search did not return an unrelated job title that lacks the asked role keywords. */
+/** Ensures fuzzy job searches did not return an unrelated job title that lacks the asked role keywords. */
 function titleMatchesRoles(title: string | undefined, roles: string[]): boolean {
   if (!title) return false;
   const foldedTitle = foldText(title);
@@ -49,19 +52,40 @@ function titleMatchesRoles(title: string | undefined, roles: string[]): boolean 
   });
 }
 
+type JobsPrisma = MapsFirstDeps["prisma"] &
+  Partial<
+    Pick<
+      PrismaClient,
+      | "discoveryActor"
+      | "discoveryScrapeRun"
+      | "discoveryEntity"
+      | "domainOwner"
+      | "discoveryMatchEvent"
+    >
+  >;
+
 /**
- * Companies hiring for the roles of a search, from job postings, through the platform's own key. Each company is then
- * told apart in the Federal Revenue's data in its city, so the registry filters (activity, size, Simples) apply to it.
+ * Companies hiring for specific roles, orchestrated through DB-configured actors (`curious_coder~linkedin-jobs-scraper`
+ * pinned to `geoId=106057199&location=Brazil` -> LinkedIn reserves -> Gupy reserves), 24h scrape cache, and layered
+ * Federal Revenue matching.
  */
 export class PlatformJobsDiscovery implements DiscoveryProvider {
+  private readonly registry: DiscoveryActorRegistry;
+
   constructor(
     private readonly deps: {
-      prisma: MapsFirstDeps["prisma"];
+      prisma: JobsPrisma;
       token: () => Promise<string | undefined>;
       fetcher?: typeof fetch;
       actorId?: string;
+      rdapEnabled?: boolean;
+      fetchHtml?: (url: string) => Promise<string | null>;
     },
-  ) {}
+  ) {
+    this.registry = new DiscoveryActorRegistry({
+      ...(deps.prisma?.discoveryActor ? { discoveryActor: deps.prisma.discoveryActor } : {}),
+    });
+  }
 
   async search(
     criteria: DiscoveryCriteria,
@@ -77,6 +101,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     }
     const token = await this.deps.token();
     if (!token) throw new Error("Discovery jobs is not set up");
+
     const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
     const effectiveCriteria: DiscoveryCriteria =
       segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
@@ -87,76 +112,136 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       MAX_POSTINGS_PER_RUN,
       Math.max(10, Math.ceil((limit * (isNarrowed ? 12 : 4)) / roles.length)),
     );
-    // Each run may bill up to its own limit: that much room is kept under the monthly ceiling, and the cost replaces it.
-    const rows = await underCeiling(
-      scope?.ceiling?.hold,
-      scope?.ceiling?.organizationId,
-      "apify",
-      Math.round(roles.length * MAX_CHARGE_PER_JOBS_RUN_USD * 1_000_000),
-      async (spend) => {
-        const found = (
-          await Promise.all(
-            roles.map((role) =>
-              runApifyActor({
-                token,
-                actorId: this.deps.actorId ?? DEFAULT_APIFY_ACTOR_GUPY,
-                input: gupyDiscoveryInput(role, share),
-                timeoutSeconds: JOBS_TIMEOUT_SECONDS,
-                maxChargeUsd: MAX_CHARGE_PER_JOBS_RUN_USD,
-                ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
-              }),
-            ),
-          )
-        ).flat();
-        spend(found.length * JOB_COST_MICROS);
-        return found;
-      },
-    );
-    scope?.onProviderCost?.("apify", rows.length * JOB_COST_MICROS);
     const signal = criteria.signal ?? "abertura-de-vagas";
+    const urls = linkedinJobsSearchUrls(roles, criteria.state);
+    const queryHash = createHash("sha256")
+      .update(JSON.stringify({ signal, roles, state: criteria.state, share }))
+      .digest("hex")
+      .slice(0, 32);
+
+    await scope?.onProgress?.({ stage: "scrape", place: roles.join(", ") });
+
+    let scrapedItems: ScrapedCompanyItem[] = [];
+    let returnedCount = 0;
+    let activeActorId = this.deps.actorId ?? "curious_coder~linkedin-jobs-scraper";
+    let fromScrapeCache = false;
+
+    const cachedScrape = this.deps.prisma.discoveryScrapeRun
+      ? await findCachedScrapeRun(
+          { discoveryScrapeRun: this.deps.prisma.discoveryScrapeRun },
+          signal,
+          queryHash,
+        ).catch(() => null)
+      : null;
+
+    if (cachedScrape && Array.isArray(cachedScrape.itemsJson)) {
+      scrapedItems = cachedScrape.itemsJson as unknown as ScrapedCompanyItem[];
+      returnedCount = cachedScrape.itemCount;
+      activeActorId = cachedScrape.actorId;
+      fromScrapeCache = true;
+    } else {
+      if (scope?.maxSpendBrlMicros !== undefined && scope.maxSpendBrlMicros <= 0) {
+        throw new EnrichmentCallError("limit_reached", "Round cost limit reached");
+      }
+      const runRes = await underCeiling(
+        scope?.ceiling?.hold,
+        scope?.ceiling?.organizationId,
+        "apify",
+        Math.round(roles.length * MAX_CHARGE_PER_JOBS_RUN_USD * 1_000_000),
+        async (spend) => {
+          const out = await this.registry.runSignal({
+            signal,
+            token,
+            variables: {
+              urls,
+              queries: roles,
+              limit: share,
+              country: criteria.country,
+            },
+            maxChargeUsd: MAX_CHARGE_PER_JOBS_RUN_USD,
+            ...(this.deps.actorId ? { overrideActorId: this.deps.actorId } : {}),
+            ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+          });
+          spend(out.costMicros);
+          return out;
+        },
+      );
+      if (runRes.costMicros > 0) {
+        scope?.onProviderCost?.("apify", runRes.costMicros);
+      }
+      returnedCount = runRes.rows.length;
+      activeActorId = runRes.actorId;
+      scrapedItems =
+        runRes.items.length > 0
+          ? runRes.items
+          : mapLinkedinJobRows(runRes.rows, signal).length > 0
+            ? mapLinkedinJobRows(runRes.rows, signal)
+            : mapGupyJobRows(runRes.rows, signal);
+      if (this.deps.prisma.discoveryScrapeRun && scrapedItems.length > 0) {
+        await saveScrapeRunCache(
+          { discoveryScrapeRun: this.deps.prisma.discoveryScrapeRun },
+          {
+            signal,
+            actorId: activeActorId,
+            queryHash,
+            queryText: roles.join(" | "),
+            itemsJson: scrapedItems as unknown as Parameters<
+              typeof saveScrapeRunCache
+            >[1]["itemsJson"],
+            itemCount: returnedCount,
+            costMicros: runRes.costMicros,
+            fromBuild: runRes.build,
+            ttlHours: 24,
+          },
+        ).catch(() => undefined);
+      }
+    }
+
     const asksHrSector = (effectiveCriteria.cnaes ?? []).some((c) => c.startsWith("78"));
-    const named = rows
-      .map((row) => companyOfGupyJob(row, signal))
-      .filter((company): company is FoundCompany => {
-        if (!company) return false;
-        if (!asksHrSector && ATS_OR_STAFFING_NAME.test(company.name.trim())) return false;
-        return titleMatchesRoles(company.evidence?.phrase, roles);
-      });
-    // A company counts once, and only with as many postings as the signal asks.
+    const named = scrapedItems.filter((item) => {
+      if (!asksHrSector && ATS_OR_STAFFING_NAME.test(item.name.trim())) return false;
+      return titleMatchesRoles(item.evidence.phrase, roles);
+    });
+
     const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
     const minPostings = recipe?.source === "jobs" ? (recipe.minPostings ?? 1) : 1;
     const postings = new Map<string, number>();
-    for (const company of named) {
-      const key = company.name.toLowerCase();
+    for (const item of named) {
+      const key = item.name.toLowerCase();
       postings.set(key, (postings.get(key) ?? 0) + 1);
     }
+
     const left: Partial<Record<LeftReason, number>> = {};
     const leave = (reason: LeftReason) => {
       left[reason] = (left[reason] ?? 0) + 1;
     };
     const seen = new Set<string>();
-    const hiring = named.filter((company) => {
-      const key = company.name.toLowerCase();
+    const hiring = named.filter((item) => {
+      const key = item.name.toLowerCase();
       if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
       seen.add(key);
-      const place = normalizePlace(company.city, company.state, "BR");
-      // Only discard on posting city before registry enrichment when the posting specifies an explicit city/state outside
-      // criteria; remote / unspecified postings get checked against their CNPJ headquarters first.
-      if (place.city && place.state && !inPlace(company, effectiveCriteria)) {
+      const place = normalizePlace(item.city, item.state, "BR");
+      if (
+        place.city &&
+        place.state &&
+        !inPlace(
+          { name: item.name, city: item.city, state: item.state, country: "BR" },
+          effectiveCriteria,
+        )
+      ) {
         leave("place");
         return false;
       }
       return true;
     });
+
     const known = new Set(scope ? await knownCnpjRoots(this.deps.prisma, scope.spaceId) : []);
-    // Group by city+state when present, or state/country when remote or unspecified, so trigram lookup resolves CNPJ.
     const byPlace = new Map<
       string,
-      { city: { name?: string; state?: string }; companies: FoundCompany[] }
+      { city: { name?: string; state?: string }; items: ScrapedCompanyItem[] }
     >();
-    const found: FoundCompany[] = [];
-    for (const company of hiring) {
-      const place = normalizePlace(company.city, company.state, "BR");
+    for (const item of hiring) {
+      const place = normalizePlace(item.city, item.state, "BR");
       const cityKey =
         place.city && !/remoto|remote|hibrido|home office/i.test(place.city)
           ? place.city
@@ -165,33 +250,77 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       const key = `${cityKey ?? ""}|${stateKey ?? ""}`;
       const group = byPlace.get(key) ?? {
         city: { ...(cityKey ? { name: cityKey } : {}), ...(stateKey ? { state: stateKey } : {}) },
-        companies: [],
+        items: [],
       };
-      group.companies.push(company);
+      group.items.push(item);
       byPlace.set(key, group);
     }
-    for (const { city, companies } of byPlace.values()) {
-      const confirmed = await confirmInRegistry(
-        this.deps.prisma,
-        companies,
-        city,
-        effectiveCriteria,
-        known,
-        leave,
-      );
-      for (const company of confirmed) {
+
+    const verifiedFound: FoundCompany[] = [];
+    const unconfirmedFound: FoundCompany[] = [];
+    let totalHigh = 0;
+    let totalMedium = 0;
+    let totalLow = 0;
+    let cacheHits = fromScrapeCache ? hiring.length : 0;
+
+    for (const { city, items: placeItems } of byPlace.values()) {
+      await scope?.onProgress?.({
+        stage: "match",
+        place: city.name ?? city.state ?? "Brasil",
+      });
+      const matchRes = await matchDiscoveryCompanies({
+        prisma: this.deps.prisma,
+        criteria: effectiveCriteria,
+        items: placeItems,
+        place: city,
+        spaceId: scope?.spaceId,
+        roundId: scope?.roundId,
+        actorId: activeActorId,
+        rdapEnabled: this.deps.rdapEnabled ?? false,
+        includeUnconfirmedMedium: true,
+        ...(this.deps.fetchHtml ? { fetchHtml: this.deps.fetchHtml } : {}),
+        knownRoots: known,
+        onStats: (mStats) => {
+          for (const [k, v] of Object.entries(mStats.left) as [LeftReason, number][]) {
+            left[k] = (left[k] ?? 0) + v;
+          }
+          totalHigh += mStats.high;
+          totalMedium += mStats.medium;
+          totalLow += mStats.low;
+          if (!fromScrapeCache) cacheHits += mStats.fromCache;
+        },
+      });
+      for (const company of matchRes.verified) {
         if (!asksHrSector && company.profile?.cnae?.code?.startsWith("78")) {
           leave("activity");
           continue;
         }
-        if (!fitsRegistry(company, effectiveCriteria)) {
-          leave(company.cnpj ? "place" : "not_in_registry");
+        verifiedFound.push(company);
+      }
+      for (const company of matchRes.unconfirmed) {
+        if (!asksHrSector && company.profile?.cnae?.code?.startsWith("78")) {
+          leave("activity");
           continue;
         }
-        found.push(company);
+        unconfirmedFound.push(company);
       }
     }
-    onStats?.({ returned: rows.length, named: named.length, inPlace: found.length, left });
-    return found.slice(0, limit * 2);
+
+    await scope?.onProgress?.({ stage: "validate", place: "Receita Federal" });
+    const results = [...verifiedFound, ...unconfirmedFound].filter((c) => Boolean(c.cnpj));
+    onStats?.({
+      returned: returnedCount,
+      named: named.length,
+      inPlace: results.length,
+      left,
+      matchedHigh: totalHigh,
+      matchedMedium: totalMedium,
+      matchedLow: totalLow,
+      fromCache: cacheHits,
+    });
+    return results.slice(0, limit * 2);
   }
 }
+
+void gupyDiscoveryInput;
+void companyOfGupyJob;

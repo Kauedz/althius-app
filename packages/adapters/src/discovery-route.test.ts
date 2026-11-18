@@ -66,31 +66,12 @@ describe("where a search goes", () => {
     expect(dataService.search).not.toHaveBeenCalled();
   });
 
-  it("sends a search by fleet or by online store to its own source, and finds nothing where this deployment has none", async () => {
+  it("drops deprecated fleet/store signals cleanly without calling paid data services", async () => {
     const dataService = provider();
-    const fleet = provider();
-    const ecommerce = provider();
-    const byFleet = DiscoveryCriteriaSchema.parse({
-      signal: "frota",
-      cnaes: ["4930202"],
-      state: "SP",
-    });
-    const byStore = DiscoveryCriteriaSchema.parse({
-      signal: "loja-virtual",
-      cnaes: ["4781400"],
-      state: "SP",
-    });
-    const router = routeDiscovery({ dataService, apify: provider(), fleet, ecommerce });
-    await router.search(byFleet, 5);
-    expect(fleet.search).toHaveBeenCalledOnce();
-    expect(ecommerce.search).not.toHaveBeenCalled();
-    await router.search(byStore, 5);
-    expect(ecommerce.search).toHaveBeenCalledOnce();
-    expect(fleet.search).toHaveBeenCalledOnce();
-    // Without them, nothing is searched elsewhere: a dear search never lands on a source the person did not choose.
-    const bare = routeDiscovery({ dataService, apify: provider() });
-    expect(await bare.search(byFleet, 5)).toEqual([]);
-    expect(await bare.search(byStore, 5)).toEqual([]);
+    const router = routeDiscovery({ dataService, apify: provider() });
+    expect(
+      await router.search(DiscoveryCriteriaSchema.parse({ signal: "frota", state: "SP" }), 5),
+    ).toEqual([]);
     expect(dataService.search).not.toHaveBeenCalled();
   });
 

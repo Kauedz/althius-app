@@ -1,9 +1,12 @@
 import { getLogger } from "@althius/logging";
 import {
   type ActorPeopleLookup,
-  COMPANY_LINKEDIN_ACTOR,
+  COMPANY_LINKEDIN_ACTORS,
   CONTACT_ACTORS,
+  type CompanyLinkedinActor,
   type ContactActor,
+  EMAIL_FINDER_ACTORS,
+  type EmailFinderActor,
   PEOPLE_ACTORS,
   type PeopleActor,
   type SiteContacts,
@@ -11,6 +14,8 @@ import {
 import { runApifyActor } from "./apify-client.js";
 import {
   type CostReport,
+  type EmailLookup,
+  type EnrichedEmail,
   type EnrichedMember,
   EnrichmentCallError,
   enrichmentFailureKind,
@@ -38,50 +43,96 @@ export class ApifyPeopleSource {
   private readonly token: () => Promise<string | undefined>;
   private readonly actors: PeopleActor[];
   private readonly contactActors: ContactActor[];
+  private readonly emailActors: EmailFinderActor[];
+  private readonly companyLinkedinActors: CompanyLinkedinActor[];
 
   constructor(options: {
     token: () => Promise<string | undefined>;
     fetcher?: typeof fetch;
     actors?: PeopleActor[];
     contactActors?: ContactActor[];
+    emailActors?: EmailFinderActor[];
+    companyLinkedinActors?: CompanyLinkedinActor[];
   }) {
     this.token = options.token;
     this.fetcher = options.fetcher;
     this.actors = options.actors ?? PEOPLE_ACTORS;
     this.contactActors = options.contactActors ?? CONTACT_ACTORS;
+    this.emailActors = options.emailActors ?? EMAIL_FINDER_ACTORS;
+    this.companyLinkedinActors = options.companyLinkedinActors ?? COMPANY_LINKEDIN_ACTORS;
   }
 
   async configured(): Promise<boolean> {
     return Boolean(await this.token());
   }
 
-  /** The company's LinkedIn page found by a web search, or undefined. Failures throw. */
+  /** The company's LinkedIn page found through fallback search/company actors, or undefined. */
   async companyLinkedin(
     lookup: { company: string; domain?: string },
     onCost?: CostReport,
   ): Promise<string | undefined> {
     const token = await this.token();
     if (!token) throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
-    const rows = await runApifyActor({
-      token,
-      actorId: COMPANY_LINKEDIN_ACTOR.id,
-      input: COMPANY_LINKEDIN_ACTOR.input(lookup),
-      timeoutSeconds: COMPANY_LINKEDIN_ACTOR.timeoutSeconds,
-      maxChargeUsd: COMPANY_LINKEDIN_ACTOR.maxChargeUsd,
-      ...(this.fetcher ? { fetcher: this.fetcher } : {}),
-    });
-    onCost?.(Math.round(COMPANY_LINKEDIN_ACTOR.costPerRunUsd * MICROS_PER_USD));
-    return COMPANY_LINKEDIN_ACTOR.url(rows);
+    let lastError: unknown;
+    let answered = 0;
+    for (const actor of this.companyLinkedinActors) {
+      let rows: unknown[];
+      try {
+        rows = await runApifyActor({
+          token,
+          actorId: actor.id,
+          input: actor.input(lookup),
+          timeoutSeconds: actor.timeoutSeconds,
+          maxChargeUsd: actor.maxChargeUsd,
+          ...(this.fetcher ? { fetcher: this.fetcher } : {}),
+        });
+      } catch (error) {
+        lastError = error;
+        if (enrichmentFailureKind(error) !== "unavailable") throw error;
+        continue;
+      }
+      answered += 1;
+      onCost?.(Math.round(actor.costPerRunUsd * MICROS_PER_USD));
+      const found = actor.url(rows);
+      if (found) return found;
+    }
+    if (answered === 0 && lastError) throw lastError;
+    return undefined;
+  }
+
+  /** Employees listed on a company's LinkedIn page using LinkedIn employee actors only. */
+  async linkedinEmployees(
+    lookup: { companyLinkedinUrl: string; limit: number },
+    onCost?: CostReport,
+  ): Promise<EnrichedMember[]> {
+    return this.peopleForActors(
+      this.actors.filter((actor) => actor.needs === "linkedin"),
+      {
+        company: lookup.companyLinkedinUrl,
+        roles: [],
+        limit: lookup.limit,
+        companyLinkedinUrl: lookup.companyLinkedinUrl,
+      },
+      onCost,
+    );
   }
 
   /** The people of a company from the first actor that finds any. Throws only when no actor answered and one failed. */
   async people(lookup: ActorPeopleLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
+    return this.peopleForActors(this.actors, lookup, onCost);
+  }
+
+  private async peopleForActors(
+    actorList: PeopleActor[],
+    lookup: ActorPeopleLookup,
+    onCost?: CostReport,
+  ): Promise<EnrichedMember[]> {
     const token = await this.token();
     if (!token) throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
     let lastError: unknown;
     let answered = 0;
     let linkedinUrl = lookup.companyLinkedinUrl;
-    for (const actor of this.actors) {
+    for (const actor of actorList) {
       let askedLookup = lookup;
       if (actor.needs === "linkedin" && !linkedinUrl) {
         try {
@@ -167,6 +218,7 @@ export class ApifyPeopleSource {
       const useful =
         found.people.some((person) => Boolean(person.email)) || found.personalEmails.length > 0;
       if (
+        useful ||
         rows.some(
           (row) =>
             Boolean(row) &&
@@ -178,6 +230,45 @@ export class ApifyPeopleSource {
         onCost?.(Math.round((actor.costPerRunUsd + actor.costPerSiteUsd) * MICROS_PER_USD));
       }
       if (useful) return found;
+    }
+    if (answered === 0 && lastError) throw lastError;
+    return null;
+  }
+
+  /** Looks up one person's work e-mail through configured finder actors when primary + website scraping missed. */
+  async workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
+    const token = await this.token();
+    if (!token) throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
+    let lastError: unknown;
+    let answered = 0;
+    for (const actor of this.emailActors) {
+      const input = actor.input(lookup);
+      if (!input) continue;
+      let rows: unknown[];
+      try {
+        rows = await runApifyActor({
+          token,
+          actorId: actor.id,
+          input,
+          timeoutSeconds: actor.timeoutSeconds,
+          maxChargeUsd: actor.maxChargeUsd,
+          ...(this.fetcher ? { fetcher: this.fetcher } : {}),
+        });
+      } catch (error) {
+        lastError = error;
+        getLogger().warn("email finder actor failed", {
+          actor: actor.id,
+          kind: enrichmentFailureKind(error),
+        });
+        if (enrichmentFailureKind(error) !== "unavailable") throw error;
+        continue;
+      }
+      answered += 1;
+      const result = actor.email(rows, lookup.domain);
+      if (result) {
+        onCost?.(Math.round((actor.costPerRunUsd + actor.costPerResultUsd) * MICROS_PER_USD));
+        return result;
+      }
     }
     if (answered === 0 && lastError) throw lastError;
     return null;

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   type ActorPeopleLookup,
   COMPANY_LINKEDIN_ACTOR,
+  COMPANY_LINKEDIN_ACTORS,
   CONTACT_ACTORS,
+  EMAIL_FINDER_ACTORS,
   emailForPerson,
   PEOPLE_ACTORS,
   sameCompany,
@@ -39,8 +41,71 @@ describe("the people actors", () => {
   it("has only actors that look a company up by its name, its website or its page", () => {
     expect(PEOPLE_ACTORS.map((item) => item.id)).toEqual([
       "evascrape~b2b-leads-finder",
+      "code_crafter~leads-finder",
+      "harvestapi~linkedin-company-employees",
       "steadyfetch~linkedin-company-employees-scraper",
     ]);
+  });
+
+  it("maps code_crafter~leads-finder input and company-matched results", () => {
+    const cc = actor("code_crafter~leads-finder");
+    expect(cc.input({ ...lookup, domain: undefined })).toBeNull();
+    expect(cc.input(lookup)).toMatchObject({ company_domain: ["acme.com.br"], fetch_count: 10 });
+    expect(
+      cc.members(
+        [
+          {
+            full_name: "Ana Paula",
+            job_title: "Head de Compras",
+            email: "ana@acme.com.br",
+            company_domain: "acme.com.br",
+          },
+          {
+            full_name: "Bob",
+            job_title: "CEO",
+            email: "bob@other.com.br",
+            company_domain: "other.com.br",
+          },
+        ],
+        lookup,
+      ),
+    ).toEqual([
+      {
+        fullName: "Ana Paula",
+        title: "Head de Compras",
+        email: "ana@acme.com.br",
+        companyDomain: "acme.com.br",
+      },
+    ]);
+  });
+
+  it("maps harvestapi~linkedin-company-employees with emails and role priority", () => {
+    const ha = actor("harvestapi~linkedin-company-employees");
+    expect(
+      ha.input({ ...lookup, companyLinkedinUrl: "https://www.linkedin.com/company/acme" }),
+    ).toMatchObject({
+      companies: ["https://www.linkedin.com/company/acme"],
+      profileScraperMode: "Full + email search",
+    });
+    expect(
+      ha.members(
+        [
+          { fullName: "Designer X", headline: "UX Designer", linkedinUrl: "https://li/x" },
+          {
+            firstName: "Carlos",
+            lastName: "Reis",
+            currentPositions: [{ title: "Gerente de Compras" }],
+            linkedinUrl: "https://li/carlos",
+            emails: ["carlos@acme.com.br"],
+          },
+        ],
+        lookup,
+      )[0],
+    ).toMatchObject({
+      fullName: "Carlos Reis",
+      title: "Gerente de Compras",
+      email: "carlos@acme.com.br",
+    });
   });
 
   it("does not ask the website actor without a website", () => {
@@ -252,5 +317,22 @@ describe("contact actors", () => {
         ),
       ).toBe("ana.souza@mail.exemplo.com.br");
     });
+  });
+
+  it("supports vdrmota contact scraper reserve and tomba email finder catalog", () => {
+    expect(CONTACT_ACTORS[2]!.id).toBe("vdrmota~contact-info-scraper");
+    expect(CONTACT_ACTORS[2]!.contacts([{ emails: ["Ana.Souza@acme.com.br", "invalid"] }])).toEqual(
+      { people: [], personalEmails: ["ana.souza@acme.com.br"] },
+    );
+
+    expect(COMPANY_LINKEDIN_ACTORS[1]!.id).toBe("harvestapi~linkedin-company");
+    expect(
+      COMPANY_LINKEDIN_ACTORS[1]!.url([{ linkedinUrl: "https://linkedin.com/company/acme?x=1" }]),
+    ).toBe("https://linkedin.com/company/acme");
+
+    expect(EMAIL_FINDER_ACTORS.map((a) => a.id)).toEqual([
+      "tomba-io~linkedin-finder",
+      "tomba-io~email-finder",
+    ]);
   });
 });

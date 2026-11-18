@@ -133,11 +133,16 @@ export const RoundStatsSchema = z.object({
   creditsRefunded: z.number().int().nonnegative().optional(),
   /** Why companies a source listed were left out, by reason, so an empty run can say what was missing. */
   left: z.record(z.string().max(40), z.number().int().nonnegative()).optional(),
-  /** While a run goes: the step it is in (listing businesses, checking the registry) and the place it looks in. */
-  stage: z.enum(["map", "registry"]).optional(),
+  /** While a run goes: the step it is in and the place it looks in. */
+  stage: z.enum(["map", "registry", "scrape", "match", "validate"]).optional(),
   place: z.string().max(120).optional(),
   /** The cities the run looked in, when it widened past the ones named, such as the metropolitan region. */
   widenedTo: z.string().max(120).optional(),
+  /** Breakdown of registry match confidence tiers and cache hits for observability. */
+  matchedHigh: z.number().int().nonnegative().optional(),
+  matchedMedium: z.number().int().nonnegative().optional(),
+  matchedLow: z.number().int().nonnegative().optional(),
+  fromCache: z.number().int().nonnegative().optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 
@@ -149,6 +154,7 @@ export const RoundSchema = z.object({
   /** The most companies one run keeps: the price dial of a search. */
   maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS),
   enabled: z.boolean(),
+  costCapBrlCents: z.number().int().positive().nullable().optional(),
   nextRunAt: z.string().nullable(),
   lastRunAt: z.string().nullable(),
   lastRunStatus: RoundRunStatusSchema.nullable(),
@@ -171,6 +177,7 @@ export const CreateRoundInput = z.object({
   maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS).default(ROUND_DEFAULT_RESULTS),
   /** A round a bot drafts starts off, so nothing is spent until a person turns it on. */
   enabled: z.boolean().default(false),
+  costCapBrlCents: z.number().int().positive().max(100_000).nullable().optional(),
 });
 export type CreateRoundInput = z.input<typeof CreateRoundInput>;
 /** What is stored once the defaults are filled in. */
@@ -183,6 +190,7 @@ export const UpdateRoundInput = z.object({
   frequency: RoundFrequencySchema.optional(),
   maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS).optional(),
   enabled: z.boolean().optional(),
+  costCapBrlCents: z.number().int().positive().max(100_000).nullable().optional(),
 });
 export type UpdateRoundInput = z.infer<typeof UpdateRoundInput>;
 

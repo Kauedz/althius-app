@@ -53,7 +53,7 @@ export const BUILTIN_TOOL_CATALOG = {
   enrich: { category: "enrichment", placement: "on" },
   committee_find: { category: "enrichment", placement: "on" },
   committee_partners: { category: "enrichment", placement: "on" },
-  company_phones: { category: "enrichment", placement: "on" },
+  company_phones: { category: "enrichment", placement: "removed" },
   // outreach
   sequence_list: { category: "outreach", placement: "on" },
   sequence_propose: { category: "outreach", placement: "on" },

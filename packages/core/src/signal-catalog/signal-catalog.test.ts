@@ -1,10 +1,4 @@
-import {
-  DISCOVERY_CREDITS_PER_COMPANY,
-  DISCOVERY_CREDITS_PER_COMPANY_PAID,
-  DISCOVERY_SIGNAL_CREDITS_PER_COMPANY,
-  discoveryCreditsPerCompany,
-  segmentById,
-} from "@althius/contracts";
+import { discoveryCreditsPerCompany, segmentById } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import {
   discoverableSignalsForSegment,
@@ -66,10 +60,10 @@ describe("Signal Catalog", () => {
     expect(findSignalType("tipo-inexistente")).toBeUndefined();
   });
 
-  it("mantém o catálogo enxuto: 22 sinais, e cada tipo pertence a um deles", () => {
+  it("mantém o catálogo enxuto: 13 sinais ativos, e cada tipo pertence a um deles", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(5);
     expect(SIGNAL_NICHES).toHaveLength(10);
-    expect(SIGNAL_TYPES).toHaveLength(22);
+    expect(SIGNAL_TYPES).toHaveLength(13);
     expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
     expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
       "anuncios-meta",
@@ -131,7 +125,7 @@ describe("Signal Catalog", () => {
     }
   });
 
-  it("busca na prospecção o que tem fonte de verdade: vagas, Receita, PNCP, BNDES, anúncios da Meta, frota e loja virtual", () => {
+  it("busca na prospecção apenas o que tem fonte real: vagas, Receita, PNCP, BNDES e anúncios da Meta", () => {
     expect(
       discoveryChoices()
         .map((choice) => choice.id)
@@ -146,23 +140,13 @@ describe("Signal Catalog", () => {
         "licitacoes",
         "financiamento-bndes-finep",
         "anuncios-meta",
-        "frota",
-        "loja-virtual",
       ].sort(),
     );
     expect(
       signalTypesToDiscover()
         .map((type) => type.id)
         .sort(),
-    ).toEqual([
-      "anuncios",
-      "financiamento-bndes-finep",
-      "frota",
-      "licitacoes",
-      "loja-virtual",
-      "registro",
-      "vagas",
-    ]);
+    ).toEqual(["anuncios", "financiamento-bndes-finep", "licitacoes", "registro", "vagas"]);
     expect(discoveryChoices().find((choice) => choice.id === "nova-empresa-aberta")?.name).toBe(
       "Registro na Receita: Empresa nova",
     );
@@ -182,8 +166,6 @@ describe("Signal Catalog", () => {
       withinDays: 365,
     });
     expect(SIGNAL_DISCOVERY_RECIPES["anuncios-meta"]).toEqual({ source: "ads" });
-    expect(SIGNAL_DISCOVERY_RECIPES.frota).toEqual({ source: "fleet" });
-    expect(SIGNAL_DISCOVERY_RECIPES["loja-virtual"]).toEqual({ source: "ecommerce" });
     // Only the Meta channel has a source: the other channels of the signal stay out of a search.
     expect(SIGNAL_DISCOVERY_RECIPES["anuncios-google"]).toBeUndefined();
   });
@@ -193,17 +175,6 @@ describe("Signal Catalog", () => {
       const found = resolveSignal(id);
       expect(found, id).toBeDefined();
       expect(found?.type.use).not.toBe("acompanhar");
-    }
-  });
-
-  it("declara os três sinais que ainda não têm fonte como ambos, e nenhum tem kinds", () => {
-    for (const id of ["diario-oficial", "licenca-ambiental", "comercio-exterior"]) {
-      const found = resolveSignal(id);
-      expect(found, id).toBeDefined();
-      expect(found?.type.use).toBe("ambos");
-      expect(found?.kind).toBeUndefined();
-      expect(found?.type.familyId).toBe("registros-e-contratos");
-      expect(SIGNAL_DISCOVERY_RECIPES[id]).toBeUndefined();
     }
   });
 
@@ -222,7 +193,7 @@ describe("Signal Catalog", () => {
     }
   });
 
-  it("sugestiona para vendas vagas comerciais e liderança, e não licença ambiental nem diário oficial", () => {
+  it("sugestiona para vendas vagas comerciais e liderança, sem sinais removidos", () => {
     const sales = suggestedSignalsForSegment("sales").map((item) => item.id);
     expect(sales.slice(0, 4)).toEqual([
       "contratacao-gtm-revops",
@@ -233,56 +204,35 @@ describe("Signal Catalog", () => {
     expect(sales).not.toContain("licenca-ambiental");
     expect(sales).not.toContain("diario-oficial");
     expect(sales).not.toContain("processos-judiciais");
+    expect(sales).not.toContain("frota");
+    expect(sales).not.toContain("loja-virtual");
   });
 
-  it("sugestiona para jurídico processos, dívida ativa, diário oficial e recuperação judicial", () => {
+  it("sugestiona para jurídico recuperação judicial, vagas, licitações e anúncios", () => {
     const legal = suggestedSignalsForSegment("legal");
     expect(legal.slice(0, 4).map((item) => item.id)).toEqual([
-      "processos-judiciais",
-      "divida-ativa",
-      "diario-oficial",
       "processos-e-recuperacao",
+      "abertura-de-vagas",
+      "licitacoes",
+      "anuncios-meta",
     ]);
-    expect(legal[0]?.soon).toBe(false);
-    expect(legal[1]?.soon).toBe(false);
-    expect(legal[2]?.soon).toBe(true);
-    expect(legal[3]?.soon).toBe(false);
-    expect(legal[3]?.name).toBe("Notícias: Processo ou recuperação judicial");
+    expect(legal[0]?.name).toBe("Notícias: Processo ou recuperação judicial");
+    expect(legal.every((item) => !item.soon)).toBe(true);
   });
 
-  it("declara os quatro sinais dos dados de empresas como de acompanhar: a consulta é por CNPJ, uma empresa de cada vez", () => {
-    for (const id of [
-      "processos-judiciais",
-      "divida-ativa",
-      "compensacao-tributaria",
-      "cadastro-pat",
-    ]) {
-      const found = resolveSignal(id);
-      expect(found, id).toBeDefined();
-      expect(found?.type.use, id).toBe("acompanhar");
-      expect(found?.type.familyId).toBe("registros-e-contratos");
-      expect(found?.kind).toBeUndefined();
-      expect(SIGNAL_DISCOVERY_RECIPES[id]).toBeUndefined();
-    }
-  });
-
-  it("sugestiona para indústria filial, licença ambiental e licitações; para importação, comércio exterior", () => {
+  it("sugestiona para indústria, comércio exterior, agro, construção e logística apenas sinais ativos", () => {
     const industry = suggestedSignalsForSegment("manufacturing").map((item) => item.id);
     expect(industry.slice(0, 4)).toEqual([
       "nova-filial-ou-sede",
-      "licenca-ambiental",
       "licitacoes",
       "abertura-de-vagas",
+      "financiamento-bndes-finep",
     ]);
     const trade = suggestedSignalsForSegment("foreign_trade");
-    expect(trade[0]?.id).toBe("comercio-exterior");
-    expect(trade[0]?.soon).toBe(true);
-  });
-
-  it("sugestiona agro, construção e logística pelos seus nichos, e segmento sem mapa fica na lista genérica", () => {
+    expect(trade[0]?.id).toBe("nova-filial-ou-sede");
     expect(suggestedSignalsForSegment("agribusiness")[0]?.id).toBe("financiamento-bndes-finep");
     expect(suggestedSignalsForSegment("construction")[0]?.id).toBe("licitacoes");
-    expect(suggestedSignalsForSegment("logistics")[0]?.id).toBe("frota");
+    expect(suggestedSignalsForSegment("logistics")[0]?.id).toBe("nova-filial-ou-sede");
     expect(SEGMENT_SUGGESTIONS.health).toBeUndefined();
     const generic = suggestedSignalsForSegment("health");
     expect(generic.map((item) => item.id).sort()).toEqual(
@@ -294,29 +244,9 @@ describe("Signal Catalog", () => {
     expect(suggestedSignalsForSegment(undefined)).toEqual(suggestedSignalsForSegment("health"));
   });
 
-  it("declara frota para acompanhar e descobrir e loja virtual só para descobrir, os dois com receita", () => {
-    expect(findSignalType("frota")?.use).toBe("ambos");
-    expect(findSignalType("loja-virtual")?.use).toBe("descobrir");
-    expect(findSignalType("frota")?.familyId).toBe("registros-e-contratos");
-    expect(findSignalType("loja-virtual")?.familyId).toBe("noticias-e-presenca");
-    // A signal that is only found has nothing to follow on an account.
-    expect(signalTypesToFollow().some((type) => type.id === "loja-virtual")).toBe(false);
-    expect(signalTypesToFollow().some((type) => type.id === "frota")).toBe(true);
-  });
-
-  it("cobra por empresa achada por sinal o que a fonte cobra: a frota e a loja virtual são os sinais caros", () => {
-    for (const [id, recipe] of Object.entries(SIGNAL_DISCOVERY_RECIPES)) {
-      const price = discoveryCreditsPerCompany({ signal: id });
-      if (recipe.source === "fleet" || recipe.source === "ecommerce") {
-        expect(price, id).toBe(DISCOVERY_SIGNAL_CREDITS_PER_COMPANY[id]);
-        expect(price, id).toBeGreaterThan(DISCOVERY_CREDITS_PER_COMPANY_PAID);
-      } else {
-        expect(price, id).toBe(DISCOVERY_CREDITS_PER_COMPANY);
-      }
-    }
-    // Every signal with a price has a search that finds it.
-    for (const id of Object.keys(DISCOVERY_SIGNAL_CREDITS_PER_COMPANY)) {
-      expect(SIGNAL_DISCOVERY_RECIPES[id], id).toBeDefined();
+  it("precifica todos os sinais ativos de descoberta por entrega sem depender de tabela cara externa", () => {
+    for (const id of Object.keys(SIGNAL_DISCOVERY_RECIPES)) {
+      expect(discoveryCreditsPerCompany({ signal: id }), id).toBe(1);
     }
   });
 

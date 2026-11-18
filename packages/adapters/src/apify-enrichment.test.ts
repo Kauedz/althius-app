@@ -265,3 +265,42 @@ describe("ApifyPeopleSource.siteContacts", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ApifyPeopleSource.workEmail & linkedinEmployees & companyLinkedin", () => {
+  it("falls back to harvestapi company linkedin when google search finds nothing", async () => {
+    const fetcher = runs({
+      "apify~google-search-scraper": () => rows([{ organicResults: [] }]),
+      "harvestapi~linkedin-company": () =>
+        rows([{ linkedinUrl: "https://www.linkedin.com/company/acme?trk=1" }]),
+    });
+    const onCost = vi.fn();
+    const url = await new ApifyPeopleSource({
+      token: async () => "tok",
+      fetcher: fetcher as never,
+    }).companyLinkedin({ company: "Acme", domain: "acme.com.br" }, onCost);
+    expect(url).toBe("https://www.linkedin.com/company/acme");
+    expect(onCost).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves workEmail from tomba finder actors and rejects mismatched domains", async () => {
+    const fetcher = runs({
+      "tomba-io~linkedin-finder": () => rows([{ email: "ana@oldemployer.com" }]),
+      "tomba-io~email-finder": () =>
+        rows([{ data: { email: "ana.souza@acme.com.br", verified: true, score: 95 } }]),
+    });
+    const onCost = vi.fn();
+    const found = await new ApifyPeopleSource({
+      token: async () => "tok",
+      fetcher: fetcher as never,
+    }).workEmail(
+      {
+        fullName: "Ana Souza",
+        domain: "acme.com.br",
+        linkedinUrl: "https://linkedin.com/in/ana",
+      },
+      onCost,
+    );
+    expect(found).toEqual({ email: "ana.souza@acme.com.br", verified: true, confidence: 95 });
+    expect(onCost).toHaveBeenCalledWith(10_000);
+  });
+});

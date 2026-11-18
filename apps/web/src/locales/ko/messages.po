@@ -1038,7 +1038,6 @@ msgid "Active"
 msgstr "활성"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr ""
 
@@ -1626,6 +1625,10 @@ msgstr ""
 msgid "Apply"
 msgstr "적용"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Applying filters…"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Approval"
 msgstr ""
@@ -2074,6 +2077,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Brand or competitor"
+msgstr ""
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Brand/product"
 msgstr ""
 
 #: src/lib/voice-description.ts
@@ -6135,7 +6142,6 @@ msgid "Later"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Lawsuits"
 msgstr ""
 
@@ -6595,7 +6601,6 @@ msgid "MCP servers"
 msgstr "MCP 서버"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Meal voucher registry"
 msgstr ""
 
@@ -7889,10 +7894,6 @@ msgstr ""
 msgid "Online store"
 msgstr ""
 
-#: src/lib/signals/signal-source.ts
-msgid "Online stores"
-msgstr ""
-
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -8547,6 +8548,10 @@ msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
 msgid "probable"
+msgstr ""
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Probable"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9840,6 +9845,15 @@ msgstr ""
 msgid "Searches the internet and brings titles, links and excerpts."
 msgstr ""
 
+#. placeholder {0}: seen.place
+#: src/pages/accounts/saved-searches.tsx
+msgid "Searching companies for {0}…"
+msgstr ""
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Searching companies…"
+msgstr ""
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
 msgstr ""
@@ -10779,7 +10793,6 @@ msgid "Talking to you"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
 msgstr ""
 
@@ -11548,6 +11561,11 @@ msgstr ""
 msgid "Unassigned"
 msgstr "섹션 없음"
 
+#. placeholder {0}: unconfirmedCandidates.length
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Unconfirmed ({0})"
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Undo"
 msgstr "실행 취소"
@@ -11837,12 +11855,7 @@ msgid "Vault"
 msgstr "보관함"
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/signals/signal-collector.tsx
 msgid "Vehicle fleet"
-msgstr ""
-
-#: src/lib/signals/signal-source.ts
-msgid "Vehicle registry"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -11855,6 +11868,10 @@ msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
 msgid "verified"
+msgstr ""
+
+#: src/pages/shell/discovery-results-card.tsx
+msgid "Verified"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx

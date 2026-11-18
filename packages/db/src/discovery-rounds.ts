@@ -35,6 +35,7 @@ export function toRoundDto(row: RoundRow): Round {
     frequency: frequencyOf(row.frequency),
     maxResults: row.maxResults,
     enabled: row.enabled,
+    costCapBrlCents: row.costCapBrlCents ?? null,
     nextRunAt: row.nextRunAt ? row.nextRunAt.toISOString() : null,
     lastRunAt: row.lastRunAt ? row.lastRunAt.toISOString() : null,
     lastRunStatus: ROUND_RUN_STATUSES.find((status) => status === row.lastRunStatus) ?? null,
@@ -78,6 +79,7 @@ export async function createRound(
       frequency: input.frequency,
       maxResults: input.maxResults,
       enabled: input.enabled,
+      ...(input.costCapBrlCents !== undefined ? { costCapBrlCents: input.costCapBrlCents } : {}),
       nextRunAt: firstRun(input.enabled, input.frequency, now),
       createdByBotId: creator.createdByBotId ?? null,
       createdByUserId: creator.createdByUserId ?? null,
@@ -110,6 +112,7 @@ export async function updateRound(
       ...(input.frequency !== undefined ? { frequency: input.frequency } : {}),
       ...(input.maxResults !== undefined ? { maxResults: input.maxResults } : {}),
       ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+      ...(input.costCapBrlCents !== undefined ? { costCapBrlCents: input.costCapBrlCents } : {}),
       ...(nextRunAt !== undefined ? { nextRunAt } : {}),
     },
   });

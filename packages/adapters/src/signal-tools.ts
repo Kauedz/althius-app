@@ -1,8 +1,6 @@
 import { PLATFORM_ACTION_CREDITS, PROBE_MESSAGE_MAX_LENGTH } from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
 import {
-  PAID_CHECK_COOLDOWN_DAYS,
-  PAID_CHECKS_PER_RUN,
   SIGNAL_SOURCES,
   signalCollector,
   signalFallbackSources,
@@ -15,8 +13,6 @@ import {
   probePhone,
   probesToScore,
   proposeProbe,
-  recentSignalCheck,
-  recordSignalCheck,
   scoreProbe,
   spaceHasProbeAccount,
 } from "@althius/db";
@@ -89,11 +85,7 @@ export async function collectSignal(input: {
   const typeId = optionalText(input.args.typeId, 80) ?? "";
   const catalog = signalCollector(typeId);
   if (!catalog) return { error: "typeId is not a signal of the catalog." };
-  const checksCompanyData = catalog.kind === "company-data";
-  if (
-    (catalog.kind !== "treg" && catalog.kind !== "connector" && !checksCompanyData) ||
-    catalog.sources.length === 0
-  ) {
+  if ((catalog.kind !== "treg" && catalog.kind !== "connector") || catalog.sources.length === 0) {
     return {
       error:
         catalog.kind === "active-probe"
@@ -163,11 +155,6 @@ export async function collectSignal(input: {
   let creditsSpent = 0;
   let connectApp = false;
   let outOfCredits = false;
-  /** Whether a paid check was left out for want of the company's CNPJ, which the bot may confirm. */
-  let needsCnpj = false;
-  const overPaidLimit = checksCompanyData
-    ? (await paidCallsInRun(input)) > PAID_CHECKS_PER_RUN
-    : false;
   /** Checks one source and says whether the next one may still be tried. */
   const check = async (sourceId: SignalSourceId): Promise<boolean> => {
     if (SIGNAL_SOURCES[sourceId].via === "apify") {
@@ -190,7 +177,6 @@ export async function collectSignal(input: {
       sources.push({ sourceId, items: await fresh(result.items) });
       return true;
     }
-    if (SIGNAL_SOURCES[sourceId].via === "company-data") return checkCompanyData(sourceId);
     if (SIGNAL_SOURCES[sourceId].via !== "treg") {
       sources.push({ sourceId, items: [], skipped: "needs a connector" });
       return true;
@@ -253,113 +239,6 @@ export async function collectSignal(input: {
     });
     return true;
   };
-  /**
-   * One paid check of the company's own records, by its CNPJ. It costs credits whether or not it finds anything, so it is
-   * made once a month per company and source, and only a few per run; a check that fails is given back.
-   */
-  const checkCompanyData = async (sourceId: SignalSourceId): Promise<boolean> => {
-    if (!target.cnpj) {
-      needsCnpj = true;
-      sources.push({ sourceId, items: [], skipped: "needs the company's CNPJ" });
-      return true;
-    }
-    const { signalCheck } = input.prisma;
-    const recent = signalCheck
-      ? await recentSignalCheck(
-          { signalCheck },
-          {
-            spaceId: input.context.spaceId,
-            cnpj: target.cnpj,
-            sourceId,
-            days: PAID_CHECK_COOLDOWN_DAYS,
-          },
-        ).catch(() => null)
-      : null;
-    if (recent) {
-      sources.push({
-        sourceId,
-        items: [],
-        skipped: `already checked on ${recent.checkedAt.toISOString().slice(0, 10)}; it is not paid for again within ${PAID_CHECK_COOLDOWN_DAYS} days`,
-      });
-      return true;
-    }
-    if (overPaidLimit) {
-      sources.push({
-        sourceId,
-        items: [],
-        skipped: `the limit of ${PAID_CHECKS_PER_RUN} paid checks in one answer was reached`,
-      });
-      return false;
-    }
-    const credits = SIGNAL_SOURCES[sourceId].credits;
-    const room = await holdFor(input.credits.holdProviderCost, organizationId, "kipflow");
-    if (room === null) {
-      sources.push({
-        sourceId,
-        items: [],
-        skipped: "the monthly limit for data lookups was reached",
-      });
-      return false;
-    }
-    const spent = await input.credits.spend({
-      organizationId,
-      credits,
-      action: "signal.check",
-      spaceId: input.context.spaceId,
-      userId: input.context.userId,
-      botId: input.botId,
-      runId: input.runId,
-      source: `spend:${input.effectKey}:${sourceId}`,
-    });
-    if (!spent.ok) {
-      await room?.settle(0).catch(() => undefined);
-      outOfCredits = true;
-      sources.push({ sourceId, items: [], skipped: "no credits left" });
-      return false;
-    }
-    const result = await input.collector.collect(target, sourceId, tag).catch(async (error) => {
-      await room?.settle(0).catch(() => undefined);
-      throw error;
-    });
-    await room?.settle(result.costMicros).catch(() => undefined);
-    // Only what the service charged is charged: a check it answered for nothing (no debt, no registry entry) is given back.
-    const free = !result.error && result.costMicros === 0;
-    if (spent.entryId) {
-      await input.credits.recordCost(spent.entryId, BigInt(result.costMicros));
-      if (result.error || free) await input.credits.refund(spent.entryId);
-    }
-    if (!room && result.costMicros > 0) {
-      // The month's ceiling counts what the service billed the platform, charged to the workspace or not.
-      await input.credits
-        .recordProviderCost?.({
-          organizationId,
-          provider: "kipflow",
-          costMicros: result.costMicros,
-          source: `signal:${input.effectKey}:${sourceId}`,
-        })
-        .catch(() => undefined);
-    }
-    if (!result.error) {
-      if (!free) creditsSpent += credits;
-      if (signalCheck) {
-        await recordSignalCheck(
-          { signalCheck },
-          {
-            spaceId: input.context.spaceId,
-            cnpj: target.cnpj,
-            sourceId,
-            found: result.items.length,
-          },
-        ).catch(() => undefined);
-      }
-    }
-    sources.push({
-      sourceId,
-      items: await fresh(result.items),
-      ...(result.error ? { error: "The source did not answer." } : {}),
-    });
-    return true;
-  };
   for (const sourceId of catalog.sources) if (!(await check(sourceId))) break;
   const found = () => sources.reduce((total, source) => total + source.items.length, 0);
   // Nothing from the signal's own sources: the workspace's connected sources get their turn.
@@ -385,12 +264,6 @@ export async function collectSignal(input: {
     creditsSpent,
     sources,
     ...(connectApp && found() === 0 ? { connect: "apify" } : {}),
-    ...(needsCnpj
-      ? {
-          cnpjNeeded:
-            "This check is by CNPJ and the company has none yet. If the account matches a company without doubt, record its CNPJ with account_update and check again; otherwise say the check needs it. Do not guess a CNPJ.",
-        }
-      : {}),
     next:
       found() > 0
         ? account
@@ -490,26 +363,6 @@ export async function probeScoreTool(
     createdByBotId: botId,
   });
   return result.ok ? { score: result.score } : { error: result.error };
-}
-
-/**
- * How many paid checks of a company's own records this run has asked for, this one included: a run that loses its way
- * cannot spend a workspace's month on them. Without the log of effects, only this call counts.
- */
-async function paidCallsInRun(input: Parameters<typeof collectSignal>[0]): Promise<number> {
-  const { externalEffect } = input.prisma;
-  if (!externalEffect) return 1;
-  const asked = await externalEffect
-    .findMany({
-      where: { runId: input.runId, kind: "signal_collect" },
-      select: { request: true },
-    })
-    .catch(() => []);
-  const paid = asked.filter((effect) => {
-    const typeId = (effect.request as { typeId?: unknown } | null)?.typeId;
-    return typeof typeId === "string" && signalCollector(typeId).kind === "company-data";
-  }).length;
-  return Math.max(1, paid);
 }
 
 /**

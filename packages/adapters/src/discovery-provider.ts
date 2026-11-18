@@ -47,7 +47,10 @@ export interface DiscoveryProvider {
 }
 
 /** What a search is being done in, while it goes. */
-export type SearchProgress = { stage: "map" | "registry"; place: string };
+export type SearchProgress = {
+  stage: "map" | "registry" | "scrape" | "match" | "validate";
+  place: string;
+};
 
 /**
  * Whose workspace asks, and, for a search that looks in steps, where to hand each step's companies as soon as they are
@@ -55,12 +58,15 @@ export type SearchProgress = { stage: "map" | "registry"; place: string };
  */
 export type SearchScope = {
   spaceId: string;
+  roundId?: string;
   onFound?: (companies: FoundCompany[]) => Promise<number | undefined>;
   onProgress?: (progress: SearchProgress) => Promise<void> | void;
   /** How long the search may keep looking. */
   deadlineMs?: number;
   /** How many companies the person asked for, so a source sizes what it lists by it and not by `limit`. */
   target?: number;
+  /** Remaining BRL micros budget cap for this search round / daily tenant quota. */
+  maxSpendBrlMicros?: number;
   /** What a paid source of the platform's own cost, in millionths of a US dollar, as it is used. */
   onProviderCost?: (provider: DataProvider, micros: number) => void;
   /**
@@ -95,6 +101,10 @@ export type SearchStats = {
   left?: Partial<Record<LeftReason, number>>;
   /** The region the search widened to past the cities named, when it did. */
   widenedTo?: string;
+  matchedHigh?: number;
+  matchedMedium?: number;
+  matchedLow?: number;
+  fromCache?: number;
 };
 
 /** The most cities (or neighborhoods) one search looks in. */

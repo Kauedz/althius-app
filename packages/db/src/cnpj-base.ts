@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
+type ReadDb = Pick<PrismaClient, "$queryRaw">;
 
 /** An active establishment as the import writes it. */
 export type CnpjEstablishmentRow = {
@@ -20,6 +21,7 @@ export type CnpjEstablishmentRow = {
   districtKey: string | null;
   postalCode: string | null;
   phone: string | null;
+  emailDomain?: string | null;
 };
 
 export type CnpjCompanyRow = {
@@ -36,30 +38,32 @@ export async function upsertCnpjEstablishments(db: Db, rows: CnpjEstablishmentRo
   if (rows.length === 0) return 0;
   // A row's secondary CNAEs travel as one comma-separated text, since arrays of arrays cannot be unnested.
   const secondary = rows.map((row) => row.secondaryCnaes.join(","));
+  const emailDomains = rows.map((row) => row.emailDomain ?? null);
   return db.$executeRaw`
     INSERT INTO "cnpj_establishments" (
       "cnpj", "root", "headOffice", "tradeName", "openedAt", "mainCnae", "secondaryCnaes", "state", "cityCode",
-      "street", "number", "complement", "district", "districtKey", "postalCode", "phone", "updatedAt"
+      "street", "number", "complement", "district", "districtKey", "postalCode", "phone", "emailDomain", "updatedAt"
     )
     SELECT t."cnpj", t."root", t."headOffice", t."tradeName", t."openedAt", t."mainCnae",
       CASE WHEN t."secondary" = '' THEN ARRAY[]::TEXT[] ELSE string_to_array(t."secondary", ',') END,
       t."state", t."cityCode", t."street", t."number", t."complement", t."district", t."districtKey",
-      t."postalCode", t."phone", now()
+      t."postalCode", t."phone", t."emailDomain", now()
     FROM unnest(
       ${column(rows, "cnpj")}::text[], ${column(rows, "root")}::text[], ${column(rows, "headOffice")}::bool[],
       ${column(rows, "tradeName")}::text[], ${column(rows, "openedAt")}::text[], ${column(rows, "mainCnae")}::text[],
       ${secondary}::text[], ${column(rows, "state")}::text[], ${column(rows, "cityCode")}::text[],
       ${column(rows, "street")}::text[], ${column(rows, "number")}::text[], ${column(rows, "complement")}::text[],
       ${column(rows, "district")}::text[], ${column(rows, "districtKey")}::text[],
-      ${column(rows, "postalCode")}::text[], ${column(rows, "phone")}::text[]
+      ${column(rows, "postalCode")}::text[], ${column(rows, "phone")}::text[], ${emailDomains}::text[]
     ) AS t("cnpj", "root", "headOffice", "tradeName", "openedAt", "mainCnae", "secondary", "state", "cityCode",
-      "street", "number", "complement", "district", "districtKey", "postalCode", "phone")
+      "street", "number", "complement", "district", "districtKey", "postalCode", "phone", "emailDomain")
     ON CONFLICT ("cnpj") DO UPDATE SET
       "headOffice" = EXCLUDED."headOffice", "tradeName" = EXCLUDED."tradeName", "openedAt" = EXCLUDED."openedAt",
       "mainCnae" = EXCLUDED."mainCnae", "secondaryCnaes" = EXCLUDED."secondaryCnaes", "state" = EXCLUDED."state",
       "cityCode" = EXCLUDED."cityCode", "street" = EXCLUDED."street", "number" = EXCLUDED."number",
       "complement" = EXCLUDED."complement", "district" = EXCLUDED."district", "districtKey" = EXCLUDED."districtKey",
-      "postalCode" = EXCLUDED."postalCode", "phone" = EXCLUDED."phone", "updatedAt" = now()`;
+      "postalCode" = EXCLUDED."postalCode", "phone" = EXCLUDED."phone",
+      "emailDomain" = EXCLUDED."emailDomain", "updatedAt" = now()`;
 }
 
 /** Writes a batch of companies, only those with an establishment imported, so a state-limited import stays small. */
@@ -263,7 +267,7 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
   return db.$queryRaw<CnpjBaseResult[]>`
     SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
       e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
-      e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
+      e."postalCode", e."phone", e."emailDomain", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
     FROM "cnpj_establishments" e
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
     LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
@@ -325,7 +329,7 @@ export type CnpjPlaceLookup = {
 /** The columns a candidate carries, from `cnpj_establishments e`, `cnpj_cities ci` and `cnpj_companies c`. */
 const CANDIDATE_COLUMNS = Prisma.sql`e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae",
   e."secondaryCnaes", e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
-  e."postalCode", e."phone", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
+  e."postalCode", e."phone", e."emailDomain", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
 
 /**
  * Active establishments that may correspond to places/ads/jobs discovered externally: each lookup strategy (phone, CEP,
@@ -389,6 +393,61 @@ export async function cnpjCandidatesForPlaces(
     LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
     WHERE e."cnpj" IN (${Prisma.join(branches, " UNION ")})
     LIMIT ${lookup.limit}`;
+}
+
+/** Finds distinct CNPJ roots registered in Federal Revenue with a corporate email on the given domain. */
+export async function cnpjRootsByEmailDomain(
+  db: ReadDb,
+  emailDomain: string,
+  limit = 10,
+): Promise<string[]> {
+  const clean = emailDomain
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, "");
+  if (!clean) return [];
+  const rows = await db.$queryRaw<{ root: string }[]>`
+    SELECT DISTINCT "root"
+    FROM "cnpj_establishments"
+    WHERE "emailDomain" = ${clean}
+    LIMIT ${limit}`;
+  return rows.map((row) => row.root);
+}
+
+/** Loads active establishment + company records matching any of the given 8-digit CNPJ roots (head offices first). */
+export async function cnpjEstablishmentsByRoots(
+  db: ReadDb,
+  roots: string[],
+  limit = 20,
+): Promise<CnpjBaseResult[]> {
+  const clean = [
+    ...new Set(roots.map((r) => r.replace(/\D/g, "").slice(0, 8)).filter((r) => r.length === 8)),
+  ];
+  if (clean.length === 0) return [];
+  return db.$queryRaw<CnpjBaseResult[]>`
+    SELECT ${CANDIDATE_COLUMNS}
+    FROM "cnpj_establishments" e
+    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE e."root" = ANY(${clean}::text[])
+    ORDER BY e."headOffice" DESC, e."cnpj" ASC
+    LIMIT ${limit}`;
+}
+
+/** Loads active establishment + company records matching any exact 14-digit CNPJ. */
+export async function cnpjEstablishmentsByCnpjs(
+  db: ReadDb,
+  cnpjs: string[],
+): Promise<CnpjBaseResult[]> {
+  const clean = [...new Set(cnpjs.map((c) => c.replace(/\D/g, "")).filter((c) => c.length === 14))];
+  if (clean.length === 0) return [];
+  return db.$queryRaw<CnpjBaseResult[]>`
+    SELECT ${CANDIDATE_COLUMNS}
+    FROM "cnpj_establishments" e
+    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE e."cnpj" = ANY(${clean}::text[])
+    ORDER BY e."headOffice" DESC, e."cnpj" ASC`;
 }
 
 /** The trigram indexes that let a name be looked up in a city with no activity chosen. */

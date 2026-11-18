@@ -19,13 +19,11 @@ import {
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
-  KipflowPeopleSource,
-  KipflowSignalCollector,
-  kipflowSettings,
   matrixConfigFromEnv,
   platformProviderBudget,
   probeOnWhatsApp,
   RoutedEnrichment,
+  reconcileActorHealth,
   reconcileCrm,
   routeSignalCollectors,
   type SenderRoutes,
@@ -407,22 +405,15 @@ async function main() {
       primary: new RoutedEnrichment({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
       }),
-      kipflow: new KipflowPeopleSource({
-        token: () => kipflowSettings(prisma, secrets).resolve(),
-      }),
       apify: new ApifyPeopleSource({
         token: () => new ApifySettings(prisma, secrets).resolve(),
       }),
       budget: platformProviderBudget(prisma),
     }),
-    // Signals are collected through the same operator key as enrichment; the sources only Apify reaches go through
-    // the workspace's Apify, connected in Composio.
+    // Signals are collected through Treg + Apify.
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
-      }),
-      companyData: new KipflowSignalCollector({
-        token: () => kipflowSettings(prisma, secrets).resolve(),
       }),
       apify: createComposioApifyCollector({
         resolve: () => integrationSettings.resolve("composio"),
@@ -430,7 +421,6 @@ async function main() {
         connections: apifyConnections,
       }),
     }),
-    companyData: { token: () => kipflowSettings(prisma, secrets).resolve() },
     // Hidden-customer drafts are checked on WhatsApp through the workspace's test WhatsApp before a person sees them.
     probeWhatsApp: senderRoutes.matrix
       ? async (spaceId, phone) => {
@@ -543,6 +533,9 @@ async function main() {
     },
     reconcileDiscovery: async () => {
       await runDiscoverySafely();
+    },
+    reconcileActorHealth: async () => {
+      await reconcileActorHealth({ prisma });
     },
     // The companies of the CRMs people connected are asked about a few at a time, not on every pass.
     reconcileCrm: async () => {

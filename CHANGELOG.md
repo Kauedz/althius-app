@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Layered discovery matching against local Federal Revenue data: extracts corporate e-mail domains (`emailDomain`) during CNPJ base imports, inspects company footers/privacy pages for valid CNPJs, supports optional behind-flag RDAP resolution, separates confidence tiers (`Verified` vs unconfirmed `Brand/product` and `Probable`), caches scrapes/entities with per-round and daily spending caps, and configures Apify discovery actors with pinned builds and daily health checks in `discovery_actors`.
 - A server running on macOS offers a keyless **macOS** voice provider that reads replies with the voices installed on that Mac. Speech is rendered into a clip, so it plays and stops on the listener's device like any other voice ([macOS voices](docs/self-host-models.md#macos-voices)).
 - `MASTER_KEY_PROVIDER=aws-kms` wraps content keys with an AWS KMS key, so the master key no longer sits on the server. `content-encryption rotate` moves existing keys over ([content encryption](docs/content-encryption.md#external-key-management)).
 - Ollama Cloud preset in Models settings on web and mobile, using an OpenAI-compatible connection with model discovery and no deployment configuration.

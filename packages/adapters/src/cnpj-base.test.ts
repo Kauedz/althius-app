@@ -51,8 +51,9 @@ describe("reading the Federal Revenue's files", () => {
     expect(csvFields('"A";"B; C";"";"D ""E"""')).toEqual(["A", "B; C", "", 'D "E"']);
   });
 
-  it("reads an active establishment, with its CNAEs, address and the company's phone, never its email", () => {
-    expect(establishmentOfRow(csvFields(line(ESTABLISHMENT)))).toEqual({
+  it("reads an active establishment, with its CNAEs, address, phone, and corporate email domain (never local-part)", () => {
+    const parsed = establishmentOfRow(csvFields(line(ESTABLISHMENT)));
+    expect(parsed).toMatchObject({
       cnpj: "11222333000181",
       root: "11222333",
       headOffice: true,
@@ -69,7 +70,13 @@ describe("reading the Federal Revenue's files", () => {
       districtKey: "centro",
       postalCode: "96010000",
       phone: "5332223333",
+      emailDomain: "alfa.example",
     });
+    expect(JSON.stringify(parsed)).not.toContain("contato@");
+
+    const webmailRow = [...ESTABLISHMENT];
+    webmailRow[27] = "socio@gmail.com";
+    expect(establishmentOfRow(csvFields(line(webmailRow)))?.emailDomain).toBeNull();
   });
 
   it("leaves out an establishment that is not active, or not in the states asked for", () => {

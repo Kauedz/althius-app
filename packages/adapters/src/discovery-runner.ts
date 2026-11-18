@@ -4,9 +4,20 @@ import type {
   RoundRunStatus,
   RoundStats,
 } from "@althius/contracts";
-import { DiscoveryCriteriaSchema } from "@althius/contracts";
+import {
+  brlCentsToMicros,
+  DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
+  DiscoveryCriteriaSchema,
+} from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { addCandidate, claimDueRounds, finishRound, reportRoundProgress } from "@althius/db";
+import {
+  addCandidate,
+  claimDueRounds,
+  discoveryCostBrlMicrosSince,
+  finishRound,
+  providerCostCapBrlMicros,
+  reportRoundProgress,
+} from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
@@ -69,7 +80,19 @@ export async function runRound(
   now: Date,
 ): Promise<RoundRun> {
   let stats:
-    | Pick<RoundStats, "returned" | "named" | "inPlace" | "confirmed" | "left" | "widenedTo">
+    | Pick<
+        RoundStats,
+        | "returned"
+        | "named"
+        | "inPlace"
+        | "confirmed"
+        | "left"
+        | "widenedTo"
+        | "matchedHigh"
+        | "matchedMedium"
+        | "matchedLow"
+        | "fromCache"
+      >
     | undefined;
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
@@ -145,27 +168,40 @@ export async function runRound(
     await deps.onChange?.(round.spaceId);
   };
 
+  const isUnconfirmed = (company: FoundCompany) => {
+    const tier = company.profile?.match?.tier;
+    return tier !== undefined && tier !== "high";
+  };
+  let unconfirmedAdded = 0;
+
   /**
-   * Hands companies to the workspace as they come: the cascade, the ICP filters, then the candidate, never past the
-   * number asked. Answers how many were delivered so far.
+   * Hands companies to the workspace as they come: verified ("high" or legacy) companies fill requested slots and bill
+   * credits; active-CNPJ "medium" matches (e.g. "marca/produto") are stored as unconfirmed without billing credits.
    */
   const deliver = async (batch: FoundCompany[]): Promise<number> => {
     const fresh = batch.filter((company) => !handed.has(keyOf(company)));
     for (const company of fresh) handed.add(keyOf(company));
+    const ordered = [
+      ...fresh.filter((c) => !isUnconfirmed(c)),
+      ...fresh.filter((c) => isUnconfirmed(c)),
+    ];
     const enriched =
-      deps.cascade && criteria.country === "BR" && fresh.length > 0
-        ? await enrichAll(fresh, {
+      deps.cascade && criteria.country === "BR" && ordered.length > 0
+        ? await enrichAll(ordered, {
             ...deps.cascade,
             onCost: (micros) => {
               cost += micros;
             },
           })
-        : fresh;
+        : ordered;
     const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
-    confirmed += fitting.length;
+    confirmed += fitting.filter((c) => !isUnconfirmed(c)).length;
     let delivered = 0;
+    const maxUnconfirmed = Math.min(10, round.maxResults);
     for (const company of fitting) {
-      if (added + known >= round.maxResults) break;
+      const unconfirmed = isUnconfirmed(company);
+      if (!unconfirmed && added + known >= round.maxResults) continue;
+      if (unconfirmed && unconfirmedAdded >= maxUnconfirmed) continue;
       const result = await addCandidate(
         deps.prisma,
         round.spaceId,
@@ -182,9 +218,13 @@ export async function runRound(
         },
       );
       if ("error" in result) continue;
-      if (result.result === "added") added += 1;
-      else if (result.inRound) known += 1;
-      else continue;
+      if (unconfirmed) {
+        if (result.result === "added") unconfirmedAdded += 1;
+      } else {
+        if (result.result === "added") added += 1;
+        else if (result.inRound) known += 1;
+        else continue;
+      }
       delivered += 1;
     }
     // Each company shows on the open screens as it is confirmed.
@@ -209,10 +249,42 @@ export async function runRound(
     }
   };
 
+  const organizationId = await deps.credits.organizationOf(round.spaceId);
   const { holdProviderCost } = deps.credits;
-  const ceiling = holdProviderCost
-    ? { organizationId: await deps.credits.organizationOf(round.spaceId), hold: holdProviderCost }
-    : undefined;
+  const ceiling = holdProviderCost ? { organizationId, hold: holdProviderCost } : undefined;
+
+  // Enforce per-round cost cap (default R$0.08/company, min R$0.50) and daily tenant cap (monthlyCap / 3).
+  const roundCapCents =
+    (round as { costCapBrlCents?: number | null }).costCapBrlCents ??
+    Math.max(50, round.maxResults * 8);
+  let maxSpendBrlMicros = roundCapCents * 10_000;
+  const prismaRaw = deps.prisma as Partial<
+    Pick<PrismaClient, "$queryRaw" | "deploymentSettings" | "platformCreditAccount">
+  >;
+  if (prismaRaw.$queryRaw) {
+    const startOfDay = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const spentToday = await discoveryCostBrlMicrosSince(
+      { $queryRaw: prismaRaw.$queryRaw },
+      organizationId,
+      startOfDay,
+    ).catch(() => 0);
+    const monthlyCapMicros =
+      prismaRaw.deploymentSettings && prismaRaw.platformCreditAccount
+        ? await providerCostCapBrlMicros(
+            {
+              deploymentSettings: prismaRaw.deploymentSettings,
+              platformCreditAccount: prismaRaw.platformCreditAccount,
+            },
+            organizationId,
+          ).catch(() => brlCentsToMicros(DEFAULT_PROVIDER_COST_CAP_BRL_CENTS))
+        : brlCentsToMicros(DEFAULT_PROVIDER_COST_CAP_BRL_CENTS);
+    const dailyCapMicros = Math.floor(monthlyCapMicros / 3);
+    const remainingDaily = dailyCapMicros - spentToday;
+    maxSpendBrlMicros = Math.max(0, Math.min(maxSpendBrlMicros, remainingDaily));
+  }
+
   let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
   try {
     companies = await deps.provider.search(
@@ -226,7 +298,9 @@ export async function runRound(
       },
       {
         spaceId: round.spaceId,
+        roundId: round.id,
         target: round.maxResults,
+        maxSpendBrlMicros,
         ...(ceiling ? { ceiling } : {}),
         onProviderCost: (provider, micros) => {
           cost += micros;

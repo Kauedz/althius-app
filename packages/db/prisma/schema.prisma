@@ -611,6 +611,7 @@ model Space {
   discoveryExclusions         DiscoveryExclusion[]
   lgpdAcceptances             LgpdAcceptance[]
   discoveryRounds             DiscoveryRound[]
+  discoveryMatchEvents        DiscoveryMatchEvent[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -3012,6 +3013,8 @@ model CnpjEstablishment {
   postalCode     String?
   /// The company's own phone, DDD and number.
   phone          String?
+  /// Corporate e-mail domain extracted from Federal Revenue field 27 (webmail excluded).
+  emailDomain    String?
   updatedAt      DateTime @updatedAt
 
   @@index([state, mainCnae])
@@ -3128,6 +3131,8 @@ model DiscoveryRound {
   lastRunFound    Int       @default(0)
   /// What the last search gave back: { returned, named, inPlace, added }, so an empty run can say why.
   lastRunStats    Json?
+  /// Optional per-round spend cap in BRL cents (null uses deployment/round default).
+  costCapBrlCents Int?
   createdByBotId  String?
   createdByUserId String?
   createdAt       DateTime  @default(now())
@@ -3155,4 +3160,114 @@ model SpendConfirmation {
 
   @@index([spaceId, expiresAt])
   @@map("spend_confirmations")
+}
+
+/// Configurable catalog of Apify actors powering signal discovery, ordered by priority with pinned builds and cost tracking.
+model DiscoveryActor {
+  id                 String    @id @default(cuid())
+  signal             String
+  actorId            String
+  build              String?
+  priority           Int       @default(10)
+  enabled            Boolean   @default(true)
+  mapper             String
+  inputTemplate      Json
+  maxWaitSecs        Int       @default(90)
+  memoryMbytes       Int       @default(1024)
+  estCostMicros      Int       @default(0)
+  observedCostMicros Int?
+  lastHealthAt       DateTime?
+  lastHealthOk       Boolean?
+  healthNote         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([signal, actorId])
+  @@index([signal, enabled, priority])
+  @@map("discovery_actors")
+}
+
+/// Cached normalized output of a scraped query so identical rounds within TTL do not re-bill external scrapers.
+model DiscoveryScrapeRun {
+  id         String   @id @default(cuid())
+  signal     String
+  actorId    String
+  queryHash  String
+  queryText  String
+  itemsJson  Json
+  itemCount  Int      @default(0)
+  costMicros Int      @default(0)
+  fromBuild  String?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([signal, queryHash, expiresAt])
+  @@index([expiresAt])
+  @@map("discovery_scrape_runs")
+}
+
+/// Shared company-level cache of scraped entities and their Federal Revenue CNPJ match (no personal data stored).
+model DiscoveryEntity {
+  id          String    @id @default(cuid())
+  keyType     String
+  keyValue    String
+  displayName String?
+  domain      String?
+  cnpj        String?
+  matchMethod String?
+  confidence  Int?
+  matchedAt   DateTime?
+  payload     Json
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([keyType, keyValue])
+  @@index([expiresAt])
+  @@index([cnpj])
+  @@map("discovery_entities")
+}
+
+/// Cached domain-to-CNPJ ownership resolved through RDAP (when enabled), e-mail domains, or site footers.
+model DomainOwner {
+  domain    String   @id
+  cnpj      String?
+  legalName String?
+  source    String
+  rawStatus String?
+  fetchedAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([cnpj])
+  @@index([expiresAt])
+  @@map("domain_owners")
+}
+
+/// Audit log of each company matched or rejected during discovery rounds, measuring precision, layer yield, and funnel exits.
+model DiscoveryMatchEvent {
+  id           String   @id @default(cuid())
+  spaceId      String
+  space        Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  roundId      String?
+  signal       String?
+  actorId      String?
+  entityName   String
+  domain       String?
+  domainOrigin String?
+  cnpj         String?
+  layer        String?
+  method       String
+  confidence   Int
+  tier         String
+  conflict     Boolean  @default(false)
+  passedFilter Boolean  @default(false)
+  delivered    Boolean  @default(false)
+  leftReason   String?
+  fromCache    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([spaceId, createdAt])
+  @@index([roundId])
+  @@index([signal, tier])
+  @@map("discovery_match_events")
 }

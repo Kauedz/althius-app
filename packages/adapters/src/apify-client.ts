@@ -23,6 +23,8 @@ export async function runApifyActor(input: {
   input: Record<string, unknown>;
   timeoutSeconds?: number;
   maxChargeUsd?: number;
+  build?: string;
+  memoryMbytes?: number;
   fetcher?: typeof fetch;
 }): Promise<unknown[]> {
   const timeoutSeconds = input.timeoutSeconds ?? APIFY_DEFAULT_TIMEOUT_SECONDS;
@@ -31,6 +33,10 @@ export async function runApifyActor(input: {
     maxTotalChargeUsd: String(input.maxChargeUsd ?? APIFY_MAX_CHARGE_PER_RUN_USD),
     format: "json",
     clean: "true",
+    ...(input.build ? { build: input.build } : {}),
+    ...(input.memoryMbytes && Number.isFinite(input.memoryMbytes) && input.memoryMbytes > 0
+      ? { memory: String(Math.round(input.memoryMbytes)) }
+      : {}),
   });
   const url = `${APIFY_BASE_URL}/acts/${encodeURIComponent(input.actorId)}/run-sync-get-dataset-items?${query}`;
   let response: Response;

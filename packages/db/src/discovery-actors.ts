@@ -1,0 +1,249 @@
+import type { DiscoveryActor, PrismaClient } from "./client.js";
+import type { Prisma } from "./generated/prisma/client.js";
+
+export type SeedDiscoveryActorInput = {
+  signal: string;
+  actorId: string;
+  build?: string | null;
+  priority: number;
+  enabled?: boolean;
+  mapper: string;
+  inputTemplate: Prisma.InputJsonValue;
+  maxWaitSecs?: number;
+  memoryMbytes?: number;
+  estCostMicros?: number;
+};
+
+function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
+  return [
+    {
+      signal,
+      actorId: "curious_coder~linkedin-jobs-scraper",
+      build: "WAoTuoTNE08RflxN3",
+      priority: 1,
+      mapper: "jobs_linkedin_curious",
+      inputTemplate: {
+        urls: "{{urls}}",
+        limitPerSource: "{{limit}}",
+        scrapeCompany: true,
+      },
+      maxWaitSecs: 90,
+      memoryMbytes: 1024,
+      estCostMicros: 2000,
+    },
+    {
+      signal,
+      actorId: "valig~linkedin-jobs-scraper",
+      priority: 2,
+      mapper: "jobs_linkedin_fallback",
+      inputTemplate: { urls: "{{urls}}", limit: "{{limit}}" },
+      maxWaitSecs: 90,
+      memoryMbytes: 1024,
+      estCostMicros: 2500,
+    },
+    {
+      signal,
+      actorId: "bebity~linkedin-jobs-scraper",
+      priority: 3,
+      mapper: "jobs_linkedin_fallback",
+      inputTemplate: { urls: "{{urls}}", rows: "{{limit}}" },
+      maxWaitSecs: 90,
+      memoryMbytes: 1024,
+      estCostMicros: 2500,
+    },
+    {
+      signal,
+      actorId: "zen-studio~gupy-jobs-scraper",
+      priority: 4,
+      mapper: "jobs_gupy",
+      inputTemplate: { searchTerm: "{{queries}}", maxResults: "{{limit}}" },
+      maxWaitSecs: 90,
+      memoryMbytes: 1024,
+      estCostMicros: 3000,
+    },
+    {
+      signal,
+      actorId: "latinamericadata~gupy-vagas-brasil",
+      priority: 5,
+      mapper: "jobs_gupy",
+      inputTemplate: { query: "{{queries}}", maxResults: "{{limit}}" },
+      maxWaitSecs: 90,
+      memoryMbytes: 1024,
+      estCostMicros: 3000,
+    },
+  ];
+}
+
+const MAPS_TEMPLATE = {
+  searchStringsArray: "{{queries}}",
+  locationQuery: "{{location}}",
+  countryCode: "{{countryLower}}",
+  language: "pt-BR",
+  maxCrawledPlacesPerSearch: "{{limit}}",
+  skipClosedPlaces: true,
+} satisfies Prisma.InputJsonValue;
+
+/** Default discovery actor registry seeded on startup (never overwrites operator overrides). */
+export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
+  {
+    signal: "anuncios-meta",
+    actorId: "curious_coder~facebook-ads-library-scraper",
+    build: "nBL14crQOGdlaI8bp",
+    priority: 1,
+    mapper: "meta_ads_curious",
+    inputTemplate: {
+      urls: "{{urlObjects}}",
+      count: "{{limit}}",
+      scrapeAdDetails: false,
+      "scrapePageAds.activeStatus": "active",
+      "scrapePageAds.countryCode": "{{country}}",
+    },
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 750,
+  },
+  {
+    signal: "anuncios-meta",
+    actorId: "apify~facebook-ads-scraper",
+    build: "vx9ZhrSrrahpCBZrI",
+    priority: 2,
+    mapper: "meta_ads_apify",
+    inputTemplate: {
+      startUrls: "{{urlObjects}}",
+      resultsLimit: "{{limit}}",
+      isDetailsPerAd: false,
+    },
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 5800,
+  },
+  ...jobActorsForSignal("abertura-de-vagas"),
+  ...jobActorsForSignal("crescimento-de-equipes"),
+  {
+    signal: "maps",
+    actorId: "compass~crawler-google-places",
+    build: "eXQIRsX0Vs4SapbsM",
+    priority: 1,
+    mapper: "maps_compass",
+    inputTemplate: MAPS_TEMPLATE,
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 4000,
+  },
+  {
+    signal: "maps",
+    actorId: "compass~google-maps-extractor",
+    build: "UORostE8zPcXVLqsw",
+    priority: 2,
+    mapper: "maps_compass",
+    inputTemplate: MAPS_TEMPLATE,
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 4000,
+  },
+  {
+    signal: "maps",
+    actorId: "lukaskrivka~google-maps-with-contact-details",
+    build: "31sTSoNt8gyfdWKQe",
+    priority: 3,
+    mapper: "maps_compass",
+    inputTemplate: MAPS_TEMPLATE,
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 5000,
+  },
+];
+
+type ActorDb = Pick<PrismaClient, "discoveryActor">;
+
+/** Inserts missing discovery actor rows without clobbering existing operator/health edits. */
+export async function seedDiscoveryActors(
+  db: ActorDb,
+  actors: readonly SeedDiscoveryActorInput[] = DEFAULT_DISCOVERY_ACTORS,
+): Promise<number> {
+  let created = 0;
+  for (const actor of actors) {
+    const existing = await db.discoveryActor.findUnique({
+      where: { signal_actorId: { signal: actor.signal, actorId: actor.actorId } },
+      select: { id: true },
+    });
+    if (existing) continue;
+    await db.discoveryActor.upsert({
+      where: { signal_actorId: { signal: actor.signal, actorId: actor.actorId } },
+      create: {
+        signal: actor.signal,
+        actorId: actor.actorId,
+        build: actor.build ?? null,
+        priority: actor.priority,
+        enabled: actor.enabled ?? true,
+        mapper: actor.mapper,
+        inputTemplate: actor.inputTemplate,
+        maxWaitSecs: actor.maxWaitSecs ?? 90,
+        memoryMbytes: actor.memoryMbytes ?? 1024,
+        estCostMicros: actor.estCostMicros ?? 0,
+      },
+      update: {},
+    });
+    created += 1;
+  }
+  return created;
+}
+
+/** Lists configured discovery actors for one signal, ordered by priority ascending. */
+export async function listDiscoveryActorsForSignal(
+  db: ActorDb,
+  signal: string,
+  options: { onlyEnabled?: boolean } = {},
+): Promise<DiscoveryActor[]> {
+  const onlyEnabled = options.onlyEnabled ?? true;
+  return db.discoveryActor.findMany({
+    where: { signal, ...(onlyEnabled ? { enabled: true } : {}) },
+    orderBy: [{ priority: "asc" }, { id: "asc" }],
+  });
+}
+
+/** Lists all configured discovery actors across signals for health checks and reporting. */
+export async function listAllDiscoveryActors(db: ActorDb): Promise<DiscoveryActor[]> {
+  return db.discoveryActor.findMany({
+    orderBy: [{ signal: "asc" }, { priority: "asc" }, { id: "asc" }],
+  });
+}
+
+/** Records an observed per-item cost (smoothing into existing EMA when available). */
+export async function recordDiscoveryActorCost(
+  db: ActorDb,
+  id: string,
+  observedCostMicros: number,
+): Promise<void> {
+  if (!Number.isFinite(observedCostMicros) || observedCostMicros < 0) return;
+  const current = await db.discoveryActor.findUnique({
+    where: { id },
+    select: { observedCostMicros: true },
+  });
+  const rounded = Math.round(observedCostMicros);
+  const smoothed =
+    current?.observedCostMicros != null
+      ? Math.round(current.observedCostMicros * 0.7 + rounded * 0.3)
+      : rounded;
+  await db.discoveryActor.update({
+    where: { id },
+    data: { observedCostMicros: smoothed },
+  });
+}
+
+/** Records daily health probe outcome and optionally demotes/disables persistently failing primaries. */
+export async function recordDiscoveryActorHealth(
+  db: ActorDb,
+  id: string,
+  result: { ok: boolean; note?: string; now?: Date; disableOnFailure?: boolean },
+): Promise<void> {
+  await db.discoveryActor.update({
+    where: { id },
+    data: {
+      lastHealthAt: result.now ?? new Date(),
+      lastHealthOk: result.ok,
+      healthNote: result.note ?? null,
+      ...(result.ok === false && result.disableOnFailure ? { enabled: false } : {}),
+    },
+  });
+}

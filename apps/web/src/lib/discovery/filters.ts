@@ -89,12 +89,10 @@ export function describesSearch(filters: DiscoveryFilters): boolean {
   return (
     filters.cnaes.length > 0 ||
     Boolean(segmentById(filters.segment)) ||
-    // Ads, fleets and stores are found by the activity, which a CNAE or a segment gives: the signal alone says nothing,
+    // Ads are found by the activity, which a CNAE or a segment gives: the signal alone says nothing,
     // and a dear search over every company must not start from it.
     (recipe !== undefined &&
       recipe.source !== "ads" &&
-      recipe.source !== "fleet" &&
-      recipe.source !== "ecommerce" &&
       (recipe.source !== "jobs" || filters.roles.length > 0))
   );
 }

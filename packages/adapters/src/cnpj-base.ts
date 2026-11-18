@@ -64,9 +64,59 @@ const cnae = (value: string | undefined) => {
 /** Situação cadastral 02: active. */
 const ACTIVE = "02";
 
+const FREE_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "hotmail.com",
+  "hotmail.com.br",
+  "outlook.com",
+  "outlook.com.br",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.com.br",
+  "ymail.com",
+  "uol.com.br",
+  "bol.com.br",
+  "terra.com.br",
+  "ig.com.br",
+  "globo.com",
+  "globomail.com",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "proton.me",
+  "protonmail.com",
+  "r7.com",
+  "oi.com.br",
+  "zipmail.com.br",
+  "pop.com.br",
+  "superig.com.br",
+  "ibest.com.br",
+  "folha.com.br",
+]);
+
+/**
+ * Extracts only the corporate domain from Federal Revenue field 27, discarding the personal/local address part and
+ * excluding consumer webmail providers so lookups remain company-level.
+ */
+export function extractCorporateEmailDomain(raw: string | undefined): string | null {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return null;
+  const at = value.lastIndexOf("@");
+  if (at <= 0 || at === value.length - 1) return null;
+  const host = value
+    .slice(at + 1)
+    .replace(/^www\./, "")
+    .replace(/\.+$/, "");
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9-]+)+$/.test(host)) return null;
+  if (FREE_EMAIL_DOMAINS.has(host)) return null;
+  return host;
+}
+
 /**
  * One establishment of the Federal Revenue's layout, when it is active and in the states asked for: its CNPJ, head
- * office or branch, activities, address and the company's own phone. Its email is left out.
+ * office or branch, activities, address, phone, and corporate e-mail domain (never the full e-mail address).
  */
 export function establishmentOfRow(
   fields: string[],
@@ -106,6 +156,7 @@ export function establishmentOfRow(
     districtKey: district ? foldKey(district) : null,
     postalCode: text((fields[18] ?? "").replace(/\D/g, "")),
     phone: ddd && number ? `${ddd}${number}` : null,
+    emailDomain: extractCorporateEmailDomain(fields[27]),
   };
 }
 

@@ -75,6 +75,15 @@ export const CandidateProfileSchema = z.object({
     .optional(),
   /** ATIVA, BAIXADA, INAPTA… */
   registryStatus: z.string().max(60).optional(),
+  /** Layered registry-match assessment: confidence (0-100), tier, winning method, and optional note (e.g. marca/produto). */
+  match: z
+    .object({
+      method: z.string().max(40),
+      confidence: z.number().int().min(0).max(100),
+      tier: z.enum(["high", "medium", "low", "none"]),
+      note: z.string().max(40).optional(),
+    })
+    .optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  COMPANY_DATA_CHECK_PRICE_BRL,
   PAID_CHECK_COOLDOWN_DAYS,
   PAID_CHECKS_PER_RUN,
   SIGNAL_COLLECTORS,
@@ -75,49 +74,7 @@ describe("signal collectors", () => {
     expect(signalCollector("vagas-no-indeed").sources).toEqual(["linkedin-jobs"]);
   });
 
-  it("declares the three coming signals soon, with no source to call", () => {
-    for (const id of ["diario-oficial", "licenca-ambiental", "comercio-exterior"]) {
-      const found = signalCollector(id);
-      expect(found.availability, id).toBe("soon");
-      expect(found.sources, id).toEqual([]);
-      expect(found.tregEndpoints, id).toEqual([]);
-      expect(found.creditsPerCheck, id).toBe(0);
-      expect(found.requiresApproval, id).toBe(false);
-      expect(signalTopic(id), id).toBeUndefined();
-    }
-    expect(signalActivationBlock("diario-oficial", new Set())).toEqual({ reason: "soon" });
-    expect(signalActivationBlock("comercio-exterior", new Set(["apify"]))).toEqual({
-      reason: "soon",
-    });
-  });
-
-  it("checks a company's own records by its CNPJ, in credits that cover what the service charges", () => {
-    const expected = {
-      "processos-judiciais": { source: "lawsuits", credits: 50 },
-      "divida-ativa": { source: "debts", credits: 5 },
-      "compensacao-tributaria": { source: "perdcomp", credits: 8 },
-      "cadastro-pat": { source: "pat", credits: 1 },
-      frota: { source: "fleet", credits: 39 },
-    };
-    for (const [id, want] of Object.entries(expected)) {
-      const found = signalCollector(id);
-      expect(found.kind, id).toBe("company-data");
-      expect(found.availability, id).toBe("ready");
-      expect(found.sources, id).toEqual([want.source]);
-      expect(found.tregEndpoints, id).toEqual([]);
-      expect(found.requiredConnectors, id).toEqual([]);
-      expect(found.creditsPerCheck, id).toBe(want.credits);
-      // A credit stands for R$ 0,10 of cost: the credits never cost the product more than they charge.
-      const price =
-        COMPANY_DATA_CHECK_PRICE_BRL[want.source as keyof typeof COMPANY_DATA_CHECK_PRICE_BRL];
-      expect(want.credits * 0.1, id).toBeGreaterThanOrEqual(price - 1e-9);
-      expect(SIGNAL_SOURCES[want.source as keyof typeof SIGNAL_SOURCES].via, id).toBe(
-        "company-data",
-      );
-    }
-  });
-
-  it("limits the paid checks: once a month per company and source, and a few per run", () => {
+  it("declares cooldown and per-run limits as finite bounds", () => {
     expect(PAID_CHECK_COOLDOWN_DAYS).toBe(30);
     expect(PAID_CHECKS_PER_RUN).toBeGreaterThan(0);
     expect(PAID_CHECKS_PER_RUN).toBeLessThanOrEqual(10);

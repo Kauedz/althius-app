@@ -66,16 +66,8 @@ export const DISCOVERY_CREDITS_PER_COMPANY = 1;
  */
 export const DISCOVERY_CREDITS_PER_COMPANY_PAID = 2;
 
-/**
- * What one company costs when the signal searched for is itself the paid thing: the service charges for each company
- * that has it, and for what proves it. A company with a fleet costs about R$ 3,90 to be listed (R$ 0,02 the company, R$ 0,05
- * its address, R$ 3,84 its fleet) and one with an online store about R$ 0,07 plus R$ 1,15 for each store it has (R$ 2,37 with two), which is
- * why these are the dear ones. Keyed by the signal.
- */
-export const DISCOVERY_SIGNAL_CREDITS_PER_COMPANY: Readonly<Record<string, number>> = {
-  frota: 40,
-  "loja-virtual": 25,
-};
+/** Signals with custom per-company pricing (currently empty: all active discovery signals share base credit rate). */
+export const DISCOVERY_SIGNAL_CREDITS_PER_COMPANY: Readonly<Record<string, number>> = {};
 
 /** The parts of a search that decide whether a paid source answers it. */
 export type DiscoveryPriceInput = {

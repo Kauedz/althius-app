@@ -98,10 +98,8 @@ export const AUDITED_PROCEDURES: Record<string, AuditedProcedure> = {
   },
   "enrichmentSetup.save": { type: "credential.changed", kind: "data_service_key" },
   "enrichmentSetup.saveSecond": { type: "credential.changed", kind: "data_service_key" },
-  "enrichmentSetup.saveCompanyData": { type: "credential.changed", kind: "data_service_key" },
   "enrichmentSetup.remove": { type: "credential.deleted", kind: "data_service_key" },
   "enrichmentSetup.removeSecond": { type: "credential.deleted", kind: "data_service_key" },
-  "enrichmentSetup.removeCompanyData": { type: "credential.deleted", kind: "data_service_key" },
   "deployment.update": {
     type: "deployment.settings.changed",
     fields: ["signupsEnabled", "computerHost"],

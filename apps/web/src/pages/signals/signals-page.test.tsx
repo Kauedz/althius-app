@@ -329,11 +329,9 @@ describe("SignalsPage", () => {
     expect(names).toEqual([
       "Job openings",
       "Advertisements",
-      "Online store",
       "Federal Revenue records",
       "Public contracts",
       "BNDES/Finep financing",
-      "Vehicle fleet",
     ]);
     expect(container.querySelector('[data-testid="collector-badges"]')).toBeNull();
     await open(container.querySelector('article[aria-label="Federal Revenue records"]'));

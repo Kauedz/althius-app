@@ -12,7 +12,6 @@ export function useCollectorKindLabels(): Record<SignalCollectorKind, string> {
   const { t } = useLingui();
   return {
     treg: t`Althius intelligence`,
-    "company-data": t`Althius intelligence`,
     connector: t`Connector`,
     "active-probe": t`Active test`,
     internal: t`Your data`,
@@ -38,11 +37,6 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
     spotify: "Spotify",
     "reclame-aqui": "Reclame Aqui",
     "gupy-jobs": "Gupy",
-    lawsuits: t`Lawsuits`,
-    debts: t`Active debt`,
-    perdcomp: t`Tax offsets`,
-    pat: t`Meal voucher registry`,
-    fleet: t`Vehicle fleet`,
   };
 }
 

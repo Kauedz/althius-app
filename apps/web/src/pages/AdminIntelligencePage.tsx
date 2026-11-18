@@ -245,19 +245,6 @@ export function AdminIntelligencePage() {
                 await refresh();
               }}
             />
-            <ServiceCard
-              name="Kipflow"
-              active={Boolean(setup.data?.companyDataConfigured)}
-              spent={spent("kipflow")}
-              onSave={async (token) => {
-                await rpc.enrichmentSetup.saveCompanyData({ token });
-                await refresh();
-              }}
-              onRemove={async () => {
-                await rpc.enrichmentSetup.removeCompanyData();
-                await refresh();
-              }}
-            />
             <AdminCostSettings />
           </TabsContent>
         </Tabs>

@@ -335,16 +335,15 @@ export function routeDiscovery(providers: {
   bndes?: DiscoveryProvider | undefined;
   /** Companies running ads now, from the Meta ads library. */
   ads?: DiscoveryProvider | undefined;
-  /** Companies that have a fleet, from the company data. */
-  fleet?: DiscoveryProvider | undefined;
-  /** Companies that sell online, from the company data. */
-  ecommerce?: DiscoveryProvider | undefined;
 }): DiscoveryProvider {
   return {
     async search(criteria, limit, onCost, onStats, scope) {
       // A signal goes where its recipe looks; a source this deployment lacks finds nothing, instead of searching
       // somewhere the person did not choose.
       const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
+      if (criteria.signal && !recipe) {
+        return [];
+      }
       if (recipe?.source === "jobs") {
         // The platform's own job search first; the data service when it finds none or cannot run.
         if (providers.apifyJobs) {
@@ -373,11 +372,7 @@ export function routeDiscovery(providers: {
               ? providers.bndes
               : recipe?.source === "ads"
                 ? providers.ads
-                : recipe?.source === "fleet"
-                  ? providers.fleet
-                  : recipe?.source === "ecommerce"
-                    ? providers.ecommerce
-                    : null;
+                : null;
       if (bySource !== null) {
         return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
       }

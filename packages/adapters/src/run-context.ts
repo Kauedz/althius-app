@@ -220,8 +220,6 @@ export interface RunProviders {
   enrichment: EnrichmentProvider | undefined;
   /** The default collector of the signals catalog; absent when the deployment has none. */
   signals?: SignalCollectorProvider | undefined;
-  /** The key of the platform's Brazilian company data; absent when the deployment has none. */
-  companyData?: { token: () => Promise<string | undefined> } | undefined;
   mediaGeneration: MediaGenerationProvider | undefined;
   browser: BrowserProvider;
   cloudAgent: ExecutorDeps["cloudAgent"];

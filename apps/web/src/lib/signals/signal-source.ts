@@ -14,11 +14,7 @@ export function useSignalSourceLabel() {
           ? t`Public contracts (PNCP)`
           : source === "ads"
             ? t`Meta (Facebook and Instagram)`
-            : source === "fleet"
-              ? t`Vehicle registry`
-              : source === "ecommerce"
-                ? t`Online stores`
-                : t`BNDES financing`;
+            : t`BNDES financing`;
 }
 
 /** The recipe of a prospecting signal, if it has one. */

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import {
   adQueriesForCnaes,
@@ -5,8 +6,17 @@ import {
   segmentAdQueries,
   segmentCnaes,
 } from "@althius/contracts";
-import { knownCnpjRoots } from "@althius/db";
-import { runApifyActor } from "./apify-client.js";
+import type { PrismaClient } from "@althius/db";
+import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
+import {
+  isOwnCompanyDomain,
+  mapMetaAdsRows,
+  NOT_OWN_SITE,
+  type ScrapedCompanyItem,
+  scrapedItemToFoundCompany,
+} from "./discovery-actor-mappers.js";
+import { DiscoveryActorRegistry } from "./discovery-actor-registry.js";
+import { matchDiscoveryCompanies } from "./discovery-match.js";
 import type {
   DiscoveryProvider,
   FoundCompany,
@@ -15,42 +25,31 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { isoOf } from "./discovery-provider.js";
-import {
-  asksRegistry,
-  confirmInRegistry,
-  type MapsFirstDeps,
-  mapCities,
-  mapQuery,
-} from "./platform-maps-discovery.js";
+import { EnrichmentCallError } from "./enrichment.js";
+import { type MapsFirstDeps, mapCities, mapQuery } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
 
-/** The Meta ads library actor: Apify's own, the most used of its kind in the store. */
-export const ADS_ACTOR = "apify~facebook-ads-scraper";
-/** What the service billed on 12/11/2026 for each ad listed, in millionths of a US dollar (the lowest plan's price). */
-const ADS_AD_COST_MICROS = 5_800;
-/** Ads listed for each company asked: a company often runs several, and not every advertiser is in the registry. */
+/** Primary Meta Ads Library actor: curious_coder (verified build + snake_case schema). */
+export const ADS_ACTOR = "curious_coder~facebook-ads-library-scraper";
 const ADS_PER_COMPANY = 4;
-/** When size/CNAE/city registry filters narrow the funnel (~80% of CNPJs are ME/MEI), pull more ads per company. */
 const ADS_PER_FILTERED_COMPANY = 10;
 const MIN_ADS = 20;
 const MIN_FILTERED_ADS = 40;
 const MAX_ADS = 120;
 const MAX_AD_URLS = 4;
-const ADS_TIMEOUT_SECONDS = 120;
-/** What one run may cost at most, in US dollars: the service bills only the ads it lists. */
 const MAX_CHARGE_PER_ADS_RUN_USD = 0.75;
-/** The ad text is never kept, since it can name people or carry a phone: a short fallback says what it is. */
 const FALLBACK_PHRASE = "Anúncio ativo na Meta";
 
-type Row = Record<string, unknown>;
+export { NOT_OWN_SITE };
 
+type Row = Record<string, unknown>;
 const record = (value: unknown): Row | undefined =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : undefined;
 const text = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim() : undefined;
 const first = (...values: unknown[]) => values.map(text).find((value) => value !== undefined);
 
-/** The Meta ads library's search of the ads running in Brazil now for some words. */
+/** Meta Ads Library search URL for Brazil active ads matching query words. */
 export function adsLibraryUrl(words: string): string {
   const query = new URLSearchParams({
     active_status: "active",
@@ -63,7 +62,7 @@ export function adsLibraryUrl(words: string): string {
   return `https://www.facebook.com/ads/library/?${query.toString()}`;
 }
 
-/** What the actor is asked: the search's ads, only the active ones, distributing resultsLimit across each startUrl. */
+/** Legacy input builder kept exported for compatibility with apify~facebook-ads-scraper tests/callers. */
 export function adsInput(
   words: string | readonly string[],
   limit: number,
@@ -81,35 +80,34 @@ export function adsInput(
   };
 }
 
-/** Sites an ad links to that say nothing of the advertiser's own: social networks, chat and link pages. */
-const NOT_OWN_SITE =
-  /(^|\.)(facebook|instagram|fb|wa|whatsapp|linktr|linktree|bit|t|youtube|tiktok)\.(com|me|ee|ly|co)(\.br)?$/;
-
 function siteOf(row: Row): string | undefined {
   const snapshot = record(row.snapshot);
   const card = record(Array.isArray(snapshot?.cards) ? snapshot.cards[0] : undefined);
-  for (const candidate of [snapshot?.linkUrl, card?.linkUrl, snapshot?.caption]) {
-    const domain = typeof candidate === "string" ? normalizeDomain(candidate) : null;
-    if (domain && !NOT_OWN_SITE.test(domain)) return domain;
+  for (const candidate of [
+    snapshot?.link_url,
+    snapshot?.linkUrl,
+    card?.link_url,
+    card?.linkUrl,
+    snapshot?.caption,
+  ]) {
+    const raw = typeof candidate === "string" ? candidate : undefined;
+    const domain = raw ? (isOwnCompanyDomain(raw) ?? normalizeDomain(raw)) : null;
+    if (domain && !NOT_OWN_SITE.test(domain) && isOwnCompanyDomain(domain)) return domain;
   }
   return undefined;
 }
 
-/**
- * One ad of the library as the company that runs it, with its evidence: the ad's headline (never its text), the page
- * of the ad in the library and the day it started. The advertiser is a page, so it has a name and maybe a site, and no
- * place.
- */
+/** Maps a Meta ad row into FoundCompany while stripping raw ad body copy. */
 export function companyOfMetaAd(row: unknown, signalId: string): FoundCompany | null {
   const item = record(row);
   if (!item) return null;
   const snapshot = record(item.snapshot);
-  const name = first(snapshot?.pageName, item.pageName);
+  const name = first(snapshot?.page_name, snapshot?.pageName, item.page_name, item.pageName);
   if (!name) return null;
   const card = record(Array.isArray(snapshot?.cards) ? snapshot.cards[0] : undefined);
   const headline = first(snapshot?.title, card?.title);
-  const archiveId = first(item.adArchiveID, item.adArchiveId);
-  const startedAt = isoOf(item.startDateFormatted);
+  const archiveId = first(item.ad_archive_id, item.adArchiveID, item.adArchiveId);
+  const startedAt = isoOf(item.start_date_formatted ?? item.startDateFormatted);
   const domain = siteOf(item);
   return {
     name,
@@ -125,18 +123,7 @@ export function companyOfMetaAd(row: unknown, signalId: string): FoundCompany | 
   };
 }
 
-/** The key that tells one advertiser from another across its ads. */
-function advertiserKey(row: unknown, company: FoundCompany): string {
-  const item = record(row);
-  return (
-    first(item?.pageID, item?.pageId, record(item?.snapshot)?.pageId) ?? company.name.toLowerCase()
-  );
-}
-
-/**
- * Picks up to four concise 1-to-2-word Portuguese search queries suited to Meta Ads Library search instead of
- * stuffing many words into one URL (Facebook AND-joins space-separated words in `q=`).
- */
+/** Picks up to four concise 1-to-2-word Portuguese search queries suited to Meta Ads Library search. */
 export function adsQueriesOf(criteria: DiscoveryCriteria): string[] {
   const explicit = criteria.query ?? criteria.technology;
   if (explicit) return [explicit];
@@ -149,25 +136,44 @@ export function adsQueriesOf(criteria: DiscoveryCriteria): string[] {
   return [criteria.industry ?? mapQuery(criteria)];
 }
 
-/** Primary concise keyword phrase for Meta Ads Library search. */
 export function adsQueryOf(criteria: DiscoveryCriteria): string {
   return adsQueriesOf(criteria)[0] ?? mapQuery(criteria);
 }
 
+type AdsPrisma = MapsFirstDeps["prisma"] &
+  Partial<
+    Pick<
+      PrismaClient,
+      | "discoveryActor"
+      | "discoveryScrapeRun"
+      | "discoveryEntity"
+      | "domainOwner"
+      | "discoveryMatchEvent"
+    >
+  >;
+
 /**
- * Companies running ads now for the words of a search, from Meta's ads library through the platform's own key. When a
- * city is named, each advertiser is confirmed in the Federal Revenue's data there; when searching nationwide or by
- * state, a fast trigram lookup across the registry avoids limiting results to a few capitals.
+ * Companies running Meta ads via DB-configurable Apify actors (`discovery_actors`), 24h scrape cache
+ * (`discovery_scrape_runs`), and layered Federal Revenue matching (`discovery_match`). Never accepts candidates
+ * without an active CNPJ.
  */
 export class PlatformAdsDiscovery implements DiscoveryProvider {
+  private readonly registry: DiscoveryActorRegistry;
+
   constructor(
     private readonly deps: {
-      prisma: MapsFirstDeps["prisma"];
+      prisma: AdsPrisma;
       token: () => Promise<string | undefined>;
       fetcher?: typeof fetch;
       actorId?: string;
+      rdapEnabled?: boolean;
+      fetchHtml?: (url: string) => Promise<string | null>;
     },
-  ) {}
+  ) {
+    this.registry = new DiscoveryActorRegistry({
+      ...(deps.prisma?.discoveryActor ? { discoveryActor: deps.prisma.discoveryActor } : {}),
+    });
+  }
 
   async search(
     criteria: DiscoveryCriteria,
@@ -176,7 +182,6 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     onStats?: (stats: SearchStats) => void,
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
-    // Ads are found by words, segment, or CNAE activity: without any of them there is nothing to search.
     if (
       !criteria.query &&
       !criteria.industry &&
@@ -189,89 +194,187 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     }
     const token = await this.deps.token();
     if (!token) throw new Error("Discovery ads is not set up");
+
     const segCnaes = !criteria.cnaes?.length ? [...segmentCnaes(criteria.segment)] : [];
     const registryCriteria: DiscoveryCriteria =
       segCnaes.length > 0 ? { ...criteria, cnaes: segCnaes } : criteria;
     const explicitCities = Boolean(criteria.city || (criteria.cities?.length ?? 0) > 0);
-    const requiresRegistry = asksRegistry(registryCriteria) || explicitCities;
+    const requiresRegistry =
+      explicitCities || Boolean(registryCriteria.cnaes?.length || registryCriteria.sizes?.length);
     const wanted = scope?.target ?? limit;
-    const perCompany = requiresRegistry ? ADS_PER_FILTERED_COMPANY : ADS_PER_COMPANY;
-    const minAds = requiresRegistry ? MIN_FILTERED_ADS : MIN_ADS;
-    const asked = Math.min(MAX_ADS, Math.max(minAds, wanted * perCompany));
-    const searchQueries = adsQueriesOf(criteria);
-    // The run may bill up to its limit: that much room is kept under the monthly ceiling, and the cost replaces it.
-    const rows = await underCeiling(
-      scope?.ceiling?.hold,
-      scope?.ceiling?.organizationId,
-      "apify",
-      Math.round(MAX_CHARGE_PER_ADS_RUN_USD * 1_000_000),
-      async (spend) => {
-        const found = await runApifyActor({
-          token,
-          actorId: this.deps.actorId ?? ADS_ACTOR,
-          input: adsInput(searchQueries, asked),
-          timeoutSeconds: ADS_TIMEOUT_SECONDS,
-          maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
-          ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
-        });
-        spend(found.length * ADS_AD_COST_MICROS);
-        return found;
-      },
+    const asked = Math.min(
+      MAX_ADS,
+      Math.max(
+        requiresRegistry ? MIN_FILTERED_ADS : MIN_ADS,
+        wanted * (requiresRegistry ? ADS_PER_FILTERED_COMPANY : ADS_PER_COMPANY),
+      ),
     );
-    scope?.onProviderCost?.("apify", rows.length * ADS_AD_COST_MICROS);
-    const signal = criteria.signal ?? "anuncios-meta";
 
-    // An advertiser counts once, with its most recent ad as the evidence.
-    const advertisers = new Map<string, FoundCompany>();
-    let named = 0;
-    for (const row of rows) {
-      const company = companyOfMetaAd(row, signal);
-      if (!company) continue;
-      named += 1;
-      const key = advertiserKey(row, company);
-      const kept = advertisers.get(key);
-      if (!kept || (company.evidence?.publishedAt ?? "") > (kept.evidence?.publishedAt ?? "")) {
+    const searchQueries = adsQueriesOf(criteria).slice(0, MAX_AD_URLS);
+    const urls = searchQueries.map((q) => adsLibraryUrl(q));
+    const perUrlLimit = Math.max(10, Math.ceil(asked / Math.max(1, urls.length)));
+    const signal = criteria.signal ?? "anuncios-meta";
+    const queryHash = createHash("sha256")
+      .update(JSON.stringify({ signal, urls, limit: perUrlLimit, country: criteria.country }))
+      .digest("hex")
+      .slice(0, 32);
+
+    await scope?.onProgress?.({ stage: "scrape", place: searchQueries.join(", ") });
+
+    let scrapedItems: ScrapedCompanyItem[] = [];
+    let returnedCount = 0;
+    let activeActorId = this.deps.actorId ?? ADS_ACTOR;
+    let fromScrapeCache = false;
+
+    const cachedScrape = this.deps.prisma.discoveryScrapeRun
+      ? await findCachedScrapeRun(
+          { discoveryScrapeRun: this.deps.prisma.discoveryScrapeRun },
+          signal,
+          queryHash,
+        ).catch(() => null)
+      : null;
+
+    if (cachedScrape && Array.isArray(cachedScrape.itemsJson)) {
+      scrapedItems = cachedScrape.itemsJson as unknown as ScrapedCompanyItem[];
+      returnedCount = cachedScrape.itemCount;
+      activeActorId = cachedScrape.actorId;
+      fromScrapeCache = true;
+    } else {
+      if (scope?.maxSpendBrlMicros !== undefined && scope.maxSpendBrlMicros <= 0) {
+        throw new EnrichmentCallError("limit_reached", "Round cost limit reached");
+      }
+      const runRes = await underCeiling(
+        scope?.ceiling?.hold,
+        scope?.ceiling?.organizationId,
+        "apify",
+        Math.round(MAX_CHARGE_PER_ADS_RUN_USD * 1_000_000),
+        async (spend) => {
+          const out = await this.registry.runSignal({
+            signal,
+            token,
+            variables: {
+              urls,
+              queries: searchQueries,
+              limit: perUrlLimit,
+              country: criteria.country,
+            },
+            maxChargeUsd: MAX_CHARGE_PER_ADS_RUN_USD,
+            ...(this.deps.actorId ? { overrideActorId: this.deps.actorId } : {}),
+            ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+          });
+          spend(out.costMicros);
+          return out;
+        },
+      );
+      if (runRes.costMicros > 0) {
+        scope?.onProviderCost?.("apify", runRes.costMicros);
+      }
+      scrapedItems = runRes.items;
+      // Fallback mapper compatibility when custom override rows come in raw Meta format
+      if (scrapedItems.length === 0 && runRes.rows.length > 0) {
+        scrapedItems = mapMetaAdsRows(runRes.rows, signal);
+      }
+      returnedCount = runRes.rows.length;
+      activeActorId = runRes.actorId;
+      if (this.deps.prisma.discoveryScrapeRun && scrapedItems.length > 0) {
+        await saveScrapeRunCache(
+          { discoveryScrapeRun: this.deps.prisma.discoveryScrapeRun },
+          {
+            signal,
+            actorId: activeActorId,
+            queryHash,
+            queryText: searchQueries.join(" | "),
+            itemsJson: scrapedItems as unknown as Parameters<
+              typeof saveScrapeRunCache
+            >[1]["itemsJson"],
+            itemCount: returnedCount,
+            costMicros: runRes.costMicros,
+            fromBuild: runRes.build,
+            ttlHours: 24,
+          },
+        ).catch(() => undefined);
+      }
+    }
+
+    // Deduplicate scraped advertisers, preferring entries with own domains and newest ads
+    const advertisers = new Map<string, ScrapedCompanyItem>();
+    for (const item of scrapedItems) {
+      const kept = advertisers.get(item.advertiserKey);
+      if (!kept || (item.evidence.publishedAt ?? "") > (kept.evidence.publishedAt ?? "")) {
         advertisers.set(
-          key,
-          kept?.domain && !company.domain ? { ...company, domain: kept.domain } : company,
+          item.advertiserKey,
+          kept?.domain && !item.domain
+            ? { ...item, domain: kept.domain, domainOrigin: kept.domainOrigin }
+            : item,
         );
       }
     }
-    const companies = [...advertisers.values()];
+    const uniqueAdvertisers = [...advertisers.values()];
 
     const known = new Set(scope ? await knownCnpjRoots(this.deps.prisma, scope.spaceId) : []);
     const places: { name?: string; state?: string }[] = explicitCities
       ? mapCities(registryCriteria)
       : [{ ...(criteria.state ? { state: criteria.state } : {}) }];
 
-    const found: FoundCompany[] = [];
-    let remaining = companies;
-    let left: Partial<Record<LeftReason, number>> = {};
+    const verifiedFound: FoundCompany[] = [];
+    const unconfirmedFound: FoundCompany[] = [];
+    let remaining = uniqueAdvertisers;
+    let lastLeft: Partial<Record<LeftReason, number>> = {};
+    let totalHigh = 0;
+    let totalMedium = 0;
+    let totalLow = 0;
+    let cacheHits = fromScrapeCache ? uniqueAdvertisers.length : 0;
+
     for (const place of places) {
       if (remaining.length === 0) break;
-      const passLeft: Partial<Record<LeftReason, number>> = {};
-      const kept = await confirmInRegistry(
-        this.deps.prisma,
-        remaining,
+      await scope?.onProgress?.({
+        stage: "match",
+        place: place.name ?? place.state ?? "Brasil",
+      });
+      const matchRes = await matchDiscoveryCompanies({
+        prisma: this.deps.prisma,
+        criteria: registryCriteria,
+        items: remaining,
         place,
-        registryCriteria,
-        known,
-        (reason) => {
-          passLeft[reason] = (passLeft[reason] ?? 0) + 1;
+        spaceId: scope?.spaceId,
+        roundId: scope?.roundId,
+        actorId: activeActorId,
+        rdapEnabled: this.deps.rdapEnabled ?? false,
+        includeUnconfirmedMedium: true,
+        ...(this.deps.fetchHtml ? { fetchHtml: this.deps.fetchHtml } : {}),
+        knownRoots: known,
+        onStats: (mStats) => {
+          lastLeft = mStats.left;
+          totalHigh += mStats.high;
+          totalMedium += mStats.medium;
+          totalLow += mStats.low;
+          if (!fromScrapeCache) cacheHits += mStats.fromCache;
         },
+      });
+      verifiedFound.push(...matchRes.verified);
+      unconfirmedFound.push(...matchRes.unconfirmed);
+      const taken = new Set(
+        [...matchRes.verified, ...matchRes.unconfirmed].map((c) => c.name.toLowerCase()),
       );
-      const accepted = kept.filter(
-        (company) => Boolean(company.cnpj) || (!requiresRegistry && Boolean(company.domain)),
-      );
-      if (kept.length > accepted.length) {
-        passLeft.not_in_registry = (passLeft.not_in_registry ?? 0) + kept.length - accepted.length;
-      }
-      found.push(...accepted);
-      const taken = new Set(accepted.map((company) => company.name.toLowerCase()));
-      remaining = remaining.filter((company) => !taken.has(company.name.toLowerCase()));
-      left = passLeft;
+      remaining = remaining.filter((item) => !taken.has(item.name.toLowerCase()));
     }
-    onStats?.({ returned: rows.length, named, inPlace: found.length, left });
-    return found.slice(0, limit * 2);
+
+    await scope?.onProgress?.({ stage: "validate", place: "Receita Federal" });
+
+    // Only companies with an active CNPJ pass into results; verified ("high") always precede medium "marca/produto".
+    const results = [...verifiedFound, ...unconfirmedFound].filter((c) => Boolean(c.cnpj));
+    onStats?.({
+      returned: returnedCount,
+      named: scrapedItems.length,
+      inPlace: results.length,
+      left: lastLeft,
+      matchedHigh: totalHigh,
+      matchedMedium: totalMedium,
+      matchedLow: totalLow,
+      fromCache: cacheHits,
+    });
+    return results.slice(0, limit * 2);
   }
 }
+
+void scrapedItemToFoundCompany;

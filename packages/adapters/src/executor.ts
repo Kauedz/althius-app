@@ -1314,7 +1314,6 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             web,
             enrichment: executorDeps.enrichment,
             signals: executorDeps.signals,
-            companyData: executorDeps.companyData,
             mediaGeneration,
             browser,
             cloudAgent,
@@ -1387,7 +1386,9 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const hasComposioRouter = exposedConnectorTools.some(
           (tool) => tool.name === "COMPOSIO_SEARCH_TOOLS",
         );
-        const formatPlugins = (rows: ReadonlyArray<{ connectorId: string; provider: string; displayName: string }>) =>
+        const formatPlugins = (
+          rows: ReadonlyArray<{ connectorId: string; provider: string; displayName: string }>,
+        ) =>
           rows
             .map(
               (row) =>

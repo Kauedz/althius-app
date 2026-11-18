@@ -1,0 +1,253 @@
+import type { DiscoveryActor, PrismaClient } from "@althius/db";
+import {
+  DEFAULT_DISCOVERY_ACTORS,
+  listDiscoveryActorsForSignal,
+  recordDiscoveryActorCost,
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
+import { runApifyActor } from "./apify-client.js";
+import { DISCOVERY_ACTOR_MAPPERS, type ScrapedCompanyItem } from "./discovery-actor-mappers.js";
+import { enrichmentFailureKind } from "./enrichment.js";
+
+const CACHE_TTL_MS = 60_000;
+
+export type RegistryActorSpec = {
+  id?: string;
+  signal: string;
+  actorId: string;
+  build?: string | null;
+  priority: number;
+  mapper: string;
+  inputTemplate: Record<string, unknown>;
+  maxWaitSecs: number;
+  memoryMbytes: number;
+  estCostMicros: number;
+};
+
+export type ActorTemplateVariables = {
+  urls?: string[];
+  queries?: string[];
+  limit: number;
+  country?: string;
+  location?: string;
+};
+
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function fromRow(row: DiscoveryActor): RegistryActorSpec {
+  return {
+    id: row.id,
+    signal: row.signal,
+    actorId: row.actorId,
+    build: row.build,
+    priority: row.priority,
+    mapper: row.mapper,
+    inputTemplate: asObject(row.inputTemplate),
+    maxWaitSecs: row.maxWaitSecs,
+    memoryMbytes: row.memoryMbytes,
+    estCostMicros: row.estCostMicros,
+  };
+}
+
+function fromSeed(signal: string): RegistryActorSpec[] {
+  return DEFAULT_DISCOVERY_ACTORS.filter((actor) => actor.signal === signal)
+    .sort((a, b) => a.priority - b.priority)
+    .map((actor) => ({
+      signal: actor.signal,
+      actorId: actor.actorId,
+      build: actor.build ?? null,
+      priority: actor.priority,
+      mapper: actor.mapper,
+      inputTemplate: asObject(actor.inputTemplate),
+      maxWaitSecs: actor.maxWaitSecs ?? 90,
+      memoryMbytes: actor.memoryMbytes ?? 1024,
+      estCostMicros: actor.estCostMicros ?? 0,
+    }));
+}
+
+/** Expands DB `inputTemplate` placeholders cleanly while preserving target array/number/string types. */
+export function expandActorInput(
+  template: Record<string, unknown>,
+  vars: ActorTemplateVariables,
+): Record<string, unknown> {
+  const country = (vars.country ?? "BR").toUpperCase();
+  const urls = vars.urls ?? [];
+  const queries = vars.queries ?? [];
+  const resolveValue = (value: unknown): unknown => {
+    if (value === "{{urlObjects}}") return urls.map((url) => ({ url }));
+    if (value === "{{urls}}") return urls;
+    if (value === "{{queries}}") return queries.length <= 1 && queries[0] ? queries : queries;
+    if (value === "{{query}}") return queries[0] ?? "";
+    if (value === "{{limit}}") return vars.limit;
+    if (value === "{{country}}") return country;
+    if (value === "{{countryLower}}") return country.toLowerCase();
+    if (value === "{{location}}") return vars.location ?? "Brazil";
+    if (Array.isArray(value)) return value.map(resolveValue);
+    if (value && typeof value === "object") {
+      return expandActorInput(value as Record<string, unknown>, vars);
+    }
+    return value;
+  };
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(template)) {
+    const expanded = resolveValue(value);
+    // Single-string query actors like latinamericadata expect a string when template uses query
+    if (key === "searchTerm" || key === "query") {
+      out[key] = Array.isArray(expanded) ? String(expanded[0] ?? "") : expanded;
+    } else {
+      out[key] = expanded;
+    }
+  }
+  return out;
+}
+
+type CacheEntry = { expiresAt: number; actors: RegistryActorSpec[] };
+
+/**
+ * Loads discovery actors per signal with a 60s in-memory cache and executes them in priority order with pinned builds
+ * and automatic fallback when a primary actor is unavailable or yields no usable items.
+ */
+export class DiscoveryActorRegistry {
+  private readonly cache = new Map<string, CacheEntry>();
+
+  constructor(
+    private readonly db?: Partial<Pick<PrismaClient, "discoveryActor">>,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  async actorsFor(signal: string): Promise<RegistryActorSpec[]> {
+    const cached = this.cache.get(signal);
+    if (cached && cached.expiresAt > this.now()) return cached.actors;
+    let actors: RegistryActorSpec[] = [];
+    if (this.db?.discoveryActor) {
+      const rows = await listDiscoveryActorsForSignal(
+        { discoveryActor: this.db.discoveryActor },
+        signal,
+        { onlyEnabled: true },
+      ).catch(() => []);
+      actors = rows.map(fromRow);
+    }
+    if (actors.length === 0) actors = fromSeed(signal);
+    this.cache.set(signal, { expiresAt: this.now() + CACHE_TTL_MS, actors });
+    return actors;
+  }
+
+  invalidate(signal?: string): void {
+    if (signal) this.cache.delete(signal);
+    else this.cache.clear();
+  }
+
+  async runSignal(input: {
+    signal: string;
+    token: string;
+    variables: ActorTemplateVariables;
+    maxChargeUsd: number;
+    overrideActorId?: string;
+    fetcher?: typeof fetch;
+    beforeRun?: () => Promise<boolean> | boolean;
+  }): Promise<{
+    actorId: string;
+    dbActorId?: string;
+    build?: string | null;
+    mapper: string;
+    rows: unknown[];
+    items: ScrapedCompanyItem[];
+    costMicros: number;
+  }> {
+    let candidates = await this.actorsFor(input.signal);
+    if (input.overrideActorId) {
+      const exact = candidates.filter((a) => a.actorId === input.overrideActorId);
+      candidates = exact.length > 0 ? exact : candidates;
+    }
+    let lastError: unknown;
+    let answered = 0;
+    let emptyBest:
+      | {
+          actorId: string;
+          dbActorId?: string;
+          build?: string | null;
+          mapper: string;
+          rows: unknown[];
+          items: ScrapedCompanyItem[];
+          costMicros: number;
+        }
+      | undefined;
+
+    for (const actor of candidates) {
+      const mapperFn = DISCOVERY_ACTOR_MAPPERS[actor.mapper];
+      if (!mapperFn) continue;
+      if (input.beforeRun && !(await input.beforeRun())) {
+        break;
+      }
+      const actorInput = expandActorInput(actor.inputTemplate, input.variables);
+      let rows: unknown[];
+      try {
+        rows = await runApifyActor({
+          token: input.token,
+          actorId: actor.actorId,
+          input: actorInput,
+          timeoutSeconds: actor.maxWaitSecs,
+          maxChargeUsd: input.maxChargeUsd,
+          ...(actor.build ? { build: actor.build } : {}),
+          ...(actor.memoryMbytes ? { memoryMbytes: actor.memoryMbytes } : {}),
+          ...(input.fetcher ? { fetcher: input.fetcher } : {}),
+        });
+      } catch (error) {
+        lastError = error;
+        const kind = enrichmentFailureKind(error);
+        getLogger().warn("discovery actor failed", {
+          signal: input.signal,
+          actor: actor.actorId,
+          kind,
+        });
+        if (kind !== "unavailable") throw error;
+        continue;
+      }
+      answered += 1;
+      const items = mapperFn(rows, input.signal);
+      const costMicros = rows.length * Math.max(0, actor.estCostMicros);
+      if (actor.id && rows.length > 0 && this.db?.discoveryActor) {
+        const perItem = Math.round(costMicros / rows.length);
+        await recordDiscoveryActorCost(
+          { discoveryActor: this.db.discoveryActor },
+          actor.id,
+          perItem,
+        ).catch(() => undefined);
+      }
+      if (items.length > 0) {
+        return {
+          actorId: actor.actorId,
+          ...(actor.id ? { dbActorId: actor.id } : {}),
+          build: actor.build ?? null,
+          mapper: actor.mapper,
+          rows,
+          items,
+          costMicros,
+        };
+      }
+      emptyBest ??= {
+        actorId: actor.actorId,
+        ...(actor.id ? { dbActorId: actor.id } : {}),
+        build: actor.build ?? null,
+        mapper: actor.mapper,
+        rows,
+        items: [],
+        costMicros,
+      };
+    }
+    if (emptyBest) return emptyBest;
+    if (answered === 0 && lastError) throw lastError;
+    return {
+      actorId: candidates[0]?.actorId ?? "",
+      build: candidates[0]?.build ?? null,
+      mapper: candidates[0]?.mapper ?? "",
+      rows: [],
+      items: [],
+      costMicros: 0,
+    };
+  }
+}

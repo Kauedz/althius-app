@@ -1,5 +1,5 @@
 import { isGenericContactName } from "./committee-tools.js";
-import type { EnrichedMember } from "./enrichment.js";
+import type { EmailLookup, EnrichedEmail, EnrichedMember } from "./enrichment.js";
 
 /** What an actor is asked about a company. */
 export type ActorPeopleLookup = {
@@ -118,7 +118,100 @@ const b2bLeadsFinder: PeopleActor = {
   },
 };
 
-/** The people on a company's LinkedIn page, with their title and profile. */
+/** Leads with a work e-mail, found by the company's website (second reserve catalog actor). */
+const codeCrafterLeadsFinder: PeopleActor = {
+  id: "code_crafter~leads-finder",
+  needs: "domain",
+  costPerRunUsd: 0.02,
+  costPerResultUsd: 0.002,
+  timeoutSeconds: 60,
+  input(lookup) {
+    if (!lookup.domain) return null;
+    return defined({
+      company_domain: [lookup.domain],
+      contact_job_title: roleWords(lookup).length > 0 ? roleWords(lookup) : undefined,
+      fetch_count: Math.max(10, lookup.limit),
+    });
+  },
+  members(rows, lookup) {
+    const found: EnrichedMember[] = [];
+    for (const row of objects(rows)) {
+      const company = text(row.company_name) ?? text(row.organization_name);
+      const domain = text(row.company_domain) ?? text(row.organization_website_url);
+      if ((company || domain) && !sameCompany({ company, domain }, lookup)) continue;
+      const fullName =
+        text(row.full_name) ??
+        [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ");
+      if (!fullName || isGenericContactName(fullName)) continue;
+      found.push(
+        defined({
+          fullName,
+          title: text(row.job_title) ?? text(row.title) ?? text(row.headline),
+          linkedinUrl: text(row.linkedin) ?? text(row.linkedin_url),
+          email: text(row.email) ?? text(row.work_email),
+          company,
+          companyDomain: domain,
+        }),
+      );
+    }
+    return found;
+  },
+};
+
+function prioritizeRoles(found: EnrichedMember[], roles: string[]): EnrichedMember[] {
+  const words = roles.map((role) => fold(role).trim()).filter((role) => role.length >= 3);
+  const fits = (member: EnrichedMember) =>
+    words.some((word) => fold(member.title ?? "").includes(word)) ? 0 : 1;
+  return found
+    .map((member, index) => ({ member, index }))
+    .sort((a, b) => fits(a.member) - fits(b.member) || a.index - b.index)
+    .map(({ member }) => member);
+}
+
+/** People on a company's LinkedIn page with profile + verified work email search when available. */
+const harvestapiLinkedinEmployees: PeopleActor = {
+  id: "harvestapi~linkedin-company-employees",
+  needs: "linkedin",
+  costPerRunUsd: 0.02,
+  costPerResultUsd: 0.012,
+  timeoutSeconds: 90,
+  input(lookup) {
+    if (!lookup.companyLinkedinUrl) return null;
+    return {
+      companies: [lookup.companyLinkedinUrl],
+      maxItems: Math.max(10, lookup.limit * 3),
+      profileScraperMode: "Full + email search",
+    };
+  },
+  members(rows, lookup) {
+    const found: EnrichedMember[] = [];
+    for (const row of objects(rows)) {
+      const fullName =
+        text(row.fullName) ??
+        text(row.name) ??
+        [text(row.firstName), text(row.lastName)].filter(Boolean).join(" ");
+      if (!fullName || isGenericContactName(fullName)) continue;
+      const positions = Array.isArray(row.currentPositions) ? objects(row.currentPositions) : [];
+      const emails = Array.isArray(row.emails) ? row.emails : [];
+      const firstEmail = emails.map(text).find(Boolean) ?? text(row.email);
+      found.push(
+        defined({
+          fullName,
+          title:
+            text(positions[0]?.title) ??
+            text(row.headline) ??
+            text(row.title) ??
+            text(row.jobTitle),
+          linkedinUrl: text(row.linkedinUrl) ?? text(row.profileUrl) ?? text(row.url),
+          email: firstEmail,
+        }),
+      );
+    }
+    return prioritizeRoles(found, lookup.roles);
+  },
+};
+
+/** The people on a company's LinkedIn page, with their title and profile (reserve LinkedIn scraper). */
 const linkedinEmployees: PeopleActor = {
   id: "steadyfetch~linkedin-company-employees-scraper",
   needs: "linkedin",
@@ -138,9 +231,6 @@ const linkedinEmployees: PeopleActor = {
     };
   },
   members(rows, lookup) {
-    const words = lookup.roles.map((role) => fold(role).trim()).filter((role) => role.length >= 3);
-    const fits = (member: EnrichedMember) =>
-      words.some((word) => fold(member.title ?? "").includes(word)) ? 0 : 1;
     const found: EnrichedMember[] = [];
     for (const row of objects(rows)) {
       const fullName = text(row.name);
@@ -153,27 +243,37 @@ const linkedinEmployees: PeopleActor = {
         }),
       );
     }
-    return found
-      .map((member, index) => ({ member, index }))
-      .sort((a, b) => fits(a.member) - fits(b.member) || a.index - b.index)
-      .map(({ member }) => member);
+    return prioritizeRoles(found, lookup.roles);
   },
 };
 
 /**
- * In the order they are tried: the one that brings e-mails first, the LinkedIn listing last. A leads finder that
- * matches companies by what they do, not by name, belongs to discovery and not here.
+ * In the order they are tried: domain leads finders with work e-mails first, LinkedIn company employee scrapers after.
  */
-export const PEOPLE_ACTORS: PeopleActor[] = [b2bLeadsFinder, linkedinEmployees];
+export const PEOPLE_ACTORS: PeopleActor[] = [
+  b2bLeadsFinder,
+  codeCrafterLeadsFinder,
+  harvestapiLinkedinEmployees,
+  linkedinEmployees,
+];
+
+export type CompanyLinkedinActor = {
+  id: string;
+  costPerRunUsd: number;
+  timeoutSeconds: number;
+  maxChargeUsd: number;
+  input(lookup: { company: string; domain?: string }): Record<string, unknown>;
+  url(rows: unknown[]): string | undefined;
+};
 
 /** Finds a company's LinkedIn page through a web search, for when no other source knows it. */
-export const COMPANY_LINKEDIN_ACTOR = {
+export const COMPANY_LINKEDIN_ACTOR: CompanyLinkedinActor = {
   id: "apify~google-search-scraper",
   costPerRunUsd: 0.004,
   timeoutSeconds: 40,
   /** The actor refuses a cost ceiling below fifty cents, though a search costs a fraction of it. */
   maxChargeUsd: 0.5,
-  input(lookup: { company: string; domain?: string }): Record<string, unknown> {
+  input(lookup) {
     return {
       queries: `site:linkedin.com/company "${lookup.domain ?? lookup.company}"`,
       maxPagesPerQuery: 1,
@@ -181,7 +281,7 @@ export const COMPANY_LINKEDIN_ACTOR = {
     };
   },
   /** The first LinkedIn company page among the results. */
-  url(rows: unknown[]): string | undefined {
+  url(rows) {
     for (const row of objects(rows)) {
       const results = Array.isArray(row.organicResults) ? row.organicResults : [];
       for (const result of objects(results)) {
@@ -194,6 +294,33 @@ export const COMPANY_LINKEDIN_ACTOR = {
     return undefined;
   },
 };
+
+/** Fallback actor when search engine lookup misses the LinkedIn company URL. */
+const harvestapiCompanyLinkedin: CompanyLinkedinActor = {
+  id: "harvestapi~linkedin-company",
+  costPerRunUsd: 0.004,
+  timeoutSeconds: 45,
+  maxChargeUsd: 0.05,
+  input(lookup) {
+    return {
+      searches: [lookup.domain ?? lookup.company],
+    };
+  },
+  url(rows) {
+    for (const row of objects(rows)) {
+      const url = text(row.linkedinUrl) ?? text(row.url);
+      if (url && /linkedin\.com\/company\/[^/?#]+/i.test(url)) {
+        return url.split("?")[0];
+      }
+    }
+    return undefined;
+  },
+};
+
+export const COMPANY_LINKEDIN_ACTORS: CompanyLinkedinActor[] = [
+  COMPANY_LINKEDIN_ACTOR,
+  harvestapiCompanyLinkedin,
+];
 
 /** What a company's own website publishes about its people, as a contact actor read it. */
 export type SiteContacts = {
@@ -283,8 +410,125 @@ const sitePersonalEmails: ContactActor = {
   },
 };
 
+/** Fallback contact crawler collecting e-mails directly from the domain's pages. */
+const vdrmotaContactScraper: ContactActor = {
+  id: "vdrmota~contact-info-scraper",
+  costPerRunUsd: 0,
+  costPerSiteUsd: 0.015,
+  maxChargeUsd: 0.05,
+  timeoutSeconds: 60,
+  input(domain) {
+    return {
+      startUrls: [{ url: `https://${domain}` }],
+      maxRequestsPerStartUrl: 5,
+      sameDomain: true,
+    };
+  },
+  contacts(rows) {
+    const personalEmails = new Set<string>();
+    for (const row of objects(rows)) {
+      const emails = Array.isArray(row.emails) ? row.emails : [];
+      for (const item of emails) {
+        const addr = text(item)?.toLowerCase();
+        if (addr?.includes("@")) personalEmails.add(addr);
+      }
+    }
+    return { people: [], personalEmails: [...personalEmails] };
+  },
+};
+
 /** In the order they are tried: named people first, person-shaped addresses after. */
-export const CONTACT_ACTORS: ContactActor[] = [teamPageContacts, sitePersonalEmails];
+export const CONTACT_ACTORS: ContactActor[] = [
+  teamPageContacts,
+  sitePersonalEmails,
+  vdrmotaContactScraper,
+];
+
+export type EmailFinderActor = {
+  id: string;
+  costPerRunUsd: number;
+  costPerResultUsd: number;
+  maxChargeUsd: number;
+  timeoutSeconds: number;
+  input(lookup: EmailLookup): Record<string, unknown> | null;
+  email(rows: unknown[], expectedDomain?: string): EnrichedEmail | null;
+};
+
+function cleanHost(value: string): string {
+  return (
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0] ?? ""
+  );
+}
+
+function emailMatchesDomain(email: string, domain?: string): boolean {
+  if (!domain) return true;
+  const host = cleanHost(email.split("@")[1] ?? "");
+  const wanted = cleanHost(domain);
+  return Boolean(host && wanted && (host === wanted || host.endsWith(`.${wanted}`)));
+}
+
+function extractEmailResult(rows: unknown[], expectedDomain?: string): EnrichedEmail | null {
+  for (const row of objects(rows)) {
+    const nested =
+      row.data && typeof row.data === "object" ? (row.data as Record<string, unknown>) : row;
+    const email = text(nested.email)?.toLowerCase();
+    if (!email?.includes("@")) continue;
+    if (!emailMatchesDomain(email, expectedDomain)) continue;
+    const verification =
+      nested.verification && typeof nested.verification === "object"
+        ? (nested.verification as Record<string, unknown>)
+        : undefined;
+    const verified =
+      nested.verified === true ||
+      verification?.status === "valid" ||
+      text(nested.status) === "valid";
+    const confidence = typeof nested.score === "number" ? nested.score : undefined;
+    return defined({ email, verified: verified || undefined, confidence });
+  }
+  return null;
+}
+
+/** Finds a work e-mail directly from the person's LinkedIn URL. */
+const tombaLinkedinFinder: EmailFinderActor = {
+  id: "tomba-io~linkedin-finder",
+  costPerRunUsd: 0,
+  costPerResultUsd: 0.01,
+  maxChargeUsd: 0.05,
+  timeoutSeconds: 40,
+  input(lookup) {
+    if (!lookup.linkedinUrl) return null;
+    return { url: lookup.linkedinUrl };
+  },
+  email: extractEmailResult,
+};
+
+/** Finds a work e-mail from the person's full name and company domain. */
+const tombaEmailFinder: EmailFinderActor = {
+  id: "tomba-io~email-finder",
+  costPerRunUsd: 0,
+  costPerResultUsd: 0.01,
+  maxChargeUsd: 0.05,
+  timeoutSeconds: 40,
+  input(lookup) {
+    if (!lookup.domain || !lookup.fullName) return null;
+    const parts = lookup.fullName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) return null;
+    return {
+      domain: cleanHost(lookup.domain),
+      first_name: parts[0],
+      last_name: parts.slice(1).join(" "),
+      full_name: lookup.fullName.trim(),
+    };
+  },
+  email: extractEmailResult,
+};
+
+export const EMAIL_FINDER_ACTORS: EmailFinderActor[] = [tombaLinkedinFinder, tombaEmailFinder];
 
 /**
  * The address a site publishes for one person: the one linked to their name on the site, else a person-shaped address

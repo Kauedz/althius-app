@@ -318,6 +318,41 @@ describe("DiscoveryResultsCard", () => {
     expect(allText).not.toMatch(/treg|apify|blitz|crawl4ai/i);
   });
 
+  it("10b. keeps only high-confidence matches in the verified table and moves medium/unconfirmed to Não confirmadas", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidateFixture({
+        id: "cand-high",
+        name: "Viasoft",
+        legalIdentifier: "13284396000198",
+        profile: { match: { method: "site_footer", confidence: 92, tier: "high" } },
+      }),
+      candidateFixture({
+        id: "cand-brand",
+        name: "Calima ERP",
+        legalIdentifier: "06376436000166",
+        profile: {
+          match: {
+            method: "site_footer",
+            confidence: 70,
+            tier: "medium",
+            note: "marca/produto",
+          },
+        },
+      }),
+    ]);
+    await mount();
+
+    const verifiedRows = [...container.querySelectorAll("tbody tr")];
+    expect(verifiedRows).toHaveLength(1);
+    expect(verifiedRows[0]?.textContent).toContain("Viasoft");
+    expect(verifiedRows[0]?.textContent).toContain("Verified");
+
+    const unconfirmed = container.querySelector('[data-testid="discovery-unconfirmed"]');
+    expect(unconfirmed?.textContent).toContain("Unconfirmed (1)");
+    expect(unconfirmed?.textContent).toContain("Calima ERP");
+    expect(unconfirmed?.textContent).toContain("Brand/product");
+  });
+
   it("11. uses table-fixed layout and keeps action cells sticky to stay visible", async () => {
     api.discovery.list.mockResolvedValue([
       candidateFixture({

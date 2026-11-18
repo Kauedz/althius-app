@@ -79,8 +79,6 @@ export interface ExecutorDeps {
   enrichment?: EnrichmentProvider;
   /** Builtin signal_collect: the default collector of the signals catalog. */
   signals?: SignalCollectorProvider;
-  /** Builtin company_phones: the key of the platform's Brazilian company data; absent when the deployment has none. */
-  companyData?: { token: () => Promise<string | undefined> };
   /** Discovery search provider, cascade and credits for company prospecting. */
   discovery?: DiscoveryDependencies;
   /**

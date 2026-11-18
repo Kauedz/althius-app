@@ -392,25 +392,13 @@ export function createComposioApifyCollector(deps: {
   };
 }
 
-/** Sends each source to its collector: Treg for most, the workspace's Apify for the ones only it reaches. */
+/** Sends each source to its collector: Treg for most, Apify for the ones only it reaches. */
 export function routeSignalCollectors(collectors: {
   treg: SignalCollectorProvider;
   apify?: SignalCollectorProvider | undefined;
-  /** The platform's Brazilian company data, asked by CNPJ. */
-  companyData?: SignalCollectorProvider | undefined;
 }): SignalCollectorProvider {
   return {
     collect(target, source, tag, onCost) {
-      if (SIGNAL_SOURCES[source].via === "company-data") {
-        return collectors.companyData
-          ? collectors.companyData.collect(target, source, tag, onCost)
-          : Promise.resolve({
-              sourceId: source,
-              items: [],
-              costMicros: 0,
-              error: "not_configured",
-            });
-      }
       if (SIGNAL_SOURCES[source].via === "apify") {
         return collectors.apify
           ? collectors.apify.collect(target, source, tag, onCost)

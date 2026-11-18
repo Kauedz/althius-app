@@ -49,7 +49,13 @@ export function useRoundLabels() {
   const running = (round: Round): string => {
     if (!round.running) return t`Waiting to run`;
     const seen = round.lastRunStats;
-    if (seen?.stage === "registry") return t`Checking the registry…`;
+    if (seen?.stage === "registry" || seen?.stage === "match") {
+      return t`Checking the registry…`;
+    }
+    if (seen?.stage === "validate") return t`Applying filters…`;
+    if (seen?.stage === "scrape") {
+      return seen.place ? t`Searching companies for ${seen.place}…` : t`Searching companies…`;
+    }
     if (seen?.stage === "map" && seen.place) {
       // Several cities at once are the neighbors of the one named.
       if (seen.place.includes(",")) return t`Looking in the nearby cities…`;

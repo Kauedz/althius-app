@@ -16,7 +16,6 @@ import type {
   PersonLookup,
   PhoneLookup,
 } from "./enrichment.js";
-import type { KipflowPeopleSource } from "./kipflow-people.js";
 import { type HoldProviderCost, holdProviderCostIn, underCeiling } from "./provider-hold.js";
 
 /** What a workspace's monthly ceiling for the services' cost asks of a call: room to make it, and a way to write down its cost. */
@@ -42,8 +41,6 @@ export class ChainedEnrichment implements EnrichmentProvider {
   constructor(
     private readonly options: {
       primary: EnrichmentProvider;
-      /** The Brazilian company data: asked for people first, since it names who runs the company. */
-      kipflow?: KipflowPeopleSource;
       apify?: ApifyPeopleSource;
       budget?: ProviderBudget;
     },
@@ -77,7 +74,7 @@ export class ChainedEnrichment implements EnrichmentProvider {
     return this.paid("treg", onCost, (cost) => this.options.primary.company(lookup, cost));
   }
 
-  /** The first service's address; when it finds none or fails, one published on the company's own website. */
+  /** The first service's address; when it finds none or fails, one published on the company's website, then email-finder actors. */
   async workEmail(lookup: EmailLookup, onCost?: CostReport): Promise<EnrichedEmail | null> {
     let failure: unknown;
     try {
@@ -90,8 +87,20 @@ export class ChainedEnrichment implements EnrichmentProvider {
     }
     const email = await this.siteEmail(lookup, onCost).catch(() => undefined);
     if (email) return { email };
+    const foundByActor = await this.apifyWorkEmail(lookup, onCost).catch(() => null);
+    if (foundByActor) return foundByActor;
     if (failure) throw failure;
     return null;
+  }
+
+  private async apifyWorkEmail(
+    lookup: EmailLookup,
+    onCost?: CostReport,
+  ): Promise<EnrichedEmail | null> {
+    const { apify } = this.options;
+    if (!apify?.workEmail || !this.organizationId) return null;
+    if (!(await apify.configured())) return null;
+    return this.paid("apify", onCost, (cost) => apify.workEmail(lookup, cost));
   }
 
   /**
@@ -124,44 +133,78 @@ export class ChainedEnrichment implements EnrichmentProvider {
     return this.paid("treg", onCost, (cost) => this.options.primary.phone(lookup, cost));
   }
 
-  companyLinkedin(
+  async companyLinkedin(
     lookup: { domain?: string; name?: string },
     onCost?: CostReport,
   ): Promise<string | null> {
-    const { primary } = this.options;
-    if (!primary.companyLinkedin) return Promise.resolve(null);
-    return this.paid(
-      "treg",
-      onCost,
-      async (cost) => (await primary.companyLinkedin?.(lookup, cost)) ?? null,
-    );
+    const { primary, apify } = this.options;
+    let failure: unknown;
+    if (primary.companyLinkedin) {
+      try {
+        const found = await this.paid(
+          "treg",
+          onCost,
+          async (cost) => (await primary.companyLinkedin?.(lookup, cost)) ?? null,
+        );
+        if (found) return found;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    const query = {
+      company: lookup.name ?? lookup.domain ?? "",
+      ...(lookup.domain ? { domain: lookup.domain } : {}),
+    };
+    if (apify && (lookup.name || lookup.domain) && (await apify.configured())) {
+      try {
+        const found = await this.paid(
+          "apify",
+          onCost,
+          async (cost) => (await apify.companyLinkedin(query, cost)) ?? null,
+        );
+        if (found) return found;
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    if (failure) throw failure;
+    return null;
   }
 
-  linkedinEmployees(
+  async linkedinEmployees(
     lookup: { companyLinkedinUrl: string; limit: number },
     onCost?: CostReport,
   ): Promise<EnrichedMember[]> {
-    const { primary } = this.options;
-    if (!primary.linkedinEmployees) return Promise.resolve([]);
-    return this.paid(
-      "treg",
-      onCost,
-      async (cost) => (await primary.linkedinEmployees?.(lookup, cost)) ?? [],
-    );
+    const { primary, apify } = this.options;
+    let failure: unknown;
+    if (primary.linkedinEmployees) {
+      try {
+        const found = await this.paid(
+          "treg",
+          onCost,
+          async (cost) => (await primary.linkedinEmployees?.(lookup, cost)) ?? [],
+        );
+        if (found.length > 0) return found;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    if (apify?.linkedinEmployees && (await apify.configured())) {
+      try {
+        const found = await this.paid("apify", onCost, (cost) =>
+          apify.linkedinEmployees(lookup, cost),
+        );
+        if (found.length > 0) return found;
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    if (failure) throw failure;
+    return [];
   }
 
   /**
-   * The first service, then the Brazilian company data (the managers and directors of the company's LinkedIn page, with
-   * their title, profile and e-mail), then the Apify actors. Each is asked only when the one before found nobody or
-   * failed, and one whose share of the month's ceiling is spent is skipped. The first service costs cents a person and
-   * finds someone at two companies in three; the company data costs about R$ 0,64 a person, so it is the second chance,
-   * for the companies the first service knows nothing of (in a measured run of 30 small companies, putting it first
-   * raised the cost per person from R$ 0,08 to R$ 0,33 for 3 points more companies with a decision maker, and a
-   * LinkedIn profile on 40% of the people). A failure of one is told only if the next ones fail too: a clean "nobody"
-   * from a later service is an answer. A person found with no e-mail or phone is kept: the e-mail is looked up next, by
-   * name and company, at a fraction of what an actor costs. In a measured run of 24 companies, asking the actors for
-   * those people too raised the cost per person found from US$ 0.004 to US$ 0.034 for 4 points more companies with
-   * someone.
+   * Asks the first service (Treg); when it finds nobody or fails, asks the expanded Apify actor catalog.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
     let failure: unknown;
@@ -172,17 +215,6 @@ export class ChainedEnrichment implements EnrichmentProvider {
       if (found.length > 0) return found;
     } catch (error) {
       failure = error;
-    }
-    const { kipflow } = this.options;
-    if (kipflow && (await kipflow.configured())) {
-      try {
-        const found = await this.paid("kipflow", onCost, (cost) => kipflow.people(lookup, cost));
-        if (found.length > 0) return found.slice(0, lookup.limit);
-        // The company data answered, with nobody: that, not the failure of the service before it, is what is told.
-        failure = undefined;
-      } catch (error) {
-        failure ??= error;
-      }
     }
     const { apify } = this.options;
     const asked = lookup.company ?? lookup.domain;

@@ -145,7 +145,8 @@ function CostMeter({ name, cost }: { name: string; cost: RowCost }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground tabular-nums">
         <span>{t`${money(cost.total)} of ${money(cost.cap)} in data this month`}</span>
         <span>
-          Kipflow {money(cost.kipflow)} · Treg.to {money(cost.treg)} · Apify {money(cost.apify)}
+          {cost.kipflow > 0 ? `Kipflow ${money(cost.kipflow)} · ` : ""}Treg.to {money(cost.treg)} ·
+          Apify {money(cost.apify)}
         </span>
       </div>
     </div>

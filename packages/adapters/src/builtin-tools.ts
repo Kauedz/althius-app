@@ -9,8 +9,6 @@ import {
   BotSecretName,
   botSecretDestinationSchema,
   COMMITTEE_ROLES,
-  COMPANY_PHONE_CREDITS,
-  COMPANY_PHONES_MAX,
   CRM_NAME_MAX_LENGTH,
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
@@ -39,12 +37,7 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@althius/contracts";
-import {
-  PAID_CHECK_COOLDOWN_DAYS,
-  PAID_CHECKS_PER_RUN,
-  SIGNAL_DISCOVERY_RECIPES,
-  SIGNAL_SOURCES,
-} from "@althius/core/signal-catalog";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -260,11 +253,8 @@ const fleetGroupTargetProperties = {
 };
 
 /**
- * What the bot is told about the checks of a company's own records by CNPJ (lawsuits, active debt, tax compensation, the
- * meal-voucher registry). They are paid by credits whether or not they find anything, so the person hears the price
- * first; the prices come from the catalog, so what is said is what is charged.
+ * Signal collection checks company news, jobs, posts, ads, reviews and social channels.
  */
-const PAID_CHECKS_NOTE = `Some signals check the company's own records by its CNPJ: processos-judiciais costs ${SIGNAL_SOURCES.lawsuits.credits} credits, divida-ativa ${SIGNAL_SOURCES.debts.credits}, compensacao-tributaria ${SIGNAL_SOURCES.perdcomp.credits} and cadastro-pat ${SIGNAL_SOURCES.pat.credits}, each charged even when it finds nothing. Say the price to the person and wait for a yes before running one; a company is not checked for the same signal again within ${PAID_CHECK_COOLDOWN_DAYS} days, and at most ${PAID_CHECKS_PER_RUN} such checks run in one answer. The check needs the company's CNPJ: the account's, or pass cnpj.`;
 
 export const builtinAgentTools: ConnectorTool[] = [
   {
@@ -1399,7 +1389,7 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "string",
           enum: Object.keys(SIGNAL_DISCOVERY_RECIPES),
           description:
-            "Buying signal filter for company discovery. Use 'anuncios-meta' for companies advertising on Meta (Facebook/Instagram), 'abertura-de-vagas' or 'crescimento-de-equipes' for hiring, 'nova-empresa-aberta'/'nova-filial-ou-sede'/'expansao-geografica' for Federal Revenue events, 'licitacoes' for PNCP tenders, 'financiamento-bndes-finep' for BNDES, 'frota' for fleets, 'loja-virtual' for e-commerce. Google/LinkedIn ads cannot be discovered yet.",
+            "Buying signal filter for company discovery. Use 'anuncios-meta' for companies advertising on Meta (Facebook/Instagram), 'abertura-de-vagas' or 'crescimento-de-equipes' for hiring, 'nova-empresa-aberta'/'nova-filial-ou-sede'/'expansao-geografica' for Federal Revenue events, 'licitacoes' for PNCP tenders, and 'financiamento-bndes-finep' for BNDES. Google/LinkedIn ads cannot be discovered yet.",
         },
         segment: { type: "string", description: "Segment identifier or name." },
         cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
@@ -1598,28 +1588,6 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
-    name: "company_phones",
-    description: `Look up the company's own phones by its CNPJ, with the kind of each (mobile or landline) and whether it takes WhatsApp, and record them on the account's company contact. Only when the person asks for the company's phone: the registry phone every company has is free and already on the account. Each phone found costs ${COMPANY_PHONE_CREDITS} credits (nothing when none is found); say that price, for the number of phones you will ask for, and wait for a yes before calling. Ask for one phone unless the person wants more (at most ${COMPANY_PHONES_MAX}). The account needs its CNPJ. These are the company's phones, not a person's: do not present them as a decision maker's. A company already looked up in the last 30 days is not charged again.`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        accountId: { type: "string", description: "Account id." },
-        count: {
-          type: "integer",
-          minimum: 1,
-          maximum: COMPANY_PHONES_MAX,
-          description: "How many phones to look for. Defaults to 1.",
-        },
-        type: {
-          type: "string",
-          enum: ["mobile", "landline"],
-          description: "Only mobile or only landline phones. Leave it out for either.",
-        },
-      },
-      required: ["accountId"],
-    },
-  },
-  {
     name: "signal_add",
     description:
       "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot. Do not record CNPJ or company registry lookups as signals; use account_update to record CNPJ or website.",
@@ -1659,8 +1627,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run. " +
-      PAID_CHECKS_NOTE,
+      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run.",
     inputSchema: {
       type: "object",
       properties: {
