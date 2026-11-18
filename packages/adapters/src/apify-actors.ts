@@ -502,7 +502,7 @@ const tombaLinkedinFinder: EmailFinderActor = {
   timeoutSeconds: 40,
   input(lookup) {
     if (!lookup.linkedinUrl) return null;
-    return { url: lookup.linkedinUrl };
+    return { linkedinUrls: [lookup.linkedinUrl], maxResults: 1 };
   },
   email: extractEmailResult,
 };
@@ -519,10 +519,15 @@ const tombaEmailFinder: EmailFinderActor = {
     const parts = lookup.fullName.trim().split(/\s+/).filter(Boolean);
     if (parts.length < 2) return null;
     return {
-      domain: cleanHost(lookup.domain),
-      first_name: parts[0],
-      last_name: parts.slice(1).join(" "),
-      full_name: lookup.fullName.trim(),
+      requests: [
+        {
+          domain: cleanHost(lookup.domain),
+          firstName: parts[0],
+          lastName: parts.slice(1).join(" "),
+          fullName: lookup.fullName.trim(),
+        },
+      ],
+      maxResults: 1,
     };
   },
   email: extractEmailResult,
