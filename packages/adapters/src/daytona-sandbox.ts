@@ -412,6 +412,7 @@ export class DaytonaSandboxProvider implements SandboxProvider {
   }
 
   async stop(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    this.desktops.invalidateComputer(computer.id);
     const id = computer.providerRef || computer.id;
     const sandbox = await this.findForTeardown(id);
     if (!sandbox) {
@@ -430,6 +431,7 @@ export class DaytonaSandboxProvider implements SandboxProvider {
   }
 
   async destroy(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    this.desktops.invalidateComputer(computer.id);
     const id = computer.providerRef || computer.id;
     const sandbox = await this.findForTeardown(id);
     if (!sandbox) {

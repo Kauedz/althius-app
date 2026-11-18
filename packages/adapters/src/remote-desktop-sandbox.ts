@@ -493,6 +493,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
   async stop(computer: ComputerRef, _context: AdapterContext): Promise<void> {
     const id = sandboxId(computer);
     this.forget(id);
+    this.desktops.invalidateComputer(computer.id);
     // A failed pause leaves the sandbox running and billing, so the caller must know.
     await this.config.sdk.pause(id, { apiKey: this.config.apiKey });
   }
@@ -500,6 +501,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
   async destroy(computer: ComputerRef, _context: AdapterContext): Promise<void> {
     const id = sandboxId(computer);
     this.forget(id);
+    this.desktops.invalidateComputer(computer.id);
     // Killing by id never resumes a paused sandbox; false means it was already gone.
     await this.config.sdk.kill(id, { apiKey: this.config.apiKey });
   }
@@ -526,6 +528,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     this.boxes.delete(id);
     this.connections.delete(id);
     this.lastTouchedAt.delete(id);
+    this.desktops.invalidateComputer(id);
   }
 
   /** Drop a failed handle unless a reconnect has already replaced it. */

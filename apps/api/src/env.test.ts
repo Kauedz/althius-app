@@ -93,6 +93,10 @@ describe("loadEnv", () => {
       loadEnv({ ...base, COMPUTER_OBSERVATION_JPEG_ENABLED: "true" })
         .computerObservationJpegEnabled,
     ).toBe(true);
+    expect(loadEnv({ ...base }).computerFusedActionsEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_FUSED_ACTIONS_ENABLED: "true" }).computerFusedActionsEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

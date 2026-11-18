@@ -43,6 +43,13 @@ import {
   observeExtraDisplayCommand,
   parseExtraDisplayObservation,
 } from "./extra-displays.js";
+import {
+  buildFusedDesktopActCommand,
+  estimatedBatchSleepMs,
+  FUSED_MAX_ESTIMATED_SLEEP_MS,
+  isComputerFusedActionsEnabled,
+  parseFusedDesktopActOutput,
+} from "./linux-desktop-fused.js";
 
 export interface LinuxDesktopHost {
   environment(computer: ComputerRef, context: AdapterContext): Promise<DesktopEnvironment>;
@@ -73,9 +80,36 @@ export function onBotScreen(
   };
 }
 
+interface EnsuredScreen {
+  env: DesktopEnvironment;
+  key: string;
+  layout: { display: string; displayNumber: number; viewPort: number; controlPort: number };
+  token: string;
+}
+
 /** Provider SDKs supply only command execution, workspace paths, and protected port URLs. */
 export class LinuxDesktop {
+  private readonly ensureCache = new Map<string, EnsuredScreen>();
+
   constructor(private readonly host: LinuxDesktopHost) {}
+
+  invalidateComputer(computerId: string): void {
+    const prefix = `${computerId}\0`;
+    for (const cacheKey of this.ensureCache.keys()) {
+      if (cacheKey.startsWith(prefix)) this.ensureCache.delete(cacheKey);
+    }
+  }
+
+  invalidateScreen(computerId: string, key: string): void {
+    const prefix = `${computerId}\0${key}\0`;
+    for (const cacheKey of this.ensureCache.keys()) {
+      if (cacheKey.startsWith(prefix)) this.ensureCache.delete(cacheKey);
+    }
+  }
+
+  private ensureCacheKey(computer: ComputerRef, context: AdapterContext): string {
+    return `${computer.id}\0${screenSessionKey(context)}\0${context.screenLeaseId ?? ""}`;
+  }
 
   private async run(computer: ComputerRef, command: string, context: AdapterContext) {
     return timeComputerStep(
@@ -84,7 +118,10 @@ export class LinuxDesktop {
       async () => {
         context.signal.throwIfAborted();
         const result = await this.host.run(computer, command, context);
-        if (result.code === 75) throw new ComputerScreenUnavailableError();
+        if (result.code === 75) {
+          this.invalidateComputer(computer.id);
+          throw new ComputerScreenUnavailableError();
+        }
         if (result.code !== 0)
           throw new Error(result.stderr || "computer desktop operation failed");
         return result.stdout;
@@ -92,7 +129,17 @@ export class LinuxDesktop {
     );
   }
 
-  private async ensure(computer: ComputerRef, context: AdapterContext) {
+  private async ensure(computer: ComputerRef, context: AdapterContext): Promise<EnsuredScreen> {
+    const cacheEnabled = isComputerFusedActionsEnabled();
+    const cacheKey = cacheEnabled ? this.ensureCacheKey(computer, context) : "";
+    const cached = cacheEnabled ? this.ensureCache.get(cacheKey) : undefined;
+    if (cached) {
+      return timeComputerStep(
+        "ensure",
+        { provider: computer.kind, computerId: computer.id, roundtripsPerStep: 0 },
+        async () => cached,
+      );
+    }
     return timeComputerStep(
       "ensure",
       { provider: computer.kind, computerId: computer.id, roundtripsPerStep: 1 },
@@ -113,7 +160,12 @@ export class LinuxDesktop {
           viewPort: Number(ports.viewPort),
           controlPort: Number(ports.controlPort),
         };
-        return { env, key, layout, token: match[2]! };
+        const ensured = { env, key, layout, token: match[2]! };
+        if (cacheEnabled) {
+          this.invalidateScreen(computer.id, key);
+          this.ensureCache.set(cacheKey, ensured);
+        }
+        return ensured;
       },
     );
   }
@@ -226,8 +278,13 @@ export class LinuxDesktop {
 
   async act(computer: ComputerRef, request: ComputerActionRequest, context: AdapterContext) {
     const actions = boundedComputerActions(request.actions);
-    const roundtripsPerStep =
-      1 + actions.length + (request.settleMs ? 1 : 0) + (request.observe === false ? 0 : 1);
+    const fuse =
+      isComputerFusedActionsEnabled() &&
+      estimatedBatchSleepMs(actions, request.settleMs) <= FUSED_MAX_ESTIMATED_SLEEP_MS;
+    const ensureHitsCache = fuse && this.ensureCache.has(this.ensureCacheKey(computer, context));
+    const roundtripsPerStep = fuse
+      ? (ensureHitsCache ? 0 : 1) + 1
+      : 1 + actions.length + (request.settleMs ? 1 : 0) + (request.observe === false ? 0 : 1);
     return timeComputerStep(
       "act_total",
       {
@@ -238,6 +295,45 @@ export class LinuxDesktop {
       },
       async () => {
         const { layout, env, key } = await this.ensure(computer, context);
+        if (fuse) {
+          if (actions.length === 0 && !request.settleMs && request.observe === false) {
+            return { completed: 0 };
+          }
+          const command = buildFusedDesktopActCommand({
+            browserProfilePath: browserProfilePathForScreen(key, env),
+            browserLauncherPath: browserLauncherPath(layout.displayNumber),
+            actionCommands: actions.map((action) => browserActionCommand(action, layout, env)),
+            ...(request.settleMs ? { settleMs: request.settleMs } : {}),
+            ...(request.observe === false
+              ? {}
+              : { observeCommand: observeExtraDisplayCommand(layout) }),
+          });
+          context.signal.throwIfAborted();
+          const raw = await this.host.run(computer, command, context);
+          if (raw.code === 75) {
+            this.invalidateComputer(computer.id);
+            throw new ComputerScreenUnavailableError();
+          }
+          const parsed = parseFusedDesktopActOutput(raw.stdout);
+          if (raw.code !== 0) {
+            if (parsed.completed !== undefined) return { completed: parsed.completed };
+            throw new Error(raw.stderr || "computer desktop operation failed");
+          }
+          const completed = parsed.completed ?? actions.length;
+          if (request.observe === false) return { completed };
+          if (!parsed.observation) {
+            throw new Error("computer desktop fused observation missing");
+          }
+          return {
+            completed,
+            observation: computerObservation(parsed.observation.image, {
+              mimeType: "image/png",
+              width: 1280,
+              height: 800,
+              cursor: parsed.observation.cursor,
+            }),
+          };
+        }
         let completed = 0;
         for (const action of actions) {
           await this.run(
@@ -280,6 +376,7 @@ export class LinuxDesktop {
   async releaseScreen(computer: ComputerRef, context: AdapterContext) {
     const env = await this.host.environment(computer, context);
     const key = screenSessionKey(context);
+    this.invalidateScreen(computer.id, key);
     if (context.keepScreenWarm && !context.cancelRunWork && !context.signal.aborted) {
       // Revoke the run's control and keep the display and browser for this bot's next run.
       // A stale fence (75) is already someone else's screen. If revocation is uncertain,
