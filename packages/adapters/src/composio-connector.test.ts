@@ -1559,4 +1559,67 @@ describe("Composio meta-tool discovery, reconciliation, invalidation, and media"
       ],
     });
   });
+
+  it("requests fmt=jpeg signed URLs when staging images for social media connectors", async () => {
+    const connector = new ComposioConnector({ apiKey: "composio-key" });
+    const context: AdapterContext = {
+      userId: "user-social",
+      spaceId: "space-1",
+      operationId: "op-social",
+      traceId: "trace-social",
+      signal: AbortSignal.timeout(5_000),
+      connectedConnections: [
+        {
+          id: "conn-ig",
+          connectorId: "composio",
+          externalId: "instagram",
+          displayName: "Instagram",
+          providerRef: "ca_ig_1",
+        },
+      ],
+    };
+    const media = {
+      readAttachment: vi.fn(),
+      signArtifactUrl: vi.fn((id: string, opts?: { format?: "jpeg" }) =>
+        opts?.format === "jpeg"
+          ? `https://api.example.test/api/artifacts/${id}?fmt=jpeg&sig=ok`
+          : `https://api.example.test/api/artifacts/${id}?sig=ok`,
+      ),
+    };
+
+    const prepared = await connector.prepareCallMedia(
+      {
+        tool: COMPOSIO_MULTI_EXECUTE_TOOL,
+        executionId: "exec-social",
+        args: {
+          tools: [
+            {
+              tool_slug: "INSTAGRAM_CREATE_POST",
+              arguments: {
+                ig_user_id: "ig-1",
+                image_url: "attachments/artifact-ig-1.png",
+                caption: "Hello!",
+              },
+            },
+          ],
+        },
+      },
+      media,
+      context,
+    );
+
+    expect(media.signArtifactUrl).toHaveBeenCalledWith("artifact-ig-1", { format: "jpeg" });
+    expect(prepared).toEqual({
+      tools: [
+        {
+          tool_slug: "INSTAGRAM_CREATE_POST",
+          arguments: {
+            ig_user_id: "ig-1",
+            image_url: "https://api.example.test/api/artifacts/artifact-ig-1?fmt=jpeg&sig=ok",
+            caption: "Hello!",
+          },
+        },
+      ],
+    });
+  });
 });

@@ -179,9 +179,58 @@ const GITHUB_TOOLS: SessionTools = [
   ),
 ];
 
+const INSTAGRAM_TOOLS: SessionTools = [
+  functionTool("COMPOSIO_SEARCH_TOOLS", "Search available Composio tools for a task", {
+    type: "object",
+    properties: { query: { type: "string" } },
+  }),
+  functionTool("COMPOSIO_GET_TOOL_SCHEMAS", "Get input schemas for specific Composio tool slugs", {
+    type: "object",
+    properties: { tool_slugs: { type: "array", items: { type: "string" } } },
+  }),
+  functionTool("INSTAGRAM_GET_USER_INFO", "Get Instagram business account profile info", {
+    type: "object",
+    properties: { ig_user_id: { type: "string" } },
+  }),
+  functionTool("INSTAGRAM_CREATE_POST", "Create a single image or reel container on Instagram", {
+    type: "object",
+    properties: {
+      ig_user_id: { type: "string" },
+      image_url: { type: "string" },
+      video_url: { type: "string" },
+      caption: { type: "string" },
+      media_type: { type: "string" },
+    },
+    required: ["ig_user_id"],
+  }),
+  functionTool("INSTAGRAM_CREATE_CAROUSEL_CONTAINER", "Create a carousel container on Instagram", {
+    type: "object",
+    properties: {
+      ig_user_id: { type: "string" },
+      children: { type: "array", items: { type: "string" } },
+      caption: { type: "string" },
+    },
+    required: ["ig_user_id", "children"],
+  }),
+  functionTool("INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", "Publish a created Instagram container", {
+    type: "object",
+    properties: {
+      ig_user_id: { type: "string" },
+      creation_id: { type: "string" },
+    },
+    required: ["ig_user_id", "creation_id"],
+  }),
+  functionTool("INSTAGRAM_GET_POST_STATUS", "Check publishing status of an Instagram container", {
+    type: "object",
+    properties: { creation_id: { type: "string" } },
+    required: ["creation_id"],
+  }),
+];
+
 function toolsFor(toolkit: string): SessionTools {
   if (toolkit === "GMAIL") return GMAIL_TOOLS;
   if (toolkit === "GITHUB") return GITHUB_TOOLS;
+  if (toolkit === "INSTAGRAM") return INSTAGRAM_TOOLS;
   return [
     functionTool(`${toolkit}_EMULATED_ACTION`, `Run a deterministic ${toolkit} action`, {
       type: "object",
@@ -415,10 +464,37 @@ export class FakeComposioClient implements ComposioClient {
 
   private run(userId: string, tool: string, args: Record<string, unknown>): ToolResult {
     if (tool.startsWith("GMAIL_")) return this.runGmail(tool, args, userId);
+    if (tool.startsWith("INSTAGRAM_")) return this.runInstagram(tool, args);
     if ((RELEASE_WATCH_GITHUB_TOOL_NAMES as readonly string[]).includes(tool)) {
       return { data: this.runGithub(tool, args), error: null };
     }
     return { data: { ok: true, tool, args }, error: null };
+  }
+
+  private runInstagram(tool: string, args: Record<string, unknown>): ToolResult {
+    if (tool === "INSTAGRAM_GET_USER_INFO") {
+      return {
+        data: { ok: true, tool, id: args.ig_user_id ?? "ig_user_1", username: "althius.test" },
+        error: null,
+      };
+    }
+    if (tool === "INSTAGRAM_GET_POST_STATUS") {
+      return {
+        data: { ok: true, tool, id: args.creation_id ?? "ig_media_1", status_code: "FINISHED" },
+        error: null,
+      };
+    }
+    return {
+      data: {
+        ok: true,
+        tool,
+        id: "ig_media_1",
+        status_code: "FINISHED",
+        permalink: "https://www.instagram.com/p/FAKE123/",
+        args,
+      },
+      error: null,
+    };
   }
 
   private runGithub(tool: string, args: Record<string, unknown>): Record<string, unknown> {

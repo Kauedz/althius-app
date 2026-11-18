@@ -245,7 +245,7 @@ export type ResolvedConnectorAttachment = {
 
 export interface ConnectorMediaResolver {
   readAttachment(ref: string): Promise<ResolvedConnectorAttachment | undefined>;
-  signArtifactUrl?(artifactId: string): string | undefined;
+  signArtifactUrl?(artifactId: string, options?: { format?: "jpeg" }): string | undefined;
 }
 
 export interface ConnectorProvider {
@@ -287,9 +287,7 @@ export interface ManagedConnectorProvider
   /** Connection refs the provider reports as dead until the user reconnects them. */
   listReconnectRefs?(context: AdapterContext): Promise<string[]>;
   /** Active remote accounts owned by the user (id and optional provider/toolkit slug). */
-  listActiveAccounts?(
-    context: AdapterContext,
-  ): Promise<Array<{ id: string; externalId?: string }>>;
+  listActiveAccounts?(context: AdapterContext): Promise<Array<{ id: string; externalId?: string }>>;
   /** Evict cached per-user provider sessions after OAuth state changes. */
   invalidateUserSessions?(userId: string): void;
   connectionReady(context: AdapterContext, externalId: string): Promise<boolean>;

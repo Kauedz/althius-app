@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore, MessagingInboundAttachment } from "@althius/adapter-kit";
 import { createAdapterContext } from "@althius/adapter-kit";
+import { convertArtifactToSocialJpeg, SocialImageValidationError } from "@althius/adapters";
 import type { Actor } from "@althius/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
@@ -720,11 +721,13 @@ export function mountArtifactDownloadRoute(
   app.on(["GET", "HEAD"], `${ARTIFACT_DOWNLOAD_PATH_PREFIX}:id`, async (c) => {
     const artifactId = c.req.param("id");
     const url = new URL(c.req.url);
+    const fmt = url.searchParams.get("fmt");
     const valid = verifyArtifactDownloadToken({
       secret: deps.signingSecret,
       artifactId,
       exp: url.searchParams.get("exp"),
       sig: url.searchParams.get("sig"),
+      fmt,
     });
     if (!valid) return c.body(null, 403);
     const row = await runAsSystem("serve signed artifact download", () =>
@@ -756,8 +759,20 @@ export function mountArtifactDownloadRoute(
       if (isAlreadyRemoved(error)) return c.body(null, 404);
       throw error;
     }
+    let contentType = row.mimeType || "application/octet-stream";
+    if (fmt === "jpeg") {
+      try {
+        bytes = await convertArtifactToSocialJpeg(bytes, `${row.id}:${row.storageKey}:jpeg`);
+        contentType = "image/jpeg";
+      } catch (error) {
+        if (error instanceof SocialImageValidationError) {
+          return c.json({ error: error.message, code: "SOCIAL_IMAGE_INVALID" }, 422);
+        }
+        throw error;
+      }
+    }
     const headers = {
-      "content-type": row.mimeType || "application/octet-stream",
+      "content-type": contentType,
       "content-length": String(bytes.byteLength),
       "cache-control": "no-store",
       "content-security-policy": "sandbox",

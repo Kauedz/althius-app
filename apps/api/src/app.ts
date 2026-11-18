@@ -748,11 +748,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     memoryProviders,
     home,
     artifacts,
-    artifactMediaUrl: (artifactId) =>
+    artifactMediaUrl: (artifactId, options) =>
       signArtifactDownloadUrl({
         baseUrl: mediaBaseUrl,
         secret: env.encryptionKey,
         artifactId,
+        format: options?.format,
       }),
     connector: stack.connector,
     connectors: stack.connector,

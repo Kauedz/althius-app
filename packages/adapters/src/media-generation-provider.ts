@@ -2,23 +2,62 @@ import { setTimeout as delay } from "node:timers/promises";
 import type {
   AdapterContext,
   GeneratedMedia,
+  MediaAspectRatio,
   MediaGenerationInput,
   MediaGenerationProvider,
   MediaVideoJob,
 } from "@althius/adapter-kit";
-import { MediaGenerationError } from "@althius/adapter-kit";
+import {
+  MEDIA_ASPECT_RATIOS,
+  MEDIA_IMAGE_FORMATS,
+  MediaGenerationError,
+} from "@althius/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
 import { z } from "zod";
 import { FAKE_VIDEO_BASE64 } from "./fake-media-assets.js";
 import type { ResolveHostname } from "./web-ssrf.js";
 import { fetchSafeWebBytes } from "./web-ssrf.js";
 
-export const mediaPromptSchema = z.object({ prompt: z.string().trim().min(1).max(4000) });
+export const mediaPromptSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(4000),
+    aspectRatio: z.enum(MEDIA_ASPECT_RATIOS).optional(),
+    aspect_ratio: z.enum(MEDIA_ASPECT_RATIOS).optional(),
+    format: z.enum(MEDIA_IMAGE_FORMATS).optional(),
+  })
+  .transform((value) => {
+    const aspectRatio = value.aspectRatio ?? value.aspect_ratio;
+    return {
+      prompt: value.prompt,
+      ...(aspectRatio ? { aspectRatio } : {}),
+      ...(value.format ? { format: value.format } : {}),
+    };
+  });
+
+export function falImageSizeForAspectRatio(
+  aspectRatio?: MediaAspectRatio,
+): string | { width: number; height: number } {
+  switch (aspectRatio) {
+    case "4:5":
+      return { width: 1080, height: 1350 };
+    case "9:16":
+      return "portrait_16_9";
+    case "16:9":
+      return "landscape_16_9";
+    default:
+      return "square";
+  }
+}
+
 export function validateGeneratedMedia(
   output: GeneratedMedia,
-  mimeType: GeneratedMedia["mimeType"],
+  expected: "image" | GeneratedMedia["mimeType"],
 ) {
-  if (output.mimeType !== mimeType || !output.bytes.byteLength) {
+  const mimeValid =
+    expected === "image"
+      ? output.mimeType === "image/png" || output.mimeType === "image/jpeg"
+      : output.mimeType === expected;
+  if (!mimeValid || !output.bytes.byteLength) {
     throw new MediaGenerationError("provider_failure");
   }
   if (output.bytes.byteLength > ATTACHMENT_MAX_BYTES) {
@@ -149,7 +188,11 @@ export class FalMediaGenerationProvider implements MediaGenerationProvider {
         prompt: parsed.data.prompt,
         ...(video
           ? { num_frames: 65, frames_per_second: 16, resolution: "480p" }
-          : { num_images: 1, image_size: "square", output_format: "png" }),
+          : {
+              num_images: 1,
+              image_size: falImageSizeForAspectRatio(parsed.data.aspectRatio),
+              output_format: parsed.data.format ?? "png",
+            }),
       }),
     );
     if (!job.success) throw new MediaGenerationError("provider_failure");
@@ -196,9 +239,17 @@ export class FalMediaGenerationProvider implements MediaGenerationProvider {
         maxRedirects: 0,
         timeoutMs: 60_000,
       });
-      const mimeType = video ? "video/mp4" : "image/png";
-      if (result.contentType?.split(";")[0] !== mimeType)
-        throw new MediaGenerationError("provider_failure");
+      const rawContentType = result.contentType?.split(";")[0]?.trim().toLowerCase();
+      const mimeType: GeneratedMedia["mimeType"] | undefined = video
+        ? rawContentType === "video/mp4"
+          ? "video/mp4"
+          : undefined
+        : rawContentType === "image/jpeg" || rawContentType === "image/jpg"
+          ? "image/jpeg"
+          : rawContentType === "image/png"
+            ? "image/png"
+            : undefined;
+      if (!mimeType) throw new MediaGenerationError("provider_failure");
       const output = { bytes: result.body, mimeType } as GeneratedMedia;
       validateGeneratedMedia(output, mimeType);
       return output;
@@ -248,14 +299,23 @@ export class FakeMediaGenerationProvider implements MediaGenerationProvider {
   readonly id = "fake";
   readonly capabilities = { images: true, video: true, offline: true };
   async generateImage(
-    _input: MediaGenerationInput,
+    input: MediaGenerationInput,
     context: AdapterContext,
   ): Promise<GeneratedMedia> {
     context.signal.throwIfAborted();
+    if (input.format === "jpeg") {
+      return {
+        mimeType: "image/jpeg",
+        bytes: Buffer.from(
+          "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z",
+          "base64",
+        ),
+      };
+    }
     return {
       mimeType: "image/png",
       bytes: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0u8AAAAASUVORK5CYII=",
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
         "base64",
       ),
     };

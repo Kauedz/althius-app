@@ -79,4 +79,70 @@ describe("artifact-url", () => {
       }),
     ).toBe(false);
   });
+
+  it("binds ?fmt=jpeg into the HMAC signature and caps TTL at 15 minutes", () => {
+    const now = 1_700_000_000_000;
+    const signed = signArtifactDownloadUrl({
+      baseUrl: "https://app.example.test",
+      secret: "test-encryption-key-material",
+      artifactId: "cmwkki3l9002f07n1z9btb6fu",
+      expiresInMs: 60 * 60_000,
+      format: "jpeg",
+      now,
+    });
+    expect(signed).toBeDefined();
+    const url = new URL(signed!);
+    expect(url.searchParams.get("fmt")).toBe("jpeg");
+    const exp = url.searchParams.get("exp");
+    const sig = url.searchParams.get("sig");
+    expect(Number(exp)).toBe(now + 15 * 60_000);
+
+    expect(
+      verifyArtifactDownloadToken({
+        secret: "test-encryption-key-material",
+        artifactId: "cmwkki3l9002f07n1z9btb6fu",
+        exp,
+        sig,
+        fmt: "jpeg",
+        now: now + 14 * 60_000,
+      }),
+    ).toBe(true);
+    expect(
+      verifyArtifactDownloadToken({
+        secret: "test-encryption-key-material",
+        artifactId: "cmwkki3l9002f07n1z9btb6fu",
+        exp,
+        sig,
+        now,
+      }),
+    ).toBe(false);
+    expect(
+      verifyArtifactDownloadToken({
+        secret: "test-encryption-key-material",
+        artifactId: "cmwkki3l9002f07n1z9btb6fu",
+        exp,
+        sig,
+        fmt: "webp",
+        now,
+      }),
+    ).toBe(false);
+
+    const unsignedFmt = signArtifactDownloadUrl({
+      baseUrl: "https://app.example.test",
+      secret: "test-encryption-key-material",
+      artifactId: "cmwkki3l9002f07n1z9btb6fu",
+      now,
+    });
+    const plainUrl = new URL(unsignedFmt!);
+    expect(
+      verifyArtifactDownloadToken({
+        secret: "test-encryption-key-material",
+        artifactId: "cmwkki3l9002f07n1z9btb6fu",
+        exp: plainUrl.searchParams.get("exp"),
+        sig: plainUrl.searchParams.get("sig"),
+        fmt: "jpeg",
+        now,
+      }),
+    ).toBe(false);
+  });
 });

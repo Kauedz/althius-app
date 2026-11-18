@@ -371,11 +371,12 @@ async function main() {
     memoryProviders,
     home,
     artifacts,
-    artifactMediaUrl: (artifactId) =>
+    artifactMediaUrl: (artifactId, options) =>
       signArtifactDownloadUrl({
         baseUrl: workerMediaBaseUrl,
         secret: workerEncryptionKey,
         artifactId,
+        format: options?.format,
       }),
     connector: stack.connector,
     connectors: stack.connector,

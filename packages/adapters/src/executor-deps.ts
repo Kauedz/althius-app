@@ -72,7 +72,7 @@ export interface ExecutorDeps {
     userId: string,
   ) => Promise<{ slugs: string[]; activeAccounts?: Array<{ id: string; externalId?: string }> }>;
   /** Build a short-lived signed public URL for a run's artifact when external URLs are needed. */
-  artifactMediaUrl?: (artifactId: string) => string | undefined;
+  artifactMediaUrl?: (artifactId: string, options?: { format?: "jpeg" }) => string | undefined;
   /** Builtin web_search / web_fetch. Defaults to keyless HTTP when omitted. */
   web?: WebProvider;
   /** Builtin enrich: the product's own lookups of people and companies. */

@@ -12,6 +12,19 @@ import { z } from "zod";
 import { mediaPromptSchema, validateGeneratedMedia } from "./media-generation-provider.js";
 
 const JOB_KIND = "media_generation_job";
+export const MEDIA_GENERATION_DEFAULT_LIMIT = 10;
+export const MEDIA_GENERATION_HARD_CAP = 10;
+
+export function resolveMediaGenerationLimit(configured?: number): number {
+  const raw =
+    configured ??
+    (process.env.MEDIA_GENERATION_MAX_PER_RUN?.trim()
+      ? Number(process.env.MEDIA_GENERATION_MAX_PER_RUN.trim())
+      : undefined);
+  if (raw === undefined || !Number.isFinite(raw)) return MEDIA_GENERATION_DEFAULT_LIMIT;
+  return Math.min(MEDIA_GENERATION_HARD_CAP, Math.max(1, Math.floor(raw)));
+}
+
 const savedJob = z.object({
   provider: z.string(),
   jobId: z.string().optional(),
@@ -23,6 +36,7 @@ export async function generateMediaFromTool(options: {
   executionId: string;
   /** Recover only persisted state; never submit a new billed generation. */
   recoverOnly?: boolean;
+  maxSubmissionsPerRun?: number;
   provider: MediaGenerationProvider;
   prisma: PrismaClient;
   context: AdapterContext;
@@ -103,8 +117,9 @@ export async function generateMediaFromTool(options: {
         if (options.recoverOnly) return undefined;
         const input = mediaPromptSchema.safeParse(args);
         if (!input.success) return { error: "A prompt of 1–4000 characters is required." };
+        const limit = resolveMediaGenerationLimit(options.maxSubmissionsPerRun);
         // A unique slot makes the per-run cap durable even across concurrent calls/restarts.
-        for (let slot = 0; slot < 2; slot++) {
+        for (let slot = 0; slot < limit; slot++) {
           try {
             reservation = await prisma.externalEffect.create({
               data: {
@@ -116,6 +131,8 @@ export async function generateMediaFromTool(options: {
                 request: {
                   tool: options.name,
                   prompt: input.data.prompt,
+                  ...(input.data.aspectRatio ? { aspectRatio: input.data.aspectRatio } : {}),
+                  ...(input.data.format ? { format: input.data.format } : {}),
                   executionId: options.executionId,
                 },
                 result: { provider: provider.id },
@@ -127,8 +144,10 @@ export async function generateMediaFromTool(options: {
               throw error;
           }
         }
-        if (!reservation)
-          return { error: "Media generation limit reached (two submissions per run)." };
+        if (!reservation) {
+          const noun = limit === 1 ? "submission" : "submissions";
+          return { error: `Media generation limit reached (${limit} ${noun} per run).` };
+        }
       }
     }
     const saved = savedJob.parse(reservation.result);
@@ -202,16 +221,13 @@ export async function generateMediaFromTool(options: {
         status: output.status,
         ...("progress" in output ? { progress: output.progress } : {}),
       };
-    validateGeneratedMedia(output.output, video ? "video/mp4" : "image/png");
+    validateGeneratedMedia(output.output, video ? "video/mp4" : "image");
     context.signal.throwIfAborted();
-    const attached = await options.attach(
-      output.output,
-      `generated-${reservation.id}.${video ? "mp4" : "png"}`,
-      {
-        id: reservation.id,
-        result: { provider: provider.id, ...("id" in output ? { jobId: output.id } : {}) },
-      },
-    );
+    const ext = video ? "mp4" : output.output.mimeType === "image/jpeg" ? "jpg" : "png";
+    const attached = await options.attach(output.output, `generated-${reservation.id}.${ext}`, {
+      id: reservation.id,
+      result: { provider: provider.id, ...("id" in output ? { jobId: output.id } : {}) },
+    });
     await options.publish(attached.block, reservation.id, attached.artifactId);
     return { status: "completed", artifactId: attached.artifactId };
   } catch (error) {

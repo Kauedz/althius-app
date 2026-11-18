@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import type { ArtifactStore } from "@althius/adapter-kit";
 import type { Actor } from "@althius/contracts";
 import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
@@ -612,11 +613,8 @@ describe("signed artifact download HTTP route", () => {
       403,
     );
     expect(
-      (
-        await app.request(
-          "http://api.example.test/api/artifacts/artifact-1?exp=9999999999&sig=bad",
-        )
-      ).status,
+      (await app.request("http://api.example.test/api/artifacts/artifact-1?exp=9999999999&sig=bad"))
+        .status,
     ).toBe(403);
 
     const signedUrl = signArtifactDownloadUrl({
@@ -644,5 +642,121 @@ describe("signed artifact download HTTP route", () => {
     })!;
     expect(missingUrl).toBeDefined();
     expect((await app.request(missingUrl)).status).toBe(404);
+  });
+
+  it("converts PNG artifacts to social JPEG on signed ?fmt=jpeg requests and rejects invalid ratios or tampered tokens", async () => {
+    function crc32(buf: Uint8Array): number {
+      let crc = 0xffffffff;
+      for (const byte of buf) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++) {
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+    function chunk(type: string, data: Uint8Array): Buffer {
+      const len = Buffer.alloc(4);
+      len.writeUInt32BE(data.length, 0);
+      const t = Buffer.from(type, "ascii");
+      const crcBuf = Buffer.alloc(4);
+      crcBuf.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
+      return Buffer.concat([len, t, data, crcBuf]);
+    }
+    function solidPng(width: number, height: number): Uint8Array {
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(width, 0);
+      ihdr.writeUInt32BE(height, 4);
+      ihdr[8] = 8; // bit depth
+      ihdr[9] = 2; // RGB
+      const rawRow = Buffer.alloc(1 + width * 3, 200);
+      rawRow[0] = 0; // filter None
+      const raw = Buffer.concat(Array.from({ length: height }, () => rawRow));
+      return new Uint8Array(
+        Buffer.concat([
+          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+          chunk("IHDR", ihdr),
+          chunk("IDAT", deflateSync(raw)),
+          chunk("IEND", Buffer.alloc(0)),
+        ]),
+      );
+    }
+
+    const validPng = solidPng(400, 500); // 4:5 exact
+    const badRatioPng = solidPng(600, 800); // 3:4 = 0.75 < 4:5
+
+    const app = new Hono();
+    const signingSecret = "test-signing-secret";
+    const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      $executeRaw: vi.fn().mockResolvedValue(0),
+      artifact: {
+        findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+          if (where.id === "artifact-png-1") {
+            return {
+              id: "artifact-png-1",
+              spaceId: "space-1",
+              userId: "user-1",
+              botId: "bot-1",
+              groupId: null,
+              storageKey: "spaces/space-1/artifact-png-1",
+              mimeType: "image/png",
+            };
+          }
+          if (where.id === "artifact-bad-ratio") {
+            return {
+              id: "artifact-bad-ratio",
+              spaceId: "space-1",
+              userId: "user-1",
+              botId: "bot-1",
+              groupId: null,
+              storageKey: "spaces/space-1/artifact-bad-ratio",
+              mimeType: "image/png",
+            };
+          }
+          return null;
+        }),
+      },
+    } as unknown as PrismaClient;
+    const artifacts = {
+      get: vi.fn(async (key: string) =>
+        key.endsWith("artifact-bad-ratio") ? badRatioPng : validPng,
+      ),
+    } as unknown as ArtifactStore;
+
+    mountArtifactDownloadRoute(app, { prisma, artifacts, signingSecret });
+
+    // Unsigned ?fmt=jpeg appended to a plain URL is rejected with 403.
+    const plainSigned = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-png-1",
+    })!;
+    expect((await app.request(`${plainSigned}&fmt=jpeg`)).status).toBe(403);
+
+    // Valid ?fmt=jpeg signed URL converts PNG to JPEG.
+    const jpegSigned = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-png-1",
+      format: "jpeg",
+    })!;
+    const res = await app.request(jpegSigned);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+    const outBytes = new Uint8Array(await res.arrayBuffer());
+    expect(outBytes[0]).toBe(0xff);
+    expect(outBytes[1]).toBe(0xd8);
+
+    // Out-of-range aspect ratio returns 422 with clear error instead of cropping.
+    const badSigned = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-bad-ratio",
+      format: "jpeg",
+    })!;
+    const badRes = await app.request(badSigned);
+    expect(badRes.status).toBe(422);
+    expect(await badRes.text()).toContain("4:5 to 1.91:1");
   });
 });

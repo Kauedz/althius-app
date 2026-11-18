@@ -263,7 +263,11 @@ export const builtinAgentTools: ConnectorTool[] = [
       "Generate one image from a prompt and attach it to chat. Uses the deployment media model and may incur charges. Do not retry failed submissions automatically.",
     inputSchema: {
       type: "object",
-      properties: { prompt: { type: "string", minLength: 1, maxLength: 4000 } },
+      properties: {
+        prompt: { type: "string", minLength: 1, maxLength: 4000 },
+        aspect_ratio: { type: "string", enum: ["1:1", "4:5", "9:16", "16:9"] },
+        format: { type: "string", enum: ["png", "jpeg"] },
+      },
       required: ["prompt"],
     },
     readOnly: false,

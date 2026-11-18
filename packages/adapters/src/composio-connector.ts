@@ -750,7 +750,8 @@ export class ComposioConnector implements ComposioProvider {
         }
         return this.uploadAttachmentToComposio(attachment, toolSlug, toolkitSlug);
       }
-      const signed = media.signArtifactUrl?.(artifactId);
+      const format = isSocialImageField(toolSlug, toolkitSlug, fieldKey) ? "jpeg" : undefined;
+      const signed = media.signArtifactUrl?.(artifactId, format ? { format } : undefined);
       if (!signed) {
         throw new Error(
           `Cannot pass local file ${JSON.stringify(value)} as URL parameter "${fieldKey}": public artifact download URL is unavailable.`,
@@ -1170,6 +1171,22 @@ export class ComposioConnector implements ComposioProvider {
     this.client ??= new Composio(this.apiKey ? { apiKey: this.apiKey } : undefined);
     return this.client;
   }
+}
+
+function isSocialImageField(toolSlug: string, toolkitSlug: string, fieldKey: string): boolean {
+  const tool = toolSlug.toLowerCase();
+  const toolkit = toolkitSlug.toLowerCase();
+  const isSocial =
+    toolkit === "instagram" ||
+    toolkit === "linkedin" ||
+    toolkit === "facebook" ||
+    tool.startsWith("instagram_") ||
+    tool.startsWith("linkedin_") ||
+    tool.startsWith("facebook_");
+  if (!isSocial) return false;
+  const key = fieldKey.toLowerCase();
+  if (/(?:video|audio|caption|text|title|description|message)/.test(key)) return false;
+  return true;
 }
 
 function inferToolkitSlug(toolSlug: string, connectedToolkits: readonly string[]): string {

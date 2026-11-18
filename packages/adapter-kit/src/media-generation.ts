@@ -1,9 +1,18 @@
 import type { AdapterContext } from "./types.js";
 
-export type MediaGenerationInput = { prompt: string };
+export const MEDIA_ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9"] as const;
+export type MediaAspectRatio = (typeof MEDIA_ASPECT_RATIOS)[number];
+export const MEDIA_IMAGE_FORMATS = ["png", "jpeg"] as const;
+export type MediaImageFormat = (typeof MEDIA_IMAGE_FORMATS)[number];
+
+export type MediaGenerationInput = {
+  prompt: string;
+  aspectRatio?: MediaAspectRatio;
+  format?: MediaImageFormat;
+};
 export type GeneratedMedia = {
   bytes: Uint8Array;
-  mimeType: "image/png" | "video/mp4";
+  mimeType: "image/png" | "image/jpeg" | "video/mp4";
 };
 export type MediaVideoJob =
   | { id: string; status: "queued" | "running"; progress?: number }

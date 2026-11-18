@@ -1,10 +1,19 @@
 import type { AdapterContext, ConnectorEvent } from "@althius/adapter-kit";
 import { ConnectorAuthUnavailableError } from "@althius/adapter-kit";
 import { CONNECTOR_AUTH_UNAVAILABLE } from "@althius/contracts";
+import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
+import type { PrismaClient } from "@althius/db";
 import type { ConnectedAccountStatus } from "@composio/core";
-import { describe, expect, it } from "vitest";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
 import { ComposioConnector, createConnectorStack } from "./composio-connector.js";
 import { FakeComposioClient } from "./composio-fake.js";
+import { FakeMediaGenerationProvider } from "./media-generation-provider.js";
+import { generateMediaFromTool } from "./media-generation-tools.js";
+import type { RunContext } from "./run-context.js";
+import type { ToolCall } from "./run-tool-gate.js";
+import { connectorTool } from "./run-tools-integrations.js";
+import { convertArtifactToSocialJpeg } from "./social-image.js";
 
 const USER = "user-1";
 
@@ -412,5 +421,124 @@ describe("Composio connected-account lifecycle", () => {
     fake.connect("user-2", "gmail", "EXPIRED");
 
     await expect(connector.listReconnectRefs(context())).resolves.toEqual(ids.slice(2));
+  });
+
+  it("generates an image and publishes to Instagram via connector without opening the computer or approving schema reads", async () => {
+    const fake = new FakeComposioClient([
+      { slug: "INSTAGRAM", name: "Instagram", logo: null, noAuth: false },
+    ]);
+    const connector = new ComposioConnector({ client: fake });
+    const accountId = fake.connect(USER, "instagram");
+
+    const connCtx = context([connection("instagram", accountId)]);
+    const tools = await connector.discoverTools(connCtx);
+    const schemaMetaTool = tools.find((t) => t.name === "COMPOSIO_GET_TOOL_SCHEMAS");
+    expect(schemaMetaTool?.readOnly).toBe(true);
+
+    const mediaProvider = new FakeMediaGenerationProvider();
+    let storedBytes: Uint8Array = new Uint8Array();
+    const artifactRow = {
+      id: "artifactig1234",
+      name: "generated-job-ig.png",
+      mimeType: "image/png",
+      storageKey: "spaces/workspace/artifactig1234",
+      size: 0,
+    };
+    const prisma = {
+      externalEffect: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({
+          id: "job-ig",
+          status: "media_submitting",
+          result: { provider: "fake" },
+        }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      artifact: {
+        findFirst: vi.fn().mockResolvedValue(artifactRow),
+        findMany: vi.fn().mockResolvedValue([artifactRow]),
+      },
+    } as unknown as PrismaClient;
+
+    const generated = await generateMediaFromTool({
+      name: "generate_image",
+      args: { prompt: "Lançamento Althius", aspect_ratio: "4:5", format: "png" },
+      executionId: "exec-gen-ig",
+      provider: mediaProvider,
+      prisma,
+      context: connCtx,
+      run: { id: "run-ig", threadId: "th-1", botId: "bot-1", spaceId: "workspace", userId: USER },
+      attach: async (output) => {
+        storedBytes = output.bytes;
+        artifactRow.size = output.bytes.byteLength;
+        return {
+          artifactId: artifactRow.id,
+          block: {
+            kind: "image",
+            artifactId: artifactRow.id,
+            mimeType: output.mimeType,
+            name: artifactRow.name,
+          },
+        };
+      },
+      publish: async () => undefined,
+    });
+    expect(generated).toEqual({ status: "completed", artifactId: artifactRow.id });
+
+    const computerGet = vi.fn();
+    const runCtx = {
+      run: { id: "run-ig", spaceId: "workspace", userId: USER },
+      bot: { id: "bot-1" },
+      thread: { id: "th-1" },
+      context: connCtx,
+      computer: { mode: "private", get: computerGet },
+      deps: {
+        connector,
+        prisma,
+        artifacts: { get: vi.fn(async () => storedBytes) },
+        artifactMediaUrl: (artifactId: string, options?: { format?: "jpeg" }) =>
+          signArtifactDownloadUrl({
+            baseUrl: "https://app.althius.com.br",
+            secret: "test-signing-secret",
+            artifactId,
+            format: options?.format,
+          }),
+        events: { append: vi.fn() },
+      },
+    } as unknown as RunContext;
+
+    const publishResult = await connectorTool(runCtx, {
+      name: "INSTAGRAM_CREATE_POST",
+      args: {
+        ig_user_id: "ig_user_1",
+        image_url: `attachments/${artifactRow.id}.png`,
+        caption: "Novo post",
+      },
+      effectKey: "effect-ig-post",
+      connectorCall: {
+        tool: "INSTAGRAM_CREATE_POST",
+        args: {
+          ig_user_id: "ig_user_1",
+          image_url: `attachments/${artifactRow.id}.png`,
+          caption: "Novo post",
+        },
+        executionId: "effect-ig-post",
+      },
+      finish: (value: unknown) => value,
+    } as unknown as ToolCall);
+
+    expect(computerGet).not.toHaveBeenCalled();
+    expect(publishResult).toMatchObject({ data: { ok: true } });
+    const exec = fake.executions.find((entry) => entry.tool === "INSTAGRAM_CREATE_POST");
+    expect(exec).toBeDefined();
+    const signedUrl = new URL(String(exec?.args.image_url));
+    expect(signedUrl.origin).toBe("https://app.althius.com.br");
+    expect(signedUrl.pathname).toBe(`/api/artifacts/${artifactRow.id}`);
+    expect(signedUrl.searchParams.get("fmt")).toBe("jpeg");
+
+    const socialJpeg = await convertArtifactToSocialJpeg(storedBytes);
+    const meta = await sharp(Buffer.from(socialJpeg)).metadata();
+    expect(meta.format).toBe("jpeg");
+    expect(meta.width).toBeGreaterThanOrEqual(1080);
   });
 });

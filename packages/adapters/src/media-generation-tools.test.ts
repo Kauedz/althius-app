@@ -109,15 +109,70 @@ describe("bot media tools", () => {
     }
     expect(externalEffect.create).not.toHaveBeenCalled();
   });
-  it("enforces durable two-submission limit", async () => {
+  it("enforces configurable per-run limit with a hard cap of 10 and supports a 5-slide carousel", async () => {
     const { options, externalEffect, provider } = setup();
     externalEffect.create.mockRejectedValue({ code: "P2002" });
     const generate = vi.spyOn(provider, "generateImage");
     expect(await generateMediaFromTool(options)).toMatchObject({
-      error: expect.stringContaining("limit reached"),
+      error: "Media generation limit reached (10 submissions per run).",
+    });
+    expect(externalEffect.create).toHaveBeenCalledTimes(10);
+    expect(generate).not.toHaveBeenCalled();
+
+    externalEffect.create.mockClear();
+    expect(await generateMediaFromTool({ ...options, maxSubmissionsPerRun: 2 })).toMatchObject({
+      error: "Media generation limit reached (2 submissions per run).",
     });
     expect(externalEffect.create).toHaveBeenCalledTimes(2);
-    expect(generate).not.toHaveBeenCalled();
+
+    externalEffect.create.mockClear();
+    expect(await generateMediaFromTool({ ...options, maxSubmissionsPerRun: 99 })).toMatchObject({
+      error: "Media generation limit reached (10 submissions per run).",
+    });
+    expect(externalEffect.create).toHaveBeenCalledTimes(10);
+
+    // Five slides in one run fit comfortably under the default 10-submission limit.
+    const usedSlots = new Set<string>();
+    const carouselSetup = setup();
+    carouselSetup.externalEffect.create.mockImplementation(
+      async ({ data }: { data: { idempotencyKey: string } }) => {
+        if (usedSlots.has(data.idempotencyKey)) {
+          throw { code: "P2002" };
+        }
+        usedSlots.add(data.idempotencyKey);
+        return {
+          id: `job-${usedSlots.size}`,
+          status: "media_submitting",
+          result: { provider: "fake" },
+        };
+      },
+    );
+    carouselSetup.attach.mockImplementation(async () => ({
+      artifactId: `artifact-${usedSlots.size}`,
+      block: { kind: "image", artifactId: `artifact-${usedSlots.size}`, name: "slide.jpg" },
+    }));
+    const results = [];
+    for (let slide = 1; slide <= 5; slide++) {
+      results.push(
+        await generateMediaFromTool({
+          ...carouselSetup.options,
+          executionId: `exec-slide-${slide}`,
+          args: { prompt: `Slide ${slide}`, aspect_ratio: "4:5", format: "jpeg" },
+        }),
+      );
+    }
+    expect(results).toEqual([
+      { status: "completed", artifactId: "artifact-1" },
+      { status: "completed", artifactId: "artifact-2" },
+      { status: "completed", artifactId: "artifact-3" },
+      { status: "completed", artifactId: "artifact-4" },
+      { status: "completed", artifactId: "artifact-5" },
+    ]);
+    expect(carouselSetup.attach).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: "image/jpeg" }),
+      "generated-job-5.jpg",
+      expect.objectContaining({ id: "job-5" }),
+    );
   });
   it("does not rebill a replayed execution", async () => {
     const { options, externalEffect, row, provider } = setup();

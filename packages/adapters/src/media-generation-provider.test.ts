@@ -5,6 +5,7 @@ import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import {
   FakeMediaGenerationProvider,
   FalMediaGenerationProvider,
+  falImageSizeForAspectRatio,
 } from "./media-generation-provider.js";
 
 const context: AdapterContext = {
@@ -80,9 +81,39 @@ describe("media generation connection", () => {
     expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toMatchObject({
       prompt: "draw",
       num_images: 1,
+      image_size: "square",
       output_format: "png",
     });
     expect(new Headers(fetch.mock.calls[3]![1]?.headers).has("authorization")).toBe(false);
+  });
+  it("maps aspectRatio and format inside the fal adapter and accepts image/jpeg", async () => {
+    expect(falImageSizeForAspectRatio(undefined)).toBe("square");
+    expect(falImageSizeForAspectRatio("1:1")).toBe("square");
+    expect(falImageSizeForAspectRatio("4:5")).toEqual({ width: 1080, height: 1350 });
+    expect(falImageSizeForAspectRatio("9:16")).toBe("portrait_16_9");
+    expect(falImageSizeForAspectRatio("16:9")).toBe("landscape_16_9");
+
+    const { fetch, provider } = setup(
+      json(job),
+      json({ status: "COMPLETED" }),
+      json({ images: [{ url: "https://cdn.example.test/image.jpg" }] }),
+      new Response("jpeg-bytes", { headers: { "content-type": "image/jpeg; charset=utf-8" } }),
+    );
+    expect(
+      await provider.generateImage(
+        { prompt: "post cover", aspectRatio: "4:5", format: "jpeg" },
+        context,
+      ),
+    ).toEqual({
+      mimeType: "image/jpeg",
+      bytes: new TextEncoder().encode("jpeg-bytes"),
+    });
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toMatchObject({
+      prompt: "post cover",
+      num_images: 1,
+      image_size: { width: 1080, height: 1350 },
+      output_format: "jpeg",
+    });
   });
   it("translates async submission, queue status, completion and failure", async () => {
     const { provider, fetch } = setup(

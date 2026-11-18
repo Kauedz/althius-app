@@ -171,7 +171,10 @@ async function promoteWorkspaceMediaArgs(
   const promotedByRaw = new Map<string, string>();
   let index = 0;
   for (const raw of candidates) {
-    const normalized = raw.trim().replace(/^(?:\.[\\/])+/, "").replace(/\\/g, "/");
+    const normalized = raw
+      .trim()
+      .replace(/^(?:\.[\\/])+/, "")
+      .replace(/\\/g, "/");
     let storedPath: string;
     try {
       storedPath = resolveBotUploadPath(ctx.computer.mode, bot.id, normalized);
@@ -257,9 +260,9 @@ async function prepareConnectorCallArgs(
       const bytes = await deps.artifacts.get(row.storageKey, context);
       return { name: row.name, mimeType: row.mimeType, bytes };
     },
-    signArtifactUrl(artifactId) {
+    signArtifactUrl(artifactId, options) {
       if (!promoted.has(artifactId) && !ownedById.has(artifactId)) return undefined;
-      return deps.artifactMediaUrl?.(artifactId);
+      return deps.artifactMediaUrl?.(artifactId, options);
     },
   };
 

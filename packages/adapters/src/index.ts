@@ -215,6 +215,7 @@ export * from "./site-cnpj.js";
 export * from "./skill-tools.js";
 export * from "./slack-install-provider.js";
 export * from "./smtp-email.js";
+export * from "./social-image.js";
 export * from "./storage-migration.js";
 export * from "./stripe-billing.js";
 export { SupermemoryMemoryProvider } from "./supermemory-memory-provider.js";
