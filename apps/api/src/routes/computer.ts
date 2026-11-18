@@ -19,6 +19,7 @@ import {
   hasActiveComputerControl,
   isComputerScreenUnavailable,
   isSandboxGoneError,
+  lastRunUsedGraphicalTools,
   provisionComputer,
   queueComputerUpdate,
   rateLimitEnds,
@@ -35,6 +36,7 @@ import {
   takeoverLeaseMs,
   toComputerRef,
   touchRunningComputer,
+  triggerBackgroundComputerPrewarm,
 } from "@althius/adapters";
 import type { Actor, ComputerReleaseReason, ComputerStatus } from "@althius/contracts";
 import {
@@ -77,6 +79,41 @@ export function computerRoutes(ctx: RouterContext) {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),
       ),
+      warm: authed.computer.warm.handler(async ({ context, input }) => {
+        if (!deps.env.computerPrewarmV2Enabled || !deps.env.assistantPrewarmComputer) {
+          return { warmed: false, graphical: false };
+        }
+        const ownedBot = await deps.prisma.bot.findFirst({
+          where: {
+            id: input.botId,
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            archivedAt: null,
+          },
+          select: {
+            id: true,
+            computer: { select: { id: true, state: true } },
+          },
+        });
+        if (!ownedBot?.computer) {
+          throw new ORPCError("NOT_FOUND");
+        }
+        if (ownedBot.computer.state === "running") {
+          return { warmed: false, graphical: false };
+        }
+        const graphical = await lastRunUsedGraphicalTools(deps.prisma, ownedBot.id);
+        const ctx = computerContext(context.actor, ownedBot.id, `warm.${input.reason}`);
+        const warmed = triggerBackgroundComputerPrewarm({
+          deps,
+          botId: ownedBot.id,
+          computerId: ownedBot.computer.id,
+          context: ctx,
+          reason: input.reason,
+          graphical,
+          maxConcurrent: deps.env.computerPrewarmMaxConcurrent,
+        });
+        return { warmed, graphical };
+      }),
       boot: authed.computer.boot.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();

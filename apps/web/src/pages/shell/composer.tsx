@@ -88,6 +88,7 @@ export const Composer = memo(function Composer({
   agentSkills,
   onSlashOpen,
   onSlashAction,
+  onFocus,
   draftKey,
   enterToSend,
 }: {
@@ -130,6 +131,7 @@ export const Composer = memo(function Composer({
   agentSkills?: AgentSkillCatalogEntry[];
   onSlashOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
+  onFocus?: () => void;
   draftKey: string;
   enterToSend: boolean;
 }) {
@@ -847,6 +849,7 @@ export const Composer = memo(function Composer({
                   )?.query ?? null,
                 );
               }}
+              onFocus={() => onFocus?.()}
               onPaste={handlePaste}
               onKeyDown={(event) => {
                 rememberSelection(event.currentTarget);

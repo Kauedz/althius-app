@@ -97,6 +97,18 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, COMPUTER_FUSED_ACTIONS_ENABLED: "true" }).computerFusedActionsEnabled,
     ).toBe(true);
+    expect(loadEnv({ ...base }).computerPrewarmV2Enabled).toBe(false);
+    expect(loadEnv({ ...base }).computerPrewarmMaxConcurrent).toBe(2);
+    expect(
+      loadEnv({
+        ...base,
+        COMPUTER_PREWARM_V2_ENABLED: "true",
+        COMPUTER_PREWARM_MAX_CONCURRENT: "4",
+      }),
+    ).toMatchObject({
+      computerPrewarmV2Enabled: true,
+      computerPrewarmMaxConcurrent: 4,
+    });
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

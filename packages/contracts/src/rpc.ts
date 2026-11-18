@@ -813,6 +813,9 @@ export const appContract = {
   computer: {
     status: oc.input(botId).output(ComputerStatusSchema),
     boot: oc.input(botId).output(ComputerStatusSchema),
+    warm: oc
+      .input(z.object({ botId: Id, reason: z.enum(["panel", "composer"]) }))
+      .output(z.object({ warmed: z.boolean(), graphical: z.boolean() })),
     stop: oc.input(botId).output(ComputerStatusSchema),
     recover: oc.input(botId).output(ComputerUpdateSchema),
     reset: oc.input(botId).output(ComputerStatusSchema),

@@ -40,6 +40,7 @@ import { PageLoading } from "../components/PageLoading";
 import type { ArtifactTarget } from "../lib/artifact-open";
 import { authClient } from "../lib/auth";
 import {
+  getComputerPrewarmV2Enabled,
   isAnyMarketingEnabled,
   peekBootstrapSeed,
   subscribeMarketingFlags,
@@ -1148,6 +1149,18 @@ function SpaceShell() {
               }
               agentSkills={agentSkills}
               onSlashOpen={refreshAgentSkills}
+              onFocus={() => {
+                if (
+                  getComputerPrewarmV2Enabled() &&
+                  active &&
+                  !inGroup &&
+                  computer?.state !== "running"
+                ) {
+                  void rpc.computer
+                    .warm({ botId: active.id, reason: "composer" })
+                    .catch(() => undefined);
+                }
+              }}
               onSlashAction={(action) => {
                 if (action === "chat-settings") {
                   setPanel(inGroup ? "group-settings" : "settings");

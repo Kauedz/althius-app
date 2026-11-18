@@ -164,6 +164,9 @@ export interface RouterDeps {
     assistantServerUrl?: string;
     ticketBoardEnabled?: boolean;
     assistantTodayViewEnabled?: boolean;
+    assistantPrewarmComputer?: boolean;
+    computerPrewarmV2Enabled?: boolean;
+    computerPrewarmMaxConcurrent?: number;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

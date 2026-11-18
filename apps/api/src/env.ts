@@ -66,6 +66,8 @@ export interface AppEnv {
   computerTimingEnabled: boolean;
   computerObservationJpegEnabled: boolean;
   computerFusedActionsEnabled: boolean;
+  computerPrewarmV2Enabled: boolean;
+  computerPrewarmMaxConcurrent: number;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -265,6 +267,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     computerTimingEnabled: source.COMPUTER_TIMING_ENABLED === "true",
     computerObservationJpegEnabled: source.COMPUTER_OBSERVATION_JPEG_ENABLED === "true",
     computerFusedActionsEnabled: source.COMPUTER_FUSED_ACTIONS_ENABLED === "true",
+    computerPrewarmV2Enabled: source.COMPUTER_PREWARM_V2_ENABLED === "true",
+    computerPrewarmMaxConcurrent: positiveInt(source.COMPUTER_PREWARM_MAX_CONCURRENT, 2),
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",
@@ -378,6 +382,13 @@ function browserMonitoringFromEnv(source: NodeJS.ProcessEnv): AppEnv["browserMon
     release: optional(source.SENTRY_RELEASE) ?? (sha === "unknown" ? undefined : sha),
     pseudonymSecret: monitoringPseudonymSecret(source),
   };
+}
+
+function positiveInt(value: string | undefined, fallback: number): number {
+  const raw = value?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function voiceSummaryMinCharsFromEnv(value: string | undefined): number | undefined {
