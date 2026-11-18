@@ -200,6 +200,7 @@ import {
   SpaceAvailabilitySchema,
   SpaceMemoryConfigSchema,
   SpaceNavigationSchema,
+  SpaceRoutineSummarySchema,
   SpaceSchema,
   SpreadsheetPreviewSchema,
   TaughtSkillSchema,
@@ -923,6 +924,7 @@ export const appContract = {
     listForMentions: oc
       .input(z.object({ botIds: z.array(Id).min(1).max(ROUTINE_MENTION_BATCH_MAX) }))
       .output(z.array(z.object({ botId: Id, routines: z.array(RoutineSchema) }))),
+    listSpace: oc.output(z.array(SpaceRoutineSummarySchema)),
     list: oc.input(botId).output(z.array(RoutineSchema)),
     history: oc
       .input(

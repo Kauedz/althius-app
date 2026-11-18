@@ -167,6 +167,7 @@ export interface RouterDeps {
     assistantTodayViewEnabled?: boolean;
     teamMapEnabled?: boolean;
     teamMapBroadcastEnabled?: boolean;
+    automationsPageEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

@@ -92,6 +92,10 @@ describe("loadEnv", () => {
     expect(loadEnv({ ...base, TEAM_MAP_BROADCAST_ENABLED: "true" }).teamMapBroadcastEnabled).toBe(
       true,
     );
+    expect(loadEnv(base).automationsPageEnabled).toBe(false);
+    expect(loadEnv({ ...base, AUTOMATIONS_PAGE_ENABLED: "true" }).automationsPageEnabled).toBe(
+      true,
+    );
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

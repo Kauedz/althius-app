@@ -29,6 +29,8 @@ vi.mock("./lib/bootstrap", () => ({
   subscribeTicketBoardEnabled: () => () => {},
   getTeamMapEnabled: () => false,
   subscribeTeamMapEnabled: () => () => {},
+  getAutomationsPageEnabled: () => false,
+  subscribeAutomationsPageEnabled: () => () => {},
   subscribeMarketingFlags: () => () => {},
   isAnyMarketingEnabled: () => false,
 }));

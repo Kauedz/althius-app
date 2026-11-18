@@ -51,6 +51,39 @@ export function routinesRoutes(ctx: RouterContext) {
           routines: rows.filter((row) => row.botId === bot.id).map((row) => routineDto(row, actor)),
         }));
       }),
+      listSpace: authed.routines.listSpace.handler(async ({ context }) => {
+        if (!deps.env.automationsPageEnabled) {
+          throw new ORPCError("NOT_FOUND");
+        }
+        const { actor } = context;
+        // Reuse the exact ownership and non-archived predicates of routines.list / listForMentions
+        // in one relational query (no N+1 per bot or routine).
+        const rows = await deps.prisma.routine.findMany({
+          where: {
+            spaceId: actor.spaceId,
+            bot: {
+              spaceId: actor.spaceId,
+              userId: actor.userId,
+              archivedAt: null,
+            },
+          },
+          include: {
+            bot: { select: { name: true, color: true } },
+            runs: {
+              orderBy: [{ createdAt: "desc" }],
+              take: 1,
+              select: { status: true },
+            },
+          },
+          orderBy: [{ active: "desc" }, { nextRunAt: "asc" }, { createdAt: "asc" }],
+        });
+        return rows.map((row) => ({
+          ...routineDto(row, actor),
+          botName: row.bot.name,
+          botColor: row.bot.color,
+          lastRunStatus: row.runs[0]?.status ?? null,
+        }));
+      }),
       history: authed.routines.history.handler(async ({ context, input }) =>
         listRoutineRuns(deps.prisma, context.actor, input.routineId, input.before, input.limit),
       ),

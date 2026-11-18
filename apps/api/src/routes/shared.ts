@@ -41,6 +41,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     assistantTodayViewEnabled: deps.env.assistantTodayViewEnabled === true,
     teamMapEnabled: deps.env.teamMapEnabled === true,
     teamMapBroadcastEnabled: deps.env.teamMapBroadcastEnabled === true,
+    automationsPageEnabled: deps.env.automationsPageEnabled === true,
     marketingFlags: {
       marketingAdsDashboardEnabled: deps.env.marketingAdsDashboardEnabled === true,
       marketingPostsEnabled: deps.env.marketingPostsEnabled === true,

@@ -946,6 +946,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ticketBoardEnabled,
       teamMapEnabled: env.teamMapEnabled,
       teamMapBroadcastEnabled: env.teamMapBroadcastEnabled,
+      automationsPageEnabled: env.automationsPageEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,

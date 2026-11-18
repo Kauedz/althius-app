@@ -15,6 +15,7 @@ let ticketBoardEnabled = false;
 let todayViewEnabled = false;
 let teamMapEnabled = false;
 let teamMapBroadcastEnabled = false;
+let automationsPageEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -33,6 +34,9 @@ export function getTeamMapEnabled() {
 export function getTeamMapBroadcastEnabled() {
   return teamMapBroadcastEnabled;
 }
+export function getAutomationsPageEnabled() {
+  return automationsPageEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -47,6 +51,7 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
 }
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 export const subscribeTeamMapEnabled = subscribeTicketBoardEnabled;
+export const subscribeAutomationsPageEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -141,6 +146,7 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
   teamMapEnabled = Boolean(bootstrap.me.teamMapEnabled);
   teamMapBroadcastEnabled = Boolean(bootstrap.me.teamMapBroadcastEnabled);
+  automationsPageEnabled = Boolean(bootstrap.me.automationsPageEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

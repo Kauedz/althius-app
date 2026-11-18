@@ -28,9 +28,11 @@ import { PageLoading } from "./components/PageLoading";
 import { SubscriptionGate } from "./components/SubscriptionGate";
 import { authClient } from "./lib/auth";
 import {
+  getAutomationsPageEnabled,
   getTeamMapEnabled,
   getTicketBoardEnabled,
   isAnyMarketingEnabled,
+  subscribeAutomationsPageEnabled,
   subscribeMarketingFlags,
   subscribeTeamMapEnabled,
   subscribeTicketBoardEnabled,
@@ -80,6 +82,9 @@ const ArtifactsPage = lazyComponent(() =>
 const BoardPage = lazyComponent(() => import("./pages/Board").then((module) => module.BoardPage));
 const TeamMapPage = lazyComponent(() =>
   import("./pages/team-map/TeamMapPage").then((module) => module.TeamMapPage),
+);
+const AutomationsPage = lazyComponent(() =>
+  import("./pages/automations/AutomationsPage").then((module) => module.AutomationsPage),
 );
 const AdminPluginsPage = lazyComponent(() =>
   import("./pages/AdminPluginsPage").then((module) => module.AdminPluginsPage),
@@ -166,6 +171,11 @@ function SessionApp() {
   const teamMapEnabled = useSyncExternalStore(
     subscribeTeamMapEnabled,
     getTeamMapEnabled,
+    () => false,
+  );
+  const automationsPageEnabled = useSyncExternalStore(
+    subscribeAutomationsPageEnabled,
+    getAutomationsPageEnabled,
     () => false,
   );
   const marketingEnabled = useSyncExternalStore(
@@ -374,6 +384,9 @@ function SessionApp() {
                 <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
                 {ticketBoardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}
                 {teamMapEnabled ? <Route path="/app/equipe" element={<TeamMapPage />} /> : null}
+                {automationsPageEnabled ? (
+                  <Route path="/app/automations" element={<AutomationsPage />} />
+                ) : null}
                 <Route path="/app/x/:linkId" element={<NavLinkPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
               </Route>

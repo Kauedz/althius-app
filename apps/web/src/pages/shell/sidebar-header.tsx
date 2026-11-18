@@ -1,10 +1,23 @@
 import type { Bot } from "@althius/contracts";
 import { AlthiusMark, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Bell, Network, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import {
+  Bell,
+  CalendarClock,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+} from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
-import { getTeamMapEnabled, subscribeTeamMapEnabled } from "../../lib/bootstrap";
+import {
+  getAutomationsPageEnabled,
+  getTeamMapEnabled,
+  subscribeAutomationsPageEnabled,
+  subscribeTeamMapEnabled,
+} from "../../lib/bootstrap";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import { WindowChrome } from "../WindowChrome";
@@ -66,6 +79,11 @@ export function SidebarHeader({
     getTeamMapEnabled,
     () => false,
   );
+  const automationsPageEnabled = useSyncExternalStore(
+    subscribeAutomationsPageEnabled,
+    getAutomationsPageEnabled,
+    () => false,
+  );
   const hasWindowChrome = Boolean(desktopBridge());
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   return (
@@ -89,6 +107,23 @@ export function SidebarHeader({
               className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
             >
               <Network size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
+        {automationsPageEnabled && !mini ? (
+          <IconTooltip label={t`Automations`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t`Automations`}
+              data-testid="automations-nav"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                navigate("/app/automations");
+              }}
+              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+            >
+              <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
             </Button>
           </IconTooltip>
         ) : null}

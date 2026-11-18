@@ -556,6 +556,13 @@ export const RoutineSchema = z.object({
 });
 export type Routine = z.infer<typeof RoutineSchema>;
 
+export const SpaceRoutineSummarySchema = RoutineSchema.extend({
+  botName: z.string(),
+  botColor: z.string(),
+  lastRunStatus: z.string().nullable(),
+});
+export type SpaceRoutineSummary = z.infer<typeof SpaceRoutineSummarySchema>;
+
 export const CreateRoutineInput = z
   .object({
     botId: Id,
@@ -1904,6 +1911,7 @@ export const MeSchema = z.object({
   assistantTodayViewEnabled: z.boolean().optional(),
   teamMapEnabled: z.boolean().optional(),
   teamMapBroadcastEnabled: z.boolean().optional(),
+  automationsPageEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */
