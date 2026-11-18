@@ -64,6 +64,7 @@ export interface AppEnv {
   assistantTodayViewEnabled: boolean;
   assistantExtendedToolsEnabled: boolean;
   computerTimingEnabled: boolean;
+  computerObservationJpegEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -261,6 +262,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     assistantTodayViewEnabled: source.ASSISTANT_TODAY_VIEW_ENABLED === "true",
     assistantExtendedToolsEnabled: source.ASSISTANT_EXTENDED_TOOLS_ENABLED === "true",
     computerTimingEnabled: source.COMPUTER_TIMING_ENABLED === "true",
+    computerObservationJpegEnabled: source.COMPUTER_OBSERVATION_JPEG_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",

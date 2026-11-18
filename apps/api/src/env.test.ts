@@ -88,6 +88,11 @@ describe("loadEnv", () => {
     ).toBe(true);
     expect(loadEnv({ ...base }).computerTimingEnabled).toBe(false);
     expect(loadEnv({ ...base, COMPUTER_TIMING_ENABLED: "true" }).computerTimingEnabled).toBe(true);
+    expect(loadEnv({ ...base }).computerObservationJpegEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_OBSERVATION_JPEG_ENABLED: "true" })
+        .computerObservationJpegEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);
