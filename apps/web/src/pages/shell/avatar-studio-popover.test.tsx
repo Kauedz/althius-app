@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 
 import type { BotAvatarSet } from "@althius/contracts";
-import { CELESTIAL_BODY_KEYS } from "@althius/core";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/ui-web";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
@@ -77,48 +76,33 @@ describe("selectable bot icon sets", () => {
   it("keeps a legacy appearance on open, saves an Orbe switch, and restores the saved set on reload", async () => {
     await render("#10B981");
     await click("Customize bot avatar");
-    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelector(".althius-celestial")).not.toBeNull();
+    expect(button("Signal").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".alt-sinal")).not.toBeNull();
     expect(changed).not.toHaveBeenCalled();
     await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
-    expect(document.querySelector(".althius-logo-avatar")).not.toBeNull();
+    expect(document.querySelector(".alt-pico")).not.toBeNull();
     await render("#10B981", "althius", "reload");
     await click("Customize bot avatar");
     expect(button("Orbe").getAttribute("aria-selected")).toBe("true");
-    await click("Planets");
+    await click("Signal");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "organic");
-    expect(document.querySelector(".althius-celestial")).not.toBeNull();
+    expect(document.querySelector(".alt-sinal")).not.toBeNull();
   });
 
-  it("offers the eight celestial bodies in one row and nothing else", async () => {
+  it("offers colors only, with no shape grid", async () => {
     await render("#10B981");
     await click("Customize bot avatar");
-    const bodies = [...document.querySelectorAll('button[aria-label^="Shape "]')];
-    expect(bodies).toHaveLength(CELESTIAL_BODY_KEYS.length);
-    expect(bodies.map((node) => node.querySelector("svg")?.getAttribute("data-body"))).toEqual([
-      ...CELESTIAL_BODY_KEYS,
-    ]);
-    expect(document.querySelector('button[aria-label="wedge"]')).toBeNull();
+    expect(document.querySelector('button[aria-label^="Shape "]')).toBeNull();
+    expect(document.querySelector('[data-testid="avatar-studio-default"]')).toBeNull();
   });
 
-  it("saves the chosen body as a shape and keeps the color", async () => {
+  it("saves a chosen color as a plain color", async () => {
     await render("#10B981");
     await click("Customize bot avatar");
-    await click("Shape 3");
-    expect(changed).toHaveBeenLastCalledWith("#10B981::shape_2", undefined);
-    expect(button("Shape 3").getAttribute("aria-pressed")).toBe("true");
     await click("Color #EF4444");
-    expect(changed).toHaveBeenLastCalledWith("#EF4444::shape_2", undefined);
+    expect(changed).toHaveBeenLastCalledWith("#EF4444", undefined);
   });
-
-  it("returns to the bot's own body with Default", async () => {
-    await render("#10B981::shape_5", "organic");
-    await click("Customize bot avatar");
-    await click("Default");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
-  });
-
   it("leaves a photo intact until the user explicitly selects another set", async () => {
     const photo = "data:image/png;base64,abc";
     await render(photo);
@@ -131,13 +115,13 @@ describe("selectable bot icon sets", () => {
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });
 
-  it("keeps an explicit body and its chosen set while changing colour", async () => {
+  it("reads a legacy shape value, keeps its set and saves a plain colour", async () => {
     await render("#8B5CF6::shape_2", "organic");
     await click("Customize bot avatar");
     expect(changed).not.toHaveBeenCalled();
     await click("Color #10B981");
-    expect(changed).toHaveBeenLastCalledWith("#10B981::shape_2", undefined);
-    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
+    expect(button("Signal").getAttribute("aria-selected")).toBe("true");
     await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
   });

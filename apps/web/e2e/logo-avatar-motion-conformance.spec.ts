@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 import type { LogoAvatarActivity } from "../../../packages/core/src/logo-avatar-activity";
 import type { LogoAvatarFrame } from "../../../packages/core/src/logo-avatar-motion";
 import { logoAvatarDelay, logoAvatarFrame } from "../../../packages/core/src/logo-avatar-motion";
@@ -27,7 +27,7 @@ for (const activity of activities)
           .locator("article");
         await expect(cards).toHaveCount(6);
         for (let index = 0; index < identities.length; index++) {
-          const avatar = cards.nth(index).locator('.althius-logo-avatar[width="104"]');
+          const avatar = cards.nth(index).locator('.alt-pico[width="104"]');
           await expect(avatar).toHaveAttribute("data-activity", activity);
           const color = await avatar.getAttribute("data-color");
           const traits = logoAvatarTraits(identities[index]!, color);

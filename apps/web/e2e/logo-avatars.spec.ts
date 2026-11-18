@@ -1,4 +1,4 @@
-import { BOT_AVATAR_COLORS, DEFAULT_BOT_AVATAR_COLOR, LOGO_AVATAR_DRAWING } from "@althius/core";
+﻿import { BOT_AVATAR_COLORS, DEFAULT_BOT_AVATAR_COLOR, LOGO_AVATAR_DRAWING } from "@althius/core";
 import { expect, test } from "@playwright/test";
 import { captureScreenshot } from "./helpers";
 
@@ -18,7 +18,7 @@ test("renders the astronaut in every requested pose in both themes", async ({ pa
       false,
     );
     const smallAnimations = await page
-      .locator('.althius-logo-avatar[data-motion="false"]')
+      .locator('.alt-pico[data-motion="false"]')
       .evaluateAll((elements) =>
         elements.flatMap((element) =>
           element.getAnimations({ subtree: true }).map((animation) => animation.playState),
@@ -26,7 +26,7 @@ test("renders the astronaut in every requested pose in both themes", async ({ pa
       );
     expect(smallAnimations).toEqual([]);
     await expect(page.locator(".althius-bot-avatar-picture img")).toBeVisible();
-    await expect(page.locator(".althius-celestial").first()).toBeVisible();
+    await expect(page.locator(".alt-sinal").first()).toBeVisible();
     await captureScreenshot(page, testInfo, `logo-avatar-study-${theme}`);
   }
   expect(errors).toEqual([]);
@@ -85,8 +85,8 @@ test("idle floats, working pulses the dot, and reduced motion holds still", asyn
   expect(await dot.evaluate((node) => getComputedStyle(node).transform)).not.toEqual(first);
   const quiet = page.getByRole("region", { name: "Quiet states and custom avatars" });
   const [waiting, error] = [
-    quiet.locator('.althius-logo-avatar[data-activity="waiting"]'),
-    quiet.locator('.althius-logo-avatar[data-activity="error"]'),
+    quiet.locator('.alt-pico[data-activity="waiting"]'),
+    quiet.locator('.alt-pico[data-activity="error"]'),
   ];
   await expect(waiting.locator(".logo-avatar-dot")).toHaveCSS(
     "animation-name",
@@ -97,7 +97,7 @@ test("idle floats, working pulses the dot, and reduced motion holds still", asyn
   await expect(error.locator(".logo-avatar-dot")).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const animated = await page
-    .locator(".althius-logo-avatar")
+    .locator(".alt-pico")
     .evaluateAll((elements) =>
       elements.flatMap((element) =>
         element.getAnimations({ subtree: true }).map((animation) => animation.playState),
@@ -172,7 +172,7 @@ test("activity changes keep the elapsed phase", async ({ page }) => {
     .getByRole("region", { name: "Transitions and runtime events" })
     .locator("article")
     .first();
-  const avatar = switcher.locator(".althius-logo-avatar[role=img]");
+  const avatar = switcher.locator(".alt-pico[role=img]");
   await page.waitForTimeout(650);
   const elapsed = () =>
     avatar.evaluate((element) => {
@@ -253,7 +253,7 @@ test("seed colours colour the dot through rerenders and reloads at actual avatar
 }, testInfo) => {
   for (const theme of ["light", "dark"]) {
     await page.goto(`/e2e/fixtures/logo-avatars.html?seeded=1&count=18&theme=${theme}`);
-    const avatars = page.getByTestId("seeded-fleet").locator(".althius-logo-avatar");
+    const avatars = page.getByTestId("seeded-fleet").locator(".alt-pico");
     await expect(avatars).toHaveCount(72);
     const dots = () =>
       avatars.evaluateAll((nodes) =>
