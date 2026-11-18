@@ -211,7 +211,7 @@ Close with what you could not see, such as accounts with no stage or no recorded
   },
   {
     name: "Dashboards publicados",
-    description: "Cria páginas HTML estáticas responsivas e publica em link público seguro.",
+    description: "Cria páginas HTML responsivas e publica em link público seguro.",
     body: `Build clean, responsive interactive HTML dashboards and publish them only when explicitly asked to share.
 
 1. Choose the smallest deliverable that answers the question:

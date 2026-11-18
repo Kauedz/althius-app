@@ -343,7 +343,7 @@ const threadSendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
   text: z.string().optional(),
   /**
-   * Private instructions for the model (ids, tool hints). Stored on the task prompt only â€”
+   * Private instructions for the model (ids, tool hints). Stored on the task prompt only —
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),

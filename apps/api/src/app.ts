@@ -1553,7 +1553,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           return;
         }
         // Bridge is still starting (or retrying). Do not fall through to the
-        // personal-line inbound path Ã¢â‚¬â€ that bypasses externalMessage ownership
+        // personal-line inbound path — that bypasses externalMessage ownership
         // and can wake routines for unlinked TeamChat senders.
         if (teamChatInitTask) {
           const pending = pendingTeamChatInbound.enqueue(event);

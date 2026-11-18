@@ -460,7 +460,7 @@ function list(value: string | undefined): string[] {
   return (value ?? "").split(/[\s,]+/).filter(Boolean);
 }
 
-/** SHA-256 signing certificate fingerprints, normalized to the `AA:BB:Ã¢â‚¬Â¦` form Digital Asset Links uses. */
+/** SHA-256 signing certificate fingerprints, normalized to the `AA:BB:…` form Digital Asset Links uses. */
 function androidCertFingerprints(value: string | undefined): string[] {
   return list(value).map((fingerprint) => {
     const hex = fingerprint.replace(/:/g, "");

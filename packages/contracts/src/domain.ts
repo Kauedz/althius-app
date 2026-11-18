@@ -1371,7 +1371,7 @@ export type MessagingInstallationsStatus = z.infer<typeof MessagingInstallations
 
 export const MessagingStatusSchema = z.object({
   enabled: z.boolean(),
-  /** Messaging platforms mounted on this deployment (sendblue, slack, Ã¢â‚¬Â¦). */
+  /** Messaging platforms mounted on this deployment (sendblue, slack, …). */
   providers: z.array(z.string()),
   /** Where to send a link code, by provider, for platforms reached through one line. */
   addresses: z.record(z.string(), z.string()).optional(),
@@ -1978,7 +1978,7 @@ export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"]
 
 /** Team sizes as shown: en dashes for ranges, and the open-ended bucket as "200+". */
 export function signupSurveyTeamSizeLabel(size: (typeof SIGNUP_SURVEY_TEAM_SIZES)[number]): string {
-  return size === "201+" ? "200+" : size.replace("-", "Ã¢â‚¬â€œ");
+  return size === "201+" ? "200+" : size.replace("-", "–");
 }
 
 /** Every answer is optional; an empty survey records that the user skipped it. */
