@@ -1,8 +1,26 @@
-import type { MarketingAdPlatform, MarketingConnectionState } from "@althius/contracts";
+import type {
+  AdDailyPoint,
+  MarketingAdPlatform,
+  MarketingConnectionState,
+} from "@althius/contracts";
 import { MARKETING_AD_PLATFORMS } from "@althius/contracts";
-import { Badge, Button, Checkbox, cn } from "@althius/ui-web";
+import { Badge, Button, Checkbox, cn, Input } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { AlertTriangle, CheckCircle2, Clock, Link2, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Link2,
+  MessageSquare,
+  MousePointerClick,
+  RefreshCw,
+  Search,
+  TrendingUp,
+  Users,
+  WalletMinimal,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SubtleNumber } from "../../components/SubtleNumber";
@@ -39,11 +57,246 @@ function daysAgoKey(daysAgo: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+type DailyMetric = "spend" | "impressions" | "clicks" | "leads";
+type SortField = "name" | "spend" | "clicks" | "ctr" | "leads" | "cpl";
+
+function campaignStatusTone(status: string): string {
+  const normalized = status.toLowerCase();
+  if (normalized === "active" || normalized === "live" || normalized === "enabled") {
+    return "border-success/40 bg-success/10 text-success";
+  }
+  if (normalized === "paused") {
+    return "border-warning/40 bg-warning/10 text-warning";
+  }
+  return "border-border bg-muted/60 text-muted-foreground";
+}
+
+function formatCompactAxis(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}k`;
+  return String(Math.round(value));
+}
+
+function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
+  const { t } = useLingui();
+  const [metric, setMetric] = useState<DailyMetric>("clicks");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const currencies = useMemo(() => [...new Set(daily.map((point) => point.currency))], [daily]);
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
+  const activeCurrency =
+    selectedCurrency && currencies.includes(selectedCurrency)
+      ? selectedCurrency
+      : (currencies[0] ?? "BRL");
+
+  const points = useMemo(() => {
+    return daily
+      .filter((point) => point.currency === activeCurrency)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [activeCurrency, daily]);
+
+  if (points.length === 0) return null;
+
+  const metricValueOf = (point: AdDailyPoint): number => {
+    if (metric === "spend") return Number(point.spendMicros) / 1_000_000;
+    if (metric === "impressions") return point.impressions;
+    if (metric === "clicks") return point.clicks;
+    return point.leads;
+  };
+
+  const formatPointValue = (point: AdDailyPoint): string => {
+    if (metric === "spend") return formatCurrencyMicros(point.spendMicros, point.currency);
+    return metricValueOf(point).toLocaleString();
+  };
+
+  const values = points.map(metricValueOf);
+  const rawMax = Math.max(...values, 1);
+  const yMax = rawMax * 1.15;
+  const width = 640;
+  const height = 180;
+  const padX = 12;
+  const padTop = 14;
+  const padBottom = 18;
+  const chartW = width - padX * 2;
+  const chartH = height - padTop - padBottom;
+
+  const coords = points.map((point, index) => {
+    const x =
+      points.length === 1 ? padX + chartW / 2 : padX + (index / (points.length - 1)) * chartW;
+    const y = padTop + chartH - (metricValueOf(point) / yMax) * chartH;
+    return { x, y, point };
+  });
+
+  const linePath = coords
+    .map((pt, index) => `${index === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(" ");
+  const firstCoord = coords[0];
+  const lastCoord = coords[coords.length - 1];
+  const areaPath =
+    firstCoord && lastCoord
+      ? `${linePath} L ${lastCoord.x.toFixed(1)} ${(padTop + chartH).toFixed(1)} L ${firstCoord.x.toFixed(1)} ${(padTop + chartH).toFixed(1)} Z`
+      : "";
+
+  const hovered = hoveredIndex !== null ? coords[hoveredIndex] : undefined;
+  const midIndex = Math.floor(points.length / 2);
+
+  return (
+    <section
+      aria-label={t`Daily performance`}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-medium text-foreground">{t`Daily performance`}</h3>
+          {currencies.length > 1 ? (
+            <div className="flex items-center gap-0.5 rounded-lg border border-border bg-background p-0.5">
+              {currencies.map((cur) => (
+                <Button
+                  key={cur}
+                  type="button"
+                  variant={activeCurrency === cur ? "secondary" : "ghost"}
+                  size="sm"
+                  className="h-6 px-2 text-[11px]"
+                  onClick={() => setSelectedCurrency(cur)}
+                >
+                  {cur}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              {activeCurrency}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-0.5">
+          {(
+            [
+              ["spend", t`Spend`],
+              ["impressions", t`Impressions`],
+              ["clicks", t`Clicks`],
+              ["leads", t`Leads`],
+            ] as const
+          ).map(([key, label]) => (
+            <Button
+              key={key}
+              type="button"
+              variant={metric === key ? "secondary" : "ghost"}
+              size="sm"
+              className="h-6 px-2 text-xs"
+              onClick={() => setMetric(key)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div className="relative">
+        {hovered ? (
+          <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+            <span>{hovered.point.date}</span>
+            <span className="font-semibold text-foreground">{formatPointValue(hovered.point)}</span>
+          </div>
+        ) : (
+          <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+            <span>
+              {points[0]?.date} – {points[points.length - 1]?.date}
+            </span>
+            <span>{t`Peak: ${formatCompactAxis(rawMax)}`}</span>
+          </div>
+        )}
+
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-44 w-full overflow-visible text-foreground"
+          role="img"
+          aria-label={t`Daily ${metric} chart`}
+          onMouseMove={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            if (box.width <= 0 || coords.length === 0) return;
+            const svgX = ((event.clientX - box.left) / box.width) * width;
+            let best = 0;
+            let bestDist = Number.POSITIVE_INFINITY;
+            for (let i = 0; i < coords.length; i++) {
+              const dist = Math.abs((coords[i]?.x ?? 0) - svgX);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+              }
+            }
+            setHoveredIndex(best);
+          }}
+          onMouseLeave={() => setHoveredIndex(null)}
+        >
+          <defs>
+            <linearGradient id="ads-daily-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+
+          {[0, 0.5, 1].map((ratio) => {
+            const y = padTop + chartH * (1 - ratio);
+            return (
+              <line
+                key={ratio}
+                x1={padX}
+                y1={y}
+                x2={width - padX}
+                y2={y}
+                stroke="currentColor"
+                strokeOpacity="0.1"
+                strokeDasharray="3 3"
+              />
+            );
+          })}
+
+          {areaPath ? <path d={areaPath} fill="url(#ads-daily-area)" /> : null}
+          {linePath ? (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : null}
+
+          {coords.map((pt, index) => (
+            <circle
+              key={pt.point.date}
+              cx={pt.x}
+              cy={pt.y}
+              r={hoveredIndex === index ? 4.5 : 2.5}
+              fill="currentColor"
+              fillOpacity={hoveredIndex === index ? 1 : 0.7}
+            />
+          ))}
+        </svg>
+
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+          <span>{points[0]?.date}</span>
+          {points.length > 2 ? <span>{points[midIndex]?.date}</span> : null}
+          {points.length > 1 ? <span>{points[points.length - 1]?.date}</span> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function MarketingCampaignsTab() {
   const { t } = useLingui();
   const navigate = useNavigate();
   const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(30);
   const [platformFilter, setPlatformFilter] = useState<"all" | MarketingAdPlatform>("all");
+  const [campaignQuery, setCampaignQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sortField, setSortField] = useState<SortField>("spend");
+  const [sortDesc, setSortDesc] = useState(true);
   const [busyConnect, setBusyConnect] = useState<MarketingAdPlatform | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -172,6 +425,41 @@ export function MarketingCampaignsTab() {
   const appSetupNeeded = overview?.appSetupNeeded ?? [];
   const banner = connectionMessages[connState];
   const BannerIcon = banner.Icon;
+
+  const availableStatuses = useMemo(() => {
+    if (!overview) return [];
+    return [...new Set(overview.campaigns.map((cmp) => cmp.status))];
+  }, [overview]);
+
+  const filteredCampaigns = useMemo(() => {
+    if (!overview) return [];
+    const q = campaignQuery.trim().toLowerCase();
+    const list = overview.campaigns.filter((cmp) => {
+      if (statusFilter !== "all" && cmp.status !== statusFilter) return false;
+      if (q && !`${cmp.name} ${cmp.adAccountName}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    return list.slice().sort((a, b) => {
+      let diff = 0;
+      if (sortField === "name") diff = a.name.localeCompare(b.name);
+      else if (sortField === "spend") diff = Number(a.spendMicros) - Number(b.spendMicros);
+      else if (sortField === "clicks") diff = a.clicks - b.clicks;
+      else if (sortField === "ctr") diff = (a.ctr ?? -1) - (b.ctr ?? -1);
+      else if (sortField === "leads") diff = a.leads - b.leads;
+      else if (sortField === "cpl") diff = Number(a.cplMicros ?? 0) - Number(b.cplMicros ?? 0);
+      return sortDesc ? -diff : diff;
+    });
+  }, [campaignQuery, overview, sortDesc, sortField, statusFilter]);
+
+  function toggleSort(field: SortField) {
+    if (sortField === field) {
+      setSortDesc((prev) => !prev);
+      return;
+    }
+    setSortField(field);
+    setSortDesc(field !== "name");
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -316,42 +604,74 @@ export function MarketingCampaignsTab() {
               aria-label={t`Totals in ${bucket.currency}`}
               className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
             >
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <p className="text-xs text-muted-foreground">
-                  {t`Spend`} ({bucket.currency})
-                </p>
-                <p className="mt-1 text-xl font-semibold text-foreground">
-                  <SubtleNumber
-                    value={Number(bucket.spendMicros)}
-                    format={(micros) => formatCurrencyMicros(String(micros), bucket.currency)}
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t`Spend`} ({bucket.currency})
+                  </span>
+                  <WalletMinimal aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </div>
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                    <SubtleNumber
+                      value={Number(bucket.spendMicros)}
+                      format={(micros) => formatCurrencyMicros(String(micros), bucket.currency)}
+                    />
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t`Impressions`}</span>
+                  <Eye aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </div>
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                    <SubtleNumber value={bucket.impressions} />
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t`Clicks`}</span>
+                  <MousePointerClick
+                    aria-hidden="true"
+                    className="size-3.5 text-muted-foreground"
                   />
-                </p>
+                </div>
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                    <SubtleNumber value={bucket.clicks} />
+                  </p>
+                </div>
               </div>
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <p className="text-xs text-muted-foreground">{t`Impressions`}</p>
-                <p className="mt-1 text-xl font-semibold text-foreground">
-                  <SubtleNumber value={bucket.impressions} />
-                </p>
+
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t`CTR`}</span>
+                  <TrendingUp aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </div>
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                    {formatPercent(bucket.ctr)}
+                  </p>
+                </div>
               </div>
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <p className="text-xs text-muted-foreground">{t`Clicks`}</p>
-                <p className="mt-1 text-xl font-semibold text-foreground">
-                  <SubtleNumber value={bucket.clicks} />
-                </p>
-              </div>
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <p className="text-xs text-muted-foreground">{t`CTR`}</p>
-                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
-                  {formatPercent(bucket.ctr)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <p className="text-xs text-muted-foreground">{t`Leads & CPL`}</p>
-                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
-                  {bucket.leads > 0 && bucket.cplMicros
-                    ? `${bucket.leads} (${formatCurrencyMicros(bucket.cplMicros, bucket.currency)})`
-                    : `${bucket.leads} (—)`}
-                </p>
+
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t`Leads & CPL`}</span>
+                  <Users aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </div>
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                    {bucket.leads > 0 && bucket.cplMicros
+                      ? `${bucket.leads} (${formatCurrencyMicros(bucket.cplMicros, bucket.currency)})`
+                      : `${bucket.leads} (—)`}
+                  </p>
+                </div>
               </div>
             </section>
           ))}
@@ -362,50 +682,174 @@ export function MarketingCampaignsTab() {
         </p>
       ) : null}
 
+      {overview && overview.daily.length > 0 ? (
+        <DailyPerformanceChart daily={overview.daily} />
+      ) : null}
+
       {overview && overview.campaigns.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="border-b border-border bg-muted/40 text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">{t`Campaign`}</th>
-                <th className="px-3 py-2 font-medium">{t`Network`}</th>
-                <th className="px-3 py-2 font-medium">{t`Account`}</th>
-                <th className="px-3 py-2 font-medium">{t`Status`}</th>
-                <th className="px-3 py-2 text-right font-medium">{t`Spend`}</th>
-                <th className="px-3 py-2 text-right font-medium">{t`Clicks`}</th>
-                <th className="px-3 py-2 text-right font-medium">{t`CTR`}</th>
-                <th className="px-3 py-2 text-right font-medium">{t`Leads`}</th>
-                <th className="px-3 py-2 text-right font-medium">{t`CPL`}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {overview.campaigns.map((cmp) => (
-                <tr key={`${cmp.id}-${cmp.currency}`} className="hover:bg-muted/30">
-                  <td className="px-3 py-2 font-medium text-foreground">{cmp.name}</td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {PLATFORM_LABELS[cmp.platform]}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{cmp.adAccountName}</td>
-                  <td className="px-3 py-2">
-                    <Badge variant="outline" className="text-[11px] font-normal">
-                      {cmp.status}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrencyMicros(cmp.spendMicros, cmp.currency)}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {cmp.clicks.toLocaleString()}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatPercent(cmp.ctr)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{cmp.leads}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {cmp.cplMicros ? formatCurrencyMicros(cmp.cplMicros, cmp.currency) : "—"}
-                  </td>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-48">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  value={campaignQuery}
+                  onChange={(event) => setCampaignQuery(event.target.value)}
+                  placeholder={t`Search campaigns...`}
+                  aria-label={t`Search campaigns...`}
+                  className="h-8 bg-background pl-8 text-xs"
+                />
+              </div>
+
+              {availableStatuses.length > 1 ? (
+                <div className="flex items-center gap-0.5 rounded-lg border border-border bg-background p-0.5">
+                  <Button
+                    type="button"
+                    variant={statusFilter === "all" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="h-7 px-2.5 text-xs"
+                    onClick={() => setStatusFilter("all")}
+                  >
+                    {t`All`}
+                  </Button>
+                  {availableStatuses.map((status) => (
+                    <Button
+                      key={status}
+                      type="button"
+                      variant={statusFilter === status ? "secondary" : "ghost"}
+                      size="sm"
+                      className="h-7 px-2.5 text-xs capitalize"
+                      onClick={() => setStatusFilter(status)}
+                    >
+                      {status}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {filteredCampaigns.length === 1
+                ? t`${filteredCampaigns.length} campaign`
+                : t`${filteredCampaigns.length} campaigns`}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="border-b border-border bg-muted/30 text-muted-foreground">
+                <tr>
+                  <th className="px-3.5 py-2.5 font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("name")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`Campaign`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-medium">{t`Network`}</th>
+                  <th className="px-3 py-2.5 font-medium">{t`Account`}</th>
+                  <th className="px-3 py-2.5 font-medium">{t`Status`}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("spend")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`Spend`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 text-right font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("clicks")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`Clicks`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 text-right font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("ctr")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`CTR`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-2.5 text-right font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("leads")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`Leads`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
+                  <th className="px-3.5 py-2.5 text-right font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("cpl")}
+                      className="inline-flex items-center gap-1 hover:text-foreground"
+                    >
+                      <span>{t`CPL`}</span>
+                      <ArrowUpDown aria-hidden="true" className="size-3" />
+                    </button>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredCampaigns.map((cmp) => (
+                  <tr key={`${cmp.id}-${cmp.currency}`} className="hover:bg-muted/30">
+                    <td className="px-3.5 py-2.5">
+                      <div className="font-medium text-foreground">{cmp.name}</div>
+                      {cmp.objective ? (
+                        <div className="text-[11px] text-muted-foreground">{cmp.objective}</div>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2.5 text-muted-foreground">
+                      {PLATFORM_LABELS[cmp.platform]}
+                    </td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{cmp.adAccountName}</td>
+                    <td className="px-3 py-2.5">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "px-2 py-0.5 text-[11px] font-medium capitalize",
+                          campaignStatusTone(cmp.status),
+                        )}
+                      >
+                        {cmp.status}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-medium tabular-nums">
+                      {formatCurrencyMicros(cmp.spendMicros, cmp.currency)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {cmp.clicks.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {formatPercent(cmp.ctr)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{cmp.leads}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums">
+                      {cmp.cplMicros ? formatCurrencyMicros(cmp.cplMicros, cmp.currency) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
     </div>
