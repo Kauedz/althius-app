@@ -574,6 +574,10 @@ msgstr "{known} empresas ya conocidas se actualizaron en esta búsqueda"
 msgid "{known} already-known company was updated in this search"
 msgstr "{known} empresa ya conocida se actualizó en esta búsqueda"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{label} needs an OAuth app configured on this server before it can connect."
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, vacío"
@@ -1337,10 +1341,6 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
-msgstr ""
-
-#: src/pages/marketing/campaigns-tab.tsx
-msgid "Ads OAuth app configuration is missing on this server."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -3556,6 +3556,7 @@ msgstr "No se pudo conectar"
 msgid "Could not connect {0}"
 msgstr "No se pudo conectar {0}"
 
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/marketing/channels-strip.tsx
 msgid "Could not connect {label}."
 msgstr ""
@@ -11029,6 +11030,10 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Some ad accounts could not be updated on the last pass."
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Some ad networks need an OAuth app configured on this server."
 msgstr ""
 
 #: src/pages/shell/agent-import.tsx

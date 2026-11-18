@@ -237,6 +237,10 @@ x-app-environment: &app-environment
   WEB_PROVIDER:
   KEENABLE_API_KEY:
   COMPOSIO_API_KEY:
+  # Own OAuth app (Composio auth config id, ac_...) for ad networks without a shared sign-in.
+  COMPOSIO_AUTH_CONFIG_METAADS:
+  COMPOSIO_AUTH_CONFIG_GOOGLEADS:
+  COMPOSIO_AUTH_CONFIG_LINKEDIN_ADS:
   PIPEDREAM_CLIENT_ID:
   PIPEDREAM_CLIENT_SECRET:
   PIPEDREAM_PROJECT_ID:

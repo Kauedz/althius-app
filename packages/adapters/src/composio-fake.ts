@@ -262,44 +262,70 @@ const LINKEDIN_TOOLS: SessionTools = [
   }),
 ];
 
+// Schemas follow the catalog's real tool definitions (verified against the Composio docs).
 const GOOGLEADS_TOOLS: SessionTools = [
   functionTool(
     "GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS",
-    "List accessible Google Ads customer accounts",
+    "List Google Ads customer resource names directly accessible to the authenticated user",
     {
       type: "object",
-      properties: {},
+      properties: { customer_id: { type: "string" } },
     },
   ),
+  functionTool("GOOGLEADS_SEARCH_GAQL", "Run one page of a GAQL search", {
+    type: "object",
+    properties: {
+      query: { type: "string" },
+      page_token: { type: "string" },
+      customer_id: { type: "string" },
+      validate_only: { type: "boolean" },
+      search_settings: { type: "object" },
+    },
+    required: ["query"],
+  }),
   functionTool(
-    "GOOGLEADS_SEARCH_STREAM",
-    "Execute GAQL query on a non-manager Google Ads customer",
+    "GOOGLEADS_SEARCH_STREAM_GAQL",
+    "Execute a GAQL query and aggregate every streamed response batch",
     {
       type: "object",
       properties: {
-        customer_id: { type: "string" },
         query: { type: "string" },
+        customer_id: { type: "string" },
+        summary_row_setting: { type: "string" },
       },
-      required: ["customer_id", "query"],
+      required: ["query"],
     },
   ),
 ];
 
 const META_ADS_TOOLS: SessionTools = [
-  functionTool("FACEBOOK_GET_AD_ACCOUNTS", "List accessible Meta Ads accounts", {
+  functionTool("METAADS_GET_AD_ACCOUNTS", "Retrieve one page of assigned Meta ad accounts", {
     type: "object",
-    properties: {},
+    properties: { limit: { type: "integer" }, fields: { type: "string" } },
   }),
-  functionTool("FACEBOOK_GET_AD_INSIGHTS", "Get daily campaign insights for a Meta Ad account", {
+  functionTool("METAADS_GET_INSIGHTS", "Get insights data for a Meta Ads object", {
+    type: "object",
+    properties: {
+      object_id: { type: "string" },
+      level: { type: "string", enum: ["account", "campaign", "adset", "ad"] },
+      fields: { type: "string" },
+      limit: { type: "integer" },
+      after: { type: "string" },
+      time_range: { type: "object" },
+      time_increment: { type: "string" },
+      date_preset: { type: "string" },
+    },
+    required: ["object_id"],
+  }),
+  functionTool("METAADS_LIST_CAMPAIGNS", "List one page of campaigns of a Meta ad account", {
     type: "object",
     properties: {
       ad_account_id: { type: "string" },
-      since: { type: "string" },
-      until: { type: "string" },
-      level: { type: "string" },
-      time_increment: { type: "integer" },
+      fields: { type: "string" },
+      limit: { type: "integer" },
+      after: { type: "string" },
     },
-    required: ["ad_account_id", "since", "until"],
+    required: ["ad_account_id"],
   }),
 ];
 
@@ -325,9 +351,7 @@ function toolsFor(toolkit: string): SessionTools {
   if (toolkit === "INSTAGRAM") return INSTAGRAM_TOOLS;
   if (toolkit === "LINKEDIN") return LINKEDIN_TOOLS;
   if (toolkit === "GOOGLEADS") return GOOGLEADS_TOOLS;
-  if (toolkit === "FACEBOOK" || toolkit === "META_ADS" || toolkit === "FACEBOOK_ADS") {
-    return META_ADS_TOOLS;
-  }
+  if (toolkit === "METAADS") return META_ADS_TOOLS;
   if (toolkit === "LINKEDIN_ADS") return LINKEDIN_ADS_TOOLS;
   return [
     functionTool(`${toolkit}_EMULATED_ACTION`, `Run a deterministic ${toolkit} action`, {
@@ -590,7 +614,7 @@ export class FakeComposioClient implements ComposioClient {
     if (tool.startsWith("GMAIL_")) return this.runGmail(tool, args, userId);
     if (tool.startsWith("INSTAGRAM_")) return this.runInstagram(tool, args);
     if (tool.startsWith("GOOGLEADS_")) return this.runGoogleAds(tool, args);
-    if (tool.startsWith("FACEBOOK_")) return this.runMetaAds(tool, args);
+    if (tool.startsWith("METAADS_")) return this.runMetaAds(tool, args);
     if (tool.startsWith("LINKEDIN_ADS_")) return this.runLinkedinAds(tool, args);
     if (tool.startsWith("LINKEDIN_")) return this.runLinkedin(tool, args);
     if ((RELEASE_WATCH_GITHUB_TOOL_NAMES as readonly string[]).includes(tool)) {
@@ -714,39 +738,91 @@ export class FakeComposioClient implements ComposioClient {
   }
 
   private runGoogleAds(tool: string, args: Record<string, unknown>): ToolResult {
+    const customerId = String(args.customer_id ?? "");
     if (tool === "GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS") {
+      // The manager and one of its clients are both directly accessible.
+      return {
+        data: { resource_names: ["customers/9990000001", "customers/1112223333"] },
+        error: null,
+      };
+    }
+    if (tool === "GOOGLEADS_SEARCH_GAQL") {
+      const query = String(args.query ?? "");
+      if (query.includes("FROM customer_client")) {
+        return {
+          data: {
+            results: [
+              {
+                customerClient: {
+                  id: "1112223333",
+                  descriptiveName: "Althius Google Search",
+                  currencyCode: "BRL",
+                  timeZone: "America/Sao_Paulo",
+                  manager: false,
+                },
+              },
+              { customerClient: { id: "9990000009", manager: true } },
+            ],
+          },
+          error: null,
+        };
+      }
+      if (customerId === "9990000001") {
+        return {
+          data: {
+            results: [
+              {
+                customer: {
+                  id: "9990000001",
+                  descriptiveName: "MCC Manager",
+                  currencyCode: "USD",
+                  manager: true,
+                },
+              },
+            ],
+          },
+          error: null,
+        };
+      }
       return {
         data: {
-          accounts: [
-            { customerId: "9990000001", name: "MCC Manager", manager: true, currency: "USD" },
+          results: [
             {
-              customerId: "1112223333",
-              name: "Althius Google Search",
-              manager: false,
-              currency: "BRL",
+              customer: {
+                id: customerId,
+                descriptiveName: "Althius Google Search",
+                currencyCode: "BRL",
+                timeZone: "America/Sao_Paulo",
+                manager: false,
+              },
             },
           ],
         },
         error: null,
       };
     }
-    if (tool === "GOOGLEADS_SEARCH_STREAM") {
-      if (args.customer_id === "9990000001") {
+    if (tool === "GOOGLEADS_SEARCH_STREAM_GAQL") {
+      if (customerId === "9990000001") {
         return { data: {}, error: "Metrics cannot be requested for a manager account." };
       }
+      // A streamed response is a list of batches that each carry their own results.
       return {
         data: {
-          rows: [
+          results: [
             {
-              campaign: { id: "g_cmp_1", name: "Search B2B", status: "ENABLED" },
-              segments: { date: "2027-01-10" },
-              customer: { currencyCode: "BRL" },
-              metrics: {
-                costMicros: "45000000",
-                impressions: "1200",
-                clicks: "60",
-                conversions: 3,
-              },
+              results: [
+                {
+                  campaign: { id: "g_cmp_1", name: "Search B2B", status: "ENABLED" },
+                  segments: { date: "2027-01-10" },
+                  customer: { currencyCode: "BRL" },
+                  metrics: {
+                    costMicros: "45000000",
+                    impressions: "1200",
+                    clicks: "60",
+                    conversions: 3.4,
+                  },
+                },
+              ],
             },
           ],
         },
@@ -757,39 +833,64 @@ export class FakeComposioClient implements ComposioClient {
   }
 
   private runMetaAds(tool: string, args: Record<string, unknown>): ToolResult {
-    if (tool === "FACEBOOK_GET_AD_ACCOUNTS") {
+    if (tool === "METAADS_GET_AD_ACCOUNTS") {
       return {
         data: {
-          accounts: [
+          data: [
             {
               id: "act_101",
+              account_id: "101",
               name: "Meta Conta BR",
               currency: "BRL",
-              timezone: "America/Sao_Paulo",
+              timezone_name: "America/Sao_Paulo",
+              account_status: 1,
             },
           ],
         },
         error: null,
       };
     }
-    if (tool === "FACEBOOK_GET_AD_INSIGHTS") {
+    if (tool === "METAADS_LIST_CAMPAIGNS") {
       return {
         data: {
-          insights: [
+          data: [
             {
-              campaign_id: "m_cmp_1",
-              campaign_name: "Meta LeadGen",
+              id: "m_cmp_1",
+              name: "Meta LeadGen",
               status: "ACTIVE",
+              effective_status: "PAUSED",
               objective: "OUTCOME_LEADS",
-              date_start: String(args.since ?? "2027-01-10"),
-              account_currency: "BRL",
-              spend: "125.50",
-              impressions: "3400",
-              clicks: "85",
-              leads: 5,
-              conversions: 5,
             },
           ],
+        },
+        error: null,
+      };
+    }
+    if (tool === "METAADS_GET_INSIGHTS") {
+      const range = (args.time_range ?? {}) as { since?: string; until?: string };
+      const row = (day: string, spend: string, leads: string) => ({
+        campaign_id: "m_cmp_1",
+        campaign_name: "Meta LeadGen",
+        objective: "OUTCOME_LEADS",
+        account_currency: "BRL",
+        spend,
+        impressions: "3400",
+        clicks: "85",
+        actions: [
+          { action_type: "link_click", value: "80" },
+          { action_type: "lead", value: leads },
+        ],
+        date_start: day,
+        date_stop: day,
+      });
+      // Two pages: the first one points at the second with a cursor.
+      if (args.after === "cursor-2") {
+        return { data: { data: [row("2027-01-10", "20.00", "1")], paging: {} }, error: null };
+      }
+      return {
+        data: {
+          data: [row(String(range.since ?? "2027-01-09"), "125.50", "5")],
+          paging: { cursors: { after: "cursor-2" }, next: "https://graph.example/next" },
         },
         error: null,
       };

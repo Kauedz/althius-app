@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { SubtleNumber } from "../../components/SubtleNumber";
 import { useMarketingAds } from "../../lib/marketing/use-marketing-ads";
 import { rpc } from "../../lib/rpc";
+import { errorText } from "../../lib/user-error";
 
 const PLATFORM_LABELS: Record<MarketingAdPlatform, string> = {
   meta_ads: "Meta Ads",
@@ -44,6 +45,7 @@ export function MarketingCampaignsTab() {
   const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(30);
   const [platformFilter, setPlatformFilter] = useState<"all" | MarketingAdPlatform>("all");
   const [busyConnect, setBusyConnect] = useState<MarketingAdPlatform | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -73,7 +75,7 @@ export function MarketingCampaignsTab() {
       Icon: AlertTriangle,
     },
     needs_platform_app: {
-      label: t`Ads OAuth app configuration is missing on this server.`,
+      label: t`Some ad networks need an OAuth app configured on this server.`,
       tone: "border-warning/40 bg-warning/10 text-warning",
       Icon: AlertTriangle,
     },
@@ -134,8 +136,16 @@ export function MarketingCampaignsTab() {
     const controller = new AbortController();
     abortRef.current = controller;
     setBusyConnect(platform);
+    setConnectError(null);
     try {
-      await ads.connectPlatform(platform, controller.signal);
+      const outcome = await ads.connectPlatform(platform, controller.signal);
+      // A new connection has no accounts yet: import them right away instead of waiting for a click.
+      if (outcome === "connected") {
+        await ads.syncNow({ platform }).catch(() => undefined);
+      }
+    } catch (error) {
+      const label = PLATFORM_LABELS[platform];
+      setConnectError(errorText(error, t`Could not connect ${label}.`));
     } finally {
       setBusyConnect(null);
     }
@@ -159,6 +169,7 @@ export function MarketingCampaignsTab() {
 
   const overview = ads.overview;
   const connState = overview?.connectionState ?? "disconnected";
+  const appSetupNeeded = overview?.appSetupNeeded ?? [];
   const banner = connectionMessages[connState];
   const BannerIcon = banner.Icon;
 
@@ -186,7 +197,7 @@ export function MarketingCampaignsTab() {
               size="sm"
               disabled={
                 busyConnect === platform ||
-                connState === "needs_platform_app" ||
+                appSetupNeeded.includes(platform) ||
                 connState === "composio_off"
               }
               className="h-7 px-2.5 text-xs"
@@ -263,6 +274,15 @@ export function MarketingCampaignsTab() {
         </div>
       </div>
 
+      {appSetupNeeded.map((platform) => {
+        const label = PLATFORM_LABELS[platform];
+        return (
+          <p key={platform} className="text-xs text-warning">
+            {t`${label} needs an OAuth app configured on this server before it can connect.`}
+          </p>
+        );
+      })}
+      {connectError ? <p className="text-xs text-destructive">{connectError}</p> : null}
       {ads.syncError ? <p className="text-xs text-destructive">{ads.syncError}</p> : null}
       {ads.error ? (
         <p className="text-xs text-destructive">{t`Could not load ad campaigns.`}</p>

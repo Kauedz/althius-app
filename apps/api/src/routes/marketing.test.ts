@@ -16,6 +16,7 @@ function mockDeps(
     marketingPostsEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     composioApiKey?: string;
+    connectedProviders?: string[];
     apiUrl?: string;
     channelStatus?: string;
     adAccounts?: Array<{
@@ -120,7 +121,9 @@ function mockDeps(
     },
     connection: {
       findFirst: vi.fn(async () => null),
-      findMany: vi.fn(async () => []),
+      findMany: vi.fn(async () =>
+        (overrides.connectedProviders ?? []).map((provider) => ({ provider })),
+      ),
     },
     adAccount: {
       findMany: vi.fn(async () => adAccounts),
@@ -238,7 +241,14 @@ describe("marketing routes", () => {
     const noAuthStatus = await call(noAuthRouter.marketing.status, undefined, {
       context: { actor },
     });
-    expect(noAuthStatus.connections.ads).toBe("needs_platform_app");
+    // No OAuth app configured must not block the whole dashboard: it is reported per network.
+    expect(noAuthStatus.connections.ads).toBe("disconnected");
+    const noAuthOverview = await call(noAuthRouter.marketing.ads.overview, undefined, {
+      context: { actor },
+    });
+    expect(noAuthOverview.connectionState).toBe("disconnected");
+    // Google Ads connects without an app of our own; Meta Ads and LinkedIn Ads need one.
+    expect(noAuthOverview.appSetupNeeded).toEqual(["meta_ads", "linkedin_ads"]);
 
     const now = new Date();
     const okRouter = createRouter(
@@ -274,6 +284,34 @@ describe("marketing routes", () => {
       { context: { actor } },
     );
     expect(toggled.selected).toBe(false);
+  });
+
+  it("needs an OAuth app only for LinkedIn Ads once Meta Ads is configured or connected", async () => {
+    vi.stubEnv("COMPOSIO_AUTH_CONFIG_METAADS", "ac_meta_1");
+    try {
+      const configured = createRouter(
+        mockDeps({ marketingAdsDashboardEnabled: true, composioApiKey: "composio-key" }),
+      );
+      const overview = await call(configured.marketing.ads.overview, undefined, {
+        context: { actor },
+      });
+      expect(overview.appSetupNeeded).toEqual(["linkedin_ads"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const connected = createRouter(
+      mockDeps({
+        marketingAdsDashboardEnabled: true,
+        composioApiKey: "composio-key",
+        connectedProviders: ["googleads", "metaads"],
+      }),
+    );
+    const overview = await call(connected.marketing.ads.overview, undefined, {
+      context: { actor },
+    });
+    expect(overview.connectionState).toBe("connected_no_accounts");
+    expect(overview.appSetupNeeded).toEqual(["linkedin_ads"]);
   });
 
   it("gates marketing.engagement.* behind INSTAGRAM_ENGAGEMENT_ENABLED and supports forget", async () => {

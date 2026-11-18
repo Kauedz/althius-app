@@ -17,11 +17,38 @@ const INITIAL_BACKFILL_DAYS = 30;
 const INCREMENTAL_ROLLING_DAYS = 14;
 const RATE_LIMIT_RE = /\b(429|rate[_\s-]*limit|too many requests|quota exceeded)\b/i;
 
+/** Composio toolkit slug each ad network connects through. */
 export const AD_PLATFORM_TOOLKITS: Record<MarketingAdPlatform, readonly string[]> = {
-  meta_ads: ["facebook", "meta_ads", "facebook_ads"],
+  meta_ads: ["metaads"],
   google_ads: ["googleads"],
   linkedin_ads: ["linkedin_ads"],
 };
+
+/**
+ * Ad networks whose toolkit has no shared sign-in: connecting needs the workspace's own OAuth app,
+ * configured on the server as `COMPOSIO_AUTH_CONFIG_<TOOLKIT>`. Google Ads connects without one.
+ */
+export const AD_PLATFORM_AUTH_CONFIG_TOOLKITS: Partial<Record<MarketingAdPlatform, string>> = {
+  meta_ads: "metaads",
+  linkedin_ads: "linkedin_ads",
+};
+
+/**
+ * The ad networks that cannot be connected yet because their own OAuth app is not configured.
+ * A network that is already connected never needs setup.
+ */
+export function adPlatformsNeedingAppSetup(input: {
+  authConfigs: Record<string, string>;
+  connectedProviders: Iterable<string>;
+}): MarketingAdPlatform[] {
+  const connected = new Set([...input.connectedProviders].map((slug) => slug.toLowerCase()));
+  return MARKETING_AD_PLATFORMS.filter((platform) => {
+    const toolkit = AD_PLATFORM_AUTH_CONFIG_TOOLKITS[platform];
+    if (!toolkit) return false;
+    if (AD_PLATFORM_TOOLKITS[platform].some((slug) => connected.has(slug))) return false;
+    return !input.authConfigs[toolkit];
+  });
+}
 
 export interface AdsSyncDeps {
   prisma: Pick<
@@ -102,6 +129,56 @@ function unwrapPayload(raw: unknown): Record<string, unknown> {
     break;
   }
   return isRecord(current) ? current : {};
+}
+
+/** The first array found under any of `keys`, looking one level into `data` / `response_data`. */
+function findList(data: Record<string, unknown>, keys: readonly string[]): unknown[] {
+  for (const key of keys) {
+    const value = data[key];
+    if (Array.isArray(value)) return value;
+  }
+  for (const wrapper of ["data", "response_data", "response"]) {
+    const inner = data[wrapper];
+    if (isRecord(inner)) {
+      const found = findList(inner, keys);
+      if (found.length > 0) return found;
+    }
+  }
+  return [];
+}
+
+/** Meta pages: the cursor to continue from, only while a next page exists. */
+function nextCursor(data: Record<string, unknown>): string {
+  const paging = isRecord(data.paging)
+    ? data.paging
+    : isRecord(data.data) && isRecord(data.data.paging)
+      ? data.data.paging
+      : undefined;
+  if (!paging || !asString(paging.next)) return "";
+  const cursors = isRecord(paging.cursors) ? paging.cursors : {};
+  return asString(cursors.after);
+}
+
+function asRoundedInt(value: unknown): number {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+}
+
+/** Sum of the `value` of Meta action rows (`[{ action_type, value }]`) whose type is in `types`. */
+function sumMetaActions(actions: unknown, types: readonly string[]): number | null {
+  if (!Array.isArray(actions)) return null;
+  for (const type of types) {
+    let total = 0;
+    let found = false;
+    for (const action of actions) {
+      if (isRecord(action) && asString(action.action_type) === type) {
+        total += asRoundedInt(action.value);
+        found = true;
+      }
+    }
+    if (found) return total;
+  }
+  return null;
 }
 
 async function runValidatedAdsTool(input: {
@@ -202,6 +279,137 @@ function buildContext(
   };
 }
 
+const GOOGLE_ADS_MAX_CUSTOMERS = 25;
+
+type AdsToolCall = (
+  tool: string,
+  args: Record<string, unknown>,
+) => ReturnType<typeof runValidatedAdsTool>;
+
+/** Customer ids found in a "list accessible customers" payload (`customers/123` names or plain ids). */
+function collectGoogleCustomerIds(value: unknown, into: Set<string>, depth = 0): void {
+  if (depth > 5) return;
+  if (typeof value === "string") {
+    const match = /^(?:customers\/)?(\d{6,})$/.exec(value.trim().replace(/-/g, ""));
+    if (match?.[1]) into.add(match[1]);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectGoogleCustomerIds(item, into, depth + 1);
+    return;
+  }
+  if (isRecord(value)) {
+    for (const [key, item] of Object.entries(value)) {
+      if (/^(resource_?names?|customer_?ids?|customers|results|data|id)$/i.test(key)) {
+        collectGoogleCustomerIds(item, into, depth + 1);
+      }
+    }
+  }
+}
+
+function pick(row: Record<string, unknown>, ...keys: string[]): unknown {
+  for (const key of keys) if (row[key] !== undefined) return row[key];
+  return undefined;
+}
+
+function gaqlRows(data: Record<string, unknown>): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const visit = (items: unknown[]) => {
+    for (const item of items) {
+      if (!isRecord(item)) continue;
+      // A streamed response is a list of batches that each carry their own `results`.
+      if (Array.isArray(item.results) && !item.campaign && !item.customer) {
+        visit(item.results);
+      } else out.push(item);
+    }
+  };
+  visit(findList(data, ["results", "rows", "data"]));
+  return out;
+}
+
+/**
+ * Google Ads: the accessible customers are listed first, then each one is read with a query for its
+ * name, currency and whether it is a manager. Manager accounts hold no metrics, so their client
+ * accounts are listed instead.
+ */
+async function discoverGoogleAdsAccounts(input: {
+  call: AdsToolCall;
+  prisma: AdsSyncDeps["prisma"];
+  spaceId: string;
+  connectionId: string;
+}): Promise<{ discovered: number; error?: string; rateLimited?: boolean }> {
+  const listed = await input.call("GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS", {});
+  if (!listed.ok) return { discovered: 0, error: listed.error, rateLimited: listed.rateLimited };
+  const ids = new Set<string>();
+  collectGoogleCustomerIds(listed.data, ids);
+
+  const found = new Map<string, { name: string; currency: string; timezone: string | null }>();
+  let lastError: string | undefined;
+  let rateLimited = false;
+
+  for (const id of [...ids].slice(0, GOOGLE_ADS_MAX_CUSTOMERS)) {
+    const self = await input.call("GOOGLEADS_SEARCH_GAQL", {
+      customer_id: id,
+      query:
+        "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone, customer.manager FROM customer LIMIT 1",
+    });
+    if (!self.ok) {
+      lastError = self.error;
+      rateLimited ||= self.rateLimited;
+      continue;
+    }
+    const customer = gaqlRows(self.data)[0]?.customer;
+    const row = isRecord(customer) ? customer : {};
+    const isManager = pick(row, "manager", "isManager") === true;
+    if (!isManager) {
+      found.set(id, {
+        name: asString(pick(row, "descriptiveName", "descriptive_name")) || id,
+        currency: asString(pick(row, "currencyCode", "currency_code")) || "BRL",
+        timezone: asString(pick(row, "timeZone", "time_zone")) || null,
+      });
+      continue;
+    }
+    // Rule 16: manager (MCC) accounts hold no campaign metrics; read their client accounts instead.
+    const clients = await input.call("GOOGLEADS_SEARCH_GAQL", {
+      customer_id: id,
+      query:
+        "SELECT customer_client.id, customer_client.descriptive_name, customer_client.currency_code, customer_client.time_zone, customer_client.manager, customer_client.status FROM customer_client WHERE customer_client.level = 1 AND customer_client.manager = FALSE AND customer_client.status = 'ENABLED'",
+    });
+    if (!clients.ok) {
+      lastError = clients.error;
+      rateLimited ||= clients.rateLimited;
+      continue;
+    }
+    for (const item of gaqlRows(clients.data)) {
+      const client = pick(item, "customerClient", "customer_client");
+      if (!isRecord(client)) continue;
+      const clientId = asString(client.id).replace(/\D/g, "");
+      if (!clientId || pick(client, "manager", "isManager") === true) continue;
+      found.set(clientId, {
+        name: asString(pick(client, "descriptiveName", "descriptive_name")) || clientId,
+        currency: asString(pick(client, "currencyCode", "currency_code")) || "BRL",
+        timezone: asString(pick(client, "timeZone", "time_zone")) || null,
+      });
+    }
+  }
+
+  for (const [customerId, account] of found) {
+    await upsertAdAccount(input.prisma, input.spaceId, {
+      platform: "google_ads",
+      externalAccountId: customerId,
+      name: account.name,
+      currency: account.currency,
+      ...(account.timezone ? { timezone: account.timezone } : {}),
+      connectionId: input.connectionId,
+      status: "connected",
+    });
+  }
+  if (found.size === 0 && lastError) {
+    return { discovered: 0, error: lastError, rateLimited };
+  }
+  return { discovered: found.size, ...(rateLimited ? { rateLimited } : {}) };
+}
+
 async function discoverAccountsForConnection(input: {
   prisma: AdsSyncDeps["prisma"];
   composio: Pick<ConnectorProvider, "execute">;
@@ -219,66 +427,47 @@ async function discoverAccountsForConnection(input: {
   baseBackoffMs: number;
   maxRetries: number;
 }): Promise<{ discovered: number; error?: string; rateLimited?: boolean }> {
-  const ctx = buildContext(input.spaceId, input.connection);
-
-  if (input.platform === "google_ads") {
-    const res = await runValidatedAdsTool({
+  // Every call gets its own deadline: discovery can make many calls.
+  const call = (tool: string, args: Record<string, unknown>) =>
+    runValidatedAdsTool({
       composio: input.composio,
       schemaGuard: input.schemaGuard,
-      context: ctx,
-      tool: "GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS",
-      args: {},
+      context: buildContext(input.spaceId, input.connection),
+      tool,
+      args,
       sleep: input.sleep,
       baseBackoffMs: input.baseBackoffMs,
       maxRetries: input.maxRetries,
     });
-    if (!res.ok) return { discovered: 0, error: res.error, rateLimited: res.rateLimited };
 
-    const rawAccounts = Array.isArray(res.data.accounts) ? res.data.accounts : [];
-    let count = 0;
-    for (const raw of rawAccounts) {
-      if (!isRecord(raw)) continue;
-      // Rule 16: Google Ads manager/MCC accounts do not hold campaign metrics; query only child accounts.
-      if (raw.manager === true || raw.isManager === true) continue;
-      const customerId = asString(raw.customerId ?? raw.customer_id ?? raw.id);
-      if (!customerId) continue;
-      await upsertAdAccount(input.prisma, input.spaceId, {
-        platform: "google_ads",
-        externalAccountId: customerId,
-        name: asString(raw.name) || customerId,
-        currency: asString(raw.currency ?? raw.currencyCode) || "BRL",
-        connectionId: input.connection.id,
-        status: "connected",
-      });
-      count += 1;
-    }
-    return { discovered: count };
+  if (input.platform === "google_ads") {
+    return discoverGoogleAdsAccounts({
+      call,
+      prisma: input.prisma,
+      spaceId: input.spaceId,
+      connectionId: input.connection.id,
+    });
   }
 
   if (input.platform === "meta_ads") {
-    const res = await runValidatedAdsTool({
-      composio: input.composio,
-      schemaGuard: input.schemaGuard,
-      context: ctx,
-      tool: "FACEBOOK_GET_AD_ACCOUNTS",
-      args: {},
-      sleep: input.sleep,
-      baseBackoffMs: input.baseBackoffMs,
-      maxRetries: input.maxRetries,
+    const res = await call("METAADS_GET_AD_ACCOUNTS", {
+      limit: 100,
+      fields: "id,name,account_id,currency,timezone_name,account_status",
     });
     if (!res.ok) return { discovered: 0, error: res.error, rateLimited: res.rateLimited };
-    const rawAccounts = Array.isArray(res.data.accounts) ? res.data.accounts : [];
     let count = 0;
-    for (const raw of rawAccounts) {
+    for (const raw of findList(res.data, ["data", "accounts", "ad_accounts"])) {
       if (!isRecord(raw)) continue;
-      const accountId = asString(raw.id ?? raw.account_id);
-      if (!accountId) continue;
+      const rawId = asString(raw.id) || asString(raw.account_id);
+      if (!rawId) continue;
+      // Insights need the `act_` form of the account id.
+      const accountId = rawId.startsWith("act_") ? rawId : `act_${rawId}`;
       await upsertAdAccount(input.prisma, input.spaceId, {
         platform: "meta_ads",
         externalAccountId: accountId,
         name: asString(raw.name) || accountId,
         currency: asString(raw.currency) || "BRL",
-        timezone: asString(raw.timezone ?? raw.timezone_name) || "America/Sao_Paulo",
+        timezone: asString(raw.timezone_name ?? raw.timezone) || "America/Sao_Paulo",
         connectionId: input.connection.id,
         status: "connected",
       });
@@ -287,16 +476,7 @@ async function discoverAccountsForConnection(input: {
     return { discovered: count };
   }
 
-  const res = await runValidatedAdsTool({
-    composio: input.composio,
-    schemaGuard: input.schemaGuard,
-    context: ctx,
-    tool: "LINKEDIN_ADS_LIST_ACCOUNTS",
-    args: {},
-    sleep: input.sleep,
-    baseBackoffMs: input.baseBackoffMs,
-    maxRetries: input.maxRetries,
-  });
+  const res = await call("LINKEDIN_ADS_LIST_ACCOUNTS", {});
   if (!res.ok) return { discovered: 0, error: res.error, rateLimited: res.rateLimited };
   const rawAccounts = Array.isArray(res.data.accounts) ? res.data.accounts : [];
   let count = 0;
@@ -321,14 +501,8 @@ function parseGoogleAdsRows(
   data: Record<string, unknown>,
   fallbackCurrency: string,
 ): AdMetricUpsertRow[] {
-  const rows = Array.isArray(data.rows)
-    ? data.rows
-    : Array.isArray(data.results)
-      ? data.results
-      : [];
   const parsed: AdMetricUpsertRow[] = [];
-  for (const item of rows) {
-    if (!isRecord(item)) continue;
+  for (const item of gaqlRows(data)) {
     const campaign = isRecord(item.campaign) ? item.campaign : {};
     const segments = isRecord(item.segments) ? item.segments : {};
     const customer = isRecord(item.customer) ? item.customer : {};
@@ -336,6 +510,7 @@ function parseGoogleAdsRows(
     const campaignId = asString(campaign.id);
     const date = asString(segments.date);
     if (!campaignId || !date) continue;
+    const conversions = asRoundedInt(metrics.conversions);
     parsed.push({
       externalCampaignId: campaignId,
       campaignName: asString(campaign.name) || campaignId,
@@ -345,40 +520,48 @@ function parseGoogleAdsRows(
       spendMicros: asBigInt(metrics.costMicros ?? metrics.cost_micros),
       impressions: asBigInt(metrics.impressions),
       clicks: asBigInt(metrics.clicks),
-      conversions: asNonNegativeInt(metrics.conversions),
-      leads: asNonNegativeInt(metrics.conversions),
+      conversions,
+      leads: conversions,
     });
   }
   return parsed;
 }
 
+const META_LEAD_ACTIONS = [
+  "lead",
+  "onsite_conversion.lead_grouped",
+  "offsite_conversion.fb_pixel_lead",
+] as const;
+
+/** Daily campaign insights from Meta, joined with each campaign's current status and objective. */
 function parseMetaAdsRows(
   data: Record<string, unknown>,
   fallbackCurrency: string,
+  campaigns: ReadonlyMap<string, { status: string; objective: string | null }> = new Map(),
 ): AdMetricUpsertRow[] {
-  const items = Array.isArray(data.insights)
-    ? data.insights
-    : Array.isArray(data.data)
-      ? data.data
-      : [];
   const parsed: AdMetricUpsertRow[] = [];
-  for (const raw of items) {
+  for (const raw of findList(data, ["data", "insights"])) {
     if (!isRecord(raw)) continue;
     const campaignId = asString(raw.campaign_id);
     const date = asString(raw.date_start);
     if (!campaignId || !date) continue;
+    const leads = sumMetaActions(raw.actions, META_LEAD_ACTIONS) ?? 0;
+    const conversions = sumMetaActions(raw.conversions, ["lead", ...META_LEAD_ACTIONS]);
+    const known = campaigns.get(campaignId);
     parsed.push({
       externalCampaignId: campaignId,
       campaignName: asString(raw.campaign_name) || campaignId,
-      campaignStatus: asString(raw.status).toLowerCase() || "active",
-      objective: asString(raw.objective) || null,
+      campaignStatus: known?.status || asString(raw.status).toLowerCase() || "unknown",
+      objective: known?.objective ?? (asString(raw.objective) || null),
       date,
       currency: asString(raw.account_currency) || fallbackCurrency,
       spendMicros: decimalToMicros(raw.spend),
       impressions: asBigInt(raw.impressions),
       clicks: asBigInt(raw.clicks),
-      conversions: asNonNegativeInt(raw.conversions),
-      leads: asNonNegativeInt(raw.leads ?? raw.conversions),
+      conversions: Array.isArray(raw.conversions)
+        ? (conversions ?? 0)
+        : asRoundedInt(raw.conversions) || leads,
+      leads,
     });
   }
   return parsed;
@@ -415,6 +598,38 @@ function parseLinkedinAdsRows(
   return parsed;
 }
 
+const META_MAX_PAGES = 20;
+
+/** Campaign id -> current status and objective for one Meta ad account. Best effort: failures give an empty map. */
+async function readMetaCampaigns(
+  call: AdsToolCall,
+  adAccountId: string,
+): Promise<Map<string, { status: string; objective: string | null }>> {
+  const campaigns = new Map<string, { status: string; objective: string | null }>();
+  let after = "";
+  for (let page = 0; page < META_MAX_PAGES; page += 1) {
+    const res = await call("METAADS_LIST_CAMPAIGNS", {
+      ad_account_id: adAccountId,
+      fields: "id,name,status,effective_status,objective",
+      limit: 200,
+      ...(after ? { after } : {}),
+    });
+    if (!res.ok) break;
+    for (const raw of findList(res.data, ["data", "campaigns"])) {
+      if (!isRecord(raw)) continue;
+      const id = asString(raw.id);
+      if (!id) continue;
+      campaigns.set(id, {
+        status: (asString(raw.effective_status) || asString(raw.status)).toLowerCase() || "unknown",
+        objective: asString(raw.objective) || null,
+      });
+    }
+    after = nextCursor(res.data);
+    if (!after) break;
+  }
+  return campaigns;
+}
+
 async function fetchMetricsForAccount(input: {
   composio: Pick<ConnectorProvider, "execute">;
   schemaGuard: ComposioSchemaGuard;
@@ -430,41 +645,52 @@ async function fetchMetricsForAccount(input: {
 }): Promise<
   { ok: true; rows: AdMetricUpsertRow[] } | { ok: false; rateLimited: boolean; error: string }
 > {
-  if (input.platform === "google_ads") {
-    const query = `SELECT campaign.id, campaign.name, campaign.status, segments.date, customer.currency_code, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '${input.fromDate}' AND '${input.toDate}'`;
-    const res = await runValidatedAdsTool({
+  const call = (tool: string, args: Record<string, unknown>) =>
+    runValidatedAdsTool({
       composio: input.composio,
       schemaGuard: input.schemaGuard,
       context: input.context,
-      tool: "GOOGLEADS_SEARCH_STREAM",
-      args: { customer_id: input.externalAccountId, query },
+      tool,
+      args,
       sleep: input.sleep,
       baseBackoffMs: input.baseBackoffMs,
       maxRetries: input.maxRetries,
+    });
+
+  if (input.platform === "google_ads") {
+    const query = `SELECT campaign.id, campaign.name, campaign.status, segments.date, customer.currency_code, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '${input.fromDate}' AND '${input.toDate}'`;
+    const res = await call("GOOGLEADS_SEARCH_STREAM_GAQL", {
+      customer_id: input.externalAccountId,
+      query,
     });
     if (!res.ok) return res;
     return { ok: true, rows: parseGoogleAdsRows(res.data, input.currency) };
   }
 
   if (input.platform === "meta_ads") {
-    const res = await runValidatedAdsTool({
-      composio: input.composio,
-      schemaGuard: input.schemaGuard,
-      context: input.context,
-      tool: "FACEBOOK_GET_AD_INSIGHTS",
-      args: {
-        ad_account_id: input.externalAccountId,
-        since: input.fromDate,
-        until: input.toDate,
+    const rows: AdMetricUpsertRow[] = [];
+    const insightRows: Record<string, unknown>[] = [];
+    let after = "";
+    for (let page = 0; page < META_MAX_PAGES; page += 1) {
+      const res = await call("METAADS_GET_INSIGHTS", {
+        object_id: input.externalAccountId,
         level: "campaign",
-        time_increment: 1,
-      },
-      sleep: input.sleep,
-      baseBackoffMs: input.baseBackoffMs,
-      maxRetries: input.maxRetries,
-    });
-    if (!res.ok) return res;
-    return { ok: true, rows: parseMetaAdsRows(res.data, input.currency) };
+        time_increment: "1",
+        time_range: { since: input.fromDate, until: input.toDate },
+        fields:
+          "campaign_id,campaign_name,objective,account_currency,spend,impressions,clicks,cpc,ctr,actions,conversions,date_start,date_stop",
+        limit: 500,
+        ...(after ? { after } : {}),
+      });
+      if (!res.ok) return res;
+      insightRows.push(...findList(res.data, ["data", "insights"]).filter(isRecord));
+      after = nextCursor(res.data);
+      if (!after) break;
+    }
+    // Status and objective come from the campaign list; the metrics are still useful without them.
+    const campaigns = await readMetaCampaigns(call, input.externalAccountId);
+    rows.push(...parseMetaAdsRows({ data: insightRows }, input.currency, campaigns));
+    return { ok: true, rows };
   }
 
   const res = await runValidatedAdsTool({

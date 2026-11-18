@@ -96,6 +96,11 @@ const INDIRECT = {
     "AWS_REGION",
     "AWS_DEFAULT_REGION",
     "AWS_ROLE_ARN",
+    // authConfigsFromEnv() reads COMPOSIO_AUTH_CONFIG_<TOOLKIT> by pattern; these are the ad networks
+    // that connect through the workspace's own OAuth app (Marketing > Campaigns).
+    "COMPOSIO_AUTH_CONFIG_METAADS",
+    "COMPOSIO_AUTH_CONFIG_GOOGLEADS",
+    "COMPOSIO_AUTH_CONFIG_LINKEDIN_ADS",
     // Outbound proxy, read by the HTTP stack.
     "HTTP_PROXY",
     "HTTPS_PROXY",

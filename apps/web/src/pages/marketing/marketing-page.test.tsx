@@ -66,6 +66,8 @@ const hoisted = vi.hoisted(() => ({
     },
   ],
   forgetHandle: vi.fn(async () => true),
+  connectPlatform: vi.fn(),
+  syncNow: vi.fn(),
 }));
 
 vi.mock("@lingui/react/macro", () => {
@@ -145,8 +147,8 @@ vi.mock("../../lib/marketing/use-marketing-ads", () => ({
     syncing: false,
     syncError: null,
     selectAccount: vi.fn(),
-    syncNow: vi.fn(),
-    connectPlatform: vi.fn(),
+    syncNow: hoisted.syncNow,
+    connectPlatform: hoisted.connectPlatform,
   }),
 }));
 
@@ -176,6 +178,8 @@ beforeEach(() => {
   root = createRoot(container);
   hoisted.flags = { ...DEFAULT_MARKETING_FLAGS };
   hoisted.posts = [];
+  hoisted.connectPlatform.mockReset().mockResolvedValue("connected");
+  hoisted.syncNow.mockReset().mockResolvedValue({});
   hoisted.createPost.mockReset().mockResolvedValue({
     id: "post-new",
     spaceId: "space-1",
@@ -349,6 +353,74 @@ describe("MarketingPage", () => {
     expect(container.textContent).toContain("Search Outbound B2B");
     expect(container.textContent).not.toContain("Pause campaign");
     expect(container.textContent).not.toContain("Edit budget");
+  });
+
+  it("blocks only the ad network whose OAuth app is missing, and imports accounts after a connect", async () => {
+    hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, marketingAdsDashboardEnabled: true };
+    hoisted.adsOverview = {
+      period: { from: "2027-01-01", to: "2027-01-10", todayExcluded: true },
+      connectionState: "disconnected",
+      appSetupNeeded: ["linkedin_ads"],
+      accounts: [],
+      totalsByCurrency: [],
+      campaigns: [],
+      daily: [],
+    };
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+
+    const button = (label: string) =>
+      [...container.querySelectorAll("button")].find((btn) => btn.textContent === label);
+    expect(container.textContent).toContain(
+      "LinkedIn Ads needs an OAuth app configured on this server before it can connect.",
+    );
+    expect(container.textContent).not.toContain("Meta Ads needs");
+    expect(container.textContent).not.toContain("Google Ads needs");
+    expect(button("LinkedIn Ads")?.disabled).toBe(true);
+    expect(button("Meta Ads")?.disabled).toBe(false);
+    expect(button("Google Ads")?.disabled).toBe(false);
+    expect(container.textContent).not.toMatch(/composio/i);
+
+    await act(async () => {
+      button("Google Ads")?.click();
+    });
+    expect(hoisted.connectPlatform).toHaveBeenCalledWith("google_ads", expect.anything());
+    expect(hoisted.syncNow).toHaveBeenCalledWith({ platform: "google_ads" });
+  });
+
+  it("shows why a connection failed instead of failing silently", async () => {
+    hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, marketingAdsDashboardEnabled: true };
+    hoisted.adsOverview = {
+      period: { from: "2027-01-01", to: "2027-01-10", todayExcluded: true },
+      connectionState: "disconnected",
+      accounts: [],
+      totalsByCurrency: [],
+      campaigns: [],
+      daily: [],
+    };
+    hoisted.connectPlatform.mockRejectedValue(new Error("Authorization was denied."));
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+    const meta = [...container.querySelectorAll("button")].find(
+      (btn) => btn.textContent === "Meta Ads",
+    );
+    await act(async () => {
+      meta?.click();
+    });
+    expect(container.textContent).toContain("Authorization was denied.");
+    expect(hoisted.syncNow).not.toHaveBeenCalled();
   });
 
   it("renders Engagement tab with matched B2B companies and LGPD Forget action when enabled", async () => {

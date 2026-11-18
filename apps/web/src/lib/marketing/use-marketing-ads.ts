@@ -11,7 +11,7 @@ import { rpc } from "../rpc";
 import { type ComposioApp, connectComposioApp } from "../sequences/mailbox";
 
 const AD_PROVIDER_MAP: Record<MarketingAdPlatform, { toolkit: string; label: string }> = {
-  meta_ads: { toolkit: "facebook", label: "Meta Ads" },
+  meta_ads: { toolkit: "metaads", label: "Meta Ads" },
   google_ads: { toolkit: "googleads", label: "Google Ads" },
   linkedin_ads: { toolkit: "linkedin_ads", label: "LinkedIn Ads" },
 };

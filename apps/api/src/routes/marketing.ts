@@ -1,12 +1,17 @@
 import {
   AD_PLATFORM_TOOLKITS,
   ApifySettings,
+  adPlatformsNeedingAppSetup,
   authConfigsFromEnv,
   collectInstagramEngagement,
   createComposioSchemaGuard,
   syncSpaceAds,
 } from "@althius/adapters";
-import type { CreateContentPostInput, MarketingConnectionState } from "@althius/contracts";
+import type {
+  CreateContentPostInput,
+  MarketingAdPlatform,
+  MarketingConnectionState,
+} from "@althius/contracts";
 import { MARKETING_AD_PLATFORMS } from "@althius/contracts";
 import { isPublicApiUrl } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
@@ -85,10 +90,13 @@ function channelConnectionState(
   return "ok";
 }
 
+/**
+ * The overall ads state. A network that needs its own OAuth app configured never blocks the
+ * others, so that is reported per network (`appSetupNeeded`), not here.
+ */
 function adsConnectionState(input: {
   enabled: boolean;
   composioConfigured: boolean;
-  hasAdsAuthConfig: boolean;
   accounts: Array<{ status: string }>;
   hasConnectedProvider: boolean;
 }): MarketingConnectionState {
@@ -97,7 +105,6 @@ function adsConnectionState(input: {
   if (input.accounts.some((acc) => acc.status === "needs_reconnect")) return "needs_reconnect";
   if (input.accounts.length > 0) return "ok";
   if (input.hasConnectedProvider) return "connected_no_accounts";
-  if (!input.hasAdsAuthConfig) return "needs_platform_app";
   return "disconnected";
 }
 
@@ -123,30 +130,42 @@ export function marketingRoutes(ctx: RouterContext) {
     return (await deps.integrationSettings?.configured("composio").catch(() => false)) ?? false;
   }
 
-  async function computeAdsConnectionState(spaceId: string): Promise<MarketingConnectionState> {
-    if (deps.env.marketingAdsDashboardEnabled !== true) return "feature_off";
-    const [composioConfigured, accounts, connectedRow] = await Promise.all([
+  async function computeAdsConnection(spaceId: string): Promise<{
+    state: MarketingConnectionState;
+    appSetupNeeded: MarketingAdPlatform[];
+  }> {
+    if (deps.env.marketingAdsDashboardEnabled !== true) {
+      return { state: "feature_off", appSetupNeeded: [] };
+    }
+    const [composioConfigured, accounts, connectedRows] = await Promise.all([
       isComposioConfigured(),
       listAdAccounts(deps.prisma, spaceId),
-      deps.prisma.connection.findFirst({
+      deps.prisma.connection.findMany({
         where: {
           spaceId,
           connectorId: "composio",
           provider: { in: [...ADS_TOOLKIT_SET] },
           status: "connected",
         },
-        select: { id: true },
+        select: { provider: true },
       }),
     ]);
-    const authConfigs = authConfigsFromEnv(process.env);
-    const hasAdsAuthConfig = [...ADS_TOOLKIT_SET].some((slug) => Boolean(authConfigs[slug]));
-    return adsConnectionState({
-      enabled: true,
-      composioConfigured,
-      hasAdsAuthConfig,
-      accounts,
-      hasConnectedProvider: Boolean(connectedRow),
-    });
+    return {
+      state: adsConnectionState({
+        enabled: true,
+        composioConfigured,
+        accounts,
+        hasConnectedProvider: connectedRows.length > 0,
+      }),
+      appSetupNeeded: adPlatformsNeedingAppSetup({
+        authConfigs: authConfigsFromEnv(process.env),
+        connectedProviders: connectedRows.map((row) => row.provider),
+      }),
+    };
+  }
+
+  async function computeAdsConnectionState(spaceId: string): Promise<MarketingConnectionState> {
+    return (await computeAdsConnection(spaceId)).state;
   }
 
   return {
@@ -326,11 +345,14 @@ export function marketingRoutes(ctx: RouterContext) {
           ),
         },
         overview: marketingAdsEnabled.marketing.ads.overview.handler(async ({ context, input }) => {
-          const connectionState = await computeAdsConnectionState(context.actor.spaceId);
-          return getAdsOverview(deps.prisma, context.actor.spaceId, {
+          const { state: connectionState, appSetupNeeded } = await computeAdsConnection(
+            context.actor.spaceId,
+          );
+          const overview = await getAdsOverview(deps.prisma, context.actor.spaceId, {
             ...(input ?? {}),
             connectionState,
           });
+          return { ...overview, appSetupNeeded };
         }),
         sync: marketingAdsEnabled.marketing.ads.sync.handler(async ({ context, input }) => {
           const result = await syncSpaceAds(

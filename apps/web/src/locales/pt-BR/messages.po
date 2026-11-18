@@ -574,6 +574,10 @@ msgstr "{known} empresas já conhecidas foram atualizadas nesta busca"
 msgid "{known} already-known company was updated in this search"
 msgstr "{known} empresa já conhecida foi atualizada nesta busca"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{label} needs an OAuth app configured on this server before it can connect."
+msgstr "O {label} precisa de um aplicativo OAuth configurado neste servidor antes de poder ser conectado."
+
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, vazio"
@@ -1338,10 +1342,6 @@ msgstr "E-mail do administrador"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
 msgstr "Painel de anúncios desligado."
-
-#: src/pages/marketing/campaigns-tab.tsx
-msgid "Ads OAuth app configuration is missing on this server."
-msgstr "A configuração do aplicativo OAuth para Anúncios está ausente neste servidor."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Ads the company is running, in the channels you select."
@@ -3556,6 +3556,7 @@ msgstr "Não foi possível conectar"
 msgid "Could not connect {0}"
 msgstr "Não foi possível conectar o {0}"
 
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/marketing/channels-strip.tsx
 msgid "Could not connect {label}."
 msgstr "Não foi possível conectar {label}."
@@ -11030,6 +11031,10 @@ msgstr "Pequeno porte (EPP)"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Some ad accounts could not be updated on the last pass."
 msgstr "Algumas contas de anúncios não puderam ser atualizadas na última rodada."
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Some ad networks need an OAuth app configured on this server."
+msgstr "Algumas redes de anúncios precisam de um aplicativo OAuth configurado neste servidor."
 
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"

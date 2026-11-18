@@ -296,6 +296,8 @@ export const AdOverviewOutputSchema = z.object({
     todayExcluded: z.boolean(),
   }),
   connectionState: MarketingConnectionStateSchema,
+  /** Ad networks that cannot be connected until their own OAuth app is configured on the server. */
+  appSetupNeeded: z.array(MarketingAdPlatformSchema).optional(),
   accounts: z.array(AdAccountSchema),
   totalsByCurrency: z.array(AdCurrencyTotalsSchema),
   campaigns: z.array(AdCampaignSummarySchema),

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decimalToMicros, syncSpaceAds, syncWindowForAccount } from "./ads-sync.js";
+import {
+  AD_PLATFORM_TOOLKITS,
+  adPlatformsNeedingAppSetup,
+  decimalToMicros,
+  syncSpaceAds,
+  syncWindowForAccount,
+} from "./ads-sync.js";
 import { ComposioConnector } from "./composio-connector.js";
 import { FakeComposioClient } from "./composio-fake.js";
 import { createComposioSchemaGuard } from "./composio-schema-guard.js";
@@ -202,7 +208,7 @@ describe("ads-sync", () => {
   it("queries Google Ads child accounts only (skipping MCC), syncs Meta & LinkedIn, and enforces 1h manual rate limit", async () => {
     const fake = new FakeComposioClient();
     fake.connect("user-1", "googleads");
-    fake.connect("user-1", "facebook");
+    fake.connect("user-1", "metaads");
     fake.connect("user-1", "linkedin_ads");
 
     const db = createFakeAdsPrisma({
@@ -223,7 +229,7 @@ describe("ads-sync", () => {
           spaceId: "space-1",
           userId: "user-1",
           connectorId: "composio",
-          provider: "facebook",
+          provider: "metaads",
           status: "connected",
           displayName: "Meta Ads",
           providerRef: null,
@@ -258,12 +264,46 @@ describe("ads-sync", () => {
 
     expect(res.errors).toEqual([]);
     expect(res.syncedAccounts).toBe(3);
-    expect(res.rowsUpserted).toBe(3);
+    // Google: 1 day. Meta: 2 days over two pages. LinkedIn: 1 day.
+    expect(res.rowsUpserted).toBe(4);
 
-    // Manager MCC account (9990000001) must never be added or queried.
-    const gaqlCalls = fake.executions.filter((e) => e.tool === "GOOGLEADS_SEARCH_STREAM");
+    // Manager MCC account (9990000001) must never be added or read for metrics, and its
+    // client account, which is also directly accessible, is added once.
+    const gaqlCalls = fake.executions.filter((e) => e.tool === "GOOGLEADS_SEARCH_STREAM_GAQL");
     expect(gaqlCalls).toHaveLength(1);
     expect(gaqlCalls[0]?.args.customer_id).toBe("1112223333");
+    const googleAccounts = [...db.accounts.values()].filter((a) => a.platform === "google_ads");
+    expect(googleAccounts).toHaveLength(1);
+    expect(googleAccounts[0]).toMatchObject({
+      externalAccountId: "1112223333",
+      name: "Althius Google Search",
+      currency: "BRL",
+    });
+    expect(
+      [...db.campaigns.values()].find((c) => c.externalCampaignId === "g_cmp_1"),
+    ).toMatchObject({
+      name: "Search B2B",
+    });
+
+    // Meta: the real catalog tools, with the account's act_ id and a daily campaign window.
+    const insightCalls = fake.executions.filter((e) => e.tool === "METAADS_GET_INSIGHTS");
+    expect(insightCalls).toHaveLength(2);
+    expect(insightCalls[0]?.args).toMatchObject({
+      object_id: "act_101",
+      level: "campaign",
+      time_increment: "1",
+      time_range: { since: "2026-12-12", until: "2027-01-10" },
+    });
+    expect(insightCalls[1]?.args.after).toBe("cursor-2");
+    expect(fake.executions.some((e) => e.tool.startsWith("FACEBOOK_"))).toBe(false);
+    const metaCampaign = [...db.campaigns.values()].find((c) => c.externalCampaignId === "m_cmp_1");
+    // Status comes from the campaign list; leads from the lead actions.
+    expect(metaCampaign).toMatchObject({ status: "paused", objective: "OUTCOME_LEADS" });
+    const metaMetrics = [...db.metrics.values()].filter(
+      (m) => m.campaignId === (metaCampaign as { id: string }).id,
+    );
+    expect(metaMetrics.map((m) => m.leads).sort()).toEqual([1, 5]);
+    expect(metaMetrics.map((m) => m.spendMicros)).toEqual([125_500_000n, 20_000_000n]);
 
     // Manual sync within the same hour must be rate-limited.
     const repeat = await syncSpaceAds(
@@ -282,8 +322,8 @@ describe("ads-sync", () => {
 
   it("retries 429 with backoff and blocks execution cleanly when schema drifts", async () => {
     const fake = new FakeComposioClient();
-    fake.connect("user-1", "facebook");
-    fake.seedToolErrorSequence("FACEBOOK_GET_AD_INSIGHTS", ["HTTP 429 Too Many Requests"]);
+    fake.connect("user-1", "metaads");
+    fake.seedToolErrorSequence("METAADS_GET_INSIGHTS", ["HTTP 429 Too Many Requests"]);
 
     const db = createFakeAdsPrisma({
       connections: [
@@ -292,7 +332,7 @@ describe("ads-sync", () => {
           spaceId: "space-1",
           userId: "user-1",
           connectorId: "composio",
-          provider: "facebook",
+          provider: "metaads",
           status: "connected",
           displayName: "Meta Ads",
           providerRef: null,
@@ -318,16 +358,17 @@ describe("ads-sync", () => {
       "space-1",
       { trigger: "worker" },
     );
+    expect(recovered.errors).toEqual([]);
     expect(recovered.syncedAccounts).toBe(1);
     expect(sleepCalls).toEqual([25]);
 
-    // Schema drift blocks FACEBOOK_GET_AD_INSIGHTS cleanly.
-    fake.seedToolSchema("FACEBOOK_GET_AD_INSIGHTS", {
+    // Schema drift blocks METAADS_GET_INSIGHTS cleanly.
+    fake.seedToolSchema("METAADS_GET_INSIGHTS", {
       type: "object",
       properties: { broken_field: { type: "string" } },
       required: ["broken_field"],
     });
-    const beforeCalls = fake.executions.filter((e) => e.tool === "FACEBOOK_GET_AD_INSIGHTS").length;
+    const beforeCalls = fake.executions.filter((e) => e.tool === "METAADS_GET_INSIGHTS").length;
     const drifted = await syncSpaceAds(
       {
         prisma: db.prisma,
@@ -341,8 +382,32 @@ describe("ads-sync", () => {
     );
     expect(drifted.syncedAccounts).toBe(0);
     expect(drifted.errors[0]).toContain("Input schema mismatch");
-    expect(fake.executions.filter((e) => e.tool === "FACEBOOK_GET_AD_INSIGHTS")).toHaveLength(
+    expect(fake.executions.filter((e) => e.tool === "METAADS_GET_INSIGHTS")).toHaveLength(
       beforeCalls,
     );
+  });
+
+  it("connects Meta Ads and Google Ads through their Composio toolkits, never the Facebook pages one", () => {
+    expect(AD_PLATFORM_TOOLKITS.meta_ads).toEqual(["metaads"]);
+    expect(AD_PLATFORM_TOOLKITS.google_ads).toEqual(["googleads"]);
+  });
+
+  it("asks for an OAuth app only for the networks that have no shared sign-in", () => {
+    // Nothing configured: Meta and LinkedIn need their app, Google connects without one.
+    expect(adPlatformsNeedingAppSetup({ authConfigs: {}, connectedProviders: [] })).toEqual([
+      "meta_ads",
+      "linkedin_ads",
+    ]);
+    // Meta's app configured: only LinkedIn is left.
+    expect(
+      adPlatformsNeedingAppSetup({ authConfigs: { metaads: "ac_1" }, connectedProviders: [] }),
+    ).toEqual(["linkedin_ads"]);
+    // An already connected network never needs setup.
+    expect(
+      adPlatformsNeedingAppSetup({
+        authConfigs: {},
+        connectedProviders: ["googleads", "METAADS"],
+      }),
+    ).toEqual(["linkedin_ads"]);
   });
 });
