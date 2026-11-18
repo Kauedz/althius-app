@@ -5,7 +5,7 @@ import { Button, Dialog, DialogClose, DialogContent, DialogTitle, Spinner } from
 import { i18n } from "@lingui/core";
 import { t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Code2, Download, FileText, Play, X } from "lucide-react";
+import { Code2, Download, FileText, Play, Table, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ArtifactTarget } from "../lib/artifact-open";
@@ -15,6 +15,7 @@ import { BuiCard } from "./ai/primitives";
 import { IconTooltip } from "./IconTooltip";
 import { PdfViewer } from "./PdfViewer";
 import { SandboxedHtmlViewer } from "./SandboxedHtmlViewer";
+import { isSpreadsheetPreviewMimeType, SpreadsheetPreview } from "./SpreadsheetPreview";
 
 type ArtifactFileCardProps = {
   target: ArtifactTarget;
@@ -29,6 +30,9 @@ const PREVIEWABLE_MIME_TYPES = new Set([
   "text/html",
   "application/pdf",
   "video/mp4",
+  "text/csv",
+  "application/csv",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
 const TEXT_MIME_TYPES = new Set(["text/markdown", "text/html"]);
 
@@ -95,6 +99,8 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-muted text-foreground">
               {props.mimeType === "text/html" ? (
                 <Code2 size={21} strokeWidth={1.8} />
+              ) : isSpreadsheetPreviewMimeType(props.mimeType) ? (
+                <Table size={21} strokeWidth={1.8} />
               ) : (
                 <FileText size={21} strokeWidth={1.8} />
               )}
@@ -149,8 +155,10 @@ function FilePreview({
   >({ status: "loading" });
   const targetBotId = "botId" in target ? target.botId : undefined;
   const targetGroupId = "groupId" in target ? target.groupId : undefined;
+  const spreadsheet = isSpreadsheetPreviewMimeType(mimeType);
 
   useEffect(() => {
+    if (spreadsheet) return;
     let cancelled = false;
     const artifactTarget: ArtifactTarget =
       targetBotId !== undefined ? { botId: targetBotId } : { groupId: targetGroupId! };
@@ -178,7 +186,7 @@ function FilePreview({
     return () => {
       cancelled = true;
     };
-  }, [artifactId, targetBotId, targetGroupId, mimeType, t]);
+  }, [artifactId, targetBotId, targetGroupId, mimeType, spreadsheet, t]);
 
   return (
     <>
@@ -223,7 +231,9 @@ function FilePreview({
         </div>
       ) : null}
       <div className="relative min-h-0 flex-1 overflow-y-auto">
-        {state.status === "loading" ? (
+        {spreadsheet ? (
+          <SpreadsheetPreview artifactId={artifactId} />
+        ) : state.status === "loading" ? (
           <div className="absolute inset-0 grid place-items-center text-muted-foreground">
             <Spinner aria-label={t`Loading preview…`} />
           </div>

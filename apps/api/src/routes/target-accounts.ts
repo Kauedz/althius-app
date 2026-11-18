@@ -32,6 +32,7 @@ import {
   removeContactHandle,
   setAccountArchived,
   setAccountLocation,
+  setAccountNextStep,
   setAccountRegistry,
   setAccountWon,
   toAccountDetailDto,
@@ -209,6 +210,18 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         // What the workspace learns from its wins is the system's to keep; a failure here never undoes the win.
         await syncIdealCompanies(deps, context.actor);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return accountDto(result.value);
+      }),
+      setNextStep: authed.accounts.setNextStep.handler(async ({ context, input }) => {
+        const result = await setAccountNextStep(deps.prisma, context.actor.spaceId, {
+          id: input.id,
+          ...(input.nextStepAt !== undefined
+            ? { nextStepAt: input.nextStepAt ? new Date(input.nextStepAt) : null }
+            : {}),
+          ...(input.nextStepNote !== undefined ? { nextStepNote: input.nextStepNote } : {}),
+        });
+        if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
       }),

@@ -359,6 +359,11 @@ export function createRouterContext(deps: RouterDeps) {
     return next();
   });
 
+  const todayEnabled = authed.use(async ({ next }) => {
+    if (!deps.env?.assistantTodayViewEnabled) throw new ORPCError("NOT_FOUND");
+    return next();
+  });
+
   const boardEnabled = os
     .use(async ({ next }) => {
       if (!deps.env?.ticketBoardEnabled) throw new ORPCError("NOT_FOUND");
@@ -405,6 +410,7 @@ export function createRouterContext(deps: RouterDeps) {
     agentSkills,
     authed,
     callsEnabled,
+    todayEnabled,
     boardEnabled,
     ticketDeps,
   };

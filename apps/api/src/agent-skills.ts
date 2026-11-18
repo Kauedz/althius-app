@@ -13,6 +13,7 @@ import {
   AVAILABILITY_SELECT,
   availableInSpace,
   IsolationError,
+  type Prisma,
   spaceAvailability,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
@@ -26,6 +27,7 @@ type AgentSkillRow = {
   name: string;
   description: string;
   content: string;
+  files?: unknown;
   source: string;
   createdAt: Date;
   updatedAt: Date;
@@ -36,13 +38,23 @@ function asSource(value: string): AgentSkillSource {
   return "user";
 }
 
+function readFilesMap(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 export function mapAgentSkill(row: AgentSkillRow): AgentSkill {
   const source = asSource(row.source);
+  const files = readFilesMap(row.files);
   return {
     id: row.id,
     name: row.name,
     description: row.description,
     content: row.content,
+    ...(files ? { files } : {}),
     source,
     readOnly: isSkillReadOnly(source as SkillSource),
     availability: spaceAvailability(row),
@@ -186,7 +198,13 @@ export function createAgentSkillsService(prisma: PrismaClient) {
 
     async create(
       actor: Actor,
-      input: { content?: string; name?: string; description?: string; body?: string },
+      input: {
+        content?: string;
+        name?: string;
+        description?: string;
+        body?: string;
+        files?: Record<string, string>;
+      },
     ): Promise<AgentSkill> {
       const resolved = resolveSkillContent(input);
       if (builtinCatalog().some((s) => s.name.toLowerCase() === resolved.name.toLowerCase())) {
@@ -208,6 +226,7 @@ export function createAgentSkillsService(prisma: PrismaClient) {
               name: resolved.name,
               description: resolved.description,
               content: resolved.content,
+              ...(input.files ? { files: input.files as Prisma.InputJsonValue } : {}),
               source: "user",
               allSpaces: true,
             },
@@ -234,6 +253,7 @@ export function createAgentSkillsService(prisma: PrismaClient) {
         name?: string;
         description?: string;
         body?: string;
+        files?: Record<string, string>;
       },
     ): Promise<AgentSkill> {
       const existing = await owned(actor, input.skillId);
@@ -266,6 +286,7 @@ export function createAgentSkillsService(prisma: PrismaClient) {
               name: resolved.name,
               description: resolved.description,
               content: resolved.content,
+              ...(input.files !== undefined ? { files: input.files as Prisma.InputJsonValue } : {}),
             },
           });
         });

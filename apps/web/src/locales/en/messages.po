@@ -3637,6 +3637,10 @@ msgstr "Could not preview plugin"
 msgid "Could not preview rule"
 msgstr "Could not preview rule"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Could not preview this spreadsheet."
+msgstr "Could not preview this spreadsheet."
+
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "Could not reach the model server."
@@ -4989,6 +4993,10 @@ msgstr "Expired"
 msgid "Export"
 msgstr "Export"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Export accounts"
+msgstr "Export accounts"
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Export CSV"
 msgstr "Export CSV"
@@ -5008,6 +5016,10 @@ msgstr "Export selected"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
 msgstr "Export this week's list from the CRM and drop it in the shared folder"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat."
+msgstr "Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat."
 
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -5606,6 +5618,7 @@ msgstr "Hide transcript"
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "High"
 msgstr "High"
 
@@ -5781,6 +5794,10 @@ msgstr "Image upload area"
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import"
 msgstr "Import"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Import accounts"
+msgstr "Import accounts"
 
 #: src/components/AccountDataSettings.tsx
 #: src/pages/shell/agent-import.tsx
@@ -6375,6 +6392,7 @@ msgid "Loading model catalog…"
 msgstr "Loading model catalog…"
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "Loading preview…"
 
@@ -8529,6 +8547,10 @@ msgstr "Preview {0}"
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr "Preview isn't available for this file type — download it to view it."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Previews or imports accounts and contacts from CSV or XLSX into the space."
+msgstr "Previews or imports accounts and contacts from CSV or XLSX into the space."
+
 #: src/docs/DocsPortal.tsx
 msgid "Previous"
 msgstr "Previous"
@@ -9134,6 +9156,14 @@ msgstr "Rename section"
 msgid "Renames a group and changes its members."
 msgstr "Renames a group and changes its members."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Render slides"
+msgstr "Render slides"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Renders social carousel or slide deck JPEG images without starting a computer."
+msgstr "Renders social carousel or slide deck JPEG images without starting a computer."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Renews {date}"
 msgstr "Renews {date}"
@@ -9731,6 +9761,10 @@ msgstr "Schedules a reminder or recurring task, such as every Monday, review the
 msgid "Schedules a routine that wakes another bot."
 msgstr "Schedules a routine that wakes another bot."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Schedules or clears the next follow-up date and note for an account."
+msgstr "Schedules or clears the next follow-up date and note for an account."
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "Scopes (optional)"
@@ -10198,6 +10232,10 @@ msgstr "Set limit"
 msgid "Set monthly"
 msgstr "Set monthly"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Set next step"
+msgstr "Set next step"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Set password"
 msgstr "Set password"
@@ -10260,6 +10298,10 @@ msgstr "Share progress"
 msgid "Shared"
 msgstr "Shared"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Sheets"
+msgstr "Sheets"
+
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
 msgstr "Short questions and chat get an answer from this model; everything else keeps your main model."
@@ -10309,6 +10351,11 @@ msgstr "Show transcript"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Show when a bot is working"
 msgstr "Show when a bot is working"
+
+#. placeholder {0}: rows.length
+#: src/components/SpreadsheetPreview.tsx
+msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
+msgstr "Showing the first {0} of {totalRows} rows — download to view the full file."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
@@ -11308,6 +11355,10 @@ msgstr "This server did not request browser authorization."
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "This server is already connected. Disconnect it first to authorize again."
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "This sheet has no rows yet."
+msgstr "This sheet has no rows yet."
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "This signal needs a data source."
 msgstr "This signal needs a data source."
@@ -11416,6 +11467,7 @@ msgstr "today"
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "Today"
 msgstr "Today"
 

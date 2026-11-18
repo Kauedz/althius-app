@@ -47,6 +47,7 @@ import { errorText } from "../../lib/user-error";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
 import { BotToolsList } from "./bot-tools-list";
 import { ChatModelPicker } from "./chat-model-picker";
+import { TodaySection } from "./TodaySection";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -541,6 +542,7 @@ export function BotSettings({
           }}
         />
       </div>
+      <TodaySection botId={bot.id} />
       <Tabs value={tab} onValueChange={(next) => onTabChange?.(next as BotPanelTab)}>
         <TabsList className="w-full">
           <TabsTrigger value="computer">

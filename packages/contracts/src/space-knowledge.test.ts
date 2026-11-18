@@ -14,7 +14,7 @@ import {
 } from "./space-knowledge.js";
 
 describe("space knowledge catalog", () => {
-  it("covers the six vault documents", () => {
+  it("covers the seven vault documents", () => {
     expect(SPACE_KNOWLEDGE_DOCUMENTS.map((doc) => doc.id)).toEqual([
       "icp",
       "personas",
@@ -22,6 +22,7 @@ describe("space knowledge catalog", () => {
       "cases",
       "objections",
       "tone",
+      "brand",
     ]);
     for (const doc of SPACE_KNOWLEDGE_DOCUMENTS) {
       expect(doc.vaultPath).toBe(`vault/${doc.filename}`);

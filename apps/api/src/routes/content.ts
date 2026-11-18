@@ -14,6 +14,7 @@ import {
   getSpaceArtifactById,
   listArtifactVersions,
   listSpaceArtifacts,
+  previewSpaceArtifactTable,
 } from "../artifacts.js";
 import { requireIdentityConfirmation } from "../identity-confirmation.js";
 import { listSpaceRuns } from "../runs.js";
@@ -106,6 +107,16 @@ export function contentRoutes(ctx: RouterContext) {
       }),
       getById: authed.artifacts.getById.handler(async ({ context, input }) => {
         return getSpaceArtifactById(deps, context.actor, input);
+      }),
+      previewTable: authed.artifacts.previewTable.handler(async ({ context, input }) => {
+        try {
+          return await previewSpaceArtifactTable(deps, context.actor, input);
+        } catch (error) {
+          if (error instanceof AttachmentValidationError) {
+            throw new ORPCError("BAD_REQUEST", { message: error.message });
+          }
+          throw error;
+        }
       }),
       remove: authed.artifacts.remove.handler(async ({ context, input }) => {
         return deleteArtifactFamily(deps, context.actor, { familyId: input.artifactId });

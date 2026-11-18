@@ -1,3 +1,4 @@
+import { SkillFilesSchema } from "@althius/contracts";
 import type { SkillRecord, SkillSource } from "@althius/core";
 import {
   buildSkillMd,
@@ -169,8 +170,22 @@ export async function skillReadFromTool(
 export async function skillCreateFromTool(
   prisma: PrismaClient,
   owner: SkillOwner,
-  input: { name?: string; description?: string; body?: string; content?: string },
+  input: {
+    name?: string;
+    description?: string;
+    body?: string;
+    content?: string;
+    files?: Record<string, string>;
+  },
 ): Promise<Record<string, unknown>> {
+  let files: Record<string, string> | undefined;
+  if (input.files !== undefined) {
+    const parsedFiles = SkillFilesSchema.safeParse(input.files);
+    if (!parsedFiles.success) {
+      return { error: parsedFiles.error.issues[0]?.message ?? "Invalid reference files." };
+    }
+    files = parsedFiles.data;
+  }
   let name = "";
   let description = "";
   let content = "";
@@ -208,6 +223,7 @@ export async function skillCreateFromTool(
         name,
         description,
         content,
+        ...(files ? { files } : {}),
         source: "user",
       },
     });
@@ -233,8 +249,17 @@ export async function skillUpdateFromTool(
     description?: string;
     body?: string;
     content?: string;
+    files?: Record<string, string>;
   },
 ): Promise<Record<string, unknown>> {
+  let files: Record<string, string> | undefined;
+  if (input.files !== undefined) {
+    const parsedFiles = SkillFilesSchema.safeParse(input.files);
+    if (!parsedFiles.success) {
+      return { error: parsedFiles.error.issues[0]?.message ?? "Invalid reference files." };
+    }
+    files = parsedFiles.data;
+  }
   const existing = await findOwnedSkill(prisma, owner, {
     skillId: input.skillId,
     name: input.name,
@@ -292,6 +317,7 @@ export async function skillUpdateFromTool(
         name: nextName,
         description: nextDescription,
         content: nextContent,
+        ...(files !== undefined ? { files } : {}),
       },
     });
     if (updated.count !== 1) return { error: SHARED_SKILL_ERROR };

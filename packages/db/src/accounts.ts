@@ -132,6 +132,8 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     assignedUserId: row.assignedUserId ?? null,
     assignedUserName: row.assignedUser?.name ?? null,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
+    nextStepAt: row.nextStepAt ? row.nextStepAt.toISOString() : null,
+    nextStepNote: row.nextStepNote ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -1112,6 +1114,30 @@ export async function setAccountWon(
     await prisma.targetAccount.updateMany({ where: { id, spaceId }, data: { wonAt: null } });
   }
   const full = await getAccountRow(prisma, spaceId, id);
+  return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
+}
+
+/** Updates or clears an account's scheduled next step timestamp and note. */
+export async function setAccountNextStep(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+  input: {
+    id: string;
+    nextStepAt?: Date | null | undefined;
+    nextStepNote?: string | null | undefined;
+  },
+): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const before = await getAccountRow(prisma, spaceId, input.id);
+  if (!before) return { ok: false, error: NOT_FOUND };
+  const data: Prisma.TargetAccountUpdateManyMutationInput = {};
+  if (input.nextStepAt !== undefined) data.nextStepAt = input.nextStepAt;
+  if (input.nextStepNote !== undefined) {
+    data.nextStepNote = input.nextStepNote?.trim() ? input.nextStepNote.trim() : null;
+  }
+  if (Object.keys(data).length > 0) {
+    await prisma.targetAccount.updateMany({ where: { id: input.id, spaceId }, data });
+  }
+  const full = await getAccountRow(prisma, spaceId, input.id);
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }
 

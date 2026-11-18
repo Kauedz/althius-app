@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
 import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
+import { neutralizeFormulaCell, parseCsvRecords } from "@althius/core";
 import * as z from "zod";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
@@ -9,8 +10,18 @@ export const SPREADSHEET_MAX_SHEETS = 10;
 export const SPREADSHEET_MAX_ROWS = 5_000;
 export const SPREADSHEET_MAX_COLUMNS = 50;
 export const SPREADSHEET_MAX_BYTES = 10 * 1024 * 1024;
+export const SPREADSHEET_PREVIEW_MAX_ROWS = 200;
+export const SPREADSHEET_PREVIEW_MAX_COLUMNS = 50;
 const SPREADSHEET_WRITE_TIMEOUT_MS = 15_000;
-const FORMULA_START = /^[=+\-@\t\r]/;
+
+export type SpreadsheetPreview = {
+  sheets: string[];
+  activeSheet: string;
+  headers: string[];
+  rows: string[][];
+  totalRows: number;
+  truncated: boolean;
+};
 
 const ColumnTypeSchema = z.enum(["text", "currency_brl", "integer", "decimal", "percent", "date"]);
 type ColumnType = z.infer<typeof ColumnTypeSchema>;
@@ -57,7 +68,7 @@ export const CREATE_SPREADSHEET_TOOL_DEFINITION: ConnectorTool = {
 
 /** Neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR) by prefixing an apostrophe. */
 export function neutralizeSpreadsheetText(value: string): string {
-  return FORMULA_START.test(value) ? `'${value}` : value;
+  return neutralizeFormulaCell(value);
 }
 
 const NUMBER_FORMATS: Record<ColumnType, string | undefined> = {
@@ -397,5 +408,107 @@ export async function executeCreateSpreadsheetTool(
     bytes: built.bytes.byteLength,
     sheets: validated.data.sheets.length,
     rows: built.totalRows,
+  };
+}
+
+function cellText(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+  if (typeof raw === "object") {
+    const obj = raw as {
+      result?: unknown;
+      richText?: Array<{ text?: string }>;
+      text?: unknown;
+    };
+    if ("result" in obj && obj.result !== undefined && obj.result !== null) {
+      return cellText(obj.result);
+    }
+    if (Array.isArray(obj.richText)) {
+      return obj.richText.map((part) => part.text ?? "").join("");
+    }
+    if ("text" in obj && obj.text !== undefined) {
+      return String(obj.text);
+    }
+    return "";
+  }
+  return String(raw);
+}
+
+/** Extracts sheet names and bounded string rows from an `.xlsx` buffer via lazy `exceljs`. */
+export async function readXlsxTableRows(
+  bytes: Uint8Array,
+  requestedSheet?: string,
+  maxRows = SPREADSHEET_MAX_ROWS,
+): Promise<{ sheets: string[]; activeSheet: string; tableRows: string[][]; totalRows: number }> {
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
+  const sheets = workbook.worksheets.map((ws) => ws.name);
+  const worksheet =
+    (requestedSheet ? workbook.getWorksheet(requestedSheet) : undefined) ?? workbook.worksheets[0];
+  if (!worksheet) {
+    return { sheets, activeSheet: requestedSheet ?? "", tableRows: [], totalRows: 0 };
+  }
+  const tableRows: string[][] = [];
+  let totalDataRows = 0;
+  worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber > 1) totalDataRows += 1;
+    if (tableRows.length >= maxRows + 1) return;
+    const rawValues = Array.isArray(row.values) ? row.values.slice(1) : [];
+    const clipped = rawValues
+      .slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS)
+      .map((value) => cellText(value));
+    if (clipped.some((v) => v.trim() !== "")) tableRows.push(clipped);
+  });
+  return {
+    sheets,
+    activeSheet: worksheet.name,
+    tableRows,
+    totalRows: totalDataRows,
+  };
+}
+
+/** Parses a CSV or XLSX artifact buffer into a bounded table preview (max 200 data rows x 50 cols). */
+export async function parseSpreadsheetPreview(
+  bytes: Uint8Array,
+  mimeType: string,
+  fileName: string,
+  requestedSheet?: string,
+): Promise<SpreadsheetPreview> {
+  const isCsv =
+    mimeType === "text/csv" ||
+    mimeType === "application/csv" ||
+    fileName.toLowerCase().endsWith(".csv");
+  if (isCsv) {
+    const text = new TextDecoder("utf-8").decode(bytes);
+    const allRecords = parseCsvRecords(text);
+    const [headerRow = [], ...dataRows] = allRecords;
+    const colTruncated = allRecords.some((row) => row.length > SPREADSHEET_PREVIEW_MAX_COLUMNS);
+    const headers = headerRow.slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS);
+    const rows = dataRows
+      .slice(0, SPREADSHEET_PREVIEW_MAX_ROWS)
+      .map((row) => headers.map((_, index) => row[index] ?? ""));
+    return {
+      sheets: ["Sheet 1"],
+      activeSheet: "Sheet 1",
+      headers,
+      rows,
+      totalRows: dataRows.length,
+      truncated: dataRows.length > SPREADSHEET_PREVIEW_MAX_ROWS || colTruncated,
+    };
+  }
+  const xlsx = await readXlsxTableRows(bytes, requestedSheet, SPREADSHEET_PREVIEW_MAX_ROWS);
+  const [headerRow = [], ...dataRows] = xlsx.tableRows;
+  const headers = headerRow.slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS);
+  const rows = dataRows
+    .slice(0, SPREADSHEET_PREVIEW_MAX_ROWS)
+    .map((row) => headers.map((_, index) => row[index] ?? ""));
+  return {
+    sheets: xlsx.sheets,
+    activeSheet: xlsx.activeSheet,
+    headers,
+    rows,
+    totalRows: xlsx.totalRows,
+    truncated: xlsx.totalRows > SPREADSHEET_PREVIEW_MAX_ROWS,
   };
 }

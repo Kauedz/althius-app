@@ -267,6 +267,7 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "remember",
   "render_plot",
   "create_spreadsheet",
+  "render_slides",
   "request_secret",
   "save_memory",
   "save_shared_memory",

@@ -3637,6 +3637,10 @@ msgstr ""
 msgid "Could not preview rule"
 msgstr "Kural önizlenemedi"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Could not preview this spreadsheet."
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "Model sunucusuna ulaşılamadı."
@@ -4989,6 +4993,10 @@ msgstr ""
 msgid "Export"
 msgstr "Dışa aktar"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Export accounts"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Export CSV"
 msgstr ""
@@ -5008,6 +5016,10 @@ msgstr ""
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
 msgstr "Bu haftanın listesini CRM'den dışa aktar ve ortak klasöre bırak"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat."
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -5606,6 +5618,7 @@ msgstr "Dökümü gizle"
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "High"
 msgstr "Yüksek"
 
@@ -5780,6 +5793,10 @@ msgstr "Görüntü yükleme alanı"
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Import accounts"
 msgstr ""
 
 #: src/components/AccountDataSettings.tsx
@@ -6375,6 +6392,7 @@ msgid "Loading model catalog…"
 msgstr "Model kataloğu yükleniyor…"
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "Önizleme yükleniyor…"
 
@@ -8529,6 +8547,10 @@ msgstr "{0} önizle"
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Previews or imports accounts and contacts from CSV or XLSX into the space."
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Previous"
 msgstr ""
@@ -9134,6 +9156,14 @@ msgstr "Bölümü yeniden adlandır"
 msgid "Renames a group and changes its members."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Render slides"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Renders social carousel or slide deck JPEG images without starting a computer."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Renews {date}"
 msgstr ""
@@ -9731,6 +9761,10 @@ msgstr ""
 msgid "Schedules a routine that wakes another bot."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Schedules or clears the next follow-up date and note for an account."
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "Kapsamlar (isteğe bağlı)"
@@ -10198,6 +10232,10 @@ msgstr ""
 msgid "Set monthly"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Set next step"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Set password"
 msgstr ""
@@ -10260,6 +10298,10 @@ msgstr ""
 msgid "Shared"
 msgstr "Ortak"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Sheets"
+msgstr ""
+
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
 msgstr ""
@@ -10308,6 +10350,11 @@ msgstr "Dökümü göster"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Show when a bot is working"
+msgstr ""
+
+#. placeholder {0}: rows.length
+#: src/components/SpreadsheetPreview.tsx
+msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11308,6 +11355,10 @@ msgstr "Bu sunucu tarayıcı yetkilendirmesi istemedi."
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Bu sunucu zaten bağlı. Yeniden yetkilendirmek için önce bağlantısını kes."
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "This sheet has no rows yet."
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "This signal needs a data source."
 msgstr ""
@@ -11416,6 +11467,7 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "Today"
 msgstr "Bugün"
 

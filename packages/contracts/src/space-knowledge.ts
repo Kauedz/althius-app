@@ -1,4 +1,11 @@
-export type SpaceKnowledgeDocId = "icp" | "personas" | "offer" | "cases" | "objections" | "tone";
+export type SpaceKnowledgeDocId =
+  | "icp"
+  | "personas"
+  | "offer"
+  | "cases"
+  | "objections"
+  | "tone"
+  | "brand";
 
 export interface SpaceKnowledgeDocDef {
   readonly id: SpaceKnowledgeDocId;
@@ -300,6 +307,46 @@ export const SPACE_KNOWLEDGE_DOCUMENTS: readonly SpaceKnowledgeDocDef[] = [
 ## Palavras Recomendadas e a Evitar
 - **Recomendadas:** Eficiência, previsibilidade, diagnóstico, resultados concretos, parceria.
 - **A evitar:** "Revolucionário", "infalível", abordagens genéricas em massa.
+`,
+  },
+  {
+    id: "brand",
+    filename: "brand.md",
+    vaultPath: "vault/brand.md",
+    unvaultPath: "brand.md",
+    defaultTitle: "Brand Visual Guidelines",
+    defaultTitlePt: "Identidade Visual da Marca",
+    defaultDescription:
+      "Brand palette hex codes, typography, logo usage, and social/slide layout rules.",
+    defaultDescriptionPt:
+      "Cores principais da marca, tipografia, regras de logo e layout para posts e carrosséis.",
+    seedTemplateEn: `# Brand Visual Guidelines
+
+## Colors
+- **Background:** #111111
+- **Foreground:** #FAFAFA
+- **Accent:** #A3A3A3
+
+## Typography
+- Clean geometric sans-serif headings with generous whitespace and short lines.
+
+## Social & Carousel Layout
+- 4:5 portrait (1080x1350) for Instagram carousels; keep one core idea per slide.
+- Reserve generous margins and never overcrowd slides with body walls of text.
+`,
+    seedTemplatePt: `# Identidade Visual da Marca
+
+## Cores
+- **Fundo:** #111111
+- **Texto principal:** #FAFAFA
+- **Destaque:** #A3A3A3
+
+## Tipografia
+- Títulos diretos em sans-serif limpa, contraste alto e respiro amplo.
+
+## Posts e Carrosséis
+- Formato retrato 4:5 (1080x1350) para Instagram; uma ideia central por slide.
+- Manter margens amplas e texto enxuto, sem poluição visual.
 `,
   },
 ] as const;

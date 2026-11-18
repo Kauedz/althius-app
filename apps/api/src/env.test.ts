@@ -60,9 +60,10 @@ describe("loadEnv", () => {
       expect(loadEnv({ ...base, TICKET_BOARD_ENABLED: value }).ticketBoardEnabled).toBe(false);
     expect(loadEnv({ ...base, TICKET_BOARD_ENABLED: "true" }).ticketBoardEnabled).toBe(true);
   });
-  it("keeps assistant immediate ack and computer prewarm off unless explicitly enabled", () => {
+  it("keeps assistant immediate ack, today view, and computer prewarm off unless explicitly enabled", () => {
     expect(loadEnv(base).assistantImmediateAck).toBe(false);
     expect(loadEnv(base).assistantPrewarmComputer).toBe(false);
+    expect(loadEnv(base).assistantTodayViewEnabled).toBe(false);
     for (const value of ["false", "1", ""]) {
       expect(loadEnv({ ...base, ASSISTANT_IMMEDIATE_ACK: value }).assistantImmediateAck).toBe(
         false,
@@ -70,11 +71,17 @@ describe("loadEnv", () => {
       expect(loadEnv({ ...base, ASSISTANT_PREWARM_COMPUTER: value }).assistantPrewarmComputer).toBe(
         false,
       );
+      expect(
+        loadEnv({ ...base, ASSISTANT_TODAY_VIEW_ENABLED: value }).assistantTodayViewEnabled,
+      ).toBe(false);
     }
     expect(loadEnv({ ...base, ASSISTANT_IMMEDIATE_ACK: "true" }).assistantImmediateAck).toBe(true);
     expect(loadEnv({ ...base, ASSISTANT_PREWARM_COMPUTER: "true" }).assistantPrewarmComputer).toBe(
       true,
     );
+    expect(
+      loadEnv({ ...base, ASSISTANT_TODAY_VIEW_ENABLED: "true" }).assistantTodayViewEnabled,
+    ).toBe(true);
   });
   it("loads operator menu links and refuses to start on a bad value", () => {
     expect(loadEnv(base).navLinks).toEqual([]);

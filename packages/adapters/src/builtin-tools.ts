@@ -41,6 +41,7 @@ import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
+import { RENDER_SLIDES_TOOL_DEFINITION } from "./slides-tool.js";
 import { CREATE_SPREADSHEET_TOOL_DEFINITION } from "./spreadsheet-tool.js";
 import { messageUserMaxLength } from "./user-progress.js";
 import { MAX_WEB_FETCH_OFFSET } from "./web-limits.js";
@@ -641,6 +642,7 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   CREATE_SPREADSHEET_TOOL_DEFINITION,
+  RENDER_SLIDES_TOOL_DEFINITION,
   {
     name: "add_mcp_server",
     description:
@@ -1183,7 +1185,7 @@ export const builtinAgentTools: ConnectorTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        ref: { type: "string", description: "Ticket reference such as RAK-42, or the ticket id." },
+        ref: { type: "string", description: "Ticket reference such as ALT-42, or the ticket id." },
       },
       required: ["ref"],
     },
@@ -1282,6 +1284,70 @@ export const builtinAgentTools: ConnectorTool[] = [
         stage: { type: "string", enum: ASSIGNABLE_ACCOUNT_STAGES },
       },
       required: ["name"],
+    },
+  },
+  {
+    name: "accounts_export",
+    description:
+      "Export this workspace's accounts and contacts to a CSV or Excel (.xlsx) file and attach it to the chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        format: {
+          type: "string",
+          enum: ["csv", "xlsx"],
+          description: "Export format (default csv).",
+        },
+        q: { type: "string", description: "Optional search filter on company name or domain." },
+        stage: { type: "string", enum: ACCOUNT_STAGES, description: "Optional stage filter." },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 1000,
+          description: "Max accounts (default 1000).",
+        },
+      },
+    },
+  },
+  {
+    name: "accounts_import",
+    description:
+      "Import accounts and contacts from CSV text, an uploaded artifactId (.csv/.xlsx), or a workspace filePath. Defaults to dryRun=true so it previews what would be created or skipped before mutating data.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        csvText: { type: "string", description: "Raw CSV text to import." },
+        artifactId: { type: "string", description: "Uploaded CSV/XLSX artifact ID." },
+        filePath: {
+          type: "string",
+          description: "Path to a CSV/XLSX file inside the bot workspace.",
+        },
+        dryRun: {
+          type: "boolean",
+          description: "When true (default), validate and report counts without creating accounts.",
+        },
+      },
+    },
+  },
+  {
+    name: "account_next_step",
+    description:
+      "Set or clear the next follow-up date and note on a target account (used in Today view and cards).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Target account ID." },
+        nextStepAt: {
+          type: ["string", "null"],
+          description: "ISO date or YYYY-MM-DD for the follow-up, or null to clear.",
+        },
+        nextStepNote: {
+          type: ["string", "null"],
+          maxLength: 500,
+          description: "Short note about the next step, or null to clear.",
+        },
+      },
+      required: ["accountId"],
     },
   },
   {
@@ -2025,6 +2091,12 @@ export const builtinAgentTools: ConnectorTool[] = [
           description:
             "Optional full SKILL.md (frontmatter + body) instead of name/description/body.",
         },
+        files: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description:
+            "Optional map of non-executable reference files (e.g. references/template.md).",
+        },
       },
     },
   },
@@ -2041,6 +2113,12 @@ export const builtinAgentTools: ConnectorTool[] = [
         description: { type: "string" },
         body: { type: "string" },
         content: { type: "string", description: "Optional full replacement SKILL.md." },
+        files: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description:
+            "Optional map of non-executable reference files (e.g. references/template.md).",
+        },
       },
     },
   },

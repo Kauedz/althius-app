@@ -7,6 +7,7 @@ import { markOnce } from "./performance";
 import { rpc, selectedSpaceId } from "./rpc";
 
 let ticketBoardEnabled = false;
+let todayViewEnabled = false;
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
@@ -15,12 +16,16 @@ const capabilityListeners = new Set<() => void>();
 export function getTicketBoardEnabled() {
   return ticketBoardEnabled;
 }
+export function getTodayViewEnabled() {
+  return todayViewEnabled;
+}
 export function subscribeTicketBoardEnabled(listener: () => void) {
   capabilityListeners.add(listener);
   return () => {
     capabilityListeners.delete(listener);
   };
 }
+export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
   botId?: string;
@@ -111,6 +116,7 @@ function requestBootstrap(botId?: string, spaceId?: string) {
 
 function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   ticketBoardEnabled = bootstrap.me.ticketBoardEnabled;
+  todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();
   return bootstrap;

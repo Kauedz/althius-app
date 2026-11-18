@@ -64,6 +64,7 @@ import { spacesRoutes } from "./routes/spaces.js";
 import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { targetSequencesRoutes } from "./routes/target-sequences.js";
 import { threadsRoutes } from "./routes/threads.js";
+import { todayRoutes } from "./routes/today.js";
 import type { SignupAllowlist } from "./signup-allowlist.js";
 import type { VoiceDeps } from "./voice.js";
 
@@ -161,6 +162,7 @@ export interface RouterDeps {
     /** The address other assistants connect to; absent when the deployment keeps that off. */
     assistantServerUrl?: string;
     ticketBoardEnabled?: boolean;
+    assistantTodayViewEnabled?: boolean;
     navLinks?: NavLink[];
     adminEmails?: string[];
     /** The public plugin registries to list, by name; every one when unset. */
@@ -222,5 +224,6 @@ export function createRouter(deps: RouterDeps) {
     ...contentRoutes(ctx),
     ...paymentWalletRoutes(ctx),
     ...assistantsRoutes(ctx),
+    ...todayRoutes(ctx),
   });
 }

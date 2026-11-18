@@ -43,6 +43,9 @@ export const BUILTIN_TOOL_CATALOG = {
   // accounts
   account_list: { category: "accounts", placement: "on" },
   account_create: { category: "accounts", placement: "on" },
+  accounts_export: { category: "accounts", placement: "on" },
+  accounts_import: { category: "accounts", placement: "on" },
+  account_next_step: { category: "accounts", placement: "on" },
   account_update: { category: "accounts", placement: "on" },
   contact_list: { category: "accounts", placement: "on" },
   contact_add: { category: "accounts", placement: "on" },
@@ -75,6 +78,7 @@ export const BUILTIN_TOOL_CATALOG = {
   attach_file: { category: "files", placement: "on" },
   render_plot: { category: "files", placement: "on" },
   create_spreadsheet: { category: "files", placement: "on" },
+  render_slides: { category: "files", placement: "on" },
   list_files: { category: "files", placement: "hidden" },
   read_file: { category: "files", placement: "hidden" },
   write_file: { category: "files", placement: "hidden" },

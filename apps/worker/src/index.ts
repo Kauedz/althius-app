@@ -1,6 +1,7 @@
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
+import { createAdapterContext } from "@althius/adapter-kit";
 import {
   type ApifyConnections,
   type ApifyDiscoveryConnections,
@@ -83,6 +84,7 @@ import {
   PostgresRealtimeFanout,
   PrismaPushTokenStore,
   pipedreamConfigFromEnv,
+  provisionComputer,
   RunJobPublisher,
   RunStarter,
   RunWorkerHost,
@@ -551,6 +553,22 @@ async function main() {
     },
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
+    prewarmRoutineComputer: async (botId) => {
+      const bot = await prisma.bot.findUnique({
+        where: { id: botId },
+        select: { computerId: true, spaceId: true, userId: true, archivedAt: true },
+      });
+      if (!bot?.computerId || bot.archivedAt) return;
+      const context = createAdapterContext(
+        { userId: bot.userId, spaceId: bot.spaceId },
+        botId,
+        `prewarm:${botId}:${Date.now()}`,
+      );
+      await provisionComputer({ prisma, sandbox, home, jobs, events, dataDir }, bot.computerId, {
+        ...context,
+        signal: shutdown.signal,
+      });
+    },
   });
   const runDiscoverySafely = async () => {
     try {

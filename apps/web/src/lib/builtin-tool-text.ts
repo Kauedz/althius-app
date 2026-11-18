@@ -47,6 +47,18 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Add an account`,
     about: t`Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it.`,
   }),
+  accounts_export: () => ({
+    name: t`Export accounts`,
+    about: t`Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat.`,
+  }),
+  accounts_import: () => ({
+    name: t`Import accounts`,
+    about: t`Previews or imports accounts and contacts from CSV or XLSX into the space.`,
+  }),
+  account_next_step: () => ({
+    name: t`Set next step`,
+    about: t`Schedules or clears the next follow-up date and note for an account.`,
+  }),
   account_update: () => ({
     name: t`Update an account`,
     about: t`Changes the name, site, tax ID, size, city, state, segment, fit or stage of an account.`,
@@ -132,6 +144,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   render_plot: () => ({
     name: t`Make a chart`,
     about: t`Makes a chart from a table and attaches it to the chat.`,
+  }),
+  render_slides: () => ({
+    name: t`Render slides`,
+    about: t`Renders social carousel or slide deck JPEG images without starting a computer.`,
   }),
   create_spreadsheet: () => ({
     name: t`Create a spreadsheet`,

@@ -6,6 +6,7 @@ import {
   CREATE_SPREADSHEET_TOOL_DEFINITION,
   executeCreateSpreadsheetTool,
   neutralizeSpreadsheetText,
+  parseSpreadsheetPreview,
   SPREADSHEET_MAX_COLUMNS,
   SPREADSHEET_MAX_ROWS,
 } from "./spreadsheet-tool.js";
@@ -257,5 +258,55 @@ describe("create_spreadsheet", () => {
     );
     expect(tooManyRows).toMatchObject({ error: expect.stringContaining("5000 rows") });
     expect(CREATE_SPREADSHEET_TOOL_DEFINITION.name).toBe("create_spreadsheet");
+  });
+});
+
+describe("parseSpreadsheetPreview", () => {
+  it("caps CSV preview at 200 data rows and sets truncated=true", async () => {
+    const csv = [
+      "Company,Revenue",
+      ...Array.from({ length: 225 }, (_, i) => `Acme ${i + 1},${(i + 1) * 10}`),
+    ].join("\n");
+    const preview = await parseSpreadsheetPreview(
+      new TextEncoder().encode(csv),
+      "text/csv",
+      "accounts.csv",
+    );
+    expect(preview.headers).toEqual(["Company", "Revenue"]);
+    expect(preview.rows).toHaveLength(200);
+    expect(preview.rows[0]).toEqual(["Acme 1", "10"]);
+    expect(preview.totalRows).toBe(225);
+    expect(preview.truncated).toBe(true);
+  });
+
+  it("extracts sheet tabs and cell values safely from .xlsx buffers", async () => {
+    const wb = new ExcelJS.Workbook();
+    const s1 = wb.addWorksheet("Pipeline");
+    s1.addRow(["Empresa", "MRR"]);
+    s1.addRow(["Acme", { formula: "SUM(1,2)", result: 3 }]);
+    const s2 = wb.addWorksheet("Resumo");
+    s2.addRow(["Total", "Count"]);
+    s2.addRow(["BR", 42]);
+    const bytes = new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+
+    const first = await parseSpreadsheetPreview(
+      bytes,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "report.xlsx",
+    );
+    expect(first.sheets).toEqual(["Pipeline", "Resumo"]);
+    expect(first.activeSheet).toBe("Pipeline");
+    expect(first.headers).toEqual(["Empresa", "MRR"]);
+    expect(first.rows).toEqual([["Acme", "3"]]);
+    expect(first.truncated).toBe(false);
+
+    const second = await parseSpreadsheetPreview(
+      bytes,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "report.xlsx",
+      "Resumo",
+    );
+    expect(second.activeSheet).toBe("Resumo");
+    expect(second.rows).toEqual([["BR", "42"]]);
   });
 });

@@ -8,8 +8,10 @@ import { createRunExecutor } from "./executor.js";
 import {
   lazyRunComputer,
   PREWARM_COOLDOWN_MS,
+  ROUTINE_PREWARM_WINDOW_MS,
   resetPrewarmCooldownForTests,
   shouldPrewarmBotComputer,
+  shouldPrewarmRoutineComputer,
 } from "./run-computer.js";
 import * as runMessages from "./run-messages.js";
 
@@ -885,6 +887,54 @@ describe("run computer provisioning", () => {
     await Promise.resolve();
     expect(start).toHaveBeenCalledOnce();
     expect(lazy.ready).toEqual(COMPUTER);
+  });
+
+  it("decides routine computer prewarm within the 2-minute window with rate limit", () => {
+    resetPrewarmCooldownForTests();
+    const now = 1_700_000_000_000;
+    const soon = new Date(now + 90_000);
+    const later = new Date(now + ROUTINE_PREWARM_WINDOW_MS + 30_000);
+
+    expect(
+      shouldPrewarmRoutineComputer({
+        botId: "bot-routine",
+        prompt: "Extract weekly spreadsheet from browser",
+        nextRunAt: soon,
+        enabled: false,
+        now,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldPrewarmRoutineComputer({
+        botId: "bot-routine",
+        prompt: "Check site and download CSV report",
+        nextRunAt: later,
+        enabled: true,
+        now,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldPrewarmRoutineComputer({
+        botId: "bot-routine",
+        prompt: "Check site and download CSV report",
+        nextRunAt: soon,
+        enabled: true,
+        now,
+      }),
+    ).toBe(true);
+
+    // Rate-limited inside cooldown
+    expect(
+      shouldPrewarmRoutineComputer({
+        botId: "bot-routine",
+        prompt: "Check site and download CSV report",
+        nextRunAt: soon,
+        enabled: true,
+        now: now + 30_000,
+      }),
+    ).toBe(false);
   });
 });
 

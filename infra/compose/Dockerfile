@@ -2,6 +2,7 @@ FROM node:24.22.1-bookworm@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f0
 # pnpm lives in the image so containers start without downloading it.
 ENV COREPACK_HOME=/usr/local/share/corepack
 RUN corepack enable
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 # Manifests land before the source tree so editing a source file does not re-run the
 # install. pnpm gets a partial workspace: every package listed in pnpm-workspace.yaml

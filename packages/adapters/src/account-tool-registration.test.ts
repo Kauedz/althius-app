@@ -27,6 +27,9 @@ const WRITE = [
   "account_mark_in_crm",
   "sequence_propose",
   "message_send",
+  "accounts_export",
+  "accounts_import",
+  "account_next_step",
 ];
 
 describe("account tools", () => {

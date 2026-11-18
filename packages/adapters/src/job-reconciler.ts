@@ -10,6 +10,7 @@ import type { PoolClient } from "pg";
 import { returnBotMessageOutcome } from "./bot-messages.js";
 import { reconcileCallRequests } from "./call-request.js";
 import { scheduleComputerControlExpiry } from "./computer-control.js";
+import { ROUTINE_PREWARM_WINDOW_MS, shouldPrewarmRoutineComputer } from "./run-computer.js";
 import { findRunRecoveryBlockers } from "./run-recovery.js";
 import { reconcileStuckWork } from "./stuck-work.js";
 import { isLoopGuardStopText } from "./tool-loop.js";
@@ -127,6 +128,7 @@ export function createJobReconciler(
     reconcileActorHealth?: () => Promise<void>;
     reconcileCnpjBase?: () => Promise<void>;
     reconcileCrm?: () => Promise<void>;
+    prewarmRoutineComputer?: (botId: string) => Promise<void>;
   },
   options: { intervalMs?: number; batchSize?: number; maxPagesPerPass?: number } = {},
 ) {
@@ -171,6 +173,39 @@ export function createJobReconciler(
           deps.reconcileActorHealth,
           deps.reconcileCnpjBase,
           deps.reconcileCrm,
+          async () => {
+            if (!deps.prewarmRoutineComputer || process.env.ASSISTANT_PREWARM_COMPUTER !== "true") {
+              return;
+            }
+            const scanNow = new Date();
+            const windowEnd = new Date(scanNow.getTime() + ROUTINE_PREWARM_WINDOW_MS);
+            const soonRoutines = await deps.prisma.routine.findMany({
+              where: {
+                active: true,
+                nextRunAt: { gt: scanNow, lte: windowEnd },
+              },
+              take: batchSize,
+              select: {
+                botId: true,
+                prompt: true,
+                nextRunAt: true,
+                bot: { select: { archivedAt: true, computerId: true } },
+              },
+            });
+            for (const routine of soonRoutines) {
+              if (routine.bot?.archivedAt || !routine.bot?.computerId) continue;
+              if (
+                shouldPrewarmRoutineComputer({
+                  botId: routine.botId,
+                  prompt: routine.prompt,
+                  nextRunAt: routine.nextRunAt,
+                  now: scanNow.getTime(),
+                })
+              ) {
+                await deps.prewarmRoutineComputer(routine.botId).catch(() => undefined);
+              }
+            }
+          },
         ].map(async (reconcile) => reconcile?.()),
       );
       for (const result of auxiliary) {

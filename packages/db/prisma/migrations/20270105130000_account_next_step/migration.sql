@@ -1,0 +1,3 @@
+ALTER TABLE "target_accounts"
+  ADD COLUMN IF NOT EXISTS "nextStepAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "nextStepNote" TEXT;

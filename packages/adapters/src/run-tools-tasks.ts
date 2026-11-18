@@ -4,6 +4,9 @@ import {
   accountCreate,
   accountList,
   accountMarkInCrm,
+  accountNextStep,
+  accountsExport,
+  accountsImport,
   accountUpdate,
   contactAdd,
   contactList,
@@ -244,6 +247,68 @@ export const taskTools: ToolHandlers = {
         segment: args.segment !== undefined ? String(args.segment) : undefined,
         fit: args.fit !== undefined ? String(args.fit) : undefined,
         stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async accounts_export(ctx, call) {
+    const { deps, run, bot, thread } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountsExport(deps, {
+        spaceId: run.spaceId,
+        userId: run.userId,
+        botId: bot.id,
+        groupId: thread.groupId ?? undefined,
+        runId: run.id,
+        executionId: call.executionId,
+        format: args.format !== undefined ? String(args.format) : undefined,
+        q: args.q !== undefined ? String(args.q) : undefined,
+        stage: args.stage !== undefined ? String(args.stage) : undefined,
+        limit: typeof args.limit === "number" ? args.limit : undefined,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
+  },
+  async accounts_import(ctx, call) {
+    const { deps, run, bot, context } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountsImport(deps, {
+        spaceId: run.spaceId,
+        createdByBotId: bot.id,
+        createdByUserId: run.userId,
+        botId: bot.id,
+        csvText: args.csvText !== undefined ? String(args.csvText) : undefined,
+        artifactId: args.artifactId !== undefined ? String(args.artifactId) : undefined,
+        filePath: args.filePath !== undefined ? String(args.filePath) : undefined,
+        dryRun: args.dryRun === undefined ? true : Boolean(args.dryRun),
+        computerMode: ctx.computer.mode,
+        getComputer: () => ctx.computer.get("tool", call.name),
+        adapterContext: context,
+      }),
+    );
+  },
+  async account_next_step(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountNextStep(deps, {
+        spaceId: run.spaceId,
+        accountId: String(args.accountId ?? ""),
+        nextStepAt:
+          args.nextStepAt === null
+            ? null
+            : args.nextStepAt !== undefined
+              ? String(args.nextStepAt)
+              : undefined,
+        nextStepNote:
+          args.nextStepNote === null
+            ? null
+            : args.nextStepNote !== undefined
+              ? String(args.nextStepNote)
+              : undefined,
       }),
     );
   },
@@ -715,6 +780,10 @@ export const taskTools: ToolHandlers = {
           description: args.description ? String(args.description) : undefined,
           body: args.body ? String(args.body) : undefined,
           content: args.content ? String(args.content) : undefined,
+          files:
+            args.files && typeof args.files === "object" && !Array.isArray(args.files)
+              ? (args.files as Record<string, string>)
+              : undefined,
         },
       ),
     );
@@ -736,6 +805,10 @@ export const taskTools: ToolHandlers = {
           description: args.description !== undefined ? String(args.description) : undefined,
           body: args.body !== undefined ? String(args.body) : undefined,
           content: args.content ? String(args.content) : undefined,
+          files:
+            args.files && typeof args.files === "object" && !Array.isArray(args.files)
+              ? (args.files as Record<string, string>)
+              : undefined,
         },
       ),
     );

@@ -4,6 +4,9 @@ import {
   accountCreate,
   accountList,
   accountMarkInCrm,
+  accountNextStep,
+  accountsExport,
+  accountsImport,
   accountUpdate,
   contactAdd,
   contactList,
@@ -31,6 +34,8 @@ function accountRow(overrides: Record<string, unknown> = {}) {
     createdByBotId: "bot-1",
     createdByUserId: "user-1",
     archivedAt: null,
+    nextStepAt: null as Date | null,
+    nextStepNote: null as string | null,
     createdAt: NOW,
     updatedAt: NOW,
     contacts: [],
@@ -1202,5 +1207,178 @@ describe("running a company search from a bot", () => {
       error: "This search is already waiting to run.",
     });
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("accountsExport and accountsImport", () => {
+  it("exports filtered accounts and contacts to a CSV artifact with formula injection neutralized", async () => {
+    const stored = new Map<string, Uint8Array>();
+    const publish = vi.fn(async () => undefined);
+    const { deps: d } = deps({
+      targetAccount: {
+        findMany: vi.fn(async () => [
+          accountRow({
+            id: "acc-1",
+            name: "=EVIL()",
+            domain: "evil.example",
+            fit: "fit",
+          }),
+        ]),
+      },
+      targetContact: {
+        findMany: vi.fn(async () => [
+          {
+            id: "c-1",
+            accountId: "acc-1",
+            account: { id: "acc-1", name: "=EVIL()" },
+            spaceId: "ws",
+            name: "Maria",
+            role: "CEO",
+            email: "maria@evil.example",
+            phone: "+55 11 9",
+            linkedinUrl: null,
+            photo: null,
+            provenance: null,
+            committeeRole: null,
+            committeeStatus: null,
+            discardedAt: null,
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+        ]),
+      },
+      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          $queryRaw: vi.fn(async () => []),
+          artifact: {
+            findFirst: vi.fn(async () => null),
+            create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+              id: "art-exp-1",
+              ...data,
+            })),
+          },
+        }),
+      ),
+    });
+    (d as unknown as { artifacts: unknown }).artifacts = {
+      put: vi.fn(async ({ bytes }: { bytes: Uint8Array }) => {
+        stored.set("blob-exp", bytes);
+        return { id: "blob-exp" };
+      }),
+    };
+
+    const result = await accountsExport(d, {
+      spaceId: "ws",
+      userId: "user-1",
+      botId: "bot-1",
+      runId: "run-1",
+      executionId: "exec-exp-1",
+      format: "csv",
+      publish,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      artifactId: "art-exp-1",
+      format: "csv",
+      accountCount: 1,
+      contactCount: 1,
+    });
+    expect(publish).toHaveBeenCalledOnce();
+    const text = new TextDecoder().decode(stored.get("blob-exp"));
+    expect(text).toContain("'=EVIL()");
+    expect(text).toContain("Maria");
+  });
+
+  it("defaults accountsImport to dryRun without mutating the database, then imports when dryRun=false", async () => {
+    const createAccountMock = vi.fn(async ({ data }: { data: Record<string, unknown> }) =>
+      accountRow({ id: "acc-new", ...data }),
+    );
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async ({ where }: { where: { domain?: string } }) =>
+          where.domain === "existing.example" ? { id: "acc-existing" } : null,
+        ),
+        create: createAccountMock,
+      },
+      targetContact: {
+        findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+        create: vi.fn(async () => ({ id: "c-new" })),
+      },
+    });
+    const csvText = [
+      "Company,Website,Contact,Email",
+      "Existing Co,existing.example,Ana,ana@existing.example",
+      "New Co,new.example,Bruno,bruno@new.example",
+      "Invalid Co,bad domain,,",
+    ].join("\n");
+
+    const preview = await accountsImport(d, {
+      spaceId: "ws",
+      createdByBotId: "bot-1",
+      createdByUserId: "user-1",
+      csvText,
+    });
+    expect(preview).toMatchObject({
+      dryRun: true,
+      totalRows: 3,
+      wouldCreate: 1,
+      wouldSkipExisting: 1,
+    });
+    expect(createAccountMock).not.toHaveBeenCalled();
+    expect(onAccountChange).not.toHaveBeenCalled();
+
+    const committed = await accountsImport(d, {
+      spaceId: "ws",
+      createdByBotId: "bot-1",
+      createdByUserId: "user-1",
+      csvText,
+      dryRun: false,
+    });
+    expect(committed).toMatchObject({
+      dryRun: false,
+      created: 1,
+      existing: 1,
+    });
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
+  });
+});
+
+describe("accountNextStep", () => {
+  it("sets and clears nextStepAt and nextStepNote on an account", async () => {
+    let row = accountRow({ nextStepAt: null, nextStepNote: null });
+    const updateMany = vi.fn(
+      async ({ data }: { data: { nextStepAt?: Date | null; nextStepNote?: string | null } }) => {
+        if (data.nextStepAt !== undefined) row = { ...row, nextStepAt: data.nextStepAt };
+        if (data.nextStepNote !== undefined) row = { ...row, nextStepNote: data.nextStepNote };
+        return { count: 1 };
+      },
+    );
+    const { deps: d, onAccountChange } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; spaceId: string } }) =>
+          where.id === "acc-1" && where.spaceId === "ws" ? row : null,
+        ),
+        updateMany,
+      },
+    });
+    const setRes = (await accountNextStep(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      nextStepAt: "2026-11-25",
+      nextStepNote: "Ligar para Maria às 14h",
+    })) as { account: { nextStepAt: string; nextStepNote: string } };
+    expect(setRes.account.nextStepAt.startsWith("2026-11-25")).toBe(true);
+    expect(setRes.account.nextStepNote).toBe("Ligar para Maria às 14h");
+    expect(onAccountChange).toHaveBeenCalledWith("ws");
+
+    const cleared = (await accountNextStep(d, {
+      spaceId: "ws",
+      accountId: "acc-1",
+      nextStepAt: null,
+      nextStepNote: null,
+    })) as { account: { nextStepAt: string | null; nextStepNote: string | null } };
+    expect(cleared.account.nextStepAt).toBeNull();
+    expect(cleared.account.nextStepNote).toBeNull();
   });
 });

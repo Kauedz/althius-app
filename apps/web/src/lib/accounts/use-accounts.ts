@@ -61,6 +61,7 @@ export function useAccount(id: string): {
   transfer(assignedUserId: string): Promise<void>;
   move(stage: AssignableAccountStage): Promise<void>;
   win(won: boolean): Promise<void>;
+  setNextStep(input: { nextStepAt?: string | null; nextStepNote?: string | null }): Promise<void>;
   /** What a CEP says, to check before saving; null when it is unknown. */
   lookupLocation(postalCode: string): Promise<AccountLocation | null>;
 } {
@@ -83,6 +84,11 @@ export function useAccount(id: string): {
     },
     async win(won: boolean) {
       await rpc.accounts.win({ id, won });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+    },
+    async setNextStep(input: { nextStepAt?: string | null; nextStepNote?: string | null }) {
+      await rpc.accounts.setNextStep({ id, ...input });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
     },

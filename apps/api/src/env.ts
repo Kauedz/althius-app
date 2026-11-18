@@ -61,6 +61,7 @@ export interface AppEnv {
   ticketBoardEnabled: boolean;
   assistantImmediateAck: boolean;
   assistantPrewarmComputer: boolean;
+  assistantTodayViewEnabled: boolean;
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
   userDevicesEnabled: boolean;
   /** Operator menu links that frame a same-origin page (ALTHIUS_NAV_LINKS). */
@@ -250,6 +251,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ticketBoardEnabled: source.TICKET_BOARD_ENABLED === "true",
     assistantImmediateAck: source.ASSISTANT_IMMEDIATE_ACK === "true",
     assistantPrewarmComputer: source.ASSISTANT_PREWARM_COMPUTER === "true",
+    assistantTodayViewEnabled: source.ASSISTANT_TODAY_VIEW_ENABLED === "true",
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",
     navLinks: parseNavLinks(source.ALTHIUS_NAV_LINKS),
     adminEmails: list(source.ALTHIUS_ADMIN_EMAILS).map((email) => email.toLowerCase()),

@@ -145,6 +145,9 @@ export const AccountSchema = z.object({
   assignedUserName: z.string().nullable().optional(),
   /** Set while the account is archived: out of the lists, the board and the bots' tools. */
   archivedAt: z.string().nullable(),
+  /** Scheduled next follow-up timestamp and optional note. */
+  nextStepAt: z.string().nullable().optional(),
+  nextStepNote: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -351,6 +354,14 @@ export type MoveAccountInput = z.infer<typeof MoveAccountInput>;
 /** Marks the company won, or takes that back. The stage does not change either way. */
 export const WinAccountInput = z.object({ id: Id, won: z.boolean() });
 export type WinAccountInput = z.infer<typeof WinAccountInput>;
+
+/** Sets or clears the scheduled next follow-up date and note on an account. */
+export const SetAccountNextStepInput = z.object({
+  id: Id,
+  nextStepAt: z.string().datetime().nullable().optional(),
+  nextStepNote: z.string().trim().max(500).nullable().optional(),
+});
+export type SetAccountNextStepInput = z.infer<typeof SetAccountNextStepInput>;
 
 export const ListAccountsInput = z.object({
   q: z.string().trim().max(200).optional(),

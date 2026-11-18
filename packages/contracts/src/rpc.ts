@@ -31,6 +31,7 @@ import {
   MoveAccountInput,
   RefreshRegistryInput,
   RemoveContactHandleInput,
+  SetAccountNextStepInput,
   SetLocationInput,
   SignalSchema,
   TransferAccountInput,
@@ -200,12 +201,14 @@ import {
   SpaceMemoryConfigSchema,
   SpaceNavigationSchema,
   SpaceSchema,
+  SpreadsheetPreviewSchema,
   TaughtSkillSchema,
   TeachRecordingEventSchema,
   ThinkingLevelSchema,
   ThreadMessagePageSchema,
   ThreadSnapshotSchema,
   TimeZoneSchema,
+  TodaySummarySchema,
   UpdateAgentSkillInput,
   UpdateBotInput,
   UpdateExternalConversationPolicyInput,
@@ -1016,6 +1019,7 @@ export const appContract = {
     update: oc.input(UpdateAccountInput).output(AccountSchema),
     move: oc.input(MoveAccountInput).output(AccountSchema),
     win: oc.input(WinAccountInput).output(AccountSchema),
+    setNextStep: oc.input(SetAccountNextStepInput).output(AccountSchema),
     import: oc.input(ImportAccountsInput).output(ImportAccountsOutput),
     archive: oc.input(ArchiveAccountInput).output(AccountSchema),
     restore: oc.input(ArchiveAccountInput).output(AccountSchema),
@@ -1742,6 +1746,9 @@ export const appContract = {
       .output(ArtifactSchema),
     get: oc.input(threadTarget.and(z.object({ artifactId: Id }))).output(ArtifactWithContentSchema),
     getById: oc.input(z.object({ artifactId: Id })).output(ArtifactWithContentSchema),
+    previewTable: oc
+      .input(z.object({ artifactId: Id, sheet: z.string().max(120).optional() }))
+      .output(SpreadsheetPreviewSchema),
     remove: oc.input(z.object({ artifactId: Id })).output(z.object({ ok: z.literal(true) })),
   },
   usage: {
@@ -1884,6 +1891,9 @@ export const appContract = {
     remove: oc
       .input(z.object({ botId: Id, name: StoredBotSecretName }))
       .output(z.object({ ok: z.literal(true) })),
+  },
+  today: {
+    summary: oc.input(z.object({ botId: Id.optional() })).output(TodaySummarySchema),
   },
 };
 

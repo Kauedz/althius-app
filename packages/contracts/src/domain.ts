@@ -626,6 +626,30 @@ export const ScratchpadItemSchema = z.object({
 });
 export type ScratchpadItem = z.infer<typeof ScratchpadItemSchema>;
 
+export const TodaySummarySchema = z.object({
+  scratchpad: z.array(ScratchpadItemSchema),
+  accounts: z.array(
+    z.object({
+      id: Id,
+      name: z.string(),
+      domain: z.string().nullable(),
+      stage: z.string(),
+      nextStepAt: z.string(),
+      nextStepNote: z.string().nullable(),
+    }),
+  ),
+  routines: z.array(
+    z.object({
+      id: Id,
+      botId: Id,
+      botName: z.string(),
+      name: z.string(),
+      nextRunAt: z.string(),
+    }),
+  ),
+});
+export type TodaySummary = z.infer<typeof TodaySummarySchema>;
+
 export const CreateScratchpadItemInput = z.object({
   botId: Id,
   title: z.string().min(1).max(200),
@@ -716,11 +740,48 @@ export const AccountItemSchema = z.object({
 });
 export type AccountItem = z.infer<typeof AccountItemSchema>;
 
+const SKILL_EXECUTABLE_EXT =
+  /\.(?:sh|bash|zsh|ps1|bat|cmd|exe|dll|so|py|rb|php|pl|js|mjs|cjs|ts)$/i;
+
+export const SkillFilesSchema = z
+  .record(z.string(), z.string().max(50_000))
+  .superRefine((files, ctx) => {
+    const keys = Object.keys(files);
+    if (keys.length > 20) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A skill can include at most 20 reference files.",
+      });
+    }
+    for (const path of keys) {
+      if (
+        !path ||
+        path.length > 160 ||
+        path.startsWith("/") ||
+        path.includes("\\") ||
+        path.includes("..")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: [path],
+          message: "Skill reference file paths must stay within the skill folder.",
+        });
+      } else if (SKILL_EXECUTABLE_EXT.test(path)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [path],
+          message: "Executable scripts are not allowed in skill reference files.",
+        });
+      }
+    }
+  });
+
 export const AgentSkillSchema = z.object({
   id: Id,
   name: z.string(),
   description: z.string(),
   content: z.string(),
+  files: SkillFilesSchema.optional(),
   source: AgentSkillSourceSchema,
   readOnly: z.boolean(),
   /** Absent for built-in skills, which every space has. */
@@ -746,6 +807,7 @@ export const CreateAgentSkillInput = z
     name: z.string().min(1).max(80).optional(),
     description: z.string().min(1).max(2000).optional(),
     body: z.string().max(100_000).optional(),
+    files: SkillFilesSchema.optional(),
   })
   .superRefine((input, ctx) => {
     if (input.content?.trim()) return;
@@ -765,13 +827,15 @@ export const UpdateAgentSkillInput = z
     name: z.string().min(1).max(80).optional(),
     description: z.string().min(1).max(2000).optional(),
     body: z.string().max(100_000).optional(),
+    files: SkillFilesSchema.optional(),
   })
   .superRefine((input, ctx) => {
     if (
       input.content === undefined &&
       input.name === undefined &&
       input.description === undefined &&
-      input.body === undefined
+      input.body === undefined &&
+      input.files === undefined
     ) {
       ctx.addIssue({
         code: "custom",
@@ -1169,6 +1233,16 @@ export const ArtifactWithContentSchema = ArtifactSchema.extend({
   contentBase64: z.string(),
 });
 export type ArtifactWithContent = z.infer<typeof ArtifactWithContentSchema>;
+
+export const SpreadsheetPreviewSchema = z.object({
+  sheets: z.array(z.string()),
+  activeSheet: z.string(),
+  headers: z.array(z.string()),
+  rows: z.array(z.array(z.string())),
+  totalRows: z.number().int().min(0),
+  truncated: z.boolean(),
+});
+export type SpreadsheetPreview = z.infer<typeof SpreadsheetPreviewSchema>;
 
 export const UsageRecordSchema = z.object({
   id: Id,
@@ -1826,6 +1900,7 @@ export const MeSchema = z.object({
   maxUploadSizeBytes: z.number().int().positive().optional(),
   maxAttachmentsPerMessage: z.number().int().positive().optional(),
   ticketBoardEnabled: z.boolean(),
+  assistantTodayViewEnabled: z.boolean().optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */
   navLinks: z.array(NavLinkSchema).default([]),

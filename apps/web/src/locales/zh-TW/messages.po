@@ -3638,6 +3638,10 @@ msgstr ""
 msgid "Could not preview rule"
 msgstr "無法預覽規則"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Could not preview this spreadsheet."
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "無法連線到模型伺服器。"
@@ -4990,6 +4994,10 @@ msgstr ""
 msgid "Export"
 msgstr "匯出"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Export accounts"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Export CSV"
 msgstr ""
@@ -5009,6 +5017,10 @@ msgstr ""
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
 msgstr "從 CRM 匯出本週名單並放到共享資料夾"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat."
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -5607,6 +5619,7 @@ msgstr "隱藏文字紀錄"
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "High"
 msgstr "高"
 
@@ -5781,6 +5794,10 @@ msgstr "圖片上傳區域"
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Import accounts"
 msgstr ""
 
 #: src/components/AccountDataSettings.tsx
@@ -6376,6 +6393,7 @@ msgid "Loading model catalog…"
 msgstr "正在載入模型目錄…"
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "正在載入預覽…"
 
@@ -8530,6 +8548,10 @@ msgstr "預覽 {0}"
 msgid "Preview isn't available for this file type — download it to view it."
 msgstr "此檔案類型無法預覽，請下載後檢視。"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Previews or imports accounts and contacts from CSV or XLSX into the space."
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Previous"
 msgstr ""
@@ -9135,6 +9157,14 @@ msgstr "重新命名分組"
 msgid "Renames a group and changes its members."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Render slides"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Renders social carousel or slide deck JPEG images without starting a computer."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Renews {date}"
 msgstr ""
@@ -9732,6 +9762,10 @@ msgstr ""
 msgid "Schedules a routine that wakes another bot."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Schedules or clears the next follow-up date and note for an account."
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "範圍（選填）"
@@ -10199,6 +10233,10 @@ msgstr ""
 msgid "Set monthly"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Set next step"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Set password"
 msgstr ""
@@ -10261,6 +10299,10 @@ msgstr ""
 msgid "Shared"
 msgstr "共享"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "Sheets"
+msgstr ""
+
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
 msgstr ""
@@ -10309,6 +10351,11 @@ msgstr "顯示文字紀錄"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Show when a bot is working"
+msgstr ""
+
+#. placeholder {0}: rows.length
+#: src/components/SpreadsheetPreview.tsx
+msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11309,6 +11356,10 @@ msgstr "此伺服器未請求瀏覽器授權。"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "此伺服器已連線。請先中斷再重新授權。"
 
+#: src/components/SpreadsheetPreview.tsx
+msgid "This sheet has no rows yet."
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "This signal needs a data source."
 msgstr ""
@@ -11417,6 +11468,7 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/chat-context.tsx
+#: src/pages/shell/TodaySection.tsx
 msgid "Today"
 msgstr "今天"
 

@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore, MessagingInboundAttachment } from "@althius/adapter-kit";
 import { createAdapterContext } from "@althius/adapter-kit";
-import { convertArtifactToSocialJpeg, SocialImageValidationError } from "@althius/adapters";
+import {
+  convertArtifactToSocialJpeg,
+  parseSpreadsheetPreview,
+  SocialImageValidationError,
+} from "@althius/adapters";
 import type { Actor } from "@althius/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
@@ -262,6 +266,42 @@ export async function getSpaceArtifactById(
   });
   if (!row) throw new IsolationError();
   return readArtifact(deps.artifacts, actor, row, row.botId ?? row.groupId ?? row.id);
+}
+
+const SPREADSHEET_MIME_TYPES = new Set([
+  "text/csv",
+  "application/csv",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]);
+
+export async function previewSpaceArtifactTable(
+  deps: {
+    prisma: PrismaClient;
+    artifacts: ArtifactStore;
+  },
+  actor: Actor,
+  input: { artifactId: string; sheet?: string | undefined },
+) {
+  const row = await deps.prisma.artifact.findFirst({
+    where: {
+      id: input.artifactId,
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+    },
+  });
+  if (!row) throw new IsolationError();
+  const isSpreadsheet =
+    SPREADSHEET_MIME_TYPES.has(row.mimeType) ||
+    row.name.toLowerCase().endsWith(".csv") ||
+    row.name.toLowerCase().endsWith(".xlsx");
+  if (!isSpreadsheet) {
+    throw new AttachmentValidationError(`Unsupported spreadsheet type: ${row.mimeType}`);
+  }
+  const bytes = await deps.artifacts.get(
+    row.storageKey,
+    createAdapterContext(actor, row.botId ?? row.groupId ?? row.id, `artifact-preview:${row.id}`),
+  );
+  return parseSpreadsheetPreview(bytes, row.mimeType, row.name, input.sheet);
 }
 
 async function readArtifact(

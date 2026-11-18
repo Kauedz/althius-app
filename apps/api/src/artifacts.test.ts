@@ -11,6 +11,7 @@ import {
   deleteArtifactFamily,
   listSpaceArtifacts,
   mountArtifactDownloadRoute,
+  previewSpaceArtifactTable,
   resolveGroupSendAttachments,
   resolveSendAttachments,
   storeInboundAttachment,
@@ -810,5 +811,43 @@ describe("signed artifact download HTTP route", () => {
     expect(res.headers.get("content-disposition")).toBe("attachment");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-security-policy")).toBe("sandbox");
+  });
+
+  it("previews CSV artifacts with a 200-row cap and enforces ownership", async () => {
+    const csv = [
+      "Company,Stage",
+      ...Array.from({ length: 205 }, (_, index) => `Co ${index + 1},discovery`),
+    ].join("\n");
+    const prisma = {
+      artifact: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; spaceId: string } }) =>
+          where.id === "art-csv-1" && where.spaceId === actor.spaceId
+            ? {
+                id: "art-csv-1",
+                botId: "bot-1",
+                groupId: null,
+                storageKey: "spaces/space-1/csv-1",
+                mimeType: "text/csv",
+                name: "accounts.csv",
+              }
+            : null,
+        ),
+      },
+    } as unknown as PrismaClient;
+    const artifacts = {
+      get: vi.fn().mockResolvedValue(new TextEncoder().encode(csv)),
+    } as unknown as ArtifactStore;
+
+    const preview = await previewSpaceArtifactTable({ prisma, artifacts }, actor, {
+      artifactId: "art-csv-1",
+    });
+    expect(preview.headers).toEqual(["Company", "Stage"]);
+    expect(preview.rows).toHaveLength(200);
+    expect(preview.totalRows).toBe(205);
+    expect(preview.truncated).toBe(true);
+
+    await expect(
+      previewSpaceArtifactTable({ prisma, artifacts }, actor, { artifactId: "missing" }),
+    ).rejects.toThrow();
   });
 });

@@ -378,4 +378,37 @@ describe("skill tools", () => {
       }),
     ).toEqual({ error: "Skill name must be at most 80 characters." });
   });
+
+  it("stores safe non-executable reference files and rejects scripts", async () => {
+    const ok = await skillCreateFromTool(prisma as never, owner, {
+      name: "Social Copy",
+      description: "Write social copy with templates",
+      body: "Read references/checklist.md before writing.",
+      files: {
+        "references/checklist.md": "# Checklist\n- Check tone\n",
+      },
+    });
+    expect(ok).toMatchObject({ ok: true, name: "Social Copy" });
+    const loaded = await skillReadFromTool(prisma as never, owner, {
+      name: "Social Copy",
+      file: "references/checklist.md",
+    });
+    expect(loaded).toEqual({
+      name: "Social Copy",
+      file: "references/checklist.md",
+      content: "# Checklist\n- Check tone\n",
+    });
+
+    const rejectedScript = await skillCreateFromTool(prisma as never, owner, {
+      name: "Bad Script Skill",
+      description: "Should fail",
+      body: "nope",
+      files: {
+        "scripts/run.sh": "#!/bin/sh\necho hi",
+      },
+    });
+    expect(rejectedScript).toMatchObject({
+      error: expect.stringContaining("Executable scripts"),
+    });
+  });
 });

@@ -24,6 +24,8 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     crmUrl: null,
     sentToCrmAt: null,
     crmCheckedAt: null,
+    nextStepAt: null,
+    nextStepNote: null,
     createdAt: NOW,
     updatedAt: NOW,
     contacts,

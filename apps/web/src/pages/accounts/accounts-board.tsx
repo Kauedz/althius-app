@@ -85,6 +85,23 @@ function AccountCard({
           {account.lastSignal.phrase}
         </p>
       ) : null}
+      {account.nextStepAt ? (
+        <p
+          data-testid={`account-next-step-${account.id}`}
+          className={cn(
+            "truncate text-xs",
+            account.nextStepAt.slice(0, 10) < new Date().toISOString().slice(0, 10)
+              ? "font-medium text-destructive"
+              : account.nextStepAt.slice(0, 10) === new Date().toISOString().slice(0, 10)
+                ? "font-medium text-warning"
+                : "text-muted-foreground",
+          )}
+          title={account.nextStepNote ?? account.nextStepAt.slice(0, 10)}
+        >
+          {account.nextStepAt.slice(0, 10)}
+          {account.nextStepNote ? ` · ${account.nextStepNote}` : ""}
+        </p>
+      ) : null}
       <NativeSelect
         size="sm"
         aria-label={t`Move to`}

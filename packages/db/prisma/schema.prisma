@@ -2101,7 +2101,7 @@ model Board {
   spaceId      String   @unique
   space        Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   name         String   @default("Board")
-  ticketPrefix String   @default("RAK")
+  ticketPrefix String   @default("ALT")
   nextNumber   Int      @default(1)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -2450,6 +2450,9 @@ model TargetAccount {
   registryData    Json?
   /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
   location        Json?
+  /// Scheduled next follow-up date and short note for this account.
+  nextStepAt      DateTime?
+  nextStepNote    String?
   createdByBotId  String?
   createdByBot    Bot?                  @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
@@ -2472,6 +2475,7 @@ model TargetAccount {
   @@index([spaceId, createdAt])
   @@index([spaceId, archivedAt])
   @@index([spaceId, assignedUserId])
+  @@index([spaceId, nextStepAt])
   @@map("target_accounts")
 }
 

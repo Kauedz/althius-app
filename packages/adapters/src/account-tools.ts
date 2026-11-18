@@ -1,5 +1,8 @@
-import type { AccountStage, DiscoveryCriteria } from "@althius/contracts";
+import type { AdapterContext, ArtifactStore, SandboxProvider } from "@althius/adapter-kit";
+import { createAdapterContext } from "@althius/adapter-kit";
+import type { AccountStage, DiscoveryCriteria, ImportRow, MessageBlock } from "@althius/contracts";
 import {
+  ACCOUNT_NAME_MAX_LENGTH,
   AccountLocationSchema,
   AddCandidateInput,
   AddSignalInput,
@@ -19,6 +22,14 @@ import {
   RoundStatsSchema,
   UpdateAccountInput,
 } from "@althius/contracts";
+import {
+  ACCOUNTS_CSV_HEADER,
+  accountCsvRow,
+  accountsToCsv,
+  neutralizeFormulaCell,
+  parseAccountsCsv,
+  parseAccountTableRows,
+} from "@althius/core";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
@@ -31,6 +42,7 @@ import {
   createSignal,
   enrichAccount,
   getPlatformCredits,
+  importAccounts,
   isConfidentCompanyMatch,
   listAccountRows,
   listContactRows,
@@ -38,6 +50,7 @@ import {
   listRoundRows,
   markAccountInCrm,
   requestRoundRun,
+  setAccountNextStep,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
@@ -46,8 +59,12 @@ import {
   updateAccount,
 } from "@althius/db";
 import { isGenericContactName } from "./committee-tools.js";
+import { resolveBotWorkspacePath } from "./computer-support.js";
 import type { DiscoverySearchInput } from "./discovery-search-tool.js";
 import { criteriaFromSearchInput, funnelSentence } from "./discovery-search-tool.js";
+import { parseScratchpadDueAt } from "./scratchpad-tools.js";
+import { readXlsxTableRows } from "./spreadsheet-tool.js";
+import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
 
 export type AccountToolDeps = {
   prisma: PrismaClient;
@@ -55,6 +72,9 @@ export type AccountToolDeps = {
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
   runDiscovery?: (() => Promise<unknown>) | undefined;
   reconcileDiscovery?: (() => Promise<unknown>) | undefined;
+  artifacts?: ArtifactStore | undefined;
+  maxUploadSizeBytes?: number | undefined;
+  sandbox?: SandboxProvider | undefined;
 };
 
 const PAGE_SIZE = 50;
@@ -825,4 +845,317 @@ export async function accountMarkInCrm(
   if (!row) return { error: "Account not found." };
   await changed(deps, input.spaceId);
   return { account: toAccountDetailDto(row, new Date()) };
+}
+
+/** Sets or clears the next scheduled follow-up date and note on an account. */
+export async function accountNextStep(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    accountId: string;
+    nextStepAt?: string | null | undefined;
+    nextStepNote?: string | null | undefined;
+  },
+) {
+  if (!input.accountId.trim()) return { error: "accountId is required." };
+  let parsedDate: Date | null | undefined;
+  if (input.nextStepAt !== undefined) {
+    const parsed = parseScratchpadDueAt(input.nextStepAt);
+    if ("error" in parsed) {
+      return { error: parsed.error.replace("dueAt", "nextStepAt") };
+    }
+    parsedDate = parsed.value;
+  }
+  let note: string | null | undefined;
+  if (input.nextStepNote !== undefined) {
+    if (input.nextStepNote === null || input.nextStepNote.trim() === "") {
+      note = null;
+    } else if (input.nextStepNote.trim().length > 500) {
+      return { error: "nextStepNote must be at most 500 characters." };
+    } else {
+      note = input.nextStepNote.trim();
+    }
+  }
+  const result = await setAccountNextStep(deps.prisma, input.spaceId, {
+    id: input.accountId.trim(),
+    ...(parsedDate !== undefined ? { nextStepAt: parsedDate } : {}),
+    ...(note !== undefined ? { nextStepNote: note } : {}),
+  });
+  if (!result.ok) return { error: result.error };
+  await changed(deps, input.spaceId);
+  return { account: toAccountDto(result.value, new Date()) };
+}
+
+const EXPORT_MAX_ACCOUNTS = 1000;
+const IMPORT_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function buildAccountsXlsxBytes(
+  accounts: ReturnType<typeof toAccountDto>[],
+  contacts: ReturnType<typeof toContactDto>[],
+): Promise<Uint8Array> {
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Accounts", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  sheet.addRow([...ACCOUNTS_CSV_HEADER]);
+  const byAccount = new Map<string, ReturnType<typeof toContactDto>[]>();
+  for (const contact of contacts) {
+    byAccount.set(contact.accountId, [...(byAccount.get(contact.accountId) ?? []), contact]);
+  }
+  for (const account of accounts) {
+    const people = byAccount.get(account.id) ?? [];
+    if (people.length === 0) {
+      sheet.addRow(accountCsvRow(account, undefined).map(neutralizeFormulaCell));
+    } else {
+      for (const person of people) {
+        sheet.addRow(accountCsvRow(account, person).map(neutralizeFormulaCell));
+      }
+    }
+  }
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: Math.max(1, sheet.rowCount), column: ACCOUNTS_CSV_HEADER.length },
+  };
+  const buffer = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(buffer as ArrayBuffer);
+}
+
+/** Export filtered accounts + contacts as CSV or XLSX artifact attached to the thread. */
+export async function accountsExport(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    userId: string;
+    botId: string;
+    groupId?: string | undefined;
+    runId: string;
+    executionId: string;
+    format?: string | undefined;
+    q?: string | undefined;
+    stage?: string | undefined;
+    limit?: number | undefined;
+    publish: (block: Extract<MessageBlock, { kind: "image" | "file" }>) => Promise<void>;
+  },
+) {
+  if (!deps.artifacts) return { error: "Artifact storage is unavailable." };
+  const format =
+    input.format === "xlsx" ? "xlsx" : input.format === "csv" || !input.format ? "csv" : null;
+  if (!format) return { error: "format must be csv or xlsx." };
+  let stage: AccountStage | undefined;
+  if (input.stage !== undefined) {
+    const parsed = parseStage(input.stage);
+    if ("error" in parsed && input.stage !== CRM_STAGE) return parsed;
+    stage = input.stage as AccountStage;
+  }
+  const take = Math.min(
+    EXPORT_MAX_ACCOUNTS,
+    Math.max(1, Math.trunc(input.limit ?? EXPORT_MAX_ACCOUNTS)),
+  );
+  const rows = await listAccountRows(deps.prisma, input.spaceId, { q: input.q, stage }, take);
+  const now = new Date();
+  const accounts = rows.map((row) => toAccountDto(row, now));
+  const exportedIds = new Set(accounts.map((account) => account.id));
+  const contactRows =
+    accounts.length > 0
+      ? await listContactRows(deps.prisma, input.spaceId, undefined, EXPORT_MAX_ACCOUNTS * 5)
+      : [];
+  const contacts = contactRows
+    .filter((contact) => exportedIds.has(contact.accountId))
+    .map(toContactDto);
+  const bytes =
+    format === "xlsx"
+      ? await buildAccountsXlsxBytes(accounts, contacts)
+      : new TextEncoder().encode(accountsToCsv(accounts, contacts));
+  const fileName = `accounts-export.${format}`;
+  const attached = await attachWorkspaceFileToThread(
+    {
+      prisma: deps.prisma,
+      artifacts: deps.artifacts,
+      maxUploadSizeBytes: deps.maxUploadSizeBytes,
+    },
+    {
+      spaceId: input.spaceId,
+      userId: input.userId,
+      botId: input.botId,
+      groupId: input.groupId,
+      runId: input.runId,
+      filePath: fileName,
+      bytes,
+      operationId: input.executionId,
+      name: fileName,
+    },
+  );
+  await input.publish(attached.block);
+  return {
+    ok: true,
+    artifactId: attached.artifactId,
+    fileName,
+    format,
+    accountCount: accounts.length,
+    contactCount: contacts.length,
+  };
+}
+
+async function resolveImportSource(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    botId?: string | undefined;
+    csvText?: string | undefined;
+    artifactId?: string | undefined;
+    filePath?: string | undefined;
+    computerMode?: Parameters<typeof resolveBotWorkspacePath>[0] | undefined;
+    getComputer?: (() => Promise<unknown>) | undefined;
+    adapterContext?: AdapterContext | undefined;
+  },
+): Promise<{ rows: ImportRow[]; problems: string[] } | { error: string }> {
+  if (input.csvText?.trim()) {
+    return parseAccountsCsv(input.csvText);
+  }
+  if (input.artifactId?.trim()) {
+    if (!deps.artifacts) return { error: "Artifact storage is unavailable." };
+    const row = await deps.prisma.artifact.findFirst({
+      where: { id: input.artifactId.trim(), spaceId: input.spaceId },
+      select: { storageKey: true, mimeType: true, name: true },
+    });
+    if (!row) return { error: "Artifact not found." };
+    const adapterContext =
+      input.adapterContext ??
+      createAdapterContext(
+        { userId: input.spaceId, spaceId: input.spaceId },
+        input.botId ?? "bot",
+        "accounts-import",
+      );
+    const bytes = await deps.artifacts.get(row.storageKey, adapterContext);
+    const isXlsx =
+      row.mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+      row.name.toLowerCase().endsWith(".xlsx");
+    if (isXlsx) {
+      const xlsx = await readXlsxTableRows(bytes);
+      return parseAccountTableRows(xlsx.tableRows);
+    }
+    return parseAccountsCsv(new TextDecoder("utf-8").decode(bytes));
+  }
+  if (input.filePath?.trim()) {
+    if (!deps.sandbox || !input.getComputer || !input.botId) {
+      return { error: "Workspace files are unavailable without a computer." };
+    }
+    const resolved = resolveBotWorkspacePath(
+      input.computerMode ?? "dedicated",
+      input.botId,
+      input.filePath.trim(),
+    );
+    const adapterContext =
+      input.adapterContext ??
+      createAdapterContext(
+        { userId: input.spaceId, spaceId: input.spaceId },
+        input.botId,
+        "accounts-import",
+      );
+    const bytes = await deps.sandbox.readFile(
+      (await input.getComputer()) as never,
+      resolved,
+      adapterContext,
+    );
+    if (input.filePath.toLowerCase().endsWith(".xlsx")) {
+      const xlsx = await readXlsxTableRows(bytes);
+      return parseAccountTableRows(xlsx.tableRows);
+    }
+    return parseAccountsCsv(new TextDecoder("utf-8").decode(bytes));
+  }
+  return { error: "Provide csvText, artifactId, or filePath." };
+}
+
+/** Preview (dryRun=true by default) or commit a bulk CSV/XLSX account import into the space. */
+export async function accountsImport(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    csvText?: string | undefined;
+    artifactId?: string | undefined;
+    filePath?: string | undefined;
+    botId?: string | undefined;
+    dryRun?: boolean | undefined;
+    computerMode?: Parameters<typeof resolveBotWorkspacePath>[0] | undefined;
+    getComputer?: (() => Promise<unknown>) | undefined;
+    adapterContext?: AdapterContext | undefined;
+  } & Creator,
+) {
+  const dryRun = input.dryRun ?? true;
+  const loaded = await resolveImportSource(deps, input);
+  if ("error" in loaded) return loaded;
+  if (loaded.problems.length > 0) {
+    return {
+      dryRun,
+      error: `Import file problem: ${loaded.problems.join(", ")}`,
+      problems: loaded.problems,
+      totalRows: 0,
+    };
+  }
+  if (dryRun) {
+    const rejected: Array<{ row: number; reason: string }> = [];
+    let wouldCreate = 0;
+    let wouldSkipExisting = 0;
+    for (const [index, row] of loaded.rows.entries()) {
+      const name = row.name.trim();
+      if (!name) {
+        rejected.push({ row: index + 1, reason: "Missing name" });
+        continue;
+      }
+      if (name.length > ACCOUNT_NAME_MAX_LENGTH) {
+        rejected.push({ row: index + 1, reason: "Name too long" });
+        continue;
+      }
+      const domain = row.domain?.trim() ? normalizeDomain(row.domain) : null;
+      if (row.domain?.trim() && !domain) {
+        rejected.push({ row: index + 1, reason: "Invalid website" });
+        continue;
+      }
+      const contactName = row.contactName?.trim();
+      const contactEmail = row.contactEmail?.trim().toLowerCase();
+      if (contactName && contactName.length > 200) {
+        rejected.push({ row: index + 1, reason: "Contact name too long" });
+        continue;
+      }
+      if (!contactName && (contactEmail || row.contactPhone?.trim() || row.contactRole?.trim())) {
+        rejected.push({ row: index + 1, reason: "Contact without a name" });
+        continue;
+      }
+      if (contactEmail && !IMPORT_EMAIL_REGEX.test(contactEmail)) {
+        rejected.push({ row: index + 1, reason: "Invalid e-mail" });
+        continue;
+      }
+      const existing = domain
+        ? await deps.prisma.targetAccount.findFirst({
+            where: { spaceId: input.spaceId, domain },
+            select: { id: true },
+          })
+        : await deps.prisma.targetAccount.findFirst({
+            where: {
+              spaceId: input.spaceId,
+              name: { equals: name, mode: "insensitive" },
+              domain: null,
+            },
+            select: { id: true },
+          });
+      if (existing) wouldSkipExisting += 1;
+      else wouldCreate += 1;
+    }
+    return {
+      dryRun: true,
+      totalRows: loaded.rows.length,
+      wouldCreate,
+      wouldSkipExisting,
+      rejected,
+    };
+  }
+  const result = await importAccounts(deps.prisma, input.spaceId, loaded.rows, {
+    createdByBotId: input.createdByBotId ?? null,
+    createdByUserId: input.createdByUserId,
+  });
+  if (result.created > 0 || result.contactsCreated > 0) {
+    await changed(deps, input.spaceId);
+  }
+  return { dryRun: false, ...result };
 }

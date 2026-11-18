@@ -1,6 +1,7 @@
 import type { ComputerRef } from "@althius/adapter-kit";
 
 export const PREWARM_COOLDOWN_MS = 2 * 60_000;
+export const ROUTINE_PREWARM_WINDOW_MS = 2 * 60_000;
 const lastPrewarmByBot = new Map<string, number>();
 const PREWARM_PROMPT_PATTERN =
   /\b(?:planilha|excel|xlsx|csv|arquivo|anexo|script|python|navegador|browser|site|tela|computador|slide|pdf|relat[oó]rio|baixe|download|extraia|scrape)\b/i;
@@ -27,6 +28,29 @@ export function shouldPrewarmBotComputer(input: {
   const matches = Boolean(input.hasAttachments) || PREWARM_PROMPT_PATTERN.test(input.prompt);
   if (!matches) return false;
   const now = input.now ?? Date.now();
+  const last = lastPrewarmByBot.get(input.botId);
+  if (last !== undefined && now - last < PREWARM_COOLDOWN_MS) return false;
+  lastPrewarmByBot.set(input.botId, now);
+  return true;
+}
+
+/**
+ * Decide whether an upcoming routine within the 2-minute window should warm up the bot's computer,
+ * reusing the same per-bot cooldown and ASSISTANT_PREWARM_COMPUTER flag.
+ */
+export function shouldPrewarmRoutineComputer(input: {
+  botId: string;
+  prompt: string;
+  nextRunAt: Date | null | undefined;
+  enabled?: boolean;
+  now?: number;
+}): boolean {
+  const enabled = input.enabled ?? process.env.ASSISTANT_PREWARM_COMPUTER === "true";
+  if (!enabled || !input.nextRunAt) return false;
+  const now = input.now ?? Date.now();
+  const deltaMs = input.nextRunAt.getTime() - now;
+  if (deltaMs <= 0 || deltaMs > ROUTINE_PREWARM_WINDOW_MS) return false;
+  if (!PREWARM_PROMPT_PATTERN.test(input.prompt)) return false;
   const last = lastPrewarmByBot.get(input.botId);
   if (last !== undefined && now - last < PREWARM_COOLDOWN_MS) return false;
   lastPrewarmByBot.set(input.botId, now);

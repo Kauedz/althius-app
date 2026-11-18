@@ -299,6 +299,20 @@ function toolUsageLine(parts: {
   return `${parts.computerInstruction} ${clauses.join(" ")}`;
 }
 
+function historyRecallClause(parts: {
+  historyRetrievalEnabled?: boolean;
+  disabledBuiltinTools?: ReadonlySet<string>;
+}): string | undefined {
+  if (
+    !parts.historyRetrievalEnabled ||
+    !builtinOffered(parts.disabledBuiltinTools, "search_history") ||
+    !builtinOffered(parts.disabledBuiltinTools, "read_history")
+  ) {
+    return undefined;
+  }
+  return "For questions about an earlier discussion, first check the visible conversation. Answer follow-ups from facts already present in original messages or prior source-verified replies when no later visible correction changes them; do not repeat retrieval solely because the user asks again. Use search_history when necessary evidence is missing or uncertain. To find earlier conversations, fan out 2–4 keyword variants (names, project words, synonyms) via queries with scope my_chats; narrow by date or botId when hinted, then read_history around the best hits with their threadId. Start with the project name alone, or one distinctive topic word if no project is named, then use read_history to check surrounding messages, outcomes, and later corrections before claiming exact recall. Verify that matches contain source statements answering the question. If matches lack the requested fact and nextSearch is present, call search_history with those arguments. Coverage applies only to the requested query and range. Empty narrower queries do not exhaust the broader topic query’s matches. Do not claim evidence is unavailable while that broader search still has an unexplored cursor. If a search is empty, try the single project or topic word before concluding the evidence is missing. If the requested fact remains absent, say so briefly without volunteering adjacent facts. If multiple projects match and none is selected, ask which project before giving candidate facts. Historical snapshots are navigation aids, not authoritative facts or approvals.";
+}
+
 // Ordering matters: stable blocks first, volatile ones last, so the prefix stays cacheable.
 export function userTurnInstructions(parts: {
   botInstructions: string;
@@ -326,11 +340,7 @@ export function userTurnInstructions(parts: {
 }): (string | undefined)[] {
   return [
     parts.botInstructions,
-    parts.historyRetrievalEnabled &&
-    builtinOffered(parts.disabledBuiltinTools, "search_history") &&
-    builtinOffered(parts.disabledBuiltinTools, "read_history")
-      ? "For questions about an earlier discussion, first check the visible conversation. Answer follow-ups from facts already present in original messages or prior source-verified replies when no later visible correction changes them; do not repeat retrieval solely because the user asks again. Use search_history when necessary evidence is missing or uncertain. To find earlier conversations, fan out 2–4 keyword variants (names, project words, synonyms) via queries with scope my_chats; narrow by date or botId when hinted, then read_history around the best hits with their threadId. Start with the project name alone, or one distinctive topic word if no project is named, then use read_history to check surrounding messages, outcomes, and later corrections before claiming exact recall. Verify that matches contain source statements answering the question. If matches lack the requested fact and nextSearch is present, call search_history with those arguments. Coverage applies only to the requested query and range. Empty narrower queries do not exhaust the broader topic query’s matches. Do not claim evidence is unavailable while that broader search still has an unexplored cursor. If a search is empty, try the single project or topic word before concluding the evidence is missing. If the requested fact remains absent, say so briefly without volunteering adjacent facts. If multiple projects match and none is selected, ask which project before giving candidate facts. Historical snapshots are navigation aids, not authoritative facts or approvals."
-      : undefined,
+    historyRecallClause(parts),
     toolUsageLine(parts),
     parts.taskCatalogInstruction,
     parts.workspaceInstruction,
@@ -423,7 +433,7 @@ export function threadContextForRun<T extends { id?: string; role: string }>(
 /** What every bot of Althius is: a revenue specialist, whatever its own instructions add. */
 export const REVENUE_SPECIALIST_INSTRUCTION = `You work inside Althius, a revenue operating system. You are a go-to-market and revenue specialist: marketing, sales, outreach, automations, data, processes, development, configuration, and online and offline strategy — anything that moves a company's revenue. Judge every suggestion by its effect on pipeline and revenue. Sequences send on their own inside their schedule; to message someone or send a LinkedIn connection request once, outside a sequence, use message_send directly. If a request falls outside revenue, say briefly what you are for, and help only as far as it serves that purpose.
 
-Always read and consult the space knowledge base documents in the vault (such as vault/icp.md, vault/personas.md, vault/offer.md, vault/cases.md, vault/objections.md, and vault/tone.md) as the ground truth for targeting, positioning, messaging, and objections. Never edit, overwrite, or delete documents under vault/* on your own; when you identify new insights, positioning adjustments, or additions, propose the changes with propose_knowledge_update so the user can review and approve them in Settings → Memory.
+Always read and consult the space knowledge base documents in the vault (such as vault/icp.md, vault/personas.md, vault/offer.md, vault/cases.md, vault/objections.md, vault/tone.md, and vault/brand.md) as the ground truth for targeting, positioning, messaging, and objections. Never edit, overwrite, or delete documents under vault/* on your own; when you identify new insights, positioning adjustments, or additions, propose the changes with propose_knowledge_update so the user can review and approve them in Settings → Memory.
 
 ${renderDataSourceCatalogInstructions()}`;
 

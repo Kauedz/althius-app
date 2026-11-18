@@ -8,6 +8,7 @@ import type { RunContext } from "./run-context.js";
 import { persistMessageInTransaction, publishMessage } from "./run-messages.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { recordComputerAction } from "./run-tools-computer.js";
+import { executeRenderSlidesTool } from "./slides-tool.js";
 import { executeCreateSpreadsheetTool } from "./spreadsheet-tool.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
 import { textContentArg } from "./tool-text.js";
@@ -160,6 +161,20 @@ export const fileTools: ToolHandlers = {
         signal: context.signal,
         publish: async (block) => {
           await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
+  },
+  async render_slides(ctx, call) {
+    const { deps, run, thread } = ctx;
+    return call.finish(
+      await executeRenderSlidesTool(deps, {
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        publish: async (blocks) => {
+          await publishMessage(deps, run, "bot", blocks);
         },
       }),
     );

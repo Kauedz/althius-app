@@ -1,0 +1,1 @@
+ALTER TABLE "boards" ALTER COLUMN "ticketPrefix" SET DEFAULT 'ALT';
