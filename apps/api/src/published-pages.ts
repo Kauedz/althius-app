@@ -4,7 +4,7 @@ import { PUBLISHED_PAGE_CSP } from "@althius/core";
 import { parsePublishedBundle } from "@althius/core/node/published-pages";
 import type { PrismaClient } from "@althius/db";
 import { runAsSystem } from "@althius/db";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 
 const SLUG_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const RATE_WINDOW_MS = 60_000;
@@ -56,10 +56,7 @@ export function mountPublishedPagesRoute(
     return true;
   };
 
-  const handleRequest = async (
-    c: Parameters<Parameters<Hono["get"]>[1]>[0],
-    assetSubpath?: string,
-  ) => {
+  const handleRequest = async (c: Context, assetSubpath?: string) => {
     if (!deps.enabled) return c.notFound();
     const slug = c.req.param("slug") ?? "";
     if (!SLUG_PATTERN.test(slug)) return c.notFound();
@@ -86,9 +83,11 @@ export function mountPublishedPagesRoute(
         { spaceId: row.spaceId, userId: "published-public" },
         row.botId,
         `published-serve:${row.id}`,
-        c.req.raw.signal,
       );
-      bundleBytes = await deps.artifacts.get(row.storageKey, adapterContext);
+      bundleBytes = await deps.artifacts.get(row.storageKey, {
+        ...adapterContext,
+        signal: c.req.raw.signal,
+      });
     } catch {
       return c.notFound();
     }

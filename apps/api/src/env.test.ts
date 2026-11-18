@@ -108,6 +108,8 @@ describe("loadEnv", () => {
         PUBLISHED_APPS_ORIGIN: "https://pages.example.com",
       }).publishedAppsOrigin,
     ).toBe("https://pages.example.com");
+    expect(loadEnv(base).announcementsEnabled).toBe(false);
+    expect(loadEnv({ ...base, ANNOUNCEMENTS_ENABLED: "true" }).announcementsEnabled).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

@@ -6,6 +6,7 @@ export * from "./agent-import.js";
 export * from "./agent-import-setup.js";
 export * from "./ai-consent.js";
 export * from "./analytics.js";
+export * from "./announcements.js";
 export * from "./approvals.js";
 export * from "./assistant-access.js";
 export * from "./attachments.js";

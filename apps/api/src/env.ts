@@ -68,6 +68,7 @@ export interface AppEnv {
   accountBackupEncryptionEnabled: boolean;
   publishedAppsEnabled: boolean;
   publishedAppsOrigin?: string;
+  announcementsEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -278,6 +279,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     accountBackupEncryptionEnabled: source.ACCOUNT_BACKUP_ENCRYPTION_ENABLED === "true",
     publishedAppsEnabled,
     publishedAppsOrigin,
+    announcementsEnabled: source.ANNOUNCEMENTS_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",

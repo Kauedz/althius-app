@@ -957,6 +957,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       accountBackupEncryptionEnabled: env.accountBackupEncryptionEnabled,
       publishedAppsEnabled: env.publishedAppsEnabled,
       publishedAppsOrigin: env.publishedAppsOrigin,
+      announcementsEnabled: env.announcementsEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,

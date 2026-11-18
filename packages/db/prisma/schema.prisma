@@ -80,6 +80,7 @@ model User {
   oauthAccessTokens           OauthAccessToken[]
   oauthRefreshTokens          OauthRefreshToken[]
   oauthConsents               OauthConsent[]
+  announcementDismissals      AnnouncementDismissal[]
 
   @@unique([email])
   @@map("user")
@@ -630,6 +631,7 @@ model Space {
   instagramEngagements   InstagramEngagement[]
   instagramProfileCaches InstagramProfileCache[]
   publishedPages         PublishedPage[]
+  announcementDismissals AnnouncementDismissal[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -3527,4 +3529,38 @@ model PublishedPage {
   @@index([spaceId, status, publishedAt])
   @@index([spaceId, botId, contentHash])
   @@map("published_pages")
+}
+
+model Announcement {
+  id          String                  @id
+  label       String                  @default("")
+  title       String
+  body        String
+  ctaLabel    String?
+  ctaUrl      String?
+  published   Boolean                 @default(false)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdById String?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  dismissals  AnnouncementDismissal[]
+
+  @@index([published, startsAt, endsAt])
+  @@map("announcements")
+}
+
+model AnnouncementDismissal {
+  id             String       @id @default(cuid())
+  spaceId        String
+  space          Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  dismissedAt    DateTime     @default(now())
+
+  @@unique([spaceId, userId, announcementId])
+  @@index([spaceId, userId])
+  @@map("announcement_dismissals")
 }

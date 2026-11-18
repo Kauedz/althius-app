@@ -47,6 +47,11 @@ import {
 import { AgentImportSetupStateInput, AgentImportSetupStateSchema } from "./agent-import-setup.js";
 import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import { AnalyticsScreenInput } from "./analytics.js";
+import {
+  AnnouncementIdSchema,
+  AnnouncementSchema,
+  AnnouncementUpsertInputSchema,
+} from "./announcements.js";
 import { PendingApprovalSchema } from "./approvals.js";
 import {
   AssistantAccessSchema,
@@ -1979,6 +1984,24 @@ export const appContract = {
       .input(z.object({ botId: Id.optional() }).optional())
       .output(z.array(PublishedPageSummarySchema)),
     unpublish: oc.input(z.object({ id: Id })).output(PublishedPageSummarySchema),
+  },
+  announcements: {
+    list: oc
+      .input(z.object({ includeDismissed: z.boolean().optional() }).optional())
+      .output(z.array(AnnouncementSchema)),
+    dismiss: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    restore: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    admin: {
+      list: oc.output(z.array(AnnouncementSchema)),
+      upsert: oc.input(AnnouncementUpsertInputSchema).output(AnnouncementSchema),
+      remove: oc
+        .input(z.object({ id: AnnouncementIdSchema }))
+        .output(z.object({ ok: z.literal(true) })),
+    },
   },
 };
 

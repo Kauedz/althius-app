@@ -42,6 +42,7 @@ import type { AccountBackupKeyStore } from "./account-backup-crypto.js";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { accountNoteRoutes } from "./routes/account-notes.js";
+import { announcementsRoutes } from "./routes/announcements.js";
 import { approvalsRoutes } from "./routes/approvals.js";
 import { assistantsRoutes } from "./routes/assistants.js";
 import { availabilityRoutes } from "./routes/availability.js";
@@ -170,6 +171,7 @@ export interface RouterDeps {
     accountBackupEncryptionEnabled?: boolean;
     publishedAppsEnabled?: boolean;
     publishedAppsOrigin?: string;
+    announcementsEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;
@@ -241,5 +243,6 @@ export function createRouter(deps: RouterDeps) {
     ...todayRoutes(ctx),
     ...marketingRoutes(ctx),
     ...publishedPagesRoutes(ctx),
+    ...announcementsRoutes(ctx),
   });
 }

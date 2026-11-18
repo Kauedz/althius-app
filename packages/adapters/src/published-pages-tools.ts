@@ -2,7 +2,6 @@ import path from "node:path";
 import type { AdapterContext, ConnectorTool } from "@althius/adapter-kit";
 import { createAdapterContext } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { PUBLISHED_PAGE_ARTIFACT_MIME_TYPE } from "@althius/core";
 import type { ExecutorDeps } from "./executor-deps.js";
 import {
   type PublishedPageEntryInput,
@@ -107,12 +106,14 @@ export async function executePublishedPageTool(
   }
   const apiUrl = deps.publishedAppsUrl?.apiUrl ?? "http://127.0.0.1:3100";
   const publishedAppsOrigin = deps.publishedAppsUrl?.publishedAppsOrigin;
-  const adapterContext = createAdapterContext(
-    { spaceId: input.run.spaceId, userId: input.run.userId },
-    input.run.botId,
-    input.executionId,
-    input.signal,
-  );
+  const adapterContext = {
+    ...createAdapterContext(
+      { spaceId: input.run.spaceId, userId: input.run.userId },
+      input.run.botId,
+      input.executionId,
+    ),
+    signal: input.signal,
+  };
 
   if (input.name === "unpublish_page") {
     const idOrSlug = String(input.args.page_id_or_slug ?? "").trim();
@@ -187,7 +188,6 @@ export async function executePublishedPageTool(
         runId: input.run.id,
         filePath: `${page.slug}.althius-published.json`,
         bytes: Buffer.from(cardPayload, "utf8"),
-        mimeType: PUBLISHED_PAGE_ARTIFACT_MIME_TYPE,
         name: `${page.title}.althius-published.json`,
         description: page.url,
         operationId: `${input.executionId}:card`,

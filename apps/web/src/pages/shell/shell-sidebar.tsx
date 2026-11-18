@@ -12,6 +12,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { AnnouncementCard } from "../../components/AnnouncementCard";
 import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { SidebarFooter } from "../../components/SidebarFooter";
@@ -271,6 +272,7 @@ export function ShellSidebar({
             closeMobileSidebar={() => setMobileOpen(false)}
           />
           <PasskeyOffer />
+          <AnnouncementCard />
         </div>
         <ShellSidebarFooter
           mini={mini}
