@@ -77,6 +77,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   secret_request: "working",
   forget_secret: "working",
   render_plot: "chart",
+  create_spreadsheet: "files",
   generate_image: "working",
   generate_video: "working",
   add_mcp_server: "working",

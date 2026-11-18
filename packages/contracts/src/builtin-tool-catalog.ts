@@ -74,6 +74,7 @@ export const BUILTIN_TOOL_CATALOG = {
   // files
   attach_file: { category: "files", placement: "on" },
   render_plot: { category: "files", placement: "on" },
+  create_spreadsheet: { category: "files", placement: "on" },
   list_files: { category: "files", placement: "hidden" },
   read_file: { category: "files", placement: "hidden" },
   write_file: { category: "files", placement: "hidden" },

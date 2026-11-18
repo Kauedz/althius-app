@@ -8,6 +8,7 @@ import type { RunContext } from "./run-context.js";
 import { persistMessageInTransaction, publishMessage } from "./run-messages.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { recordComputerAction } from "./run-tools-computer.js";
+import { executeCreateSpreadsheetTool } from "./spreadsheet-tool.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
 import { textContentArg } from "./tool-text.js";
 import type { RunWorkspace } from "./workspace-file-tools.js";
@@ -147,6 +148,21 @@ export const fileTools: ToolHandlers = {
     const { args, executionId } = call;
     const workspace = runWorkspace(ctx, call);
     return renderPlotFromTool(deps, run, args, executionId, workspace, call.finish);
+  },
+  async create_spreadsheet(ctx, call) {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executeCreateSpreadsheetTool(deps, {
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
   },
   async attach_file(ctx, call) {
     const { deps, run, bot, thread, context } = ctx;

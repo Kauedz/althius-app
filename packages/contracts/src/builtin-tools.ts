@@ -40,6 +40,7 @@ export const BUILTIN_TOOL_NAMES = [
   "secret_request",
   "forget_secret",
   "render_plot",
+  "create_spreadsheet",
   "generate_image",
   "generate_video",
   "add_mcp_server",

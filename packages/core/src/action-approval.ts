@@ -1,9 +1,6 @@
 import type { ActionApprovalRule as StoredActionApprovalRule } from "@althius/contracts";
 
-const SCHEMA_DISCOVERY_TOOLS = new Set([
-  "COMPOSIO_GET_TOOL_SCHEMAS",
-  "COMPOSIO_SEARCH_TOOLS",
-]);
+const SCHEMA_DISCOVERY_TOOLS = new Set(["COMPOSIO_GET_TOOL_SCHEMAS", "COMPOSIO_SEARCH_TOOLS"]);
 
 const APPROVAL_EXEMPT_TOOLS = new Set([
   "computer_observe",
@@ -269,6 +266,7 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "recall_memory",
   "remember",
   "render_plot",
+  "create_spreadsheet",
   "request_secret",
   "save_memory",
   "save_shared_memory",

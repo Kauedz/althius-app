@@ -4036,6 +4036,10 @@ msgid "Create a space"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Create a spreadsheet"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Create a ticket"
 msgstr ""
 
@@ -4087,6 +4091,10 @@ msgstr ""
 
 #: src/pages/sequences/sequences-table.tsx
 msgid "Created by {createdBy}"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Creates a formatted Excel (.xlsx) or CSV spreadsheet directly in the chat."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

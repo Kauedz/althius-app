@@ -55,6 +55,7 @@ const KNOWN_TOOL_NAMES = [
   "search_history",
   "read_history",
   "render_plot",
+  "create_spreadsheet",
   "destination_write",
   "computer_observe",
   "computer_act",

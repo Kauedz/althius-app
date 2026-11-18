@@ -133,6 +133,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Make a chart`,
     about: t`Makes a chart from a table and attaches it to the chat.`,
   }),
+  create_spreadsheet: () => ({
+    name: t`Create a spreadsheet`,
+    about: t`Creates a formatted Excel (.xlsx) or CSV spreadsheet directly in the chat.`,
+  }),
   list_files: () => ({ name: t`List files` }),
   read_file: () => ({ name: t`Read a file` }),
   write_file: () => ({ name: t`Save a file` }),

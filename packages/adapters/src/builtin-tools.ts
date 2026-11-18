@@ -41,6 +41,7 @@ import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
+import { CREATE_SPREADSHEET_TOOL_DEFINITION } from "./spreadsheet-tool.js";
 import { messageUserMaxLength } from "./user-progress.js";
 import { MAX_WEB_FETCH_OFFSET } from "./web-limits.js";
 
@@ -639,6 +640,7 @@ export const builtinAgentTools: ConnectorTool[] = [
       },
     },
   },
+  CREATE_SPREADSHEET_TOOL_DEFINITION,
   {
     name: "add_mcp_server",
     description:
