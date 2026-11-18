@@ -78,6 +78,7 @@ export * from "./peer-messages.js";
 export * from "./plugin-catalog.js";
 export * from "./product-analytics.js";
 export * from "./prompt-data.js";
+export * from "./published-pages.js";
 export * from "./quick-message.js";
 export * from "./refresh-coalescer.js";
 export * from "./remote-images.js";

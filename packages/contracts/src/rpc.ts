@@ -251,6 +251,7 @@ import {
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
+import { PublishedPageSummarySchema } from "./published-pages.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
 import {
@@ -1972,6 +1973,12 @@ export const appContract = {
         .input(RunInstagramEngagementInput.optional())
         .output(RunInstagramEngagementOutputSchema),
     },
+  },
+  publishedPages: {
+    list: oc
+      .input(z.object({ botId: Id.optional() }).optional())
+      .output(z.array(PublishedPageSummarySchema)),
+    unpublish: oc.input(z.object({ id: Id })).output(PublishedPageSummarySchema),
   },
 };
 

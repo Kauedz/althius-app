@@ -14,6 +14,7 @@ import { rpc, selectedSpaceId } from "./rpc";
 let ticketBoardEnabled = false;
 let todayViewEnabled = false;
 let accountBackupEncryptionEnabled = false;
+let publishedAppsEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -29,6 +30,9 @@ export function getTodayViewEnabled() {
 export function getAccountBackupEncryptionEnabled() {
   return accountBackupEncryptionEnabled;
 }
+export function getPublishedAppsEnabled() {
+  return publishedAppsEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -43,6 +47,7 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
 }
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 export const subscribeAccountBackupEncryptionEnabled = subscribeTicketBoardEnabled;
+export const subscribePublishedAppsEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -136,6 +141,7 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   ticketBoardEnabled = bootstrap.me.ticketBoardEnabled;
   todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
   accountBackupEncryptionEnabled = Boolean(bootstrap.me.accountBackupEncryptionEnabled);
+  publishedAppsEnabled = Boolean(bootstrap.me.publishedAppsEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

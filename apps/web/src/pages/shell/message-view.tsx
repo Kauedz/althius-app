@@ -22,6 +22,7 @@ import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { DataResultCard, isDataResultArtifact } from "../../components/DataResultCard";
+import { isPublishedPageArtifact, PublishedPageCard } from "../../components/PublishedPageCard";
 import { SubagentCard } from "../../components/SubagentCard";
 import {
   StandaloneToolActivity,
@@ -480,6 +481,12 @@ export const MessageView = memo(function MessageView({
               >
                 {isDataResultArtifact(block.name, block.mimeType) ? (
                   <DataResultCard
+                    target={artifactTarget}
+                    artifactId={block.artifactId}
+                    name={block.name}
+                  />
+                ) : isPublishedPageArtifact(block.name, block.mimeType) ? (
+                  <PublishedPageCard
                     target={artifactTarget}
                     artifactId={block.artifactId}
                     name={block.name}

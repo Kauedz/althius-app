@@ -64,6 +64,8 @@ export interface ExecutorDeps {
   assistantExtendedToolsEnabled?: boolean;
   dataToolsEnabled?: boolean;
   dataEngine?: DataEngine;
+  publishedAppsEnabled?: boolean;
+  publishedAppsUrl?: { apiUrl: string; publishedAppsOrigin?: string };
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;

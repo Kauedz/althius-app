@@ -5,6 +5,7 @@ import { executeDataTool } from "./data-tools.js";
 import { desktopProtectionGuardMessage } from "./desktop-command-guard.js";
 import { protectedActivateScriptWriteRefusal } from "./desktop-guard-words.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
+import { executePublishedPageTool } from "./published-pages-tools.js";
 import type { RunContext } from "./run-context.js";
 import { persistMessageInTransaction, publishMessage } from "./run-messages.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
@@ -204,6 +205,38 @@ export const fileTools: ToolHandlers = {
   data_sql: makeDataToolHandler("data_sql"),
   data_show: makeDataToolHandler("data_show"),
   data_export: makeDataToolHandler("data_export"),
+  async publish_page(ctx, call) {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executePublishedPageTool(deps, {
+        name: "publish_page",
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
+  },
+  async unpublish_page(ctx, call) {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executePublishedPageTool(deps, {
+        name: "unpublish_page",
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
+  },
   async attach_file(ctx, call) {
     const { deps, run, bot, thread, context } = ctx;
     const { name, args, executionId } = call;

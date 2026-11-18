@@ -10,6 +10,7 @@ import { selectCloudAgentTools } from "./cloud-agent-tools-select.js";
 import { DATA_TOOL_NAMES_SET } from "./data-tools.js";
 import { selectMemoryTools } from "./memory-tools.js";
 import { filterImageReturningComputerTools } from "./model-vision.js";
+import { PUBLISHED_PAGE_TOOL_NAMES_SET } from "./published-pages-tools.js";
 import { filterBuiltinToolsForRun, filterBuiltinToolsForThread } from "./schedule-tools.js";
 
 export const READ_ONLY_AGENT_TOOLS = new Set([
@@ -90,6 +91,7 @@ export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   assistantExtendedToolsEnabled?: boolean;
   dataToolsEnabled?: boolean;
+  publishedAppsEnabled?: boolean;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;
@@ -160,6 +162,7 @@ export function selectBuiltinToolsForRun(options: {
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.assistantExtendedToolsEnabled || !EXTENDED_ASSISTANT_TOOL_NAMES.has(tool.name)) &&
       (options.dataToolsEnabled || !DATA_TOOL_NAMES_SET.has(tool.name)) &&
+      (options.publishedAppsEnabled || !PUBLISHED_PAGE_TOOL_NAMES_SET.has(tool.name)) &&
       (options.marketingPostsEnabled || !tool.name.startsWith("content_")) &&
       (options.marketingAdsDashboardEnabled || !tool.name.startsWith("ads_")) &&
       (options.instagramEngagementEnabled || tool.name !== "instagram_engagement_run") &&

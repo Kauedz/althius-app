@@ -99,6 +99,15 @@ describe("loadEnv", () => {
     ).toBe(true);
     expect(loadEnv(base).dataToolsEnabled).toBe(false);
     expect(loadEnv({ ...base, DATA_TOOLS_ENABLED: "true" }).dataToolsEnabled).toBe(true);
+    expect(loadEnv(base).publishedAppsEnabled).toBe(false);
+    expect(loadEnv({ ...base, PUBLISHED_APPS_ENABLED: "true" }).publishedAppsEnabled).toBe(true);
+    expect(
+      loadEnv({
+        ...base,
+        PUBLISHED_APPS_ENABLED: "true",
+        PUBLISHED_APPS_ORIGIN: "https://pages.example.com",
+      }).publishedAppsOrigin,
+    ).toBe("https://pages.example.com");
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

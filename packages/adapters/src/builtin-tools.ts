@@ -42,6 +42,7 @@ import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
 import { DATA_TOOLS } from "./data-tools.js";
+import { PUBLISHED_PAGE_TOOLS } from "./published-pages-tools.js";
 import { RENDER_SLIDES_TOOL_DEFINITION } from "./slides-tool.js";
 import { CREATE_SPREADSHEET_TOOL_DEFINITION } from "./spreadsheet-tool.js";
 import { messageUserMaxLength } from "./user-progress.js";
@@ -645,6 +646,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   CREATE_SPREADSHEET_TOOL_DEFINITION,
   RENDER_SLIDES_TOOL_DEFINITION,
   ...DATA_TOOLS,
+  ...PUBLISHED_PAGE_TOOLS,
   {
     name: "add_mcp_server",
     description:

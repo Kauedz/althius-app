@@ -6,6 +6,7 @@ import {
 } from "@althius/core";
 import { DATA_INSTRUCTIONS } from "./data-tools.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.js";
+import { PUBLISHED_PAGE_INSTRUCTIONS } from "./published-pages-tools.js";
 import { replyGuidanceForOfferedTools } from "./run-replies.js";
 import type { UserComputerState } from "./run-tools-user-computer.js";
 import { ALTHIUS_VOICE_INSTRUCTION } from "./run-voice.js";
@@ -338,6 +339,7 @@ export function userTurnInstructions(parts: {
   /** The fleet tools the run was offered (see offeredFleetTools). */
   offeredFleetTools?: readonly string[];
   dataToolsEnabled?: boolean;
+  publishedAppsEnabled?: boolean;
   userComputer?: UserComputerState;
 }): (string | undefined)[] {
   return [
@@ -381,6 +383,13 @@ export function userTurnInstructions(parts: {
     ),
     parts.dataToolsEnabled
       ? offeredBuiltinClause(parts.disabledBuiltinTools, "data_sql", DATA_INSTRUCTIONS)
+      : undefined,
+    parts.publishedAppsEnabled
+      ? offeredBuiltinClause(
+          parts.disabledBuiltinTools,
+          "publish_page",
+          PUBLISHED_PAGE_INSTRUCTIONS,
+        )
       : undefined,
     offeredBuiltinClause(
       parts.disabledBuiltinTools,

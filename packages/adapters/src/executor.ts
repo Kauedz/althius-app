@@ -1186,6 +1186,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             ticketBoardEnabled: deps.ticketBoardEnabled,
             assistantExtendedToolsEnabled: deps.assistantExtendedToolsEnabled,
             dataToolsEnabled: deps.dataToolsEnabled,
+            publishedAppsEnabled: deps.publishedAppsEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
             marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
             instagramEngagementEnabled: deps.instagramEngagementEnabled,
@@ -1672,6 +1673,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             disabledBuiltinTools,
             offeredFleetTools: offeredFleetTools(builtins),
             dataToolsEnabled: deps.dataToolsEnabled,
+            publishedAppsEnabled: deps.publishedAppsEnabled,
             userComputer,
           })
             .filter((instruction): instruction is string => Boolean(instruction))

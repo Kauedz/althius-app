@@ -207,6 +207,7 @@ import { createMessagingReceipts } from "./messaging-receipts.js";
 import { mountMessagingWebhookRoutes } from "./messaging-webhook.js";
 import { monitoringRoutes } from "./monitoring.js";
 import { pluginSubmissionRoutes } from "./plugin-submissions.js";
+import { mountPublishedPagesRoute } from "./published-pages.js";
 import { sendReferralEmails, startReferralEmails } from "./referral-email.js";
 import { mountApiRequestBodyLimits } from "./request-body-limit.js";
 import { createRouter } from "./router.js";
@@ -779,6 +780,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     assistantExtendedToolsEnabled: env.assistantExtendedToolsEnabled,
+    dataToolsEnabled: env.dataToolsEnabled,
+    publishedAppsEnabled: env.publishedAppsEnabled,
+    publishedAppsUrl: {
+      apiUrl: env.apiUrl,
+      publishedAppsOrigin: env.publishedAppsOrigin,
+    },
     marketingPostsEnabled: env.marketingPostsEnabled,
     marketingAdsDashboardEnabled: env.marketingAdsDashboardEnabled,
     instagramEngagementEnabled: env.instagramEngagementEnabled,
@@ -948,6 +955,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       phoneCallRingSeconds: env.phoneCallRingSeconds,
       ticketBoardEnabled,
       accountBackupEncryptionEnabled: env.accountBackupEncryptionEnabled,
+      publishedAppsEnabled: env.publishedAppsEnabled,
+      publishedAppsOrigin: env.publishedAppsOrigin,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,
@@ -1157,6 +1166,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     await next();
   });
   mountAccountExportRoute(app, { prisma, auth, artifacts, home, backupKeys });
+  mountPublishedPagesRoute(app, {
+    prisma,
+    artifacts,
+    enabled: env.publishedAppsEnabled,
+  });
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });

@@ -191,6 +191,8 @@ export * from "./postal-code.js";
 export * from "./product-analytics.js";
 export * from "./profile-photo.js";
 export * from "./public-signal-discovery.js";
+export * from "./published-pages-service.js";
+export * from "./published-pages-tools.js";
 export * from "./purchase-poll.js";
 export * from "./purchase-service.js";
 export * from "./push-token-store.js";

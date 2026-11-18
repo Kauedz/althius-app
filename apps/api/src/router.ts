@@ -59,6 +59,7 @@ import { memoryRoutes } from "./routes/memory.js";
 import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
+import { publishedPagesRoutes } from "./routes/published-pages.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { senderAccountsRoutes } from "./routes/sender-accounts.js";
 import { signalsSetupRoutes } from "./routes/signals-setup.js";
@@ -167,6 +168,8 @@ export interface RouterDeps {
     ticketBoardEnabled?: boolean;
     assistantTodayViewEnabled?: boolean;
     accountBackupEncryptionEnabled?: boolean;
+    publishedAppsEnabled?: boolean;
+    publishedAppsOrigin?: string;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;
@@ -237,5 +240,6 @@ export function createRouter(deps: RouterDeps) {
     ...assistantsRoutes(ctx),
     ...todayRoutes(ctx),
     ...marketingRoutes(ctx),
+    ...publishedPagesRoutes(ctx),
   });
 }

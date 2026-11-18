@@ -629,6 +629,7 @@ model Space {
   adSyncRuns         AdSyncRun[]
   instagramEngagements   InstagramEngagement[]
   instagramProfileCaches InstagramProfileCache[]
+  publishedPages         PublishedPage[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -890,6 +891,7 @@ model Bot {
   externalConversations    ExternalConversation[]
   messagingInstallations   MessagingInstallation[]
   messagingInstallSessions MessagingInstallSession[]
+  publishedPages           PublishedPage[]
 
   @@unique([spaceId, userId, spawnKey])
   @@index([spaceId, userId, archivedAt, pinned, updatedAt])
@@ -1683,6 +1685,7 @@ model Artifact {
   version        Int        @default(1)
   // Client-chosen per upload so a retried upload that already landed returns this row.
   clientNonce    String?
+  publishedPages PublishedPage[]
 
   @@unique([spaceId, userId, clientNonce])
   @@index([spaceId, botId])
@@ -3497,4 +3500,31 @@ model InstagramProfileCache {
   @@unique([spaceId, handle])
   @@index([expiresAt])
   @@map("instagram_profile_cache")
+}
+
+model PublishedPage {
+  id            String    @id @default(cuid())
+  spaceId       String
+  space         Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  botId         String
+  bot           Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  artifactId    String?
+  artifact      Artifact? @relation(fields: [artifactId], references: [id], onDelete: SetNull)
+  storageKey    String
+  slug          String    @unique
+  title         String
+  contentHash   String
+  access        String    @default("link")
+  status        String    @default("live")
+  fileCount     Int       @default(1)
+  totalBytes    Int       @default(0)
+  publishedAt   DateTime  @default(now())
+  unpublishedAt DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([spaceId, status, publishedAt])
+  @@index([spaceId, botId, contentHash])
+  @@map("published_pages")
 }

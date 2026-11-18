@@ -209,6 +209,18 @@ Close with what you could not see, such as accounts with no stage or no recorded
 2. When referencing an existing task, routine, or capability, call task_catalog first and use exact returned IDs. You may combine account_list / contact_list to resolve an account before linking it.
 3. Always confirm after writing by calling schedule_list (for reminders) or scratchpad_list (for pendências) and report the saved ID, title, and schedule or due date.`,
   },
+  {
+    name: "Dashboards publicados",
+    description: "Cria páginas HTML estáticas responsivas e publica em link público seguro.",
+    body: `Build clean, responsive interactive HTML dashboards and publish them only when explicitly asked to share.
+
+1. Choose the smallest deliverable that answers the question:
+   - Use data_sql + data_show for a single table or quick chart inside chat.
+   - Generate an interactive index.html folder (system font, semantic contrast in light/dark, mobile-first layout at 360px, Intl number formatting, accessible labels, and a detail table alongside every chart) when the user wants a shareable page.
+2. Aggregate rows first in DuckDB SQL before embedding or exporting static CSV/Parquet assets next to index.html (max 200 files, 5 MB total, static web files only).
+3. Never include secrets, tokens, or personal customer data in published files.
+4. When publish_page is offered and the user asks for a public link, publish with publish_page (re-publishing at most once per minute for updates) and share the returned link; use unpublish_page immediately if the user wants it removed.`,
+  },
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{

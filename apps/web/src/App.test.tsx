@@ -26,7 +26,9 @@ vi.mock("@lingui/react/macro", () => ({
 }));
 vi.mock("./lib/bootstrap", () => ({
   getTicketBoardEnabled: () => capability.enabled,
+  getPublishedAppsEnabled: () => false,
   subscribeTicketBoardEnabled: () => () => {},
+  subscribePublishedAppsEnabled: () => () => {},
   subscribeMarketingFlags: () => () => {},
   isAnyMarketingEnabled: () => false,
 }));
