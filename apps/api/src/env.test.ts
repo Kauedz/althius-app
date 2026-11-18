@@ -109,6 +109,10 @@ describe("loadEnv", () => {
       computerPrewarmV2Enabled: true,
       computerPrewarmMaxConcurrent: 4,
     });
+    expect(loadEnv({ ...base }).computerCostMeteringEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_COST_METERING_ENABLED: "true" }).computerCostMeteringEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

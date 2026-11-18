@@ -14,6 +14,7 @@ import { rpc, selectedSpaceId } from "./rpc";
 let ticketBoardEnabled = false;
 let todayViewEnabled = false;
 let computerPrewarmV2Enabled = false;
+let computerCostMeteringEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -29,6 +30,9 @@ export function getTodayViewEnabled() {
 export function getComputerPrewarmV2Enabled() {
   return computerPrewarmV2Enabled;
 }
+export function getComputerCostMeteringEnabled() {
+  return computerCostMeteringEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -43,6 +47,7 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
 }
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 export const subscribeComputerPrewarmV2Enabled = subscribeTicketBoardEnabled;
+export const subscribeComputerCostMeteringEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -136,6 +141,7 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   ticketBoardEnabled = bootstrap.me.ticketBoardEnabled;
   todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
   computerPrewarmV2Enabled = Boolean(bootstrap.me.computerPrewarmV2Enabled);
+  computerCostMeteringEnabled = Boolean(bootstrap.me.computerCostMeteringEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

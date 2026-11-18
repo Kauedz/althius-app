@@ -947,6 +947,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       assistantPrewarmComputer: env.assistantPrewarmComputer,
       computerPrewarmV2Enabled: env.computerPrewarmV2Enabled,
       computerPrewarmMaxConcurrent: env.computerPrewarmMaxConcurrent,
+      computerCostMeteringEnabled: env.computerCostMeteringEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,

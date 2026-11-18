@@ -1,5 +1,5 @@
 import type { UsageOperationKind } from "@althius/adapter-kit";
-import { resolveBotWorkspacePath } from "@althius/adapters";
+import { loadWorkspaceComputerSummary, resolveBotWorkspacePath } from "@althius/adapters";
 import type { ExportManifest } from "@althius/contracts";
 import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
 import { AttachmentValidationError } from "@althius/core";
@@ -217,6 +217,12 @@ export function contentRoutes(ctx: RouterContext) {
               (a, b) => (b.totalTokens ?? 0) - (a.totalTokens ?? 0) || b.modelCalls - a.modelCalls,
             ),
         };
+      }),
+      computerSummary: authed.usage.computerSummary.handler(async ({ context }) => {
+        if (!deps.env.computerCostMeteringEnabled) {
+          throw new ORPCError("NOT_FOUND");
+        }
+        return loadWorkspaceComputerSummary(deps.prisma, context.actor.spaceId);
       }),
     },
     export: {

@@ -64,6 +64,7 @@ export * from "./computer-browser.js";
 export * from "./computer-control.js";
 export * from "./computer-idle.js";
 export * from "./computer-lifecycle.js";
+export * from "./computer-metering.js";
 export * from "./computer-observation-jpeg.js";
 export * from "./computer-screens.js";
 export * from "./computer-support.js";

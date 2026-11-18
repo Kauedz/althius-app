@@ -35,6 +35,7 @@ import {
   isIdleOwnComputerTakeover,
   revokeScreenControl,
 } from "./computer-control.js";
+import { assertWorkspaceUnderComputerCap } from "./computer-metering.js";
 import { toComputerRef } from "./computer-support.js";
 import { startComputerStepTimer } from "./computer-timing.js";
 import {
@@ -316,6 +317,10 @@ export async function provisionComputer(
   const reconnecting =
     Boolean(existing.providerRef) &&
     (existing.state === "running" || existing.state === "suspending");
+  // Enforce monthly workspace caps only on start/resume, never killing active runs.
+  if (!reconnecting) {
+    await assertWorkspaceUnderComputerCap(deps.prisma, { spaceId: existing.spaceId });
+  }
   // Reconnect can allocate a replacement too. Claim it before any provider call,
   // and compare the observed reference so a delayed caller cannot replace a winner.
   // An abandoned "booting" row is claimed only when no other live execution lease remains,

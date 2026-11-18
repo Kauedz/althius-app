@@ -23,7 +23,11 @@ const e2bSdk: RemoteDesktopSdk = {
 };
 
 export class E2BSandboxProvider extends RemoteDesktopSandboxProvider {
-  constructor(apiKey: string, sdk: RemoteDesktopSdk = e2bSdk) {
+  constructor(
+    apiKey: string,
+    sdk: RemoteDesktopSdk = e2bSdk,
+    options?: { sessionLimitMs?: number; now?: () => number },
+  ) {
     super({
       id: "e2b",
       label: "E2B",
@@ -32,6 +36,8 @@ export class E2BSandboxProvider extends RemoteDesktopSandboxProvider {
       template: E2B_COMPUTER_TEMPLATE,
       fallbackTemplate: E2B_DESKTOP_TEMPLATE,
       isTimeoutError: (error) => error instanceof Error && error.name === "TimeoutError",
+      sessionLimitMs: options?.sessionLimitMs,
+      now: options?.now,
     });
   }
 }

@@ -167,6 +167,7 @@ export interface RouterDeps {
     assistantPrewarmComputer?: boolean;
     computerPrewarmV2Enabled?: boolean;
     computerPrewarmMaxConcurrent?: number;
+    computerCostMeteringEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

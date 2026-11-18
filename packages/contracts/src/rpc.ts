@@ -82,6 +82,7 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
+import { ComputerCostSummarySchema } from "./computer-cost.js";
 import {
   AccountNoteSchema,
   CheckAccountCrmInput,
@@ -1780,6 +1781,7 @@ export const appContract = {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
     platformCredits: oc.output(PlatformCreditsSummarySchema),
+    computerSummary: oc.output(ComputerCostSummarySchema),
   },
   export: {
     bot: oc.input(botId).output(ExportManifestSchema),

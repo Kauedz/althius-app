@@ -24,6 +24,7 @@ export * from "./city-place.js";
 export * from "./client-build.js";
 export * from "./cloudflare-ai-gateway.js";
 export * from "./company-profile.js";
+export * from "./computer-cost.js";
 export * from "./connector-errors.js";
 export * from "./contact-addresses.js";
 export * from "./crm.js";

@@ -68,6 +68,7 @@ export interface AppEnv {
   computerFusedActionsEnabled: boolean;
   computerPrewarmV2Enabled: boolean;
   computerPrewarmMaxConcurrent: number;
+  computerCostMeteringEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -269,6 +270,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     computerFusedActionsEnabled: source.COMPUTER_FUSED_ACTIONS_ENABLED === "true",
     computerPrewarmV2Enabled: source.COMPUTER_PREWARM_V2_ENABLED === "true",
     computerPrewarmMaxConcurrent: positiveInt(source.COMPUTER_PREWARM_MAX_CONCURRENT, 2),
+    computerCostMeteringEnabled: source.COMPUTER_COST_METERING_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",

@@ -1903,6 +1903,7 @@ export const MeSchema = z.object({
   ticketBoardEnabled: z.boolean(),
   assistantTodayViewEnabled: z.boolean().optional(),
   computerPrewarmV2Enabled: z.boolean().optional(),
+  computerCostMeteringEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */
