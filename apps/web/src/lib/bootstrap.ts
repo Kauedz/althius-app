@@ -18,6 +18,12 @@ let computerCostMeteringEnabled = false;
 let accountBackupEncryptionEnabled = false;
 let publishedAppsEnabled = false;
 let announcementsEnabled = false;
+let teamMapEnabled = false;
+let teamMapBroadcastEnabled = false;
+let automationsPageEnabled = false;
+let grokBotImportEnabled = false;
+let agentImportLocalAppsEnabled = false;
+let screensGridEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -45,6 +51,24 @@ export function getPublishedAppsEnabled() {
 export function getAnnouncementsEnabled() {
   return announcementsEnabled;
 }
+export function getTeamMapEnabled() {
+  return teamMapEnabled;
+}
+export function getTeamMapBroadcastEnabled() {
+  return teamMapBroadcastEnabled;
+}
+export function getAutomationsPageEnabled() {
+  return automationsPageEnabled;
+}
+export function getGrokBotImportEnabled() {
+  return grokBotImportEnabled;
+}
+export function getAgentImportLocalAppsEnabled() {
+  return agentImportLocalAppsEnabled;
+}
+export function getScreensGridEnabled() {
+  return screensGridEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -63,6 +87,11 @@ export const subscribeComputerCostMeteringEnabled = subscribeTicketBoardEnabled;
 export const subscribeAccountBackupEncryptionEnabled = subscribeTicketBoardEnabled;
 export const subscribePublishedAppsEnabled = subscribeTicketBoardEnabled;
 export const subscribeAnnouncementsEnabled = subscribeTicketBoardEnabled;
+export const subscribeTeamMapEnabled = subscribeTicketBoardEnabled;
+export const subscribeAutomationsPageEnabled = subscribeTicketBoardEnabled;
+export const subscribeGrokBotImportEnabled = subscribeTicketBoardEnabled;
+export const subscribeAgentImportLocalAppsEnabled = subscribeTicketBoardEnabled;
+export const subscribeScreensGridEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -160,6 +189,12 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   accountBackupEncryptionEnabled = Boolean(bootstrap.me.accountBackupEncryptionEnabled);
   publishedAppsEnabled = Boolean(bootstrap.me.publishedAppsEnabled);
   announcementsEnabled = Boolean(bootstrap.me.announcementsEnabled);
+  teamMapEnabled = Boolean(bootstrap.me.teamMapEnabled);
+  teamMapBroadcastEnabled = Boolean(bootstrap.me.teamMapBroadcastEnabled);
+  automationsPageEnabled = Boolean(bootstrap.me.automationsPageEnabled);
+  grokBotImportEnabled = Boolean(bootstrap.me.grokBotImportEnabled);
+  agentImportLocalAppsEnabled = Boolean(bootstrap.me.agentImportLocalAppsEnabled);
+  screensGridEnabled = Boolean(bootstrap.me.screensGridEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

@@ -31,6 +31,12 @@ vi.mock("./lib/bootstrap", () => ({
   subscribeTicketBoardEnabled: () => () => {},
   subscribePublishedAppsEnabled: () => () => {},
   subscribeAnnouncementsEnabled: () => () => {},
+  getTeamMapEnabled: () => false,
+  subscribeTeamMapEnabled: () => () => {},
+  getAutomationsPageEnabled: () => false,
+  subscribeAutomationsPageEnabled: () => () => {},
+  getScreensGridEnabled: () => false,
+  subscribeScreensGridEnabled: () => () => {},
   subscribeMarketingFlags: () => () => {},
   isAnyMarketingEnabled: () => false,
 }));

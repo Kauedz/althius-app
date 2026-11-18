@@ -7,6 +7,7 @@ import type {
   AgentImportWarning,
   Bot,
   ComputerMode,
+  LocalAiAppDetection,
 } from "@althius/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -24,6 +25,7 @@ import {
   chooseAgentImportFiles,
   combineImportedInstructions,
   hasAgentImportSecrets,
+  isGrokBotExportPayload,
   looksLikeCredential,
   openAgentImportArchive,
 } from "@althius/core";
@@ -44,11 +46,19 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { readAgentDocument } from "../../lib/agent-document";
 import { agentImportErrorText } from "../../lib/agent-import-errors";
+import {
+  getAgentImportLocalAppsEnabled,
+  getGrokBotImportEnabled,
+  subscribeAgentImportLocalAppsEnabled,
+  subscribeGrokBotImportEnabled,
+} from "../../lib/bootstrap";
+import { desktopBridge } from "../../lib/desktop";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
+import { GrokPromptButton, LocalAiAppsSection } from "./agent-import-sources";
 import { ComputerModePicker } from "./bot-panel";
 import { useImportStatusText } from "./import-status";
 
@@ -72,6 +82,11 @@ export function AgentImportForm({
 }) {
   const { t } = useLingui();
   const statusText = useImportStatusText();
+  const grokEnabled = useSyncExternalStore(subscribeGrokBotImportEnabled, getGrokBotImportEnabled);
+  const localAppsEnabled = useSyncExternalStore(
+    subscribeAgentImportLocalAppsEnabled,
+    getAgentImportLocalAppsEnabled,
+  );
   const ids = useId();
   const folderInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -296,7 +311,51 @@ export function AgentImportForm({
     setHasSecretFiles(false);
     setSkillFiles({});
     importKey.current = crypto.randomUUID();
-    await preview(read, [{ path: "agent.md", content }], { siblings: {} });
+    const path =
+      grokEnabled && isGrokBotExportPayload(content) ? "grok-bot-export.json" : "agent.md";
+    await preview(read, [{ path, content }], { siblings: {} });
+  }
+
+  async function importLocalApp(app: LocalAiAppDetection) {
+    const bridge = desktopBridge()?.agentImport;
+    if (!bridge) return;
+    const read = ++latestRead.current;
+    setError(null);
+    setBusy(true);
+    try {
+      const loaded = await bridge.readAppFiles(app.id);
+      if (read !== latestRead.current) return;
+      if (loaded.length === 0) {
+        setError(notFound());
+        setBusy(false);
+        return;
+      }
+      if (app.id === "openclaw" || app.id === "hermes") {
+        const prefixed = loaded.map((entry) => ({
+          path: `${app.folderName}/${entry.path}`,
+          content: entry.content,
+        }));
+        const byPath = new Map(prefixed.map((entry) => [entry.path, entry.content]));
+        await loadSource(
+          {
+            paths: prefixed.map((entry) => entry.path),
+            read: async (filePath) => byPath.get(filePath) ?? "",
+            size: (filePath) => byPath.get(filePath)?.length ?? 0,
+          },
+          read,
+        );
+        return;
+      }
+      const sections = loaded
+        .map((entry) => `## ${entry.path}\n\n${entry.content.trim()}`)
+        .join("\n\n");
+      const documentText = `# Name\n${app.label}\n\n# Instructions\n\n${sections}`;
+      await previewDocument(documentText, read);
+    } catch (err) {
+      if (read !== latestRead.current) return;
+      setError(readError(err));
+      setBusy(false);
+    }
   }
 
   async function pickDocument(list: FileList | null) {
@@ -461,6 +520,7 @@ export function AgentImportForm({
       unsupported: t`Not supported in Althius`,
       connected: t`Already connected`,
       invalid_file: t`Could not read these files`,
+      credential_removed: t`Removed as a secret`,
       default: defaultNote,
     })[reason];
   const warningText = (warning: AgentImportWarning) =>
@@ -810,6 +870,14 @@ export function AgentImportForm({
         </div>
       ) : (
         <div data-testid="agent-import-choose">
+          {localAppsEnabled ? (
+            <LocalAiAppsSection
+              busy={busy}
+              sectionClass="mb-6"
+              headingClass={headingClass}
+              onSelectApp={importLocalApp}
+            />
+          ) : null}
           <section>
             <h3 className={headingClass}>
               <Trans>OpenClaw or Hermes</Trans>
@@ -873,9 +941,12 @@ export function AgentImportForm({
             <h3 className={headingClass}>
               <Trans>Another assistant</Trans>
             </h3>
-            <Button variant="outline" className="mt-2" onClick={() => void copyPrompt()}>
-              {copied ? <Trans>Copied</Trans> : <Trans>Copy prompt</Trans>}
-            </Button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void copyPrompt()}>
+                {copied ? <Trans>Copied</Trans> : <Trans>Copy prompt</Trans>}
+              </Button>
+              {grokEnabled ? <GrokPromptButton disabled={busy} /> : null}
+            </div>
             <Textarea
               aria-label={t`Paste the reply`}
               value={reply}
@@ -895,7 +966,9 @@ export function AgentImportForm({
                 };
               }}
               type="file"
-              accept=".md,text/markdown"
+              accept={
+                grokEnabled ? ".md,.json,text/markdown,application/json" : ".md,text/markdown"
+              }
               data-testid="agent-import-document"
               className="hidden"
               onChange={(event) => {

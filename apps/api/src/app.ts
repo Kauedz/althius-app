@@ -962,6 +962,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       publishedAppsEnabled: env.publishedAppsEnabled,
       publishedAppsOrigin: env.publishedAppsOrigin,
       announcementsEnabled: env.announcementsEnabled,
+      teamMapEnabled: env.teamMapEnabled,
+      teamMapBroadcastEnabled: env.teamMapBroadcastEnabled,
+      automationsPageEnabled: env.automationsPageEnabled,
+      grokBotImportEnabled: env.grokBotImportEnabled,
+      agentImportLocalAppsEnabled: env.agentImportLocalAppsEnabled,
+      screensGridEnabled: env.screensGridEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,
@@ -1535,7 +1541,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           return;
         }
         // Bridge is still starting (or retrying). Do not fall through to the
-        // personal-line inbound path â€” that bypasses externalMessage ownership
+        // personal-line inbound path Ã¢â‚¬â€ that bypasses externalMessage ownership
         // and can wake routines for unlinked TeamChat senders.
         if (teamChatInitTask) {
           const pending = pendingTeamChatInbound.enqueue(event);

@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("althiusDesktop", {
   platform: process.platform,
   nativeWindowFrame: process.platform === "win32",
+  agentImport: {
+    scanApps: () => ipcRenderer.invoke("desktop.agentImport.scanApps"),
+    readAppFiles: (appId) => ipcRenderer.invoke("desktop.agentImport.readAppFiles", appId),
+  },
   badge: {
     set: (count) => ipcRenderer.invoke("desktop.badge.set", count),
   },

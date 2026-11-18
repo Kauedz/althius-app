@@ -206,6 +206,7 @@ import {
   SpaceAvailabilitySchema,
   SpaceMemoryConfigSchema,
   SpaceNavigationSchema,
+  SpaceRoutineSummarySchema,
   SpaceSchema,
   SpreadsheetPreviewSchema,
   TaughtSkillSchema,
@@ -266,6 +267,7 @@ import {
   RoutineRunCursorSchema,
   RunsListOutputSchema,
 } from "./runs.js";
+import { ScreensFramesInput, ScreensFramesOutputSchema } from "./screens.js";
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
@@ -304,6 +306,11 @@ import {
   SpaceMemberSummarySchema,
   SpaceMembersViewSchema,
 } from "./space-members.js";
+import {
+  TeamMapBroadcastInput,
+  TeamMapBroadcastOutputSchema,
+  TeamMapListOutputSchema,
+} from "./team-map.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -336,7 +343,7 @@ const threadSendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
   text: z.string().optional(),
   /**
-   * Private instructions for the model (ids, tool hints). Stored on the task prompt only —
+   * Private instructions for the model (ids, tool hints). Stored on the task prompt only â€”
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
@@ -928,6 +935,7 @@ export const appContract = {
     listForMentions: oc
       .input(z.object({ botIds: z.array(Id).min(1).max(ROUTINE_MENTION_BATCH_MAX) }))
       .output(z.array(z.object({ botId: Id, routines: z.array(RoutineSchema) }))),
+    listSpace: oc.output(z.array(SpaceRoutineSummarySchema)),
     list: oc.input(botId).output(z.array(RoutineSchema)),
     history: oc
       .input(
@@ -2007,6 +2015,13 @@ export const appContract = {
         .input(z.object({ id: AnnouncementIdSchema }))
         .output(z.object({ ok: z.literal(true) })),
     },
+  },
+  teamMap: {
+    list: oc.output(TeamMapListOutputSchema),
+    broadcast: oc.input(TeamMapBroadcastInput).output(TeamMapBroadcastOutputSchema),
+  },
+  screens: {
+    frames: oc.input(ScreensFramesInput.optional()).output(ScreensFramesOutputSchema),
   },
 };
 

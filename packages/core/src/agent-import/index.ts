@@ -55,6 +55,16 @@ export {
 } from "./config.js";
 export { looksLikeCredential } from "./credentials.js";
 export { AGENT_IMPORT_PROMPT } from "./document.js";
+export {
+  GROK_BOT_PROMPT_EN,
+  GROK_BOT_PROMPT_PT,
+  GROK_EXPORT_FORMAT,
+  type GrokAppCandidate,
+  type GrokParseResult,
+  type GrokRoutineCandidate,
+  isGrokBotExportPayload,
+  parseGrokBotImport,
+} from "./grok.js";
 export { bundledSkillNames } from "./hermes.js";
 export type { AgentImportReader, SkillFiles } from "./shared.js";
 
@@ -192,7 +202,7 @@ export function readAgentImportFolder(
   files: AgentImportFile[],
   options: { includeSecrets: boolean },
 ): {
-  source: Exclude<AgentImportSource, "document">;
+  source: "openclaw" | "hermes";
   root: string;
   files: Map<string, string>;
 } | null {
@@ -335,10 +345,7 @@ function plan(source: AgentImportSource, parsed: AgentImportParse): AgentImportP
   );
 }
 
-function detectSource(
-  paths: Set<string>,
-  root: string,
-): Exclude<AgentImportSource, "document"> | null {
+function detectSource(paths: Set<string>, root: string): "openclaw" | "hermes" | null {
   const has = (path: string) => paths.has(path);
   if (
     root === ".hermes" ||

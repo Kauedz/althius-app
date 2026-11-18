@@ -10,7 +10,7 @@ export const AGENT_IMPORT_MAX_PATH_LENGTH = 300;
 
 /** The only non-Markdown files an import may send, optionally under the chosen folder's name. */
 const AGENT_IMPORT_CONFIG_PATH =
-  /^(?:[^/]+\/)?(?:openclaw\.json|\.env|config\.yaml|auth\.json|cron\/jobs\.json|skills\/\.bundled_manifest)$/;
+  /^(?:[^/]+\/)?(?:openclaw\.json|grok-bot-export\.json|\.env|config\.yaml|auth\.json|cron\/jobs\.json|skills\/\.bundled_manifest)$/;
 
 /** A relative Markdown or settings path: no absolute paths, no `..`, no empty segments. */
 export function isAgentImportPath(path: string): boolean {
@@ -44,7 +44,7 @@ export const AgentImportFilesSchema = z
     }
   });
 
-export const AgentImportSourceSchema = z.enum(["openclaw", "hermes", "document"]);
+export const AgentImportSourceSchema = z.enum(["openclaw", "hermes", "document", "grok"]);
 export type AgentImportSource = z.infer<typeof AgentImportSourceSchema>;
 
 /**
@@ -165,6 +165,7 @@ export const AgentImportSkipReasonSchema = z.enum([
   "unsupported",
   "connected",
   "invalid_file",
+  "credential_removed",
   /** An unchanged default the source wrote when the agent was created. */
   "default",
 ]);

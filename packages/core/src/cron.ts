@@ -546,7 +546,7 @@ export function wallClock(instant: Date, timezone = "UTC"): string {
   return `${local.year}-${pad(local.month + 1)}-${pad(local.day)}T${pad(local.hour)}:${pad(local.minute)}:${pad(local.second)}`;
 }
 
-function validTimezoneOrUtc(timezone: string): string {
+export function validTimezoneOrUtc(timezone: string): string {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format();
     return timezone;

@@ -67,6 +67,7 @@ import { signalsSetupRoutes } from "./routes/signals-setup.js";
 import { spacesRoutes } from "./routes/spaces.js";
 import { targetAccountsRoutes } from "./routes/target-accounts.js";
 import { targetSequencesRoutes } from "./routes/target-sequences.js";
+import { teamMapRoutes } from "./routes/team-map.js";
 import { threadsRoutes } from "./routes/threads.js";
 import { todayRoutes } from "./routes/today.js";
 import type { SignupAllowlist } from "./signup-allowlist.js";
@@ -176,6 +177,12 @@ export interface RouterDeps {
     publishedAppsEnabled?: boolean;
     publishedAppsOrigin?: string;
     announcementsEnabled?: boolean;
+    teamMapEnabled?: boolean;
+    teamMapBroadcastEnabled?: boolean;
+    automationsPageEnabled?: boolean;
+    grokBotImportEnabled?: boolean;
+    agentImportLocalAppsEnabled?: boolean;
+    screensGridEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;
@@ -248,5 +255,6 @@ export function createRouter(deps: RouterDeps) {
     ...marketingRoutes(ctx),
     ...publishedPagesRoutes(ctx),
     ...announcementsRoutes(ctx),
+    ...teamMapRoutes(ctx),
   });
 }

@@ -29,6 +29,8 @@ import {
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
   revokeScreenControl,
+  ScreenFramesCoordinator,
+  type ScreenFrameTarget,
   scheduleComputerControlExpiry,
   scheduleComputerSleep,
   screenLeaseIdForRun,
@@ -71,6 +73,23 @@ const MAX_COMPUTER_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 
 /** Each command writes a running and a done event, so this keeps about 100 commands. */
 const COMPUTER_COMMAND_HISTORY_EVENTS = 200;
+
+const screenCoordinators = new WeakMap<SandboxProvider, ScreenFramesCoordinator>();
+
+function coordinatorForSandbox(sandbox: SandboxProvider): ScreenFramesCoordinator {
+  let coordinator = screenCoordinators.get(sandbox);
+  if (!coordinator) {
+    coordinator = new ScreenFramesCoordinator();
+    screenCoordinators.set(sandbox, coordinator);
+  }
+  return coordinator;
+}
+
+function toGridWorkStatus(status: string): "idle" | "working" | "stopped" {
+  if (status === "queued" || status === "leased" || status === "running") return "working";
+  if (status === "cancelled" || status === "failed") return "stopped";
+  return "idle";
+}
 
 export function computerRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, authed } = ctx;
@@ -861,6 +880,97 @@ export function computerRoutes(ctx: RouterContext) {
           ).catch(() => undefined);
         }
         return { ok: true as const };
+      }),
+    },
+    screens: {
+      frames: authed.screens.frames.handler(async ({ context, input }) => {
+        if (!deps.env.screensGridEnabled) {
+          throw new ORPCError("NOT_FOUND");
+        }
+        const bots = (await repos.listBots(context.actor)).filter((bot) => !bot.archivedAt);
+        const requested = input?.botIds?.length ? new Set(input.botIds) : null;
+        const selectedBots = requested ? bots.filter((bot) => requested.has(bot.id)) : bots;
+        if (selectedBots.length === 0) {
+          return { frames: [], pollAfterMs: 10_000 };
+        }
+        const computerRows = await deps.prisma.bot.findMany({
+          where: {
+            id: { in: selectedBots.map((bot) => bot.id) },
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+          },
+          select: {
+            id: true,
+            computer: true,
+          },
+        });
+        const computerByBotId = new Map(computerRows.map((row) => [row.id, row.computer]));
+        const coordinator = coordinatorForSandbox(deps.sandbox);
+        const targets: ScreenFrameTarget[] = [];
+
+        for (const bot of selectedBots) {
+          const computer = computerByBotId.get(bot.id);
+          if (!computer) continue;
+          const workStatus = toGridWorkStatus(bot.status);
+          const held = hasActiveComputerControl(computer);
+          targets.push({
+            spaceId: context.actor.spaceId,
+            botId: bot.id,
+            computerId: computer.id,
+            providerKey: deps.env.sandboxProvider || "default",
+            workStatus,
+            computerState: computer.state,
+            hasProviderRef: Boolean(computer.providerRef),
+            heldForTakeover: held,
+            capture: async () => {
+              if (!computer.providerRef || computer.state !== "running" || held) return null;
+              const obs = await deps.sandbox.observe(
+                toComputerRef(computer),
+                computerContext(context.actor, bot.id, "screens.frames"),
+              );
+              return obs.image?.byteLength
+                ? { mimeType: obs.mimeType, data: Buffer.from(obs.image).toString("base64") }
+                : null;
+            },
+          });
+        }
+
+        const snapshots = coordinator.observe(targets, input?.knownHashes ?? {});
+        // Kick one non-blocking tick so live screens populate right away without blocking HTTP.
+        void coordinator.tickAll().catch(() => undefined);
+
+        const frames = selectedBots.map((bot) => {
+          const snap = snapshots.get(bot.id);
+          const workStatus = toGridWorkStatus(bot.status);
+          return {
+            botId: bot.id,
+            botName: bot.name,
+            botColor: bot.color,
+            avatarSet: bot.avatarSet,
+            workStatus,
+            computerId: snap?.computerId ?? null,
+            computerStatus: snap?.computerStatus ?? ("off" as const),
+            heldForTakeover: snap?.heldForTakeover ?? false,
+            frameDataUrl: snap?.frameDataUrl ?? null,
+            frameHash: snap?.frameHash ?? null,
+            unchanged: snap?.unchanged ?? false,
+            capturedAt: snap?.capturedAt ?? null,
+            fromTurn: snap?.fromTurn ?? false,
+            stale: snap?.stale ?? false,
+          };
+        });
+
+        const hasWaitingCapture = frames.some(
+          (f) =>
+            !f.heldForTakeover &&
+            (f.computerStatus === "working" || f.computerStatus === "idle") &&
+            !f.frameHash,
+        );
+        const hasWorking = frames.some((f) => f.computerStatus === "working");
+        return {
+          frames,
+          pollAfterMs: hasWaitingCapture ? 1_000 : hasWorking ? 4_000 : 10_000,
+        };
       }),
     },
   };

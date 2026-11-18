@@ -62,6 +62,12 @@ x-app-environment: &app-environment
   COMPUTER_SPACE_COST_CAP_USD_MONTH:
   E2B_SESSION_LIMIT_MS:
   DATA_TOOLS_ENABLED:
+  TEAM_MAP_ENABLED:
+  TEAM_MAP_BROADCAST_ENABLED:
+  AUTOMATIONS_PAGE_ENABLED:
+  GROK_BOT_IMPORT_ENABLED:
+  AGENT_IMPORT_LOCAL_APPS_ENABLED:
+  SCREENS_GRID_ENABLED:
   MARKETING_ADS_DASHBOARD_ENABLED:
   MARKETING_POSTS_ENABLED:
   MARKETING_POST_PUBLISHING_ENABLED:
@@ -625,7 +631,7 @@ services:
 
   # The updater holds the Docker socket, which is root-equivalent on the host, so it is opt-in and
   # deliberately the narrowest service here: no `ports` (nothing on the host), only the dedicated
-  # `control` network shared with the API, and no `env_file` â€” secrets stay in the bind-mounted
+  # `control` network shared with the API, and no `env_file` Ã¢â‚¬â€ secrets stay in the bind-mounted
   # `.env` that Compose reads for interpolation, not in this process. Caddy has no route to it. The
   # API reaches it as http://updater:7092 with the shared token. It is also the one service the
   # update never recreates, because it is the process performing the update.

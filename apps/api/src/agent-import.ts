@@ -32,6 +32,7 @@ import type { SkillFiles } from "@althius/core";
 import {
   combineImportedInstructions,
   parseAgentImport,
+  parseGrokBotImport,
   readAgentImportFolder,
   renameRoutineSkillMentions,
   resolveAgentImportNames,
@@ -173,8 +174,93 @@ async function buildPlan(
   services: AgentImportServices,
   actor: Actor,
   input: { files: AgentImportFile[]; includeSecrets: boolean; skillFiles: SkillFiles },
+  options?: { grokBotImportEnabled?: boolean },
 ): Promise<Built> {
   const { files, includeSecrets } = input;
+  const grokFile =
+    files.length === 1 &&
+    (files[0]?.path === "grok-bot-export.json" || files[0]?.path.endsWith("/grok-bot-export.json"))
+      ? files[0]
+      : undefined;
+  if (grokFile) {
+    if (!options?.grokBotImportEnabled) throw new ORPCError("NOT_FOUND");
+    const grokParsed = parseGrokBotImport(grokFile.content);
+    if ("error" in grokParsed) {
+      throw new ORPCError("BAD_REQUEST", { message: grokParsed.error });
+    }
+    const taken = await takenNames(services.prisma, actor);
+    const resolved = resolveAgentImportNames(grokParsed.plan, taken);
+    const routineInputs = new Map<string, CreateRoutineInputType>();
+    const mcpConfigs = new Map<string, ImportedMcpServer & { slug: string }>();
+    const skipped = [...resolved.skipped];
+    const saved = (
+      await services.prisma.user.findUnique({
+        where: { id: actor.userId },
+        select: { timezone: true },
+      })
+    )?.timezone;
+    const fallbackZone = saved && isValidTimeZone(saved) ? saved : "UTC";
+    const routines = grokParsed.routines.flatMap((routine) => {
+      const timezone =
+        routine.timezone && isValidTimeZone(routine.timezone) ? routine.timezone : fallbackZone;
+      const parsedRoutine = CreateRoutineInput.safeParse({
+        botId: "pending",
+        name: routine.name,
+        prompt: routine.prompt,
+        crons: [routine.cron],
+        timezone,
+        active: false,
+      });
+      if (!parsedRoutine.success) {
+        skipped.push({ path: `routines/${routine.title}`, reason: "unsupported" });
+        return [];
+      }
+      routineInputs.set(routine.id, parsedRoutine.data);
+      return [
+        {
+          id: routine.id,
+          title: routine.title,
+          content: `${routine.cron} (${timezone})\n\n${routine.prompt}`,
+          warnings: ["changed_schedule"] as AgentImportWarning[],
+          status: { kind: "needs_setup" as const, needs: [{ kind: "turn_on" as const }] },
+        },
+      ];
+    });
+    const slugs = new Set(taken.mcpSlugs);
+    const mcpServers = grokParsed.apps.map((app) => {
+      const slug = freeSlug(app.slug, slugs);
+      mcpConfigs.set(app.id, {
+        id: app.id,
+        title: app.title,
+        slug,
+        content: app.url,
+        warnings: ["needs_setup"],
+        status: { kind: "needs_setup", needs: [{ kind: "turn_on" }] },
+        config: {
+          transport: "streamable_http",
+          slug,
+          name: app.title,
+          endpoint: app.url,
+          headers: {},
+        },
+      } as unknown as ImportedMcpServer & { slug: string });
+      return {
+        id: app.id,
+        title: app.title,
+        name: slug,
+        content: app.url,
+        warnings: ["needs_setup"] as AgentImportWarning[],
+        status: { kind: "needs_setup" as const, needs: [{ kind: "turn_on" as const }] },
+      };
+    });
+    return {
+      plan: { ...resolved, mcpServers, routines, skipped },
+      settings: null,
+      routineInputs,
+      mcpConfigs,
+      connectedKeyIds: new Set<string>(),
+    };
+  }
   const base = parsePlan(files, input.skillFiles);
   const taken = await takenNames(services.prisma, actor);
   const plan = resolveAgentImportNames(base, taken);
@@ -183,7 +269,9 @@ async function buildPlan(
   const routineInputs = new Map<string, CreateRoutineInputType>();
   const mcpConfigs = new Map<string, ImportedMcpServer & { slug: string }>();
   const connectedKeyIds = new Set<string>();
-  if (!folder) return { plan, settings: null, routineInputs, mcpConfigs, connectedKeyIds };
+  if (!folder) {
+    return { plan, settings: null, routineInputs, mcpConfigs, connectedKeyIds };
+  }
   const settings = readAgentImportSettings(folder, {
     includeSecrets,
     stdioAllowed: await services.stdioAllowed(actor),
@@ -269,8 +357,9 @@ export async function previewAgentImport(
   services: AgentImportServices,
   actor: Actor,
   input: { files: AgentImportFile[]; includeSecrets: boolean; skillFiles: SkillFiles },
+  options?: { grokBotImportEnabled?: boolean },
 ): Promise<AgentImportPlan> {
-  return (await buildPlan(services, actor, input)).plan;
+  return (await buildPlan(services, actor, input, options)).plan;
 }
 
 /** In plan order; unknown or repeated ids are refused. */
@@ -301,6 +390,7 @@ export async function createImportedBot<PreparedKey>(
   actor: Actor,
   input: AgentImportCreateInput,
   signal?: AbortSignal,
+  options?: { grokBotImportEnabled?: boolean },
 ): Promise<Bot> {
   const owner = { spaceId: actor.spaceId, userId: actor.userId };
   const { importKey, ...request } = input;
@@ -327,6 +417,7 @@ export async function createImportedBot<PreparedKey>(
     services as AgentImportServices,
     actor,
     input,
+    options,
   );
   const instructions = combineImportedInstructions(
     selected(plan.instructions, input.selection.instructions),
