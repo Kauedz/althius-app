@@ -12,6 +12,7 @@ import {
   ChainedEnrichment,
   ComposioConnector,
   createComposioApifyCollector,
+  createComposioSchemaGuard,
   createDiscoveryDependencies,
   createDiscoveryRunner,
   createLiveComposioSync,
@@ -23,6 +24,7 @@ import {
   matrixConfigFromEnv,
   platformProviderBudget,
   probeOnWhatsApp,
+  publishDuePosts,
   RoutedEnrichment,
   reconcileActorHealth,
   reconcileCrm,
@@ -359,6 +361,7 @@ async function main() {
     },
   };
   const discovery = createDiscoveryDependencies({ prisma, secrets });
+  const marketingSchemaGuard = createComposioSchemaGuard();
   const workerEncryptionKey = resolveEncryptionKey(process.env);
   const workerMediaBaseUrl = (process.env.API_URL ?? "").trim();
   const executor = createRunExecutor({
@@ -553,6 +556,25 @@ async function main() {
     },
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
+    reconcileMarketing: async () => {
+      if (process.env.MARKETING_POST_PUBLISHING_ENABLED !== "true") return;
+      try {
+        const result = await publishDuePosts({
+          prisma,
+          composio: async () =>
+            (await integrationSettings.resolve("composio").catch(() => undefined)) ?? undefined,
+          schemaGuard: marketingSchemaGuard,
+          apiUrl: workerMediaBaseUrl || undefined,
+          signingSecret: workerEncryptionKey || undefined,
+          enabled: true,
+        });
+        if (result.published + result.missed + result.failed + result.uncertain > 0) {
+          logger.info("marketing posts reconciled", result);
+        }
+      } catch (error) {
+        logger.error("marketing reconciliation failed", error);
+      }
+    },
     prewarmRoutineComputer: async (botId) => {
       const bot = await prisma.bot.findUnique({
         where: { id: botId },

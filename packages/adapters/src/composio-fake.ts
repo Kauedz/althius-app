@@ -200,6 +200,7 @@ const INSTAGRAM_TOOLS: SessionTools = [
       video_url: { type: "string" },
       caption: { type: "string" },
       media_type: { type: "string" },
+      is_carousel_item: { type: "boolean" },
     },
     required: ["ig_user_id"],
   }),
@@ -227,10 +228,36 @@ const INSTAGRAM_TOOLS: SessionTools = [
   }),
 ];
 
+const LINKEDIN_TOOLS: SessionTools = [
+  functionTool("COMPOSIO_SEARCH_TOOLS", "Search available Composio tools for a task", {
+    type: "object",
+    properties: { query: { type: "string" } },
+  }),
+  functionTool("COMPOSIO_GET_TOOL_SCHEMAS", "Get input schemas for specific Composio tool slugs", {
+    type: "object",
+    properties: { tool_slugs: { type: "array", items: { type: "string" } } },
+  }),
+  functionTool("LINKEDIN_GET_MY_INFO", "Get connected LinkedIn author info", {
+    type: "object",
+    properties: {},
+  }),
+  functionTool("LINKEDIN_CREATE_LINKED_IN_POST", "Publish a post on LinkedIn", {
+    type: "object",
+    properties: {
+      author: { type: "string" },
+      commentary: { type: "string" },
+      visibility: { type: "string" },
+      media_url: { type: "string" },
+    },
+    required: ["author", "commentary"],
+  }),
+];
+
 function toolsFor(toolkit: string): SessionTools {
   if (toolkit === "GMAIL") return GMAIL_TOOLS;
   if (toolkit === "GITHUB") return GITHUB_TOOLS;
   if (toolkit === "INSTAGRAM") return INSTAGRAM_TOOLS;
+  if (toolkit === "LINKEDIN") return LINKEDIN_TOOLS;
   return [
     functionTool(`${toolkit}_EMULATED_ACTION`, `Run a deterministic ${toolkit} action`, {
       type: "object",
@@ -263,6 +290,9 @@ export class FakeComposioClient implements ComposioClient {
   failAccountList = false;
   private readonly sessionsById = new Map<string, ComposioSession>();
   private readonly mailboxesByUser = new Map<string, Mailbox>();
+  private readonly toolSchemaOverrides = new Map<string, Record<string, unknown>>();
+  private readonly toolFailures = new Map<string, string>();
+  private instagramStatusQueue: string[] = [];
   private githubReleases: EmulatedGithubRelease[] = [...DEFAULT_ALTHIUS_EMULATED_RELEASES];
   private nextId = 0;
 
@@ -387,6 +417,19 @@ export class FakeComposioClient implements ComposioClient {
     this.githubReleases = [...releases];
   }
 
+  seedToolSchema(slug: string, schema: Record<string, unknown>): void {
+    this.toolSchemaOverrides.set(slug, schema);
+  }
+
+  seedToolError(slug: string, error: string | null): void {
+    if (error === null) this.toolFailures.delete(slug);
+    else this.toolFailures.set(slug, error);
+  }
+
+  setInstagramStatusSequence(statuses: readonly string[]): void {
+    this.instagramStatusQueue = [...statuses];
+  }
+
   listGithubReleases(): readonly EmulatedGithubRelease[] {
     return this.githubReleases;
   }
@@ -463,12 +506,39 @@ export class FakeComposioClient implements ComposioClient {
   }
 
   private run(userId: string, tool: string, args: Record<string, unknown>): ToolResult {
+    const forcedError = this.toolFailures.get(tool);
+    if (forcedError) return { data: {}, error: forcedError };
+    if (tool === "COMPOSIO_GET_TOOL_SCHEMAS") return this.runToolSchemas(args);
     if (tool.startsWith("GMAIL_")) return this.runGmail(tool, args, userId);
     if (tool.startsWith("INSTAGRAM_")) return this.runInstagram(tool, args);
+    if (tool.startsWith("LINKEDIN_")) return this.runLinkedin(tool, args);
     if ((RELEASE_WATCH_GITHUB_TOOL_NAMES as readonly string[]).includes(tool)) {
       return { data: this.runGithub(tool, args), error: null };
     }
     return { data: { ok: true, tool, args }, error: null };
+  }
+
+  private runToolSchemas(args: Record<string, unknown>): ToolResult {
+    const requested = Array.isArray(args.tool_slugs)
+      ? args.tool_slugs.filter((item): item is string => typeof item === "string")
+      : [];
+    const allTools = [...GMAIL_TOOLS, ...GITHUB_TOOLS, ...INSTAGRAM_TOOLS, ...LINKEDIN_TOOLS];
+    const schemas: Record<string, Record<string, unknown>> = {};
+    for (const slug of requested) {
+      const override = this.toolSchemaOverrides.get(slug);
+      if (override) {
+        schemas[slug] = override;
+        continue;
+      }
+      const found = allTools.find((entry) => {
+        const fn = (entry as { type?: string; function?: { name?: string } }).function;
+        return fn?.name === slug;
+      }) as { function?: { parameters?: Record<string, unknown> } } | undefined;
+      if (found?.function?.parameters) {
+        schemas[slug] = found.function.parameters;
+      }
+    }
+    return { data: { schemas }, error: null };
   }
 
   private runInstagram(tool: string, args: Record<string, unknown>): ToolResult {
@@ -479,8 +549,9 @@ export class FakeComposioClient implements ComposioClient {
       };
     }
     if (tool === "INSTAGRAM_GET_POST_STATUS") {
+      const nextStatus = this.instagramStatusQueue.shift() ?? "FINISHED";
       return {
-        data: { ok: true, tool, id: args.creation_id ?? "ig_media_1", status_code: "FINISHED" },
+        data: { ok: true, tool, id: args.creation_id ?? "ig_media_1", status_code: nextStatus },
         error: null,
       };
     }
@@ -495,6 +566,27 @@ export class FakeComposioClient implements ComposioClient {
       },
       error: null,
     };
+  }
+
+  private runLinkedin(tool: string, args: Record<string, unknown>): ToolResult {
+    if (tool === "LINKEDIN_GET_MY_INFO") {
+      return {
+        data: { ok: true, id: "urn:li:person:FAKE1", sub: "FAKE1", name: "Althius Test" },
+        error: null,
+      };
+    }
+    if (tool === "LINKEDIN_CREATE_LINKED_IN_POST") {
+      return {
+        data: {
+          ok: true,
+          id: "urn:li:share:FAKE123",
+          url: "https://www.linkedin.com/feed/update/urn:li:share:FAKE123/",
+          args,
+        },
+        error: null,
+      };
+    }
+    return { data: { ok: true, tool, args }, error: null };
   }
 
   private runGithub(tool: string, args: Record<string, unknown>): Record<string, unknown> {
