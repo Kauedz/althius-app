@@ -56,6 +56,7 @@ export * from "./logo-avatar-art.js";
 export * from "./logo-avatar-motion.js";
 export * from "./logo-avatar-traits.js";
 export * from "./markdown-plain.js";
+export * from "./marketing-post.js";
 export * from "./mcp.js";
 export * from "./message-pages.js";
 export * from "./message-reactions.js";

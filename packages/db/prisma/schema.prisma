@@ -620,6 +620,9 @@ model Space {
   invitations                 Invitation[]
 
   spendConfirmations SpendConfirmation[]
+  marketingChannels  MarketingChannel[]
+  contentPosts       ContentPost[]
+  contentAssets      ContentAsset[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -3278,4 +3281,79 @@ model DiscoveryMatchEvent {
   @@index([roundId])
   @@index([signal, tier])
   @@map("discovery_match_events")
+}
+
+model MarketingChannel {
+  id                String        @id @default(cuid())
+  spaceId           String
+  space             Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  platform          String
+  accountLabel      String
+  externalAccountId String?
+  connectionId      String?
+  status            String        @default("connected")
+  dailyLimit        Int           @default(5)
+  lastError         String?
+  lastVerifiedAt    DateTime?
+  createdByUserId   String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  posts             ContentPost[]
+
+  @@unique([spaceId, platform, externalAccountId])
+  @@index([spaceId, platform])
+  @@map("marketing_channels")
+}
+
+model ContentPost {
+  id               String            @id @default(cuid())
+  spaceId          String
+  space            Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  channelId        String?
+  channel          MarketingChannel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  platform         String
+  format           String            @default("post")
+  title            String?
+  caption          String
+  hashtags         String[]          @default([])
+  status           String            @default("draft")
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  externalPostId   String?
+  externalUrl      String?
+  approvedByUserId String?
+  approvedAt       DateTime?
+  approvedHash     String?
+  proposedByBotId  String?
+  createdByUserId  String?
+  lastError        String?
+  attempts         Int               @default(0)
+  leaseUntil       DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  assets           ContentAsset[]
+
+  @@index([spaceId, status, scheduledAt])
+  @@index([status, scheduledAt])
+  @@index([leaseUntil])
+  @@map("content_posts")
+}
+
+model ContentAsset {
+  id         String      @id @default(cuid())
+  spaceId    String
+  space      Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  postId     String
+  post       ContentPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  artifactId String?
+  url        String?
+  mimeType   String      @default("image/jpeg")
+  order      Int         @default(0)
+  width      Int?
+  height     Int?
+  createdAt  DateTime    @default(now())
+
+  @@index([postId, order])
+  @@index([spaceId])
+  @@map("content_assets")
 }

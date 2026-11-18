@@ -52,6 +52,7 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
 import { discoveryRoutes } from "./routes/discovery.js";
+import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { messagingRoutes } from "./routes/messaging.js";
@@ -183,6 +184,7 @@ export interface RouterDeps {
     defaultModel: string;
     deploymentModelConfigured?: boolean;
     deploymentModelHostCredentials?: boolean;
+    apiUrl?: string;
     webOrigin: string;
     privacyPolicyUrl?: string;
     screenProxySecret: string;
@@ -230,5 +232,6 @@ export function createRouter(deps: RouterDeps) {
     ...paymentWalletRoutes(ctx),
     ...assistantsRoutes(ctx),
     ...todayRoutes(ctx),
+    ...marketingRoutes(ctx),
   });
 }

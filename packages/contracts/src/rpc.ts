@@ -226,6 +226,18 @@ import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
 } from "./integration-settings.js";
+import {
+  ConnectMarketingChannelInput,
+  ContentPostSchema,
+  CreateContentPostInput,
+  DuplicateContentPostInput,
+  ListContentPostsInput,
+  MarketingChannelSchema,
+  MarketingStatusOutputSchema,
+  MarkPostPublishedInput,
+  ScheduleContentPostInput,
+  UpdateContentPostInput,
+} from "./marketing.js";
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
@@ -1894,6 +1906,28 @@ export const appContract = {
   },
   today: {
     summary: oc.input(z.object({ botId: Id.optional() })).output(TodaySummarySchema),
+  },
+  marketing: {
+    status: oc.output(MarketingStatusOutputSchema),
+    channels: {
+      list: oc.output(z.array(MarketingChannelSchema)),
+      connect: oc.input(ConnectMarketingChannelInput).output(MarketingChannelSchema),
+      disconnect: oc.input(z.object({ id: Id })).output(MarketingChannelSchema),
+    },
+    posts: {
+      list: oc.input(ListContentPostsInput.optional()).output(z.array(ContentPostSchema)),
+      get: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+      create: oc.input(CreateContentPostInput).output(ContentPostSchema),
+      update: oc.input(UpdateContentPostInput).output(ContentPostSchema),
+      approve: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+      reject: oc
+        .input(z.object({ id: Id, reason: z.string().trim().max(500).optional() }))
+        .output(ContentPostSchema),
+      schedule: oc.input(ScheduleContentPostInput).output(ContentPostSchema),
+      markPublished: oc.input(MarkPostPublishedInput).output(ContentPostSchema),
+      duplicate: oc.input(DuplicateContentPostInput).output(ContentPostSchema),
+      verify: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+    },
   },
 };
 

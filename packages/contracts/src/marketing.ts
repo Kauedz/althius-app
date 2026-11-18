@@ -107,3 +107,104 @@ export const ContentPostSchema = z.object({
   assets: z.array(ContentAssetSchema).default([]),
 });
 export type ContentPost = z.infer<typeof ContentPostSchema>;
+
+export const MARKETING_CHANNEL_STATUSES = ["connected", "needs_reconnect", "disconnected"] as const;
+export const MarketingChannelStatusSchema = z.enum(MARKETING_CHANNEL_STATUSES);
+export type MarketingChannelStatus = z.infer<typeof MarketingChannelStatusSchema>;
+
+export const MarketingChannelSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  platform: MarketingPostPlatformSchema,
+  accountLabel: z.string(),
+  externalAccountId: z.string().nullable(),
+  connectionId: z.string().nullable(),
+  status: MarketingChannelStatusSchema,
+  dailyLimit: z.number().int().positive(),
+  lastError: z.string().nullable(),
+  lastVerifiedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type MarketingChannel = z.infer<typeof MarketingChannelSchema>;
+
+export const ConnectMarketingChannelInput = z.object({
+  platform: MarketingPostPlatformSchema,
+  accountLabel: z.string().trim().min(1).max(160),
+  externalAccountId: z.string().trim().max(160).optional(),
+  connectionId: z.string().trim().max(160).optional(),
+  dailyLimit: z.number().int().min(1).max(50).optional(),
+});
+export type ConnectMarketingChannelInput = z.infer<typeof ConnectMarketingChannelInput>;
+
+export const ContentAssetInputSchema = z.object({
+  artifactId: Id.nullable().optional(),
+  url: z.string().trim().url().max(2000).nullable().optional(),
+  mimeType: z.string().trim().min(1).max(120).optional(),
+  order: z.number().int().min(0).max(20).optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
+export const CreateContentPostInput = z.object({
+  channelId: Id.nullable().optional(),
+  platform: MarketingPostPlatformSchema,
+  format: MarketingPostFormatSchema.optional(),
+  title: z.string().trim().max(200).nullable().optional(),
+  caption: z.string().trim().min(1).max(5000),
+  hashtags: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+  status: z.enum(["draft", "proposed"]).optional(),
+  scheduledAt: z.string().datetime().nullable().optional(),
+  assets: z.array(ContentAssetInputSchema).max(10).optional(),
+});
+export type CreateContentPostInput = z.infer<typeof CreateContentPostInput>;
+
+export const UpdateContentPostInput = z.object({
+  id: Id,
+  channelId: Id.nullable().optional(),
+  platform: MarketingPostPlatformSchema.optional(),
+  format: MarketingPostFormatSchema.optional(),
+  title: z.string().trim().max(200).nullable().optional(),
+  caption: z.string().trim().min(1).max(5000).optional(),
+  hashtags: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+  scheduledAt: z.string().datetime().nullable().optional(),
+  assets: z.array(ContentAssetInputSchema).max(10).optional(),
+});
+export type UpdateContentPostInput = z.infer<typeof UpdateContentPostInput>;
+
+export const ListContentPostsInput = z.object({
+  status: MarketingPostStatusSchema.optional(),
+  platform: MarketingPostPlatformSchema.optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+export type ListContentPostsInput = z.infer<typeof ListContentPostsInput>;
+
+export const ScheduleContentPostInput = z.object({
+  id: Id,
+  scheduledAt: z.string().datetime().nullable(),
+});
+
+export const MarkPostPublishedInput = z.object({
+  id: Id,
+  externalPostId: z.string().trim().max(200).optional(),
+  externalUrl: z.string().trim().url().max(2000).optional(),
+});
+
+export const DuplicateContentPostInput = z.object({
+  id: Id,
+  platform: MarketingPostPlatformSchema.optional(),
+  scheduledAt: z.string().datetime().nullable().optional(),
+});
+
+export const MarketingStatusOutputSchema = z.object({
+  flags: MarketingFlagsSchema,
+  apiUrlPublic: z.boolean(),
+  connections: z.object({
+    ads: MarketingConnectionStateSchema,
+    instagram: MarketingConnectionStateSchema,
+    linkedin: MarketingConnectionStateSchema,
+  }),
+});
+export type MarketingStatusOutput = z.infer<typeof MarketingStatusOutputSchema>;
