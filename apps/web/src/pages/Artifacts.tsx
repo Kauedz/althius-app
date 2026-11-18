@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { DataResultBytesPreview, isDataResultArtifact } from "../components/data/DataResultCard";
+import { DataResultBytesPreview, isDataResultArtifact } from "../components/DataResultCard";
 import { IconTooltip } from "../components/IconTooltip";
 import { PdfViewer } from "../components/PdfViewer";
 import { SandboxedHtmlViewer } from "../components/SandboxedHtmlViewer";

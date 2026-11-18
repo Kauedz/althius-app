@@ -21,7 +21,7 @@ import { ArtifactFileCard } from "../../components/ArtifactFileCard";
 import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
-import { DataResultCard, isDataResultArtifact } from "../../components/data/DataResultCard";
+import { DataResultCard, isDataResultArtifact } from "../../components/DataResultCard";
 import { SubagentCard } from "../../components/SubagentCard";
 import {
   StandaloneToolActivity,
