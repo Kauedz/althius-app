@@ -1594,7 +1594,7 @@ describe("Composio meta-tool discovery, reconciliation, invalidation, and media"
         args: {
           tools: [
             {
-              tool_slug: "INSTAGRAM_CREATE_POST",
+              tool_slug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
               arguments: {
                 ig_user_id: "ig-1",
                 image_url: "attachments/artifact-ig-1.png",
@@ -1612,7 +1612,7 @@ describe("Composio meta-tool discovery, reconciliation, invalidation, and media"
     expect(prepared).toEqual({
       tools: [
         {
-          tool_slug: "INSTAGRAM_CREATE_POST",
+          tool_slug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
           arguments: {
             ig_user_id: "ig-1",
             image_url: "https://api.example.test/api/artifacts/artifact-ig-1?fmt=jpeg&sig=ok",

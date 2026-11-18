@@ -167,11 +167,13 @@ function makeDeps(overrides: Partial<InstagramEngagementDeps> = {}) {
   } as unknown as InstagramEngagementDeps["prisma"];
 
   const execute = vi.fn(async function* ({ tool }: { tool: string }) {
-    if (tool === "INSTAGRAM_LIST_MEDIA") {
+    if (tool === "INSTAGRAM_GET_USER_MEDIA") {
+      // The real toolkit answers with the list itself as `data`.
       yield {
         type: "result" as const,
         data: {
-          media: [{ id: "post-1", permalink: "https://instagram.com/p/abc" }],
+          data: [{ id: "post-1", permalink: "https://instagram.com/p/abc" }],
+          logId: "log_media",
         },
       };
       return;
@@ -180,7 +182,7 @@ function makeDeps(overrides: Partial<InstagramEngagementDeps> = {}) {
       yield {
         type: "result" as const,
         data: {
-          comments: [
+          data: [
             {
               id: "c1",
               username: "ana.betalog",
@@ -189,11 +191,12 @@ function makeDeps(overrides: Partial<InstagramEngagementDeps> = {}) {
             },
             {
               id: "c2",
-              username: "joao.pessoal",
+              from_user: { username: "joao.pessoal" },
               text: "Legal",
               timestamp: "2026-11-18T10:01:00Z",
             },
           ],
+          logId: "log_comments",
         },
       };
       return;
@@ -223,7 +226,7 @@ describe("collectInstagramEngagement", () => {
   });
 
   it("supports dryRun: true without persisting engagements or signals", async () => {
-    const { deps, engagements, signals, profileCache } = makeDeps();
+    const { deps, engagements, signals, profileCache, execute } = makeDeps();
     profileCache.set("joao.pessoal", {
       handle: "joao.pessoal",
       fullName: "Joao",
@@ -235,6 +238,15 @@ describe("collectInstagramEngagement", () => {
 
     const out = await collectInstagramEngagement(deps, "space-1", { dryRun: true });
     expect(out.dryRun).toBe(true);
+    // Real toolkit slugs and argument names (checked against the Composio Instagram catalog).
+    const calls = execute.mock.calls.map(
+      (call) => call[0] as unknown as { tool: string; args: Record<string, unknown> },
+    );
+    expect(calls.map((call) => call.tool)).toEqual([
+      "INSTAGRAM_GET_USER_MEDIA",
+      "INSTAGRAM_GET_POST_COMMENTS",
+    ]);
+    expect(calls[1]?.args).toMatchObject({ ig_post_id: "post-1" });
     expect(out.postsScanned).toBe(1);
     expect(out.interactionsSeen).toBe(2);
     expect(out.matchedCompanies).toBe(1);
@@ -373,10 +385,10 @@ describe("collectInstagramEngagement", () => {
       );
     });
     const execute = vi.fn(async function* ({ tool }: { tool: string }) {
-      if (tool === "INSTAGRAM_LIST_MEDIA") {
+      if (tool === "INSTAGRAM_GET_USER_MEDIA") {
         yield {
           type: "result" as const,
-          data: { media: [{ id: "post-1", permalink: "https://instagram.com/p/abc" }] },
+          data: { data: [{ id: "post-1", permalink: "https://instagram.com/p/abc" }] },
         };
         return;
       }

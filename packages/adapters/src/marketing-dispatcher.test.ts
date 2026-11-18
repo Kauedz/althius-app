@@ -412,12 +412,16 @@ describe("publishDuePosts", () => {
     expect(updated?.externalUrl).toBe("https://www.instagram.com/p/FAKE123/");
     expect(updated?.attempts).toBe(1);
 
-    const createCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_POST");
+    const createCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_MEDIA_CONTAINER");
     expect(String(createCall?.args.image_url)).toContain(
       "https://app.althius.com.br/api/artifacts/art_12345678",
     );
     expect(String(createCall?.args.image_url)).toContain("fmt=jpeg");
+    expect(createCall?.args.content_type).toBe("photo");
     expect(fake.executions.filter((e) => e.tool === "INSTAGRAM_GET_POST_STATUS")).toHaveLength(2);
+    // Publishing is the INSTAGRAM_CREATE_POST step and carries the container id.
+    const publishCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_POST");
+    expect(publishCall?.args.creation_id).toBe("ig_media_1");
   });
 
   it("signs an uploaded video artifact without the JPEG conversion", async () => {
@@ -460,12 +464,13 @@ describe("publishDuePosts", () => {
     });
 
     expect(res.published).toBe(1);
-    const createCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_POST");
+    const createCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_MEDIA_CONTAINER");
     const videoUrl = String(createCall?.args.video_url);
     expect(videoUrl).toContain("https://app.althius.com.br/api/artifacts/art_video_1234");
     expect(videoUrl).toContain("sig=");
     expect(videoUrl).not.toContain("fmt=");
     expect(createCall?.args.media_type).toBe("REELS");
+    expect(createCall?.args.content_type).toBe("reel");
   });
 
   it("publishes LinkedIn posts and blocks on schema mismatch drift", async () => {
@@ -547,7 +552,7 @@ describe("publishDuePosts", () => {
   it("marks post as uncertain when publish times out or returns 5xx", async () => {
     const fake = new FakeComposioClient();
     fake.connect("user-1", "instagram");
-    fake.seedToolError("INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", "HTTP 504 Gateway timeout");
+    fake.seedToolError("INSTAGRAM_CREATE_POST", "HTTP 504 Gateway timeout");
     const db = createFakeMarketingPrisma({
       channels: [DEFAULT_CHANNEL],
       posts: [makeApprovedPost()],

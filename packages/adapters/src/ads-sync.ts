@@ -476,11 +476,13 @@ async function discoverAccountsForConnection(input: {
     return { discovered: count };
   }
 
-  const res = await call("LINKEDIN_ADS_LIST_ACCOUNTS", {});
+  const res = await call("LINKEDIN_ADS_SEARCH_AD_ACCOUNTS", {
+    status: ["ACTIVE"],
+    page_size: 100,
+  });
   if (!res.ok) return { discovered: 0, error: res.error, rateLimited: res.rateLimited };
-  const rawAccounts = Array.isArray(res.data.accounts) ? res.data.accounts : [];
   let count = 0;
-  for (const raw of rawAccounts) {
+  for (const raw of findList(res.data, ["elements", "accounts"])) {
     if (!isRecord(raw)) continue;
     const accountId = asString(raw.id);
     if (!accountId) continue;
@@ -567,25 +569,40 @@ function parseMetaAdsRows(
   return parsed;
 }
 
+/** `{ year, month, day }` (LinkedIn date object) to `YYYY-MM-DD`. */
+function linkedinDate(value: unknown): string {
+  if (!isRecord(value)) return "";
+  const year = Number(value.year);
+  const month = Number(value.month);
+  const day = Number(value.day);
+  if (![year, month, day].every(Number.isFinite)) return "";
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function linkedinIdFromUrn(value: unknown): string {
+  const raw = asString(value);
+  return raw.includes(":") ? (raw.split(":").pop() ?? "") : raw;
+}
+
+/** Daily campaign analytics (`pivot=CAMPAIGN`, `timeGranularity=DAILY`) joined with campaign names and statuses. */
 function parseLinkedinAdsRows(
   data: Record<string, unknown>,
   fallbackCurrency: string,
+  campaigns: ReadonlyMap<string, { name: string; status: string }> = new Map(),
 ): AdMetricUpsertRow[] {
-  const items = Array.isArray(data.elements)
-    ? data.elements
-    : Array.isArray(data.rows)
-      ? data.rows
-      : [];
   const parsed: AdMetricUpsertRow[] = [];
-  for (const raw of items) {
+  for (const raw of findList(data, ["elements", "rows"])) {
     if (!isRecord(raw)) continue;
-    const campaignId = asString(raw.campaignId ?? raw.campaign_id);
-    const date = asString(raw.date);
+    const pivotValues = Array.isArray(raw.pivotValues) ? raw.pivotValues : [];
+    const campaignId = linkedinIdFromUrn(pivotValues[0] ?? raw.campaignId ?? raw.campaign_id);
+    const dateRange = isRecord(raw.dateRange) ? raw.dateRange : {};
+    const date = linkedinDate(dateRange.start) || asString(raw.date);
     if (!campaignId || !date) continue;
+    const known = campaigns.get(campaignId);
     parsed.push({
       externalCampaignId: campaignId,
-      campaignName: asString(raw.campaignName ?? raw.campaign_name) || campaignId,
-      campaignStatus: asString(raw.status).toLowerCase() || "active",
+      campaignName: known?.name || asString(raw.campaignName ?? raw.campaign_name) || campaignId,
+      campaignStatus: known?.status || asString(raw.status).toLowerCase() || "unknown",
       date,
       currency: asString(raw.currency) || fallbackCurrency,
       spendMicros: decimalToMicros(raw.costInLocalCurrency ?? raw.spend),
@@ -596,6 +613,31 @@ function parseLinkedinAdsRows(
     });
   }
   return parsed;
+}
+
+/** Campaign id -> name and status for one LinkedIn ad account. Best effort: failures give an empty map. */
+async function readLinkedinCampaigns(
+  call: AdsToolCall,
+  adAccountId: string,
+): Promise<Map<string, { name: string; status: string }>> {
+  const campaigns = new Map<string, { name: string; status: string }>();
+  const accountId = Number(adAccountId);
+  if (!Number.isSafeInteger(accountId)) return campaigns;
+  const res = await call("LINKEDIN_ADS_SEARCH_CAMPAIGNS", {
+    adAccountId: accountId,
+    pageSize: 1000,
+  });
+  if (!res.ok) return campaigns;
+  for (const raw of findList(res.data, ["elements", "campaigns"])) {
+    if (!isRecord(raw)) continue;
+    const id = asString(raw.id);
+    if (!id) continue;
+    campaigns.set(id, {
+      name: asString(raw.name) || id,
+      status: asString(raw.status).toLowerCase() || "unknown",
+    });
+  }
+  return campaigns;
 }
 
 const META_MAX_PAGES = 20;
@@ -693,22 +735,26 @@ async function fetchMetricsForAccount(input: {
     return { ok: true, rows };
   }
 
-  const res = await runValidatedAdsTool({
-    composio: input.composio,
-    schemaGuard: input.schemaGuard,
-    context: input.context,
-    tool: "LINKEDIN_ADS_GET_ANALYTICS",
-    args: {
-      account_id: input.externalAccountId,
-      from_date: input.fromDate,
-      to_date: input.toDate,
+  const res = await call("LINKEDIN_ADS_GET_AD_ANALYTICS", {
+    q: "analytics",
+    pivot: "CAMPAIGN",
+    timeGranularity: "DAILY",
+    accounts: [`urn:li:sponsoredAccount:${input.externalAccountId}`],
+    dateRange: {
+      start: linkedinDateParts(input.fromDate),
+      end: linkedinDateParts(input.toDate),
     },
-    sleep: input.sleep,
-    baseBackoffMs: input.baseBackoffMs,
-    maxRetries: input.maxRetries,
+    fields:
+      "dateRange,pivotValues,impressions,clicks,costInLocalCurrency,externalWebsiteConversions,oneClickLeads",
   });
   if (!res.ok) return res;
-  return { ok: true, rows: parseLinkedinAdsRows(res.data, input.currency) };
+  const campaigns = await readLinkedinCampaigns(call, input.externalAccountId);
+  return { ok: true, rows: parseLinkedinAdsRows(res.data, input.currency, campaigns) };
+}
+
+function linkedinDateParts(isoDate: string): { year: number; month: number; day: number } {
+  const [year = 1970, month = 1, day = 1] = isoDate.split("-").map(Number);
+  return { year, month, day };
 }
 
 /**

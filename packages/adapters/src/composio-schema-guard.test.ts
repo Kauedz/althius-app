@@ -88,7 +88,7 @@ describe("createComposioSchemaGuard", () => {
     const first = await guard.validate({
       composio,
       context: ctx,
-      toolSlug: "INSTAGRAM_CREATE_POST",
+      toolSlug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
       args: { ig_user_id: "ig_1", image_url: "https://example.test/a.jpg" },
     });
     expect(first).toEqual({ ok: true });
@@ -98,7 +98,7 @@ describe("createComposioSchemaGuard", () => {
     const second = await guard.validate({
       composio,
       context: ctx,
-      toolSlug: "INSTAGRAM_CREATE_POST",
+      toolSlug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
       args: { ig_user_id: "ig_1", caption: "cached" },
     });
     expect(second).toEqual({ ok: true });
@@ -108,7 +108,7 @@ describe("createComposioSchemaGuard", () => {
     await guard.validate({
       composio,
       context: ctx,
-      toolSlug: "INSTAGRAM_CREATE_POST",
+      toolSlug: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
       args: { ig_user_id: "ig_1" },
     });
     expect(fake.executions.filter((e) => e.tool === "COMPOSIO_GET_TOOL_SCHEMAS")).toHaveLength(2);

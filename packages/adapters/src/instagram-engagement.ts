@@ -97,13 +97,46 @@ function unwrapData(raw: unknown): Record<string, unknown> {
   return isRecord(current) ? current : {};
 }
 
+/**
+ * Finds the list in a tool result. The real Instagram tools answer `{ data: [...], paging }`
+ * (the list is the `data` itself), while older fakes wrapped it under a named key.
+ */
+function extractList(raw: unknown, keys: readonly string[]): unknown[] {
+  let current: unknown = raw;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (typeof current === "string") {
+      try {
+        current = JSON.parse(current);
+      } catch {
+        return [];
+      }
+      continue;
+    }
+    if (Array.isArray(current)) return current;
+    if (!isRecord(current)) return [];
+    for (const key of keys) {
+      if (Array.isArray(current[key])) return current[key] as unknown[];
+    }
+    if ("data" in current) {
+      current = current.data;
+    } else if ("response_data" in current) {
+      current = current.response_data;
+    } else {
+      return [];
+    }
+  }
+  return [];
+}
+
 async function callComposioValidated(input: {
   composio: Pick<ConnectorProvider, "execute">;
   guard: ComposioSchemaGuard;
   context: AdapterContext;
   tool: string;
   args: Record<string, unknown>;
-}): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; data: Record<string, unknown>; raw: unknown } | { ok: false; error: string }
+> {
   const check = await input.guard.validate({
     composio: input.composio,
     context: input.context,
@@ -117,7 +150,9 @@ async function callComposioValidated(input: {
     input.context,
   )) {
     if (event.type === "error") return { ok: false, error: event.message };
-    if (event.type === "result") return { ok: true, data: unwrapData(event.data) };
+    if (event.type === "result") {
+      return { ok: true, data: unwrapData(event.data), raw: event.data };
+    }
   }
   return { ok: false, error: `No result returned from ${input.tool}.` };
 }
@@ -237,7 +272,7 @@ export async function collectInstagramEngagement(
     composio,
     guard: composioSchemaGuard,
     context,
-    tool: "INSTAGRAM_LIST_MEDIA",
+    tool: "INSTAGRAM_GET_USER_MEDIA",
     args: {
       ...(igChannel?.externalAccountId ? { ig_user_id: igChannel.externalAccountId } : {}),
       limit: maxPosts,
@@ -247,7 +282,7 @@ export async function collectInstagramEngagement(
     return { ...empty, errors: [mediaRes.error] };
   }
 
-  const posts = (Array.isArray(mediaRes.data.media) ? mediaRes.data.media : []).slice(0, maxPosts);
+  const posts = extractList(mediaRes.raw, ["media"]).slice(0, maxPosts);
   const interactions: RawInteraction[] = [];
   const apifyToken = deps.apifyToken ? await deps.apifyToken().catch(() => undefined) : undefined;
 
@@ -263,14 +298,17 @@ export async function collectInstagramEngagement(
       guard: composioSchemaGuard,
       context,
       tool: "INSTAGRAM_GET_POST_COMMENTS",
-      args: { media_id: postId, limit: maxCommentsPerPost },
+      args: { ig_post_id: postId, limit: maxCommentsPerPost },
     });
 
     if (commentsRes.ok) {
-      const list = Array.isArray(commentsRes.data.comments) ? commentsRes.data.comments : [];
+      const list = extractList(commentsRes.raw, ["comments"]);
       for (const rawCmt of list.slice(0, maxCommentsPerPost)) {
         if (!isRecord(rawCmt)) continue;
-        const handle = normalizeInstagramHandle(asString(rawCmt.username));
+        const fromUser = isRecord(rawCmt.from_user) ? rawCmt.from_user : {};
+        const handle = normalizeInstagramHandle(
+          asString(rawCmt.username) || asString(fromUser.username),
+        );
         if (!handle) continue;
         interactions.push({
           postId,

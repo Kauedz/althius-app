@@ -192,48 +192,71 @@ const INSTAGRAM_TOOLS: SessionTools = [
     type: "object",
     properties: { ig_user_id: { type: "string" } },
   }),
-  functionTool("INSTAGRAM_CREATE_POST", "Create a single image or reel container on Instagram", {
-    type: "object",
-    properties: {
-      ig_user_id: { type: "string" },
-      image_url: { type: "string" },
-      video_url: { type: "string" },
-      caption: { type: "string" },
-      media_type: { type: "string" },
-      is_carousel_item: { type: "boolean" },
+  functionTool(
+    "INSTAGRAM_CREATE_MEDIA_CONTAINER",
+    "Create a draft media container for photos/videos/reels before publishing.",
+    {
+      type: "object",
+      properties: {
+        ig_user_id: { type: "string" },
+        caption: { type: "string" },
+        image_url: { type: "string" },
+        video_url: { type: "string" },
+        cover_url: { type: "string" },
+        media_type: { type: "string" },
+        content_type: { type: "string", enum: ["photo", "video", "reel", "carousel_item"] },
+        is_carousel_item: { type: "boolean" },
+        graph_api_version: { type: "string" },
+      },
+      required: ["ig_user_id"],
     },
-    required: ["ig_user_id"],
-  }),
-  functionTool("INSTAGRAM_CREATE_CAROUSEL_CONTAINER", "Create a carousel container on Instagram", {
-    type: "object",
-    properties: {
-      ig_user_id: { type: "string" },
-      children: { type: "array", items: { type: "string" } },
-      caption: { type: "string" },
+  ),
+  functionTool(
+    "INSTAGRAM_CREATE_CAROUSEL_CONTAINER",
+    "Create a draft carousel post with multiple images/videos before publishing.",
+    {
+      type: "object",
+      properties: {
+        ig_user_id: { type: "string" },
+        children: { type: "array", items: { type: "string" } },
+        caption: { type: "string" },
+        graph_api_version: { type: "string" },
+      },
+      required: ["ig_user_id", "children"],
     },
-    required: ["ig_user_id", "children"],
-  }),
-  functionTool("INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", "Publish a created Instagram container", {
+  ),
+  functionTool("INSTAGRAM_CREATE_POST", "Publish a draft media container to instagram.", {
     type: "object",
     properties: {
       ig_user_id: { type: "string" },
       creation_id: { type: "string" },
+      graph_api_version: { type: "string" },
     },
     required: ["ig_user_id", "creation_id"],
   }),
-  functionTool("INSTAGRAM_GET_POST_STATUS", "Check publishing status of an Instagram container", {
+  functionTool("INSTAGRAM_GET_POST_STATUS", "Check the processing status of a draft container", {
     type: "object",
-    properties: { creation_id: { type: "string" } },
+    properties: { creation_id: { type: "string" }, graph_api_version: { type: "string" } },
     required: ["creation_id"],
   }),
-  functionTool("INSTAGRAM_LIST_MEDIA", "List recent posts of the connected Instagram account", {
+  functionTool("INSTAGRAM_GET_USER_MEDIA", "Get instagram user's media (posts, photos, videos).", {
     type: "object",
-    properties: { ig_user_id: { type: "string" }, limit: { type: "integer" } },
+    properties: {
+      after: { type: "string" },
+      limit: { type: "integer" },
+      ig_user_id: { type: "string" },
+      graph_api_version: { type: "string" },
+    },
   }),
-  functionTool("INSTAGRAM_GET_POST_COMMENTS", "List comments on an Instagram media post", {
+  functionTool("INSTAGRAM_GET_POST_COMMENTS", "Get comments on an instagram post.", {
     type: "object",
-    properties: { media_id: { type: "string" }, limit: { type: "integer" } },
-    required: ["media_id"],
+    properties: {
+      after: { type: "string" },
+      limit: { type: "integer" },
+      ig_post_id: { type: "string" },
+      graph_api_version: { type: "string" },
+    },
+    required: ["ig_post_id"],
   }),
 ];
 
@@ -330,18 +353,60 @@ const META_ADS_TOOLS: SessionTools = [
 ];
 
 const LINKEDIN_ADS_TOOLS: SessionTools = [
-  functionTool("LINKEDIN_ADS_LIST_ACCOUNTS", "List accessible LinkedIn Ads accounts", {
-    type: "object",
-    properties: {},
-  }),
-  functionTool("LINKEDIN_ADS_GET_ANALYTICS", "Get daily campaign analytics for LinkedIn Ads", {
+  functionTool("LINKEDIN_ADS_SEARCH_AD_ACCOUNTS", "Search for LinkedIn ad accounts", {
     type: "object",
     properties: {
-      account_id: { type: "string" },
-      from_date: { type: "string" },
-      to_date: { type: "string" },
+      status: { type: "array", items: { type: "string" } },
+      page_size: { type: "integer" },
+      page_token: { type: "string" },
     },
-    required: ["account_id", "from_date", "to_date"],
+  }),
+  functionTool("LINKEDIN_ADS_SEARCH_CAMPAIGNS", "Search campaigns of a LinkedIn ad account", {
+    type: "object",
+    properties: {
+      q: { type: "string" },
+      search: { type: "string" },
+      pageSize: { type: "integer" },
+      pageToken: { type: "string" },
+      adAccountId: { type: "integer" },
+    },
+    required: ["adAccountId"],
+  }),
+  functionTool("LINKEDIN_ADS_GET_AD_ANALYTICS", "Retrieve LinkedIn ad analytics", {
+    type: "object",
+    properties: {
+      q: { type: "string" },
+      pivot: { type: "string" },
+      fields: { type: "string" },
+      accounts: { type: "array", items: { type: "string" } },
+      campaigns: { type: "array", items: { type: "string" } },
+      dateRange: {
+        type: "object",
+        properties: {
+          start: {
+            type: "object",
+            properties: {
+              year: { type: "integer" },
+              month: { type: "integer" },
+              day: { type: "integer" },
+            },
+            required: ["year", "month", "day"],
+          },
+          end: {
+            type: "object",
+            properties: {
+              year: { type: "integer" },
+              month: { type: "integer" },
+              day: { type: "integer" },
+            },
+            required: ["year", "month", "day"],
+          },
+        },
+        required: ["start"],
+      },
+      timeGranularity: { type: "string" },
+    },
+    required: ["dateRange"],
   }),
 ];
 
@@ -668,14 +733,18 @@ export class FakeComposioClient implements ComposioClient {
         error: null,
       };
     }
-    if (tool === "INSTAGRAM_LIST_MEDIA") {
+    // The real Instagram list tools answer `{ data: [...], successful }`: the list is the `data`.
+    if (tool === "INSTAGRAM_GET_USER_MEDIA") {
       return {
         data: {
-          media: [
+          successful: true,
+          data: [
             {
               id: "ig_post_1",
               permalink: "https://www.instagram.com/p/FAKE_ENG_1/",
               timestamp: "2027-01-10T10:00:00.000Z",
+              like_count: 12,
+              comments_count: 2,
             },
           ],
         },
@@ -685,7 +754,8 @@ export class FakeComposioClient implements ComposioClient {
     if (tool === "INSTAGRAM_GET_POST_COMMENTS") {
       return {
         data: {
-          comments: [
+          successful: true,
+          data: [
             {
               id: "cmt_1",
               username: "acme.oficial",
@@ -899,24 +969,33 @@ export class FakeComposioClient implements ComposioClient {
   }
 
   private runLinkedinAds(tool: string, args: Record<string, unknown>): ToolResult {
-    if (tool === "LINKEDIN_ADS_LIST_ACCOUNTS") {
+    if (tool === "LINKEDIN_ADS_SEARCH_AD_ACCOUNTS") {
       return {
         data: {
-          accounts: [{ id: "li_acc_1", name: "LinkedIn Global", currency: "USD" }],
+          elements: [{ id: 508123456, name: "LinkedIn Global", currency: "USD", status: "ACTIVE" }],
+          metadata: {},
         },
         error: null,
       };
     }
-    if (tool === "LINKEDIN_ADS_GET_ANALYTICS") {
+    if (tool === "LINKEDIN_ADS_SEARCH_CAMPAIGNS") {
+      return {
+        data: {
+          elements: [{ id: 601, name: "Sponsored Content US", status: "ACTIVE" }],
+        },
+        error: null,
+      };
+    }
+    if (tool === "LINKEDIN_ADS_GET_AD_ANALYTICS") {
+      const range = args.dateRange as { start?: Record<string, unknown> } | undefined;
       return {
         data: {
           elements: [
             {
-              campaignId: "li_cmp_1",
-              campaignName: "Sponsored Content US",
-              status: "ACTIVE",
-              date: String(args.from_date ?? "2027-01-10"),
-              currency: "USD",
+              dateRange: {
+                start: range?.start ?? { year: 2027, month: 1, day: 10 },
+              },
+              pivotValues: ["urn:li:sponsoredCampaign:601"],
               costInLocalCurrency: "42.00",
               impressions: 900,
               clicks: 18,
@@ -924,6 +1003,7 @@ export class FakeComposioClient implements ComposioClient {
               externalWebsiteConversions: 2,
             },
           ],
+          paging: { count: 1, start: 0, total: 1 },
         },
         error: null,
       };

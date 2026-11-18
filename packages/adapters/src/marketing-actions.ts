@@ -211,10 +211,11 @@ async function publishInstagramPost(
         composio: input.composio,
         schemaGuard: input.schemaGuard,
         context: input.context,
-        tool: "INSTAGRAM_CREATE_POST",
+        tool: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
         args: {
           ig_user_id: igUserId,
           image_url: item.url,
+          content_type: "carousel_item",
           is_carousel_item: true,
         },
       });
@@ -263,13 +264,15 @@ async function publishInstagramPost(
     const createArgs: Record<string, unknown> = {
       ig_user_id: igUserId,
       caption: fullCaption,
-      ...(isVideo ? { video_url: primary.url, media_type: "REELS" } : { image_url: primary.url }),
+      ...(isVideo
+        ? { video_url: primary.url, content_type: "reel", media_type: "REELS" }
+        : { image_url: primary.url, content_type: "photo" }),
     };
     const createRes = await runValidatedTool({
       composio: input.composio,
       schemaGuard: input.schemaGuard,
       context: input.context,
-      tool: "INSTAGRAM_CREATE_POST",
+      tool: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
       args: createArgs,
     });
     if (!createRes.ok) {
@@ -306,7 +309,7 @@ async function publishInstagramPost(
     composio: input.composio,
     schemaGuard: input.schemaGuard,
     context: input.context,
-    tool: "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH",
+    tool: "INSTAGRAM_CREATE_POST",
     args: {
       ig_user_id: igUserId,
       creation_id: creationId,

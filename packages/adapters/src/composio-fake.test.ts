@@ -508,7 +508,7 @@ describe("Composio connected-account lifecycle", () => {
     } as unknown as RunContext;
 
     const publishResult = await connectorTool(runCtx, {
-      name: "INSTAGRAM_CREATE_POST",
+      name: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
       args: {
         ig_user_id: "ig_user_1",
         image_url: `attachments/${artifactRow.id}.png`,
@@ -516,7 +516,7 @@ describe("Composio connected-account lifecycle", () => {
       },
       effectKey: "effect-ig-post",
       connectorCall: {
-        tool: "INSTAGRAM_CREATE_POST",
+        tool: "INSTAGRAM_CREATE_MEDIA_CONTAINER",
         args: {
           ig_user_id: "ig_user_1",
           image_url: `attachments/${artifactRow.id}.png`,
@@ -529,7 +529,7 @@ describe("Composio connected-account lifecycle", () => {
 
     expect(computerGet).not.toHaveBeenCalled();
     expect(publishResult).toMatchObject({ data: { ok: true } });
-    const exec = fake.executions.find((entry) => entry.tool === "INSTAGRAM_CREATE_POST");
+    const exec = fake.executions.find((entry) => entry.tool === "INSTAGRAM_CREATE_MEDIA_CONTAINER");
     expect(exec).toBeDefined();
     const signedUrl = new URL(String(exec?.args.image_url));
     expect(signedUrl.origin).toBe("https://app.althius.com.br");
