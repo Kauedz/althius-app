@@ -8,6 +8,7 @@ import {
   inferAttachmentMimeType,
   messageBlockForArtifact,
   promptTextForAttachments,
+  sanitizeSvgString,
   userTurnMessageForRun,
   validateAttachmentMimeType,
 } from "./attachments.js";
@@ -259,5 +260,39 @@ describe("ask history", () => {
         { kind: "ask", text: "API key", input: "secret", status: "answered", answer: "" },
       ]),
     ).toBe("API key");
+  });
+
+  it("sanitizes SVG payloads by stripping scripts, on* handlers, foreignObject, and external hrefs while preserving internal gradients", () => {
+    const dirty = [
+      '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">',
+      '<defs><linearGradient id="g"><stop offset="0%" stop-color="#111"/></linearGradient></defs>',
+      '<style>@import url("https://evil.test/steal.css"); .bg { background: url(http://evil.test/x.png); }</style>',
+      "<script>fetch('https://evil.test')</script>",
+      "<scr<script>ipt>alert(2)</script>",
+      '<foreignObject width="100" height="100"><iframe src="https://evil.test"></iframe></foreignObject>',
+      '<image href="https://evil.test/tracker.png" xlink:href="http://169.254.169.254/latest" width="10" height="10" onclick="steal()" />',
+      '<rect id="box" width="100" height="100" fill="url(#g)" style="filter: url(//evil.test/f.svg)" onmouseover="x=1" />',
+      '<use href="#box" />',
+      '<use xlink:href="javascript:alert(1)" />',
+      '<animate attributeName="href" to="https://evil.test" />',
+      "</svg>",
+    ].join("");
+
+    const clean = sanitizeSvgString(dirty);
+    expect(clean).not.toMatch(/<script/i);
+    expect(clean).not.toMatch(/<foreignObject/i);
+    expect(clean).not.toMatch(/<iframe/i);
+    expect(clean).not.toMatch(/<!DOCTYPE/i);
+    expect(clean).not.toMatch(/<!ENTITY/i);
+    expect(clean).not.toMatch(/\bon(load|click|mouseover)\s*=/i);
+    expect(clean).not.toContain("evil.test");
+    expect(clean).not.toContain("169.254.169.254");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).not.toMatch(/@import/i);
+    expect(clean).toContain('fill="url(#g)"');
+    expect(clean).toContain('href="#box"');
+
+    expect(() => sanitizeSvgString("<script>alert(1)</script>")).toThrow(AttachmentValidationError);
   });
 });

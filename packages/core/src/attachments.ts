@@ -99,6 +99,142 @@ export function validateAttachmentMimeType(mimeType: string): void {
   }
 }
 
+const SVG_DANGEROUS_BLOCKS = [
+  /<!DOCTYPE[^>[<]*(?:\[[\s\S]*?\])?\s*>/gi,
+  /<!ENTITY[\s\S]*?>/gi,
+  /<(script|foreignObject|iframe|object|embed|applet)\b[\s\S]*?<\/\1\s*>/gi,
+  /<(script|foreignObject|iframe|object|embed|applet|meta|base)\b[^>]*\/?>/gi,
+  /<(animate|animateTransform|animateMotion|set)\b[^>]*\battributeName\s*=\s*(?:"(?:[^"]*(?:href|src|\bon[a-z0-9_-]+)[^"]*)"|'(?:[^']*(?:href|src|\bon[a-z0-9_-]+)[^']*)'|[^\s>]*?(?:href|src|\bon[a-z0-9_-]+))[\s\S]*?(?:\/>|<\/\1\s*>)/gi,
+];
+
+const SVG_SAFE_FRAGMENT = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/;
+const SVG_URI_ATTRS = new Set(["href", "xlink:href", "src", "action", "formaction", "poster"]);
+const SVG_HEAD_RE = /^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!DOCTYPE[\s\S]*?>\s*)?<svg\b/i;
+
+function decodeXmlEntities(raw: string): string {
+  return raw
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/&#(\d+);?/g, (_, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/&amp;/gi, "&")
+    .replace(/&colon;/gi, ":")
+    .replace(/&tab;/gi, "\t")
+    .replace(/&newline;/gi, "\n");
+}
+
+function stripControlAndSpaces(value: string): string {
+  let out = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code > 0x20 && code !== 0x7f) out += value[i];
+  }
+  return out;
+}
+
+function isSafeSvgFragmentRef(rawValue: string): boolean {
+  const normalized = stripControlAndSpaces(decodeXmlEntities(rawValue));
+  return SVG_SAFE_FRAGMENT.test(normalized);
+}
+
+function cleanSvgCss(css: string): string {
+  return css
+    .replace(/@import\b[^;]*(?:;|$)/gi, "")
+    .replace(/expression\s*\([^)]*\)/gi, "none")
+    .replace(
+      /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi,
+      (_m, q1?: string, q2?: string, raw?: string) => {
+        const target = q1 ?? q2 ?? raw ?? "";
+        return isSafeSvgFragmentRef(target) ? `url(${target.trim()})` : "none";
+      },
+    );
+}
+
+function sanitizeSvgTag(tag: string): string {
+  const match = /^<([a-zA-Z0-9:_-]+)([\s\S]*?)(\/?)>$/.exec(tag);
+  if (!match) return tag;
+  const [, rawName, rawAttrs = "", closingSlash = ""] = match;
+  if (!rawAttrs.trim()) return tag;
+
+  const attrPattern = /([a-zA-Z0-9:_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const kept: string[] = [];
+  for (const attrMatch of rawAttrs.matchAll(attrPattern)) {
+    const attrName = attrMatch[1];
+    if (!attrName) continue;
+    const lower = attrName.toLowerCase();
+    if (/^on[a-z0-9_-]+$/.test(lower)) continue;
+
+    const rawValue = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4];
+    if (SVG_URI_ATTRS.has(lower)) {
+      if (rawValue !== undefined && isSafeSvgFragmentRef(rawValue)) {
+        kept.push(`${attrName}="${rawValue.trim()}"`);
+      }
+      continue;
+    }
+
+    if (lower === "style" && rawValue !== undefined) {
+      kept.push(`${attrName}="${cleanSvgCss(rawValue)}"`);
+      continue;
+    }
+
+    if (rawValue === undefined) {
+      kept.push(attrName);
+    } else {
+      const quote = attrMatch[2] !== undefined ? '"' : attrMatch[3] !== undefined ? "'" : '"';
+      kept.push(`${attrName}=${quote}${rawValue}${quote}`);
+    }
+  }
+
+  return `<${rawName}${kept.length > 0 ? ` ${kept.join(" ")}` : ""}${closingSlash}>`;
+}
+
+/**
+ * Strips scripts, inline event handlers, foreignObject/plugin tags, DTD/ENTITY declarations,
+ * and external URIs from an SVG document so rendering and conversion stay self-contained.
+ */
+export function sanitizeSvgString(rawSvg: string): string {
+  let clean = rawSvg.replace(/^\uFEFF/, "").replaceAll("\u0000", "");
+  let previous = "";
+  while (clean !== previous) {
+    previous = clean;
+    for (const pattern of SVG_DANGEROUS_BLOCKS) {
+      clean = clean.replace(pattern, "");
+    }
+  }
+
+  clean = clean.replace(
+    /<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi,
+    (_m, attrs: string, css: string) => {
+      return `<style${attrs}>${cleanSvgCss(css)}</style>`;
+    },
+  );
+
+  clean = clean.replace(/<[a-zA-Z][a-zA-Z0-9:_-]*(?:\s+[^<>]*)?\/?>/g, sanitizeSvgTag);
+
+  if (!/<svg\b/i.test(clean)) {
+    throw new AttachmentValidationError("Invalid SVG attachment");
+  }
+  return clean;
+}
+
+export function looksLikeSvgBytes(bytes: Uint8Array): boolean {
+  const head = new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, 1024));
+  return SVG_HEAD_RE.test(head.replace(/^\uFEFF/, ""));
+}
+
+export function sanitizeSvgBytes(bytes: Uint8Array): Uint8Array {
+  const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  return new TextEncoder().encode(sanitizeSvgString(decoded));
+}
+
 export function attachmentKindForMimeType(mimeType: string): "image" | "file" {
   return isAttachmentImageMimeType(mimeType) ? "image" : "file";
 }

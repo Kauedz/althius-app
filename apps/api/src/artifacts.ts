@@ -18,8 +18,10 @@ import {
   AttachmentValidationError,
   decodeAttachmentBase64,
   inferAttachmentMimeType,
+  looksLikeSvgBytes,
   messageBlockForArtifact,
   promptTextForAttachments,
+  sanitizeSvgBytes,
   validateAttachmentMimeType,
 } from "@althius/core";
 import {
@@ -129,7 +131,8 @@ async function storeOwnedArtifact(
     clientNonce?: string;
   },
 ) {
-  const { mimeType, bytes } = input;
+  const { mimeType } = input;
+  const bytes = mimeType === "image/svg+xml" ? sanitizeSvgBytes(input.bytes) : input.bytes;
   const context = createAdapterContext(actor, input.botId, `artifact-create:${input.botId}`);
   const stored = await deps.artifacts.put({ name: input.name, mimeType, bytes }, context);
   const hash = createHash("sha256").update(bytes).digest("hex");
@@ -806,9 +809,23 @@ export function mountArtifactDownloadRoute(
       throw error;
     }
     let contentType = row.mimeType || "application/octet-stream";
+    if (contentType === "image/svg+xml" || looksLikeSvgBytes(bytes)) {
+      try {
+        bytes = sanitizeSvgBytes(bytes);
+      } catch (error) {
+        if (error instanceof AttachmentValidationError) {
+          return c.json({ error: error.message, code: "SVG_INVALID" }, 422);
+        }
+        throw error;
+      }
+    }
     if (fmt === "jpeg") {
       try {
-        bytes = await convertArtifactToSocialJpeg(bytes, `${row.id}:${row.storageKey}:jpeg`);
+        bytes = await convertArtifactToSocialJpeg(
+          bytes,
+          `${row.id}:${row.storageKey}:jpeg`,
+          row.mimeType,
+        );
         contentType = "image/jpeg";
       } catch (error) {
         if (error instanceof SocialImageValidationError) {

@@ -61,4 +61,33 @@ describe("convertArtifactToSocialJpeg", () => {
     const tooWide = await makePng(2400, 1000); // 2.4:1 > 1.91:1
     await expect(convertArtifactToSocialJpeg(tooWide)).rejects.toThrow(SocialImageValidationError);
   });
+
+  it("sanitizes SVG input before converting SVG to JPEG so external URLs and scripts are stripped", async () => {
+    const maliciousSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" onload="alert(1)">',
+      '<script>alert("xss")</script>',
+      "<style>@import url(http://127.0.0.1:9/blocked.css);</style>",
+      '<foreignObject width="100" height="100"><div>bad</div></foreignObject>',
+      '<image href="http://127.0.0.1:9/ssrf.png" width="100" height="100" />',
+      '<rect width="1080" height="1080" fill="#222222" />',
+      "</svg>",
+    ].join("");
+    const jpeg = await convertArtifactToSocialJpeg(
+      new TextEncoder().encode(maliciousSvg),
+      undefined,
+      "image/svg+xml",
+    );
+    const meta = await sharp(Buffer.from(jpeg)).metadata();
+    expect(meta.format).toBe("jpeg");
+    expect(meta.width).toBe(1080);
+    expect(meta.height).toBe(1080);
+
+    await expect(
+      convertArtifactToSocialJpeg(
+        new TextEncoder().encode("<div>not svg</div>"),
+        undefined,
+        "image/svg+xml",
+      ),
+    ).rejects.toThrow(SocialImageValidationError);
+  });
 });

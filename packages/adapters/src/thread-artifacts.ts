@@ -18,6 +18,7 @@ import {
   attachmentExtensionForMimeType,
   inferAttachmentMimeType,
   messageBlockForArtifact,
+  sanitizeSvgBytes,
   validateAttachmentMimeType,
 } from "@althius/core";
 import type { Artifact, Prisma, PrismaClient } from "@althius/db";
@@ -65,6 +66,7 @@ export async function attachWorkspaceFileToThread(
       `file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} attachment limit`,
     );
   }
+  const safeBytes = mimeType === "image/svg+xml" ? sanitizeSvgBytes(input.bytes) : input.bytes;
 
   const context = {
     operationId: input.operationId,
@@ -74,8 +76,8 @@ export async function attachWorkspaceFileToThread(
     botId: input.botId,
     signal: new AbortController().signal,
   };
-  const stored = await deps.artifacts.put({ name, mimeType, bytes: input.bytes }, context);
-  const hash = createHash("sha256").update(input.bytes).digest("hex");
+  const stored = await deps.artifacts.put({ name, mimeType, bytes: safeBytes }, context);
+  const hash = createHash("sha256").update(safeBytes).digest("hex");
   const row = await withResolvedArtifactVersion(
     deps.prisma,
     {
@@ -96,7 +98,7 @@ export async function attachWorkspaceFileToThread(
           name,
           description: input.description?.trim().slice(0, ARTIFACT_DESCRIPTION_MAX_LENGTH) || null,
           mimeType,
-          size: input.bytes.byteLength,
+          size: safeBytes.byteLength,
           hash,
           storageKey: stored.id,
           rootArtifactId,

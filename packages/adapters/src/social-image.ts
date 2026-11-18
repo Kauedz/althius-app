@@ -1,3 +1,5 @@
+import { AttachmentValidationError, looksLikeSvgBytes, sanitizeSvgBytes } from "@althius/core";
+
 const MIN_SOCIAL_ASPECT_RATIO = 4 / 5 - 0.005;
 const MAX_SOCIAL_ASPECT_RATIO = 1.91 + 0.005;
 const MIN_SOCIAL_WIDTH_PX = 1080;
@@ -31,17 +33,30 @@ function rememberCachedJpeg(cacheKey: string, bytes: Uint8Array): void {
 export async function convertArtifactToSocialJpeg(
   bytes: Uint8Array,
   cacheKey?: string,
+  mimeType?: string,
 ): Promise<Uint8Array> {
   if (cacheKey) {
     const cached = convertedJpegCache.get(cacheKey);
     if (cached) return cached;
   }
 
+  let inputBytes = bytes;
+  if (mimeType === "image/svg+xml" || looksLikeSvgBytes(bytes)) {
+    try {
+      inputBytes = sanitizeSvgBytes(bytes);
+    } catch (error) {
+      if (error instanceof AttachmentValidationError) {
+        throw new SocialImageValidationError(error.message);
+      }
+      throw error;
+    }
+  }
+
   // sharp is a native addon; load it lazily only when converting media.
   const { default: sharp } = await import("sharp");
   let metadata: { width?: number; height?: number };
   try {
-    metadata = await sharp(Buffer.from(bytes)).metadata();
+    metadata = await sharp(Buffer.from(inputBytes)).metadata();
   } catch {
     throw new SocialImageValidationError("Artifact is not a supported image for JPEG conversion.");
   }
@@ -60,7 +75,7 @@ export async function convertArtifactToSocialJpeg(
   }
 
   const targetWidth = Math.min(MAX_SOCIAL_WIDTH_PX, Math.max(MIN_SOCIAL_WIDTH_PX, width));
-  let output = await sharp(Buffer.from(bytes))
+  let output = await sharp(Buffer.from(inputBytes))
     .rotate()
     .flatten({ background: "#ffffff" })
     .resize({ width: targetWidth, withoutEnlargement: false })
@@ -68,7 +83,7 @@ export async function convertArtifactToSocialJpeg(
     .toBuffer();
 
   if (output.byteLength > MAX_SOCIAL_JPEG_BYTES) {
-    output = await sharp(Buffer.from(bytes))
+    output = await sharp(Buffer.from(inputBytes))
       .rotate()
       .flatten({ background: "#ffffff" })
       .resize({ width: targetWidth, withoutEnlargement: false })

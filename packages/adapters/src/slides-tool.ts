@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
 import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
+import { sanitizeSvgString } from "@althius/core";
 import * as z from "zod";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
@@ -169,7 +170,7 @@ export async function executeRenderSlidesTool(
   }> = [];
 
   for (const [index, slide] of validated.data.slides.entries()) {
-    const svg = renderSlideSvg(slide, dims, index, validated.data.slides.length);
+    const svg = sanitizeSvgString(renderSlideSvg(slide, dims, index, validated.data.slides.length));
     const jpegBuffer = await sharp(Buffer.from(svg, "utf8"))
       .jpeg({ quality: 90, mozjpeg: false })
       .toBuffer();

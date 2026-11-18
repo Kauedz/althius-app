@@ -416,7 +416,12 @@ describe("configured artifact upload limit", () => {
         botId: "bot-1",
         name,
         mimeType,
-        contentBase64: "YXVkaW8=",
+        contentBase64:
+          expected === "image/svg+xml"
+            ? Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>').toString(
+                "base64",
+              )
+            : "YXVkaW8=",
       }),
     ).rejects.toBe(reachedStorage);
     expect(put).toHaveBeenCalledWith(
@@ -433,6 +438,32 @@ describe("configured artifact upload limit", () => {
       }),
     ).rejects.toThrow("Unsupported attachment type");
     expect(put).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes malicious SVG uploads before persisting bytes to artifact storage", async () => {
+    const reachedStorage = new Error("reached storage");
+    const put = vi.fn().mockRejectedValue(reachedStorage);
+    const deps = { prisma: {} as PrismaClient, artifacts: { put } as unknown as ArtifactStore };
+    const maliciousSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="evil()"><script>alert(1)</script><foreignObject><div/></foreignObject><image href="https://evil.test/x.png"/><rect width="10" height="10"/></svg>';
+
+    await expect(
+      createOwnedArtifact(deps, actor, {
+        botId: "bot-1",
+        name: "bad.svg",
+        mimeType: "image/svg+xml",
+        contentBase64: Buffer.from(maliciousSvg, "utf8").toString("base64"),
+      }),
+    ).rejects.toBe(reachedStorage);
+
+    const storedArg = put.mock.calls[0]?.[0] as { bytes: Uint8Array } | undefined;
+    expect(storedArg).toBeDefined();
+    const saved = new TextDecoder().decode(storedArg?.bytes ?? new Uint8Array());
+    expect(saved).not.toMatch(/<script/i);
+    expect(saved).not.toMatch(/<foreignObject/i);
+    expect(saved).not.toMatch(/onload/i);
+    expect(saved).not.toContain("evil.test");
+    expect(saved).toContain("<rect");
   });
   it("rejects oversized attachments before storage and accepts uploads above the old cap", async () => {
     const stored = new Error("reached storage");
@@ -793,7 +824,8 @@ describe("signed artifact download HTTP route", () => {
         ),
       },
     } as unknown as PrismaClient;
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>';
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" onload="alert(1)"><script>alert(1)</script><foreignObject width="10" height="10"><div/></foreignObject><image href="http://127.0.0.1:9/ssrf.png" width="10" height="10"/><circle cx="5" cy="5" r="4"/></svg>';
     const artifacts = {
       get: vi.fn().mockResolvedValue(new TextEncoder().encode(svg)),
     } as unknown as ArtifactStore;
@@ -811,6 +843,21 @@ describe("signed artifact download HTTP route", () => {
     expect(res.headers.get("content-disposition")).toBe("attachment");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-security-policy")).toBe("sandbox");
+    const served = await res.text();
+    expect(served).not.toMatch(/<script/i);
+    expect(served).not.toMatch(/<foreignObject/i);
+    expect(served).not.toMatch(/onload/i);
+    expect(served).not.toContain("127.0.0.1");
+
+    const jpegUrl = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-svg-1",
+      format: "jpeg",
+    })!;
+    const jpegRes = await app.request(jpegUrl);
+    expect(jpegRes.status).toBe(200);
+    expect(jpegRes.headers.get("content-type")).toBe("image/jpeg");
   });
 
   it("previews CSV artifacts with a 200-row cap and enforces ownership", async () => {
