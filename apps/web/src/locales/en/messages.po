@@ -637,6 +637,26 @@ msgstr "{name} stopped"
 msgid "{name} stopped with an error"
 msgstr "{name} stopped with an error"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: images can be at most {mb} MB."
+msgstr "{name}: images can be at most {mb} MB."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: the file is empty."
+msgstr "{name}: the file is empty."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+msgstr "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 video."
+msgstr "{name}: use a JPEG or PNG image, or an MP4 video."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: videos can be at most {mb} MB."
+msgstr "{name}: videos can be at most {mb} MB."
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
 msgstr "{name}'s e-mail"
@@ -890,6 +910,10 @@ msgstr "A command's output"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr "A mystery lead reaches out to the company and evaluates response quality."
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "A post can have up to {max} files."
+msgstr "A post can have up to {max} files."
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -899,6 +923,10 @@ msgstr "A sign-in tab opened at <0>{0}</0>. Enter this code there — this windo
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "A subscription credential is stored securely."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "A video has to be the only media in a post."
+msgstr "A video has to be the only media in a post."
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1210,7 +1238,7 @@ msgstr "Add item"
 msgid "Add MCP server"
 msgstr "Add MCP server"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
 msgstr "Add media"
 
@@ -2326,6 +2354,10 @@ msgstr "Cancel reply"
 msgid "Cancel the coding agent"
 msgstr "Cancel the coding agent"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Cancel upload of {label}"
+msgstr "Cancel upload of {label}"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "Canceled"
@@ -2603,6 +2635,10 @@ msgstr "Choose backup"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose file"
 msgstr "Choose file"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Choose files"
+msgstr "Choose files"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
@@ -4797,6 +4833,10 @@ msgstr "Draft skill"
 msgid "Drag, drop, or paste an image"
 msgstr "Drag, drop, or paste an image"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Drop images or videos here, or"
+msgstr "Drop images or videos here, or"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Dry run:"
 msgstr "Dry run:"
@@ -6013,6 +6053,10 @@ msgstr "Ignorar"
 msgid "Ignore"
 msgstr "Ignore"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Image"
+msgstr "Image"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Image input is not configured for this model."
@@ -6343,6 +6387,14 @@ msgstr "Job openings by role"
 msgid "Job postings"
 msgstr "Job postings"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+msgstr "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+msgstr "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "Jump to latest"
@@ -6515,6 +6567,10 @@ msgstr "Linked. You can now talk to {0} on {1}."
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
 msgstr "LinkedIn"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
+msgstr "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn ads"
@@ -6909,11 +6965,11 @@ msgstr "MCP servers"
 msgid "Meal voucher registry"
 msgstr "Meal voucher registry"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media"
 msgstr "Media"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media URLs must start with https:// or artifact://."
 msgstr "Media URLs must start with https:// or artifact://."
 
@@ -8449,6 +8505,10 @@ msgstr "Optional"
 msgid "Optional header value"
 msgstr "Optional header value"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Or paste a link: https://..."
+msgstr "Or paste a link: https://..."
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
@@ -9447,6 +9507,10 @@ msgstr "Remove {code}"
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
 msgstr "Remove {item}"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Remove {label}"
+msgstr "Remove {label}"
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
@@ -12266,6 +12330,18 @@ msgstr "Upgrade now"
 msgid "Upload"
 msgstr "Upload"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Upload failed. Try again."
+msgstr "Upload failed. Try again."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploaded media"
+msgstr "Uploaded media"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploading {label}"
+msgstr "Uploading {label}"
+
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr "Urgent"
@@ -12462,6 +12538,10 @@ msgstr "Verifying…"
 msgid "Version"
 msgstr "Version"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Video"
+msgstr "Video"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr "Videos and podcasts"
@@ -12512,6 +12592,10 @@ msgstr "Wait {0} business days"
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "Wait a moment and test again."
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Wait for the uploads to finish."
+msgstr "Wait for the uploads to finish."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"

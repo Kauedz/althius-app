@@ -6,9 +6,10 @@ import {
   createComposioSchemaGuard,
   syncSpaceAds,
 } from "@althius/adapters";
-import type { MarketingConnectionState } from "@althius/contracts";
+import type { CreateContentPostInput, MarketingConnectionState } from "@althius/contracts";
 import { MARKETING_AD_PLATFORMS } from "@althius/contracts";
 import { isPublicApiUrl } from "@althius/core";
+import type { PrismaClient } from "@althius/db";
 import {
   approveContentPost,
   createContentPost,
@@ -43,6 +44,31 @@ const ADS_TOOLKIT_SET = new Set(
 
 function refuseMarketing(error: string): ORPCError<"BAD_REQUEST", unknown> {
   return new ORPCError("BAD_REQUEST", { message: error });
+}
+
+type AssetInput = NonNullable<CreateContentPostInput["assets"]>;
+
+/**
+ * Uploaded media is referenced by artifact id. The id must belong to this Space, and the stored
+ * media type wins over whatever the client sent, so a video is never signed as an image.
+ */
+async function verifiedAssets(
+  prisma: Pick<PrismaClient, "artifact">,
+  spaceId: string,
+  assets: AssetInput | undefined,
+): Promise<AssetInput | undefined> {
+  if (!assets) return assets;
+  const ids = [...new Set(assets.flatMap((a) => (a.artifactId ? [a.artifactId] : [])))];
+  if (ids.length === 0) return assets;
+  const rows = await prisma.artifact.findMany({
+    where: { id: { in: ids }, spaceId },
+    select: { id: true, mimeType: true },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row.mimeType]));
+  if (byId.size !== ids.length) throw refuseMarketing("Media file not found.");
+  return assets.map((asset) =>
+    asset.artifactId ? { ...asset, mimeType: byId.get(asset.artifactId) ?? asset.mimeType } : asset,
+  );
 }
 
 function channelConnectionState(
@@ -199,18 +225,21 @@ export function marketingRoutes(ctx: RouterContext) {
           return toContentPostDto(row);
         }),
         create: marketingPostsEnabled.marketing.posts.create.handler(async ({ context, input }) => {
+          const assets = await verifiedAssets(deps.prisma, context.actor.spaceId, input.assets);
           const result = await createContentPost(
             deps.prisma,
             context.actor.spaceId,
             { userId: context.actor.userId },
-            input,
+            assets ? { ...input, assets } : input,
           );
           if (!result.ok) throw refuseMarketing(result.error);
           return toContentPostDto(result.value);
         }),
         update: marketingPostsEnabled.marketing.posts.update.handler(async ({ context, input }) => {
+          const assets = await verifiedAssets(deps.prisma, context.actor.spaceId, input.assets);
           const result = await updateContentPost(deps.prisma, context.actor.spaceId, {
             ...input,
+            ...(assets ? { assets } : {}),
             isBot: false,
           });
           if (!result.ok) throw refuseMarketing(result.error);

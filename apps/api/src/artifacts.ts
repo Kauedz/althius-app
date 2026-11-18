@@ -118,6 +118,30 @@ export async function storeInboundAttachment(
 
 type ArtifactOwner = Pick<Actor, "spaceId" | "userId">;
 
+/**
+ * Store a file a person picked in the marketing composer. Artifacts belong to a bot, so it
+ * lands under the Space's oldest active bot; the signed download route serves it by id.
+ */
+export async function createMarketingMediaArtifact(
+  deps: { prisma: PrismaClient; artifacts: ArtifactStore },
+  actor: ArtifactOwner,
+  input: { name: string; mimeType: string; bytes: Uint8Array },
+) {
+  const bot = await deps.prisma.bot.findFirst({
+    where: { spaceId: actor.spaceId, archivedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  if (!bot) throw new AttachmentValidationError("Create a bot before uploading media.");
+  return storeOwnedArtifact(deps, actor, {
+    botId: bot.id,
+    name: input.name.slice(0, ARTIFACT_NAME_MAX_LENGTH),
+    description: "Marketing post media",
+    mimeType: input.mimeType,
+    bytes: input.bytes,
+  });
+}
+
 async function storeOwnedArtifact(
   deps: { prisma: PrismaClient; artifacts: ArtifactStore },
   actor: ArtifactOwner,

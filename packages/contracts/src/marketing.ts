@@ -378,3 +378,69 @@ export const RunInstagramEngagementOutputSchema = z.object({
   errors: z.array(z.string()).default([]),
 });
 export type RunInstagramEngagementOutput = z.infer<typeof RunInstagramEngagementOutputSchema>;
+
+/**
+ * Upload limits for post media, shared by the composer (pre-check) and the upload route.
+ *
+ * Instagram Graph API publishing: JPEG images up to 8 MB (PNG is converted to JPEG when published),
+ * MP4/MOV videos up to 300 MB for Reels. LinkedIn: JPEG/PNG images and MP4 video. Uploads are one
+ * in-memory request to our own API, so videos are capped lower than either platform allows.
+ */
+export const MARKETING_MEDIA_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+export const MARKETING_MEDIA_MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+export const MARKETING_MEDIA_IMAGE_TYPES = ["image/jpeg", "image/png"] as const;
+export const MARKETING_MEDIA_VIDEO_TYPES: Record<MarketingPostPlatform, readonly string[]> = {
+  instagram: ["video/mp4", "video/quicktime"],
+  linkedin: ["video/mp4"],
+};
+export const MARKETING_MEDIA_MAX_PER_POST = 10;
+export const MARKETING_MEDIA_UPLOAD_PATH = "/api/marketing/media";
+
+export type MarketingMediaKind = "image" | "video";
+
+/** Guess a media type from the file name when the browser reports none. */
+export function inferMarketingMediaType(name: string, reported: string): string {
+  const type = reported.trim().toLowerCase();
+  if (type) return type === "image/jpg" ? "image/jpeg" : type;
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  const byExt: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    mp4: "video/mp4",
+    mov: "video/quicktime",
+  };
+  return byExt[ext] ?? "";
+}
+
+export type MarketingMediaCheck =
+  | { ok: true; kind: MarketingMediaKind }
+  | { ok: false; code: "type" | "empty" | "too_large_image" | "too_large_video" };
+
+export function checkMarketingMedia(input: {
+  platform: MarketingPostPlatform;
+  mimeType: string;
+  size: number;
+}): MarketingMediaCheck {
+  if (input.size <= 0) return { ok: false, code: "empty" };
+  if ((MARKETING_MEDIA_IMAGE_TYPES as readonly string[]).includes(input.mimeType)) {
+    return input.size > MARKETING_MEDIA_MAX_IMAGE_BYTES
+      ? { ok: false, code: "too_large_image" }
+      : { ok: true, kind: "image" };
+  }
+  if (MARKETING_MEDIA_VIDEO_TYPES[input.platform].includes(input.mimeType)) {
+    return input.size > MARKETING_MEDIA_MAX_VIDEO_BYTES
+      ? { ok: false, code: "too_large_video" }
+      : { ok: true, kind: "video" };
+  }
+  return { ok: false, code: "type" };
+}
+
+export const MarketingMediaUploadResultSchema = z.object({
+  artifactId: Id,
+  name: z.string(),
+  mimeType: z.string(),
+  size: z.number().int().nonnegative(),
+  kind: z.enum(["image", "video"]),
+});
+export type MarketingMediaUploadResult = z.infer<typeof MarketingMediaUploadResultSchema>;

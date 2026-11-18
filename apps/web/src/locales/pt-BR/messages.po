@@ -637,6 +637,26 @@ msgstr "{name} foi interrompido"
 msgid "{name} stopped with an error"
 msgstr "{name} parou com um erro"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: images can be at most {mb} MB."
+msgstr "{name}: imagens podem ter no máximo {mb} MB."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: the file is empty."
+msgstr "{name}: o arquivo está vazio."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+msgstr "{name}: use uma imagem JPEG ou PNG, ou um vídeo MP4 ou MOV."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 video."
+msgstr "{name}: use uma imagem JPEG ou PNG, ou um vídeo MP4."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: videos can be at most {mb} MB."
+msgstr "{name}: vídeos podem ter no máximo {mb} MB."
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
 msgstr "E-mail de {name}"
@@ -890,6 +910,10 @@ msgstr "A saída de um comando"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr "Um cliente oculto escreve para a empresa e mede como ela atende."
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "A post can have up to {max} files."
+msgstr "Um post pode ter até {max} arquivos."
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -899,6 +923,10 @@ msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — e
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "Uma credencial de assinatura está armazenada com segurança."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "A video has to be the only media in a post."
+msgstr "Um vídeo precisa ser a única mídia do post."
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1210,7 +1238,7 @@ msgstr "Adicionar item"
 msgid "Add MCP server"
 msgstr "Adicionar servidor MCP"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
 msgstr "Adicionar mídia"
 
@@ -2326,6 +2354,10 @@ msgstr "cancelar resposta"
 msgid "Cancel the coding agent"
 msgstr "Cancelar agente de código"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Cancel upload of {label}"
+msgstr "Cancelar envio de {label}"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "Cancelado"
@@ -2603,6 +2635,10 @@ msgstr "Escolher backup"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose file"
 msgstr "Escolher arquivo"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Choose files"
+msgstr "Escolher arquivos"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
@@ -4797,6 +4833,10 @@ msgstr "Habilidade de rascunho"
 msgid "Drag, drop, or paste an image"
 msgstr "Arraste, solte ou cole uma imagem"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Drop images or videos here, or"
+msgstr "Solte imagens ou vídeos aqui, ou"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Dry run:"
 msgstr "Simulação:"
@@ -6013,6 +6053,10 @@ msgstr "Ignorar"
 msgid "Ignore"
 msgstr "Ignorar"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Image"
+msgstr "Imagem"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Image input is not configured for this model."
@@ -6343,6 +6387,14 @@ msgstr "Contratação aberta por cargo"
 msgid "Job postings"
 msgstr "Vagas de emprego"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+msgstr "JPEG ou PNG até {imageMb} MB · MP4 ou MOV até {videoMb} MB"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+msgstr "JPEG ou PNG até {imageMb} MB · MP4 até {videoMb} MB"
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "Ir para a mensagem mais recente"
@@ -6515,6 +6567,10 @@ msgstr "Vinculado. Agora é só conversar com {0} pelo {1}."
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
 msgstr "LinkedIn"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
+msgstr "O LinkedIn aceita apenas vídeos MP4. Remova o arquivo MOV ou troque para Instagram."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn ads"
@@ -6909,11 +6965,11 @@ msgstr "Servidores MCP"
 msgid "Meal voucher registry"
 msgstr "Cadastro no PAT"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media"
 msgstr "Mídia"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media URLs must start with https:// or artifact://."
 msgstr "URLs de mídia devem começar com https:// ou artifact://."
 
@@ -8449,6 +8505,10 @@ msgstr "Opcional"
 msgid "Optional header value"
 msgstr "Valor de cabeçalho opcional"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Or paste a link: https://..."
+msgstr "Ou cole um link: https://..."
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
@@ -9447,6 +9507,10 @@ msgstr "Remover {code}"
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
 msgstr "Remover {item}"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Remove {label}"
+msgstr "Remover {label}"
 
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
@@ -12266,6 +12330,18 @@ msgstr "Fazer upgrade agora"
 msgid "Upload"
 msgstr "Enviar"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Upload failed. Try again."
+msgstr "Falha no envio. Tente de novo."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploaded media"
+msgstr "Mídia enviada"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploading {label}"
+msgstr "Enviando {label}"
+
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr "Urgente"
@@ -12462,6 +12538,10 @@ msgstr "Verificando…"
 msgid "Version"
 msgstr "Versão"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Video"
+msgstr "Vídeo"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr "Vídeos e podcasts"
@@ -12512,6 +12592,10 @@ msgstr "Aguardar {0} dias úteis"
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "Aguarde um momento e teste novamente."
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Wait for the uploads to finish."
+msgstr "Aguarde os envios terminarem."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"

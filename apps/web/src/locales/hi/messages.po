@@ -637,6 +637,26 @@ msgstr "{name} रोक दिया गया"
 msgid "{name} stopped with an error"
 msgstr "{name} एक त्रुटि के साथ रुक गया"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: images can be at most {mb} MB."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: the file is empty."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: videos can be at most {mb} MB."
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
 msgstr ""
@@ -890,6 +910,10 @@ msgstr "कमांड का आउटपुट"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "A post can have up to {max} files."
+msgstr ""
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -899,6 +923,10 @@ msgstr ""
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "एक सब्सक्रिप्शन क्रेडेंशियल सुरक्षित रूप से संग्रहीत है।"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "A video has to be the only media in a post."
+msgstr ""
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1210,7 +1238,7 @@ msgstr "आइटम जोड़ें"
 msgid "Add MCP server"
 msgstr "MCP सर्वर जोड़ें"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
 msgstr ""
 
@@ -2326,6 +2354,10 @@ msgstr "उत्तर रद्द करें"
 msgid "Cancel the coding agent"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Cancel upload of {label}"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr ""
@@ -2603,6 +2635,10 @@ msgstr "बैकअप चुनें"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose file"
 msgstr "फ़ाइल चुनें"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Choose files"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
@@ -4797,6 +4833,10 @@ msgstr "ड्राफ़्ट स्किल"
 msgid "Drag, drop, or paste an image"
 msgstr "छवि खींचें, छोड़ें या पेस्ट करें"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Drop images or videos here, or"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Dry run:"
 msgstr ""
@@ -6013,6 +6053,10 @@ msgstr ""
 msgid "Ignore"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Image"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Image input is not configured for this model."
@@ -6343,6 +6387,14 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+msgstr ""
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "नवीनतम संदेश पर जाएँ"
@@ -6514,6 +6566,10 @@ msgstr "लिंक हो गया। अब आप {1} पर {0} से ब
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -6909,11 +6965,11 @@ msgstr "MCP सर्वर"
 msgid "Meal voucher registry"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media URLs must start with https:// or artifact://."
 msgstr ""
 
@@ -8449,6 +8505,10 @@ msgstr "वैकल्पिक"
 msgid "Optional header value"
 msgstr "वैकल्पिक हेडर मान"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Or paste a link: https://..."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
@@ -9446,6 +9506,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Remove {label}"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -12266,6 +12330,18 @@ msgstr ""
 msgid "Upload"
 msgstr "अपलोड"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Upload failed. Try again."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploaded media"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploading {label}"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr ""
@@ -12462,6 +12538,10 @@ msgstr "पुष्टि की जा रही है…"
 msgid "Version"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Video"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr ""
@@ -12512,6 +12592,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "थोड़ी देर रुकें और फिर से परीक्षण करें।"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Wait for the uploads to finish."
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"

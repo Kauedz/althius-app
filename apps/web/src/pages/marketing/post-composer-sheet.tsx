@@ -6,7 +6,7 @@ import type {
   MarketingPostPlatform,
   UpdateContentPostInput,
 } from "@althius/contracts";
-import { MARKETING_POST_FORMATS } from "@althius/contracts";
+import { MARKETING_MEDIA_VIDEO_TYPES, MARKETING_POST_FORMATS } from "@althius/contracts";
 import {
   Button,
   cn,
@@ -26,10 +26,11 @@ import {
   Textarea,
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ExternalLink, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isoToLocalDateTimeInput, localDateTimeInputToIso } from "../../lib/calendar/date-grid";
 import { channelDisplayName } from "./channel-label";
+import { type MediaItem, newStoredItem, PostMediaField } from "./post-media-field";
 import { PostStatusBadge } from "./post-status-badge";
 
 const PLATFORM_LIMITS: Record<MarketingPostPlatform, { chars: number; hashtags: number }> = {
@@ -83,8 +84,7 @@ export function PostComposerSheet({
   const [caption, setCaption] = useState("");
   const [hashtagsRaw, setHashtagsRaw] = useState("");
   const [scheduledLocal, setScheduledLocal] = useState("");
-  const [assetUrls, setAssetUrls] = useState<string[]>([]);
-  const [newAssetUrl, setNewAssetUrl] = useState("");
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,12 +97,15 @@ export function PostComposerSheet({
       setCaption(post.caption);
       setHashtagsRaw(post.hashtags.join(" "));
       setScheduledLocal(isoToLocalDateTimeInput(post.scheduledAt));
-      setAssetUrls(
+      setMediaItems(
         post.assets.flatMap((asset) =>
-          asset.url ? [asset.url] : asset.artifactId ? [`artifact://${asset.artifactId}`] : [],
+          asset.url
+            ? [newStoredItem(asset.url, asset.mimeType)]
+            : asset.artifactId
+              ? [newStoredItem(`artifact://${asset.artifactId}`, asset.mimeType)]
+              : [],
         ),
       );
-      setNewAssetUrl("");
       return;
     }
     setPlatform("instagram");
@@ -112,8 +115,7 @@ export function PostComposerSheet({
     setCaption("");
     setHashtagsRaw("");
     setScheduledLocal(defaultDateKey ? `${defaultDateKey}T09:00` : "");
-    setAssetUrls([]);
-    setNewAssetUrl("");
+    setMediaItems([]);
   }, [post, defaultDateKey, channels, open]);
 
   const readOnly =
@@ -141,20 +143,17 @@ export function PostComposerSheet({
   ];
 
   function buildAssetsPayload() {
-    return assetUrls.map((entry, index) => {
-      if (entry.startsWith("artifact://")) {
-        return {
-          artifactId: entry.slice("artifact://".length),
-          mimeType: "image/png",
-          order: index,
-        };
-      }
-      return {
-        url: entry,
-        mimeType: entry.toLowerCase().endsWith(".mp4") ? "video/mp4" : "image/jpeg",
-        order: index,
-      };
-    });
+    return mediaItems
+      .filter((item) => item.status === "done" && item.ref)
+      .map((item, index) =>
+        item.ref.startsWith("artifact://")
+          ? {
+              artifactId: item.ref.slice("artifact://".length),
+              mimeType: item.mimeType,
+              order: index,
+            }
+          : { url: item.ref, mimeType: item.mimeType, order: index },
+      );
   }
 
   async function saveChanges(andApprove = false) {
@@ -162,6 +161,20 @@ export function PostComposerSheet({
     const trimmedCaption = caption.trim();
     if (!trimmedCaption) {
       setError(t`Caption is required.`);
+      return;
+    }
+    if (mediaItems.some((item) => item.status === "uploading")) {
+      setError(t`Wait for the uploads to finish.`);
+      return;
+    }
+    const unsupported = mediaItems.find(
+      (item) =>
+        item.status === "done" &&
+        item.mimeType === "video/quicktime" &&
+        !MARKETING_MEDIA_VIDEO_TYPES[platform].includes(item.mimeType),
+    );
+    if (unsupported) {
+      setError(t`LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram.`);
       return;
     }
     const scheduledAt = localDateTimeInputToIso(scheduledLocal);
@@ -200,18 +213,6 @@ export function PostComposerSheet({
     } catch (err) {
       setError(err instanceof Error ? err.message : t`Could not save post.`);
     }
-  }
-
-  function addAssetUrl() {
-    const trimmed = newAssetUrl.trim();
-    if (!trimmed) return;
-    if (!trimmed.startsWith("https://") && !trimmed.startsWith("artifact://")) {
-      setError(t`Media URLs must start with https:// or artifact://.`);
-      return;
-    }
-    setError(null);
-    setAssetUrls((prev) => [...prev.slice(0, 9), trimmed]);
-    setNewAssetUrl("");
   }
 
   const formatLabels: Record<MarketingPostFormat, string> = {
@@ -399,55 +400,13 @@ export function PostComposerSheet({
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-asset-url">{t`Media`}</Label>
-            {!readOnly ? (
-              <div className="flex gap-2">
-                <Input
-                  id="post-asset-url"
-                  className="min-w-0 flex-1"
-                  value={newAssetUrl}
-                  onChange={(event) => setNewAssetUrl(event.target.value)}
-                  placeholder="https://..."
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0"
-                  aria-label={t`Add media`}
-                  onClick={addAssetUrl}
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                </Button>
-              </div>
-            ) : null}
-            {assetUrls.length > 0 ? (
-              <ul className="flex min-w-0 flex-col gap-1.5">
-                {assetUrls.map((url, idx) => (
-                  <li
-                    key={`${url}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs"
-                  >
-                    <span className="min-w-0 truncate font-mono">{url}</span>
-                    {!readOnly ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 px-1"
-                        onClick={() =>
-                          setAssetUrls((prev) => prev.filter((_, itemIndex) => itemIndex !== idx))
-                        }
-                      >
-                        <Trash2 aria-hidden="true" className="size-3" />
-                      </Button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+          <PostMediaField
+            platform={platform}
+            readOnly={readOnly}
+            items={mediaItems}
+            setItems={setMediaItems}
+            onError={setError}
+          />
 
           {error ? <p className="text-xs text-destructive">{error}</p> : null}
         </div>

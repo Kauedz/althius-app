@@ -195,6 +195,7 @@ import { loadEnv } from "./env.js";
 import { healthRoutes } from "./health.js";
 import { mountLocalComputerHost } from "./local-settings.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./marketing-email.js";
+import { mountMarketingMediaRoute } from "./marketing-media.js";
 import { mountMatrixAppservice } from "./matrix-appservice.js";
 import { moveMcpArgsIntoSecrets } from "./mcp-args-migration.js";
 import {
@@ -1176,6 +1177,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       messagingInstallations,
       maxArtifactBytes: env.maxUploadSizeBytes,
     },
+    sessionActor,
+  );
+  mountMarketingMediaRoute(
+    app,
+    { prisma, artifacts, enabled: () => env.marketingPostsEnabled },
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });

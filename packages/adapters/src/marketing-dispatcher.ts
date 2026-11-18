@@ -54,6 +54,7 @@ function utcDayStart(now: Date): Date {
 
 function resolveMediaItems(
   assets: ReadonlyArray<{ artifactId: string | null; url: string | null; mimeType: string }>,
+  platform: MarketingPostPlatform,
   apiUrl: string | undefined,
   signingSecret: string | undefined,
 ): { ok: true; media: MarketingMediaItem[] } | { ok: false; error: string } {
@@ -66,11 +67,18 @@ function resolveMediaItems(
           error: "Public API_URL and signing secret are required to sign media artifacts.",
         };
       }
+      // Videos are served as uploaded. Instagram needs an opaque JPEG in a supported aspect
+      // ratio; LinkedIn takes JPEG and PNG as they are.
+      const isVideo = asset.mimeType.startsWith("video/");
+      const asIs =
+        isVideo ||
+        (platform === "linkedin" &&
+          (asset.mimeType === "image/jpeg" || asset.mimeType === "image/png"));
       const signed = signArtifactDownloadUrl({
         baseUrl: apiUrl,
         secret: signingSecret,
         artifactId: asset.artifactId,
-        format: "jpeg",
+        ...(asIs ? {} : { format: "jpeg" as const }),
       });
       if (!signed) {
         return {
@@ -256,7 +264,12 @@ export async function publishDuePosts(
       continue;
     }
 
-    const mediaRes = resolveMediaItems(post.assets, deps.apiUrl, deps.signingSecret);
+    const mediaRes = resolveMediaItems(
+      post.assets,
+      coercePlatform(post.platform),
+      deps.apiUrl,
+      deps.signingSecret,
+    );
     if (!mediaRes.ok) {
       await deps.prisma.contentPost.update({
         where: { id: post.id },

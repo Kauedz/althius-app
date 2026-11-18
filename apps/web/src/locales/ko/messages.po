@@ -637,6 +637,26 @@ msgstr "{name} 중지됨"
 msgid "{name} stopped with an error"
 msgstr "{name}이(가) 오류로 중단되었습니다"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: images can be at most {mb} MB."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: the file is empty."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: videos can be at most {mb} MB."
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
 msgstr ""
@@ -890,6 +910,10 @@ msgstr "명령 출력"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "A post can have up to {max} files."
+msgstr ""
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -899,6 +923,10 @@ msgstr ""
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "구독 인증 정보가 안전하게 저장되어 있습니다."
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "A video has to be the only media in a post."
+msgstr ""
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1210,7 +1238,7 @@ msgstr "항목 추가"
 msgid "Add MCP server"
 msgstr "MCP 서버 추가"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
 msgstr ""
 
@@ -2326,6 +2354,10 @@ msgstr "답장 취소"
 msgid "Cancel the coding agent"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Cancel upload of {label}"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr ""
@@ -2603,6 +2635,10 @@ msgstr "백업 선택"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose file"
 msgstr "파일 선택"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Choose files"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
@@ -4797,6 +4833,10 @@ msgstr "작업 기술 초안"
 msgid "Drag, drop, or paste an image"
 msgstr "이미지를 끌어다 놓거나 붙여넣으세요"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Drop images or videos here, or"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Dry run:"
 msgstr ""
@@ -6013,6 +6053,10 @@ msgstr ""
 msgid "Ignore"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Image"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Image input is not configured for this model."
@@ -6343,6 +6387,14 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+msgstr ""
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "최신 메시지로 이동"
@@ -6514,6 +6566,10 @@ msgstr "연결되었습니다. 이제 {1}에서 {0}와(과) 대화할 수 있습
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -6909,11 +6965,11 @@ msgstr "MCP 서버"
 msgid "Meal voucher registry"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media URLs must start with https:// or artifact://."
 msgstr ""
 
@@ -8449,6 +8505,10 @@ msgstr "선택 사항"
 msgid "Optional header value"
 msgstr "선택 사항인 헤더 값"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Or paste a link: https://..."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
@@ -9446,6 +9506,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Remove {label}"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -12266,6 +12330,18 @@ msgstr ""
 msgid "Upload"
 msgstr "업로드"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Upload failed. Try again."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploaded media"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploading {label}"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr ""
@@ -12462,6 +12538,10 @@ msgstr "확인 중…"
 msgid "Version"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Video"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr ""
@@ -12512,6 +12592,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "잠시 기다린 뒤 다시 테스트하세요."
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Wait for the uploads to finish."
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"

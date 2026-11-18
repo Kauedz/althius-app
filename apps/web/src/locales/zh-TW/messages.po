@@ -638,6 +638,26 @@ msgstr "{name} 已停止"
 msgid "{name} stopped with an error"
 msgstr "{name} 因錯誤而停止"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: images can be at most {mb} MB."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: the file is empty."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 or MOV video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: use a JPEG or PNG image, or an MP4 video."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "{name}: videos can be at most {mb} MB."
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s e-mail"
 msgstr ""
@@ -891,6 +911,10 @@ msgstr "命令的輸出"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "A post can have up to {max} files."
+msgstr ""
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -900,6 +924,10 @@ msgstr "已開啟 <0>{0}</0> 的登入分頁。請在該分頁輸入以下代碼
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "訂閱憑證已安全儲存。"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "A video has to be the only media in a post."
+msgstr ""
 
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
@@ -1211,7 +1239,7 @@ msgstr "新增項目"
 msgid "Add MCP server"
 msgstr "新增 MCP 伺服器"
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
 msgstr ""
 
@@ -2327,6 +2355,10 @@ msgstr "取消回覆"
 msgid "Cancel the coding agent"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Cancel upload of {label}"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "已取消"
@@ -2604,6 +2636,10 @@ msgstr "選擇備份"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose file"
 msgstr "選擇檔案"
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Choose files"
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
@@ -4798,6 +4834,10 @@ msgstr "技能草稿"
 msgid "Drag, drop, or paste an image"
 msgstr "拖放或貼上圖片"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Drop images or videos here, or"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Dry run:"
 msgstr ""
@@ -6014,6 +6054,10 @@ msgstr ""
 msgid "Ignore"
 msgstr "忽略"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Image"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Image input is not configured for this model."
@@ -6344,6 +6388,14 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "JPEG or PNG up to {imageMb} MB · MP4 up to {videoMb} MB"
+msgstr ""
+
 #: src/pages/shell/transcript.tsx
 msgid "Jump to latest"
 msgstr "跳到最新"
@@ -6515,6 +6567,10 @@ msgstr "已連結。現在可以在 {1} 上與 {0} 對話了。"
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Instagram."
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -6910,11 +6966,11 @@ msgstr "MCP 伺服器"
 msgid "Meal voucher registry"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media"
 msgstr ""
 
-#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-media-field.tsx
 msgid "Media URLs must start with https:// or artifact://."
 msgstr ""
 
@@ -8450,6 +8506,10 @@ msgstr "選填"
 msgid "Optional header value"
 msgstr "選填標頭值"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Or paste a link: https://..."
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Or paste an API key"
@@ -9447,6 +9507,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Remove {item}"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Remove {label}"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -12267,6 +12331,18 @@ msgstr "立即升級"
 msgid "Upload"
 msgstr "上傳"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Upload failed. Try again."
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploaded media"
+msgstr ""
+
+#: src/pages/marketing/post-media-field.tsx
+msgid "Uploading {label}"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr "緊急"
@@ -12463,6 +12539,10 @@ msgstr "正在驗證…"
 msgid "Version"
 msgstr "版本"
 
+#: src/pages/marketing/post-media-field.tsx
+msgid "Video"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr ""
@@ -12513,6 +12593,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Wait a moment and test again."
 msgstr "請稍候並重新測試。"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Wait for the uploads to finish."
+msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"

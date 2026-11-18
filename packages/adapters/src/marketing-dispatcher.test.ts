@@ -420,6 +420,54 @@ describe("publishDuePosts", () => {
     expect(fake.executions.filter((e) => e.tool === "INSTAGRAM_GET_POST_STATUS")).toHaveLength(2);
   });
 
+  it("signs an uploaded video artifact without the JPEG conversion", async () => {
+    const fake = new FakeComposioClient();
+    fake.connect("user-1", "instagram");
+    fake.setInstagramStatusSequence(["FINISHED"]);
+    const db = createFakeMarketingPrisma({
+      channels: [DEFAULT_CHANNEL],
+      posts: [
+        makeApprovedPost({
+          format: "story",
+          assets: [
+            {
+              id: "asset-v",
+              postId: "post-1",
+              artifactId: "art_video_1234",
+              url: null,
+              mimeType: "video/mp4",
+              order: 0,
+              width: null,
+              height: null,
+            },
+          ],
+        }),
+      ],
+      connections: [DEFAULT_CONN],
+    });
+
+    const res = await publishDuePosts({
+      prisma: db.prisma,
+      composio: async () => new ComposioConnector({ client: fake }),
+      schemaGuard: createComposioSchemaGuard(),
+      apiUrl: "https://app.althius.com.br",
+      signingSecret: "secret-1234567890",
+      enabled: true,
+      now: () => new Date("2027-01-10T12:05:00.000Z"),
+      sleep: async () => undefined,
+      pollAttempts: 3,
+      pollIntervalMs: 1,
+    });
+
+    expect(res.published).toBe(1);
+    const createCall = fake.executions.find((e) => e.tool === "INSTAGRAM_CREATE_POST");
+    const videoUrl = String(createCall?.args.video_url);
+    expect(videoUrl).toContain("https://app.althius.com.br/api/artifacts/art_video_1234");
+    expect(videoUrl).toContain("sig=");
+    expect(videoUrl).not.toContain("fmt=");
+    expect(createCall?.args.media_type).toBe("REELS");
+  });
+
   it("publishes LinkedIn posts and blocks on schema mismatch drift", async () => {
     const fake = new FakeComposioClient();
     fake.connect("user-1", "linkedin");
