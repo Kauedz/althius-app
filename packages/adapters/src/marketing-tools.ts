@@ -18,6 +18,7 @@ import type { PrismaClient } from "@althius/db";
 import {
   createContentPost,
   getAdsOverview,
+  getMonthlyInstagramEngagementSpendUsd,
   listContentPosts,
   listMarketingChannels,
   updateContentPost,
@@ -316,6 +317,8 @@ export async function instagramEngagementRunTool(
       prisma: deps.prisma,
       composio: deps.composio ?? (async () => undefined),
       apifyToken: deps.apifyToken,
+      monthlySpentUsdBeforeRun: (id, monthStart) =>
+        getMonthlyInstagramEngagementSpendUsd(deps.prisma, id, monthStart),
       enabled: true,
       likesEnabled: Boolean(deps.instagramEngagementLikesEnabled),
     },

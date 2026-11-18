@@ -120,6 +120,7 @@ import {
   createSecurityEventPruner,
   createThreadEvents,
   describeRowSecurity,
+  getMonthlyInstagramEngagementSpendUsd,
   installSecurityEventStore,
   isPoolCheckoutTimeout,
   isTooManyDatabaseConnections,
@@ -626,6 +627,8 @@ async function main() {
                   undefined,
                 apifyToken: () => new ApifySettings(prisma, secrets).resolve(),
                 composioSchemaGuard: marketingSchemaGuard,
+                monthlySpentUsdBeforeRun: (id, monthStart) =>
+                  getMonthlyInstagramEngagementSpendUsd(prisma, id, monthStart),
                 enabled: true,
                 likesEnabled: process.env.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",
               },

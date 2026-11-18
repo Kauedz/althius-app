@@ -2,8 +2,55 @@ import {
   addressKey,
   type InstagramEngagementSummary,
   type InstagramUnmatchedHandle,
+  nextMonthStart,
 } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
+import { recordProviderCost } from "./provider-costs.js";
+
+export const INSTAGRAM_ENGAGEMENT_COST_SOURCE_PREFIX = "ig-engagement:";
+
+export async function getMonthlyInstagramEngagementSpendUsd(
+  prisma: Pick<PrismaClient, "space" | "platformProviderCost">,
+  spaceId: string,
+  monthStart: Date,
+): Promise<number> {
+  const space = await prisma.space.findUnique({
+    where: { id: spaceId },
+    select: { organizationId: true },
+  });
+  if (!space) return 0;
+  const agg = await prisma.platformProviderCost.aggregate({
+    where: {
+      organizationId: space.organizationId,
+      provider: "apify",
+      kind: "spent",
+      source: { startsWith: `${INSTAGRAM_ENGAGEMENT_COST_SOURCE_PREFIX}${spaceId}:` },
+      createdAt: { gte: monthStart, lt: nextMonthStart(monthStart) },
+    },
+    _sum: { costMicros: true },
+  });
+  return Number(agg._sum.costMicros ?? 0n) / 1_000_000;
+}
+
+export async function recordInstagramEngagementSpendUsd(
+  prisma: Pick<PrismaClient, "space" | "platformProviderCost">,
+  spaceId: string,
+  spendUsd: number,
+  sourceSuffix: string,
+): Promise<void> {
+  if (!Number.isFinite(spendUsd) || spendUsd <= 0) return;
+  const space = await prisma.space.findUnique({
+    where: { id: spaceId },
+    select: { organizationId: true },
+  });
+  if (!space) return;
+  await recordProviderCost(prisma, {
+    organizationId: space.organizationId,
+    provider: "apify",
+    costMicros: Math.round(spendUsd * 1_000_000),
+    source: `${INSTAGRAM_ENGAGEMENT_COST_SOURCE_PREFIX}${spaceId}:${sourceSuffix}`,
+  });
+}
 
 export function normalizeInstagramHandle(raw: string): string {
   return addressKey("instagram", raw);

@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { RunInstagramEngagementInput, RunInstagramEngagementOutput } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { normalizeInstagramHandle, pruneExpiredInstagramData } from "@althius/db";
+import {
+  getMonthlyInstagramEngagementSpendUsd,
+  normalizeInstagramHandle,
+  pruneExpiredInstagramData,
+  recordInstagramEngagementSpendUsd,
+} from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { type ApifySchemaGuard, createApifySchemaGuard, runApifyActor } from "./apify-client.js";
 import { type ComposioSchemaGuard, createComposioSchemaGuard } from "./composio-schema-guard.js";
@@ -163,7 +168,13 @@ export async function collectInstagramEngagement(
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const alreadySpentMonthly = deps.monthlySpentUsdBeforeRun
     ? await deps.monthlySpentUsdBeforeRun(spaceId, monthStart).catch(() => 0)
-    : 0;
+    : "space" in deps.prisma && "platformProviderCost" in deps.prisma
+      ? await getMonthlyInstagramEngagementSpendUsd(
+          deps.prisma as unknown as Pick<PrismaClient, "space" | "platformProviderCost">,
+          spaceId,
+          monthStart,
+        ).catch(() => 0)
+      : 0;
   let runSpendUsd = 0;
   let costCapReached = false;
 
@@ -172,6 +183,17 @@ export async function collectInstagramEngagement(
     if (alreadySpentMonthly + runSpendUsd + deltaUsd > MONTHLY_COST_CAP_USD) return false;
     return true;
   };
+
+  const remainingBudgetUsd = () =>
+    Math.max(
+      0,
+      Number(
+        Math.min(
+          RUN_COST_CAP_USD - runSpendUsd,
+          MONTHLY_COST_CAP_USD - alreadySpentMonthly - runSpendUsd,
+        ).toFixed(4),
+      ),
+    );
 
   const errors: string[] = [];
   const composio = await deps.composio().catch(() => undefined);
@@ -290,12 +312,13 @@ export async function collectInstagramEngagement(
         }
         errors.push(`apify.input_schema_mismatch on comments actor`);
       } else {
+        const commentsMaxChargeUsd = remainingBudgetUsd();
         runSpendUsd += EST_COMMENTS_ACTOR_COST_USD;
         const rows = await runApifyActor({
           token: apifyToken,
           actorId: "apify~instagram-comment-scraper",
           input: actorInput,
-          maxChargeUsd: RUN_COST_CAP_USD - runSpendUsd + EST_COMMENTS_ACTOR_COST_USD,
+          maxChargeUsd: commentsMaxChargeUsd,
           fetcher: deps.fetcher,
         }).catch(() => []);
         for (const row of rows.slice(0, maxCommentsPerPost)) {
@@ -392,13 +415,14 @@ export async function collectInstagramEngagement(
         }
         errors.push(`apify.input_schema_mismatch on profile actor`);
       } else {
+        const profileMaxChargeUsd = remainingBudgetUsd();
         runSpendUsd += batchCost;
         profileLookupsUsed = missingHandles.length;
         const rows = await runApifyActor({
           token: apifyToken,
           actorId: "apify~instagram-profile-scraper",
           input: actorInput,
-          maxChargeUsd: RUN_COST_CAP_USD,
+          maxChargeUsd: profileMaxChargeUsd,
           fetcher: deps.fetcher,
         }).catch(() => []);
         const cacheExpires = new Date(now.getTime() + PROFILE_CACHE_TTL_DAYS * DAY_MS);
@@ -544,6 +568,20 @@ export async function collectInstagramEngagement(
         }
       }
     }
+  }
+
+  if (
+    !dryRun &&
+    runSpendUsd > 0 &&
+    "space" in deps.prisma &&
+    "platformProviderCost" in deps.prisma
+  ) {
+    await recordInstagramEngagementSpendUsd(
+      deps.prisma as unknown as Pick<PrismaClient, "space" | "platformProviderCost">,
+      spaceId,
+      runSpendUsd,
+      randomUUID(),
+    ).catch(() => undefined);
   }
 
   return {

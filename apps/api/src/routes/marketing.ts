@@ -18,6 +18,7 @@ import {
   getAdsOverview,
   getContentPost,
   getInstagramEngagementSummary,
+  getMonthlyInstagramEngagementSpendUsd,
   listAdAccounts,
   listContentPosts,
   listInstagramUnmatchedHandles,
@@ -355,6 +356,8 @@ export function marketingRoutes(ctx: RouterContext) {
                 prisma: deps.prisma,
                 composio: resolveComposio,
                 apifyToken: () => new ApifySettings(deps.prisma, deps.secrets).resolve(),
+                monthlySpentUsdBeforeRun: (id, monthStart) =>
+                  getMonthlyInstagramEngagementSpendUsd(deps.prisma, id, monthStart),
                 enabled: deps.env.instagramEngagementEnabled === true,
                 likesEnabled: deps.env.instagramEngagementLikesEnabled === true,
               },

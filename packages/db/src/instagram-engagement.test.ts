@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   forgetInstagramHandle,
   getInstagramEngagementSummary,
+  getMonthlyInstagramEngagementSpendUsd,
   listInstagramUnmatchedHandles,
   normalizeInstagramHandle,
   pruneExpiredInstagramData,
+  recordInstagramEngagementSpendUsd,
 } from "./instagram-engagement.js";
 
 describe("instagram-engagement db helpers", () => {
@@ -110,5 +112,39 @@ describe("instagram-engagement db helpers", () => {
     } as never;
     const pruned = await pruneExpiredInstagramData(prisma, new Date("2026-11-18T12:00:00.000Z"));
     expect(pruned).toEqual({ engagementsDeleted: 3, profilesDeleted: 4 });
+  });
+
+  it("reads and records monthly Instagram engagement Apify spend per space", async () => {
+    const upserts: Array<Record<string, unknown>> = [];
+    const prisma = {
+      space: {
+        findUnique: vi.fn(async () => ({ organizationId: "org-1" })),
+      },
+      platformProviderCost: {
+        aggregate: vi.fn(async () => ({ _sum: { costMicros: 3_000_000n } })),
+        upsert: vi.fn(async (args: Record<string, unknown>) => {
+          upserts.push(args);
+          return args;
+        }),
+      },
+    } as never;
+
+    const spent = await getMonthlyInstagramEngagementSpendUsd(
+      prisma,
+      "space-1",
+      new Date("2026-11-01T00:00:00.000Z"),
+    );
+    expect(spent).toBe(3);
+
+    await recordInstagramEngagementSpendUsd(prisma, "space-1", 0.25, "run-1");
+    expect(upserts).toHaveLength(1);
+    expect(upserts[0]).toMatchObject({
+      where: { source: "ig-engagement:space-1:run-1" },
+      create: expect.objectContaining({
+        organizationId: "org-1",
+        provider: "apify",
+        costMicros: 250_000n,
+      }),
+    });
   });
 });

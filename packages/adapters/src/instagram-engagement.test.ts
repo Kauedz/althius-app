@@ -1,4 +1,4 @@
-import { seedDiscoveryActors } from "@althius/db";
+import { getMonthlyInstagramEngagementSpendUsd, seedDiscoveryActors } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
 import type { ApifySchemaGuard } from "./apify-client.js";
 import type { ComposioSchemaGuard } from "./composio-schema-guard.js";
@@ -309,18 +309,77 @@ describe("collectInstagramEngagement", () => {
     });
   });
 
-  it("stops profile lookups and flags costCapReached when monthly cost cap is exhausted", async () => {
+  it("never calls Apify when $3 monthly budget from DB spend rows is already exhausted", async () => {
     const fetcher = vi.fn();
+    const spendDb = {
+      space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
+      platformProviderCost: {
+        aggregate: vi.fn(async () => ({ _sum: { costMicros: 3_000_000n } })),
+      },
+    };
     const { deps } = makeDeps({
       apifyToken: async () => "apify-tok",
       fetcher: fetcher as unknown as typeof fetch,
-      monthlySpentUsdBeforeRun: async () => 3.0,
+      monthlySpentUsdBeforeRun: (spaceId, monthStart) =>
+        getMonthlyInstagramEngagementSpendUsd(spendDb as never, spaceId, monthStart),
     });
 
     const out = await collectInstagramEngagement(deps, "space-1", { dryRun: false });
     expect(out.costCapReached).toBe(true);
     expect(out.profileLookupsUsed).toBe(0);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("caps profile actor maxChargeUsd at remaining run budget after comments fallback spend", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("instagram-comment-scraper")) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: "cmt-apify-1",
+              ownerUsername: "desconhecido",
+              text: "Oi",
+              timestamp: "2026-11-18T10:00:00Z",
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          {
+            username: "desconhecido",
+            fullName: "Desconhecido",
+            isBusinessAccount: false,
+          },
+        ]),
+        { status: 200 },
+      );
+    });
+    const execute = vi.fn(async function* ({ tool }: { tool: string }) {
+      if (tool === "INSTAGRAM_LIST_MEDIA") {
+        yield {
+          type: "result" as const,
+          data: { media: [{ id: "post-1", permalink: "https://instagram.com/p/abc" }] },
+        };
+        return;
+      }
+      yield { type: "error" as const, message: "comments unavailable" };
+    });
+
+    const { deps } = makeDeps({
+      apifyToken: async () => "apify-tok",
+      composio: async () => ({ execute }),
+      fetcher: fetcher as unknown as typeof fetch,
+    });
+
+    const out = await collectInstagramEngagement(deps, "space-1", { dryRun: false });
+    expect(out.profileLookupsUsed).toBe(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const profileCallUrl = String(fetcher.mock.calls[1]?.[0]);
+    expect(profileCallUrl).toContain("instagram-profile-scraper");
+    const maxCharge = Number(new URL(profileCallUrl).searchParams.get("maxTotalChargeUsd"));
+    expect(maxCharge).toBe(0.48);
   });
 
   it("seeds engajou-instagram discovery actors idempotently across repeated runs", async () => {
