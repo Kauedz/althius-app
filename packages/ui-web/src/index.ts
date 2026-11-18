@@ -1,9 +1,11 @@
 export { AlthiusLogo, AlthiusMark } from "./althius-logo.js";
 export { AppMarkStack } from "./app-mark-stack.js";
+export { avatarNeedsInkRing, isDefaultAvatarColor } from "./avatar-paint.js";
+export type { AvatarVisualState } from "./avatar-state.js";
+export { visualStateFor } from "./avatar-state.js";
 export {
   BOT_AVATAR_COLORS,
   BotAvatar,
-  BotShapePreview,
   DEFAULT_BOT_AVATAR_COLOR,
   defaultBotAvatarValue,
   parseBotAvatar,
@@ -59,3 +61,5 @@ export { usePointerSpotlight } from "./hooks/use-pointer-spotlight.js";
 export { cn } from "./lib/utils.js";
 export { LogoAvatar } from "./logo-avatar.js";
 export { ModelThinkingOptions } from "./model-thinking-options.js";
+export { PicoAvatar, type PicoAvatarProps } from "./pico-avatar.js";
+export { SinalAvatar, type SinalAvatarProps } from "./sinal-avatar.js";

@@ -4641,7 +4641,6 @@ msgstr "Decline"
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/Onboarding.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "Default"
 
@@ -9204,10 +9203,6 @@ msgstr "Pipeline forecast"
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Planets"
-msgstr "Planets"
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Platform"
 msgstr "Platform"
@@ -11168,15 +11163,6 @@ msgstr "Setup complete"
 msgid "Setup help"
 msgstr "Setup help"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape"
-msgstr "Shape"
-
-#. placeholder {0}: bodyIndex + 1
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr "Shape {0}"
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Share capital"
 msgstr "Share capital"
@@ -11345,6 +11331,7 @@ msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Signal"
 msgstr "Signal"
 

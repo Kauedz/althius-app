@@ -4641,7 +4641,6 @@ msgstr "דחייה"
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/Onboarding.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "ברירת מחדל"
 
@@ -9204,10 +9203,6 @@ msgstr ""
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr ""
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Planets"
-msgstr "כוכבי לכת"
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Platform"
 msgstr ""
@@ -11168,15 +11163,6 @@ msgstr "ההגדרה הושלמה"
 msgid "Setup help"
 msgstr "עזרה בהגדרה"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape"
-msgstr "צורה"
-
-#. placeholder {0}: bodyIndex + 1
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr ""
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Share capital"
 msgstr ""
@@ -11345,6 +11331,7 @@ msgid "Sign-in cancelled. Try again."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Signal"
 msgstr ""
 

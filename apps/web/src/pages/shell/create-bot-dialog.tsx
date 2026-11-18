@@ -1,4 +1,4 @@
-import type { BotAvatarSet } from "@althius/contracts";
+﻿import type { BotAvatarSet } from "@althius/contracts";
 import { BOT_NAME_MAX_LENGTH, DEFAULT_NEW_BOT_AVATAR_SET } from "@althius/contracts";
 import {
   newClientId,
@@ -135,15 +135,13 @@ export function CreateBotDialog({
           ) : null}
           <BotLookPicker
             value={look.value}
-            identity={avatarSet === "althius" ? previewId : look.identity}
-            organicIdentities={ORGANIC_IDENTITIES}
             avatarSet={avatarSet}
             onAvatarSetChange={(set, value) => {
               setAvatarSet(set);
               setLook((current) => ({ ...current, value }));
             }}
-            onChange={(value, identity) => {
-              setLook((current) => ({ value, identity: identity ?? current.identity }));
+            onChange={(value) => {
+              setLook((current) => ({ ...current, value }));
             }}
           />
           <DialogFooter>

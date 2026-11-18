@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import type { ProductEvent } from "@althius/contracts";
 import { BotAvatar, BotAvatarActivityProvider } from "@althius/ui-web";
 import { act } from "react";
@@ -153,7 +153,7 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
     ),
   );
   await act(async () => webLogoAvatarActivity.hydrate("chat", snapshot));
-  const ink = container.querySelector(".logo-avatar-ink");
+  const ink = container.querySelector(".alt-pico .body");
   expect(ink).not.toBeNull();
   for (let seq = 1; seq <= 40; seq++) {
     await act(async () =>
@@ -162,11 +162,11 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
         event(seq, "thread.meta", { activity: { thinking: seq % 2 === 0 } }),
       ),
     );
-    expect(container.querySelector(".althius-logo-avatar")!.getAttribute("data-activity")).toBe(
+    expect(container.querySelector(".alt-pico")!.getAttribute("data-activity")).toBe(
       seq % 2 === 0 ? "thinking" : "working",
     );
-    expect(container.querySelector(".logo-avatar-ink")).toBe(ink);
-    expect(container.querySelectorAll(".althius-logo-avatar")).toHaveLength(1);
+    expect(container.querySelector(".alt-pico .body")).toBe(ink);
+    expect(container.querySelectorAll(".alt-pico")).toHaveLength(1);
   }
 });
 

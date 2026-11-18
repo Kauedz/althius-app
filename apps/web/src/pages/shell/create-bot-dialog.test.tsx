@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 
-import { CELESTIAL_BODY_KEYS, ORGANIC_AVATAR_LOOKS } from "@althius/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -76,18 +75,17 @@ describe("CreateBotDialog", () => {
     expect(button("Create").disabled).toBe(false);
   });
 
-  it("defaults new bots to the Planets set with the family of the body the preview draws", async () => {
+  it("defaults new bots to the Signal set with an organic family", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    expect(button("Planets").getAttribute("aria-selected")).toBe("true");
-    const body = document.querySelector(".althius-celestial")?.getAttribute("data-body");
-    const family = ORGANIC_AVATAR_LOOKS[CELESTIAL_BODY_KEYS.indexOf(body as never)];
+    expect(button("Signal").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".alt-sinal")).not.toBeNull();
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({
       name: "Scout",
       avatarSet: "organic",
-      avatarFamily: family,
+      avatarFamily: expect.any(Number),
     });
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("id");
   });
@@ -99,7 +97,7 @@ describe("CreateBotDialog", () => {
     await typeName("Scout");
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
-    const preview = document.querySelector(".althius-logo-avatar")!;
+    const preview = document.querySelector(".alt-pico")!;
     expect(input).toMatchObject({ name: "Scout", avatarSet: "althius" });
     expect(input).not.toHaveProperty("avatarFamily");
     expect(input.id).toMatch(/^c[a-z0-9]{24}$/);
@@ -118,39 +116,6 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#10B981" });
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#10B981" });
-  });
-
-  it("sends the family of the body the user picks", async () => {
-    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
-    await click(button("Shape 2"));
-    await click(button("Color #10B981"));
-    const preview = document.querySelector(".althius-celestial");
-    expect(preview?.getAttribute("data-body")).toBe(CELESTIAL_BODY_KEYS[1]);
-    const family = ORGANIC_AVATAR_LOOKS[1];
-    await typeName("Scout");
-    await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith({
-      name: "Scout",
-      color: "#10B981",
-      avatarFamily: family,
-      avatarSet: "organic",
-    });
-    expect(family).toBe(ORGANIC_AVATAR_LOOKS[1]);
-  });
-
-  it("offers eight bodies, each sent as an organic family", async () => {
-    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
-    expect(document.querySelectorAll('button[aria-label^="Shape "]')).toHaveLength(8);
-    await click(button("Shape 8"));
-    await typeName("Scout");
-    await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
-      avatarSet: "organic",
-      avatarFamily: ORGANIC_AVATAR_LOOKS[7],
-    });
-    expect(onCreate.mock.lastCall?.[0].color).not.toContain("::shape_");
   });
 
   it("shows the error and stays open when creating fails", async () => {
@@ -172,11 +137,11 @@ it("retains the preview identity and colour through rerenders, set toggles and a
     .mockRejectedValueOnce(new Error("Try again"));
   await render(onCreate);
   await click(button("Orbe"));
-  const colour = document.querySelector(".althius-logo-avatar")!.getAttribute("data-color");
+  const colour = document.querySelector(".alt-pico")!.getAttribute("data-color");
   await typeName("First name");
   await render(onCreate);
-  expect(document.querySelector(".althius-logo-avatar")!.getAttribute("data-color")).toBe(colour);
-  await click(button("Planets"));
+  expect(document.querySelector(".alt-pico")!.getAttribute("data-color")).toBe(colour);
+  await click(button("Signal"));
   await click(button("Orbe"));
   await click(button("Create"));
   const first = onCreate.mock.lastCall![0];

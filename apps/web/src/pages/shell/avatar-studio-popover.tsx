@@ -1,10 +1,8 @@
-import type { BotAvatarSet } from "@althius/contracts";
+﻿import type { BotAvatarSet } from "@althius/contracts";
 import { resolveBotAvatarSet } from "@althius/contracts";
-import { CELESTIAL_BODY_KEYS, celestialBodyForIdentity } from "@althius/core";
 import {
   BOT_AVATAR_COLORS,
   BotAvatar,
-  BotShapePreview,
   DEFAULT_BOT_AVATAR_COLOR,
   Dialog,
   DialogContent,
@@ -26,32 +24,23 @@ import { Check, Pencil, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
-/**
- * The body grid and color row for a bot's look. With `organicIdentities` (one per body, for a bot
- * that has no id yet), picking a body chooses the identity that draws it; without them, picking a
- * body saves it as a shape and "Default" restores the body the bot's own id draws.
- */
+/** The icon-set tabs and color row for a bot's look. */
 export function BotLookPicker({
   value,
-  identity,
-  organicIdentities,
   avatarSet = "organic",
   onAvatarSetChange,
   onChange,
 }: {
   value: string;
-  identity?: string;
-  organicIdentities?: readonly string[];
   avatarSet?: BotAvatarSet;
   onAvatarSetChange?: (set: BotAvatarSet, value: string) => void;
-  onChange: (value: string, identity?: string) => void;
+  onChange: (value: string) => void;
 }) {
   const parsed = parseBotAvatar(value);
   const currentColor = parsed.color || DEFAULT_BOT_AVATAR_COLOR;
-  const isDefaultLook = !parsed.isImage && parsed.shapeIndex === undefined;
 
   function selectColor(color: string) {
-    onChange(parsed.shapeIndex === undefined ? color : `${color}::shape_${parsed.shapeIndex}`);
+    onChange(color);
   }
 
   return (
@@ -64,69 +53,17 @@ export function BotLookPicker({
       >
         <TabsList className="w-full" aria-label={t`Icon set`}>
           <TabsTrigger value="organic" className="flex-1">
-            <Trans>Planets</Trans>
+            <Trans>Signal</Trans>
           </TabsTrigger>
           <TabsTrigger value="althius" className="flex-1">
             <Trans>Orbe</Trans>
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      {avatarSet === "organic" ? (
-        <div>
-          {organicIdentities ? null : (
-            <div className="mb-2 flex items-center justify-between">
-              <div className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-                <Trans>Shape</Trans>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                data-testid="avatar-studio-default"
-                aria-pressed={isDefaultLook}
-                onClick={() => {
-                  const next = defaultBotAvatarValue(value);
-                  if (next !== value) onChange(next);
-                }}
-                className={`px-3 py-1 text-xs font-medium transition-colors ${
-                  isDefaultLook
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Trans>Default</Trans>
-              </Button>
-            </div>
-          )}
-          <div className="grid grid-cols-4 place-items-center gap-2 sm:grid-cols-8 sm:gap-1">
-            {CELESTIAL_BODY_KEYS.map((key, bodyIndex) => (
-              <BotShapePreview
-                key={key}
-                shapeIndex={bodyIndex}
-                label={t`Shape ${bodyIndex + 1}`}
-                color={currentColor}
-                selected={
-                  organicIdentities
-                    ? isDefaultLook && celestialBodyForIdentity(identity ?? "") === key
-                    : !parsed.isImage && parsed.shapeIndex === bodyIndex
-                }
-                onClick={() =>
-                  organicIdentities
-                    ? onChange(currentColor, organicIdentities[bodyIndex])
-                    : onChange(`${currentColor}::shape_${bodyIndex}`)
-                }
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       <div className="border-t border-border pt-2">
-        {organicIdentities ? null : (
-          <div className="mb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            <Trans>Color</Trans>
-          </div>
-        )}
+        <div className="mb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+          <Trans>Color</Trans>
+        </div>
         <div className="grid grid-cols-6 place-items-center gap-2">
           {BOT_AVATAR_COLORS.map((color) => {
             const selected = currentColor.toLowerCase() === color.toLowerCase() && !parsed.isImage;
@@ -320,7 +257,6 @@ export function AvatarStudioPopover({
             <TabsContent value="bot" className="pt-1" data-testid="avatar-studio-bot-tab">
               <BotLookPicker
                 value={value}
-                identity={identity}
                 avatarSet={avatarSet}
                 onChange={(next) => onChange(next)}
                 onAvatarSetChange={(set, next) => onChange(next, set)}

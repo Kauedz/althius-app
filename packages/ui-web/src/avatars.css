@@ -1,0 +1,461 @@
+﻿/* Base. Só os elementos animados ganham transform-box; os demais usam o `transform` do próprio SVG. */
+.alt-av {
+  display: block;
+  overflow: visible;
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+.alt-av .fx {
+  transform-box: fill-box;
+  transform-origin: center;
+} /* gira/escala em torno de si mesmo */
+.alt-av .vb {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+} /* gira em torno do centro da caixa (50,50) */
+.alt-av[data-paused="true"] *,
+.alt-av[data-paused="true"] {
+  animation-play-state: paused !important;
+}
+/* Abaixo de 24px nada se mexe (já é a regra do repo). */
+.alt-av[data-motion="false"],
+.alt-av[data-motion="false"] * {
+  animation: none !important;
+}
+
+@keyframes alt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes alt-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes alt-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4%);
+  }
+  40% {
+    transform: translateX(4%);
+  }
+  60% {
+    transform: translateX(-3%);
+  }
+  80% {
+    transform: translateX(2%);
+  }
+}
+@keyframes alt-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.1);
+  }
+  60%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- SINAL (demais bots): orbe sólido + 3 planetas ---------- */
+.alt-sinal .core {
+  fill: var(--c);
+}
+.alt-sinal .core.pale {
+  stroke: var(--foreground);
+} /* cores claras (branco/âmbar) ganham contorno de tinta */
+.alt-sinal .pl {
+  fill: currentColor;
+} /* planetas em tinta (foreground) */
+.alt-sinal .orbit-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.14;
+  stroke-width: 0.8;
+}
+.alt-sinal .pulse {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.6;
+  opacity: 0;
+}
+.alt-sinal .mark {
+  fill: none;
+  stroke: var(--on);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.alt-sinal .check {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+}
+.alt-sinal .bang,
+.alt-sinal .badge {
+  display: none;
+}
+.alt-sinal .badge {
+  fill: var(--unread);
+  stroke: var(--background);
+  stroke-width: 3;
+}
+
+/* ocioso */
+.alt-sinal .orb {
+  animation: alt-breathe 4.8s ease-in-out infinite;
+}
+.alt-sinal .o1 {
+  animation: alt-spin 24s linear infinite;
+}
+.alt-sinal .o2 {
+  animation: alt-spin 34s linear infinite;
+}
+.alt-sinal .o3 {
+  animation: alt-spin 46s linear infinite;
+}
+@keyframes alt-breathe {
+  50% {
+    transform: scale(1.035);
+  }
+}
+/* pensando: planetas aceleram e se aproximam */
+.alt-sinal[data-state="pensando"] .o1 {
+  animation-duration: 2.6s;
+}
+.alt-sinal[data-state="pensando"] .o2 {
+  animation-duration: 3.5s;
+}
+.alt-sinal[data-state="pensando"] .o3 {
+  animation-duration: 4.6s;
+}
+.alt-sinal[data-state="pensando"] .planets {
+  transform: scale(0.86);
+}
+.alt-sinal[data-state="pensando"] .orb {
+  animation-duration: 1.6s;
+}
+/* respondendo: o Pulso do manual (dois anéis defasados) */
+.alt-sinal[data-state="respondendo"] .o1 {
+  animation-duration: 9s;
+}
+.alt-sinal[data-state="respondendo"] .o2 {
+  animation-duration: 13s;
+}
+.alt-sinal[data-state="respondendo"] .o3 {
+  animation-duration: 17s;
+}
+.alt-sinal[data-state="respondendo"] .pulse {
+  animation: alt-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.alt-sinal[data-state="respondendo"] .p2 {
+  animation-delay: 0.9s;
+}
+/* aguardando você: órbitas param, aparece o ponto de "não lido" */
+.alt-sinal[data-state="aguardando"] .o1,
+.alt-sinal[data-state="aguardando"] .o2,
+.alt-sinal[data-state="aguardando"] .o3 {
+  animation-play-state: paused;
+}
+.alt-sinal[data-state="aguardando"] .orb {
+  animation: none;
+}
+.alt-sinal[data-state="aguardando"] .badge {
+  display: block;
+  animation: alt-badge 2s ease-in-out infinite;
+}
+@keyframes alt-badge {
+  50% {
+    transform: scale(1.18);
+  }
+}
+/* sucesso (one-shot, 1.6s): planetas são absorvidos, orbe dá "pop", ✓ se desenha */
+.alt-sinal[data-state="sucesso"] .planets {
+  animation: alt-absorb 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.alt-sinal[data-state="sucesso"] .orb {
+  animation: alt-pop 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.alt-sinal[data-state="sucesso"] .check {
+  animation: alt-draw 1.6s ease-out 1 both;
+}
+@keyframes alt-absorb {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45%,
+  70% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes alt-draw {
+  0%,
+  30% {
+    stroke-dashoffset: 40;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+/* erro: orbe em --destructive, "!", planetas caem; tremida única de .6s */
+.alt-sinal[data-state="erro"] .core {
+  fill: var(--destructive);
+  stroke: none;
+}
+.alt-sinal[data-state="erro"] .bang {
+  display: block;
+  stroke: var(--destructive-foreground);
+}
+.alt-sinal[data-state="erro"] .planets {
+  transform: translateY(5px);
+  opacity: 0.35;
+}
+.alt-sinal[data-state="erro"] .o1,
+.alt-sinal[data-state="erro"] .o2,
+.alt-sinal[data-state="erro"] .o3 {
+  animation: none;
+}
+.alt-sinal[data-state="erro"] .orb {
+  animation: alt-shake 0.6s ease-in-out 1;
+}
+/* pequeno (≤24px): o planeta único fica no alto à direita; em "aguardando" vira o ponto de não lido */
+.alt-sinal[data-tier="sm"][data-state="aguardando"] .pl,
+.alt-sinal[data-tier="xs"][data-state="aguardando"] .pl {
+  fill: var(--unread);
+}
+
+/* ---------- PICO (bot Orbe): o Λ mascote ---------- */
+.alt-pico .body {
+  fill: var(--body);
+}
+.alt-pico .body.pale {
+  stroke: var(--foreground);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.alt-pico .eye {
+  fill: var(--eye);
+}
+.alt-pico .happy,
+.alt-pico .sad {
+  fill: none;
+  stroke: var(--eye);
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  display: none;
+}
+.alt-pico .dot {
+  fill: var(--dot);
+}
+.alt-pico .ring {
+  fill: none;
+  stroke: var(--dot);
+  stroke-width: 1.6;
+  opacity: 0;
+}
+.alt-pico .mini {
+  fill: currentColor;
+  opacity: 0;
+}
+/* ocioso: flutua e pisca */
+.alt-pico .fig {
+  animation: alt-float 4.4s ease-in-out infinite;
+}
+.alt-pico .eyes {
+  animation: alt-blink 4.6s ease-in-out infinite;
+}
+.alt-pico .dotwrap {
+  animation: alt-bob 4.4s ease-in-out 0.6s infinite;
+}
+@keyframes alt-float {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes alt-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  94.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes alt-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+/* pensando: olha para cima/lado, o ponto orbita a cabeça, dois satélites aparecem */
+.alt-pico[data-state="pensando"] .eyes {
+  animation: alt-look 3.2s ease-in-out infinite;
+}
+.alt-pico[data-state="pensando"] .dorb {
+  animation: alt-spin 2.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.alt-pico[data-state="pensando"] .mini {
+  opacity: 0.45;
+}
+.alt-pico[data-state="pensando"] .m1 {
+  animation: alt-spin 3.4s linear infinite;
+}
+.alt-pico[data-state="pensando"] .m2 {
+  animation: alt-spin 4.8s linear infinite reverse;
+}
+@keyframes alt-look {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25%,
+  60% {
+    transform: translate(3px, -3px);
+  }
+  80% {
+    transform: translate(-2px, -3px);
+  }
+}
+/* respondendo: "fala" (achata/estica a partir da base), olhos apertam, anel no ponto */
+.alt-pico[data-state="respondendo"] .fig {
+  animation: alt-talk 0.72s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.alt-pico[data-state="respondendo"] .eyes {
+  animation: alt-squint 0.72s ease-in-out infinite;
+}
+.alt-pico[data-state="respondendo"] .ring {
+  animation: alt-pulse 1.44s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes alt-talk {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.035, 0.95);
+  }
+}
+@keyframes alt-squint {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.72);
+  }
+}
+/* aguardando você: olhos maiores, ponto vira "não lido" pulsando */
+.alt-pico[data-state="aguardando"] .eyes {
+  animation: none;
+  transform: scale(1.14);
+}
+.alt-pico[data-state="aguardando"] .dot {
+  fill: var(--unread);
+}
+.alt-pico[data-state="aguardando"] .ring {
+  stroke: var(--unread);
+  animation: alt-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+/* sucesso (one-shot, 1.6s): olhos ^ ^ e pulinho */
+.alt-pico[data-state="sucesso"] .eye {
+  display: none;
+}
+.alt-pico[data-state="sucesso"] .happy {
+  display: block;
+}
+.alt-pico[data-state="sucesso"] .fig {
+  animation: alt-hop 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.alt-pico[data-state="sucesso"] .dotwrap {
+  animation: alt-pop 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+@keyframes alt-hop {
+  0% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-9%);
+  }
+  50% {
+    transform: translateY(0);
+  }
+  68% {
+    transform: translateY(-4%);
+  }
+  85%,
+  100% {
+    transform: translateY(0);
+  }
+}
+/* erro: olhos tristes, ponto em --destructive que cai, tremida única */
+.alt-pico[data-state="erro"] .eye {
+  display: none;
+}
+.alt-pico[data-state="erro"] .sad {
+  display: block;
+}
+.alt-pico[data-state="erro"] .dot {
+  fill: var(--destructive);
+}
+.alt-pico[data-state="erro"] .dotwrap {
+  animation: none;
+  transform: translateY(6px);
+}
+.alt-pico[data-state="erro"] .fig {
+  animation: alt-shake 0.6s ease-in-out 1;
+}
+
+/* ---------- Movimento reduzido: sem animação, mas cada estado mantém uma POSE ESTÁTICA ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .alt-av,
+  .alt-av * {
+    animation: none !important;
+  }
+}
+/* data-reduced="true" força o mesmo comportamento (útil em testes e no estúdio); o hook do repo
+   use-avatar-motion-visibility.ts já devolve `reducedMotion`, então o componente seta este atributo. */
+.alt-av[data-reduced="true"],
+.alt-av[data-reduced="true"] * {
+  animation: none !important;
+}
+.alt-av[data-reduced="true"].alt-sinal[data-state="pensando"] .orbit-line {
+  stroke-dasharray: 3 4;
+  stroke-opacity: 0.5;
+}
+.alt-av[data-reduced="true"].alt-sinal[data-state="respondendo"] .p1 {
+  opacity: 0.35;
+  transform: scale(1.4);
+}
+.alt-av[data-reduced="true"].alt-sinal[data-state="sucesso"] .check {
+  stroke-dashoffset: 0;
+}
+.alt-av[data-reduced="true"].alt-pico[data-state="pensando"] .eyes {
+  transform: translate(3px, -3px);
+}
+.alt-av[data-reduced="true"].alt-pico[data-state="respondendo"] .eyes {
+  transform: scaleY(0.72);
+}
+.alt-av[data-reduced="true"].alt-pico[data-state="respondendo"] .ring,
+.alt-av[data-reduced="true"].alt-pico[data-state="aguardando"] .ring {
+  opacity: 0.45;
+  transform: scale(1.5);
+}
