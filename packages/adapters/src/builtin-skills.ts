@@ -179,6 +179,16 @@ Close with what you could not see, such as accounts with no stage or no recorded
 4. Save each planned post via content_post_propose with status "proposed" so the user reviews and approves each slot in the Marketing calendar or Approvals screen.`,
   },
   {
+    name: "Analisar campanhas",
+    description: "Analisa métricas de Meta, Google e LinkedIn Ads sem mexer em orçamento.",
+    body: `Inspect paid media performance cleanly across Meta Ads, Google Ads, and LinkedIn Ads in read-only mode.
+
+1. Call ads_overview (never combine amounts across different ISO currencies — analyze each currency bucket separately, and keep today's partial metrics excluded).
+2. Read vault/icp.md and vault/offer.md when judging audience efficiency. Identify top/underperforming campaigns by CTR, CPC, CPL (marking null ratios as unmeasured rather than 0), and concentration of spend.
+3. Only call ads_sync_now if metrics look stale and the user asked for an update (syncs are capped at 1 manual trigger per hour per account).
+4. Never offer or attempt to edit campaigns, pause ad sets, change budgets, or create new ads. Deliver 3–5 grounded takeaways and suggest follow-up organic posts via content_post_propose when helpful.`,
+  },
+  {
     name: "Planilha rápida",
     description: "Gera planilhas CSV ou XLSX formatadas e seguras sem abrir o computador.",
     body: `Deliver clean, ready-to-open spreadsheets directly from server data without spinning up the computer unless custom local scripting is required.

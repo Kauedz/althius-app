@@ -2,6 +2,7 @@ import { computeContentPostHash } from "@althius/db";
 import { describe, expect, it } from "vitest";
 import { builtinAgentTools } from "./builtin-tools.js";
 import {
+  adsOverviewTool,
   contentCalendarListTool,
   contentPostProposeTool,
   contentPostUpdateTool,
@@ -222,9 +223,38 @@ describe("marketing bot tools & gating", () => {
     const guestNames = selectBuiltinToolsForRun({
       ...baseOpts,
       marketingPostsEnabled: true,
+      marketingAdsDashboardEnabled: true,
       guestRun: true,
     }).map((t) => t.name);
-    for (const name of names) expect(guestNames).not.toContain(name);
+    for (const name of [...names, "ads_overview", "ads_sync_now"]) {
+      expect(guestNames).not.toContain(name);
+    }
+
+    const adsOff = selectBuiltinToolsForRun({
+      ...baseOpts,
+      marketingAdsDashboardEnabled: false,
+    }).map((t) => t.name);
+    expect(adsOff).not.toContain("ads_overview");
+    expect(adsOff).not.toContain("ads_sync_now");
+
+    const adsOn = selectBuiltinToolsForRun({
+      ...baseOpts,
+      marketingAdsDashboardEnabled: true,
+    }).map((t) => t.name);
+    expect(adsOn).toContain("ads_overview");
+    expect(adsOn).toContain("ads_sync_now");
+    expect(READ_ONLY_AGENT_TOOLS.has("ads_overview")).toBe(true);
+    expect(READ_ONLY_AGENT_TOOLS.has("ads_sync_now")).toBe(false);
+  });
+
+  it("refuses adsOverviewTool when MARKETING_ADS_DASHBOARD_ENABLED is off", async () => {
+    const db = createInMemoryContentPrisma();
+    const res = await adsOverviewTool(
+      { prisma: db.prisma, marketingAdsDashboardEnabled: false },
+      "space-1",
+      {},
+    );
+    expect(res).toEqual({ error: "Ads dashboard is disabled." });
   });
 
   it("proposes posts strictly as proposed with no auto-approval and resets approved posts on bot update", async () => {

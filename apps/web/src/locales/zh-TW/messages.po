@@ -934,6 +934,7 @@ msgstr "存取權杖（選填）"
 
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
@@ -1061,6 +1062,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Activity or CNAE code"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ad accounts"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -1290,6 +1295,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ads dashboard disabled."
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
@@ -1340,6 +1349,7 @@ msgstr ""
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 msgid "All"
@@ -1498,6 +1508,10 @@ msgstr "無法使用匯入的 API 金鑰。請取消勾選後再試一次。"
 #: src/pages/RoutineEditor.tsx
 msgid "An integration tool"
 msgstr "整合工具"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Analyze our Meta, Google, and LinkedIn Ads campaigns for the last {rangeDays} days and summarize efficiency per currency."
+msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
@@ -1750,6 +1764,10 @@ msgstr ""
 msgid "Ask bot"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ask bot to analyze"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "審批規則"
@@ -1799,6 +1817,10 @@ msgstr "{0}"
 #: src/pages/RoutineSchedule.tsx
 msgid "at {timeSelect}"
 msgstr "{timeSelect}"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "At least one ad connection needs re-authorization."
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Attach a file"
@@ -2198,6 +2220,10 @@ msgstr "撥號中…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "通話"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Campaign"
+msgstr ""
 
 #: src/pages/marketing/marketing-page.tsx
 msgid "Campaigns"
@@ -2635,6 +2661,10 @@ msgstr "正在清空…"
 msgid "Click and fill in the page"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Clicks"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Clicks and fills in fields on the open page."
 msgstr ""
@@ -2973,6 +3003,10 @@ msgstr ""
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "請在伺服器上設定外掛程式目錄，以連接應用程式。"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Configure Composio API key to connect ad networks."
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
 msgstr "已設定的伺服器"
@@ -3084,6 +3118,10 @@ msgstr "連線 MCP 伺服器「{name}」"
 msgid "Connect memory provider"
 msgstr "連結記憶供應商"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Connect Meta Ads, Google Ads, or LinkedIn Ads to inspect metrics."
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Connect my own"
 msgstr "連接自己的服務"
@@ -3139,6 +3177,10 @@ msgstr "請在「模型」中連接你自己的 API 金鑰，或在「帳務」�
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
 msgstr "已連線"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Connected — click Refresh to import accessible ad accounts."
+msgstr ""
 
 #. placeholder {0}: neutralProductLabel(selected.id, "voice")
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -3583,6 +3625,10 @@ msgstr "無法載入"
 msgid "Could not load activity"
 msgstr "無法載入活動紀錄"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Could not load ad campaigns."
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "無法載入核准規則"
@@ -3900,6 +3946,10 @@ msgstr "無法提交此回答"
 msgid "Could not switch {failedNames}. Try again."
 msgstr "無法切換 {failedNames}，請再試一次。"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Could not sync ad accounts."
+msgstr ""
+
 #: src/pages/shell/use-computer.tsx
 msgid "Could not take control"
 msgstr "無法接管"
@@ -4052,6 +4102,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Count secondary activities too"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "CPL"
 msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
@@ -4230,6 +4284,10 @@ msgstr "Cron 表示式"
 msgid "CSV file"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "CTR"
+msgstr ""
+
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "cURL or cookie JSON"
 msgstr ""
@@ -4299,6 +4357,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Date window"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -5209,6 +5271,10 @@ msgstr ""
 msgid "Filter bots"
 msgstr "篩選機器人"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Filter by ad network"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "依日期篩選"
@@ -5915,6 +5981,10 @@ msgstr ""
 msgid "Import from CRM"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Impressions"
+msgstr ""
+
 #. placeholder {0}: link.label
 #: src/pages/accounts/account-crm.tsx
 msgid "In {0}"
@@ -5999,6 +6069,10 @@ msgstr "輸入"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Inputs"
 msgstr "輸入"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect ad campaigns"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Instagram and Facebook"
@@ -6282,6 +6356,14 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Lead reply threads"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Leads"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Leads & CPL"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -6948,6 +7030,10 @@ msgstr ""
 msgid "Method"
 msgstr "方法"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Metrics are stale; trigger a refresh."
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Micro (ME)"
 msgstr ""
@@ -7324,6 +7410,10 @@ msgstr "需要你處理"
 msgid "Needs: {names}"
 msgstr "需要：{names}"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Network"
+msgstr ""
+
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
@@ -7565,6 +7655,10 @@ msgstr "無驗證"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "沒有符合的機器人"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "No campaign metrics recorded in this period."
+msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "No channel connected"
@@ -7954,6 +8048,10 @@ msgstr "現在"
 
 #: src/pages/accounts/account-location.tsx
 msgid "Number"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "OAuth app config missing for Ads (set COMPOSIO_AUTH_CONFIG_<TOOLKIT>)."
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
@@ -8823,6 +8921,10 @@ msgstr "受保護的輸入"
 msgid "Provider"
 msgstr "供應商"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Provider rate limit reached; manual sync waits 1 hour per account."
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Providers"
 msgstr "供應商"
@@ -8837,6 +8939,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Public data"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Public HTTPS API URL needed."
 msgstr ""
 
 #: src/pages/marketing/channels-strip.tsx
@@ -8963,6 +9069,10 @@ msgstr ""
 
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Reading…"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9134,6 +9244,10 @@ msgstr "重新整理"
 #: src/components/ModelCredits.tsx
 msgid "Refresh credits"
 msgstr "重新整理額度"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Refresh now"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -10752,6 +10866,10 @@ msgstr "向上滑動以鎖定"
 msgid "Small (EPP)"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Some ad accounts could not be updated on the last pass."
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
 msgstr "部分設定不會匯入"
@@ -10846,6 +10964,10 @@ msgstr "說話中"
 msgid "Speech model"
 msgstr "語音模型"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Spend"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO 暫時不可用，請重試。"
@@ -10904,6 +11026,7 @@ msgstr ""
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
@@ -11057,6 +11180,18 @@ msgstr "切換"
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Switching…"
 msgstr "正在切換…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Sync ad campaigns"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Synced read-only metrics."
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Syncing ad metrics..."
+msgstr ""
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -11701,6 +11836,10 @@ msgstr "今天"
 msgid "today at {time}"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Today excluded (partial data)"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Token"
@@ -11747,6 +11886,11 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
+#. placeholder {0}: bucket.currency
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Totals in {0}"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr ""
@@ -11791,6 +11935,10 @@ msgstr "試用"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
 msgstr "試用於 {day} 結束"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
+msgstr ""
 
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Trusted sites"

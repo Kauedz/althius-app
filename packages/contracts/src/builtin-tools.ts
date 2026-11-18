@@ -105,6 +105,8 @@ export const BUILTIN_TOOL_NAMES = [
   "content_calendar_list",
   "content_post_propose",
   "content_post_update",
+  "ads_overview",
+  "ads_sync_now",
   "interaction_list",
   "schedule_create",
   "schedule_list",

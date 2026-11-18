@@ -778,6 +778,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     marketingPostsEnabled: env.marketingPostsEnabled,
+    marketingAdsDashboardEnabled: env.marketingAdsDashboardEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,

@@ -28,6 +28,8 @@ import {
 import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import {
+  adsOverviewTool,
+  adsSyncNowTool,
   contentCalendarListTool,
   contentPostProposeTool,
   contentPostUpdateTool,
@@ -662,6 +664,33 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await contentPostUpdateTool(
         { prisma: deps.prisma, marketingPostsEnabled: deps.marketingPostsEnabled },
+        run.spaceId,
+        call.args,
+      ),
+    );
+  },
+  async ads_overview(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await adsOverviewTool(
+        {
+          prisma: deps.prisma,
+          marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
+        },
+        run.spaceId,
+        call.args,
+      ),
+    );
+  },
+  async ads_sync_now(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await adsSyncNowTool(
+        {
+          prisma: deps.prisma,
+          marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
+          composio: async () => deps.connectors?.managed("composio") ?? deps.connector,
+        },
         run.spaceId,
         call.args,
       ),

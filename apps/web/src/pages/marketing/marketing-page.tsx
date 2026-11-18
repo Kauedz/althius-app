@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
 import { MarketingCalendarTab } from "./calendar-tab";
+import { MarketingCampaignsTab } from "./campaigns-tab";
 
 export type MarketingTabId = "calendar" | "campaigns" | "engagement";
 
@@ -49,6 +50,7 @@ export function MarketingPage({ defaultTab }: { defaultTab?: MarketingTabId } = 
       </Tabs>
 
       {tab === "calendar" && flags.marketingPostsEnabled ? <MarketingCalendarTab /> : null}
+      {tab === "campaigns" && flags.marketingAdsDashboardEnabled ? <MarketingCampaignsTab /> : null}
     </div>
   );
 }

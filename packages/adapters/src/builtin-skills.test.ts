@@ -24,6 +24,7 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "Post de Instagram",
       "Post de LinkedIn",
       "Calendário editorial",
+      "Analisar campanhas",
       "Planilha rápida",
       "Tarefas e lembretes",
     ];
@@ -55,6 +56,8 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "content_calendar_list",
       "content_post_propose",
       "content_post_update",
+      "ads_overview",
+      "ads_sync_now",
     ];
     for (const toolName of expectedBuiltinTools) {
       expect(BUILTIN_TOOL_NAMES).toContain(toolName);

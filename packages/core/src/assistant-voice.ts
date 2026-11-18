@@ -63,6 +63,8 @@ const KNOWN_TOOL_NAMES = [
   "content_calendar_list",
   "content_post_propose",
   "content_post_update",
+  "ads_overview",
+  "ads_sync_now",
   "destination_write",
   "computer_observe",
   "computer_act",

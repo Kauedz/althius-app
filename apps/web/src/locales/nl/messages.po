@@ -933,6 +933,7 @@ msgstr "Toegangstoken (optioneel)"
 
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
@@ -1060,6 +1061,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Activity or CNAE code"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ad accounts"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -1289,6 +1294,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ads dashboard disabled."
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
@@ -1339,6 +1348,7 @@ msgstr ""
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 msgid "All"
@@ -1497,6 +1507,10 @@ msgstr "Een geïmporteerde API-sleutel kon niet worden gebruikt. Vink hem uit en
 #: src/pages/RoutineEditor.tsx
 msgid "An integration tool"
 msgstr "Een integratietool"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Analyze our Meta, Google, and LinkedIn Ads campaigns for the last {rangeDays} days and summarize efficiency per currency."
+msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
@@ -1749,6 +1763,10 @@ msgstr ""
 msgid "Ask bot"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ask bot to analyze"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
 msgstr "Goedkeuringsregel"
@@ -1798,6 +1816,10 @@ msgstr "om {0}"
 #: src/pages/RoutineSchedule.tsx
 msgid "at {timeSelect}"
 msgstr "om {timeSelect}"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "At least one ad connection needs re-authorization."
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Attach a file"
@@ -2197,6 +2219,10 @@ msgstr "Belt…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "Aanroepen"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Campaign"
+msgstr ""
 
 #: src/pages/marketing/marketing-page.tsx
 msgid "Campaigns"
@@ -2634,6 +2660,10 @@ msgstr "Bezig met wissen…"
 msgid "Click and fill in the page"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Clicks"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Clicks and fills in fields on the open page."
 msgstr ""
@@ -2972,6 +3002,10 @@ msgstr ""
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "Configureer een plugincatalogus op de server om apps te koppelen."
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Configure Composio API key to connect ad networks."
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
 msgstr "Geconfigureerde servers"
@@ -3083,6 +3117,10 @@ msgstr "MCP-server “{name}” koppelen"
 msgid "Connect memory provider"
 msgstr "Geheugenaanbieder koppelen"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Connect Meta Ads, Google Ads, or LinkedIn Ads to inspect metrics."
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Connect my own"
 msgstr ""
@@ -3138,6 +3176,10 @@ msgstr "Verbind je eigen API-sleutel bij Modellen of kies Althius-tegoed bij Fac
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected"
 msgstr "Gekoppeld"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Connected — click Refresh to import accessible ad accounts."
+msgstr ""
 
 #. placeholder {0}: neutralProductLabel(selected.id, "voice")
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -3582,6 +3624,10 @@ msgstr "Laden mislukt"
 msgid "Could not load activity"
 msgstr "Activiteit laden mislukt"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Could not load ad campaigns."
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "Goedkeuringsregels laden mislukt"
@@ -3899,6 +3945,10 @@ msgstr "Dit antwoord insturen mislukt"
 msgid "Could not switch {failedNames}. Try again."
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Could not sync ad accounts."
+msgstr ""
+
 #: src/pages/shell/use-computer.tsx
 msgid "Could not take control"
 msgstr "Overnemen mislukt"
@@ -4051,6 +4101,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Count secondary activities too"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "CPL"
 msgstr ""
 
 #: src/pages/accounts/new-account-dialog.tsx
@@ -4229,6 +4283,10 @@ msgstr "Cron-expressie"
 msgid "CSV file"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "CTR"
+msgstr ""
+
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "cURL or cookie JSON"
 msgstr ""
@@ -4298,6 +4356,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Date window"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -5208,6 +5270,10 @@ msgstr ""
 msgid "Filter bots"
 msgstr "Bots filteren"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Filter by ad network"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "Filteren op datum"
@@ -5914,6 +5980,10 @@ msgstr ""
 msgid "Import from CRM"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Impressions"
+msgstr ""
+
 #. placeholder {0}: link.label
 #: src/pages/accounts/account-crm.tsx
 msgid "In {0}"
@@ -5998,6 +6068,10 @@ msgstr "Invoer"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Inputs"
 msgstr "Invoer"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect ad campaigns"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Instagram and Facebook"
@@ -6281,6 +6355,14 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Lead reply threads"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Leads"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Leads & CPL"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -6947,6 +7029,10 @@ msgstr ""
 msgid "Method"
 msgstr "Methode"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Metrics are stale; trigger a refresh."
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Micro (ME)"
 msgstr ""
@@ -7323,6 +7409,10 @@ msgstr "Heeft jou nodig"
 msgid "Needs: {names}"
 msgstr "Vereist: {names}"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Network"
+msgstr ""
+
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Never"
@@ -7564,6 +7654,10 @@ msgstr "Geen authenticatie"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Geen bots gevonden"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "No campaign metrics recorded in this period."
+msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "No channel connected"
@@ -7953,6 +8047,10 @@ msgstr "Nu"
 
 #: src/pages/accounts/account-location.tsx
 msgid "Number"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "OAuth app config missing for Ads (set COMPOSIO_AUTH_CONFIG_<TOOLKIT>)."
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
@@ -8822,6 +8920,10 @@ msgstr "Beveiligde invoer"
 msgid "Provider"
 msgstr "Aanbieder"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Provider rate limit reached; manual sync waits 1 hour per account."
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Providers"
 msgstr "Aanbieders"
@@ -8836,6 +8938,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Public data"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Public HTTPS API URL needed."
 msgstr ""
 
 #: src/pages/marketing/channels-strip.tsx
@@ -8962,6 +9068,10 @@ msgstr ""
 
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Reading…"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9132,6 +9242,10 @@ msgstr "Vernieuwen"
 
 #: src/components/ModelCredits.tsx
 msgid "Refresh credits"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Refresh now"
 msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
@@ -10751,6 +10865,10 @@ msgstr "Schuif omhoog om te vergrendelen"
 msgid "Small (EPP)"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Some ad accounts could not be updated on the last pass."
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Some settings are not imported"
 msgstr "Sommige instellingen worden niet geïmporteerd"
@@ -10845,6 +10963,10 @@ msgstr "Spreekt"
 msgid "Speech model"
 msgstr "Spraakmodel"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Spend"
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is tijdelijk niet beschikbaar. Probeer het opnieuw."
@@ -10903,6 +11025,7 @@ msgstr ""
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/Board.tsx
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
@@ -11056,6 +11179,18 @@ msgstr ""
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Switching…"
 msgstr "Bezig met wisselen…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Sync ad campaigns"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Synced read-only metrics."
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Syncing ad metrics..."
+msgstr ""
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -11700,6 +11835,10 @@ msgstr "Vandaag"
 msgid "today at {time}"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Today excluded (partial data)"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -11746,6 +11885,11 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
+#. placeholder {0}: bucket.currency
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Totals in {0}"
+msgstr ""
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr ""
@@ -11790,6 +11934,10 @@ msgstr "Proefperiode"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
 msgstr "Proefperiode eindigt op {day}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
+msgstr ""
 
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Trusted sites"

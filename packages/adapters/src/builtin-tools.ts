@@ -1998,6 +1998,34 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "ads_overview",
+    description:
+      "Read synced Meta Ads, Google Ads, and LinkedIn Ads metrics (read-only: never edits campaigns or budgets). Returns KPIs grouped strictly by currency and excludes partial current day by default.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: ["meta_ads", "google_ads", "linkedin_ads"] },
+        adAccountId: { type: "string" },
+        from: { type: "string", description: "Start date YYYY-MM-DD." },
+        to: { type: "string", description: "End date YYYY-MM-DD." },
+        includeToday: { type: "boolean" },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "ads_sync_now",
+    description:
+      "Trigger a manual sync of ad metrics from connected Meta Ads, Google Ads, or LinkedIn Ads accounts. Rate-limited to once per hour per account.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: ["meta_ads", "google_ads", "linkedin_ads"] },
+        adAccountId: { type: "string" },
+      },
+    },
+  },
+  {
     name: "message_send",
     description:
       'Send one message or LinkedIn connection request right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp message, LinkedIn message, LinkedIn connection request (with or without a note), or e-mail. Use it only when the user asks you to message or connect with someone. Every send waits for the user\'s approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the interaction is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief, and a connection note of up to 300 characters with no pitch. For a plain LinkedIn connection request with no note, pass linkedinKind: "connection" and omit body. Never promise a reply or invent details.',

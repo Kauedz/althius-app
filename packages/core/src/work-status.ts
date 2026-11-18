@@ -142,6 +142,8 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   content_calendar_list: "working",
   content_post_propose: "working",
   content_post_update: "working",
+  ads_overview: "ads",
+  ads_sync_now: "ads",
   interaction_list: "accounts",
   schedule_create: "working",
   schedule_list: "working",

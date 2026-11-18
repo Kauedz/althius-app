@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ContentPost, MarketingFlags } from "@althius/contracts";
+import type { AdOverviewOutput, ContentPost, MarketingFlags } from "@althius/contracts";
 import { DEFAULT_MARKETING_FLAGS } from "@althius/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -25,6 +25,14 @@ const hoisted = vi.hoisted(() => ({
   updatePost: vi.fn(),
   duplicatePost: vi.fn(),
   verifyPost: vi.fn(),
+  adsOverview: {
+    period: { from: "2027-01-01", to: "2027-01-30", todayExcluded: true },
+    connectionState: "ok",
+    accounts: [],
+    totalsByCurrency: [],
+    campaigns: [],
+    daily: [],
+  } as AdOverviewOutput,
 }));
 
 vi.mock("@lingui/react/macro", () => {
@@ -94,6 +102,19 @@ vi.mock("../../lib/rpc", () => ({
     bots: { list: vi.fn(async () => [{ id: "bot-1", archivedAt: null }]) },
     threads: { send: vi.fn(async () => ({})) },
   },
+}));
+
+vi.mock("../../lib/marketing/use-marketing-ads", () => ({
+  useMarketingAds: () => ({
+    overview: hoisted.adsOverview,
+    loading: false,
+    error: false,
+    syncing: false,
+    syncError: null,
+    selectAccount: vi.fn(),
+    syncNow: vi.fn(),
+    connectPlatform: vi.fn(),
+  }),
 }));
 
 import { MarketingPage } from "./marketing-page";
@@ -195,5 +216,91 @@ describe("MarketingPage", () => {
     expect(container.textContent).toContain("@althius");
     expect(container.textContent).toContain("Case B2B");
     expect(container.textContent).toContain("Proposed");
+  });
+
+  it("renders separate currency KPIs and read-only campaigns when marketingAdsDashboardEnabled is true", async () => {
+    hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, marketingAdsDashboardEnabled: true };
+    hoisted.adsOverview = {
+      period: { from: "2027-01-01", to: "2027-01-10", todayExcluded: true },
+      connectionState: "ok",
+      accounts: [
+        {
+          id: "acc-1",
+          spaceId: "space-1",
+          platform: "meta_ads",
+          externalAccountId: "act_1",
+          name: "Meta BR",
+          currency: "BRL",
+          timezone: "America/Sao_Paulo",
+          status: "connected",
+          selected: true,
+          connectionId: null,
+          lastSyncedAt: null,
+          lastError: null,
+        },
+      ],
+      totalsByCurrency: [
+        {
+          currency: "BRL",
+          spendMicros: "150000000",
+          impressions: 2000,
+          clicks: 40,
+          conversions: 4,
+          leads: 4,
+          ctr: 0.02,
+          cpcMicros: "3750000",
+          cplMicros: "37500000",
+        },
+        {
+          currency: "USD",
+          spendMicros: "50000000",
+          impressions: 1000,
+          clicks: 10,
+          conversions: 0,
+          leads: 0,
+          ctr: 0.01,
+          cpcMicros: "5000000",
+          cplMicros: null,
+        },
+      ],
+      campaigns: [
+        {
+          id: "cmp-1",
+          adAccountId: "acc-1",
+          adAccountName: "Meta BR",
+          platform: "meta_ads",
+          externalCampaignId: "c1",
+          name: "Search Outbound B2B",
+          status: "active",
+          objective: "LEADS",
+          currency: "BRL",
+          spendMicros: "150000000",
+          impressions: 2000,
+          clicks: 40,
+          conversions: 4,
+          leads: 4,
+          ctr: 0.02,
+          cpcMicros: "3750000",
+          cplMicros: "37500000",
+        },
+      ],
+      daily: [],
+    };
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+
+    const tabs = [...container.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
+    expect(tabs).toEqual(["Campaigns"]);
+    expect(container.textContent).toContain("Spend (BRL)");
+    expect(container.textContent).toContain("Spend (USD)");
+    expect(container.textContent).toContain("Search Outbound B2B");
+    expect(container.textContent).not.toContain("Pause campaign");
+    expect(container.textContent).not.toContain("Edit budget");
   });
 });

@@ -123,6 +123,14 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Update a marketing post`,
     about: t`Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval.`,
   }),
+  ads_overview: () => ({
+    name: t`Inspect ad campaigns`,
+    about: t`Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only).`,
+  }),
+  ads_sync_now: () => ({
+    name: t`Sync ad campaigns`,
+    about: t`Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour).`,
+  }),
   probe_candidates: () => ({
     name: t`Mystery customer: candidates`,
     about: t`Shows the accounts that can get a service test and how much is left of the month's limit.`,

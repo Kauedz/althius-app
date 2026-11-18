@@ -408,6 +408,7 @@ async function main() {
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
+    marketingAdsDashboardEnabled: process.env.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),

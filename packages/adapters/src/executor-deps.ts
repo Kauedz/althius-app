@@ -61,6 +61,7 @@ export interface ExecutorDeps {
   outbound?: SequenceSender;
   ticketBoardEnabled?: boolean;
   marketingPostsEnabled?: boolean;
+  marketingAdsDashboardEnabled?: boolean;
   /** Tools left out for every bot. Defaults to the catalog's removed ones; a deployment that needs one passes its own. */
   removedBuiltinTools?: ReadonlySet<string>;
   phoneCallsEnabled?: boolean;

@@ -33,6 +33,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "interaction_list",
   "sequence_list",
   "content_calendar_list",
+  "ads_overview",
   "probe_candidates",
   "probe_pending",
   "skill_read",
@@ -76,6 +77,7 @@ const CREATED_RUN_TOOL_NAMES = new Set(["ask_user", "update_bot"]);
 export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   marketingPostsEnabled?: boolean;
+  marketingAdsDashboardEnabled?: boolean;
   /** See ExecutorDeps.removedBuiltinTools. */
   removedBuiltinTools?: ReadonlySet<string>;
   phoneCallsEnabled?: boolean;
@@ -142,6 +144,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.marketingPostsEnabled || !tool.name.startsWith("content_")) &&
+      (options.marketingAdsDashboardEnabled || !tool.name.startsWith("ads_")) &&
       (!isBackgroundRunTrigger(options.trigger) ||
         ![
           "message_user",
@@ -175,7 +178,8 @@ export function selectBuiltinToolsForRun(options: {
           (Boolean(options.messagingSenderIsOwner) ||
             (tool.name !== "task_catalog" &&
               !tool.name.startsWith("scratchpad_") &&
-              !tool.name.startsWith("content_"))))),
+              !tool.name.startsWith("content_") &&
+              !tool.name.startsWith("ads_"))))),
   );
 }
 

@@ -1185,6 +1185,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           ...selectBuiltinToolsForRun({
             ticketBoardEnabled: deps.ticketBoardEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
+            marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
             removedBuiltinTools: deps.removedBuiltinTools,
             phoneCallsEnabled: deps.phoneCallsEnabled,
             historyRetrievalEnabled: contextStrategy !== "current",

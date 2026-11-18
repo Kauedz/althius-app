@@ -64,6 +64,8 @@ export const BUILTIN_TOOL_CATALOG = {
   content_calendar_list: { category: "outreach", placement: "on" },
   content_post_propose: { category: "outreach", placement: "on" },
   content_post_update: { category: "outreach", placement: "on" },
+  ads_overview: { category: "outreach", placement: "on" },
+  ads_sync_now: { category: "outreach", placement: "on" },
   probe_candidates: { category: "outreach", placement: "on" },
   probe_propose: { category: "outreach", placement: "on" },
   probe_pending: { category: "outreach", placement: "on" },

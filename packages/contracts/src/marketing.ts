@@ -312,6 +312,7 @@ export const SyncAdsInput = z.object({
   adAccountId: Id.optional(),
   platform: MarketingAdPlatformSchema.optional(),
 });
+export type SyncAdsInput = z.infer<typeof SyncAdsInput>;
 
 export const SyncAdsOutputSchema = z.object({
   syncedAccounts: z.number().int().nonnegative(),

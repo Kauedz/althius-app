@@ -1,11 +1,14 @@
+import type { ConnectorProvider } from "@althius/adapter-kit";
 import type {
   CreateContentPostInput,
+  MarketingAdPlatform,
   MarketingPostFormat,
   MarketingPostPlatform,
   MarketingPostStatus,
   UpdateContentPostInput,
 } from "@althius/contracts";
 import {
+  MARKETING_AD_PLATFORMS,
   MARKETING_POST_FORMATS,
   MARKETING_POST_PLATFORMS,
   MARKETING_POST_STATUSES,
@@ -14,14 +17,21 @@ import { parseArtifactRef } from "@althius/core/node/artifact-url";
 import type { PrismaClient } from "@althius/db";
 import {
   createContentPost,
+  getAdsOverview,
   listContentPosts,
   listMarketingChannels,
   updateContentPost,
 } from "@althius/db";
+import { syncSpaceAds } from "./ads-sync.js";
+import { createComposioSchemaGuard } from "./composio-schema-guard.js";
+
+const botAdsSchemaGuard = createComposioSchemaGuard();
 
 export interface MarketingToolsDeps {
   prisma: PrismaClient;
   marketingPostsEnabled?: boolean;
+  marketingAdsDashboardEnabled?: boolean;
+  composio?: () => Promise<Pick<ConnectorProvider, "execute"> | undefined>;
 }
 
 function asOneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
@@ -224,4 +234,59 @@ export async function contentPostUpdateTool(
     post: result.value,
     reapprovalRequired: result.value.status === "proposed",
   };
+}
+
+export async function adsOverviewTool(
+  deps: MarketingToolsDeps,
+  spaceId: string,
+  args: Record<string, unknown>,
+) {
+  if (!deps.marketingAdsDashboardEnabled) {
+    return { error: "Ads dashboard is disabled." };
+  }
+  const platform = asOneOf<MarketingAdPlatform>(args.platform, MARKETING_AD_PLATFORMS);
+  const adAccountId =
+    typeof args.adAccountId === "string" && args.adAccountId.trim()
+      ? args.adAccountId.trim()
+      : undefined;
+  const from = typeof args.from === "string" ? args.from : undefined;
+  const to = typeof args.to === "string" ? args.to : undefined;
+  const includeToday = args.includeToday === true;
+
+  return getAdsOverview(deps.prisma, spaceId, {
+    platform,
+    adAccountId,
+    from,
+    to,
+    includeToday,
+  });
+}
+
+export async function adsSyncNowTool(
+  deps: MarketingToolsDeps,
+  spaceId: string,
+  args: Record<string, unknown>,
+) {
+  if (!deps.marketingAdsDashboardEnabled) {
+    return { error: "Ads dashboard is disabled." };
+  }
+  const platform = asOneOf<MarketingAdPlatform>(args.platform, MARKETING_AD_PLATFORMS);
+  const adAccountId =
+    typeof args.adAccountId === "string" && args.adAccountId.trim()
+      ? args.adAccountId.trim()
+      : undefined;
+
+  return syncSpaceAds(
+    {
+      prisma: deps.prisma,
+      composio: deps.composio ?? (async () => undefined),
+      schemaGuard: botAdsSchemaGuard,
+    },
+    spaceId,
+    {
+      trigger: "bot",
+      platform,
+      adAccountId,
+    },
+  );
 }
