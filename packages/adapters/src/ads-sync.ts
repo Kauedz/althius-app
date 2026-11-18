@@ -717,7 +717,7 @@ async function fetchMetricsForAccount(input: {
       const res = await call("METAADS_GET_INSIGHTS", {
         object_id: input.externalAccountId,
         level: "campaign",
-        time_increment: "1",
+        time_increment: 1,
         time_range: { since: input.fromDate, until: input.toDate },
         fields:
           "campaign_id,campaign_name,objective,account_currency,spend,impressions,clicks,cpc,ctr,actions,conversions,date_start,date_stop",

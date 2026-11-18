@@ -335,7 +335,7 @@ const META_ADS_TOOLS: SessionTools = [
       limit: { type: "integer" },
       after: { type: "string" },
       time_range: { type: "object" },
-      time_increment: { type: "string" },
+      time_increment: { type: "integer" },
       date_preset: { type: "string" },
     },
     required: ["object_id"],

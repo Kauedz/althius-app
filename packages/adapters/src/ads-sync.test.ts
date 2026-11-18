@@ -291,7 +291,7 @@ describe("ads-sync", () => {
     expect(insightCalls[0]?.args).toMatchObject({
       object_id: "act_101",
       level: "campaign",
-      time_increment: "1",
+      time_increment: 1,
       time_range: { since: "2026-12-12", until: "2027-01-10" },
     });
     expect(insightCalls[1]?.args.after).toBe("cursor-2");
