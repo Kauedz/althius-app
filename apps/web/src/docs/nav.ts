@@ -192,6 +192,14 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           en: "What is waiting for you and the rules for what a bot may do alone.",
         },
       },
+      {
+        slug: "marketing",
+        title: { pt: "Marketing enxuto", en: "Lean marketing" },
+        summary: {
+          pt: "Calendário editorial aprovado, campanhas somente-leitura e engajamento B2B no Instagram.",
+          en: "Approved post calendar, read-only ad campaigns and B2B Instagram engagement.",
+        },
+      },
     ],
   },
   {

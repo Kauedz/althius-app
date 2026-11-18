@@ -281,9 +281,9 @@ body,
   .t-acc-chevron,
   .t-panel-reveal,
   .rb-stagger-item {
-    transition: none !important;
-    animation: none !important;
-    filter: none !important;
+    transition: none;
+    animation: none;
+    filter: none;
   }
   .t-subtle-number .t-subtle-old {
     display: none;

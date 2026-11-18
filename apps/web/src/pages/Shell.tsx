@@ -110,7 +110,7 @@ import { useReadAloud } from "./shell/use-read-aloud";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRosterNotices } from "./shell/use-roster-notices";
 import { useRoutineEditor } from "./shell/use-routine-editor";
-import { firstThreadRoute, useShellNavigation } from "./shell/use-shell-navigation";
+import { useShellNavigation } from "./shell/use-shell-navigation";
 import { useSidebarExpansion } from "./shell/use-sidebar-expansion";
 import { useSidebarSearch } from "./shell/use-sidebar-search";
 import { useRosterDrop, useSpaceBootstrap, useSpaceRoster } from "./shell/use-space-roster";
