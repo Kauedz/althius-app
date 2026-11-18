@@ -86,6 +86,17 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, ASSISTANT_EXTENDED_TOOLS_ENABLED: "true" }).assistantExtendedToolsEnabled,
     ).toBe(true);
+    expect(loadEnv(base).accountBackupEncryptionEnabled).toBe(false);
+    for (const value of ["false", "1", ""]) {
+      expect(
+        loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: value })
+          .accountBackupEncryptionEnabled,
+      ).toBe(false);
+    }
+    expect(
+      loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: "true" })
+        .accountBackupEncryptionEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

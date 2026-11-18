@@ -38,6 +38,7 @@ import type {
 import type { Auth } from "@althius/auth";
 import type { NavLink, SequenceChannel } from "@althius/contracts";
 import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@althius/db";
+import type { AccountBackupKeyStore } from "./account-backup-crypto.js";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { accountNoteRoutes } from "./routes/account-notes.js";
@@ -76,6 +77,7 @@ export { callMarkerClientNonce } from "./routes/threads.js";
 
 export interface RouterDeps {
   pushTokens: PushTokenStore;
+  backupKeys?: AccountBackupKeyStore;
   analytics?: ProductAnalytics;
   cloudAgent?: CloudAgentConnection | null;
   /** The deployment's wallet provider; absent hides purchases. */
@@ -164,6 +166,7 @@ export interface RouterDeps {
     assistantServerUrl?: string;
     ticketBoardEnabled?: boolean;
     assistantTodayViewEnabled?: boolean;
+    accountBackupEncryptionEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

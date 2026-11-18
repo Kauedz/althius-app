@@ -171,6 +171,7 @@ import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { AccountBackupKeyStore } from "./account-backup-crypto.js";
 import { deleteAccountContent, removeAccountRecords } from "./account-deletion.js";
 import { mountAccountExportRoute } from "./account-export.js";
 import { mountAccountImportRoute } from "./account-import.js";
@@ -861,6 +862,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         )
       : undefined;
 
+  const backupKeys = new AccountBackupKeyStore();
   const router = createRouter({
     speechSummary:
       env.voiceSummaryMinChars === undefined
@@ -880,6 +882,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     codexCatalog,
     prisma,
     pushTokens,
+    backupKeys,
     events,
     ticketChanges,
     boardEvents,
@@ -944,6 +947,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       phoneCallsEnabled: env.phoneCallsEnabled,
       phoneCallRingSeconds: env.phoneCallRingSeconds,
       ticketBoardEnabled,
+      accountBackupEncryptionEnabled: env.accountBackupEncryptionEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,
@@ -1152,7 +1156,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     if (matched) return c.newResponse(response.body, response);
     await next();
   });
-  mountAccountExportRoute(app, { prisma, auth, artifacts, home });
+  mountAccountExportRoute(app, { prisma, auth, artifacts, home, backupKeys });
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -1171,6 +1175,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       maxArtifactBytes: env.maxUploadSizeBytes,
     },
     sessionActor,
+    { backupEncryptionEnabled: env.accountBackupEncryptionEnabled },
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
   if (matrixConfig?.hsToken) {

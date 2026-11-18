@@ -1781,10 +1781,24 @@ export const appContract = {
   export: {
     bot: oc.input(botId).output(ExportManifestSchema),
     /**
-     * A one-time token for `GET /api/account/export?token=`, which streams the account zip. Needs
-     * a recent identity confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
+     * A one-time token for `GET /api/account/export?token=`, which streams the account zip (or
+     * encrypted backup when a password is supplied in the RPC body). Needs a recent identity
+     * confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
      */
-    accountToken: oc.output(z.object({ token: z.string() })),
+    accountToken: oc
+      .input(
+        z
+          .object({
+            password: z.string().min(12).max(1024).optional(),
+          })
+          .optional(),
+      )
+      .output(
+        z.object({
+          token: z.string(),
+          encrypted: z.boolean().optional(),
+        }),
+      ),
   },
   notifications: {
     registerPush: oc
