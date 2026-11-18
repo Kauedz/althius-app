@@ -107,6 +107,16 @@ msgstr ""
 msgid "{0} already here"
 msgstr ""
 
+#. placeholder {0}: filteredCampaigns.length
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{0} campaign"
+msgstr ""
+
+#. placeholder {0}: filteredCampaigns.length
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{0} campaigns"
+msgstr ""
+
 #. placeholder {0}: round.maxResults
 #: src/pages/accounts/saved-searches.tsx
 msgid "{0} companies"
@@ -2227,6 +2237,10 @@ msgstr ""
 
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Calendar view"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
@@ -4424,8 +4438,16 @@ msgstr ""
 msgid "D+{days}"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Daily {metric} chart"
+msgstr ""
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Daily limit"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Daily performance"
 msgstr ""
 
 #: src/components/AppearancePicker.tsx
@@ -7340,6 +7362,10 @@ msgstr ""
 msgid "month"
 msgstr "月"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Month"
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Monthly"
 msgstr "每月"
@@ -7645,6 +7671,10 @@ msgstr ""
 msgid "New post on {0}"
 msgstr ""
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "New post on {key}"
+msgstr ""
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "New private space"
@@ -7718,6 +7748,7 @@ msgstr "下一組設定區段"
 msgid "Next step"
 msgstr ""
 
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
 msgstr ""
@@ -8747,6 +8778,11 @@ msgstr "已暫停"
 msgid "Payments"
 msgstr ""
 
+#. placeholder {0}: formatCompactAxis(rawMax)
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Peak: {0}"
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Pedido de conexão"
 msgstr ""
@@ -8966,6 +9002,7 @@ msgstr "上一頁"
 msgid "Previous settings sections"
 msgstr "上一組設定區段"
 
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
 msgstr ""
@@ -10310,6 +10347,10 @@ msgstr ""
 msgid "Search by domain"
 msgstr "依網域搜尋"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Search campaigns..."
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Search cities"
 msgstr ""
@@ -10328,6 +10369,10 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Search in calendar..."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -12679,6 +12724,10 @@ msgstr "週三"
 #: src/lib/billing.ts
 msgid "week"
 msgstr "週"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Week"
+msgstr ""
 
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx

@@ -106,6 +106,16 @@ msgstr "{0} já existiam"
 msgid "{0} already here"
 msgstr "{0} já estão aqui"
 
+#. placeholder {0}: filteredCampaigns.length
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{0} campaign"
+msgstr "{0} campanha"
+
+#. placeholder {0}: filteredCampaigns.length
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "{0} campaigns"
+msgstr "{0} campanhas"
+
 #. placeholder {0}: round.maxResults
 #: src/pages/accounts/saved-searches.tsx
 msgid "{0} companies"
@@ -2227,6 +2237,10 @@ msgstr "Caixa de entrada"
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr "Calendário"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Calendar view"
+msgstr "Visualização do calendário"
 
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
@@ -4423,9 +4437,17 @@ msgstr "D+{0}"
 msgid "D+{days}"
 msgstr "D+{days}"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Daily {metric} chart"
+msgstr "Gráfico diário de {metric}"
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Daily limit"
 msgstr "Limite diário"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Daily performance"
+msgstr "Desempenho diário"
 
 #: src/components/AppearancePicker.tsx
 #: src/pages/Shell.tsx
@@ -7339,6 +7361,10 @@ msgstr "Monitorando"
 msgid "month"
 msgstr "mês"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Month"
+msgstr "Mês"
+
 #: src/lib/cron.ts
 msgid "Monthly"
 msgstr "Mensalmente"
@@ -7644,6 +7670,10 @@ msgstr "Novo post"
 msgid "New post on {0}"
 msgstr "Novo post em {0}"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "New post on {key}"
+msgstr "Novo post em {key}"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "New private space"
@@ -7717,6 +7747,7 @@ msgstr "Próximas seções de configurações"
 msgid "Next step"
 msgstr "Próximo passo"
 
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
 msgstr "Próxima semana"
@@ -8746,6 +8777,11 @@ msgstr "Pausado"
 msgid "Payments"
 msgstr "Pagamentos"
 
+#. placeholder {0}: formatCompactAxis(rawMax)
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Peak: {0}"
+msgstr "Pico: {0}"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Pedido de conexão"
 msgstr "Pedido de conexão"
@@ -8965,6 +9001,7 @@ msgstr "Página anterior"
 msgid "Previous settings sections"
 msgstr "Seções anteriores de configurações"
 
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
 msgstr "Semana anterior"
@@ -10309,6 +10346,10 @@ msgstr "Pesquisar bots, ações e configurações"
 msgid "Search by domain"
 msgstr "Pesquisar por domínio"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Search campaigns..."
+msgstr "Buscar campanhas..."
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Search cities"
 msgstr "Buscar cidades"
@@ -10328,6 +10369,10 @@ msgstr "Buscar nas excluídas"
 #: src/pages/accounts/account-actions.tsx
 msgid "Search for new signals"
 msgstr "Buscar sinais novos"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Search in calendar..."
+msgstr "Buscar no calendário..."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search memory"
@@ -12678,6 +12723,10 @@ msgstr "quarta-feira"
 #: src/lib/billing.ts
 msgid "week"
 msgstr "semana"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Week"
+msgstr "Semana"
 
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
