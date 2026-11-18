@@ -68,12 +68,12 @@ export function MarketingCampaignsTab() {
       Icon: Clock,
     },
     composio_off: {
-      label: t`Configure Composio API key to connect ad networks.`,
+      label: t`Connect your ads provider to see campaigns.`,
       tone: "border-warning/40 bg-warning/10 text-warning",
       Icon: AlertTriangle,
     },
     needs_platform_app: {
-      label: t`OAuth app config missing for Ads (set COMPOSIO_AUTH_CONFIG_<TOOLKIT>).`,
+      label: t`Ads OAuth app configuration is missing on this server.`,
       tone: "border-warning/40 bg-warning/10 text-warning",
       Icon: AlertTriangle,
     },

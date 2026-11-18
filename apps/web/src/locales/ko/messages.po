@@ -1302,6 +1302,10 @@ msgstr ""
 msgid "Ads dashboard disabled."
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Ads OAuth app configuration is missing on this server."
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Ads the company is running, in the channels you select."
 msgstr ""
@@ -3034,10 +3038,6 @@ msgstr ""
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr ""
 
-#: src/pages/marketing/campaigns-tab.tsx
-msgid "Configure Composio API key to connect ad networks."
-msgstr ""
-
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
 msgstr "연결된 서버"
@@ -3184,6 +3184,10 @@ msgstr ""
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Connect WhatsApp first to validate numbers"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Connect your ads provider to see campaigns."
 msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
@@ -8124,10 +8128,6 @@ msgstr "지금"
 
 #: src/pages/accounts/account-location.tsx
 msgid "Number"
-msgstr ""
-
-#: src/pages/marketing/campaigns-tab.tsx
-msgid "OAuth app config missing for Ads (set COMPOSIO_AUTH_CONFIG_<TOOLKIT>)."
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
