@@ -26,7 +26,17 @@ vi.mock("@lingui/react/macro", () => ({
 }));
 vi.mock("./lib/bootstrap", () => ({
   getTicketBoardEnabled: () => capability.enabled,
+  getPublishedAppsEnabled: () => false,
+  getAnnouncementsEnabled: () => false,
   subscribeTicketBoardEnabled: () => () => {},
+  subscribePublishedAppsEnabled: () => () => {},
+  subscribeAnnouncementsEnabled: () => () => {},
+  getTeamMapEnabled: () => false,
+  subscribeTeamMapEnabled: () => () => {},
+  getAutomationsPageEnabled: () => false,
+  subscribeAutomationsPageEnabled: () => () => {},
+  getScreensGridEnabled: () => false,
+  subscribeScreensGridEnabled: () => () => {},
   subscribeMarketingFlags: () => () => {},
   isAnyMarketingEnabled: () => false,
 }));

@@ -495,6 +495,7 @@ export class RailwaySandboxProvider implements SandboxProvider {
   }
 
   async destroy(computer: ComputerRef, _context: AdapterContext) {
+    this.desktops.invalidateComputer(computer.id);
     try {
       // Cleanup must still run when provisioning or preparation was canceled.
       await remove(await connectSandbox(computer.providerRef, this.options));

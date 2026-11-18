@@ -12,6 +12,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { AnnouncementCard } from "../../components/AnnouncementCard";
 import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { SidebarFooter } from "../../components/SidebarFooter";
@@ -54,6 +55,7 @@ export function ShellSidebar({
   footerLogos,
   user,
   ticketBoardEnabled,
+  publishedAppsEnabled,
   navLinks,
   openSettings,
   openIntegrations,
@@ -81,6 +83,7 @@ export function ShellSidebar({
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
   ticketBoardEnabled: boolean;
+  publishedAppsEnabled?: boolean;
   navLinks: NavLink[];
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
@@ -269,12 +272,14 @@ export function ShellSidebar({
             closeMobileSidebar={() => setMobileOpen(false)}
           />
           <PasskeyOffer />
+          <AnnouncementCard />
         </div>
         <ShellSidebarFooter
           mini={mini}
           logos={footerLogos}
           user={user}
           ticketBoardEnabled={ticketBoardEnabled}
+          publishedAppsEnabled={publishedAppsEnabled}
           navLinks={navLinks}
           closeMobileSidebar={() => setMobileOpen(false)}
           navigate={navigate}
@@ -292,6 +297,7 @@ function ShellSidebarFooter({
   logos,
   user,
   ticketBoardEnabled,
+  publishedAppsEnabled,
   navLinks,
   closeMobileSidebar,
   navigate,
@@ -303,6 +309,7 @@ function ShellSidebarFooter({
   logos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
   ticketBoardEnabled: boolean;
+  publishedAppsEnabled?: boolean;
   navLinks: NavLink[];
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
@@ -373,6 +380,15 @@ function ShellSidebarFooter({
                 setMenuOpen(false);
                 closeMobileSidebar();
                 navigate("/app/board");
+              }
+            : undefined
+        }
+        onPublishedApps={
+          publishedAppsEnabled
+            ? () => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                navigate("/app/published-apps");
               }
             : undefined
         }

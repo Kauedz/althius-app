@@ -770,10 +770,12 @@ export class BoatSandboxProvider implements SandboxProvider {
       if (!isSandboxGoneError(error)) throw error;
     } finally {
       this.forget(id);
+      this.desktops.invalidateComputer(computer.id);
     }
   }
 
   async destroy(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    this.desktops.invalidateComputer(computer.id);
     const id = this.id(computer);
     try {
       await this.client.deleteSandbox(id);

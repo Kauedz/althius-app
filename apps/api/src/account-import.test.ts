@@ -1,10 +1,18 @@
 import type { Actor } from "@althius/contracts";
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+import {
+  BACKUP_DECRYPT_FAILED_MESSAGE,
+  BACKUP_HEADER_BYTES,
+  deriveBackupKey,
+  encryptBackupStream,
+} from "./account-backup-crypto.js";
 import type { AccountImportDeps, ArchiveEntry, ArchiveSink } from "./account-import.js";
 import {
   ACCOUNT_IMPORT_LIMITS,
   AccountImportError,
   importAccount,
+  mountAccountImportRoute,
   parseEntryName,
   readArchive,
   remapIds,
@@ -212,5 +220,111 @@ describe("remapIds", () => {
       { kind: "text", text: "see old-artifact" },
       { kind: "artifact", artifactId: "new-artifact", meta: { by: ["new-bot", 3, null] } },
     ]);
+  });
+});
+
+async function encryptZip(zipBytes: Uint8Array, password: string): Promise<Uint8Array> {
+  const derived = await deriveBackupKey(password);
+  const stream = encryptBackupStream(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(zipBytes);
+        controller.close();
+      },
+    }),
+    derived,
+  );
+  const chunks: Buffer[] = [];
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(Buffer.from(value));
+  }
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+describe("encrypted backup import (F9)", () => {
+  const password = "import-backup-password-1234";
+
+  it("rejects encrypted backups when flag is off without touching dependencies", async () => {
+    const plainZip = buildArchive([["manifest.json", JSON.stringify(manifestFor([]))]]);
+    const encrypted = await encryptZip(plainZip, password);
+    await expect(
+      importAccount(deps, actor, chunked(encrypted, 7), {
+        password,
+        backupEncryptionEnabled: false,
+      }),
+    ).rejects.toThrow("Encrypted account backups are not enabled");
+  });
+
+  it("rejects wrong password and 1-byte tampered backup with the same error before touching readArchive or deps", async () => {
+    const plainZip = buildArchive([["manifest.json", JSON.stringify(manifestFor([]))]]);
+    const encrypted = await encryptZip(plainZip, password);
+
+    await expect(
+      importAccount(deps, actor, chunked(encrypted, 5), {
+        password: "wrong-password-123456",
+        backupEncryptionEnabled: true,
+      }),
+    ).rejects.toThrow(BACKUP_DECRYPT_FAILED_MESSAGE);
+
+    const tampered = new Uint8Array(encrypted);
+    tampered[BACKUP_HEADER_BYTES + 1]! ^= 0x01;
+    await expect(
+      importAccount(deps, actor, chunked(tampered, 19), {
+        password,
+        backupEncryptionEnabled: true,
+      }),
+    ).rejects.toThrow(BACKUP_DECRYPT_FAILED_MESSAGE);
+
+    await expect(
+      importAccount(deps, actor, chunked(encrypted, 9), {
+        backupEncryptionEnabled: true,
+      }),
+    ).rejects.toThrow("Enter the backup password");
+  });
+
+  it("handles POST /api/account/import with encrypted headers, wrong password, and legacy plain zip", async () => {
+    const app = new Hono();
+    mountAccountImportRoute(app, deps, async () => actor, { backupEncryptionEnabled: true });
+
+    const invalidFormatZip = buildArchive([
+      ["manifest.json", JSON.stringify({ ...manifestFor([]), format: "other-export" })],
+    ]);
+    const encrypted = await encryptZip(invalidFormatZip, password);
+
+    // Encrypted upload with wrong password -> identical generic 400 error before zip parsing
+    const wrongResp = await app.request("/api/account/import", {
+      method: "POST",
+      headers: {
+        "content-type": "application/vnd.althius.backup",
+        "x-backup-password-b64": Buffer.from("wrong-password-123456", "utf8").toString("base64"),
+      },
+      body: Buffer.from(encrypted),
+    });
+    expect(wrongResp.status).toBe(400);
+    expect(await wrongResp.json()).toEqual({ error: BACKUP_DECRYPT_FAILED_MESSAGE });
+
+    // Encrypted upload with right password decrypts and reaches readArchive validation
+    const rightResp = await app.request("/api/account/import", {
+      method: "POST",
+      headers: {
+        "content-type": "application/vnd.althius.backup",
+        "x-backup-password-b64": Buffer.from(password, "utf8").toString("base64"),
+      },
+      body: Buffer.from(encrypted),
+    });
+    expect(rightResp.status).toBe(400);
+    expect((await rightResp.json()).error).toContain("not a readable Althius export");
+
+    // Unencrypted legacy zip still works when encryption flag is enabled
+    const legacyResp = await app.request("/api/account/import", {
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: Buffer.from(invalidFormatZip),
+    });
+    expect(legacyResp.status).toBe(400);
+    expect((await legacyResp.json()).error).toContain("not a readable Althius export");
   });
 });

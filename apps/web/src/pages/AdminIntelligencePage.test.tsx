@@ -36,6 +36,7 @@ vi.mock("@althius/ui-web", () => ({
   TabsContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("./AdminCostSettings", () => ({ AdminCostSettings: () => null }));
+vi.mock("./AdminComputerCostCard", () => ({ AdminComputerCostCard: () => null }));
 vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</div> }));
 vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));

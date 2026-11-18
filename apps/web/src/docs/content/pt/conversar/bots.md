@@ -23,7 +23,7 @@ Um ponto indica mensagens **não lidas**. O botão de minimizar recolhe a lista 
 2. Dê um nome e confirme com **Criar**.
 3. Abra o painel do bot e descreva *Para que serve este bot* e as instruções de trabalho.
 
-O botão **Criar** também abre **Novo chat em grupo** e **Novo espaço privado**. Para criar um bot por importação, escolha **Importar um agente** e traga um agente do OpenClaw ou do Hermes, com instruções, memória, habilidades e rotinas. O app avisa o que não pôde ser importado.
+O botão **Criar** também abre **Novo chat em grupo** e **Novo espaço privado**. Para criar um bot por importação, escolha **Importar um agente** e traga um agente do OpenClaw, do Hermes, do Grok Bot (quando habilitado, via prompt estruturado em JSON) ou de pastas locais de aplicativos no desktop. No aplicativo desktop, apenas os nomes das pastas detectadas são verificados; nenhum arquivo é lido antes de você escolher um aplicativo. O app avisa o que não pôde ser importado.
 
 > **O Orbe.** É o bot principal. Ele nasce com o espaço, é onde as conversas novas começam e não pode ser arquivado nem excluído.
 

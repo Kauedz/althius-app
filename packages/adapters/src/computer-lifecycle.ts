@@ -35,7 +35,9 @@ import {
   isIdleOwnComputerTakeover,
   revokeScreenControl,
 } from "./computer-control.js";
+import { assertWorkspaceUnderComputerCap } from "./computer-metering.js";
 import { toComputerRef } from "./computer-support.js";
+import { startComputerStepTimer } from "./computer-timing.js";
 import {
   checkpointComputerWorkspace,
   ensureComputerWorkspaceLayout,
@@ -315,6 +317,10 @@ export async function provisionComputer(
   const reconnecting =
     Boolean(existing.providerRef) &&
     (existing.state === "running" || existing.state === "suspending");
+  // Enforce monthly workspace caps only on start/resume, never killing active runs.
+  if (!reconnecting) {
+    await assertWorkspaceUnderComputerCap(deps.prisma, { spaceId: existing.spaceId });
+  }
   // Reconnect can allocate a replacement too. Claim it before any provider call,
   // and compare the observed reference so a delayed caller cannot replace a winner.
   // An abandoned "booting" row is claimed only when no other live execution lease remains,
@@ -426,57 +432,66 @@ export async function provisionComputer(
       });
       if (claim.count !== 1) throw new ComputerBusyError();
     };
-    let ref = await provision();
-    provisioned = ref;
-    await markReplacement(ref);
+    const coldStartTimer = startComputerStepTimer("cold_start", { computerId });
+    let ref: ComputerRef;
     try {
-      await deps.sandbox.prepare(ref, context);
-    } catch (error) {
-      if (
-        !isSandboxDamagedError(error) ||
-        !(await claimAutoRecovery(deps.prisma, existing, claimStamp))
-      )
-        throw error;
-      // Stopping keeps the provider's last good copy of a system that can no longer run anything,
-      // and starting again resumes it, or replaces it from the saved workspace when that is newer.
-      log.warn("computer.auto_recover", { provider: ref.kind, step: "stop", error });
+      ref = await provision();
+      provisioned = ref;
+      await markReplacement(ref);
       try {
-        // A computer this call just created holds nothing yet; make another rather than leave
-        // it behind while starting again would create a second one.
-        if (ref.fresh) await deps.sandbox.destroy(ref, context);
-        else await deps.sandbox.stop(ref, context, { discardUnsaved: true });
-        ref = await provision();
-        provisioned = ref;
-        await markReplacement(ref);
         await deps.sandbox.prepare(ref, context);
-      } catch (failure) {
-        log.warn("computer.auto_recover", { provider: ref.kind, step: "failed", error: failure });
-        // Recover stays the way out; a failure on the way says less than the damage itself.
-        throw isSandboxDamagedError(failure) ? failure : error;
+      } catch (error) {
+        if (
+          !isSandboxDamagedError(error) ||
+          !(await claimAutoRecovery(deps.prisma, existing, claimStamp))
+        )
+          throw error;
+        // Stopping keeps the provider's last good copy of a system that can no longer run anything,
+        // and starting again resumes it, or replaces it from the saved workspace when that is newer.
+        log.warn("computer.auto_recover", { provider: ref.kind, step: "stop", error });
+        try {
+          // A computer this call just created holds nothing yet; make another rather than leave
+          // it behind while starting again would create a second one.
+          if (ref.fresh) await deps.sandbox.destroy(ref, context);
+          else await deps.sandbox.stop(ref, context, { discardUnsaved: true });
+          ref = await provision();
+          provisioned = ref;
+          await markReplacement(ref);
+          await deps.sandbox.prepare(ref, context);
+        } catch (failure) {
+          log.warn("computer.auto_recover", { provider: ref.kind, step: "failed", error: failure });
+          // Recover stays the way out; a failure on the way says less than the damage itself.
+          throw isSandboxDamagedError(failure) ? failure : error;
+        }
+        log.warn("computer.auto_recover", {
+          provider: ref.kind,
+          step: "recovered",
+          operation: ref.fresh ? "replaced" : "resumed",
+        });
       }
-      log.warn("computer.auto_recover", {
-        provider: ref.kind,
-        step: "recovered",
-        operation: ref.fresh ? "replaced" : "resumed",
-      });
+      // Provision chooses its kind again, so a host change since the check above can mount a cache
+      // that was not brought up to date. Failing rolls this computer back; the next start downloads.
+      if (cache && !hydrated && mountsServerHome(ref.kind))
+        throw new Error("Computer host changed while it was starting");
+      const replacement = replaces(ref);
+      if (replacement) {
+        await onProgress?.("restoring");
+        await restoreComputerWorkspace(deps.home, deps.sandbox, existing.homeKey, ref, context);
+      }
+      await onProgress?.("reconnecting");
+      await ensureComputerWorkspaceLayout(
+        deps.sandbox,
+        ref,
+        parseComputerMode(existing.scope),
+        context.botId,
+        context,
+      );
+      coldStartTimer?.finish({ provider: ref.kind, ok: true });
+    } catch (error) {
+      coldStartTimer?.finish({ provider: provisioned?.kind, ok: false });
+      throw error;
     }
-    // Provision chooses its kind again, so a host change since the check above can mount a cache
-    // that was not brought up to date. Failing rolls this computer back; the next start downloads.
-    if (cache && !hydrated && mountsServerHome(ref.kind))
-      throw new Error("Computer host changed while it was starting");
     const replacement = replaces(ref);
-    if (replacement) {
-      await onProgress?.("restoring");
-      await restoreComputerWorkspace(deps.home, deps.sandbox, existing.homeKey, ref, context);
-    }
-    await onProgress?.("reconnecting");
-    await ensureComputerWorkspaceLayout(
-      deps.sandbox,
-      ref,
-      parseComputerMode(existing.scope),
-      context.botId,
-      context,
-    );
     // Bots deleted while this computer was not running could not remove their folders then.
     // Skip only plain reconnects; a provider may start or replace the computer during one.
     if (existing.scope === "team" && (!reconnecting || replacement || ref.started === true)) {

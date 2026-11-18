@@ -19,6 +19,7 @@ import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
 import { AdminAccess } from "./AdminAccess";
 import { AdminCompanies } from "./AdminCompanies";
+import { AdminComputerCostCard } from "./AdminComputerCostCard";
 import { AdminCostSettings } from "./AdminCostSettings";
 import { AdminCredits } from "./AdminCredits";
 import { WindowChrome } from "./WindowChrome";
@@ -246,6 +247,7 @@ export function AdminIntelligencePage() {
               }}
             />
             <AdminCostSettings />
+            <AdminComputerCostCard />
           </TabsContent>
         </Tabs>
       </main>

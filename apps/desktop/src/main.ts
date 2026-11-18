@@ -28,6 +28,7 @@ import { createBadgeHandler } from "./badge.js";
 import { openBrowserAuth } from "./browser-auth.js";
 import { DOCKER_INSTALL_LINKS, isDesktopSetupLink, runDocker } from "./docker-cli.js";
 import { prepareHostComputer } from "./host-computer.js";
+import { readLocalAgentAppFiles, scanLocalAgentApps } from "./local-agent-apps.js";
 import { saveLocalComputerHost } from "./local-settings.js";
 import {
   LocalStackController,
@@ -1377,6 +1378,34 @@ app.whenReady().then(async () => {
     "desktop.badge.set",
     createBadgeHandler(permissionTarget, (count) => app.setBadgeCount(count)),
   );
+  const localAppIds = new Set([
+    "claude-code",
+    "claude-desktop",
+    "cursor",
+    "codex",
+    "gemini",
+    "openclaw",
+    "hermes",
+  ]);
+  ipcMain.handle("desktop.agentImport.scanApps", (event) => {
+    if (remoteDeviceOrigin(event) === null) return [];
+    return scanLocalAgentApps({
+      homeDir: app.getPath("home"),
+      platform: process.platform,
+      env: process.env,
+      exists: existsSync,
+    });
+  });
+  ipcMain.handle("desktop.agentImport.readAppFiles", (event, appId: unknown) => {
+    if (
+      remoteDeviceOrigin(event) === null ||
+      typeof appId !== "string" ||
+      !localAppIds.has(appId)
+    ) {
+      return [];
+    }
+    return readLocalAgentAppFiles(appId as Parameters<typeof readLocalAgentAppFiles>[0]);
+  });
   if (process.platform === "darwin") {
     // Installed builds ship the helper as an extra resource; `pnpm build` compiles it for development.
     const helper = app.isPackaged

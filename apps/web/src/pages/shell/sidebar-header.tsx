@@ -1,9 +1,26 @@
 import type { Bot } from "@althius/contracts";
 import { AlthiusMark, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Bell,
+  CalendarClock,
+  Monitor,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+} from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import {
+  getAutomationsPageEnabled,
+  getScreensGridEnabled,
+  getTeamMapEnabled,
+  subscribeAutomationsPageEnabled,
+  subscribeScreensGridEnabled,
+  subscribeTeamMapEnabled,
+} from "../../lib/bootstrap";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import { WindowChrome } from "../WindowChrome";
@@ -60,6 +77,21 @@ export function SidebarHeader({
   setCreateBotOpen: (open: boolean) => void;
 }) {
   const { t } = useLingui();
+  const teamMapEnabled = useSyncExternalStore(
+    subscribeTeamMapEnabled,
+    getTeamMapEnabled,
+    () => false,
+  );
+  const automationsPageEnabled = useSyncExternalStore(
+    subscribeAutomationsPageEnabled,
+    getAutomationsPageEnabled,
+    () => false,
+  );
+  const screensGridEnabled = useSyncExternalStore(
+    subscribeScreensGridEnabled,
+    getScreensGridEnabled,
+    () => false,
+  );
   const hasWindowChrome = Boolean(desktopBridge());
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   return (
@@ -69,6 +101,57 @@ export function SidebarHeader({
       {hasWindowChrome ? <WindowChrome /> : null}
       <AlthiusMark className="h-5 text-sidebar-foreground" />
       <div className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-2.5"}`}>
+        {teamMapEnabled && !mini ? (
+          <IconTooltip label={t`Team map`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t`Team map`}
+              data-testid="team-map-nav"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                navigate("/app/equipe");
+              }}
+              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+            >
+              <Network size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
+        {automationsPageEnabled && !mini ? (
+          <IconTooltip label={t`Automations`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t`Automations`}
+              data-testid="automations-nav"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                navigate("/app/automations");
+              }}
+              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+            >
+              <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
+        {screensGridEnabled && !mini ? (
+          <IconTooltip label={t`Screens`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t`Screens`}
+              data-testid="screens-nav"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                navigate("/app/screens");
+              }}
+              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+            >
+              <Monitor size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
         {onSearch ? (
           <IconTooltip label={t`Search`}>
             <Button

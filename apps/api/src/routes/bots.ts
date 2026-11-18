@@ -278,12 +278,16 @@ export function botsRoutes(ctx: RouterContext) {
         return bot;
       }),
       importPreview: authed.bots.importPreview.handler(async ({ context, input }) =>
-        previewAgentImport(agentImportServices as AgentImportServices, context.actor, input),
+        previewAgentImport(agentImportServices as AgentImportServices, context.actor, input, {
+          grokBotImportEnabled: deps.env.grokBotImportEnabled,
+        }),
       ),
       importCreate: authed.bots.importCreate.handler(async ({ context, input }) => {
         let bot: Bot;
         try {
-          bot = await createImportedBot(agentImportServices, context.actor, input, context.signal);
+          bot = await createImportedBot(agentImportServices, context.actor, input, context.signal, {
+            grokBotImportEnabled: deps.env.grokBotImportEnabled,
+          });
         } catch (error) {
           throw mapSpaceLifecycleError(error);
         }

@@ -572,10 +572,12 @@ export class KubernetesSandboxProvider implements SandboxProvider {
   }
 
   async stop(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    this.desktops.invalidateComputer(computer.id);
     await this.deletePod(this.podId(computer));
   }
 
   async destroy(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    this.desktops.invalidateComputer(computer.id);
     await this.deletePod(this.podId(computer));
   }
 

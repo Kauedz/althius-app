@@ -16,6 +16,10 @@ import {
 } from "./browser-tools.js";
 import { BACKGROUND_WORK_LAUNCH } from "./computer-idle.js";
 import {
+  prepareModelObservation,
+  scaleActionsToNativeScreen,
+} from "./computer-observation-jpeg.js";
+import {
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
@@ -41,6 +45,7 @@ import { addRunSecrets } from "./run-context.js";
 import { builtinOffered } from "./run-instructions.js";
 import { computerScreenToolResult } from "./run-lifecycle.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
+import { rememberTurnFrame } from "./screen-frames.js";
 import {
   isRunningShellCommand,
   observeShellCommand,
@@ -91,7 +96,7 @@ export function recordComputerAction(
   });
 }
 
-function formatObservation(
+async function formatObservation(
   ctx: RunContext,
   observation: Awaited<ReturnType<SandboxProvider["observe"]>>,
   note?: string,
@@ -104,23 +109,33 @@ function formatObservation(
     visualActionKey,
   );
   screen.unchangedVisualStreak = guard.streak;
+  const prepared = await prepareModelObservation(observation);
+  screen.coordinateScale = prepared.scale;
+  const modelObservation = prepared.observation;
   // A browser window's title is the page title, which can echo a signed-in username.
-  const activeWindow = observation.activeWindow;
+  const activeWindow = modelObservation.activeWindow;
   const result = observationToolResult(
     activeWindow?.title
       ? {
-          ...observation,
+          ...modelObservation,
           activeWindow: {
             ...activeWindow,
             title: redactSecrets(activeWindow.title, ctx.secrets),
           },
         }
-      : observation,
+      : modelObservation,
     note,
     screen.lastFrameId,
     visualActionKey ? { unchangedVisualCount: guard.streak.count } : undefined,
   );
-  screen.lastFrameId = observation.frameId;
+  screen.lastFrameId = modelObservation.frameId;
+  if (modelObservation.image?.byteLength) {
+    rememberTurnFrame({
+      botId: ctx.bot.id,
+      mimeType: modelObservation.mimeType,
+      data: Buffer.from(modelObservation.image).toString("base64"),
+    });
+  }
   return result;
 }
 
@@ -231,11 +246,12 @@ export const computerTools: ToolHandlers = {
     const { name } = call;
     const blocked = await screenBlocked(ctx);
     if (blocked) return { error: blocked };
-    return computerScreenToolResult(async () =>
-      formatObservation(
-        ctx,
-        await deps.sandbox.observe(await ctx.computer.get("tool", name), context),
-      ),
+    return computerScreenToolResult(
+      async () =>
+        await formatObservation(
+          ctx,
+          await deps.sandbox.observe(await ctx.computer.get("tool", name), context),
+        ),
     );
   },
   async computer_act(ctx, call) {
@@ -243,11 +259,12 @@ export const computerTools: ToolHandlers = {
     const { name, args } = call;
     const blocked = await screenBlocked(ctx);
     if (blocked) return { error: blocked };
-    const actions = parseComputerActions(args.actions);
-    const visualActionKey = computerVisualActionKey(actions);
-    if (unchangedVisualActionBlocked(ctx.state.screen.unchangedVisualStreak, actions)) {
+    const parsedActions = parseComputerActions(args.actions);
+    const visualActionKey = computerVisualActionKey(parsedActions);
+    if (unchangedVisualActionBlocked(ctx.state.screen.unchangedVisualStreak, parsedActions)) {
       return call.finish(unchangedVisualLoopToolResult(ctx.state.screen.unchangedVisualStreak));
     }
+    const actions = scaleActionsToNativeScreen(parsedActions, ctx.state.screen.coordinateScale);
     ctx.computer.checkpoint.markDirty();
     return computerScreenToolResult(async () => {
       const result = await deps.sandbox.act(
@@ -260,7 +277,7 @@ export const computerTools: ToolHandlers = {
         context,
       );
       return result.observation
-        ? formatObservation(
+        ? await formatObservation(
             ctx,
             result.observation,
             `completed ${result.completed} computer action${result.completed === 1 ? "" : "s"}`,

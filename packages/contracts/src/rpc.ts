@@ -47,6 +47,11 @@ import {
 import { AgentImportSetupStateInput, AgentImportSetupStateSchema } from "./agent-import-setup.js";
 import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import { AnalyticsScreenInput } from "./analytics.js";
+import {
+  AnnouncementIdSchema,
+  AnnouncementSchema,
+  AnnouncementUpsertInputSchema,
+} from "./announcements.js";
 import { PendingApprovalSchema } from "./approvals.js";
 import {
   AssistantAccessSchema,
@@ -82,6 +87,7 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
+import { ComputerCostSummarySchema } from "./computer-cost.js";
 import {
   AccountNoteSchema,
   CheckAccountCrmInput,
@@ -200,6 +206,7 @@ import {
   SpaceAvailabilitySchema,
   SpaceMemoryConfigSchema,
   SpaceNavigationSchema,
+  SpaceRoutineSummarySchema,
   SpaceSchema,
   SpreadsheetPreviewSchema,
   TaughtSkillSchema,
@@ -251,6 +258,7 @@ import {
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
+import { PublishedPageSummarySchema } from "./published-pages.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
 import {
@@ -259,6 +267,7 @@ import {
   RoutineRunCursorSchema,
   RunsListOutputSchema,
 } from "./runs.js";
+import { ScreensFramesInput, ScreensFramesOutputSchema } from "./screens.js";
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
@@ -297,6 +306,11 @@ import {
   SpaceMemberSummarySchema,
   SpaceMembersViewSchema,
 } from "./space-members.js";
+import {
+  TeamMapBroadcastInput,
+  TeamMapBroadcastOutputSchema,
+  TeamMapListOutputSchema,
+} from "./team-map.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -329,7 +343,7 @@ const threadSendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
   text: z.string().optional(),
   /**
-   * Private instructions for the model (ids, tool hints). Stored on the task prompt only —
+   * Private instructions for the model (ids, tool hints). Stored on the task prompt only â€”
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
@@ -813,6 +827,9 @@ export const appContract = {
   computer: {
     status: oc.input(botId).output(ComputerStatusSchema),
     boot: oc.input(botId).output(ComputerStatusSchema),
+    warm: oc
+      .input(z.object({ botId: Id, reason: z.enum(["panel", "composer"]) }))
+      .output(z.object({ warmed: z.boolean(), graphical: z.boolean() })),
     stop: oc.input(botId).output(ComputerStatusSchema),
     recover: oc.input(botId).output(ComputerUpdateSchema),
     reset: oc.input(botId).output(ComputerStatusSchema),
@@ -918,6 +935,7 @@ export const appContract = {
     listForMentions: oc
       .input(z.object({ botIds: z.array(Id).min(1).max(ROUTINE_MENTION_BATCH_MAX) }))
       .output(z.array(z.object({ botId: Id, routines: z.array(RoutineSchema) }))),
+    listSpace: oc.output(z.array(SpaceRoutineSummarySchema)),
     list: oc.input(botId).output(z.array(RoutineSchema)),
     history: oc
       .input(
@@ -1777,14 +1795,29 @@ export const appContract = {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
     platformCredits: oc.output(PlatformCreditsSummarySchema),
+    computerSummary: oc.output(ComputerCostSummarySchema),
   },
   export: {
     bot: oc.input(botId).output(ExportManifestSchema),
     /**
-     * A one-time token for `GET /api/account/export?token=`, which streams the account zip. Needs
-     * a recent identity confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
+     * A one-time token for `GET /api/account/export?token=`, which streams the account zip (or
+     * encrypted backup when a password is supplied in the RPC body). Needs a recent identity
+     * confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
      */
-    accountToken: oc.output(z.object({ token: z.string() })),
+    accountToken: oc
+      .input(
+        z
+          .object({
+            password: z.string().min(12).max(1024).optional(),
+          })
+          .optional(),
+      )
+      .output(
+        z.object({
+          token: z.string(),
+          encrypted: z.boolean().optional(),
+        }),
+      ),
   },
   notifications: {
     registerPush: oc
@@ -1958,6 +1991,37 @@ export const appContract = {
         .input(RunInstagramEngagementInput.optional())
         .output(RunInstagramEngagementOutputSchema),
     },
+  },
+  publishedPages: {
+    list: oc
+      .input(z.object({ botId: Id.optional() }).optional())
+      .output(z.array(PublishedPageSummarySchema)),
+    unpublish: oc.input(z.object({ id: Id })).output(PublishedPageSummarySchema),
+  },
+  announcements: {
+    list: oc
+      .input(z.object({ includeDismissed: z.boolean().optional() }).optional())
+      .output(z.array(AnnouncementSchema)),
+    dismiss: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    restore: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    admin: {
+      list: oc.output(z.array(AnnouncementSchema)),
+      upsert: oc.input(AnnouncementUpsertInputSchema).output(AnnouncementSchema),
+      remove: oc
+        .input(z.object({ id: AnnouncementIdSchema }))
+        .output(z.object({ ok: z.literal(true) })),
+    },
+  },
+  teamMap: {
+    list: oc.output(TeamMapListOutputSchema),
+    broadcast: oc.input(TeamMapBroadcastInput).output(TeamMapBroadcastOutputSchema),
+  },
+  screens: {
+    frames: oc.input(ScreensFramesInput.optional()).output(ScreensFramesOutputSchema),
   },
 };
 

@@ -30,6 +30,7 @@ import {
   computerObservation,
   normalizeWorkspacePath,
 } from "./computer-support.js";
+import { timeComputerStep } from "./computer-timing.js";
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import { readBodyCapped, withAbort } from "./web-ssrf.js";
 import { shouldSkipPortableWorkspaceFile } from "./workspace-save-policy.js";
@@ -401,70 +402,102 @@ export class DockerSandboxProvider implements SandboxProvider {
   }
 
   async observe(computer: ComputerRef, context: AdapterContext): Promise<ComputerObservation> {
-    const res = await fetch(this.url(`/computers/${computer.id}/observe`), {
-      method: "POST",
-      headers: this.headers(context, computer.botId),
-      signal: context.signal,
-    });
-    if (!res.ok)
-      throw new Error(
-        `sandbox observation failed: ${res.status} ${await safeBody(res, context.signal)}`.trim(),
-      );
-    const body = await readSandboxJson<{
-      image: string;
-      mimeType: "image/png" | "image/jpeg";
-      width: number;
-      height: number;
-      cursor?: { x: number; y: number };
-      activeWindow?: { id: string; title?: string };
-    }>(res, context.signal);
-    return computerObservation(Uint8Array.from(Buffer.from(body.image, "base64")), {
-      mimeType: body.mimeType,
-      width: body.width,
-      height: body.height,
-      cursor: body.cursor,
-      activeWindow: body.activeWindow,
-    });
+    return timeComputerStep(
+      "observe",
+      { provider: "docker", computerId: computer.id, roundtripsPerStep: 1 },
+      async () => {
+        const res = await fetch(this.url(`/computers/${computer.id}/observe`), {
+          method: "POST",
+          headers: this.headers(context, computer.botId),
+          signal: context.signal,
+        });
+        if (!res.ok)
+          throw new Error(
+            `sandbox observation failed: ${res.status} ${await safeBody(res, context.signal)}`.trim(),
+          );
+        const body = await readSandboxJson<{
+          image: string;
+          mimeType: "image/png" | "image/jpeg";
+          width: number;
+          height: number;
+          cursor?: { x: number; y: number };
+          activeWindow?: { id: string; title?: string };
+        }>(res, context.signal);
+        return computerObservation(Uint8Array.from(Buffer.from(body.image, "base64")), {
+          mimeType: body.mimeType,
+          width: body.width,
+          height: body.height,
+          cursor: body.cursor,
+          activeWindow: body.activeWindow,
+        });
+      },
+      {
+        extract: (obs) => ({
+          frameBytes: obs.image.byteLength,
+          frameMime: obs.mimeType,
+        }),
+      },
+    );
   }
 
   async act(computer: ComputerRef, request: ComputerActionRequest, context: AdapterContext) {
     const actions = boundedComputerActions(request.actions);
-    const res = await fetch(this.url(`/computers/${computer.id}/actions`), {
-      method: "POST",
-      headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
-      body: JSON.stringify({
-        actions,
-        observe: request.observe,
-        settleMs: clampRounded(request.settleMs ?? 0, 0, 5_000),
-      }),
-      signal: context.signal,
-    });
-    if (!res.ok)
-      throw new Error(
-        `sandbox action failed: ${res.status} ${await safeBody(res, context.signal)}`.trim(),
-      );
-    const body = await readSandboxJson<{
-      completed: number;
-      observation?: {
-        image: string;
-        mimeType: "image/png" | "image/jpeg";
-        width: number;
-        height: number;
-        cursor?: { x: number; y: number };
-        activeWindow?: { id: string; title?: string };
-      };
-    }>(res, context.signal);
-    return {
-      completed: body.completed,
-      ...(body.observation
-        ? {
-            observation: computerObservation(
-              Uint8Array.from(Buffer.from(body.observation.image, "base64")),
-              body.observation,
-            ),
-          }
-        : {}),
-    };
+    return timeComputerStep(
+      "act_total",
+      {
+        provider: "docker",
+        computerId: computer.id,
+        actionsPerCall: actions.length,
+        roundtripsPerStep: 1,
+      },
+      async () => {
+        const res = await fetch(this.url(`/computers/${computer.id}/actions`), {
+          method: "POST",
+          headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
+          body: JSON.stringify({
+            actions,
+            observe: request.observe,
+            settleMs: clampRounded(request.settleMs ?? 0, 0, 5_000),
+          }),
+          signal: context.signal,
+        });
+        if (!res.ok)
+          throw new Error(
+            `sandbox action failed: ${res.status} ${await safeBody(res, context.signal)}`.trim(),
+          );
+        const body = await readSandboxJson<{
+          completed: number;
+          observation?: {
+            image: string;
+            mimeType: "image/png" | "image/jpeg";
+            width: number;
+            height: number;
+            cursor?: { x: number; y: number };
+            activeWindow?: { id: string; title?: string };
+          };
+        }>(res, context.signal);
+        return {
+          completed: body.completed,
+          ...(body.observation
+            ? {
+                observation: computerObservation(
+                  Uint8Array.from(Buffer.from(body.observation.image, "base64")),
+                  body.observation,
+                ),
+              }
+            : {}),
+        };
+      },
+      {
+        extract: (out) =>
+          out.observation
+            ? {
+                frameBytes: out.observation.image.byteLength,
+                frameMime: out.observation.mimeType,
+              }
+            : undefined,
+      },
+    );
   }
 
   async listFiles(

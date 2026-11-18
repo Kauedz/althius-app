@@ -20,6 +20,7 @@ import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ComputerMaintenanceActions } from "../../components/ComputerMaintenanceActions";
 import { computersAreUnavailable } from "../../components/ComputersUnavailableHint";
+import { getComputerPrewarmV2Enabled } from "../../lib/bootstrap";
 import {
   bootComputerOnce,
   createScreenRefocus,
@@ -477,6 +478,20 @@ export function useComputerControls({
     cacheComputerFor(targetBotId, { computer: status });
     await refreshComputerScreen(targetBotId);
   }
+
+  useEffect(() => {
+    if (!getComputerPrewarmV2Enabled()) return;
+    if (panel !== "computer" && !computerOpen) return;
+    const targetId = computerBotId ?? active?.id;
+    if (!targetId) return;
+    if (
+      state.computerRef.current?.botId === targetId &&
+      state.computerRef.current.state === "running"
+    ) {
+      return;
+    }
+    void rpc.computer.warm({ botId: targetId, reason: "panel" }).catch(() => undefined);
+  }, [panel, computerOpen, computerBotId, active?.id]);
 
   useEffect(() => {
     if (panel !== "computer") {

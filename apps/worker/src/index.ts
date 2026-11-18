@@ -22,6 +22,7 @@ import {
   createSequenceDispatcher,
   EnrichmentSettings,
   IntegrationProviderSettings,
+  lastRunUsedGraphicalTools,
   matrixConfigFromEnv,
   platformProviderBudget,
   probeOnWhatsApp,
@@ -33,6 +34,7 @@ import {
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
+  triggerBackgroundComputerPrewarm,
 } from "@althius/adapters";
 import { phoneCallSettings } from "@althius/core";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
@@ -412,6 +414,12 @@ async function main() {
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     assistantExtendedToolsEnabled: process.env.ASSISTANT_EXTENDED_TOOLS_ENABLED === "true",
+    dataToolsEnabled: process.env.DATA_TOOLS_ENABLED === "true",
+    publishedAppsEnabled: process.env.PUBLISHED_APPS_ENABLED === "true",
+    publishedAppsUrl: {
+      apiUrl: process.env.API_URL ?? "http://127.0.0.1:3100",
+      publishedAppsOrigin: process.env.PUBLISHED_APPS_ORIGIN?.trim() || undefined,
+    },
     marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
     marketingAdsDashboardEnabled: process.env.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     instagramEngagementEnabled: process.env.INSTAGRAM_ENGAGEMENT_ENABLED === "true",
@@ -654,6 +662,18 @@ async function main() {
         botId,
         `prewarm:${botId}:${Date.now()}`,
       );
+      if (process.env.COMPUTER_PREWARM_V2_ENABLED === "true") {
+        const graphical = await lastRunUsedGraphicalTools(prisma, botId);
+        triggerBackgroundComputerPrewarm({
+          deps: { prisma, sandbox, home, jobs, events, dataDir },
+          botId,
+          computerId: bot.computerId,
+          context: { ...context, signal: shutdown.signal },
+          reason: "routine",
+          graphical,
+        });
+        return;
+      }
       await provisionComputer({ prisma, sandbox, home, jobs, events, dataDir }, bot.computerId, {
         ...context,
         signal: shutdown.signal,

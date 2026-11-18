@@ -4,7 +4,9 @@ import {
   runReadsThreadHistory,
   toolRequiresExplicitApproval,
 } from "@althius/core";
+import { DATA_INSTRUCTIONS } from "./data-tools.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.js";
+import { PUBLISHED_PAGE_INSTRUCTIONS } from "./published-pages-tools.js";
 import { replyGuidanceForOfferedTools } from "./run-replies.js";
 import type { UserComputerState } from "./run-tools-user-computer.js";
 import { ALTHIUS_VOICE_INSTRUCTION } from "./run-voice.js";
@@ -336,6 +338,8 @@ export function userTurnInstructions(parts: {
   disabledBuiltinTools?: ReadonlySet<string>;
   /** The fleet tools the run was offered (see offeredFleetTools). */
   offeredFleetTools?: readonly string[];
+  dataToolsEnabled?: boolean;
+  publishedAppsEnabled?: boolean;
   userComputer?: UserComputerState;
 }): (string | undefined)[] {
   return [
@@ -377,6 +381,16 @@ export function userTurnInstructions(parts: {
       "render_plot",
       'For charts and data visualization, use the render_plot tool: it renders bar, line, scatter, histogram, heatmap, faceted and many more chart types from a JSON spec and attaches the PNG to the chat. Call render_plot with {"help": true} before your first chart to read the full guide.',
     ),
+    parts.dataToolsEnabled
+      ? offeredBuiltinClause(parts.disabledBuiltinTools, "data_sql", DATA_INSTRUCTIONS)
+      : undefined,
+    parts.publishedAppsEnabled
+      ? offeredBuiltinClause(
+          parts.disabledBuiltinTools,
+          "publish_page",
+          PUBLISHED_PAGE_INSTRUCTIONS,
+        )
+      : undefined,
     offeredBuiltinClause(
       parts.disabledBuiltinTools,
       "add_mcp_server",

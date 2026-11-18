@@ -117,7 +117,11 @@ import { loadPurchaseRedactions } from "./purchase-service.js";
 import { loadReplyContext, messageToAgentHistoryText } from "./reply-context.js";
 import { backOffRoutineAfterAccountError } from "./routine-backoff.js";
 import { lateRoutineRunInstruction } from "./routine-lateness.js";
-import { lazyRunComputer, shouldPrewarmBotComputer } from "./run-computer.js";
+import {
+  lazyRunComputer,
+  recordBotGraphicalToolUsage,
+  shouldPrewarmBotComputer,
+} from "./run-computer.js";
 import type {
   RunComputerUseState,
   RunContext,
@@ -1019,6 +1023,11 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             ),
           })
         ) {
+          getLogger().info("computer.warmed", {
+            reason: "message",
+            botId: bot.id,
+            computerId: storedComputer.id,
+          });
           runComputer.prewarm();
         }
         const computerKind = (await deps.sandbox.provisionKind?.()) ?? storedComputer.kind;
@@ -1185,6 +1194,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           ...selectBuiltinToolsForRun({
             ticketBoardEnabled: deps.ticketBoardEnabled,
             assistantExtendedToolsEnabled: deps.assistantExtendedToolsEnabled,
+            dataToolsEnabled: deps.dataToolsEnabled,
+            publishedAppsEnabled: deps.publishedAppsEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
             marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
             instagramEngagementEnabled: deps.instagramEngagementEnabled,
@@ -1670,6 +1681,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             replyGuidance: runReplyGuidance(run.trigger),
             disabledBuiltinTools,
             offeredFleetTools: offeredFleetTools(builtins),
+            dataToolsEnabled: deps.dataToolsEnabled,
+            publishedAppsEnabled: deps.publishedAppsEnabled,
             userComputer,
           })
             .filter((instruction): instruction is string => Boolean(instruction))
@@ -1940,6 +1953,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           tool: computerUse.tool,
           ready: Boolean(computerUse.screenRelease),
         });
+        recordBotGraphicalToolUsage(run.botId, computerUse.tool);
         detachShutdown?.();
         clearInterval(heartbeat);
         if (!lease.retainComputer) {

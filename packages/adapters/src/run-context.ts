@@ -140,9 +140,12 @@ export interface EffectState {
   storedTurnCheckpoint: boolean;
 }
 
+import type { ScreenCoordinateScale } from "./computer-observation-jpeg.js";
+
 export interface ScreenState {
   lastFrameId: string | undefined;
   unchangedVisualStreak: UnchangedVisualStreak;
+  coordinateScale?: ScreenCoordinateScale;
 }
 
 /** What one attempt changes while it runs. Every piece shares these objects by reference. */

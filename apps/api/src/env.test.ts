@@ -86,6 +86,75 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, ASSISTANT_EXTENDED_TOOLS_ENABLED: "true" }).assistantExtendedToolsEnabled,
     ).toBe(true);
+    expect(loadEnv({ ...base }).computerTimingEnabled).toBe(false);
+    expect(loadEnv({ ...base, COMPUTER_TIMING_ENABLED: "true" }).computerTimingEnabled).toBe(true);
+    expect(loadEnv({ ...base }).computerObservationJpegEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_OBSERVATION_JPEG_ENABLED: "true" })
+        .computerObservationJpegEnabled,
+    ).toBe(true);
+    expect(loadEnv({ ...base }).computerFusedActionsEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_FUSED_ACTIONS_ENABLED: "true" }).computerFusedActionsEnabled,
+    ).toBe(true);
+    expect(loadEnv({ ...base }).computerPrewarmV2Enabled).toBe(false);
+    expect(loadEnv({ ...base }).computerPrewarmMaxConcurrent).toBe(2);
+    expect(
+      loadEnv({
+        ...base,
+        COMPUTER_PREWARM_V2_ENABLED: "true",
+        COMPUTER_PREWARM_MAX_CONCURRENT: "4",
+      }),
+    ).toMatchObject({
+      computerPrewarmV2Enabled: true,
+      computerPrewarmMaxConcurrent: 4,
+    });
+    expect(loadEnv({ ...base }).computerCostMeteringEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, COMPUTER_COST_METERING_ENABLED: "true" }).computerCostMeteringEnabled,
+    ).toBe(true);
+    expect(loadEnv(base).accountBackupEncryptionEnabled).toBe(false);
+    for (const value of ["false", "1", ""]) {
+      expect(
+        loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: value })
+          .accountBackupEncryptionEnabled,
+      ).toBe(false);
+    }
+    expect(
+      loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: "true" })
+        .accountBackupEncryptionEnabled,
+    ).toBe(true);
+    expect(loadEnv(base).dataToolsEnabled).toBe(false);
+    expect(loadEnv({ ...base, DATA_TOOLS_ENABLED: "true" }).dataToolsEnabled).toBe(true);
+    expect(loadEnv(base).publishedAppsEnabled).toBe(false);
+    expect(loadEnv({ ...base, PUBLISHED_APPS_ENABLED: "true" }).publishedAppsEnabled).toBe(true);
+    expect(
+      loadEnv({
+        ...base,
+        PUBLISHED_APPS_ENABLED: "true",
+        PUBLISHED_APPS_ORIGIN: "https://pages.example.com",
+      }).publishedAppsOrigin,
+    ).toBe("https://pages.example.com");
+    expect(loadEnv(base).announcementsEnabled).toBe(false);
+    expect(loadEnv({ ...base, ANNOUNCEMENTS_ENABLED: "true" }).announcementsEnabled).toBe(true);
+    expect(loadEnv(base).teamMapEnabled).toBe(false);
+    expect(loadEnv(base).teamMapBroadcastEnabled).toBe(false);
+    expect(loadEnv({ ...base, TEAM_MAP_ENABLED: "true" }).teamMapEnabled).toBe(true);
+    expect(loadEnv({ ...base, TEAM_MAP_BROADCAST_ENABLED: "true" }).teamMapBroadcastEnabled).toBe(
+      true,
+    );
+    expect(loadEnv(base).automationsPageEnabled).toBe(false);
+    expect(loadEnv({ ...base, AUTOMATIONS_PAGE_ENABLED: "true" }).automationsPageEnabled).toBe(
+      true,
+    );
+    expect(loadEnv(base).grokBotImportEnabled).toBe(false);
+    expect(loadEnv(base).agentImportLocalAppsEnabled).toBe(false);
+    expect(loadEnv(base).screensGridEnabled).toBe(false);
+    expect(loadEnv({ ...base, GROK_BOT_IMPORT_ENABLED: "true" }).grokBotImportEnabled).toBe(true);
+    expect(
+      loadEnv({ ...base, AGENT_IMPORT_LOCAL_APPS_ENABLED: "true" }).agentImportLocalAppsEnabled,
+    ).toBe(true);
+    expect(loadEnv({ ...base, SCREENS_GRID_ENABLED: "true" }).screensGridEnabled).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

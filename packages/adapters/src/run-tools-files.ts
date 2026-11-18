@@ -1,9 +1,11 @@
 import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
 import { inferAttachmentMimeType, isBackgroundRunTrigger } from "@althius/core";
 import { resolveBotWorkspacePath } from "./computer-support.js";
+import { executeDataTool } from "./data-tools.js";
 import { desktopProtectionGuardMessage } from "./desktop-command-guard.js";
 import { protectedActivateScriptWriteRefusal } from "./desktop-guard-words.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
+import { executePublishedPageTool } from "./published-pages-tools.js";
 import type { RunContext } from "./run-context.js";
 import { persistMessageInTransaction, publishMessage } from "./run-messages.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
@@ -23,6 +25,25 @@ function runWorkspace(ctx: RunContext, call: ToolCall): RunWorkspace {
     markDirty: () => ctx.computer.checkpoint.markDirty(),
     context: ctx.context,
     runSecrets: ctx.secrets,
+  };
+}
+
+function makeDataToolHandler(toolName: string) {
+  return async (ctx: RunContext, call: ToolCall) => {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executeDataTool(deps, {
+        name: toolName,
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
   };
 }
 
@@ -175,6 +196,43 @@ export const fileTools: ToolHandlers = {
         args: call.args,
         publish: async (blocks) => {
           await publishMessage(deps, run, "bot", blocks);
+        },
+      }),
+    );
+  },
+  data_load: makeDataToolHandler("data_load"),
+  data_describe: makeDataToolHandler("data_describe"),
+  data_sql: makeDataToolHandler("data_sql"),
+  data_show: makeDataToolHandler("data_show"),
+  data_export: makeDataToolHandler("data_export"),
+  async publish_page(ctx, call) {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executePublishedPageTool(deps, {
+        name: "publish_page",
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
+  },
+  async unpublish_page(ctx, call) {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executePublishedPageTool(deps, {
+        name: "unpublish_page",
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
         },
       }),
     );

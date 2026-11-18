@@ -53,7 +53,27 @@ export type AlthiusDesktopSpeechEvent =
   | { session: number; type: "error"; error: string }
   | { session: number; type: "end" };
 
+export type LocalAiAppId =
+  | "claude-code"
+  | "claude-desktop"
+  | "cursor"
+  | "codex"
+  | "gemini"
+  | "openclaw"
+  | "hermes";
+
+export interface LocalAiAppDetection {
+  id: LocalAiAppId;
+  label: string;
+  folderName: string;
+}
+
 export interface AlthiusDesktop {
+  /** Detects local AI app folders by name/presence only; never reads file contents until chosen. */
+  agentImport?: {
+    scanApps: () => Promise<LocalAiAppDetection[]>;
+    readAppFiles: (appId: LocalAiAppId) => Promise<Array<{ path: string; content: string }>>;
+  };
   /** Optional for compatibility with older desktop releases. */
   badge?: {
     set: (count: number) => Promise<boolean>;

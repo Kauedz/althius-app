@@ -28,9 +28,19 @@ import { PageLoading } from "./components/PageLoading";
 import { SubscriptionGate } from "./components/SubscriptionGate";
 import { authClient } from "./lib/auth";
 import {
+  getAnnouncementsEnabled,
+  getAutomationsPageEnabled,
+  getPublishedAppsEnabled,
+  getScreensGridEnabled,
+  getTeamMapEnabled,
   getTicketBoardEnabled,
   isAnyMarketingEnabled,
+  subscribeAnnouncementsEnabled,
+  subscribeAutomationsPageEnabled,
   subscribeMarketingFlags,
+  subscribePublishedAppsEnabled,
+  subscribeScreensGridEnabled,
+  subscribeTeamMapEnabled,
   subscribeTicketBoardEnabled,
 } from "./lib/bootstrap";
 import { syncCallIdentity } from "./lib/call-session";
@@ -75,7 +85,25 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/Artifacts").then((module) => module.ArtifactsPage),
 );
+const PublishedAppsPage = lazyComponent(() =>
+  import("./pages/PublishedApps").then((module) => module.PublishedAppsPage),
+);
+const AnnouncementsPage = lazyComponent(() =>
+  import("./pages/AnnouncementsPage").then((module) => module.AnnouncementsPage),
+);
+const AdminAnnouncementsPage = lazyComponent(() =>
+  import("./pages/AdminAnnouncements").then((module) => module.AdminAnnouncementsPage),
+);
 const BoardPage = lazyComponent(() => import("./pages/Board").then((module) => module.BoardPage));
+const TeamMapPage = lazyComponent(() =>
+  import("./pages/team-map/TeamMapPage").then((module) => module.TeamMapPage),
+);
+const AutomationsPage = lazyComponent(() =>
+  import("./pages/automations/AutomationsPage").then((module) => module.AutomationsPage),
+);
+const ScreensPage = lazyComponent(() =>
+  import("./pages/screens/ScreensPage").then((module) => module.ScreensPage),
+);
 const AdminPluginsPage = lazyComponent(() =>
   import("./pages/AdminPluginsPage").then((module) => module.AdminPluginsPage),
 );
@@ -156,6 +184,31 @@ function SessionApp() {
   const ticketBoardEnabled = useSyncExternalStore(
     subscribeTicketBoardEnabled,
     getTicketBoardEnabled,
+    () => false,
+  );
+  const publishedAppsEnabled = useSyncExternalStore(
+    subscribePublishedAppsEnabled,
+    getPublishedAppsEnabled,
+    () => false,
+  );
+  const announcementsEnabled = useSyncExternalStore(
+    subscribeAnnouncementsEnabled,
+    getAnnouncementsEnabled,
+    () => false,
+  );
+  const teamMapEnabled = useSyncExternalStore(
+    subscribeTeamMapEnabled,
+    getTeamMapEnabled,
+    () => false,
+  );
+  const automationsPageEnabled = useSyncExternalStore(
+    subscribeAutomationsPageEnabled,
+    getAutomationsPageEnabled,
+    () => false,
+  );
+  const screensGridEnabled = useSyncExternalStore(
+    subscribeScreensGridEnabled,
+    getScreensGridEnabled,
     () => false,
   );
   const marketingEnabled = useSyncExternalStore(
@@ -323,6 +376,18 @@ function SessionApp() {
                   )
                 }
               />
+              {announcementsEnabled ? (
+                <Route
+                  path="/admin/announcements"
+                  element={
+                    user ? (
+                      <AdminAnnouncementsPage />
+                    ) : (
+                      <Navigate to="/sign-in?next=/admin/announcements" replace />
+                    )
+                  }
+                />
+              ) : null}
               <Route
                 path="/invite/:invitationId"
                 element={
@@ -362,7 +427,20 @@ function SessionApp() {
                 ) : null}
                 <Route path="/app/artifacts" element={<ArtifactsPage />} />
                 <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
+                {publishedAppsEnabled ? (
+                  <Route path="/app/published-apps" element={<PublishedAppsPage />} />
+                ) : null}
+                {announcementsEnabled ? (
+                  <Route path="/app/announcements" element={<AnnouncementsPage />} />
+                ) : null}
                 {ticketBoardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}
+                {teamMapEnabled ? <Route path="/app/equipe" element={<TeamMapPage />} /> : null}
+                {automationsPageEnabled ? (
+                  <Route path="/app/automations" element={<AutomationsPage />} />
+                ) : null}
+                {screensGridEnabled ? (
+                  <Route path="/app/screens" element={<ScreensPage />} />
+                ) : null}
                 <Route path="/app/x/:linkId" element={<NavLinkPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
               </Route>

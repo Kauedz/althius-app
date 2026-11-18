@@ -21,6 +21,8 @@ import { ArtifactFileCard } from "../../components/ArtifactFileCard";
 import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
+import { DataResultCard, isDataResultArtifact } from "../../components/DataResultCard";
+import { isPublishedPageArtifact, PublishedPageCard } from "../../components/PublishedPageCard";
 import { SubagentCard } from "../../components/SubagentCard";
 import {
   StandaloneToolActivity,
@@ -477,13 +479,27 @@ export const MessageView = memo(function MessageView({
                 key={i}
                 className={`flex ${message.role === "user" && !personName ? "justify-end" : "justify-start"}`}
               >
-                <ArtifactFileCard
-                  target={artifactTarget}
-                  artifactId={block.artifactId}
-                  name={block.name}
-                  mimeType={block.mimeType}
-                  size={block.size}
-                />
+                {isDataResultArtifact(block.name, block.mimeType) ? (
+                  <DataResultCard
+                    target={artifactTarget}
+                    artifactId={block.artifactId}
+                    name={block.name}
+                  />
+                ) : isPublishedPageArtifact(block.name, block.mimeType) ? (
+                  <PublishedPageCard
+                    target={artifactTarget}
+                    artifactId={block.artifactId}
+                    name={block.name}
+                  />
+                ) : (
+                  <ArtifactFileCard
+                    target={artifactTarget}
+                    artifactId={block.artifactId}
+                    name={block.name}
+                    mimeType={block.mimeType}
+                    size={block.size}
+                  />
+                )}
               </div>
             );
           }

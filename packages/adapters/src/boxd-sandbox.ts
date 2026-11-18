@@ -488,6 +488,7 @@ export class BoxdSandboxProvider implements SandboxProvider {
 
   /** Suspends the machine with its memory and disk; the next command wakes it in milliseconds. */
   async stop(computer: ComputerRef) {
+    this.desktops.invalidateComputer(computer.id);
     const id = this.id(computer);
     try {
       const machine = await this.client.machines.get(id);
@@ -499,6 +500,7 @@ export class BoxdSandboxProvider implements SandboxProvider {
   }
 
   async destroy(computer: ComputerRef, _context: AdapterContext) {
+    this.desktops.invalidateComputer(computer.id);
     const id = this.id(computer);
     this.forget(id);
     try {

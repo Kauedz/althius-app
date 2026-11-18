@@ -177,6 +177,34 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Create a spreadsheet`,
     about: t`Creates a formatted Excel (.xlsx) or CSV spreadsheet directly in the chat.`,
   }),
+  data_load: () => ({
+    name: t`Load data file`,
+    about: t`Loads a CSV, TSV, JSON, or Excel table from the assistant workspace for SQL queries.`,
+  }),
+  data_describe: () => ({
+    name: t`Inspect table columns`,
+    about: t`Summarizes loaded table columns, null rates, and sample values.`,
+  }),
+  data_sql: () => ({
+    name: t`Query table with SQL`,
+    about: t`Runs a read-only SQL query and caps returned rows.`,
+  }),
+  data_show: () => ({
+    name: t`Show table or chart`,
+    about: t`Posts a compact table or chart artifact card into the conversation.`,
+  }),
+  data_export: () => ({
+    name: t`Export query result`,
+    about: t`Writes query results back to CSV or JSON in the workspace.`,
+  }),
+  publish_page: () => ({
+    name: t`Publish a page`,
+    about: t`Publishes an HTML dashboard or static site at an unguessable public link after approval.`,
+  }),
+  unpublish_page: () => ({
+    name: t`Unpublish a page`,
+    about: t`Takes a published public page offline immediately.`,
+  }),
   list_files: () => ({ name: t`List files` }),
   read_file: () => ({ name: t`Read a file` }),
   write_file: () => ({ name: t`Save a file` }),

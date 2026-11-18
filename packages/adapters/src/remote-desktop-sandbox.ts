@@ -147,6 +147,8 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
   private readonly boxes = new Map<string, RemoteDesktop>();
   private readonly connections = new Map<string, Promise<RemoteDesktop>>();
   private readonly lastTouchedAt = new Map<string, number>();
+  private readonly sessionStartedAt = new Map<string, number>();
+  private readonly inFlightCounts = new Map<string, number>();
 
   constructor(
     private readonly config: {
@@ -157,8 +159,45 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
       template: string;
       fallbackTemplate?: string;
       isTimeoutError: (error: unknown) => boolean;
+      sessionLimitMs?: number;
+      now?: () => number;
     },
   ) {}
+
+  private nowMs(): number {
+    return this.config.now?.() ?? Date.now();
+  }
+
+  private sessionLimitMs(): number | null {
+    if (this.config.sessionLimitMs && this.config.sessionLimitMs > 0) {
+      return this.config.sessionLimitMs;
+    }
+    const raw = process.env.E2B_SESSION_LIMIT_MS?.trim();
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  private async renewSessionIfApproachingLimit(id: string): Promise<void> {
+    const limitMs = this.sessionLimitMs();
+    if (!limitMs) return;
+    const started = this.sessionStartedAt.get(id);
+    if (started === undefined) return;
+    const marginMs = Math.min(5 * 60_000, Math.floor(limitMs * 0.1));
+    const renewAfterMs = Math.max(1_000, limitMs - marginMs);
+    if (this.nowMs() - started < renewAfterMs) return;
+    // Never interrupt an active in-flight command; pause+resume only between commands.
+    if ((this.inFlightCounts.get(id) ?? 0) > 0) return;
+
+    const cached = this.boxes.get(id);
+    this.boxes.delete(id);
+    this.lastTouchedAt.delete(id);
+    this.sessionStartedAt.delete(id);
+    if (cached) {
+      await this.config.sdk.pause(id, { apiKey: this.config.apiKey }).catch(() => undefined);
+    }
+    await this.connect(id, true);
+  }
 
   describe() {
     return {
@@ -215,7 +254,8 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
           throw new Error("computer connection stopped during teardown");
         }
         this.boxes.set(connected.sandboxId, connected);
-        this.lastTouchedAt.set(connected.sandboxId, Date.now());
+        this.lastTouchedAt.set(connected.sandboxId, this.nowMs());
+        this.sessionStartedAt.set(connected.sandboxId, this.nowMs());
         return connected;
       })
       .finally(() => {
@@ -241,7 +281,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
       return new Error("computer stopped during the request");
     }
     this.drop(id, desktop);
-    await this.connect(id);
+    await this.connect(id, true);
     return new Error("computer was not running and has been resumed; try again");
   }
 
@@ -249,11 +289,18 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     computer: ComputerRef,
     work: (desktop: RemoteDesktop) => Promise<T>,
   ): Promise<T> {
+    const id = sandboxId(computer);
+    await this.renewSessionIfApproachingLimit(id);
     const desktop = await this.box(computer);
+    this.inFlightCounts.set(id, (this.inFlightCounts.get(id) ?? 0) + 1);
     try {
       return await work(desktop);
     } catch (error) {
       throw await this.recover(computer, desktop, error);
+    } finally {
+      const next = (this.inFlightCounts.get(id) ?? 1) - 1;
+      if (next <= 0) this.inFlightCounts.delete(id);
+      else this.inFlightCounts.set(id, next);
     }
   }
 
@@ -294,7 +341,8 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
       remoteDesktopCreateOptions(request.botId, this.config.apiKey),
     );
     this.boxes.set(desktop.sandboxId, desktop);
-    this.lastTouchedAt.set(desktop.sandboxId, Date.now());
+    this.lastTouchedAt.set(desktop.sandboxId, this.nowMs());
+    this.sessionStartedAt.set(desktop.sandboxId, this.nowMs());
     return {
       id: desktop.sandboxId,
       botId: request.botId,
@@ -493,6 +541,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
   async stop(computer: ComputerRef, _context: AdapterContext): Promise<void> {
     const id = sandboxId(computer);
     this.forget(id);
+    this.desktops.invalidateComputer(computer.id);
     // A failed pause leaves the sandbox running and billing, so the caller must know.
     await this.config.sdk.pause(id, { apiKey: this.config.apiKey });
   }
@@ -500,6 +549,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
   async destroy(computer: ComputerRef, _context: AdapterContext): Promise<void> {
     const id = sandboxId(computer);
     this.forget(id);
+    this.desktops.invalidateComputer(computer.id);
     // Killing by id never resumes a paused sandbox; false means it was already gone.
     await this.config.sdk.kill(id, { apiKey: this.config.apiKey });
   }
@@ -526,6 +576,8 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     this.boxes.delete(id);
     this.connections.delete(id);
     this.lastTouchedAt.delete(id);
+    this.sessionStartedAt.delete(id);
+    this.desktops.invalidateComputer(id);
   }
 
   /** Drop a failed handle unless a reconnect has already replaced it. */
