@@ -18,6 +18,7 @@ import {
   interactionList,
   signalAdd,
 } from "./account-tools.js";
+import { ApifySettings } from "./apify-settings.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
@@ -33,6 +34,7 @@ import {
   contentCalendarListTool,
   contentPostProposeTool,
   contentPostUpdateTool,
+  instagramEngagementRunTool,
 } from "./marketing-tools.js";
 import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
@@ -690,6 +692,22 @@ export const taskTools: ToolHandlers = {
           prisma: deps.prisma,
           marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
           composio: async () => deps.connectors?.managed("composio") ?? deps.connector,
+        },
+        run.spaceId,
+        call.args,
+      ),
+    );
+  },
+  async instagram_engagement_run(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await instagramEngagementRunTool(
+        {
+          prisma: deps.prisma,
+          instagramEngagementEnabled: deps.instagramEngagementEnabled,
+          instagramEngagementLikesEnabled: deps.instagramEngagementLikesEnabled,
+          composio: async () => deps.connectors?.managed("composio") ?? deps.connector,
+          apifyToken: () => new ApifySettings(deps.prisma, deps.secretStore).resolve(),
         },
         run.spaceId,
         call.args,

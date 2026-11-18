@@ -226,6 +226,15 @@ const INSTAGRAM_TOOLS: SessionTools = [
     properties: { creation_id: { type: "string" } },
     required: ["creation_id"],
   }),
+  functionTool("INSTAGRAM_LIST_MEDIA", "List recent posts of the connected Instagram account", {
+    type: "object",
+    properties: { ig_user_id: { type: "string" }, limit: { type: "integer" } },
+  }),
+  functionTool("INSTAGRAM_GET_POST_COMMENTS", "List comments on an Instagram media post", {
+    type: "object",
+    properties: { media_id: { type: "string" }, limit: { type: "integer" } },
+    required: ["media_id"],
+  }),
 ];
 
 const LINKEDIN_TOOLS: SessionTools = [
@@ -632,6 +641,41 @@ export class FakeComposioClient implements ComposioClient {
       const nextStatus = this.instagramStatusQueue.shift() ?? "FINISHED";
       return {
         data: { ok: true, tool, id: args.creation_id ?? "ig_media_1", status_code: nextStatus },
+        error: null,
+      };
+    }
+    if (tool === "INSTAGRAM_LIST_MEDIA") {
+      return {
+        data: {
+          media: [
+            {
+              id: "ig_post_1",
+              permalink: "https://www.instagram.com/p/FAKE_ENG_1/",
+              timestamp: "2027-01-10T10:00:00.000Z",
+            },
+          ],
+        },
+        error: null,
+      };
+    }
+    if (tool === "INSTAGRAM_GET_POST_COMMENTS") {
+      return {
+        data: {
+          comments: [
+            {
+              id: "cmt_1",
+              username: "acme.oficial",
+              text: "Excelente material B2B!",
+              timestamp: "2027-01-10T11:00:00.000Z",
+            },
+            {
+              id: "cmt_2",
+              username: "joao.pessoal123",
+              text: "Muito bom",
+              timestamp: "2027-01-10T11:05:00.000Z",
+            },
+          ],
+        },
         error: null,
       };
     }

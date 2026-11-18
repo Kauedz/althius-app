@@ -33,6 +33,39 @@ const hoisted = vi.hoisted(() => ({
     campaigns: [],
     daily: [],
   } as AdOverviewOutput,
+  engagementSummary: {
+    matchedCompaniesCount: 1,
+    totalEngagements: 1,
+    unmatchedCount: 1,
+    matched: [
+      {
+        id: "eng-1",
+        accountId: "acc-1",
+        accountName: "Acme Tecnologia",
+        accountDomain: "acme.com.br",
+        handle: "acme.br",
+        kind: "comment" as const,
+        postId: "p1",
+        postUrl: "https://instagram.com/p/1",
+        commentText: "Excelente!",
+        confidence: "high" as const,
+        matchReason: "bio_domain",
+        occurredAt: "2027-01-10T10:00:00.000Z",
+      },
+    ],
+  },
+  unmatchedHandles: [
+    {
+      handle: "joao.pessoal",
+      lastKind: "comment" as const,
+      interactions: 2,
+      isBusinessAccount: false,
+      businessCategory: null,
+      externalUrl: null,
+      lastOccurredAt: "2027-01-10T10:05:00.000Z",
+    },
+  ],
+  forgetHandle: vi.fn(async () => true),
 }));
 
 vi.mock("@lingui/react/macro", () => {
@@ -114,6 +147,20 @@ vi.mock("../../lib/marketing/use-marketing-ads", () => ({
     selectAccount: vi.fn(),
     syncNow: vi.fn(),
     connectPlatform: vi.fn(),
+  }),
+}));
+
+vi.mock("../../lib/marketing/use-marketing-engagement", () => ({
+  useMarketingEngagement: () => ({
+    summary: hoisted.engagementSummary,
+    unmatched: hoisted.unmatchedHandles,
+    loading: false,
+    error: false,
+    running: false,
+    lastRun: null,
+    runCollect: vi.fn(),
+    forgetHandle: hoisted.forgetHandle,
+    refresh: vi.fn(),
   }),
 }));
 
@@ -302,5 +349,32 @@ describe("MarketingPage", () => {
     expect(container.textContent).toContain("Search Outbound B2B");
     expect(container.textContent).not.toContain("Pause campaign");
     expect(container.textContent).not.toContain("Edit budget");
+  });
+
+  it("renders Engagement tab with matched B2B companies and LGPD Forget action when enabled", async () => {
+    hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, instagramEngagementEnabled: true };
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+
+    const tabs = [...container.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
+    expect(tabs).toEqual(["Engagement"]);
+    expect(container.textContent).toContain("Acme Tecnologia");
+    expect(container.textContent).toContain("Companies that engaged on Instagram");
+    expect(container.textContent).not.toContain("Leads PF");
+
+    const forgetBtn = [...container.querySelectorAll("button")].find((btn) =>
+      btn.textContent?.includes("Forget"),
+    );
+    expect(forgetBtn).toBeDefined();
+    await act(async () => {
+      forgetBtn?.click();
+    });
+    expect(hoisted.forgetHandle).toHaveBeenCalledWith("joao.pessoal");
   });
 });

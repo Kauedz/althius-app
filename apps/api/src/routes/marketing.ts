@@ -1,6 +1,8 @@
 import {
   AD_PLATFORM_TOOLKITS,
+  ApifySettings,
   authConfigsFromEnv,
+  collectInstagramEngagement,
   createComposioSchemaGuard,
   syncSpaceAds,
 } from "@althius/adapters";
@@ -12,10 +14,13 @@ import {
   createContentPost,
   disconnectMarketingChannel,
   duplicateContentPost,
+  forgetInstagramHandle,
   getAdsOverview,
   getContentPost,
+  getInstagramEngagementSummary,
   listAdAccounts,
   listContentPosts,
+  listInstagramUnmatchedHandles,
   listMarketingChannels,
   markContentPostPublished,
   rejectContentPost,
@@ -70,7 +75,13 @@ function adsConnectionState(input: {
 }
 
 export function marketingRoutes(ctx: RouterContext) {
-  const { deps, marketingAnyEnabled, marketingAdsEnabled, marketingPostsEnabled } = ctx;
+  const {
+    deps,
+    marketingAnyEnabled,
+    marketingAdsEnabled,
+    marketingPostsEnabled,
+    instagramEngagementEnabled,
+  } = ctx;
   const apiUrl = () => deps.env.apiUrl ?? deps.env.webOrigin;
 
   async function resolveComposio() {
@@ -316,6 +327,41 @@ export function marketingRoutes(ctx: RouterContext) {
           }
           return result;
         }),
+      },
+      engagement: {
+        summary: instagramEngagementEnabled.marketing.engagement.summary.handler(
+          async ({ context }) => getInstagramEngagementSummary(deps.prisma, context.actor.spaceId),
+        ),
+        unmatched: {
+          list: instagramEngagementEnabled.marketing.engagement.unmatched.list.handler(
+            async ({ context }) =>
+              listInstagramUnmatchedHandles(deps.prisma, context.actor.spaceId),
+          ),
+        },
+        forget: instagramEngagementEnabled.marketing.engagement.forget.handler(
+          async ({ context, input }) => {
+            const deleted = await forgetInstagramHandle(
+              deps.prisma,
+              context.actor.spaceId,
+              input.handle,
+            );
+            return { deleted };
+          },
+        ),
+        run: instagramEngagementEnabled.marketing.engagement.run.handler(
+          async ({ context, input }) =>
+            collectInstagramEngagement(
+              {
+                prisma: deps.prisma,
+                composio: resolveComposio,
+                apifyToken: () => new ApifySettings(deps.prisma, deps.secrets).resolve(),
+                enabled: deps.env.instagramEngagementEnabled === true,
+                likesEnabled: deps.env.instagramEngagementLikesEnabled === true,
+              },
+              context.actor.spaceId,
+              input ?? {},
+            ),
+        ),
       },
     },
   };

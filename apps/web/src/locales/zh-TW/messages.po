@@ -977,6 +977,10 @@ msgstr ""
 msgid "Account scope"
 msgstr ""
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Account type"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
 msgstr ""
@@ -2156,6 +2160,10 @@ msgstr ""
 msgid "Built-in"
 msgstr "內建"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Business account"
+msgstr ""
+
 #: src/pages/sequences/step-editor.tsx
 msgid "Business days"
 msgstr ""
@@ -2495,6 +2503,10 @@ msgstr ""
 msgid "Check in."
 msgstr "報到。"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check Instagram engagement"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "請檢查 API 金鑰或登入，然後重新測試。"
@@ -2811,6 +2823,10 @@ msgstr ""
 msgid "Collection"
 msgstr "集合"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Collection complete:"
+msgstr ""
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
 msgstr "顏色"
@@ -2877,6 +2893,10 @@ msgstr ""
 msgid "Compact"
 msgstr "緊湊"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "companies"
+msgstr ""
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
@@ -2884,6 +2904,10 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Companies that engaged on Instagram"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -2906,6 +2930,14 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company interactions"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company match"
 msgstr ""
 
 #: src/pages/AdminCompanies.tsx
@@ -3393,6 +3425,10 @@ msgstr ""
 msgid "Cost"
 msgstr "費用"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Cost cap reached"
+msgstr ""
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr ""
@@ -3655,6 +3691,10 @@ msgstr "無法載入憑證。"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Could not load Instagram engagement."
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -4745,6 +4785,14 @@ msgstr "技能草稿"
 msgid "Drag, drop, or paste an image"
 msgstr "拖放或貼上圖片"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry run:"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry-run preview"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Due date"
 msgstr ""
@@ -5369,6 +5417,10 @@ msgid "Finds {0} companies."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads)."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
 msgstr ""
 
@@ -5448,6 +5500,14 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget (LGPD)"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -5639,6 +5699,10 @@ msgstr "群組更新"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Handle"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -6127,6 +6191,7 @@ msgstr "整合"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Interactions"
 msgstr ""
 
@@ -6780,6 +6845,14 @@ msgstr "Markdown 表格"
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "matched companies"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Matched companies"
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -7670,6 +7743,10 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "No company engagement signals recorded yet."
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -8868,6 +8945,10 @@ msgstr ""
 msgid "Professional profiles"
 msgstr ""
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "profile lookups"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "程式：{name}"
@@ -9835,6 +9916,10 @@ msgstr ""
 msgid "Run at"
 msgstr "執行時間"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Run collection"
+msgstr ""
+
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
 msgstr "執行紀錄"
@@ -10765,6 +10850,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "signals"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -12007,6 +12096,10 @@ msgstr ""
 msgid "Unassigned"
 msgstr "未分配"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unclassified"
+msgstr ""
+
 #. placeholder {0}: unconfirmedCandidates.length
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Unconfirmed ({0})"
@@ -12022,6 +12115,18 @@ msgstr "解除安裝"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Unknown contact"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "unmatched"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched handles (not added as leads)"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched profiles"
 msgstr ""
 
 #: src/components/call/CallCard.tsx
@@ -12456,6 +12561,7 @@ msgstr "Webhook"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Website"
 msgstr ""
 

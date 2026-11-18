@@ -24,6 +24,7 @@ import {
 } from "@althius/db";
 import { syncSpaceAds } from "./ads-sync.js";
 import { createComposioSchemaGuard } from "./composio-schema-guard.js";
+import { collectInstagramEngagement } from "./instagram-engagement.js";
 
 const botAdsSchemaGuard = createComposioSchemaGuard();
 
@@ -31,7 +32,10 @@ export interface MarketingToolsDeps {
   prisma: PrismaClient;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
+  instagramEngagementEnabled?: boolean;
+  instagramEngagementLikesEnabled?: boolean;
   composio?: () => Promise<Pick<ConnectorProvider, "execute"> | undefined>;
+  apifyToken?: () => Promise<string | undefined>;
 }
 
 function asOneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
@@ -287,6 +291,40 @@ export async function adsSyncNowTool(
       trigger: "bot",
       platform,
       adAccountId,
+    },
+  );
+}
+
+export async function instagramEngagementRunTool(
+  deps: MarketingToolsDeps,
+  spaceId: string,
+  args: Record<string, unknown>,
+) {
+  if (!deps.instagramEngagementEnabled) {
+    return { error: "Instagram engagement monitor is disabled." };
+  }
+  // Safe default: dryRun is true unless explicitly requested false.
+  const dryRun = args.dryRun !== false;
+  const maxPosts = typeof args.maxPosts === "number" ? args.maxPosts : undefined;
+  const maxCommentsPerPost =
+    typeof args.maxCommentsPerPost === "number" ? args.maxCommentsPerPost : undefined;
+  const maxProfileLookups =
+    typeof args.maxProfileLookups === "number" ? args.maxProfileLookups : undefined;
+
+  return collectInstagramEngagement(
+    {
+      prisma: deps.prisma,
+      composio: deps.composio ?? (async () => undefined),
+      apifyToken: deps.apifyToken,
+      enabled: true,
+      likesEnabled: Boolean(deps.instagramEngagementLikesEnabled),
+    },
+    spaceId,
+    {
+      dryRun,
+      maxPosts,
+      maxCommentsPerPost,
+      maxProfileLookups,
     },
   );
 }

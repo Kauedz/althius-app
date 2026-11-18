@@ -378,4 +378,12 @@ export const SIGNAL_TYPE_DEFINITIONS: Omit<SignalType, "use">[] = [
     nicheIds: ALL_NICHES,
     kinds: [],
   },
+  {
+    id: "engajou-instagram",
+    familyId: "relacionamento-e-testes",
+    name: "Engajou no Instagram",
+    description: "Empresa conhecida ou compatível interagiu com nossos posts no Instagram.",
+    nicheIds: ALL_NICHES,
+    kinds: [],
+  },
 ];

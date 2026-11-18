@@ -26,6 +26,7 @@ export const SIGNAL_USES: Record<string, SignalUse> = {
   tecnologia: "acompanhar",
   reengajamento: "acompanhar",
   "lead-oculto": "acompanhar",
+  "engajou-instagram": "acompanhar",
 };
 
 /**

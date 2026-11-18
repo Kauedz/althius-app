@@ -62,6 +62,8 @@ export interface ExecutorDeps {
   ticketBoardEnabled?: boolean;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
+  instagramEngagementEnabled?: boolean;
+  instagramEngagementLikesEnabled?: boolean;
   /** Tools left out for every bot. Defaults to the catalog's removed ones; a deployment that needs one passes its own. */
   removedBuiltinTools?: ReadonlySet<string>;
   phoneCallsEnabled?: boolean;

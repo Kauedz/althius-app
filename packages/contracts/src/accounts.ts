@@ -219,7 +219,7 @@ export const CommitteeStatusSchema = z.enum(["suggested", "accepted", "discarded
 export type CommitteeStatus = z.infer<typeof CommitteeStatusSchema>;
 
 /** Where a person can be reached besides their primary e-mail, phone and LinkedIn. A phone serves calls and WhatsApp. */
-export const CONTACT_HANDLE_KINDS = ["phone", "email", "linkedin"] as const;
+export const CONTACT_HANDLE_KINDS = ["phone", "email", "linkedin", "instagram"] as const;
 export const ContactHandleKindSchema = z.enum(CONTACT_HANDLE_KINDS);
 export type ContactHandleKind = z.infer<typeof ContactHandleKindSchema>;
 export const ContactHandleSchema = z.object({

@@ -233,11 +233,15 @@ import {
   ContentPostSchema,
   CreateContentPostInput,
   DuplicateContentPostInput,
+  InstagramEngagementSummarySchema,
+  InstagramUnmatchedHandleSchema,
   ListAdOverviewInput,
   ListContentPostsInput,
   MarketingChannelSchema,
   MarketingStatusOutputSchema,
   MarkPostPublishedInput,
+  RunInstagramEngagementInput,
+  RunInstagramEngagementOutputSchema,
   ScheduleContentPostInput,
   SelectAdAccountInput,
   SyncAdsInput,
@@ -1941,6 +1945,18 @@ export const appContract = {
       },
       overview: oc.input(ListAdOverviewInput.optional()).output(AdOverviewOutputSchema),
       sync: oc.input(SyncAdsInput.optional()).output(SyncAdsOutputSchema),
+    },
+    engagement: {
+      summary: oc.output(InstagramEngagementSummarySchema),
+      unmatched: {
+        list: oc.output(z.array(InstagramUnmatchedHandleSchema)),
+      },
+      forget: oc
+        .input(z.object({ handle: z.string().trim().min(1).max(100) }))
+        .output(z.object({ deleted: z.boolean() })),
+      run: oc
+        .input(RunInstagramEngagementInput.optional())
+        .output(RunInstagramEngagementOutputSchema),
     },
   },
 };

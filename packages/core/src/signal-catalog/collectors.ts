@@ -155,6 +155,10 @@ export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
     credits: PROBE_TEST_CREDITS,
     approval: true,
   }),
+  "engajou-instagram": collector("internal", [], {
+    optional: ["apify"],
+    availability: "beta",
+  }),
 };
 
 /** What a signal the catalog does not know is searched for with: the bot looks on the web. */

@@ -976,6 +976,10 @@ msgstr "Pesquisa de conta"
 msgid "Account scope"
 msgstr "Escopo das contas"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Account type"
+msgstr "Tipo de conta"
+
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
 msgstr "Cofre da conta"
@@ -2155,6 +2159,10 @@ msgstr "Monta uma cadência de abordagem (e-mail, WhatsApp, LinkedIn) que só co
 msgid "Built-in"
 msgstr "Integrado"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Business account"
+msgstr "Conta comercial"
+
 #: src/pages/sequences/step-editor.tsx
 msgid "Business days"
 msgstr "Dias úteis"
@@ -2494,6 +2502,10 @@ msgstr "Verificar no CRM"
 msgid "Check in."
 msgstr "Acompanhamento"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check Instagram engagement"
+msgstr "Verificar engajamento no Instagram"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "Verifique a chave de API ou o login e teste novamente."
@@ -2810,6 +2822,10 @@ msgstr "Coletando sinais…"
 msgid "Collection"
 msgstr "Coleção"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Collection complete:"
+msgstr "Coleta concluída:"
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
 msgstr "Cor"
@@ -2876,6 +2892,10 @@ msgstr "Discussões em comunidades"
 msgid "Compact"
 msgstr "Compacto"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "companies"
+msgstr "empresas"
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
@@ -2884,6 +2904,10 @@ msgstr "Empresas"
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Empresas encontradas"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Companies that engaged on Instagram"
+msgstr "Empresas que engajaram no Instagram"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Companies that sell online, with the store's address."
@@ -2906,6 +2930,14 @@ msgstr "Empresa"
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
 msgstr "Dossiê da empresa antes da abordagem: fit, sinais, comitê e ângulo."
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company interactions"
+msgstr "interações de empresas"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company match"
+msgstr "vínculo com empresa"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Company name"
@@ -3392,6 +3424,10 @@ msgstr "Diretrizes comerciais e estratégicas da empresa. Documentos no cofre s�
 msgid "Cost"
 msgstr "Custo"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Cost cap reached"
+msgstr "Teto de custo atingido"
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr "Não foi possível aceitar o convite"
@@ -3655,6 +3691,10 @@ msgstr "Não foi possível carregar as credenciais."
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
 msgstr "Não foi possível carregar os créditos"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Could not load Instagram engagement."
+msgstr "Não foi possível carregar o engajamento do Instagram."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load integrations"
@@ -4744,6 +4784,14 @@ msgstr "Habilidade de rascunho"
 msgid "Drag, drop, or paste an image"
 msgstr "Arraste, solte ou cole uma imagem"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry run:"
+msgstr "Simulação:"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry-run preview"
+msgstr "Prévia (simulação)"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Due date"
 msgstr "Prazo"
@@ -5368,6 +5416,10 @@ msgid "Finds {0} companies."
 msgstr "Busca {0} empresas."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads)."
+msgstr "Encontra empresas B2B que interagiram com os posts do Instagram e registra sinais de empresa (nunca cria leads pessoa física)."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
 msgstr "Encontra o número exato de empresas pedido, por segmento, cidade, porte, atividade ou sinais, e confere os dados em registros públicos."
 
@@ -5448,6 +5500,14 @@ msgstr "fez follow-up"
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "Para o que aconteceu fora do Althius: uma ligação, uma reunião, uma mensagem do seu celular."
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget"
+msgstr "Esquecer"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget (LGPD)"
+msgstr "Esquecer (LGPD)"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Forget from memory"
@@ -5639,6 +5699,10 @@ msgstr "Atualizações do grupo"
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
 msgstr "Passar a vez para outro bot"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Handle"
+msgstr "Perfil"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Handle buyer objections: understand, reframe, and propose a next step."
@@ -6126,6 +6190,7 @@ msgstr "Integrações"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Interactions"
 msgstr "Interações"
 
@@ -6780,6 +6845,14 @@ msgstr "Tabela Markdown"
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
 msgstr "Marketing"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "matched companies"
+msgstr "empresas identificadas"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Matched companies"
+msgstr "Empresas identificadas"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -7670,6 +7743,10 @@ msgstr "Nenhuma empresa encontrada."
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr "Nenhuma empresa para revisar"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "No company engagement signals recorded yet."
+msgstr "Nenhum sinal de engajamento de empresa registrado ainda."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "No company found for this CNPJ."
@@ -8867,6 +8944,10 @@ msgstr "Produtividade"
 msgid "Professional profiles"
 msgstr "Perfis profissionais"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "profile lookups"
+msgstr "consultas de perfil"
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Programa: {name}"
@@ -9834,6 +9915,10 @@ msgstr "Rodar busca salva"
 msgid "Run at"
 msgstr "Executar em"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Run collection"
+msgstr "Executar coleta"
+
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
 msgstr "Histórico de execuções"
@@ -10765,6 +10850,10 @@ msgstr "Login cancelado. Tente de novo."
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
 msgstr "Sinal"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "signals"
+msgstr "sinais"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -12006,6 +12095,10 @@ msgstr "Tipos"
 msgid "Unassigned"
 msgstr "Não atribuído"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unclassified"
+msgstr "Não classificada"
+
 #. placeholder {0}: unconfirmedCandidates.length
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Unconfirmed ({0})"
@@ -12022,6 +12115,18 @@ msgstr "Desinstalar"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Unknown contact"
 msgstr "Contato desconhecido"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "unmatched"
+msgstr "sem vínculo"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched handles (not added as leads)"
+msgstr "Perfis sem vínculo (não entram como leads)"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched profiles"
+msgstr "Perfis sem vínculo"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"
@@ -12455,6 +12560,7 @@ msgstr "Webhook"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Website"
 msgstr "Site"
 

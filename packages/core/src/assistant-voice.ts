@@ -65,6 +65,7 @@ const KNOWN_TOOL_NAMES = [
   "content_post_update",
   "ads_overview",
   "ads_sync_now",
+  "instagram_engagement_run",
   "destination_write",
   "computer_observe",
   "computer_act",

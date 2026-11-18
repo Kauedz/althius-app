@@ -164,6 +164,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "AdCampaign",
   "AdMetricDaily",
   "AdSyncRun",
+  "InstagramEngagement",
+  "InstagramProfileCache",
 ]);
 
 /**

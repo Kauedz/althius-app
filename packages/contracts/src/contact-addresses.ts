@@ -19,6 +19,13 @@ export function channelOfKind(kind: InteractionKind): InteractionChannel | null 
 export function addressKey(kind: ContactHandleKind, value: string): string {
   const trimmed = value.trim();
   if (kind === "email") return trimmed.toLowerCase();
+  if (kind === "instagram") {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//, "")
+      .replace(/^@+/, "")
+      .replace(/[?#/].*$/, "");
+  }
   if (kind === "linkedin") {
     return trimmed
       .toLowerCase()
@@ -37,5 +44,9 @@ export function isUsableAddress(kind: ContactHandleKind, value: string): boolean
   const trimmed = value.trim();
   if (kind === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
   if (kind === "phone") return trimmed.replace(/\D/g, "").length >= 10;
+  if (kind === "instagram") {
+    const clean = addressKey("instagram", trimmed);
+    return /^[a-z0-9._]{1,30}$/i.test(clean);
+  }
   return /linkedin\.com\//i.test(trimmed);
 }

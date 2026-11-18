@@ -1,4 +1,5 @@
 import { getLogger } from "@althius/logging";
+import { type SchemaDivergence, validateArgsAgainstJsonSchema } from "./composio-schema-guard.js";
 import { EnrichmentCallError } from "./enrichment.js";
 
 export const APIFY_BASE_URL = "https://api.apify.com/v2";
@@ -87,4 +88,144 @@ export async function runApifyActor(input: {
   }
   const rows = (await response.json().catch(() => [])) as unknown;
   return Array.isArray(rows) ? rows : [];
+}
+
+const APIFY_SCHEMA_TTL_MS = 24 * 60 * 60 * 1000;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Normalizes an Apify build `inputSchema` object into a standard JSON Schema. */
+export function apifyInputSchemaToJsonSchema(
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  const properties = isRecord(raw.properties) ? raw.properties : {};
+  const mappedProps: Record<string, Record<string, unknown>> = {};
+  for (const [key, entry] of Object.entries(properties)) {
+    if (!isRecord(entry)) continue;
+    const rawType = typeof entry.type === "string" ? entry.type.toLowerCase() : "string";
+    let jsonType: string = rawType;
+    if (rawType === "requestlistsources") jsonType = "array";
+    else if (rawType === "select" || rawType === "proxy") jsonType = "string";
+    mappedProps[key] = {
+      ...entry,
+      type: jsonType,
+    };
+  }
+  const required = Array.isArray(raw.required)
+    ? raw.required.filter((item): item is string => typeof item === "string")
+    : [];
+  return {
+    type: "object",
+    properties: mappedProps,
+    required,
+    ...(typeof raw.additionalProperties === "boolean"
+      ? { additionalProperties: raw.additionalProperties }
+      : {}),
+  };
+}
+
+/** Fetches the input schema of an Apify actor's build (default or pinned tag). */
+export async function fetchApifyActorInputSchema(input: {
+  token: string;
+  actorId: string;
+  build?: string | null;
+  fetcher?: typeof fetch;
+}): Promise<Record<string, unknown> | null> {
+  const tag = input.build?.trim() || "default";
+  const url = `${APIFY_BASE_URL}/acts/${encodeURIComponent(input.actorId)}/builds/${encodeURIComponent(tag)}`;
+  try {
+    const response = await (input.fetcher ?? fetch)(url, {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${input.token}`,
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    const data = isRecord(body?.data) ? body.data : body;
+    if (!isRecord(data)) return null;
+    const rawSchema =
+      (isRecord(data.inputSchema) && data.inputSchema) ||
+      (isRecord(data.actorDefinition) &&
+        isRecord(data.actorDefinition.input) &&
+        data.actorDefinition.input) ||
+      null;
+    if (!rawSchema) return null;
+    return apifyInputSchemaToJsonSchema(rawSchema);
+  } catch {
+    return null;
+  }
+}
+
+export interface ApifySchemaGuard {
+  validate(input: {
+    token: string;
+    actorId: string;
+    build?: string | null;
+    actorInput: Record<string, unknown>;
+    fetcher?: typeof fetch;
+  }): Promise<
+    | { ok: true }
+    | {
+        ok: false;
+        reason: "schema_mismatch" | "schema_unavailable";
+        divergentFields: SchemaDivergence[];
+      }
+  >;
+  invalidate(actorId?: string): void;
+}
+
+/** Caches Apify actor build input schemas for 24h and aborts on input schema drift. */
+export function createApifySchemaGuard(options?: {
+  ttlMs?: number;
+  now?: () => number;
+}): ApifySchemaGuard {
+  const ttlMs = options?.ttlMs ?? APIFY_SCHEMA_TTL_MS;
+  const now = options?.now ?? (() => Date.now());
+  const cache = new Map<string, { schema: Record<string, unknown>; fetchedAt: number }>();
+
+  return {
+    invalidate(actorId?: string) {
+      if (!actorId) cache.clear();
+      else {
+        for (const key of cache.keys()) {
+          if (key.startsWith(`${actorId}::`)) cache.delete(key);
+        }
+      }
+    },
+    async validate({ token, actorId, build, actorInput, fetcher }) {
+      const cacheKey = `${actorId}::${build ?? "default"}`;
+      const cached = cache.get(cacheKey);
+      let schema: Record<string, unknown> | null =
+        cached && now() - cached.fetchedAt < ttlMs ? cached.schema : null;
+
+      if (!schema) {
+        schema = await fetchApifyActorInputSchema({ token, actorId, build, fetcher });
+        if (schema) {
+          cache.set(cacheKey, { schema, fetchedAt: now() });
+        }
+      }
+
+      if (!schema) {
+        getLogger().warn("apify.input_schema_unavailable", { actorId, build: build ?? "default" });
+        return { ok: false, reason: "schema_unavailable", divergentFields: [] };
+      }
+
+      const check = validateArgsAgainstJsonSchema(actorInput, schema);
+      if (!check.valid) {
+        getLogger().warn("apify.input_schema_mismatch", {
+          actorId,
+          build: build ?? "default",
+          divergentFields: check.divergentFields.map((f) => `${f.field}:${f.reason}`),
+        });
+        return { ok: false, reason: "schema_mismatch", divergentFields: check.divergentFields };
+      }
+
+      return { ok: true };
+    },
+  };
 }

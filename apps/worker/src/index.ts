@@ -11,6 +11,7 @@ import {
   apifyActorsFromEnv,
   ChainedEnrichment,
   ComposioConnector,
+  collectInstagramEngagement,
   createComposioApifyCollector,
   createComposioSchemaGuard,
   createDiscoveryDependencies,
@@ -364,7 +365,9 @@ async function main() {
   const discovery = createDiscoveryDependencies({ prisma, secrets });
   const marketingSchemaGuard = createComposioSchemaGuard();
   const ADS_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
+  const IG_ENGAGEMENT_INTERVAL_MS = 12 * 60 * 60 * 1000;
   let lastAdsSyncAt = 0;
+  let lastIgEngagementAt = 0;
   const workerEncryptionKey = resolveEncryptionKey(process.env);
   const workerMediaBaseUrl = (process.env.API_URL ?? "").trim();
   const executor = createRunExecutor({
@@ -409,6 +412,8 @@ async function main() {
     ticketBoardEnabled,
     marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
     marketingAdsDashboardEnabled: process.env.MARKETING_ADS_DASHBOARD_ENABLED === "true",
+    instagramEngagementEnabled: process.env.INSTAGRAM_ENGAGEMENT_ENABLED === "true",
+    instagramEngagementLikesEnabled: process.env.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),
@@ -598,6 +603,39 @@ async function main() {
           }
         } catch (error) {
           logger.error("marketing ads reconciliation failed", error);
+        }
+      }
+
+      if (
+        process.env.INSTAGRAM_ENGAGEMENT_ENABLED === "true" &&
+        Date.now() - lastIgEngagementAt >= IG_ENGAGEMENT_INTERVAL_MS
+      ) {
+        lastIgEngagementAt = Date.now();
+        try {
+          const spaces = await prisma.marketingChannel.findMany({
+            where: { platform: "instagram", status: "connected" },
+            distinct: ["spaceId"],
+            select: { spaceId: true },
+          });
+          for (const { spaceId } of spaces) {
+            await collectInstagramEngagement(
+              {
+                prisma,
+                composio: async () =>
+                  (await integrationSettings.resolve("composio").catch(() => undefined)) ??
+                  undefined,
+                apifyToken: () => new ApifySettings(prisma, secrets).resolve(),
+                composioSchemaGuard: marketingSchemaGuard,
+                enabled: true,
+                likesEnabled: process.env.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",
+              },
+              spaceId,
+            ).catch((error) =>
+              logger.error("instagram engagement collection failed for space", error, { spaceId }),
+            );
+          }
+        } catch (error) {
+          logger.error("instagram engagement reconciliation failed", error);
         }
       }
     },

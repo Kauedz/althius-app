@@ -779,6 +779,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ticketBoardEnabled,
     marketingPostsEnabled: env.marketingPostsEnabled,
     marketingAdsDashboardEnabled: env.marketingAdsDashboardEnabled,
+    instagramEngagementEnabled: env.instagramEngagementEnabled,
+    instagramEngagementLikesEnabled: env.instagramEngagementLikesEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,

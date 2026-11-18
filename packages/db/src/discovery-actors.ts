@@ -152,6 +152,26 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
     memoryMbytes: 1024,
     estCostMicros: 5000,
   },
+  {
+    signal: "engajou-instagram",
+    actorId: "apify~instagram-comment-scraper",
+    priority: 1,
+    mapper: "instagram_comments",
+    inputTemplate: { directUrls: "{{urls}}", resultsLimit: "{{limit}}" },
+    maxWaitSecs: 60,
+    memoryMbytes: 1024,
+    estCostMicros: 2000,
+  },
+  {
+    signal: "engajou-instagram",
+    actorId: "apify~instagram-profile-scraper",
+    priority: 2,
+    mapper: "instagram_profiles",
+    inputTemplate: { usernames: "{{queries}}" },
+    maxWaitSecs: 60,
+    memoryMbytes: 1024,
+    estCostMicros: 2000,
+  },
 ];
 
 type ActorDb = Pick<PrismaClient, "discoveryActor">;

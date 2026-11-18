@@ -13,6 +13,7 @@ const NOT_USABLE: Record<ContactHandleKind, string> = {
   phone: "That is not a phone number.",
   email: "That is not an e-mail address.",
   linkedin: "That is not a LinkedIn profile.",
+  instagram: "That is not an Instagram handle.",
 };
 
 /** The addresses of a contact: its primary e-mail, phone and LinkedIn, then its other handles. */

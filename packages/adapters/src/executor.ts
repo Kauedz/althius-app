@@ -1186,6 +1186,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             ticketBoardEnabled: deps.ticketBoardEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
             marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
+            instagramEngagementEnabled: deps.instagramEngagementEnabled,
             removedBuiltinTools: deps.removedBuiltinTools,
             phoneCallsEnabled: deps.phoneCallsEnabled,
             historyRetrievalEnabled: contextStrategy !== "current",

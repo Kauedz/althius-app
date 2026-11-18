@@ -976,6 +976,10 @@ msgstr ""
 msgid "Account scope"
 msgstr ""
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Account type"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
 msgstr ""
@@ -2155,6 +2159,10 @@ msgstr ""
 msgid "Built-in"
 msgstr "מובנה"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Business account"
+msgstr ""
+
 #: src/pages/sequences/step-editor.tsx
 msgid "Business days"
 msgstr ""
@@ -2494,6 +2502,10 @@ msgstr ""
 msgid "Check in."
 msgstr "לבדוק מה המצב."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check Instagram engagement"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "יש לבדוק את מפתח ה-API או את ההתחברות, ואז לבדוק שוב."
@@ -2810,6 +2822,10 @@ msgstr ""
 msgid "Collection"
 msgstr "אוסף"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Collection complete:"
+msgstr ""
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
 msgstr "צבע"
@@ -2876,6 +2892,10 @@ msgstr ""
 msgid "Compact"
 msgstr "צפוף"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "companies"
+msgstr ""
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
@@ -2883,6 +2903,10 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Companies that engaged on Instagram"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -2905,6 +2929,14 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company interactions"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company match"
 msgstr ""
 
 #: src/pages/AdminCompanies.tsx
@@ -3392,6 +3424,10 @@ msgstr ""
 msgid "Cost"
 msgstr "עלות"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Cost cap reached"
+msgstr ""
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr ""
@@ -3654,6 +3690,10 @@ msgstr "לא ניתן לטעון את פרטי הגישה."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Could not load Instagram engagement."
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -4744,6 +4784,14 @@ msgstr "טיוטת מיומנות"
 msgid "Drag, drop, or paste an image"
 msgstr "אפשר לגרור, לשחרר או להדביק תמונה"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry run:"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry-run preview"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Due date"
 msgstr ""
@@ -5368,6 +5416,10 @@ msgid "Finds {0} companies."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads)."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
 msgstr ""
 
@@ -5447,6 +5499,14 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget (LGPD)"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -5638,6 +5698,10 @@ msgstr "עדכוני קבוצה"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Handle"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -6126,6 +6190,7 @@ msgstr "אינטגרציות"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Interactions"
 msgstr ""
 
@@ -6779,6 +6844,14 @@ msgstr "טבלת Markdown"
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "matched companies"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Matched companies"
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -7669,6 +7742,10 @@ msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "No company engagement signals recorded yet."
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -8867,6 +8944,10 @@ msgstr ""
 msgid "Professional profiles"
 msgstr ""
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "profile lookups"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "תוכנה: {name}"
@@ -9834,6 +9915,10 @@ msgstr ""
 msgid "Run at"
 msgstr "הרצה ב-"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Run collection"
+msgstr ""
+
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
 msgstr "היסטוריית הרצות"
@@ -10764,6 +10849,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "signals"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -12006,6 +12095,10 @@ msgstr ""
 msgid "Unassigned"
 msgstr "ללא שיוך"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unclassified"
+msgstr ""
+
 #. placeholder {0}: unconfirmedCandidates.length
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Unconfirmed ({0})"
@@ -12021,6 +12114,18 @@ msgstr "הסרת התקנה"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Unknown contact"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "unmatched"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched handles (not added as leads)"
+msgstr ""
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched profiles"
 msgstr ""
 
 #: src/components/call/CallCard.tsx
@@ -12455,6 +12560,7 @@ msgstr "Webhook"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Website"
 msgstr ""
 

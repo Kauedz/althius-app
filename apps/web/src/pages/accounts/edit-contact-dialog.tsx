@@ -52,6 +52,7 @@ export function ContactHandles({
     phone: t`Phone`,
     email: t`Email`,
     linkedin: t`LinkedIn`,
+    instagram: "Instagram",
   };
 
   async function add() {

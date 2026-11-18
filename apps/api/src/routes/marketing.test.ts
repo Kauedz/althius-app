@@ -33,6 +33,8 @@ function mockDeps(
       lastError: string | null;
     }>;
     recentSyncAt?: Date | null;
+    instagramEngagementEnabled?: boolean;
+    instagramEngagementLikesEnabled?: boolean;
   } = {},
 ) {
   const now = new Date("2026-11-18T12:00:00.000Z");
@@ -142,6 +144,18 @@ function mockDeps(
         overrides.recentSyncAt ? { startedAt: overrides.recentSyncAt } : null,
       ),
     },
+    instagramEngagement: {
+      findMany: vi.fn(async () => []),
+      count: vi.fn(async () => 0),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    },
+    instagramProfileCache: {
+      findMany: vi.fn(async () => []),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    },
+    targetContactHandle: {
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   } as unknown as PrismaClient;
 
@@ -150,6 +164,8 @@ function mockDeps(
     env: {
       marketingPostsEnabled: overrides.marketingPostsEnabled ?? false,
       marketingAdsDashboardEnabled: overrides.marketingAdsDashboardEnabled ?? false,
+      instagramEngagementEnabled: overrides.instagramEngagementEnabled ?? false,
+      instagramEngagementLikesEnabled: overrides.instagramEngagementLikesEnabled ?? false,
       composioApiKey: overrides.composioApiKey,
       apiUrl: overrides.apiUrl ?? "https://app.althius.com.br",
       agentRuntime: "mock",
@@ -258,5 +274,25 @@ describe("marketing routes", () => {
       { context: { actor } },
     );
     expect(toggled.selected).toBe(false);
+  });
+
+  it("gates marketing.engagement.* behind INSTAGRAM_ENGAGEMENT_ENABLED and supports forget", async () => {
+    const offRouter = createRouter(mockDeps({ instagramEngagementEnabled: false }));
+    await expect(
+      call(offRouter.marketing.engagement.summary, undefined, { context: { actor } }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    const onRouter = createRouter(mockDeps({ instagramEngagementEnabled: true }));
+    const summary = await call(onRouter.marketing.engagement.summary, undefined, {
+      context: { actor },
+    });
+    expect(summary.matchedCompaniesCount).toBe(0);
+
+    const forgot = await call(
+      onRouter.marketing.engagement.forget,
+      { handle: "@Fulano" },
+      { context: { actor } },
+    );
+    expect(forgot.deleted).toBe(true);
   });
 });

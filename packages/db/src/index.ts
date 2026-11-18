@@ -39,6 +39,7 @@ export * from "./expire-stuck-run.js";
 export * from "./external-conversations.js";
 export * from "./groups.js";
 export * from "./history-retrieval.js";
+export * from "./instagram-engagement.js";
 export * from "./marketing.js";
 export * from "./matrix-chats.js";
 export * from "./memory-config.js";

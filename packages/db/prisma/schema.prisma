@@ -627,6 +627,8 @@ model Space {
   adCampaigns        AdCampaign[]
   adMetricsDaily     AdMetricDaily[]
   adSyncRuns         AdSyncRun[]
+  instagramEngagements   InstagramEngagement[]
+  instagramProfileCaches InstagramProfileCache[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -2475,6 +2477,7 @@ model TargetAccount {
   probes          SignalProbe[]
   crmLinks        AccountCrmLink[]
   notes           AccountNote[]
+  instagramEngagements InstagramEngagement[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2515,6 +2518,7 @@ model TargetContact {
   sequenceSteps   TargetSequenceStep[]
   /// More phones, e-mails or LinkedIn profiles than the primary columns above.
   handles         TargetContactHandle[]
+  instagramEngagements InstagramEngagement[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -3448,4 +3452,49 @@ model AdSyncRun {
 
   @@index([spaceId, adAccountId, startedAt])
   @@map("ad_sync_runs")
+}
+
+model InstagramEngagement {
+  id               String         @id @default(cuid())
+  spaceId          String
+  space            Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  postId           String
+  postUrl          String?
+  commentId        String         @default("")
+  kind             String
+  handle           String
+  commentText      String?
+  matchedAccountId String?
+  matchedAccount   TargetAccount? @relation(fields: [matchedAccountId], references: [id], onDelete: SetNull)
+  matchedContactId String?
+  matchedContact   TargetContact? @relation(fields: [matchedContactId], references: [id], onDelete: SetNull)
+  confidence       String         @default("unmatched")
+  matchReason      String?
+  occurredAt       DateTime
+  expiresAt        DateTime
+  createdAt        DateTime       @default(now())
+
+  @@unique([spaceId, postId, kind, handle, commentId])
+  @@index([spaceId, confidence, occurredAt])
+  @@index([spaceId, handle])
+  @@index([expiresAt])
+  @@map("instagram_engagements")
+}
+
+model InstagramProfileCache {
+  id                String   @id @default(cuid())
+  spaceId           String
+  space             Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  handle            String
+  fullName          String?
+  biography         String?
+  externalUrl       String?
+  isBusinessAccount Boolean  @default(false)
+  businessCategory  String?
+  fetchedAt         DateTime @default(now())
+  expiresAt         DateTime
+
+  @@unique([spaceId, handle])
+  @@index([expiresAt])
+  @@map("instagram_profile_cache")
 }

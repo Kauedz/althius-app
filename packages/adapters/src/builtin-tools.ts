@@ -2026,6 +2026,23 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "instagram_engagement_run",
+    description:
+      "Collect recent comments on your workspace's own Instagram posts and match them strictly against B2B companies (TargetAccount) to record 'engajou-instagram' signals. Never exposes personal leads. Defaults to dryRun: true so the first run previews matches and estimated cost safely; pass dryRun: false to persist.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dryRun: {
+          type: "boolean",
+          description: "Preview without saving signals/engagements. Defaults to true.",
+        },
+        maxPosts: { type: "number", minimum: 1, maximum: 5 },
+        maxCommentsPerPost: { type: "number", minimum: 1, maximum: 200 },
+        maxProfileLookups: { type: "number", minimum: 0, maximum: 50 },
+      },
+    },
+  },
+  {
     name: "message_send",
     description:
       'Send one message or LinkedIn connection request right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp message, LinkedIn message, LinkedIn connection request (with or without a note), or e-mail. Use it only when the user asks you to message or connect with someone. Every send waits for the user\'s approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the interaction is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief, and a connection note of up to 300 characters with no pitch. For a plain LinkedIn connection request with no note, pass linkedinKind: "connection" and omit body. Never promise a reply or invent details.',

@@ -3,9 +3,10 @@ import {
   DEFAULT_DISCOVERY_ACTORS,
   listDiscoveryActorsForSignal,
   recordDiscoveryActorCost,
+  recordDiscoveryActorHealth,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { runApifyActor } from "./apify-client.js";
+import { type ApifySchemaGuard, createApifySchemaGuard, runApifyActor } from "./apify-client.js";
 import { DISCOVERY_ACTOR_MAPPERS, type ScrapedCompanyItem } from "./discovery-actor-mappers.js";
 import { enrichmentFailureKind } from "./enrichment.js";
 
@@ -117,6 +118,7 @@ export class DiscoveryActorRegistry {
   constructor(
     private readonly db?: Partial<Pick<PrismaClient, "discoveryActor">>,
     private readonly now: () => number = Date.now,
+    private readonly schemaGuard: ApifySchemaGuard = createApifySchemaGuard(),
   ) {}
 
   async actorsFor(signal: string): Promise<RegistryActorSpec[]> {
@@ -148,6 +150,7 @@ export class DiscoveryActorRegistry {
     maxChargeUsd: number;
     overrideActorId?: string;
     fetcher?: typeof fetch;
+    validateInputSchema?: boolean;
     beforeRun?: () => Promise<boolean> | boolean;
   }): Promise<{
     actorId: string;
@@ -184,6 +187,27 @@ export class DiscoveryActorRegistry {
         break;
       }
       const actorInput = expandActorInput(actor.inputTemplate, input.variables);
+      if (input.validateInputSchema) {
+        const schemaCheck = await this.schemaGuard.validate({
+          token: input.token,
+          actorId: actor.actorId,
+          build: actor.build,
+          actorInput,
+          fetcher: input.fetcher,
+        });
+        if (!schemaCheck.ok) {
+          if (schemaCheck.reason === "schema_mismatch" && actor.id && this.db?.discoveryActor) {
+            await recordDiscoveryActorHealth({ discoveryActor: this.db.discoveryActor }, actor.id, {
+              ok: false,
+              note: `apify.input_schema_mismatch: ${schemaCheck.divergentFields
+                .map((f) => `${f.field}:${f.reason}`)
+                .join(",")}`,
+              disableOnFailure: true,
+            }).catch(() => undefined);
+          }
+          continue;
+        }
+      }
       const invoke = (build?: string | null) =>
         runApifyActor({
           token: input.token,

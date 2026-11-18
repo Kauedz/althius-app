@@ -78,6 +78,7 @@ export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
+  instagramEngagementEnabled?: boolean;
   /** See ExecutorDeps.removedBuiltinTools. */
   removedBuiltinTools?: ReadonlySet<string>;
   phoneCallsEnabled?: boolean;
@@ -145,6 +146,7 @@ export function selectBuiltinToolsForRun(options: {
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.marketingPostsEnabled || !tool.name.startsWith("content_")) &&
       (options.marketingAdsDashboardEnabled || !tool.name.startsWith("ads_")) &&
+      (options.instagramEngagementEnabled || tool.name !== "instagram_engagement_run") &&
       (!isBackgroundRunTrigger(options.trigger) ||
         ![
           "message_user",
@@ -179,7 +181,8 @@ export function selectBuiltinToolsForRun(options: {
             (tool.name !== "task_catalog" &&
               !tool.name.startsWith("scratchpad_") &&
               !tool.name.startsWith("content_") &&
-              !tool.name.startsWith("ads_"))))),
+              !tool.name.startsWith("ads_") &&
+              tool.name !== "instagram_engagement_run")))),
   );
 }
 

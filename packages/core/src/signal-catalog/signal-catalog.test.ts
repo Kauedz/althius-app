@@ -60,10 +60,11 @@ describe("Signal Catalog", () => {
     expect(findSignalType("tipo-inexistente")).toBeUndefined();
   });
 
-  it("mantém o catálogo enxuto: 13 sinais ativos, e cada tipo pertence a um deles", () => {
+  it("mantém o catálogo enxuto: 14 sinais ativos, e cada tipo pertence a um deles", () => {
     expect(SIGNAL_FAMILIES).toHaveLength(5);
     expect(SIGNAL_NICHES).toHaveLength(10);
-    expect(SIGNAL_TYPES).toHaveLength(13);
+    expect(SIGNAL_TYPES).toHaveLength(14);
+    expect(SIGNAL_TYPES.some((type) => type.id === "engajou-instagram")).toBe(true);
     expect(SIGNAL_TYPES.find((type) => type.id === "noticias")?.kinds.length).toBeGreaterThan(5);
     expect(SIGNAL_TYPES.find((type) => type.id === "anuncios")?.kinds.map((k) => k.id)).toEqual([
       "anuncios-meta",

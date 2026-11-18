@@ -131,6 +131,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Sync ad campaigns`,
     about: t`Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour).`,
   }),
+  instagram_engagement_run: () => ({
+    name: t`Check Instagram engagement`,
+    about: t`Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads).`,
+  }),
   probe_candidates: () => ({
     name: t`Mystery customer: candidates`,
     about: t`Shows the accounts that can get a service test and how much is left of the month's limit.`,

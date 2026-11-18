@@ -976,6 +976,10 @@ msgstr "Account research"
 msgid "Account scope"
 msgstr "Account scope"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Account type"
+msgstr "Account type"
+
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
 msgstr "Account vault"
@@ -2155,6 +2159,10 @@ msgstr "Builds an outreach sequence (email, WhatsApp, LinkedIn) that only starts
 msgid "Built-in"
 msgstr "Built-in"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Business account"
+msgstr "Business account"
+
 #: src/pages/sequences/step-editor.tsx
 msgid "Business days"
 msgstr "Business days"
@@ -2494,6 +2502,10 @@ msgstr "Check in CRM"
 msgid "Check in."
 msgstr "Check in."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check Instagram engagement"
+msgstr "Check Instagram engagement"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "Check the API key or sign-in, then test again."
@@ -2810,6 +2822,10 @@ msgstr "Collecting signals…"
 msgid "Collection"
 msgstr "Collection"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Collection complete:"
+msgstr "Collection complete:"
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
 msgstr "Color"
@@ -2876,6 +2892,10 @@ msgstr "Community discussions"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "companies"
+msgstr "companies"
+
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
@@ -2884,6 +2904,10 @@ msgstr "Companies"
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr "Companies found"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Companies that engaged on Instagram"
+msgstr "Companies that engaged on Instagram"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Companies that sell online, with the store's address."
@@ -2906,6 +2930,14 @@ msgstr "Company"
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
 msgstr "Company dossier before outreach: fit, signals, committee, and angle."
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company interactions"
+msgstr "company interactions"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "company match"
+msgstr "company match"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Company name"
@@ -3392,6 +3424,10 @@ msgstr "Core business and revenue strategy documents. Items in the vault are alw
 msgid "Cost"
 msgstr "Cost"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Cost cap reached"
+msgstr "Cost cap reached"
+
 #: src/pages/AcceptInvitePage.tsx
 msgid "Could not accept invitation"
 msgstr "Could not accept invitation"
@@ -3655,6 +3691,10 @@ msgstr "Could not load credentials."
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
 msgstr "Could not load credits"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Could not load Instagram engagement."
+msgstr "Could not load Instagram engagement."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not load integrations"
@@ -4744,6 +4784,14 @@ msgstr "Draft skill"
 msgid "Drag, drop, or paste an image"
 msgstr "Drag, drop, or paste an image"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry run:"
+msgstr "Dry run:"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Dry-run preview"
+msgstr "Dry-run preview"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Due date"
 msgstr "Due date"
@@ -5368,6 +5416,10 @@ msgid "Finds {0} companies."
 msgstr "Finds {0} companies."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads)."
+msgstr "Finds B2B companies that interacted with your Instagram posts and records company signals (never creates personal-data leads)."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
 msgstr "Finds the exact number of companies you ask for, by segment, city, size, activity or signals, and checks them against public records."
 
@@ -5448,6 +5500,14 @@ msgstr "followed up"
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "For what happened outside Althius: a call, a meeting, a message from your phone."
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget"
+msgstr "Forget"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Forget (LGPD)"
+msgstr "Forget (LGPD)"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Forget from memory"
@@ -5639,6 +5699,10 @@ msgstr "Group updates"
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
 msgstr "Hand over to another bot"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Handle"
+msgstr "Handle"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Handle buyer objections: understand, reframe, and propose a next step."
@@ -6126,6 +6190,7 @@ msgstr "Integrations"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Interactions"
 msgstr "Interactions"
 
@@ -6780,6 +6845,14 @@ msgstr "Markdown table"
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
 msgstr "Marketing"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "matched companies"
+msgstr "matched companies"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Matched companies"
+msgstr "Matched companies"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -7670,6 +7743,10 @@ msgstr "No companies found."
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr "No companies to review"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "No company engagement signals recorded yet."
+msgstr "No company engagement signals recorded yet."
 
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "No company found for this CNPJ."
@@ -8867,6 +8944,10 @@ msgstr "Productivity"
 msgid "Professional profiles"
 msgstr "Professional profiles"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "profile lookups"
+msgstr "profile lookups"
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Program: {name}"
@@ -9834,6 +9915,10 @@ msgstr "Run a saved search"
 msgid "Run at"
 msgstr "Run at"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Run collection"
+msgstr "Run collection"
+
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
 msgstr "Run history"
@@ -10765,6 +10850,10 @@ msgstr "Sign-in cancelled. Try again."
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Signal"
 msgstr "Signal"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "signals"
+msgstr "signals"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -12006,6 +12095,10 @@ msgstr "Types"
 msgid "Unassigned"
 msgstr "Unassigned"
 
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unclassified"
+msgstr "Unclassified"
+
 #. placeholder {0}: unconfirmedCandidates.length
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Unconfirmed ({0})"
@@ -12022,6 +12115,18 @@ msgstr "Uninstall"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Unknown contact"
 msgstr "Unknown contact"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "unmatched"
+msgstr "unmatched"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched handles (not added as leads)"
+msgstr "Unmatched handles (not added as leads)"
+
+#: src/pages/marketing/engagement-tab.tsx
+msgid "Unmatched profiles"
+msgstr "Unmatched profiles"
 
 #: src/components/call/CallCard.tsx
 msgid "Unmute"
@@ -12455,6 +12560,7 @@ msgstr "Webhook"
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/marketing/engagement-tab.tsx
 msgid "Website"
 msgstr "Website"
 

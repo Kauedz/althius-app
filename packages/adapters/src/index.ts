@@ -113,6 +113,8 @@ export { HonchoMemoryProvider } from "./honcho-memory-provider.js";
 export * from "./host-aware-sandbox.js";
 export * from "./http-decisions.js";
 export * from "./infisical-secret-store.js";
+export * from "./instagram-company-resolver.js";
+export * from "./instagram-engagement.js";
 export * from "./installed-connectors.js";
 export * from "./installed-messaging-surface.js";
 export * from "./integration-provider-settings.js";

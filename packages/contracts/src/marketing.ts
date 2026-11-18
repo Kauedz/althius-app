@@ -321,3 +321,60 @@ export const SyncAdsOutputSchema = z.object({
   errors: z.array(z.string()).default([]),
 });
 export type SyncAdsOutput = z.infer<typeof SyncAdsOutputSchema>;
+
+export const InstagramEngagementMatchSchema = z.object({
+  id: Id,
+  accountId: Id,
+  accountName: z.string(),
+  accountDomain: z.string().nullable(),
+  handle: z.string(),
+  kind: z.enum(["comment", "like"]),
+  postId: z.string(),
+  postUrl: z.string().nullable(),
+  commentText: z.string().nullable(),
+  confidence: z.enum(["high", "medium", "low"]),
+  matchReason: z.string().nullable(),
+  occurredAt: z.string(),
+});
+export type InstagramEngagementMatch = z.infer<typeof InstagramEngagementMatchSchema>;
+
+export const InstagramUnmatchedHandleSchema = z.object({
+  handle: z.string(),
+  lastKind: z.enum(["comment", "like"]),
+  interactions: z.number().int().positive(),
+  isBusinessAccount: z.boolean(),
+  businessCategory: z.string().nullable(),
+  externalUrl: z.string().nullable(),
+  lastOccurredAt: z.string(),
+});
+export type InstagramUnmatchedHandle = z.infer<typeof InstagramUnmatchedHandleSchema>;
+
+export const InstagramEngagementSummarySchema = z.object({
+  matchedCompaniesCount: z.number().int().nonnegative(),
+  totalEngagements: z.number().int().nonnegative(),
+  unmatchedCount: z.number().int().nonnegative(),
+  matched: z.array(InstagramEngagementMatchSchema),
+});
+export type InstagramEngagementSummary = z.infer<typeof InstagramEngagementSummarySchema>;
+
+export const RunInstagramEngagementInput = z.object({
+  dryRun: z.boolean().optional(),
+  maxPosts: z.number().int().min(1).max(5).optional(),
+  maxCommentsPerPost: z.number().int().min(1).max(200).optional(),
+  maxProfileLookups: z.number().int().min(0).max(50).optional(),
+});
+export type RunInstagramEngagementInput = z.infer<typeof RunInstagramEngagementInput>;
+
+export const RunInstagramEngagementOutputSchema = z.object({
+  dryRun: z.boolean(),
+  postsScanned: z.number().int().nonnegative(),
+  interactionsSeen: z.number().int().nonnegative(),
+  matchedCompanies: z.number().int().nonnegative(),
+  signalsRecorded: z.number().int().nonnegative(),
+  unmatchedRecorded: z.number().int().nonnegative(),
+  profileLookupsUsed: z.number().int().nonnegative(),
+  costCapReached: z.boolean(),
+  estimatedCostUsd: z.number().nonnegative(),
+  errors: z.array(z.string()).default([]),
+});
+export type RunInstagramEngagementOutput = z.infer<typeof RunInstagramEngagementOutputSchema>;
