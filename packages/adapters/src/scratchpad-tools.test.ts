@@ -173,6 +173,113 @@ describe("scratchpad tools store", () => {
     );
     expect(result.items).toHaveLength(1);
   });
+
+  it("supports dueAt, priority, and accountId on add and update with validation", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) =>
+      row({
+        id: "due-1",
+        title: String(data.title),
+        status: String(data.status),
+        notes: String(data.notes),
+        dueAt: (data.dueAt as Date | null | undefined) ?? null,
+        priority: String(data.priority ?? "normal"),
+        accountId: (data.accountId as string | null | undefined) ?? null,
+      }),
+    );
+    const findFirstAccount = vi.fn(async ({ where }: { where: { id: string } }) =>
+      where.id === "acc-1" ? { id: "acc-1" } : null,
+    );
+    const prisma = {
+      scratchpadItem: { create },
+      targetAccount: { findFirst: findFirstAccount },
+    };
+
+    const invalidDate = await addScratchpadItemFromTool(
+      { prisma: prisma as never },
+      { spaceId: "ws", botId: "bot", userId: "user", title: "Call", dueAt: "not-a-date" },
+    );
+    expect(invalidDate).toEqual({ error: "dueAt must be a valid ISO date/time." });
+
+    const invalidPriority = await addScratchpadItemFromTool(
+      { prisma: prisma as never },
+      { spaceId: "ws", botId: "bot", userId: "user", title: "Call", priority: "urgent" },
+    );
+    expect(invalidPriority).toEqual({ error: "priority must be low, normal, or high." });
+
+    const wrongAccount = await addScratchpadItemFromTool(
+      { prisma: prisma as never },
+      { spaceId: "ws", botId: "bot", userId: "user", title: "Call", accountId: "acc-other" },
+    );
+    expect(wrongAccount).toEqual({ error: "Account not found in this workspace." });
+
+    const created = await addScratchpadItemFromTool(
+      { prisma: prisma as never },
+      {
+        spaceId: "ws",
+        botId: "bot",
+        userId: "user",
+        title: "Follow up Acme",
+        dueAt: "2026-11-20T14:00:00.000Z",
+        priority: "high",
+        accountId: "acc-1",
+      },
+    );
+    expect(created).toEqual({
+      item: expect.objectContaining({
+        id: "due-1",
+        title: "Follow up Acme",
+        dueAt: "2026-11-20T14:00:00.000Z",
+        priority: "high",
+        accountId: "acc-1",
+      }),
+    });
+  });
+
+  it("orders due items (overdue and due today first) ahead of undated items", async () => {
+    const findMany = vi.fn(async () => [
+      row({ id: "undated", title: "Undated", status: "open", priority: "high" }),
+      row({
+        id: "future",
+        title: "Next week",
+        status: "open",
+        dueAt: new Date("2026-11-28T12:00:00.000Z"),
+        priority: "high",
+      }),
+      row({
+        id: "overdue",
+        title: "Overdue",
+        status: "open",
+        dueAt: new Date("2026-11-10T12:00:00.000Z"),
+        priority: "normal",
+      }),
+      row({
+        id: "today-low",
+        title: "Today low",
+        status: "open",
+        dueAt: new Date("2026-11-18T15:00:00.000Z"),
+        priority: "low",
+      }),
+      row({
+        id: "today-high",
+        title: "Today high",
+        status: "open",
+        dueAt: new Date("2026-11-18T15:00:00.000Z"),
+        priority: "high",
+      }),
+    ]);
+
+    const items = await listScratchpadItems(
+      { prisma: { scratchpadItem: { findMany } } as never },
+      { spaceId: "ws", botId: "bot" },
+    );
+    expect(items.map((item) => item.id)).toEqual([
+      "overdue",
+      "today-high",
+      "today-low",
+      "future",
+      "undated",
+    ]);
+  });
 });
 
 function row(partial: {
@@ -181,6 +288,9 @@ function row(partial: {
   status: string;
   notes?: string;
   botId?: string;
+  dueAt?: Date | null;
+  priority?: string;
+  accountId?: string | null;
 }) {
   const now = new Date("2026-08-25T12:00:00.000Z");
   return {
@@ -189,6 +299,9 @@ function row(partial: {
     title: partial.title,
     status: partial.status,
     notes: partial.notes ?? "",
+    dueAt: partial.dueAt ?? null,
+    priority: partial.priority ?? "normal",
+    accountId: partial.accountId ?? null,
     createdAt: now,
     updatedAt: now,
   };

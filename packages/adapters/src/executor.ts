@@ -513,6 +513,24 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         // Someone else's bot, called into a conversation by a person who is not its owner: it keeps
         // its character and the conversation, and nothing that is the owner's own.
         const guestRun = run.userId !== bot.userId;
+        const channelMessage = sourceBlocks?.find(
+          (block): block is Extract<MessageBlock, { kind: "channel_message" }> =>
+            block.kind === "channel_message",
+        );
+        const messagingSenderIsOwner = Boolean(
+          messagingChannelRun &&
+            !guestRun &&
+            channelMessage &&
+            deps.prisma.messagingIdentity?.findFirst &&
+            (await deps.prisma.messagingIdentity.findFirst({
+              where: {
+                userId: bot.userId,
+                provider: channelMessage.provider,
+                address: channelMessage.fromAddress,
+              },
+              select: { id: true },
+            })),
+        );
         const ownerSkills = guestRun ? [] : savedSkills;
         // In a group shared by several people, each message names who wrote it.
         const authorIds = [
@@ -765,7 +783,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 loadAgentMemoryContext(deps.memory, bot.id, context),
                 onboardingContextOf({ memory: deps.memory, bot, context, prisma: deps.prisma }),
               ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
-          messagingChannelRun || guestRun
+          (messagingChannelRun && !messagingSenderIsOwner) || guestRun
             ? Promise.resolve("")
             : loadAgentScratchpadContext(deps, {
                 spaceId: run.spaceId,
@@ -1180,6 +1198,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             cloudAgentEnabled: cloudAgentsEnabled(cloudAgent, run.spaceId),
             paymentWalletEnabled,
             messagingChannelRun,
+            messagingSenderIsOwner,
             guestRun,
             voiceCall,
             disabledBuiltinTools: bot.disabledBuiltinTools,

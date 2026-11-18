@@ -1838,6 +1838,32 @@ describe("createRunExecutor", () => {
     expect(tools).not.toContain("board_tickets");
     expect(tools.some((tool) => tool.startsWith("ticket_"))).toBe(false);
     expect(tools).toContain("web_fetch");
+
+    const ownerChannelTools = selectBuiltinToolsForRun({
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "messaging",
+      semanticMemoryEnabled: true,
+      messagingChannelRun: true,
+      messagingSenderIsOwner: true,
+    }).map((tool) => tool.name);
+    expect(ownerChannelTools).toContain("task_catalog");
+    expect(ownerChannelTools).toContain("scratchpad_add");
+    expect(ownerChannelTools).toContain("scratchpad_list");
+    expect(ownerChannelTools).not.toContain("recall_memory");
+    expect(ownerChannelTools).not.toContain("board_tickets");
+
+    const guestOwnerChannelTools = selectBuiltinToolsForRun({
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "messaging",
+      semanticMemoryEnabled: true,
+      messagingChannelRun: true,
+      messagingSenderIsOwner: true,
+      guestRun: true,
+    }).map((tool) => tool.name);
+    expect(guestOwnerChannelTools).not.toContain("task_catalog");
+    expect(guestOwnerChannelTools.some((tool) => tool.startsWith("scratchpad_"))).toBe(false);
   });
 
   it("keeps remember and offers forget_memory only when the memory provider can forget", () => {

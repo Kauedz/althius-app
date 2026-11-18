@@ -1336,20 +1336,24 @@ model Routine {
 }
 
 model ScratchpadItem {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   spaceId   String
-  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   botId     String
-  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  bot       Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
   userId    String
   title     String
-  status    String   @default("open")
-  notes     String   @default("")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  status    String    @default("open")
+  notes     String    @default("")
+  dueAt     DateTime?
+  priority  String    @default("normal")
+  accountId String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([spaceId, botId, status])
   @@index([spaceId, botId, updatedAt])
+  @@index([botId, status, dueAt])
   @@map("scratchpad_items")
 }
 

@@ -4607,6 +4607,10 @@ msgstr "Черновик навыка"
 msgid "Drag, drop, or paste an image"
 msgstr "Перетащите или вставьте изображение"
 
+#: src/pages/ScratchpadSection.tsx
+msgid "Due date"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "Дублировать"
@@ -5609,6 +5613,10 @@ msgstr "Высокий"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "Высокий"
+
+#: src/pages/ScratchpadSection.tsx
+msgid "High priority"
+msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"

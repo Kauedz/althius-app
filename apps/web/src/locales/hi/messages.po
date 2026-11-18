@@ -4607,6 +4607,10 @@ msgstr "ड्राफ़्ट स्किल"
 msgid "Drag, drop, or paste an image"
 msgstr "छवि खींचें, छोड़ें या पेस्ट करें"
 
+#: src/pages/ScratchpadSection.tsx
+msgid "Due date"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "डुप्लिकेट"
@@ -5609,6 +5613,10 @@ msgstr "उच्च"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "उच्च"
+
+#: src/pages/ScratchpadSection.tsx
+msgid "High priority"
+msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"

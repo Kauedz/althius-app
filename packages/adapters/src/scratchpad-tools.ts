@@ -3,7 +3,16 @@ import type { PrismaClient } from "@althius/db";
 export const SCRATCHPAD_STATUSES = ["open", "parked", "done"] as const;
 export type ScratchpadStatus = (typeof SCRATCHPAD_STATUSES)[number];
 
+export const SCRATCHPAD_PRIORITIES = ["low", "normal", "high"] as const;
+export type ScratchpadPriority = (typeof SCRATCHPAD_PRIORITIES)[number];
+
 export const OPEN_SCRATCHPAD_STATUSES: ScratchpadStatus[] = ["open", "parked"];
+
+const PRIORITY_RANK: Record<ScratchpadPriority, number> = {
+  high: 0,
+  normal: 1,
+  low: 2,
+};
 
 const TITLE_MAX = 200;
 const NOTES_MAX = 4_000;
@@ -18,6 +27,9 @@ export type ScratchpadRow = {
   title: string;
   status: string;
   notes: string;
+  dueAt?: Date | null;
+  priority?: string;
+  accountId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -29,6 +41,9 @@ export function mapScratchpadItem(row: ScratchpadRow) {
     title: row.title,
     status: coerceScratchpadStatus(row.status),
     notes: row.notes,
+    dueAt: row.dueAt ? row.dueAt.toISOString() : null,
+    priority: coerceScratchpadPriority(row.priority),
+    accountId: row.accountId ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -40,6 +55,62 @@ export function isScratchpadStatus(value: unknown): value is ScratchpadStatus {
 
 export function coerceScratchpadStatus(value: unknown): ScratchpadStatus {
   return isScratchpadStatus(value) ? value : "open";
+}
+
+export function isScratchpadPriority(value: unknown): value is ScratchpadPriority {
+  return typeof value === "string" && (SCRATCHPAD_PRIORITIES as readonly string[]).includes(value);
+}
+
+export function coerceScratchpadPriority(value: unknown): ScratchpadPriority {
+  return isScratchpadPriority(value) ? value : "normal";
+}
+
+export function parseScratchpadDueAt(
+  raw: string | null,
+): { value: Date | null } | { error: string } {
+  if (raw === null) return { value: null };
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: null };
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { error: "dueAt must be a valid ISO date/time." };
+  }
+  return { value: parsed };
+}
+
+export async function resolveScratchpadAccountId(
+  prisma: PrismaClient,
+  spaceId: string,
+  raw: string | null,
+): Promise<{ value: string | null } | { error: string }> {
+  if (raw === null) return { value: null };
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: null };
+  if (prisma.targetAccount?.findFirst) {
+    const account = await prisma.targetAccount.findFirst({
+      where: { id: trimmed, spaceId },
+      select: { id: true },
+    });
+    if (!account) return { error: "Account not found in this workspace." };
+  }
+  return { value: trimmed };
+}
+
+function compareScratchpadItems(
+  a: ReturnType<typeof mapScratchpadItem>,
+  b: ReturnType<typeof mapScratchpadItem>,
+): number {
+  if (a.dueAt && !b.dueAt) return -1;
+  if (!a.dueAt && b.dueAt) return 1;
+  if (a.dueAt && b.dueAt) {
+    const dayA = a.dueAt.slice(0, 10);
+    const dayB = b.dueAt.slice(0, 10);
+    if (dayA !== dayB) return dayA < dayB ? -1 : 1;
+    const priorityDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+    if (priorityDiff !== 0) return priorityDiff;
+    return Date.parse(a.dueAt) - Date.parse(b.dueAt);
+  }
+  return 0;
 }
 
 export async function listScratchpadItems(
@@ -64,7 +135,7 @@ export async function listScratchpadItems(
     },
     orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
   });
-  return rows.map(mapScratchpadItem);
+  return rows.map(mapScratchpadItem).sort(compareScratchpadItems);
 }
 
 export async function addScratchpadItemFromTool(
@@ -76,6 +147,9 @@ export async function addScratchpadItemFromTool(
     title: string;
     status?: string;
     notes?: string;
+    dueAt?: string | null;
+    priority?: string;
+    accountId?: string | null;
   },
 ) {
   const title = input.title.trim();
@@ -92,6 +166,28 @@ export async function addScratchpadItemFromTool(
     status = input.status;
   }
 
+  let dueAt: Date | null | undefined;
+  if (input.dueAt !== undefined) {
+    const parsed = parseScratchpadDueAt(input.dueAt);
+    if ("error" in parsed) return parsed;
+    dueAt = parsed.value;
+  }
+
+  let priority: ScratchpadPriority | undefined;
+  if (input.priority !== undefined) {
+    if (!isScratchpadPriority(input.priority)) {
+      return { error: "priority must be low, normal, or high." };
+    }
+    priority = input.priority;
+  }
+
+  let accountId: string | null | undefined;
+  if (input.accountId !== undefined) {
+    const resolved = await resolveScratchpadAccountId(deps.prisma, input.spaceId, input.accountId);
+    if ("error" in resolved) return resolved;
+    accountId = resolved.value;
+  }
+
   const row = await deps.prisma.scratchpadItem.create({
     data: {
       spaceId: input.spaceId,
@@ -100,6 +196,9 @@ export async function addScratchpadItemFromTool(
       title,
       status,
       notes,
+      ...(dueAt !== undefined ? { dueAt } : {}),
+      ...(priority !== undefined ? { priority } : {}),
+      ...(accountId !== undefined ? { accountId } : {}),
     },
   });
   return { item: mapScratchpadItem(row) };
@@ -122,6 +221,9 @@ export async function updateScratchpadItemFromTool(
     title?: string;
     status?: string;
     notes?: string;
+    dueAt?: string | null;
+    priority?: string;
+    accountId?: string | null;
   },
 ) {
   const itemId = input.itemId.trim();
@@ -132,7 +234,14 @@ export async function updateScratchpadItemFromTool(
   });
   if (!existing) return { error: "Scratchpad item not found." };
 
-  const data: { title?: string; status?: string; notes?: string } = {};
+  const data: {
+    title?: string;
+    status?: string;
+    notes?: string;
+    dueAt?: Date | null;
+    priority?: ScratchpadPriority;
+    accountId?: string | null;
+  } = {};
   if (input.title !== undefined) {
     const title = input.title.trim();
     if (!title) return { error: "title cannot be empty." };
@@ -152,8 +261,24 @@ export async function updateScratchpadItemFromTool(
       return { error: `notes must be at most ${NOTES_MAX} characters.` };
     data.notes = notes;
   }
+  if (input.dueAt !== undefined) {
+    const parsed = parseScratchpadDueAt(input.dueAt);
+    if ("error" in parsed) return parsed;
+    data.dueAt = parsed.value;
+  }
+  if (input.priority !== undefined) {
+    if (!isScratchpadPriority(input.priority)) {
+      return { error: "priority must be low, normal, or high." };
+    }
+    data.priority = input.priority;
+  }
+  if (input.accountId !== undefined) {
+    const resolved = await resolveScratchpadAccountId(deps.prisma, input.spaceId, input.accountId);
+    if ("error" in resolved) return resolved;
+    data.accountId = resolved.value;
+  }
   if (Object.keys(data).length === 0) {
-    return { error: "Provide title, status, and/or notes to update." };
+    return { error: "Provide title, status, notes, dueAt, priority, or accountId to update." };
   }
 
   // The scope is part of the write, so the item cannot change hands between the read and it.

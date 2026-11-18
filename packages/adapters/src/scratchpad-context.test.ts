@@ -77,4 +77,44 @@ describe("scratchpad prompt context", () => {
     expect(Buffer.byteLength(result ?? "", "utf8")).toBeLessThanOrEqual(280);
     expect(result?.endsWith("</scratchpad_open>")).toBe(true);
   });
+
+  it("includes due date, high priority, and account annotation when set while keeping overdue items first", async () => {
+    const findMany = vi.fn(async () => [
+      {
+        id: "later",
+        botId: "bot",
+        title: "Backlog",
+        status: "open",
+        notes: "",
+        dueAt: null,
+        priority: "normal",
+        accountId: null,
+        createdAt: new Date("2026-11-18T12:00:00.000Z"),
+        updatedAt: new Date("2026-11-18T12:00:00.000Z"),
+      },
+      {
+        id: "due-soon",
+        botId: "bot",
+        title: "Ligar para Acme",
+        status: "open",
+        notes: "",
+        dueAt: new Date("2026-11-19T14:00:00.000Z"),
+        priority: "high",
+        accountId: "acc_123",
+        createdAt: new Date("2026-11-17T12:00:00.000Z"),
+        updatedAt: new Date("2026-11-17T12:00:00.000Z"),
+      },
+    ]);
+
+    const result = await loadAgentScratchpadContext(
+      { prisma: { scratchpadItem: { findMany } } as never },
+      { spaceId: "ws", botId: "bot" },
+    );
+
+    expect(result).toBeDefined();
+    expect(result).toContain("due: 2026-11-19");
+    expect(result).toContain("priority: high");
+    expect(result).toContain("accountId: acc_123");
+    expect(result!.indexOf("Ligar para Acme")).toBeLessThan(result!.indexOf("Backlog"));
+  });
 });

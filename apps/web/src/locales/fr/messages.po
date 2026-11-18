@@ -4607,6 +4607,10 @@ msgstr "Compétence en brouillon"
 msgid "Drag, drop, or paste an image"
 msgstr "Glissez, déposez ou collez une image"
 
+#: src/pages/ScratchpadSection.tsx
+msgid "Due date"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "Dupliquer"
@@ -5609,6 +5613,10 @@ msgstr "Élevé"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "Élevé"
+
+#: src/pages/ScratchpadSection.tsx
+msgid "High priority"
+msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"

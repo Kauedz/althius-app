@@ -1,5 +1,12 @@
 import { MEMORY_REVISION_CONFLICT_ERROR } from "@althius/adapter-kit";
-import { isScratchpadStatus, listScratchpadItems, mapScratchpadItem } from "@althius/adapters";
+import {
+  isScratchpadPriority,
+  isScratchpadStatus,
+  listScratchpadItems,
+  mapScratchpadItem,
+  parseScratchpadDueAt,
+  resolveScratchpadAccountId,
+} from "@althius/adapters";
 import {
   canEditSpaceMemoryPath,
   isDeletableMemoryDocument,
@@ -335,6 +342,27 @@ export function memoryRoutes(ctx: RouterContext) {
       }),
       create: authed.scratchpad.create.handler(async ({ context, input }) => {
         await repos.getBot(context.actor, input.botId);
+        let dueAt: Date | null | undefined;
+        if (input.dueAt !== undefined) {
+          const parsed = parseScratchpadDueAt(input.dueAt);
+          if ("error" in parsed) throw new ORPCError("BAD_REQUEST", { message: parsed.error });
+          dueAt = parsed.value;
+        }
+        if (input.priority !== undefined && !isScratchpadPriority(input.priority)) {
+          throw new ORPCError("BAD_REQUEST", { message: "Invalid scratchpad priority." });
+        }
+        let accountId: string | null | undefined;
+        if (input.accountId !== undefined) {
+          const resolved = await resolveScratchpadAccountId(
+            deps.prisma,
+            context.actor.spaceId,
+            input.accountId,
+          );
+          if ("error" in resolved) {
+            throw new ORPCError("BAD_REQUEST", { message: resolved.error });
+          }
+          accountId = resolved.value;
+        }
         const row = await deps.prisma.scratchpadItem.create({
           data: {
             spaceId: context.actor.spaceId,
@@ -343,6 +371,9 @@ export function memoryRoutes(ctx: RouterContext) {
             title: input.title.trim(),
             status: input.status,
             notes: input.notes.trim(),
+            ...(dueAt !== undefined ? { dueAt } : {}),
+            ...(input.priority !== undefined ? { priority: input.priority } : {}),
+            ...(accountId !== undefined ? { accountId } : {}),
           },
         });
         return mapScratchpadItem(row);
@@ -359,12 +390,36 @@ export function memoryRoutes(ctx: RouterContext) {
         if (input.status !== undefined && !isScratchpadStatus(input.status)) {
           throw new ORPCError("BAD_REQUEST", { message: "Invalid scratchpad status." });
         }
+        let dueAt: Date | null | undefined;
+        if (input.dueAt !== undefined) {
+          const parsed = parseScratchpadDueAt(input.dueAt);
+          if ("error" in parsed) throw new ORPCError("BAD_REQUEST", { message: parsed.error });
+          dueAt = parsed.value;
+        }
+        if (input.priority !== undefined && !isScratchpadPriority(input.priority)) {
+          throw new ORPCError("BAD_REQUEST", { message: "Invalid scratchpad priority." });
+        }
+        let accountId: string | null | undefined;
+        if (input.accountId !== undefined) {
+          const resolved = await resolveScratchpadAccountId(
+            deps.prisma,
+            context.actor.spaceId,
+            input.accountId,
+          );
+          if ("error" in resolved) {
+            throw new ORPCError("BAD_REQUEST", { message: resolved.error });
+          }
+          accountId = resolved.value;
+        }
         const row = await deps.prisma.scratchpadItem.update({
           where: { id: existing.id },
           data: {
             ...(input.title !== undefined ? { title: input.title.trim() } : {}),
             ...(input.status !== undefined ? { status: input.status } : {}),
             ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
+            ...(dueAt !== undefined ? { dueAt } : {}),
+            ...(input.priority !== undefined ? { priority: input.priority } : {}),
+            ...(accountId !== undefined ? { accountId } : {}),
           },
         });
         return mapScratchpadItem(row);

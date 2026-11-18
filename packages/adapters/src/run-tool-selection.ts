@@ -92,6 +92,8 @@ export function selectBuiltinToolsForRun(options: {
   mediaImagesEnabled?: boolean;
   mediaVideoEnabled?: boolean;
   messagingChannelRun: boolean;
+  /** True when the sender of a messaging channel message is verified as the bot owner. */
+  messagingSenderIsOwner?: boolean;
   /** The run's person is not the bot's owner, so the owner's own tools and data stay out of reach. */
   guestRun?: boolean;
   /** Hanging up is only offered to a turn the caller spoke on a live call. */
@@ -164,11 +166,11 @@ export function selectBuiltinToolsForRun(options: {
           "save_memory",
           "recall_memory",
           "forget_memory",
-          "task_catalog",
           "board_tickets",
         ].includes(tool.name) &&
-          !tool.name.startsWith("scratchpad_") &&
-          !tool.name.startsWith("ticket_"))),
+          !tool.name.startsWith("ticket_") &&
+          (Boolean(options.messagingSenderIsOwner) ||
+            (tool.name !== "task_catalog" && !tool.name.startsWith("scratchpad_"))))),
   );
 }
 

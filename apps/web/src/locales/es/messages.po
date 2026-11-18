@@ -4607,6 +4607,10 @@ msgstr "Habilidad en borrador"
 msgid "Drag, drop, or paste an image"
 msgstr "Arrastra, suelta o pega una imagen"
 
+#: src/pages/ScratchpadSection.tsx
+msgid "Due date"
+msgstr ""
+
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "Duplicar"
@@ -5609,6 +5613,10 @@ msgstr "Alto"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "Alto"
+
+#: src/pages/ScratchpadSection.tsx
+msgid "High priority"
+msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"

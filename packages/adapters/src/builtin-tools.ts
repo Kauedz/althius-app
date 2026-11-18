@@ -1094,7 +1094,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "scratchpad_add",
     description:
-      "Add an open-work item to this bot's scratchpad. Use for todos or parked work that should outlive this turn. Not a reminder or schedule.",
+      "Add an open-work item (pendência) to this bot's scratchpad with optional dueAt, priority, and accountId. Use for tasks that should outlive this turn. Not a reminder or schedule.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1105,13 +1105,26 @@ export const builtinAgentTools: ConnectorTool[] = [
           description: "Defaults to open.",
         },
         notes: { type: "string", description: "Optional notes." },
+        dueAt: {
+          type: "string",
+          description: "Optional ISO 8601 due date/time, e.g. 2026-11-20T14:00:00.000Z.",
+        },
+        priority: {
+          type: "string",
+          enum: ["low", "normal", "high"],
+          description: "Optional priority (defaults to normal).",
+        },
+        accountId: {
+          type: "string",
+          description: "Optional TargetAccount id in this workspace.",
+        },
       },
       required: ["title"],
     },
   },
   {
     name: "scratchpad_update",
-    description: "Update a scratchpad item's title, status, or notes.",
+    description: "Update a scratchpad item's title, status, notes, dueAt, priority, or accountId.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1119,6 +1132,9 @@ export const builtinAgentTools: ConnectorTool[] = [
         title: { type: "string" },
         status: { type: "string", enum: ["open", "parked", "done"] },
         notes: { type: "string" },
+        dueAt: { type: ["string", "null"] },
+        priority: { type: "string", enum: ["low", "normal", "high"] },
+        accountId: { type: ["string", "null"] },
       },
       required: ["itemId"],
     },

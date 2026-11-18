@@ -189,6 +189,7 @@ import {
   RoutineSchema,
   ScratchpadItemSchema,
   ScratchpadItemStatusSchema,
+  ScratchpadPrioritySchema,
   ServerUpdateCheckSchema,
   ServerUpdateRequestSchema,
   ServerUpdateRunSchema,
@@ -979,6 +980,9 @@ export const appContract = {
           title: z.string().min(1).max(200).optional(),
           status: ScratchpadItemStatusSchema.optional(),
           notes: z.string().max(4_000).optional(),
+          dueAt: z.string().nullable().optional(),
+          priority: ScratchpadPrioritySchema.optional(),
+          accountId: Id.nullable().optional(),
         }),
       )
       .output(ScratchpadItemSchema),

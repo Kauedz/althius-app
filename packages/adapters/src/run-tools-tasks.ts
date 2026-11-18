@@ -98,6 +98,13 @@ export const taskTools: ToolHandlers = {
       title: String(args.title ?? ""),
       status: args.status ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
+      ...(args.dueAt !== undefined
+        ? { dueAt: args.dueAt === null ? null : String(args.dueAt) }
+        : {}),
+      ...(args.priority !== undefined ? { priority: String(args.priority) } : {}),
+      ...(args.accountId !== undefined
+        ? { accountId: args.accountId === null ? null : String(args.accountId) }
+        : {}),
     });
     return call.finish(created);
   },
@@ -112,6 +119,13 @@ export const taskTools: ToolHandlers = {
       title: args.title !== undefined ? String(args.title) : undefined,
       status: args.status !== undefined ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
+      ...(args.dueAt !== undefined
+        ? { dueAt: args.dueAt === null ? null : String(args.dueAt) }
+        : {}),
+      ...(args.priority !== undefined ? { priority: String(args.priority) } : {}),
+      ...(args.accountId !== undefined
+        ? { accountId: args.accountId === null ? null : String(args.accountId) }
+        : {}),
     });
     return call.finish(updated);
   },

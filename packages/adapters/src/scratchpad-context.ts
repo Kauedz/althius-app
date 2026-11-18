@@ -29,8 +29,13 @@ export async function loadAgentScratchpadContext(
   let remainingBytes = maxBytes - fixedBytes;
   const visible = items.slice(0, MAX_OPEN_ITEMS);
   for (const item of visible) {
+    const metaParts: string[] = [];
+    if (item.dueAt) metaParts.push(`due: ${item.dueAt.slice(0, 10)}`);
+    if (item.priority && item.priority !== "normal") metaParts.push(`priority: ${item.priority}`);
+    if (item.accountId) metaParts.push(`accountId: ${escapePromptData(item.accountId)}`);
+    const meta = metaParts.length > 0 ? ` [${metaParts.join(", ")}]` : "";
     const notes = item.notes.trim() ? ` — ${escapePromptData(item.notes.trim())}` : "";
-    const line = `${lines.length === 0 ? "" : "\n"}- [${item.status}] ${escapePromptData(item.title)}${notes} (id: ${escapePromptData(item.id)})`;
+    const line = `${lines.length === 0 ? "" : "\n"}- [${item.status}] ${escapePromptData(item.title)}${meta}${notes} (id: ${escapePromptData(item.id)})`;
     const lineBytes = byteLength(line);
     if (lineBytes > remainingBytes) {
       const truncated = truncateUtf8(line, remainingBytes);

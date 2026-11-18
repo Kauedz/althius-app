@@ -217,3 +217,33 @@ it("keeps an added item when an older background read lands after it", async () 
     vi.unstubAllGlobals();
   }
 });
+
+it("highlights overdue and due-today items with semantic tokens", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-18T12:00:00.000Z"));
+  const overdueItem: ScratchpadItem = {
+    ...workItem("over", "Overdue call"),
+    dueAt: "2026-11-16T12:00:00.000Z",
+    priority: "high",
+  };
+  const todayItem: ScratchpadItem = {
+    ...workItem("today", "Send proposal today"),
+    dueAt: "2026-11-18T18:00:00.000Z",
+    priority: "normal",
+  };
+  rpcMock.scratchpad.list.mockResolvedValueOnce([overdueItem, todayItem]);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await mount(root, "bot-fixture");
+    const overdueBadge = host.querySelector('[data-testid="scratchpad-due-over"]');
+    const todayBadge = host.querySelector('[data-testid="scratchpad-due-today"]');
+    expect(overdueBadge?.className).toContain("text-destructive");
+    expect(todayBadge?.className).toContain("text-warning");
+  } finally {
+    vi.useRealTimers();
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

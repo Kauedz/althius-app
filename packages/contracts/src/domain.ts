@@ -608,12 +608,19 @@ export type CreateRoutineInput = z.infer<typeof CreateRoutineInput>;
 export const ScratchpadItemStatusSchema = z.enum(["open", "parked", "done"]);
 export type ScratchpadItemStatus = z.infer<typeof ScratchpadItemStatusSchema>;
 
+export const SCRATCHPAD_PRIORITIES = ["low", "normal", "high"] as const;
+export const ScratchpadPrioritySchema = z.enum(SCRATCHPAD_PRIORITIES);
+export type ScratchpadPriority = z.infer<typeof ScratchpadPrioritySchema>;
+
 export const ScratchpadItemSchema = z.object({
   id: Id,
   botId: Id,
   title: z.string(),
   status: ScratchpadItemStatusSchema,
   notes: z.string(),
+  dueAt: z.string().nullable().optional(),
+  priority: ScratchpadPrioritySchema.optional(),
+  accountId: Id.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -624,6 +631,9 @@ export const CreateScratchpadItemInput = z.object({
   title: z.string().min(1).max(200),
   status: ScratchpadItemStatusSchema.default("open"),
   notes: z.string().max(4_000).default(""),
+  dueAt: z.string().nullable().optional(),
+  priority: ScratchpadPrioritySchema.optional(),
+  accountId: Id.nullable().optional(),
 });
 
 export const TaughtSkillStatusSchema = z.enum(["recording", "drafting", "draft", "saved"]);

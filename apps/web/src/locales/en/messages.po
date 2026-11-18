@@ -4607,6 +4607,10 @@ msgstr "Draft skill"
 msgid "Drag, drop, or paste an image"
 msgstr "Drag, drop, or paste an image"
 
+#: src/pages/ScratchpadSection.tsx
+msgid "Due date"
+msgstr "Due date"
+
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "Duplicate"
@@ -5609,6 +5613,10 @@ msgstr "High"
 #: src/lib/model-catalog.ts
 msgid "High"
 msgstr "High"
+
+#: src/pages/ScratchpadSection.tsx
+msgid "High priority"
+msgstr "High priority"
 
 #: src/lib/voice-description.ts
 msgid "Hindi"

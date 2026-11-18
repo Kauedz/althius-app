@@ -21,8 +21,11 @@ export function ScratchpadSection({ botId }: { botId: string }) {
   const [showAll, setShowAll] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
+  const [dueDraft, setDueDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const todayDay = new Date().toISOString().slice(0, 10);
 
   function setItems(update: (current: ScratchpadItem[]) => ScratchpadItem[]) {
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
@@ -38,8 +41,13 @@ export function ScratchpadSection({ botId }: { botId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const created = await rpc.scratchpad.create({ botId, title });
+      const created = await rpc.scratchpad.create({
+        botId,
+        title,
+        ...(dueDraft ? { dueAt: `${dueDraft}T12:00:00.000Z` } : {}),
+      });
       setDraft("");
+      setDueDraft("");
       setAdding(false);
       await setItems((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       try {
@@ -129,11 +137,34 @@ export function ScratchpadSection({ botId }: { botId: string }) {
                 className={`text-start text-[14.5px] ${item.status === "done" ? "text-muted-foreground/80 line-through" : "text-foreground"}`}
                 dir="auto"
               >
+                {item.priority === "high" && item.status !== "done" ? (
+                  <span
+                    role="img"
+                    aria-label={t`High priority`}
+                    className="me-1.5 inline-block size-1.5 rounded-full bg-destructive align-middle"
+                  />
+                ) : null}
                 {item.title}
               </div>
               {item.notes ? (
                 <div className="mt-0.5 text-[12.5px] text-muted-foreground/80" dir="auto">
                   {item.notes}
+                </div>
+              ) : null}
+              {item.dueAt ? (
+                <div
+                  data-testid={`scratchpad-due-${item.id}`}
+                  className={`mt-0.5 text-[12px] ${
+                    item.status === "done"
+                      ? "text-muted-foreground/70"
+                      : item.dueAt.slice(0, 10) < todayDay
+                        ? "font-medium text-destructive"
+                        : item.dueAt.slice(0, 10) === todayDay
+                          ? "font-medium text-warning"
+                          : "text-muted-foreground"
+                  }`}
+                >
+                  {item.dueAt.slice(0, 10)}
                 </div>
               ) : null}
             </div>
@@ -175,6 +206,13 @@ export function ScratchpadSection({ botId }: { botId: string }) {
               aria-label={t`New open-work item`}
               maxLength={200}
               className="min-w-0 flex-1"
+            />
+            <Input
+              type="date"
+              value={dueDraft}
+              onChange={(event) => setDueDraft(event.target.value)}
+              aria-label={t`Due date`}
+              className="w-36 shrink-0"
             />
             <Button
               variant="secondary"
