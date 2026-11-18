@@ -649,6 +649,11 @@ msgstr "{name}'s LinkedIn profile"
 msgid "{name}'s number"
 msgstr "{name}'s number"
 
+#: src/pages/marketing/channels-strip.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "{platformLabel} (no name)"
+msgstr "{platformLabel} (no name)"
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."
@@ -1204,6 +1209,10 @@ msgstr "Add item"
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Add MCP server"
 msgstr "Add MCP server"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Add media"
+msgstr "Add media"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Add open work"

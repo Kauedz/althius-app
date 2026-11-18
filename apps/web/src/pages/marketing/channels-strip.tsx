@@ -8,6 +8,7 @@ import { Badge, Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { AlertCircle, CheckCircle2, Link2, Unplug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { channelDisplayName } from "./channel-label";
 
 const PLATFORMS: readonly MarketingPostPlatform[] = ["instagram", "linkedin"];
 
@@ -100,7 +101,9 @@ export function ChannelsStrip({
               className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5"
             >
               <span className="text-xs font-medium text-foreground">
-                {channel?.accountLabel || name}
+                {channel
+                  ? channelDisplayName(channel, (platformLabel) => t`${platformLabel} (no name)`)
+                  : name}
               </span>
               <Badge
                 variant="outline"

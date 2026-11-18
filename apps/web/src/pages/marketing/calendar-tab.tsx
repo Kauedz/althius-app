@@ -291,7 +291,7 @@ export function MarketingCalendarTab() {
                 <div
                   key={cell.key}
                   className={cn(
-                    "group relative flex min-h-28 flex-col gap-1.5 p-2 transition-colors",
+                    "group relative flex min-h-28 min-w-0 flex-col gap-1.5 p-2 transition-colors",
                     !cell.inMonth && "bg-muted/20 text-muted-foreground/60",
                     cell.inMonth && dayPosts.length === 0 && "agenda-empty",
                   )}

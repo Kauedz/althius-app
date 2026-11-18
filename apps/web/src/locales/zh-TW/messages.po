@@ -650,6 +650,11 @@ msgstr ""
 msgid "{name}'s number"
 msgstr ""
 
+#: src/pages/marketing/channels-strip.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "{platformLabel} (no name)"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "{provider} can't run this model."
@@ -1205,6 +1210,10 @@ msgstr "新增項目"
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "Add MCP server"
 msgstr "新增 MCP 伺服器"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Add media"
+msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Add open work"

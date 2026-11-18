@@ -96,7 +96,7 @@ export function MarketingEngagementTab() {
                   className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-muted/40"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
                       <Building2 aria-hidden="true" className="size-4 text-muted-foreground" />
                       <span className="truncate">{item.accountName}</span>
                     </span>
