@@ -42,9 +42,9 @@ test("marketing module stays hidden by default and renders Calendar, Campaigns, 
               instagramEngagementLikesEnabled: false,
             },
             connections: {
-              instagram: "needs_user_connect",
-              linkedin: "needs_user_connect",
-              ads: "needs_user_connect",
+              instagram: "disconnected",
+              linkedin: "disconnected",
+              ads: "disconnected",
             },
           },
         },
@@ -57,7 +57,7 @@ test("marketing module stays hidden by default and renders Calendar, Campaigns, 
         json: {
           json: {
             period: { from: "2027-01-01", to: "2027-01-30", todayExcluded: true },
-            connectionState: "needs_user_connect",
+            connectionState: "disconnected",
             accounts: [],
             totalsByCurrency: [],
             campaigns: [],
@@ -94,7 +94,14 @@ test("marketing module stays hidden by default and renders Calendar, Campaigns, 
   );
 
   await page.getByRole("tab", { name: "Campaigns", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Campaigns", exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Connect Meta Ads, Google Ads, or LinkedIn Ads to inspect metrics.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No campaign metrics recorded in this period.", { exact: true }),
+  ).toBeVisible();
 
   await page.getByRole("tab", { name: "Engagement", exact: true }).click();
   await expect(
