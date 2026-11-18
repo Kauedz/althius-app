@@ -6,6 +6,7 @@ import {
   blocksToAgentHistoryText,
   decodeAttachmentBase64,
   inferAttachmentMimeType,
+  messageBlockForArtifact,
   promptTextForAttachments,
   userTurnMessageForRun,
   validateAttachmentMimeType,
@@ -24,6 +25,41 @@ describe("attachment helpers", () => {
     }
     expect(attachmentExtensionForMimeType(mimeType)).toBe(`.${extension}`);
     expect(() => validateAttachmentMimeType(mimeType)).not.toThrow();
+  });
+
+  it.each([
+    [
+      "docx",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/zip",
+    ],
+    [
+      "pptx",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/zip",
+    ],
+    ["svg", "image/svg+xml", "text/xml"],
+  ])("accepts %s as a non-vision file block", (extension, mimeType, genericReported) => {
+    for (const reported of [undefined, "", mimeType, "application/octet-stream", genericReported]) {
+      expect(inferAttachmentMimeType(`deck.${extension}`, reported)).toBe(mimeType);
+      expect(inferAttachmentMimeType(`DECK.${extension.toUpperCase()}`, reported)).toBe(mimeType);
+    }
+    expect(attachmentExtensionForMimeType(mimeType)).toBe(`.${extension}`);
+    expect(() => validateAttachmentMimeType(mimeType)).not.toThrow();
+    expect(
+      messageBlockForArtifact({
+        id: "art-1",
+        name: `deck.${extension}`,
+        mimeType,
+        size: 128,
+      }),
+    ).toEqual({
+      kind: "file",
+      artifactId: "art-1",
+      mimeType,
+      name: `deck.${extension}`,
+      size: 128,
+    });
   });
 
   it.each([

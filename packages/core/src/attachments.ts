@@ -197,6 +197,9 @@ const EXTENSION_MIME_TYPES: Record<string, AttachmentMimeType> = {
   ".csv": "text/csv",
   ".xls": "application/vnd.ms-excel",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".svg": "image/svg+xml",
   ".html": "text/html",
   ".htm": "text/html",
   ".json": "application/json",
@@ -219,10 +222,27 @@ const MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {
   "text/csv": ".csv",
   "application/vnd.ms-excel": ".xls",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+  "image/svg+xml": ".svg",
   "text/html": ".html",
   "application/json": ".json",
   "application/zip": ".zip",
 };
+
+const GENERIC_CONTAINER_MIME_TYPES = new Set([
+  "",
+  "application/octet-stream",
+  "application/zip",
+  "text/xml",
+  "application/xml",
+]);
+
+const EXTENSION_OVERRIDABLE_MIME_TYPES = new Set<AttachmentMimeType>([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "image/svg+xml",
+]);
 
 export function inferAttachmentMimeType(
   name: string,
@@ -247,8 +267,16 @@ export function inferAttachmentMimeType(
   // do not advertise standalone AAC streams as MP4 containers.
   const dot = name.lastIndexOf(".");
   const extensionType = dot < 0 ? undefined : EXTENSION_MIME_TYPES[name.slice(dot).toLowerCase()];
-  // Some browsers and native document pickers report Markdown as text/plain.
+  // Some browsers and native document pickers report Markdown as text/plain,
+  // Office OpenXML files as zip/octet-stream, or SVGs as text/xml.
   if (extensionType === "text/markdown" && (!reportedType || reportedType === "text/plain")) {
+    return extensionType;
+  }
+  if (
+    extensionType &&
+    EXTENSION_OVERRIDABLE_MIME_TYPES.has(extensionType) &&
+    GENERIC_CONTAINER_MIME_TYPES.has((reportedType ?? "").trim().toLowerCase())
+  ) {
     return extensionType;
   }
   if (reportedType && isAllowedAttachmentMimeType(reportedType)) return reportedType;

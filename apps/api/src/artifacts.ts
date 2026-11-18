@@ -47,7 +47,13 @@ export async function createOwnedArtifact(
   if (replayed) return createdArtifact(replayed);
   const inferredType = inferAttachmentMimeType(input.name, input.mimeType);
   const mimeType =
-    inferredType && (inferredType === "application/zip" || isAttachmentAudioMimeType(inferredType))
+    inferredType &&
+    (inferredType === "application/zip" ||
+      isAttachmentAudioMimeType(inferredType) ||
+      inferredType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      inferredType ===
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+      inferredType === "image/svg+xml")
       ? inferredType
       : input.mimeType;
   validateAttachmentMimeType(mimeType);
@@ -771,12 +777,13 @@ export function mountArtifactDownloadRoute(
         throw error;
       }
     }
-    const headers = {
+    const headers: Record<string, string> = {
       "content-type": contentType,
       "content-length": String(bytes.byteLength),
       "cache-control": "no-store",
       "content-security-policy": "sandbox",
       "x-content-type-options": "nosniff",
+      ...(contentType === "image/svg+xml" ? { "content-disposition": "attachment" } : {}),
     };
     return new Response(c.req.method === "HEAD" ? null : Buffer.from(bytes), {
       status: 200,

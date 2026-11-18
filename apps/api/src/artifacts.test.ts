@@ -395,6 +395,17 @@ describe("configured artifact upload limit", () => {
     ["song.ogg", "", "audio/ogg"],
     ["song.m4a", "audio/x-m4a", "audio/mp4"],
     ["song.m4a", "audio/aac", "audio/mp4"],
+    [
+      "proposal.docx",
+      "application/octet-stream",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ],
+    [
+      "slides.pptx",
+      "application/zip",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ],
+    ["logo.svg", "text/xml", "image/svg+xml"],
   ])("normalizes %s uploads before validation/storage", async (name, mimeType, expected) => {
     const reachedStorage = new Error("reached storage");
     const put = vi.fn().mockRejectedValue(reachedStorage);
@@ -758,5 +769,46 @@ describe("signed artifact download HTTP route", () => {
     const badRes = await app.request(badSigned);
     expect(badRes.status).toBe(422);
     expect(await badRes.text()).toContain("4:5 to 1.91:1");
+  });
+
+  it("forces safe attachment download headers for image/svg+xml artifacts", async () => {
+    const app = new Hono();
+    const signingSecret = "test-signing-secret";
+    const row = {
+      id: "artifact-svg-1",
+      spaceId: "space-1",
+      userId: "user-1",
+      botId: "bot-1",
+      groupId: null,
+      storageKey: "spaces/space-1/artifact-svg-1",
+      mimeType: "image/svg+xml",
+    };
+    const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      $executeRaw: vi.fn().mockResolvedValue(0),
+      artifact: {
+        findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
+          where.id === "artifact-svg-1" ? row : null,
+        ),
+      },
+    } as unknown as PrismaClient;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>';
+    const artifacts = {
+      get: vi.fn().mockResolvedValue(new TextEncoder().encode(svg)),
+    } as unknown as ArtifactStore;
+
+    mountArtifactDownloadRoute(app, { prisma, artifacts, signingSecret });
+
+    const signedUrl = signArtifactDownloadUrl({
+      baseUrl: "http://api.example.test",
+      secret: signingSecret,
+      artifactId: "artifact-svg-1",
+    })!;
+    const res = await app.request(signedUrl);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/svg+xml");
+    expect(res.headers.get("content-disposition")).toBe("attachment");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toBe("sandbox");
   });
 });
