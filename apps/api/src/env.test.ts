@@ -97,6 +97,8 @@ describe("loadEnv", () => {
       loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: "true" })
         .accountBackupEncryptionEnabled,
     ).toBe(true);
+    expect(loadEnv(base).dataToolsEnabled).toBe(false);
+    expect(loadEnv({ ...base, DATA_TOOLS_ENABLED: "true" }).dataToolsEnabled).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

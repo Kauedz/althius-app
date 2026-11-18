@@ -1,6 +1,7 @@
 import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
 import { inferAttachmentMimeType, isBackgroundRunTrigger } from "@althius/core";
 import { resolveBotWorkspacePath } from "./computer-support.js";
+import { executeDataTool } from "./data-tools.js";
 import { desktopProtectionGuardMessage } from "./desktop-command-guard.js";
 import { protectedActivateScriptWriteRefusal } from "./desktop-guard-words.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
@@ -23,6 +24,25 @@ function runWorkspace(ctx: RunContext, call: ToolCall): RunWorkspace {
     markDirty: () => ctx.computer.checkpoint.markDirty(),
     context: ctx.context,
     runSecrets: ctx.secrets,
+  };
+}
+
+function makeDataToolHandler(toolName: string) {
+  return async (ctx: RunContext, call: ToolCall) => {
+    const { deps, run, thread, context } = ctx;
+    return call.finish(
+      await executeDataTool(deps, {
+        name: toolName,
+        run,
+        groupId: thread.groupId ?? undefined,
+        executionId: call.executionId,
+        args: call.args,
+        signal: context.signal,
+        publish: async (block) => {
+          await publishMessage(deps, run, "bot", [block]);
+        },
+      }),
+    );
   };
 }
 
@@ -179,6 +199,11 @@ export const fileTools: ToolHandlers = {
       }),
     );
   },
+  data_load: makeDataToolHandler("data_load"),
+  data_describe: makeDataToolHandler("data_describe"),
+  data_sql: makeDataToolHandler("data_sql"),
+  data_show: makeDataToolHandler("data_show"),
+  data_export: makeDataToolHandler("data_export"),
   async attach_file(ctx, call) {
     const { deps, run, bot, thread, context } = ctx;
     const { name, args, executionId } = call;

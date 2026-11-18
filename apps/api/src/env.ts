@@ -63,6 +63,7 @@ export interface AppEnv {
   assistantPrewarmComputer: boolean;
   assistantTodayViewEnabled: boolean;
   assistantExtendedToolsEnabled: boolean;
+  dataToolsEnabled: boolean;
   accountBackupEncryptionEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
@@ -260,6 +261,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     assistantPrewarmComputer: source.ASSISTANT_PREWARM_COMPUTER === "true",
     assistantTodayViewEnabled: source.ASSISTANT_TODAY_VIEW_ENABLED === "true",
     assistantExtendedToolsEnabled: source.ASSISTANT_EXTENDED_TOOLS_ENABLED === "true",
+    dataToolsEnabled: source.DATA_TOOLS_ENABLED === "true",
     accountBackupEncryptionEnabled: source.ACCOUNT_BACKUP_ENCRYPTION_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",

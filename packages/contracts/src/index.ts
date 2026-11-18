@@ -27,6 +27,7 @@ export * from "./company-profile.js";
 export * from "./connector-errors.js";
 export * from "./contact-addresses.js";
 export * from "./crm.js";
+export * from "./data.js";
 export * from "./desktop.js";
 export * from "./discovery.js";
 export * from "./discovery-rounds.js";

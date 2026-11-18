@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { DataResultBytesPreview, isDataResultArtifact } from "../components/data/DataResultCard";
 import { IconTooltip } from "../components/IconTooltip";
 import { PdfViewer } from "../components/PdfViewer";
 import { SandboxedHtmlViewer } from "../components/SandboxedHtmlViewer";
@@ -955,6 +956,9 @@ function ArtifactPreview({ artifact, bytes }: { artifact: Artifact; bytes: Uint8
   }
   if (isAttachmentImageMimeType(artifact.mimeType)) {
     return <ImagePreview bytes={bytes} mimeType={artifact.mimeType} name={artifact.name} />;
+  }
+  if (isDataResultArtifact(artifact.name, artifact.mimeType)) {
+    return <DataResultBytesPreview bytes={bytes} />;
   }
   if (isSpreadsheetPreviewMimeType(artifact.mimeType)) {
     return <SpreadsheetPreview artifactId={artifact.id} />;

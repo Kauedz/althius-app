@@ -412,6 +412,7 @@ async function main() {
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
     assistantExtendedToolsEnabled: process.env.ASSISTANT_EXTENDED_TOOLS_ENABLED === "true",
+    dataToolsEnabled: process.env.DATA_TOOLS_ENABLED === "true",
     marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
     marketingAdsDashboardEnabled: process.env.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     instagramEngagementEnabled: process.env.INSTAGRAM_ENGAGEMENT_ENABLED === "true",

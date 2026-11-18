@@ -6,6 +6,7 @@ import type {
   AutoReviewProvider,
   BrowserProvider,
   ConnectorProvider,
+  DataEngine,
   JobPublisher,
   ManagedConnectorProvider,
   MediaGenerationProvider,
@@ -61,6 +62,8 @@ export interface ExecutorDeps {
   outbound?: SequenceSender;
   ticketBoardEnabled?: boolean;
   assistantExtendedToolsEnabled?: boolean;
+  dataToolsEnabled?: boolean;
+  dataEngine?: DataEngine;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;
