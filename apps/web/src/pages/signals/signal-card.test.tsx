@@ -90,10 +90,10 @@ describe("SignalCard", () => {
     expect(onOpen).toHaveBeenCalledWith(signal);
   });
 
-  it("gives every signal the same cover, framed differently from one signal to the next", () => {
+  it("picks a deterministic cover and framing for each signal", () => {
     expect(coverOf("vagas")).toEqual(coverOf("vagas"));
-    const covers = Array.from({ length: 12 }, (_, index) => coverOf(`signal-${index}`));
-    expect(new Set(covers.map((cover) => cover.image)).size).toBe(1);
+    const covers = Array.from({ length: 16 }, (_, index) => coverOf(`signal-${index}`));
+    expect(new Set(covers.map((cover) => cover.image)).size).toBe(4);
     expect(new Set(covers.map((cover) => cover.position)).size).toBeGreaterThan(1);
   });
 });

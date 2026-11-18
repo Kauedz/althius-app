@@ -1,6 +1,11 @@
 import { cn } from "@althius/ui-web";
 import type { ReactNode } from "react";
-import cover from "../../assets/signals/cover-1.webp";
+import cover1 from "../../assets/signals/cover-1.webp";
+import cover2 from "../../assets/signals/cover-2.webp";
+import cover3 from "../../assets/signals/cover-3.webp";
+import cover4 from "../../assets/signals/cover-4.webp";
+
+const COVERS = [cover1, cover2, cover3, cover4];
 
 const POSITIONS = [
   "center",
@@ -17,9 +22,13 @@ function seed(text: string): number {
   return value;
 }
 
-/** The cover of a signal: the brand's drawing and where it is framed, the same every time. */
+/** The cover of a signal: one of the brand's drawings and where it is framed, the same every time. */
 export function coverOf(id: string): { image: string; position: string } {
-  return { image: cover, position: POSITIONS[seed(id) % POSITIONS.length] ?? "center" };
+  const hash = seed(id);
+  return {
+    image: COVERS[hash % COVERS.length] ?? cover1,
+    position: POSITIONS[(hash >>> 2) % POSITIONS.length] ?? "center",
+  };
 }
 
 /** A brand image with a dark veil. It is dark in both themes, so it carries the dark tokens for what it holds. */
