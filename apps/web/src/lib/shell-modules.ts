@@ -1,6 +1,6 @@
 import type { SettingsSection, ShellOverlay } from "../pages/shell-overlay";
 
-export type ShellModuleId = "accounts" | "sequences" | "signals" | "approvals";
+export type ShellModuleId = "accounts" | "sequences" | "signals" | "marketing" | "approvals";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -8,6 +8,12 @@ export interface ShellModule {
   kind: "page" | "overlay";
   path?: string;
 }
+
+export const MARKETING_SHELL_MODULE = {
+  id: "marketing",
+  kind: "page",
+  path: "/app/marketing",
+} as const satisfies ShellModule;
 
 /** The work modules pinned under the bot roster, in order. The chat has no module of its own. */
 export const SHELL_MODULES = [
@@ -17,10 +23,27 @@ export const SHELL_MODULES = [
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
 ] as const satisfies readonly ShellModule[];
 
+const ALL_SHELL_MODULES: readonly ShellModule[] = [
+  SHELL_MODULES[0],
+  SHELL_MODULES[1],
+  SHELL_MODULES[2],
+  MARKETING_SHELL_MODULE,
+  SHELL_MODULES[3],
+];
+
+/** Modules currently enabled for this workspace in display order. */
+export function visibleShellModules(marketingEnabled = false): readonly ShellModule[] {
+  return marketingEnabled ? ALL_SHELL_MODULES : SHELL_MODULES;
+}
+
 /** The module a URL points at, or null for the chat. An open overlay wins and marks no module. */
-export function activeShellModule(pathname: string, overlay: ShellOverlay): ShellModuleId | null {
+export function activeShellModule(
+  pathname: string,
+  overlay: ShellOverlay,
+  marketingEnabled = false,
+): ShellModuleId | null {
   if (overlay) return null;
-  const page = SHELL_MODULES.find(
+  const page = visibleShellModules(marketingEnabled).find(
     (module) =>
       "path" in module && (pathname === module.path || pathname.startsWith(`${module.path}/`)),
   );
@@ -30,8 +53,11 @@ export function activeShellModule(pathname: string, overlay: ShellOverlay): Shel
 export type ShellPageModuleId = ShellModuleId;
 
 /** The new page module a route opens, if any; an open overlay is not considered. */
-export function routeModulePage(pathname: string): ShellPageModuleId | null {
-  return activeShellModule(pathname, null);
+export function routeModulePage(
+  pathname: string,
+  marketingEnabled = false,
+): ShellPageModuleId | null {
+  return activeShellModule(pathname, null, marketingEnabled);
 }
 
 /** Keeps an automatic redirect, such as "open the first bot", quiet while a module page is open. */
@@ -50,6 +76,6 @@ export type ModuleAction =
 
 /** What choosing a module does: open its page. */
 export function moduleAction(id: ShellModuleId): ModuleAction {
-  const page = SHELL_MODULES.find((module) => module.id === id);
-  return { kind: "navigate", path: page && "path" in page ? page.path : "/app" };
+  const page = ALL_SHELL_MODULES.find((module) => module.id === id);
+  return { kind: "navigate", path: page && "path" in page && page.path ? page.path : "/app" };
 }

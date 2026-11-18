@@ -48,10 +48,10 @@ let primedBootstrap: {
   seed?: AppBootstrap;
 } | null = null;
 
-const initialTarget = initialBootstrapTarget(
-  window.location.pathname,
-  Boolean(window.althiusDesktop),
-);
+const initialTarget =
+  typeof window !== "undefined"
+    ? initialBootstrapTarget(window.location.pathname, Boolean(window.althiusDesktop))
+    : null;
 if (initialTarget) {
   const { botId } = initialTarget;
   const promise = requestBootstrap(botId);

@@ -1,15 +1,30 @@
 import { Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
+import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
+import { useMarketingPosts } from "../../lib/marketing/use-marketing-calendar";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
+import { MarketingPage } from "../marketing/marketing-page";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
 import { MODULE_ICONS } from "./module-icons";
+
+function ApprovalsWithMarketingPosts() {
+  const { posts, approvePost, rejectPost } = useMarketingPosts({ enabled: true });
+  return (
+    <ApprovalsPage
+      posts={posts}
+      onApprovePost={(id) => void approvePost(id)}
+      onRejectPost={(id) => void rejectPost(id)}
+    />
+  );
+}
 
 /** A module's page in the main pane. Contas e Contatos has its screen; the others arrive with their own phase. */
 export function ModulePage({
@@ -21,12 +36,18 @@ export function ModulePage({
 }) {
   const { t } = useLingui();
   const { pathname } = useLocation();
+  const marketingFlags = useSyncExternalStore(
+    subscribeMarketingFlags,
+    getMarketingFlags,
+    getMarketingFlags,
+  );
   // A module page can have one item open: /app/contas/:id or /app/sequencias/:id.
   const itemId = pathname.split("/")[3];
   const titles: Record<ShellPageModuleId, string> = {
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
     signals: t`Signals`,
+    marketing: t`Marketing`,
     approvals: t`Approvals`,
   };
   const Icon = MODULE_ICONS[module];
@@ -67,8 +88,15 @@ export function ModulePage({
           <SequencesPage />
         )
       ) : null}
-      {module === "approvals" ? <ApprovalsPage /> : null}
+      {module === "approvals" ? (
+        marketingFlags.marketingPostsEnabled ? (
+          <ApprovalsWithMarketingPosts />
+        ) : (
+          <ApprovalsPage />
+        )
+      ) : null}
       {module === "signals" ? <SignalsPage /> : null}
+      {module === "marketing" ? <MarketingPage /> : null}
     </div>
   );
 }

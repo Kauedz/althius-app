@@ -5,16 +5,35 @@ import {
   routeModulePage,
   SHELL_MODULES,
   suspendOnModulePage,
+  visibleShellModules,
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the four work modules in menu order", () => {
+  it("lists the four work modules in menu order when marketing flags are off", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "accounts",
       "sequences",
       "signals",
       "approvals",
     ]);
+    expect(visibleShellModules(false).map((module) => module.id)).toEqual([
+      "accounts",
+      "sequences",
+      "signals",
+      "approvals",
+    ]);
+  });
+
+  it("inserts marketing after signals and before approvals only when enabled", () => {
+    expect(visibleShellModules(true).map((module) => module.id)).toEqual([
+      "accounts",
+      "sequences",
+      "signals",
+      "marketing",
+      "approvals",
+    ]);
+    expect(activeShellModule("/app/marketing", null, false)).toBeNull();
+    expect(activeShellModule("/app/marketing", null, true)).toBe("marketing");
   });
 
   it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/contasfoo"])(

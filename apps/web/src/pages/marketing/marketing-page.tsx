@@ -1,0 +1,54 @@
+import { Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
+import { MarketingCalendarTab } from "./calendar-tab";
+
+export type MarketingTabId = "calendar" | "campaigns" | "engagement";
+
+/**
+ * Marketing module page. Only tabs backed by an enabled feature flag render;
+ * disabled capabilities stay absent with no placeholder chrome.
+ */
+export function MarketingPage({ defaultTab }: { defaultTab?: MarketingTabId } = {}) {
+  const { t } = useLingui();
+  const flags = useSyncExternalStore(subscribeMarketingFlags, getMarketingFlags, getMarketingFlags);
+
+  const enabledTabs: MarketingTabId[] = [
+    ...(flags.marketingPostsEnabled ? (["calendar"] as const) : []),
+    ...(flags.marketingAdsDashboardEnabled ? (["campaigns"] as const) : []),
+    ...(flags.instagramEngagementEnabled ? (["engagement"] as const) : []),
+  ];
+
+  const [tab, setTab] = useState<MarketingTabId>(
+    defaultTab && enabledTabs.includes(defaultTab) ? defaultTab : (enabledTabs[0] ?? "calendar"),
+  );
+
+  useEffect(() => {
+    if (!enabledTabs.includes(tab) && enabledTabs[0]) {
+      setTab(enabledTabs[0]);
+    }
+  }, [enabledTabs, tab]);
+
+  if (enabledTabs.length === 0) return null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto px-6 pb-6">
+      <Tabs value={tab} onValueChange={(next) => setTab(next as MarketingTabId)}>
+        <TabsList variant="line">
+          {flags.marketingPostsEnabled ? (
+            <TabsTrigger value="calendar">{t`Calendar`}</TabsTrigger>
+          ) : null}
+          {flags.marketingAdsDashboardEnabled ? (
+            <TabsTrigger value="campaigns">{t`Campaigns`}</TabsTrigger>
+          ) : null}
+          {flags.instagramEngagementEnabled ? (
+            <TabsTrigger value="engagement">{t`Engagement`}</TabsTrigger>
+          ) : null}
+        </TabsList>
+      </Tabs>
+
+      {tab === "calendar" && flags.marketingPostsEnabled ? <MarketingCalendarTab /> : null}
+    </div>
+  );
+}

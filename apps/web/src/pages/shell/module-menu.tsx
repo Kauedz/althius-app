@@ -1,7 +1,9 @@
 import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
+import { useSyncExternalStore } from "react";
+import { isAnyMarketingEnabled, subscribeMarketingFlags } from "../../lib/bootstrap";
 import type { ShellModuleId } from "../../lib/shell-modules";
-import { SHELL_MODULES } from "../../lib/shell-modules";
+import { visibleShellModules } from "../../lib/shell-modules";
 import { MODULE_ICONS } from "./module-icons";
 
 /** The work modules, one row each, pinned under the bot roster. Collapsed to icons, every row keeps its name for screen readers. */
@@ -18,10 +20,17 @@ export function ModuleMenu({
   waiting?: Partial<Record<ShellModuleId, number>>;
 }) {
   const { t } = useLingui();
+  const marketingEnabled = useSyncExternalStore(
+    subscribeMarketingFlags,
+    isAnyMarketingEnabled,
+    () => false,
+  );
+  const modules = visibleShellModules(marketingEnabled);
   const labels: Record<ShellModuleId, string> = {
     accounts: t`Accounts and Contacts`,
     sequences: t`Sequences`,
     signals: t`Signals`,
+    marketing: t`Marketing`,
     approvals: t`Approvals`,
   };
   return (
@@ -29,7 +38,7 @@ export function ModuleMenu({
       aria-label={t`Modules`}
       className="flex flex-col gap-0.5 border-t border-sidebar-border px-2.5 pt-2 pb-2"
     >
-      {SHELL_MODULES.map(({ id }) => {
+      {modules.map(({ id }) => {
         const Icon = MODULE_ICONS[id];
         const selected = id === active;
         const count = waiting[id] ?? 0;

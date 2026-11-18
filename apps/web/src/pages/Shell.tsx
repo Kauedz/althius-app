@@ -39,7 +39,11 @@ import { IncomingCall } from "../components/call/IncomingCall";
 import { PageLoading } from "../components/PageLoading";
 import type { ArtifactTarget } from "../lib/artifact-open";
 import { authClient } from "../lib/auth";
-import { peekBootstrapSeed } from "../lib/bootstrap";
+import {
+  isAnyMarketingEnabled,
+  peekBootstrapSeed,
+  subscribeMarketingFlags,
+} from "../lib/bootstrap";
 import type { BotsSidebarDensity } from "../lib/bots-sidebar-density-pref";
 import {
   getBotsSidebarDensity,
@@ -158,9 +162,14 @@ function SpaceShell() {
     overlay,
     setOverlay,
   } = useShellNavigation();
+  const marketingEnabled = useSyncExternalStore(
+    subscribeMarketingFlags,
+    isAnyMarketingEnabled,
+    () => false,
+  );
   // A module's own page is not a chat, so "open the first bot" must not pull it away.
   const { pathname } = useLocation();
-  const pageModule = routeModulePage(pathname);
+  const pageModule = routeModulePage(pathname, marketingEnabled);
   const pageModuleRef = useRef(pageModule);
   pageModuleRef.current = pageModule;
   const redirectUnlessModulePage = useMemo(
@@ -939,7 +948,7 @@ function SpaceShell() {
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
-        activeModule={activeShellModule(pathname, overlay)}
+        activeModule={activeShellModule(pathname, overlay, marketingEnabled)}
         onSelectModule={selectModule}
       />
 

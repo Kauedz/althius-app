@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { Buildings, Lightning, PaperPlaneTilt, SealCheck } from "@phosphor-icons/react";
+import { Buildings, Lightning, Megaphone, PaperPlaneTilt, SealCheck } from "@phosphor-icons/react";
 import type { ShellModuleId } from "../../lib/shell-modules";
 
 /** The icon each work module has in the sidebar and above its page. */
@@ -7,5 +7,6 @@ export const MODULE_ICONS: Record<ShellModuleId, Icon> = {
   accounts: Buildings,
   sequences: PaperPlaneTilt,
   signals: Lightning,
+  marketing: Megaphone,
   approvals: SealCheck,
 };

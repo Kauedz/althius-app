@@ -234,6 +234,47 @@ body,
   animation-delay: calc(min(var(--stagger-index, 0), 10) * 28ms);
 }
 
+/* transitions.dev 36-number-subtle-change */
+.t-subtle-number {
+  --subtle-dur: 455ms;
+  --subtle-distance: 0.14em;
+  --subtle-blur: 0.042em;
+  --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-subtle-slot {
+  position: relative;
+  display: inline-block;
+}
+.t-subtle-new {
+  display: inline-block;
+}
+.t-subtle-old {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.t-subtle-number.is-animating .t-subtle-new {
+  animation: t-subtle-in var(--subtle-dur) var(--subtle-ease) both;
+}
+.t-subtle-number.is-animating .t-subtle-old {
+  animation: t-subtle-out var(--subtle-dur) var(--subtle-ease) both;
+}
+@keyframes t-subtle-in {
+  from {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1)));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+@keyframes t-subtle-out {
+  to {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1) * -1));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .t-acc-panel,
   .t-acc-panel-inner,
@@ -243,5 +284,14 @@ body,
     transition: none !important;
     animation: none !important;
     filter: none !important;
+  }
+  .t-subtle-number .t-subtle-old {
+    display: none;
+  }
+  .t-subtle-number.is-animating .t-subtle-new,
+  .t-subtle-number.is-animating .t-subtle-old {
+    transition: none;
+    animation: none;
+    filter: none;
   }
 }

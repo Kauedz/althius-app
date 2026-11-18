@@ -24,6 +24,9 @@ vi.mock("../accounts/accounts-page", () => ({
 vi.mock("../approvals/approvals-page", () => ({
   ApprovalsPage: () => <div data-testid="approvals-page" />,
 }));
+vi.mock("../marketing/marketing-page", () => ({
+  MarketingPage: () => <div data-testid="marketing-page" />,
+}));
 vi.mock("../signals/signals-page", () => ({
   SignalsPage: () => <div data-testid="signals-page" />,
 }));

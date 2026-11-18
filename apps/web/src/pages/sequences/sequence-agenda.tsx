@@ -5,11 +5,10 @@ import { ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { DAY_MS, keyToMs, mondayOf, msToKey, weekOf } from "../../lib/calendar/date-grid";
 import { ChannelMark } from "./channel-mark";
 import { useChannelLabels } from "./sequence-labels";
 import { clock, dayKey, useWaitReason } from "./sequence-times";
-
-const DAY_MS = 86_400_000;
 
 type Entry = { sequence: Sequence; step: SequenceStep };
 
@@ -26,19 +25,6 @@ export function pendingEntries(sequences: Sequence[]): Entry[] {
     entry.step.scheduledAt ? new Date(entry.step.scheduledAt).getTime() : Number.POSITIVE_INFINITY;
   return entries.sort((a, b) => timeOf(a) - timeOf(b));
 }
-
-/** Calendar days are `YYYY-MM-DD` keys; arithmetic on them runs in UTC so no time zone can shift a day. */
-const keyToMs = (key: string) => {
-  const [year = 0, month = 1, day = 1] = key.split("-").map(Number);
-  return Date.UTC(year, month - 1, day);
-};
-const msToKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const mondayOf = (key: string) => {
-  const ms = keyToMs(key);
-  return msToKey(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS);
-};
-const weekOf = (monday: string) =>
-  Array.from({ length: 7 }, (_, index) => msToKey(keyToMs(monday) + index * DAY_MS));
 
 const weekdayName = (key: string) =>
   new Date(keyToMs(key)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
@@ -196,9 +182,7 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
                             <span
                               className={cn(
                                 "inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
-                                key === today
-                                  ? "bg-foreground text-background"
-                                  : "text-foreground",
+                                key === today ? "bg-foreground text-background" : "text-foreground",
                               )}
                             >
                               {Number(key.slice(8))}

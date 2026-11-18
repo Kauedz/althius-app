@@ -1,0 +1,199 @@
+// @vitest-environment jsdom
+
+import type { ContentPost, MarketingFlags } from "@althius/contracts";
+import { DEFAULT_MARKETING_FLAGS } from "@althius/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const hoisted = vi.hoisted(() => ({
+  flags: {
+    marketingAdsDashboardEnabled: false,
+    marketingPostsEnabled: false,
+    marketingPostPublishingEnabled: false,
+    instagramEngagementEnabled: false,
+    instagramEngagementLikesEnabled: false,
+  } as MarketingFlags,
+  listeners: new Set<() => void>(),
+  posts: [] as ContentPost[],
+  createPost: vi.fn(),
+  approvePost: vi.fn(),
+  rejectPost: vi.fn(),
+  updatePost: vi.fn(),
+  duplicatePost: vi.fn(),
+  verifyPost: vi.fn(),
+}));
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+});
+
+vi.mock("../../lib/bootstrap", () => ({
+  getMarketingFlags: () => hoisted.flags,
+  subscribeMarketingFlags: (fn: () => void) => {
+    hoisted.listeners.add(fn);
+    return () => hoisted.listeners.delete(fn);
+  },
+}));
+
+vi.mock("../../lib/marketing/use-marketing-calendar", () => ({
+  useMarketingStatus: () => ({
+    status: {
+      flags: hoisted.flags,
+      apiUrlPublic: true,
+      connections: { ads: "disconnected", instagram: "connected", linkedin: "disconnected" },
+    },
+    loading: false,
+    error: false,
+  }),
+  useMarketingChannels: () => ({
+    channels: [
+      {
+        id: "ch-ig",
+        spaceId: "space-1",
+        platform: "instagram",
+        accountLabel: "@althius",
+        externalAccountId: "ig_1",
+        connectionId: "conn-ig",
+        status: "connected",
+        dailyLimit: 5,
+        lastError: null,
+        lastVerifiedAt: null,
+        createdAt: "2027-01-01T00:00:00.000Z",
+        updatedAt: "2027-01-01T00:00:00.000Z",
+      },
+    ],
+    loading: false,
+    error: false,
+    connectWithComposio: vi.fn(async () => "connected" as const),
+    connectManual: vi.fn(),
+    disconnect: vi.fn(),
+  }),
+  useMarketingPosts: () => ({
+    posts: hoisted.posts,
+    loading: false,
+    error: false,
+    createPost: hoisted.createPost,
+    updatePost: hoisted.updatePost,
+    approvePost: hoisted.approvePost,
+    rejectPost: hoisted.rejectPost,
+    schedulePost: vi.fn(),
+    duplicatePost: hoisted.duplicatePost,
+    verifyPost: hoisted.verifyPost,
+    busy: false,
+  }),
+}));
+
+vi.mock("../../lib/rpc", () => ({
+  rpc: {
+    bots: { list: vi.fn(async () => [{ id: "bot-1", archivedAt: null }]) },
+    threads: { send: vi.fn(async () => ({})) },
+  },
+}));
+
+import { MarketingPage } from "./marketing-page";
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  hoisted.flags = { ...DEFAULT_MARKETING_FLAGS };
+  hoisted.posts = [];
+  hoisted.createPost.mockReset().mockResolvedValue({
+    id: "post-new",
+    spaceId: "space-1",
+    channelId: "ch-ig",
+    platform: "instagram",
+    format: "post",
+    title: "Novo",
+    caption: "Texto",
+    hashtags: [],
+    status: "draft",
+    scheduledAt: null,
+    publishedAt: null,
+    externalPostId: null,
+    externalUrl: null,
+    approvedByUserId: null,
+    approvedAt: null,
+    approvedHash: null,
+    proposedByBotId: null,
+    lastError: null,
+    attempts: 0,
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    assets: [],
+  });
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe("MarketingPage", () => {
+  it("renders nothing when all marketing flags are off", async () => {
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("renders only the Calendar tab when only marketingPostsEnabled is true", async () => {
+    hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, marketingPostsEnabled: true };
+    const nowIso = new Date().toISOString();
+    hoisted.posts = [
+      {
+        id: "post-1",
+        spaceId: "space-1",
+        channelId: "ch-ig",
+        platform: "instagram",
+        format: "post",
+        title: "Case B2B",
+        caption: "Como prospectar empresas",
+        hashtags: ["#b2b"],
+        status: "proposed",
+        scheduledAt: nowIso,
+        publishedAt: null,
+        externalPostId: null,
+        externalUrl: null,
+        approvedByUserId: null,
+        approvedAt: null,
+        approvedHash: null,
+        proposedByBotId: "bot-1",
+        proposedByBotName: "Vera",
+        lastError: null,
+        attempts: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        assets: [],
+      },
+    ];
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MarketingPage />
+        </MemoryRouter>,
+      ),
+    );
+
+    const tabs = [...container.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
+    expect(tabs).toEqual(["Calendar"]);
+    expect(container.textContent).toContain("@althius");
+    expect(container.textContent).toContain("Case B2B");
+    expect(container.textContent).toContain("Proposed");
+  });
+});

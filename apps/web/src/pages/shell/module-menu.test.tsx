@@ -97,4 +97,9 @@ describe("ModuleMenu", () => {
     await show(null, false, vi.fn(), { approvals: 0 });
     expect(container.querySelector("[data-module-waiting]")).toBeNull();
   });
+
+  it("hides marketing from the module menu when marketing flags are off", async () => {
+    await show(null);
+    expect(buttons().map((button) => button.textContent)).not.toContain("Marketing");
+  });
 });

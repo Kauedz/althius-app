@@ -1339,6 +1339,7 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 msgid "All"
@@ -1654,6 +1655,8 @@ msgid "Approvals: {modeLabel}"
 msgstr ""
 
 #: src/pages/AdminAccess.tsx
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -1675,6 +1678,7 @@ msgstr ""
 msgid "Approve this server to let your agent use its tools."
 msgstr "核准此伺服器，讓代理程式使用它的工具。"
 
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr ""
@@ -1719,6 +1723,10 @@ msgstr ""
 msgid "Arguments"
 msgstr "參數"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Article"
+msgstr ""
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/Artifacts.tsx
 msgid "Artifacts"
@@ -1735,6 +1743,11 @@ msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Ask bot"
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -1825,6 +1838,10 @@ msgstr "授權伺服器"
 msgid "Authorization timed out. Please try again."
 msgstr "授權超時，請重試。"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Authorization window opened; finish sign-in and reload."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Authorize"
 msgstr "授權"
@@ -1837,6 +1854,10 @@ msgstr "授權此伺服器，讓代理程式使用它的工具。接著會開啟
 #: src/pages/shell/composer-controls.tsx
 msgid "Auto"
 msgstr "自動"
+
+#: src/pages/marketing/channels-strip.tsx
+msgid "Auto-publishing disabled"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders"
@@ -2133,6 +2154,10 @@ msgstr ""
 msgid "Caixa de entrada"
 msgstr ""
 
+#: src/pages/marketing/marketing-page.tsx
+msgid "Calendar"
+msgstr ""
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
@@ -2173,6 +2198,10 @@ msgstr "撥號中…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "通話"
+
+#: src/pages/marketing/marketing-page.tsx
+msgid "Campaigns"
+msgstr ""
 
 #: src/App.tsx
 msgid "Can't reach the server."
@@ -2283,9 +2312,21 @@ msgstr ""
 msgid "Capital >= {0}"
 msgstr ""
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Caption"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Caption is required."
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "卡片檢視"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Carousel"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
@@ -2364,6 +2405,7 @@ msgstr "正在修改…"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
 msgstr ""
@@ -2974,6 +3016,7 @@ msgstr ""
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -3387,6 +3430,10 @@ msgstr "無法連線"
 msgid "Could not connect {0}"
 msgstr "無法連線 {0}"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Could not connect {label}."
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Could not connect the data source. Try again."
 msgstr ""
@@ -3551,6 +3598,10 @@ msgstr "無法載入帳務資訊"
 #: src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
 msgstr "無法載入機器人，請重新載入後再試。"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Could not load content calendar."
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Could not load credentials."
@@ -3758,6 +3809,10 @@ msgstr "無法儲存群組"
 #: src/pages/Onboarding.tsx
 msgid "Could not save model"
 msgstr "無法儲存模型"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Could not save post."
+msgstr ""
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4492,6 +4547,10 @@ msgstr "中斷"
 msgid "Disconnect {disconnectName}?"
 msgstr "要中斷 {disconnectName} 的連線嗎？"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Disconnect {name}"
+msgstr ""
+
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr ""
@@ -4600,6 +4659,14 @@ msgstr "下載 CSV"
 msgid "Downloading…"
 msgstr "下載中…"
 
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Draft"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Draft an editorial {platform} {format} post for our brand voice."
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr ""
@@ -4617,6 +4684,7 @@ msgid "Due date"
 msgstr ""
 
 #: src/pages/BotContextMenu.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 msgid "Duplicate"
 msgstr "複製"
 
@@ -4774,6 +4842,10 @@ msgstr "於 {day} 結束"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Engage when... Ignore..."
 msgstr "何時參與… 忽略哪些內容…"
+
+#: src/pages/marketing/marketing-page.tsx
+msgid "Engagement"
+msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Enrich {name}: find the website, CNPJ, company size and the buying committee with verified contacts."
@@ -5047,6 +5119,7 @@ msgstr "失敗"
 
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/marketing/post-status-badge.tsx
 msgid "Failed"
 msgstr "失敗"
 
@@ -5131,6 +5204,10 @@ msgstr "篩選機器人"
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "依日期篩選"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Filter by platform"
+msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by channel"
@@ -5306,6 +5383,10 @@ msgstr ""
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "忘記密碼？"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Format"
+msgstr ""
 
 #: src/pages/signals/signal-shelf.tsx
 msgid "Forward in {title}"
@@ -5516,6 +5597,10 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Hashtags"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -6598,6 +6683,8 @@ msgid "Markdown table"
 msgstr "Markdown 表格"
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Marketing"
 msgstr ""
 
@@ -6641,6 +6728,14 @@ msgstr "MCP 伺服器"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Meal voucher registry"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Media"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Media URLs must start with https:// or artifact://."
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -6898,6 +6993,10 @@ msgstr ""
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
 msgstr "未接來電"
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Missed window"
+msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Missing a value for {detail}"
@@ -7291,6 +7390,16 @@ msgstr "新的待辦"
 msgid "New password"
 msgstr "新密碼"
 
+#: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "New post"
+msgstr ""
+
+#. placeholder {0}: cell.key
+#: src/pages/marketing/calendar-tab.tsx
+msgid "New post on {0}"
+msgstr ""
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "New private space"
@@ -7346,6 +7455,10 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Next conversation"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Next month"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -7440,6 +7553,10 @@ msgstr "無驗證"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "沒有符合的機器人"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "No channel connected"
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
@@ -7931,6 +8048,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Online store"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Only approved posts with a date are eligible for scheduled publishing."
 msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
@@ -8485,9 +8606,17 @@ msgstr "置頂"
 msgid "Pipeline forecast"
 msgstr ""
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
+msgstr ""
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Planets"
 msgstr "行星"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Platform"
+msgstr ""
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -8513,9 +8642,17 @@ msgstr ""
 msgid "Poor service"
 msgstr ""
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Post"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Post \"No changes\" in chat"
 msgstr "在聊天室中傳送「沒有變更」"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Post details"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
@@ -8558,6 +8695,10 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Previous conversation"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Previous month"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -8629,6 +8770,11 @@ msgstr ""
 msgid "Propose a sequence"
 msgstr ""
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "proposed"
+msgstr ""
+
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr ""
@@ -8677,6 +8823,10 @@ msgstr ""
 msgid "Public data"
 msgstr ""
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Public HTTPS URL required for media"
+msgstr ""
+
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Public records"
@@ -8684,6 +8834,26 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "published"
+msgstr ""
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Published"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Published or finalized posts stay read-only; duplicate to reuse."
+msgstr ""
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Publishing"
+msgstr ""
+
+#: src/pages/marketing/channels-strip.tsx
+msgid "Publishing channels"
 msgstr ""
 
 #: src/components/CloudAgentCard.tsx
@@ -8825,6 +8995,7 @@ msgid "Recommended"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/marketing/channels-strip.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
@@ -8929,6 +9100,11 @@ msgstr ""
 msgid "Redirect URI"
 msgstr "重新導向 URI"
 
+#. placeholder {0}: post.title || post.caption.slice(0, 40)
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Refine this {platform} post (\"{0}\")."
+msgstr ""
+
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -8963,6 +9139,8 @@ msgstr ""
 msgid "Registry status"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
@@ -8973,6 +9151,7 @@ msgstr ""
 msgid "Reject {0}"
 msgstr ""
 
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
@@ -9615,6 +9794,7 @@ msgstr "週六"
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -9750,9 +9930,21 @@ msgstr ""
 msgid "Schedule"
 msgstr ""
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "scheduled"
+msgstr ""
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Scheduled"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "排程例行任務"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Scheduled time"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Schedules a reminder or recurring task, such as every Monday, review the hot accounts."
@@ -10307,6 +10499,10 @@ msgstr ""
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
 msgstr ""
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Short reference for the calendar"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "顯示"
@@ -10742,6 +10938,10 @@ msgstr "正在停止…"
 #: src/pages/McpServersOverlay.tsx
 msgid "Stored encrypted"
 msgstr "已加密儲存"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Story"
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Stream replies"
@@ -11433,6 +11633,10 @@ msgstr "執行時間可能不同"
 msgid "Title"
 msgstr "標題"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Title (optional)"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 #: src/pages/ActivityList.tsx
 msgid "To"
@@ -11467,6 +11671,7 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
 msgid "Today"
@@ -11658,6 +11863,14 @@ msgstr "取消靜音"
 #: src/pages/BotContextMenu.tsx
 msgid "Unpin"
 msgstr "取消置頂"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Unscheduled & drafts"
+msgstr ""
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Unscheduled posts"
+msgstr ""
 
 #. placeholder {0}: pending.file.name
 #: src/pages/shell/use-composer-actions.ts
@@ -11951,6 +12164,11 @@ msgstr ""
 msgid "Verify and add"
 msgstr "驗證並新增"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Verify status"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verifying…"
 msgstr "正在驗證…"
@@ -11975,6 +12193,10 @@ msgstr ""
 #. placeholder {0}: person.name
 #: src/pages/accounts/contact-photo.tsx
 msgid "View photo of {0}"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "View published post"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -12351,6 +12573,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Write the post copy..."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

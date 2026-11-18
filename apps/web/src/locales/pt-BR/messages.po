@@ -1338,6 +1338,7 @@ msgstr "Concordar"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 msgid "All"
@@ -1653,6 +1654,8 @@ msgid "Approvals: {modeLabel}"
 msgstr "Aprovações: {modeLabel}"
 
 #: src/pages/AdminAccess.tsx
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -1674,6 +1677,7 @@ msgstr "Aprovar e enviar"
 msgid "Approve this server to let your agent use its tools."
 msgstr "Aprove este servidor para permitir que seu agente use suas ferramentas."
 
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "Aprovado"
@@ -1718,6 +1722,10 @@ msgstr "Arquiva outro bot do espaço, preservando o histórico."
 msgid "Arguments"
 msgstr "Argumentos:"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Article"
+msgstr "Artigo"
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/Artifacts.tsx
 msgid "Artifacts"
@@ -1735,6 +1743,11 @@ msgstr "Peça a um dono ou admin do workspace para conectar a fonte de dados."
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr "Peça a um owner ou admin se precisar convidar alguém."
+
+#: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Ask bot"
+msgstr "Pedir ao bot"
 
 #: src/components/ApprovalRulePreview.tsx
 msgid "Ask rule"
@@ -1824,6 +1837,10 @@ msgstr "Servidor de autorização"
 msgid "Authorization timed out. Please try again."
 msgstr "A autorização expirou. Tente novamente."
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Authorization window opened; finish sign-in and reload."
+msgstr "Janela de autorização aberta; conclua o acesso e recarregue."
+
 #: src/pages/shell/message-cards.tsx
 msgid "Authorize"
 msgstr "Autorizar"
@@ -1836,6 +1853,10 @@ msgstr "Autorize este servidor para que os agentes usem suas ferramentas. Uma ja
 #: src/pages/shell/composer-controls.tsx
 msgid "Auto"
 msgstr "Auto"
+
+#: src/pages/marketing/channels-strip.tsx
+msgid "Auto-publishing disabled"
+msgstr "Publicação automática desligada"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders"
@@ -2132,6 +2153,10 @@ msgstr "Cargos e prioridades do comitê de compra."
 msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
 
+#: src/pages/marketing/marketing-page.tsx
+msgid "Calendar"
+msgstr "Calendário"
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/shell/chat-header.tsx
 msgid "Call"
@@ -2172,6 +2197,10 @@ msgstr "Ligando…"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "Chamadas"
+
+#: src/pages/marketing/marketing-page.tsx
+msgid "Campaigns"
+msgstr "Campanhas"
 
 #: src/App.tsx
 msgid "Can't reach the server."
@@ -2282,9 +2311,21 @@ msgstr "Capital social {0}"
 msgid "Capital >= {0}"
 msgstr "Capital social >= {0}"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Caption"
+msgstr "Legenda"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Caption is required."
+msgstr "A legenda é obrigatória."
+
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Visualização em cartões"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Carousel"
+msgstr "Carrossel"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
@@ -2363,6 +2404,7 @@ msgstr "Alterando…"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Channel"
 msgstr "Canal"
@@ -2973,6 +3015,7 @@ msgstr "Confirma o CNPJ, o porte e o endereço da empresa e lista os sócios."
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -3386,6 +3429,10 @@ msgstr "Não foi possível conectar"
 msgid "Could not connect {0}"
 msgstr "Não foi possível conectar o {0}"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Could not connect {label}."
+msgstr "Não foi possível conectar {label}."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Could not connect the data source. Try again."
 msgstr "Não foi possível conectar a fonte de dados. Tente de novo."
@@ -3550,6 +3597,10 @@ msgstr "Não foi possível carregar a cobrança"
 #: src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
 msgstr "Não foi possível carregar os bots. Recarregue para tentar de novo."
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Could not load content calendar."
+msgstr "Não foi possível carregar o calendário."
 
 #: src/components/VaultSettings.tsx
 msgid "Could not load credentials."
@@ -3757,6 +3808,10 @@ msgstr "Não foi possível salvar o grupo"
 #: src/pages/Onboarding.tsx
 msgid "Could not save model"
 msgstr "Não foi possível salvar o modelo"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Could not save post."
+msgstr "Não foi possível salvar o post."
 
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4491,6 +4546,10 @@ msgstr "Desconectar"
 msgid "Disconnect {disconnectName}?"
 msgstr "Desconectar {disconnectName}?"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Disconnect {name}"
+msgstr "Desconectar {name}"
+
 #: src/pages/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "Desconectar {name}?"
@@ -4599,6 +4658,14 @@ msgstr "Baixar CSV"
 msgid "Downloading…"
 msgstr "Baixando…"
 
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Draft"
+msgstr "Rascunho"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Draft an editorial {platform} {format} post for our brand voice."
+msgstr "Crie um rascunho de {format} no {platform} com a nossa voz da marca."
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr "Monte uma sequência de abordagem para {label}: poucos passos entre e-mail, LinkedIn ou WhatsApp, cada um para um dos contatos abaixo quando fizer sentido. Deixe proposta até eu aprovar."
@@ -4616,6 +4683,7 @@ msgid "Due date"
 msgstr "Prazo"
 
 #: src/pages/BotContextMenu.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 msgid "Duplicate"
 msgstr "Duplicar"
 
@@ -4773,6 +4841,10 @@ msgstr "Termina em {day}"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Engage when... Ignore..."
 msgstr "Participar quando... Ignorar..."
+
+#: src/pages/marketing/marketing-page.tsx
+msgid "Engagement"
+msgstr "Engajamento"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Enrich {name}: find the website, CNPJ, company size and the buying committee with verified contacts."
@@ -5046,6 +5118,7 @@ msgstr "falhou"
 
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/marketing/post-status-badge.tsx
 msgid "Failed"
 msgstr "Falha"
 
@@ -5130,6 +5203,10 @@ msgstr "Filtrar bots"
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "Filtrar por data"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Filter by platform"
+msgstr "Filtrar por plataforma"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by channel"
@@ -5305,6 +5382,10 @@ msgstr "Esquecer da memória"
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Esqueceu a senha?"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Format"
+msgstr "Formato"
 
 #: src/pages/signals/signal-shelf.tsx
 msgid "Forward in {title}"
@@ -5516,6 +5597,10 @@ msgstr "Tem site"
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
 msgstr "Tem: {gained}."
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Hashtags"
+msgstr "Hashtags"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Head office"
@@ -6597,6 +6682,8 @@ msgid "Markdown table"
 msgstr "Tabela Markdown"
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Marketing"
 msgstr "Marketing"
 
@@ -6641,6 +6728,14 @@ msgstr "Servidores MCP"
 #: src/lib/signals/localized-signals.ts
 msgid "Meal voucher registry"
 msgstr "Cadastro no PAT"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Media"
+msgstr "Mídia"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Media URLs must start with https:// or artifact://."
+msgstr "URLs de mídia devem começar com https:// ou artifact://."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -6897,6 +6992,10 @@ msgstr "Minutos entre envios"
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
 msgstr "Chamada perdida"
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Missed window"
+msgstr "Janela perdida"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Missing a value for {detail}"
@@ -7290,6 +7389,16 @@ msgstr "Novo item de trabalho aberto"
 msgid "New password"
 msgstr "Nova senha"
 
+#: src/pages/marketing/calendar-tab.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "New post"
+msgstr "Novo post"
+
+#. placeholder {0}: cell.key
+#: src/pages/marketing/calendar-tab.tsx
+msgid "New post on {0}"
+msgstr "Novo post em {0}"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "New private space"
@@ -7346,6 +7455,10 @@ msgstr "Próximo lote"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Next conversation"
 msgstr "Próxima conversa"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Next month"
+msgstr "Próximo mês"
 
 #: src/components/markdown-copy.tsx
 msgid "Next page"
@@ -7439,6 +7552,10 @@ msgstr "Sem autenticação"
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "No channel connected"
+msgstr "Nenhum canal conectado"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
@@ -7931,6 +8048,10 @@ msgstr "online"
 #: src/lib/signals/localized-signals.ts
 msgid "Online store"
 msgstr "Loja virtual"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Only approved posts with a date are eligible for scheduled publishing."
+msgstr "Apenas posts aprovados com data e hora entram na fila de publicação."
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -8484,9 +8605,17 @@ msgstr "Fixados"
 msgid "Pipeline forecast"
 msgstr "Previsão de pipeline"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
+msgstr "Monte o calendário editorial B2B desta semana para Instagram e LinkedIn usando nossa voz da marca."
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Planets"
 msgstr "Planetas"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Platform"
+msgstr "Plataforma"
 
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
@@ -8512,9 +8641,17 @@ msgstr "Plugins"
 msgid "Poor service"
 msgstr "Atendimento ruim"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Post"
+msgstr "Post"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Post \"No changes\" in chat"
 msgstr "Publicar “Sem alterações” no chat"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Post details"
+msgstr "Detalhes do post"
 
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
@@ -8558,6 +8695,10 @@ msgstr "Anterior"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Previous conversation"
 msgstr "Conversa anterior"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Previous month"
+msgstr "Mês anterior"
 
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
@@ -8628,6 +8769,11 @@ msgstr "Promoção ou saída"
 msgid "Propose a sequence"
 msgstr "Propor uma sequência"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "proposed"
+msgstr "propostos"
+
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr "Proposta"
@@ -8676,6 +8822,10 @@ msgstr "Contratos públicos (PNCP)"
 msgid "Public data"
 msgstr "Dados públicos"
 
+#: src/pages/marketing/channels-strip.tsx
+msgid "Public HTTPS URL required for media"
+msgstr "URL HTTPS pública obrigatória para mídia"
+
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Public records"
@@ -8684,6 +8834,26 @@ msgstr "Registros públicos"
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
 msgstr "Publicações e conteúdo"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "published"
+msgstr "publicados"
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Published"
+msgstr "Publicado"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Published or finalized posts stay read-only; duplicate to reuse."
+msgstr "Posts publicados ou finalizados ficam somente leitura; duplique para reutilizar."
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Publishing"
+msgstr "Publicando"
+
+#: src/pages/marketing/channels-strip.tsx
+msgid "Publishing channels"
+msgstr "Canais de publicação"
 
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
@@ -8824,6 +8994,7 @@ msgid "Recommended"
 msgstr "Recomendados"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/marketing/channels-strip.tsx
 #: src/pages/sequences/sender-accounts.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Reconnect"
@@ -8928,6 +9099,11 @@ msgstr "Recrutamento e RH"
 msgid "Redirect URI"
 msgstr "URI de redirecionamento"
 
+#. placeholder {0}: post.title || post.caption.slice(0, 40)
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Refine this {platform} post (\"{0}\")."
+msgstr "Refine este post de {platform} (\"{0}\")."
+
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -8962,6 +9138,8 @@ msgstr "Registros e contratos"
 msgid "Registry status"
 msgstr "Situação cadastral"
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Reject"
@@ -8972,6 +9150,7 @@ msgstr "Rejeitar"
 msgid "Reject {0}"
 msgstr "Rejeitar {0}"
 
+#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
@@ -9614,6 +9793,7 @@ msgstr "sábado"
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -9749,9 +9929,21 @@ msgstr "Escaneie com o celular"
 msgid "Schedule"
 msgstr "Agenda"
 
+#: src/pages/marketing/calendar-tab.tsx
+msgid "scheduled"
+msgstr "agendados"
+
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Scheduled"
+msgstr "Agendado"
+
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "Rotinas agendadas"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Scheduled time"
+msgstr "Data e hora"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Schedules a reminder or recurring task, such as every Monday, review the hot accounts."
@@ -10306,6 +10498,10 @@ msgstr "Abas"
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
 msgstr "Perguntas curtas e conversa são respondidas por este modelo; o resto continua no seu modelo principal."
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Short reference for the calendar"
+msgstr "Referência curta para o calendário"
+
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "Mostrar"
@@ -10741,6 +10937,10 @@ msgstr "Parando…"
 #: src/pages/McpServersOverlay.tsx
 msgid "Stored encrypted"
 msgstr "Armazenado criptografado"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Story"
+msgstr "Story"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Stream replies"
@@ -11432,6 +11632,10 @@ msgstr "O horário pode variar"
 msgid "Title"
 msgstr "Título"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Title (optional)"
+msgstr "Título (opcional)"
+
 #: src/components/approval-ask-text.ts
 #: src/pages/ActivityList.tsx
 msgid "To"
@@ -11466,6 +11670,7 @@ msgstr "hoje"
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
 msgid "Today"
@@ -11657,6 +11862,14 @@ msgstr "Reativar som"
 #: src/pages/BotContextMenu.tsx
 msgid "Unpin"
 msgstr "Desafixar"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Unscheduled & drafts"
+msgstr "Sem data & rascunhos"
+
+#: src/pages/marketing/calendar-tab.tsx
+msgid "Unscheduled posts"
+msgstr "Posts sem data"
 
 #. placeholder {0}: pending.file.name
 #: src/pages/shell/use-composer-actions.ts
@@ -11950,6 +12163,11 @@ msgstr "Verificada"
 msgid "Verify and add"
 msgstr "Verificar e adicionar"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/marketing/post-status-badge.tsx
+msgid "Verify status"
+msgstr "Verificar status"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Verifying…"
 msgstr "Verificando…"
@@ -11975,6 +12193,10 @@ msgstr "Ver tudo"
 #: src/pages/accounts/contact-photo.tsx
 msgid "View photo of {0}"
 msgstr "Ver a foto de {0}"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "View published post"
+msgstr "Ver post publicado"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -12351,6 +12573,10 @@ msgstr "Escrever e-mail"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
 msgstr "Escrever rascunhos agora"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Write the post copy..."
+msgstr "Escreva o texto do post..."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
