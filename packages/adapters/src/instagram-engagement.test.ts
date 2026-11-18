@@ -330,6 +330,22 @@ describe("collectInstagramEngagement", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("aborts without calling Apify when the monthly spend cannot be read", async () => {
+    const fetcher = vi.fn();
+    const { deps } = makeDeps({
+      apifyToken: async () => "apify-tok",
+      fetcher: fetcher as unknown as typeof fetch,
+      monthlySpentUsdBeforeRun: async () => {
+        throw new Error("database unavailable");
+      },
+    });
+
+    await expect(collectInstagramEngagement(deps, "space-1", { dryRun: false })).rejects.toThrow(
+      "database unavailable",
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("caps profile actor maxChargeUsd at remaining run budget after comments fallback spend", async () => {
     const fetcher = vi.fn(async (url: string) => {
       if (url.includes("instagram-comment-scraper")) {

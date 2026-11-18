@@ -2,7 +2,6 @@ import {
   addressKey,
   type InstagramEngagementSummary,
   type InstagramUnmatchedHandle,
-  nextMonthStart,
 } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 import { recordProviderCost } from "./provider-costs.js";
@@ -25,7 +24,13 @@ export async function getMonthlyInstagramEngagementSpendUsd(
       provider: "apify",
       kind: "spent",
       source: { startsWith: `${INSTAGRAM_ENGAGEMENT_COST_SOURCE_PREFIX}${spaceId}:` },
-      createdAt: { gte: monthStart, lt: nextMonthStart(monthStart) },
+      // Calendar month in UTC, the same month the caller derives monthStart from. nextMonthStart() reads
+      // its argument in the credit time zone (America/Sao_Paulo), so a UTC midnight on the 1st falls in
+      // the previous local month and the window collapsed to the first 3 hours.
+      createdAt: {
+        gte: monthStart,
+        lt: new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1)),
+      },
     },
     _sum: { costMicros: true },
   });

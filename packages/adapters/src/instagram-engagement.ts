@@ -165,15 +165,16 @@ export async function collectInstagramEngagement(
     Math.max(0, options.maxProfileLookups ?? MAX_PROFILE_LOOKUPS_PER_RUN),
   );
 
+  // A failed read must abort the collection before any Apify call: never assume nothing was spent.
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const alreadySpentMonthly = deps.monthlySpentUsdBeforeRun
-    ? await deps.monthlySpentUsdBeforeRun(spaceId, monthStart).catch(() => 0)
+    ? await deps.monthlySpentUsdBeforeRun(spaceId, monthStart)
     : "space" in deps.prisma && "platformProviderCost" in deps.prisma
       ? await getMonthlyInstagramEngagementSpendUsd(
           deps.prisma as unknown as Pick<PrismaClient, "space" | "platformProviderCost">,
           spaceId,
           monthStart,
-        ).catch(() => 0)
+        )
       : 0;
   let runSpendUsd = 0;
   let costCapReached = false;
