@@ -40,6 +40,7 @@ export * from "./ids.js";
 export * from "./integration-settings.js";
 export * from "./local-settings.js";
 export * from "./markdown-text.js";
+export * from "./marketing.js";
 export * from "./mcp.js";
 export * from "./memory-vault.js";
 export * from "./metro-regions.js";

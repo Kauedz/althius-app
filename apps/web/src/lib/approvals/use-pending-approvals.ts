@@ -1,4 +1,4 @@
-import type { PendingApproval } from "@althius/contracts";
+import type { ApprovalQueueItem, ContentPost, PendingApproval, Sequence } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
@@ -47,9 +47,22 @@ export function usePendingApprovals(): {
   };
 }
 
-/** How many things wait on the person on the Approvals page: what chats ask, and the sequences bots proposed. */
-export function useWaitingApprovals(): number {
+/** How many things wait on the person on the Approvals page: chats, sequences, and proposed posts. */
+export function useWaitingApprovals(proposedPostsCount = 0): number {
   const { approvals } = usePendingApprovals();
   const { sequences } = useSequences({ status: "proposed" });
-  return approvals.length + sequences.length;
+  return approvals.length + sequences.length + proposedPostsCount;
+}
+
+/** Combines chat asks, proposed sequences, and proposed posts into one typed approval queue. */
+export function buildApprovalQueue(input: {
+  approvals: readonly PendingApproval[];
+  sequences: readonly Sequence[];
+  posts?: readonly ContentPost[];
+}): ApprovalQueueItem[] {
+  return [
+    ...input.approvals.map((approval) => ({ kind: "chat" as const, approval })),
+    ...input.sequences.map((sequence) => ({ kind: "sequence" as const, sequence })),
+    ...(input.posts ?? []).map((post) => ({ kind: "post" as const, post })),
+  ];
 }

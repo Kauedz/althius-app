@@ -1,5 +1,10 @@
-import type { AppBootstrap } from "@althius/contracts";
-import { ATTACHMENT_MAX_BYTES, attachmentMaxBytes } from "@althius/contracts";
+import type { AppBootstrap, MarketingFlags } from "@althius/contracts";
+import {
+  ATTACHMENT_MAX_BYTES,
+  anyMarketingFeatureEnabled,
+  attachmentMaxBytes,
+  DEFAULT_MARKETING_FLAGS,
+} from "@althius/contracts";
 import { displayIdentityResult } from "@althius/core";
 import { initialBootstrapTarget } from "./bootstrap-target";
 import { identityLabels } from "./identity-display";
@@ -8,6 +13,7 @@ import { rpc, selectedSpaceId } from "./rpc";
 
 let ticketBoardEnabled = false;
 let todayViewEnabled = false;
+let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
@@ -19,6 +25,12 @@ export function getTicketBoardEnabled() {
 export function getTodayViewEnabled() {
   return todayViewEnabled;
 }
+export function getMarketingFlags(): MarketingFlags {
+  return marketingFlags;
+}
+export function isAnyMarketingEnabled(): boolean {
+  return anyMarketingFeatureEnabled(marketingFlags);
+}
 export function subscribeTicketBoardEnabled(listener: () => void) {
   capabilityListeners.add(listener);
   return () => {
@@ -26,6 +38,7 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
   };
 }
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
+export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
   botId?: string;
@@ -117,6 +130,7 @@ function requestBootstrap(botId?: string, spaceId?: string) {
 function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   ticketBoardEnabled = bootstrap.me.ticketBoardEnabled;
   todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
+  marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();
   return bootstrap;

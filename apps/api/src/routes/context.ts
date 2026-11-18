@@ -364,6 +364,32 @@ export function createRouterContext(deps: RouterDeps) {
     return next();
   });
 
+  const marketingAdsEnabled = authed.use(async ({ next }) => {
+    if (!deps.env?.marketingAdsDashboardEnabled) throw new ORPCError("NOT_FOUND");
+    return next();
+  });
+
+  const marketingPostsEnabled = authed.use(async ({ next }) => {
+    if (!deps.env?.marketingPostsEnabled) throw new ORPCError("NOT_FOUND");
+    return next();
+  });
+
+  const instagramEngagementEnabled = authed.use(async ({ next }) => {
+    if (!deps.env?.instagramEngagementEnabled) throw new ORPCError("NOT_FOUND");
+    return next();
+  });
+
+  const marketingAnyEnabled = authed.use(async ({ next }) => {
+    if (
+      !deps.env?.marketingAdsDashboardEnabled &&
+      !deps.env?.marketingPostsEnabled &&
+      !deps.env?.instagramEngagementEnabled
+    ) {
+      throw new ORPCError("NOT_FOUND");
+    }
+    return next();
+  });
+
   const boardEnabled = os
     .use(async ({ next }) => {
       if (!deps.env?.ticketBoardEnabled) throw new ORPCError("NOT_FOUND");
@@ -411,6 +437,10 @@ export function createRouterContext(deps: RouterDeps) {
     authed,
     callsEnabled,
     todayEnabled,
+    marketingAdsEnabled,
+    marketingPostsEnabled,
+    instagramEngagementEnabled,
+    marketingAnyEnabled,
     boardEnabled,
     ticketDeps,
   };

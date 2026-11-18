@@ -1,6 +1,8 @@
 import * as z from "zod";
 import { MessageBlock } from "./events.js";
 import { Id } from "./ids.js";
+import { ContentPostSchema } from "./marketing.js";
+import { SequenceSchema } from "./sequences.js";
 
 /** One approval a bot is waiting on, from any chat: the card as the chat shows it, and where to answer it. */
 export const PendingApprovalSchema = z.object({
@@ -14,3 +16,28 @@ export const PendingApprovalSchema = z.object({
   block: MessageBlock,
 });
 export type PendingApproval = z.infer<typeof PendingApprovalSchema>;
+
+export const ChatApprovalItemSchema = z.object({
+  kind: z.literal("chat"),
+  approval: PendingApprovalSchema,
+});
+export type ChatApprovalItem = z.infer<typeof ChatApprovalItemSchema>;
+
+export const SequenceProposalItemSchema = z.object({
+  kind: z.literal("sequence"),
+  sequence: SequenceSchema,
+});
+export type SequenceProposalItem = z.infer<typeof SequenceProposalItemSchema>;
+
+export const PostProposalItemSchema = z.object({
+  kind: z.literal("post"),
+  post: ContentPostSchema,
+});
+export type PostProposalItem = z.infer<typeof PostProposalItemSchema>;
+
+export const ApprovalQueueItemSchema = z.discriminatedUnion("kind", [
+  ChatApprovalItemSchema,
+  SequenceProposalItemSchema,
+  PostProposalItemSchema,
+]);
+export type ApprovalQueueItem = z.infer<typeof ApprovalQueueItemSchema>;

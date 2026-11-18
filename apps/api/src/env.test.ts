@@ -83,6 +83,28 @@ describe("loadEnv", () => {
       loadEnv({ ...base, ASSISTANT_TODAY_VIEW_ENABLED: "true" }).assistantTodayViewEnabled,
     ).toBe(true);
   });
+  it("keeps all marketing flags off unless explicitly enabled", () => {
+    const off = loadEnv(base);
+    expect(off.marketingAdsDashboardEnabled).toBe(false);
+    expect(off.marketingPostsEnabled).toBe(false);
+    expect(off.marketingPostPublishingEnabled).toBe(false);
+    expect(off.instagramEngagementEnabled).toBe(false);
+    expect(off.instagramEngagementLikesEnabled).toBe(false);
+
+    const on = loadEnv({
+      ...base,
+      MARKETING_ADS_DASHBOARD_ENABLED: "true",
+      MARKETING_POSTS_ENABLED: "true",
+      MARKETING_POST_PUBLISHING_ENABLED: "true",
+      INSTAGRAM_ENGAGEMENT_ENABLED: "true",
+      INSTAGRAM_ENGAGEMENT_LIKES_ENABLED: "true",
+    });
+    expect(on.marketingAdsDashboardEnabled).toBe(true);
+    expect(on.marketingPostsEnabled).toBe(true);
+    expect(on.marketingPostPublishingEnabled).toBe(true);
+    expect(on.instagramEngagementEnabled).toBe(true);
+    expect(on.instagramEngagementLikesEnabled).toBe(true);
+  });
   it("loads operator menu links and refuses to start on a bad value", () => {
     expect(loadEnv(base).navLinks).toEqual([]);
     expect(

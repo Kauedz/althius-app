@@ -1,10 +1,14 @@
-import type { PendingApproval, Sequence } from "@althius/contracts";
+import type { ContentPost, PendingApproval, PostProposalItem, Sequence } from "@althius/contracts";
 import { usePointerSpotlight } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AskCard } from "../../components/AskCard";
-import { approvalChatPath, usePendingApprovals } from "../../lib/approvals/use-pending-approvals";
+import {
+  approvalChatPath,
+  buildApprovalQueue,
+  usePendingApprovals,
+} from "../../lib/approvals/use-pending-approvals";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
 import { ChannelMark } from "../sequences/channel-mark";
@@ -120,11 +124,86 @@ function ChatApproval({
   );
 }
 
-/** Everything the bots wait on a person to allow: what a chat asks, and the sequences they proposed. */
-export function ApprovalsPage() {
+/** Proposed social post waiting for human approval before scheduling/publishing. */
+function PostProposalCard({
+  item,
+  onApprovePost,
+  onRejectPost,
+}: {
+  item: PostProposalItem;
+  onApprovePost?: (id: string) => void;
+  onRejectPost?: (id: string) => void;
+}) {
+  const { t } = useLingui();
+  const { post } = item;
+  return (
+    <li className="min-w-0">
+      <article
+        aria-label={post.title ?? post.caption.slice(0, 60)}
+        className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      >
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="uppercase">{post.platform}</span>
+          {post.scheduledAt ? (
+            <time dateTime={post.scheduledAt} className="tabular-nums">
+              {new Date(post.scheduledAt).toLocaleDateString()}
+            </time>
+          ) : null}
+        </div>
+        <h3 className="text-base leading-snug font-medium">
+          <Link to="/app/marketing" className="hover:underline">
+            {post.title ?? post.caption.slice(0, 80)}
+          </Link>
+        </h3>
+        <p className="line-clamp-3 text-[13px] text-muted-foreground">{post.caption}</p>
+        {onApprovePost || onRejectPost ? (
+          <div className="mt-auto flex items-center gap-2 pt-1">
+            {onApprovePost ? (
+              <button
+                type="button"
+                onClick={() => onApprovePost(post.id)}
+                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+              >
+                {t`Approve`}
+              </button>
+            ) : null}
+            {onRejectPost ? (
+              <button
+                type="button"
+                onClick={() => onRejectPost(post.id)}
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground"
+              >
+                {t`Reject`}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </article>
+    </li>
+  );
+}
+
+/** Everything the bots wait on a person to allow: chats, sequences, and marketing posts. */
+export function ApprovalsPage({
+  posts = [],
+  onApprovePost,
+  onRejectPost,
+}: {
+  posts?: readonly ContentPost[];
+  onApprovePost?: (id: string) => void;
+  onRejectPost?: (id: string) => void;
+} = {}) {
   const { sequences, loading, error, act } = useSequences({ status: "proposed" });
   const pending = usePendingApprovals();
-  const waiting = pending.approvals.length + sequences.length;
+  const queue = buildApprovalQueue({
+    approvals: pending.approvals,
+    sequences,
+    posts,
+  });
+  const chatItems = queue.filter((item) => item.kind === "chat");
+  const sequenceItems = queue.filter((item) => item.kind === "sequence");
+  const postItems = queue.filter((item) => item.kind === "post");
+  const waiting = queue.length;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto px-6 pb-6">
       {error || pending.error ? (
@@ -137,21 +216,33 @@ export function ApprovalsPage() {
         </p>
       ) : (
         <>
-          {pending.approvals.length > 0 ? (
+          {chatItems.length > 0 ? (
             <ul className="flex flex-col gap-5">
-              {pending.approvals.map((approval) => (
+              {chatItems.map((item) => (
                 <ChatApproval
-                  key={approval.messageId}
-                  approval={approval}
+                  key={item.approval.messageId}
+                  approval={item.approval}
                   onAnswer={pending.answer}
                 />
               ))}
             </ul>
           ) : null}
-          {sequences.length > 0 ? (
+          {sequenceItems.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {sequences.map((sequence) => (
-                <ApprovalCard key={sequence.id} sequence={sequence} onAction={act} />
+              {sequenceItems.map((item) => (
+                <ApprovalCard key={item.sequence.id} sequence={item.sequence} onAction={act} />
+              ))}
+            </ul>
+          ) : null}
+          {postItems.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {postItems.map((item) => (
+                <PostProposalCard
+                  key={item.post.id}
+                  item={item}
+                  onApprovePost={onApprovePost}
+                  onRejectPost={onRejectPost}
+                />
               ))}
             </ul>
           ) : null}

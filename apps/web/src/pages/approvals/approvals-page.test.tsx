@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Sequence } from "@althius/contracts";
-import { DEFAULT_SCHEDULE } from "@althius/contracts";
+import type { ContentPost, Sequence } from "@althius/contracts";
+import { ApprovalQueueItemSchema, DEFAULT_SCHEDULE } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -265,5 +265,49 @@ describe("ApprovalsPage", () => {
     api.sequences.list.mockResolvedValue([]);
     await mount();
     expect(container.textContent).toContain("Nothing waiting for you");
+  });
+
+  it("supports typed ChatApproval | SequenceProposal | PostProposal queue items", async () => {
+    const post: ContentPost = {
+      id: "post-1",
+      spaceId: "space-1",
+      channelId: null,
+      platform: "linkedin",
+      format: "post",
+      title: "Launch announcement",
+      caption: "Althius marketing launch caption",
+      hashtags: [],
+      status: "proposed",
+      scheduledAt: "2026-11-20T12:00:00.000Z",
+      publishedAt: null,
+      externalPostId: null,
+      externalUrl: null,
+      approvedByUserId: null,
+      approvedAt: null,
+      approvedHash: null,
+      proposedByBotId: "bot-1",
+      lastError: null,
+      attempts: 0,
+      createdAt: "2026-11-18T12:00:00.000Z",
+      updatedAt: "2026-11-18T12:00:00.000Z",
+      assets: [],
+    };
+    expect(ApprovalQueueItemSchema.parse({ kind: "post", post }).kind).toBe("post");
+    api.sequences.list.mockResolvedValue([]);
+    const onApprove = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ApprovalsPage posts={[post]} onApprovePost={onApprove} />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(container.textContent).toContain("Launch announcement");
+    await act(async () => button("Approve")?.click());
+    expect(onApprove).toHaveBeenCalledWith("post-1");
   });
 });

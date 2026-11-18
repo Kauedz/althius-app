@@ -163,6 +163,11 @@ export interface RouterDeps {
     assistantServerUrl?: string;
     ticketBoardEnabled?: boolean;
     assistantTodayViewEnabled?: boolean;
+    marketingAdsDashboardEnabled?: boolean;
+    marketingPostsEnabled?: boolean;
+    marketingPostPublishingEnabled?: boolean;
+    instagramEngagementEnabled?: boolean;
+    instagramEngagementLikesEnabled?: boolean;
     navLinks?: NavLink[];
     adminEmails?: string[];
     /** The public plugin registries to list, by name; every one when unset. */

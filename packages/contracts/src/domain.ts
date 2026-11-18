@@ -11,6 +11,7 @@ import {
 import { MCP_OAUTH_CLIENT_REQUIRED } from "./connector-errors.js";
 import { ThreadMessageSchema } from "./events.js";
 import { Id, MemoryScope, RunStatus, SandboxKind } from "./ids.js";
+import { MarketingFlagsSchema } from "./marketing.js";
 import {
   McpHeadersSchema,
   McpRemoteEndpointSchema,
@@ -1901,6 +1902,7 @@ export const MeSchema = z.object({
   maxAttachmentsPerMessage: z.number().int().positive().optional(),
   ticketBoardEnabled: z.boolean(),
   assistantTodayViewEnabled: z.boolean().optional(),
+  marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */
   navLinks: z.array(NavLinkSchema).default([]),

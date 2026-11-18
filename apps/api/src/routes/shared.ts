@@ -39,6 +39,13 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   return {
     ticketBoardEnabled: deps.env.ticketBoardEnabled === true,
     assistantTodayViewEnabled: deps.env.assistantTodayViewEnabled === true,
+    marketingFlags: {
+      marketingAdsDashboardEnabled: deps.env.marketingAdsDashboardEnabled === true,
+      marketingPostsEnabled: deps.env.marketingPostsEnabled === true,
+      marketingPostPublishingEnabled: deps.env.marketingPostPublishingEnabled === true,
+      instagramEngagementEnabled: deps.env.instagramEngagementEnabled === true,
+      instagramEngagementLikesEnabled: deps.env.instagramEngagementLikesEnabled === true,
+    },
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
     navLinks: deps.env.navLinks ?? [],
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),

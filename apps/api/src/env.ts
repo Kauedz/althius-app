@@ -62,6 +62,11 @@ export interface AppEnv {
   assistantImmediateAck: boolean;
   assistantPrewarmComputer: boolean;
   assistantTodayViewEnabled: boolean;
+  marketingAdsDashboardEnabled: boolean;
+  marketingPostsEnabled: boolean;
+  marketingPostPublishingEnabled: boolean;
+  instagramEngagementEnabled: boolean;
+  instagramEngagementLikesEnabled: boolean;
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
   userDevicesEnabled: boolean;
   /** Operator menu links that frame a same-origin page (ALTHIUS_NAV_LINKS). */
@@ -252,6 +257,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     assistantImmediateAck: source.ASSISTANT_IMMEDIATE_ACK === "true",
     assistantPrewarmComputer: source.ASSISTANT_PREWARM_COMPUTER === "true",
     assistantTodayViewEnabled: source.ASSISTANT_TODAY_VIEW_ENABLED === "true",
+    marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
+    marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
+    marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",
+    instagramEngagementEnabled: source.INSTAGRAM_ENGAGEMENT_ENABLED === "true",
+    instagramEngagementLikesEnabled: source.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",
     navLinks: parseNavLinks(source.ALTHIUS_NAV_LINKS),
     adminEmails: list(source.ALTHIUS_ADMIN_EMAILS).map((email) => email.toLowerCase()),
