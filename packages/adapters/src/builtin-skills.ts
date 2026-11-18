@@ -159,6 +159,26 @@ Close with what you could not see, such as accounts with no stage or no recorded
 5. Save the draft using content_post_propose when offered, or show the complete preview (visuals, slide sequence, caption, hashtags) and ask for explicit approval with ask_user. Never publish directly to Instagram without approval.`,
   },
   {
+    name: "Post de LinkedIn",
+    description: "Escreve post ou artigo B2B no LinkedIn e salva para aprovação humana.",
+    body: `Write pragmatic B2B LinkedIn posts or articles anchored in real workspace positioning, never generic fluff.
+
+1. Read vault/icp.md, vault/tone.md, vault/brand.md, and vault/cases.md if present; never modify vault/* directly.
+2. Lead with one concrete observation, tension, or buyer lesson in the first two short lines. Keep the total copy concise (under 3,000 characters), readable in short blocks, with 3–5 specific hashtags max. Never invent customer names, metrics, or results.
+3. Match format ("post" for short reflections, "article" for deeper breakdowns, "carousel" for framework slides via render_slides if requested). Reference visuals only by artifact id.
+4. Save the draft to the calendar using content_post_propose when offered, or show the preview with a suggested time and ask_user for confirmation. Never auto-approve or publish without explicit user approval.`,
+  },
+  {
+    name: "Calendário editorial",
+    description: "Planeja a semana de posts no Instagram e LinkedIn no calendário.",
+    body: `Plan and maintain a practical weekly B2B content calendar across Instagram and LinkedIn without clutter.
+
+1. Call content_calendar_list first to inspect upcoming scheduled slots, pending proposals, and connected channels so nothing conflicts or repeats.
+2. Read vault/icp.md, vault/offer.md, vault/cases.md, vault/brand.md, and recent signals/accounts when relevant to ground topics in real market pains.
+3. Balance formats across the week (e.g., educational breakdowns, buyer objection answers, B2B case insights) with realistic timestamps and distinct angles per platform. Never invent metrics, dates, or fake testimonials.
+4. Save each planned post via content_post_propose with status "proposed" so the user reviews and approves each slot in the Marketing calendar or Approvals screen.`,
+  },
+  {
     name: "Planilha rápida",
     description: "Gera planilhas CSV ou XLSX formatadas e seguras sem abrir o computador.",
     body: `Deliver clean, ready-to-open spreadsheets directly from server data without spinning up the computer unless custom local scripting is required.

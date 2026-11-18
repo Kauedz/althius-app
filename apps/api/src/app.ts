@@ -777,6 +777,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     onAccountChange: (spaceId) => accountEvents.notify(spaceId),
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
+    marketingPostsEnabled: env.marketingPostsEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,

@@ -111,6 +111,18 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Send a message`,
     about: t`Sends a one-off WhatsApp, LinkedIn or email message, or a LinkedIn invitation, always after you approve it.`,
   }),
+  content_calendar_list: () => ({
+    name: t`Read content calendar`,
+    about: t`Lists scheduled, proposed, and published marketing posts with connected channels.`,
+  }),
+  content_post_propose: () => ({
+    name: t`Propose a marketing post`,
+    about: t`Saves a draft or proposal for Instagram or LinkedIn in the Marketing calendar; nothing publishes without approval.`,
+  }),
+  content_post_update: () => ({
+    name: t`Update a marketing post`,
+    about: t`Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval.`,
+  }),
   probe_candidates: () => ({
     name: t`Mystery customer: candidates`,
     about: t`Shows the accounts that can get a service test and how much is left of the month's limit.`,
@@ -146,7 +158,7 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     about: t`Makes a chart from a table and attaches it to the chat.`,
   }),
   render_slides: () => ({
-    name: t`Render slides`,
+    name: t`Create slide deck`,
     about: t`Renders social carousel or slide deck JPEG images without starting a computer.`,
   }),
   create_spreadsheet: () => ({

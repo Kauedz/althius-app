@@ -124,6 +124,7 @@ export * from "./kubernetes-sandbox.js";
 export * from "./macos-voice.js";
 export * from "./marketing-actions.js";
 export * from "./marketing-dispatcher.js";
+export * from "./marketing-tools.js";
 export * from "./matrix/appservice.js";
 export * from "./matrix/bot-line.js";
 export * from "./matrix/client.js";

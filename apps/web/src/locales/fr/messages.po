@@ -4122,6 +4122,10 @@ msgstr "Créer un groupe"
 msgid "Create Routine"
 msgstr "Créer une routine"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Create slide deck"
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Create space"
@@ -4765,6 +4769,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -6401,6 +6409,10 @@ msgstr "À l’écoute…"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Lists calls, meetings and messages with the account, newest first."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists scheduled, proposed, and published marketing posts with connected channels."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -8765,6 +8777,10 @@ msgstr "Programme : {name}"
 msgid "Promotion or departure"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a marketing post"
+msgstr ""
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
 msgstr ""
@@ -8918,6 +8934,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Read an old chat"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Read content calendar"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
@@ -9333,10 +9353,6 @@ msgstr "Renommer la section"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Renames a group and changes its members."
-msgstr ""
-
-#: src/lib/builtin-tool-text.ts
-msgid "Render slides"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9885,6 +9901,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Saves a document that every bot in the space reads."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Saves a draft or proposal for Instagram or LinkedIn in the Marketing calendar; nothing publishes without approval."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11910,6 +11930,10 @@ msgstr ""
 #: src/components/ModelCredits.tsx
 msgid "Update"
 msgstr "Mettre à jour"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Update a marketing post"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Update a ticket"

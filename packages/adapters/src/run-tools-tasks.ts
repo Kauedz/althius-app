@@ -27,6 +27,11 @@ import {
 } from "./desktop-command-guard.js";
 import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
+import {
+  contentCalendarListTool,
+  contentPostProposeTool,
+  contentPostUpdateTool,
+} from "./marketing-tools.js";
 import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
@@ -630,6 +635,36 @@ export const taskTools: ToolHandlers = {
         steps: args.steps,
         shortOnPurpose: args.shortOnPurpose === true,
       }),
+    );
+  },
+  async content_calendar_list(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await contentCalendarListTool(
+        { prisma: deps.prisma, marketingPostsEnabled: deps.marketingPostsEnabled },
+        run.spaceId,
+        call.args,
+      ),
+    );
+  },
+  async content_post_propose(ctx, call) {
+    const { deps, run, bot } = ctx;
+    return call.finish(
+      await contentPostProposeTool(
+        { prisma: deps.prisma, marketingPostsEnabled: deps.marketingPostsEnabled },
+        { spaceId: run.spaceId, botId: bot.id, userId: run.userId },
+        call.args,
+      ),
+    );
+  },
+  async content_post_update(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await contentPostUpdateTool(
+        { prisma: deps.prisma, marketingPostsEnabled: deps.marketingPostsEnabled },
+        run.spaceId,
+        call.args,
+      ),
     );
   },
   async message_send(ctx, call) {

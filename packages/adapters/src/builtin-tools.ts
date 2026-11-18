@@ -1902,6 +1902,102 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "content_calendar_list",
+    description:
+      "List connected marketing channels and posts from the Marketing calendar (drafts, proposed, scheduled, published). Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: ["instagram", "linkedin"] },
+        status: {
+          type: "string",
+          enum: [
+            "draft",
+            "proposed",
+            "approved",
+            "scheduled",
+            "publishing",
+            "published",
+            "failed",
+            "uncertain",
+            "missed",
+            "rejected",
+          ],
+        },
+        from: { type: "string", description: "ISO 8601 start datetime filter." },
+        to: { type: "string", description: "ISO 8601 end datetime filter." },
+        limit: { type: "number", minimum: 1, maximum: 200 },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "content_post_propose",
+    description:
+      "Save a proposed Instagram or LinkedIn post into the Marketing calendar for human approval. Never publishes or approves automatically. Reference generated images by artifact id (artifact://<id> or attachments/<id>), never signed URLs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: ["instagram", "linkedin"] },
+        format: { type: "string", enum: ["post", "carousel", "story", "article"] },
+        channelId: { type: "string", description: "Optional connected MarketingChannel id." },
+        title: { type: "string", maxLength: 200 },
+        caption: { type: "string", maxLength: 5000 },
+        hashtags: { type: "array", items: { type: "string" }, maxItems: 30 },
+        scheduledAt: {
+          type: "string",
+          description: "Optional ISO 8601 datetime for when the post should run once approved.",
+        },
+        assets: {
+          type: "array",
+          maxItems: 10,
+          items: {
+            type: "object",
+            properties: {
+              artifactId: { type: "string" },
+              url: { type: "string" },
+              mimeType: { type: "string" },
+              order: { type: "number" },
+            },
+          },
+        },
+      },
+      required: ["platform", "caption"],
+    },
+  },
+  {
+    name: "content_post_update",
+    description:
+      "Update caption, hashtags, format, schedule, or media on an existing Marketing calendar post. Updating an already-approved or scheduled post automatically returns it to 'proposed' for re-approval.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "ContentPost id." },
+        platform: { type: "string", enum: ["instagram", "linkedin"] },
+        format: { type: "string", enum: ["post", "carousel", "story", "article"] },
+        channelId: { type: "string" },
+        title: { type: "string", maxLength: 200 },
+        caption: { type: "string", maxLength: 5000 },
+        hashtags: { type: "array", items: { type: "string" }, maxItems: 30 },
+        scheduledAt: { type: "string", description: "ISO 8601 datetime or null to unschedule." },
+        assets: {
+          type: "array",
+          maxItems: 10,
+          items: {
+            type: "object",
+            properties: {
+              artifactId: { type: "string" },
+              url: { type: "string" },
+              mimeType: { type: "string" },
+              order: { type: "number" },
+            },
+          },
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "message_send",
     description:
       'Send one message or LinkedIn connection request right now, from the account the user connected for the channel, outside any sequence: a one-off WhatsApp message, LinkedIn message, LinkedIn connection request (with or without a note), or e-mail. Use it only when the user asks you to message or connect with someone. Every send waits for the user\'s approval on a card, and nothing goes out before they approve. For a contact of an account pass contactId, so the interaction is written on the account and a reply pauses its sequences. Write it as the user would, formatted for the channel: WhatsApp in short blocks separated by blank lines, e-mail direct with a short subject, LinkedIn brief, and a connection note of up to 300 characters with no pitch. For a plain LinkedIn connection request with no note, pass linkedinKind: "connection" and omit body. Never promise a reply or invent details.',

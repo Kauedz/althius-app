@@ -4122,6 +4122,10 @@ msgstr "Create group"
 msgid "Create Routine"
 msgstr "Create Routine"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Create slide deck"
+msgstr "Create slide deck"
+
 #: src/components/AskCard.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Create space"
@@ -4766,6 +4770,10 @@ msgstr "Edit site"
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
 msgstr "Edit steps"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
+msgstr "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a recipe made by the user."
@@ -6402,6 +6410,10 @@ msgstr "Listening…"
 #: src/lib/builtin-tool-text.ts
 msgid "Lists calls, meetings and messages with the account, newest first."
 msgstr "Lists calls, meetings and messages with the account, newest first."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists scheduled, proposed, and published marketing posts with connected channels."
+msgstr "Lists scheduled, proposed, and published marketing posts with connected channels."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Lists the accounts of the space with their stage, signals and committee."
@@ -8765,6 +8777,10 @@ msgstr "Program: {name}"
 msgid "Promotion or departure"
 msgstr "Promotion or departure"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a marketing post"
+msgstr "Propose a marketing post"
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
 msgstr "Propose a sequence"
@@ -8919,6 +8935,10 @@ msgstr "Read a page"
 #: src/lib/builtin-tool-text.ts
 msgid "Read an old chat"
 msgstr "Read an old chat"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Read content calendar"
+msgstr "Read content calendar"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
@@ -9334,10 +9354,6 @@ msgstr "Rename section"
 #: src/lib/builtin-tool-text.ts
 msgid "Renames a group and changes its members."
 msgstr "Renames a group and changes its members."
-
-#: src/lib/builtin-tool-text.ts
-msgid "Render slides"
-msgstr "Render slides"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Renders social carousel or slide deck JPEG images without starting a computer."
@@ -9886,6 +9902,10 @@ msgstr "Saves a company search to review and run later. Nothing is charged until
 #: src/lib/builtin-tool-text.ts
 msgid "Saves a document that every bot in the space reads."
 msgstr "Saves a document that every bot in the space reads."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Saves a draft or proposal for Instagram or LinkedIn in the Marketing calendar; nothing publishes without approval."
+msgstr "Saves a draft or proposal for Instagram or LinkedIn in the Marketing calendar; nothing publishes without approval."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Saves a reusable recipe for a repeated task."
@@ -11910,6 +11930,10 @@ msgstr "Up to R$ 81 thousand a year"
 #: src/components/ModelCredits.tsx
 msgid "Update"
 msgstr "Update"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Update a marketing post"
+msgstr "Update a marketing post"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Update a ticket"

@@ -22,6 +22,8 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "Ata de reunião",
       "Previsão de pipeline",
       "Post de Instagram",
+      "Post de LinkedIn",
+      "Calendário editorial",
       "Planilha rápida",
       "Tarefas e lembretes",
     ];
@@ -50,6 +52,9 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "attach_file",
       "account_list",
       "contact_list",
+      "content_calendar_list",
+      "content_post_propose",
+      "content_post_update",
     ];
     for (const toolName of expectedBuiltinTools) {
       expect(BUILTIN_TOOL_NAMES).toContain(toolName);

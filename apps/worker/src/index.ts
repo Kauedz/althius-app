@@ -404,6 +404,7 @@ async function main() {
     onAccountChange: (spaceId) => accountEvents.notify(spaceId),
     outbound: createOutboundSender(senderRoutes),
     ticketBoardEnabled,
+    marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
     web: createWebProvider(),

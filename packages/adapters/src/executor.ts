@@ -1184,6 +1184,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const builtins = [
           ...selectBuiltinToolsForRun({
             ticketBoardEnabled: deps.ticketBoardEnabled,
+            marketingPostsEnabled: deps.marketingPostsEnabled,
             removedBuiltinTools: deps.removedBuiltinTools,
             phoneCallsEnabled: deps.phoneCallsEnabled,
             historyRetrievalEnabled: contextStrategy !== "current",
