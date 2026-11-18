@@ -5962,6 +5962,10 @@ msgstr "E-mail inválido"
 msgid "Invalid email or password"
 msgstr "E-mail ou senha inválidos"
 
+#: src/lib/user-error.ts
+msgid "Invalid password"
+msgstr "Senha inválida"
+
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Invalid phone number format"

@@ -67,6 +67,9 @@ export function authErrorText(error: unknown, fallback: string): string {
   ) {
     return t`Invalid email or password`;
   }
+  if (code === "INVALID_PASSWORD" || /^invalid password$/i.test(rawMessage)) {
+    return t`Invalid password`;
+  }
   if (code === "SSO_UNAVAILABLE") return t`SSO is temporarily unavailable. Try again.`;
   if (code === "account_not_linked") return t`Sign in to your existing account to link SSO`;
   if (code === "REGISTRATION_CLOSED") return t`Registration is closed`;

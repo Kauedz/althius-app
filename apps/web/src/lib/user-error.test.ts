@@ -27,7 +27,7 @@ describe("authErrorText", () => {
     ).toBe("Password must be 128 characters or fewer");
   });
 
-  it("maps INVALID_EMAIL_OR_PASSWORD to translated message", () => {
+  it("maps INVALID_EMAIL_OR_PASSWORD and INVALID_PASSWORD to translated messages", () => {
     expect(
       authErrorText(
         { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" },
@@ -40,6 +40,11 @@ describe("authErrorText", () => {
     expect(authErrorText({ message: "Invalid email or password" }, "Fallback")).toBe(
       "Invalid email or password",
     );
+    expect(
+      authErrorText({ code: "INVALID_PASSWORD", message: "Invalid password" }, "Fallback"),
+    ).toBe("Invalid password");
+    expect(authErrorText({ code: "INVALID_PASSWORD" }, "Fallback")).toBe("Invalid password");
+    expect(authErrorText({ message: "Invalid password" }, "Fallback")).toBe("Invalid password");
   });
 
   it("falls back to translated copy for unknown server error codes", () => {

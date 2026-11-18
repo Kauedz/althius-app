@@ -82,6 +82,7 @@ describe("account preferences", () => {
         findUniqueOrThrow: vi.fn().mockResolvedValue(user),
       },
       userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     } as unknown as PrismaClient;
     const deps = {
@@ -449,6 +450,7 @@ describe("billing", () => {
       },
       signupSurvey: { upsert: upsertSignupSurvey },
       userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     } as unknown as PrismaClient;
     const deps = {
@@ -593,6 +595,7 @@ describe("model setup gate", () => {
         }),
       },
       userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: {
         findUnique: vi
           .fn()
@@ -1458,6 +1461,8 @@ describe("MCP pre-registered OAuth client", () => {
       user: {
         findUnique: vi.fn(async () => ({ email: "owner@althius.test", emailVerified: true })),
       },
+      userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ ownerUserId: "owner-1" }) },
       $executeRaw: vi.fn(async () => 1),
       $queryRaw: vi.fn(async () => []),
@@ -1960,6 +1965,8 @@ describe("MCP loopback endpoints", () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
       secret: { findFirst: vi.fn() },
+      userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ ownerUserId: "owner-1" }) },
       $executeRaw: vi.fn(async () => 0),
       $queryRaw: vi.fn(async () => []),
@@ -2126,6 +2133,8 @@ describe("MCP server health", () => {
         findUnique: vi.fn(async () => ({ email: "owner@althius.test", emailVerified: true })),
         findUniqueOrThrow: vi.fn(async () => ({ email: "owner@althius.test", name: "Owner" })),
       },
+      userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
+      spaceMember: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ ownerUserId: "owner-1" }) },
       $executeRaw: vi.fn(async () => 1),
       $queryRaw: vi.fn(async () => []),
@@ -8871,7 +8880,22 @@ describe("export.bot", () => {
     },
   );
 
-  it("exports only the bot's own folder from a Team Computer", async () => {
+  const trySymlink = async (
+    ctx: { skip: (note?: string) => void },
+    target: string,
+    linkPath: string,
+  ) => {
+    try {
+      await symlink(target, linkPath);
+    } catch (error) {
+      if (process.platform === "win32" && (error as NodeJS.ErrnoException).code === "EPERM") {
+        ctx.skip("symlinks require elevated privileges on Windows");
+      }
+      throw error;
+    }
+  };
+
+  it("exports only the bot's own folder from a Team Computer", async (ctx) => {
     const home = await homeWith({
       "bots/bot-1/notes/result.txt": "mine",
       "bots/bot-1/project/.gitignore": "dist",
@@ -8883,10 +8907,10 @@ describe("export.bot", () => {
       ".browser-profiles/chromium-bot-1/Cookies": "session",
     });
     const own = path.join(home.pathFor("home-1"), "bots/bot-1");
-    await symlink("../bot-2", path.join(own, "peer-dir"));
-    await symlink("../bot-2/private.txt", path.join(own, "peer-file"));
-    await symlink("../../shared", path.join(own, "shared-link"));
-    await symlink(".cache/pip/wheel", path.join(own, "wheel.txt"));
+    await trySymlink(ctx, "../bot-2", path.join(own, "peer-dir"));
+    await trySymlink(ctx, "../bot-2/private.txt", path.join(own, "peer-file"));
+    await trySymlink(ctx, "../../shared", path.join(own, "shared-link"));
+    await trySymlink(ctx, ".cache/pip/wheel", path.join(own, "wheel.txt"));
 
     expect(await exportFiles("team", home)).toEqual([
       { path: "notes/result.txt", content: "mine" },
@@ -8894,26 +8918,30 @@ describe("export.bot", () => {
     ]);
   });
 
-  it("keeps the bot's files that another bot links to", async () => {
+  it("keeps the bot's files that another bot links to", async (ctx) => {
     const home = await homeWith({
       "bots/bot-1/attachments/photo.bin": Uint8Array.from([0, 255]),
       "bots/bot-00/notes.txt": "other bot",
     });
-    await symlink("../bot-1/attachments", path.join(home.pathFor("home-1"), "bots/bot-00/grab"));
+    await trySymlink(
+      ctx,
+      "../bot-1/attachments",
+      path.join(home.pathFor("home-1"), "bots/bot-00/grab"),
+    );
 
     expect((await exportFiles("team", home)).map((file) => file.path)).toEqual([
       "attachments/photo.bin",
     ]);
   });
 
-  it("exports nothing when the bot's Team Computer folder is a link", async () => {
+  it("exports nothing when the bot's Team Computer folder is a link", async (ctx) => {
     const home = await homeWith({ "bots/bot-2/private.txt": "other bot" });
-    await symlink("bot-2", path.join(home.pathFor("home-1"), "bots/bot-1"));
+    await trySymlink(ctx, "bot-2", path.join(home.pathFor("home-1"), "bots/bot-1"));
 
     expect(await exportFiles("team", home)).toEqual([]);
   });
 
-  it("skips machine state at the root of a Private Computer home", async () => {
+  it("skips machine state at the root of a Private Computer home", async (ctx) => {
     const home = await homeWith({
       "notes/result.txt": "mine",
       "project/.gitignore": "dist",
@@ -8923,9 +8951,9 @@ describe("export.bot", () => {
       ".bash_history": "history",
     });
     const root = home.pathFor("home-1");
-    await symlink(".bash_history", path.join(root, "history.txt"));
-    await symlink(".config/mimeapps.list", path.join(root, "notes/mimeapps.list"));
-    await symlink(".gitignore", path.join(root, "project/ignore.txt"));
+    await trySymlink(ctx, ".bash_history", path.join(root, "history.txt"));
+    await trySymlink(ctx, ".config/mimeapps.list", path.join(root, "notes/mimeapps.list"));
+    await trySymlink(ctx, ".gitignore", path.join(root, "project/ignore.txt"));
 
     expect((await exportFiles("dedicated", home)).map((file) => file.path)).toEqual([
       "notes/result.txt",
