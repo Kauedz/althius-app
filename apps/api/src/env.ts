@@ -68,6 +68,7 @@ export interface AppEnv {
   automationsPageEnabled: boolean;
   grokBotImportEnabled: boolean;
   agentImportLocalAppsEnabled: boolean;
+  screensGridEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -269,6 +270,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     automationsPageEnabled: source.AUTOMATIONS_PAGE_ENABLED === "true",
     grokBotImportEnabled: source.GROK_BOT_IMPORT_ENABLED === "true",
     agentImportLocalAppsEnabled: source.AGENT_IMPORT_LOCAL_APPS_ENABLED === "true",
+    screensGridEnabled: source.SCREENS_GRID_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",

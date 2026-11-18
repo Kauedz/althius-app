@@ -41,6 +41,7 @@ import { addRunSecrets } from "./run-context.js";
 import { builtinOffered } from "./run-instructions.js";
 import { computerScreenToolResult } from "./run-lifecycle.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
+import { rememberTurnFrame } from "./screen-frames.js";
 import {
   isRunningShellCommand,
   observeShellCommand,
@@ -121,6 +122,13 @@ function formatObservation(
     visualActionKey ? { unchangedVisualCount: guard.streak.count } : undefined,
   );
   screen.lastFrameId = observation.frameId;
+  if (observation.image?.byteLength) {
+    rememberTurnFrame({
+      botId: ctx.bot.id,
+      mimeType: observation.mimeType,
+      data: Buffer.from(observation.image).toString("base64"),
+    });
+  }
   return result;
 }
 

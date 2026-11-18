@@ -2,13 +2,20 @@ import type { BotSection, TeamMapBot, TeamMapWorkStatus } from "@althius/contrac
 import { isTeamMapStopCommand, mapDelivery, mapMessageTargets, sentToSummary } from "@althius/core";
 import { Badge, BotAvatar, Button, Card, Spinner, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Minus, Plus, RotateCcw, Send, Shield, Users } from "lucide-react";
+import { ArrowLeft, Minus, Monitor, Plus, RotateCcw, Send, Shield, Users } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
-import { getTeamMapBroadcastEnabled, subscribeTeamMapEnabled } from "../../lib/bootstrap";
+import {
+  getScreensGridEnabled,
+  getTeamMapBroadcastEnabled,
+  subscribeScreensGridEnabled,
+  subscribeTeamMapEnabled,
+} from "../../lib/bootstrap";
 import { rpc } from "../../lib/rpc";
+import { useLiveScreens } from "../../lib/use-live-screens";
 import { errorText } from "../../lib/user-error";
+import { ScreenThumbnail } from "../screens/ScreensPage";
 import { FALLBACK_BOT_COLOR } from "../shell/chat-shared";
 
 interface MentionCandidate {
@@ -39,7 +46,16 @@ export function TeamMapPage() {
     getTeamMapBroadcastEnabled,
     () => false,
   );
+  const screensGridEnabled = useSyncExternalStore(
+    subscribeScreensGridEnabled,
+    getScreensGridEnabled,
+    () => false,
+  );
+  const [showScreens, setShowScreens] = useState(false);
   const [bots, setBots] = useState<TeamMapBot[]>([]);
+  const liveBotIds = useMemo(() => bots.map((b) => b.id), [bots]);
+  const { frames: liveFrames } = useLiveScreens(screensGridEnabled && showScreens, liveBotIds);
+  const screenByBotId = useMemo(() => new Map(liveFrames.map((f) => [f.botId, f])), [liveFrames]);
   const [sections, setSections] = useState<BotSection[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -261,36 +277,62 @@ export function TeamMapPage() {
           </h1>
           <Badge variant="secondary">{bots.length}</Badge>
         </div>
-        <fieldset className="flex items-center gap-1 border-0 p-0" aria-label={t`Canvas zoom`}>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={t`Zoom out`}
-            onClick={() => setZoom((z) => Math.max(50, z - 10))}
-          >
-            <Minus size={14} aria-hidden="true" />
-          </Button>
-          <span className="min-w-[3.2rem] text-center text-xs text-muted-foreground">{zoom}%</span>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={t`Zoom in`}
-            onClick={() => setZoom((z) => Math.min(200, z + 10))}
-          >
-            <Plus size={14} aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={t`Reset view`}
-            onClick={() => {
-              setZoom(100);
-              setPan({ x: 0, y: 0 });
-            }}
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-          </Button>
-        </fieldset>
+        <div className="flex items-center gap-2">
+          {screensGridEnabled ? (
+            <>
+              <Button
+                variant={showScreens ? "default" : "outline"}
+                size="sm"
+                data-testid="team-map-show-screens"
+                aria-pressed={showScreens}
+                onClick={() => setShowScreens((v) => !v)}
+              >
+                <Monitor size={14} className="mr-1.5" aria-hidden="true" />
+                <Trans>Show screens</Trans>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="team-map-open-screens"
+                onClick={() => navigate("/app/screens")}
+              >
+                <Trans>Grid</Trans>
+              </Button>
+            </>
+          ) : null}
+          <fieldset className="flex items-center gap-1 border-0 p-0" aria-label={t`Canvas zoom`}>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={t`Zoom out`}
+              onClick={() => setZoom((z) => Math.max(50, z - 10))}
+            >
+              <Minus size={14} aria-hidden="true" />
+            </Button>
+            <span className="min-w-[3.2rem] text-center text-xs text-muted-foreground">
+              {zoom}%
+            </span>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={t`Zoom in`}
+              onClick={() => setZoom((z) => Math.min(200, z + 10))}
+            >
+              <Plus size={14} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={t`Reset view`}
+              onClick={() => {
+                setZoom(100);
+                setPan({ x: 0, y: 0 });
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+            </Button>
+          </fieldset>
+        </div>
       </header>
 
       <main
@@ -379,6 +421,11 @@ export function TeamMapPage() {
                               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                                 {bot.description}
                               </p>
+                            ) : null}
+                            {showScreens && screenByBotId.has(bot.id) ? (
+                              <div className="mt-2">
+                                <ScreenThumbnail item={screenByBotId.get(bot.id)!} />
+                              </div>
                             ) : null}
                           </div>
                         </button>

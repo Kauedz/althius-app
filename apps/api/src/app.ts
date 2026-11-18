@@ -949,6 +949,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       automationsPageEnabled: env.automationsPageEnabled,
       grokBotImportEnabled: env.grokBotImportEnabled,
       agentImportLocalAppsEnabled: env.agentImportLocalAppsEnabled,
+      screensGridEnabled: env.screensGridEnabled,
       navLinks: env.navLinks,
       adminEmails: env.adminEmails,
       maxUploadSizeBytes: env.maxUploadSizeBytes,

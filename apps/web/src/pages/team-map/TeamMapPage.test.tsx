@@ -18,6 +18,8 @@ vi.mock("react-router-dom", () => ({
 vi.mock("../../lib/bootstrap", () => ({
   getTeamMapBroadcastEnabled: () => flags.broadcastEnabled,
   subscribeTeamMapEnabled: () => () => {},
+  getScreensGridEnabled: () => false,
+  subscribeScreensGridEnabled: () => () => {},
 }));
 
 vi.mock("../../lib/rpc", () => ({

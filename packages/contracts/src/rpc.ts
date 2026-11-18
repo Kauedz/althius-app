@@ -260,6 +260,7 @@ import {
   RoutineRunCursorSchema,
   RunsListOutputSchema,
 } from "./runs.js";
+import { ScreensFramesInput, ScreensFramesOutputSchema } from "./screens.js";
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
@@ -1969,6 +1970,9 @@ export const appContract = {
   teamMap: {
     list: oc.output(TeamMapListOutputSchema),
     broadcast: oc.input(TeamMapBroadcastInput).output(TeamMapBroadcastOutputSchema),
+  },
+  screens: {
+    frames: oc.input(ScreensFramesInput.optional()).output(ScreensFramesOutputSchema),
   },
 };
 

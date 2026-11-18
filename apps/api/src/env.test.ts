@@ -98,10 +98,12 @@ describe("loadEnv", () => {
     );
     expect(loadEnv(base).grokBotImportEnabled).toBe(false);
     expect(loadEnv(base).agentImportLocalAppsEnabled).toBe(false);
+    expect(loadEnv(base).screensGridEnabled).toBe(false);
     expect(loadEnv({ ...base, GROK_BOT_IMPORT_ENABLED: "true" }).grokBotImportEnabled).toBe(true);
     expect(
       loadEnv({ ...base, AGENT_IMPORT_LOCAL_APPS_ENABLED: "true" }).agentImportLocalAppsEnabled,
     ).toBe(true);
+    expect(loadEnv({ ...base, SCREENS_GRID_ENABLED: "true" }).screensGridEnabled).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

@@ -170,6 +170,7 @@ export interface RouterDeps {
     automationsPageEnabled?: boolean;
     grokBotImportEnabled?: boolean;
     agentImportLocalAppsEnabled?: boolean;
+    screensGridEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

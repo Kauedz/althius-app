@@ -202,7 +202,7 @@ export function readAgentImportFolder(
   files: AgentImportFile[],
   options: { includeSecrets: boolean },
 ): {
-  source: Exclude<AgentImportSource, "document">;
+  source: "openclaw" | "hermes";
   root: string;
   files: Map<string, string>;
 } | null {
@@ -345,10 +345,7 @@ function plan(source: AgentImportSource, parsed: AgentImportParse): AgentImportP
   );
 }
 
-function detectSource(
-  paths: Set<string>,
-  root: string,
-): Exclude<AgentImportSource, "document"> | null {
+function detectSource(paths: Set<string>, root: string): "openclaw" | "hermes" | null {
   const has = (path: string) => paths.has(path);
   if (
     root === ".hermes" ||

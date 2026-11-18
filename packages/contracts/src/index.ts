@@ -60,6 +60,7 @@ export * from "./routine-prompt.js";
 export * from "./routine-watch.js";
 export * from "./rpc.js";
 export * from "./runs.js";
+export * from "./screens.js";
 export * from "./search.js";
 export * from "./security-events.js";
 export * from "./sender-accounts.js";

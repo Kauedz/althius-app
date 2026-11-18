@@ -269,16 +269,13 @@ async function buildPlan(
   const routineInputs = new Map<string, CreateRoutineInputType>();
   const mcpConfigs = new Map<string, ImportedMcpServer & { slug: string }>();
   const connectedKeyIds = new Set<string>();
-  if (!folder || folder.source === "grok") {
+  if (!folder) {
     return { plan, settings: null, routineInputs, mcpConfigs, connectedKeyIds };
   }
-  const settings = readAgentImportSettings(
-    { ...folder, source: folder.source },
-    {
-      includeSecrets,
-      stdioAllowed: await services.stdioAllowed(actor),
-    },
-  );
+  const settings = readAgentImportSettings(folder, {
+    includeSecrets,
+    stdioAllowed: await services.stdioAllowed(actor),
+  });
 
   let model: AgentImportPlan["model"] = null;
   if (settings.model) {

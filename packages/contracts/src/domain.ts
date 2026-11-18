@@ -1914,6 +1914,7 @@ export const MeSchema = z.object({
   automationsPageEnabled: z.boolean().optional(),
   grokBotImportEnabled: z.boolean().optional(),
   agentImportLocalAppsEnabled: z.boolean().optional(),
+  screensGridEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */

@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import {
   Bell,
   CalendarClock,
+  Monitor,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,8 +15,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import {
   getAutomationsPageEnabled,
+  getScreensGridEnabled,
   getTeamMapEnabled,
   subscribeAutomationsPageEnabled,
+  subscribeScreensGridEnabled,
   subscribeTeamMapEnabled,
 } from "../../lib/bootstrap";
 import { desktopBridge } from "../../lib/desktop";
@@ -84,6 +87,11 @@ export function SidebarHeader({
     getAutomationsPageEnabled,
     () => false,
   );
+  const screensGridEnabled = useSyncExternalStore(
+    subscribeScreensGridEnabled,
+    getScreensGridEnabled,
+    () => false,
+  );
   const hasWindowChrome = Boolean(desktopBridge());
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   return (
@@ -124,6 +132,23 @@ export function SidebarHeader({
               className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
             >
               <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
+        {screensGridEnabled && !mini ? (
+          <IconTooltip label={t`Screens`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t`Screens`}
+              data-testid="screens-nav"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                navigate("/app/screens");
+              }}
+              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+            >
+              <Monitor size={15} strokeWidth={1.8} aria-hidden="true" />
             </Button>
           </IconTooltip>
         ) : null}

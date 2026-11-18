@@ -44,6 +44,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     automationsPageEnabled: deps.env.automationsPageEnabled === true,
     grokBotImportEnabled: deps.env.grokBotImportEnabled === true,
     agentImportLocalAppsEnabled: deps.env.agentImportLocalAppsEnabled === true,
+    screensGridEnabled: deps.env.screensGridEnabled === true,
     marketingFlags: {
       marketingAdsDashboardEnabled: deps.env.marketingAdsDashboardEnabled === true,
       marketingPostsEnabled: deps.env.marketingPostsEnabled === true,
