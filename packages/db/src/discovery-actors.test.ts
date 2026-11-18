@@ -52,7 +52,7 @@ describe("discoveryActors seed and repo", () => {
       "curious_coder~facebook-ads-library-scraper",
       "apify~facebook-ads-scraper",
     ]);
-    expect(metaActors[0]?.build).toBe("nBL14crQOGdlaI8bp");
+    expect(metaActors[0]?.build).toBe("2.7.29");
 
     const insertedSecond = await seedDiscoveryActors(db as never);
     expect(insertedSecond).toBe(0);

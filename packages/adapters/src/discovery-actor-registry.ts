@@ -184,28 +184,47 @@ export class DiscoveryActorRegistry {
         break;
       }
       const actorInput = expandActorInput(actor.inputTemplate, input.variables);
-      let rows: unknown[];
-      try {
-        rows = await runApifyActor({
+      const invoke = (build?: string | null) =>
+        runApifyActor({
           token: input.token,
           actorId: actor.actorId,
           input: actorInput,
           timeoutSeconds: actor.maxWaitSecs,
           maxChargeUsd: input.maxChargeUsd,
-          ...(actor.build ? { build: actor.build } : {}),
+          ...(build ? { build } : {}),
           ...(actor.memoryMbytes ? { memoryMbytes: actor.memoryMbytes } : {}),
           ...(input.fetcher ? { fetcher: input.fetcher } : {}),
         });
+      let rows: unknown[];
+      try {
+        rows = await invoke(actor.build);
       } catch (error) {
-        lastError = error;
         const kind = enrichmentFailureKind(error);
-        getLogger().warn("discovery actor failed", {
-          signal: input.signal,
-          actor: actor.actorId,
-          kind,
-        });
-        if (kind !== "unavailable") throw error;
-        continue;
+        if (actor.build && kind === "unavailable") {
+          try {
+            // Fall back to the store default build when a pinned build tag fails or is pruned.
+            rows = await invoke(null);
+          } catch (retryError) {
+            lastError = retryError;
+            const retryKind = enrichmentFailureKind(retryError);
+            getLogger().warn("discovery actor failed", {
+              signal: input.signal,
+              actor: actor.actorId,
+              kind: retryKind,
+            });
+            if (retryKind !== "unavailable") throw retryError;
+            continue;
+          }
+        } else {
+          lastError = error;
+          getLogger().warn("discovery actor failed", {
+            signal: input.signal,
+            actor: actor.actorId,
+            kind,
+          });
+          if (kind !== "unavailable") throw error;
+          continue;
+        }
       }
       answered += 1;
       const items = mapperFn(rows, input.signal);

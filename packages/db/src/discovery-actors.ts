@@ -19,7 +19,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
     {
       signal,
       actorId: "curious_coder~linkedin-jobs-scraper",
-      build: "WAoTuoTNE08RflxN3",
+      build: "1.7.21",
       priority: 1,
       mapper: "jobs_linkedin_curious",
       inputTemplate: {
@@ -88,7 +88,7 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
   {
     signal: "anuncios-meta",
     actorId: "curious_coder~facebook-ads-library-scraper",
-    build: "nBL14crQOGdlaI8bp",
+    build: "2.7.29",
     priority: 1,
     mapper: "meta_ads_curious",
     inputTemplate: {
@@ -105,7 +105,7 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
   {
     signal: "anuncios-meta",
     actorId: "apify~facebook-ads-scraper",
-    build: "vx9ZhrSrrahpCBZrI",
+    build: "0.0.410",
     priority: 2,
     mapper: "meta_ads_apify",
     inputTemplate: {
@@ -122,7 +122,7 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
   {
     signal: "maps",
     actorId: "compass~crawler-google-places",
-    build: "eXQIRsX0Vs4SapbsM",
+    build: "0.14.793",
     priority: 1,
     mapper: "maps_compass",
     inputTemplate: MAPS_TEMPLATE,
@@ -133,7 +133,7 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
   {
     signal: "maps",
     actorId: "compass~google-maps-extractor",
-    build: "UORostE8zPcXVLqsw",
+    build: "0.1.692",
     priority: 2,
     mapper: "maps_compass",
     inputTemplate: MAPS_TEMPLATE,
@@ -144,7 +144,7 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
   {
     signal: "maps",
     actorId: "lukaskrivka~google-maps-with-contact-details",
-    build: "31sTSoNt8gyfdWKQe",
+    build: "0.0.480",
     priority: 3,
     mapper: "maps_compass",
     inputTemplate: MAPS_TEMPLATE,

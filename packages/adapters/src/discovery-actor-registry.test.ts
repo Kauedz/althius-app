@@ -104,9 +104,10 @@ describe("DiscoveryActorRegistry", () => {
       "scrapePageAds.countryCode": "BR",
     });
 
+    const seenPrimaryUrls: string[] = [];
     const fetcher = vi.fn(async (url: string) => {
       if (url.includes("curious_coder~facebook-ads-library-scraper")) {
-        expect(url).toContain("build=nBL14crQOGdlaI8bp");
+        seenPrimaryUrls.push(url);
         return new Response(JSON.stringify({}), { status: 500 });
       }
       return Response.json([
@@ -130,7 +131,42 @@ describe("DiscoveryActorRegistry", () => {
       maxChargeUsd: 0.5,
       fetcher: fetcher as never,
     });
+    expect(seenPrimaryUrls).toHaveLength(2);
+    expect(seenPrimaryUrls[0]).toContain("build=2.7.29");
+    expect(seenPrimaryUrls[1]).not.toContain("build=");
     expect(res.actorId).toBe("apify~facebook-ads-scraper");
+    expect(res.items[0]?.domain).toBe("omie.com.br");
+  });
+
+  it("retries without pinned build when Apify rejects a build tag", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("build=2.7.29")) {
+        return new Response(JSON.stringify({ error: { type: "unknown-build-tag" } }), {
+          status: 403,
+        });
+      }
+      return Response.json([
+        {
+          page_id: "p2",
+          page_name: "Omie",
+          snapshot: { page_name: "Omie", link_url: "https://omie.com.br" },
+        },
+      ]);
+    });
+
+    const registry = new DiscoveryActorRegistry();
+    const res = await registry.runSignal({
+      signal: "anuncios-meta",
+      token: "tok",
+      variables: {
+        urls: ["https://www.facebook.com/ads/library/?q=erp"],
+        limit: 20,
+        country: "BR",
+      },
+      maxChargeUsd: 0.5,
+      fetcher: fetcher as never,
+    });
+    expect(res.actorId).toBe("curious_coder~facebook-ads-library-scraper");
     expect(res.items[0]?.domain).toBe("omie.com.br");
   });
 });
