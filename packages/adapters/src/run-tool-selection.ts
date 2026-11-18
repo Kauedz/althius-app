@@ -54,6 +54,15 @@ const FLEET_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_TOOL_NAMES);
 
 export const FLEET_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_WRITE_TOOL_NAMES);
 
+/** Extended productivity & account batch tools gated by ASSISTANT_EXTENDED_TOOLS_ENABLED (off by default to keep 32k context budgets fitting). */
+export const EXTENDED_ASSISTANT_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "account_next_step",
+  "accounts_export",
+  "accounts_import",
+  "create_spreadsheet",
+  "render_slides",
+]);
+
 /**
  * What someone else's bot offers a person who is not its owner: thinking with the group, the
  * open web, and handing a task to another bot in the group. Everything else (the owner's computer,
@@ -76,6 +85,7 @@ const CREATED_RUN_TOOL_NAMES = new Set(["ask_user", "update_bot"]);
 
 export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
+  assistantExtendedToolsEnabled?: boolean;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;
@@ -144,6 +154,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.mediaVideoEnabled || tool.name !== "generate_video") &&
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
+      (options.assistantExtendedToolsEnabled || !EXTENDED_ASSISTANT_TOOL_NAMES.has(tool.name)) &&
       (options.marketingPostsEnabled || !tool.name.startsWith("content_")) &&
       (options.marketingAdsDashboardEnabled || !tool.name.startsWith("ads_")) &&
       (options.instagramEngagementEnabled || tool.name !== "instagram_engagement_run") &&

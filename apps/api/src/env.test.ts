@@ -82,6 +82,10 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, ASSISTANT_TODAY_VIEW_ENABLED: "true" }).assistantTodayViewEnabled,
     ).toBe(true);
+    expect(loadEnv({ ...base }).assistantExtendedToolsEnabled).toBe(false);
+    expect(
+      loadEnv({ ...base, ASSISTANT_EXTENDED_TOOLS_ENABLED: "true" }).assistantExtendedToolsEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

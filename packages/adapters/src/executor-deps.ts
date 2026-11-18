@@ -60,6 +60,7 @@ export interface ExecutorDeps {
   /** Sends one message from a person's connected account, for the bot's one-off sends. */
   outbound?: SequenceSender;
   ticketBoardEnabled?: boolean;
+  assistantExtendedToolsEnabled?: boolean;
   marketingPostsEnabled?: boolean;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;
