@@ -1902,6 +1902,8 @@ export const MeSchema = z.object({
   maxAttachmentsPerMessage: z.number().int().positive().optional(),
   ticketBoardEnabled: z.boolean(),
   assistantTodayViewEnabled: z.boolean().optional(),
+  teamMapEnabled: z.boolean().optional(),
+  teamMapBroadcastEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */

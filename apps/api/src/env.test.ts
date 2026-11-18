@@ -86,6 +86,12 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, ASSISTANT_EXTENDED_TOOLS_ENABLED: "true" }).assistantExtendedToolsEnabled,
     ).toBe(true);
+    expect(loadEnv(base).teamMapEnabled).toBe(false);
+    expect(loadEnv(base).teamMapBroadcastEnabled).toBe(false);
+    expect(loadEnv({ ...base, TEAM_MAP_ENABLED: "true" }).teamMapEnabled).toBe(true);
+    expect(loadEnv({ ...base, TEAM_MAP_BROADCAST_ENABLED: "true" }).teamMapBroadcastEnabled).toBe(
+      true,
+    );
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

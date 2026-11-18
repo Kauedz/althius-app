@@ -297,6 +297,11 @@ import {
   SpaceMemberSummarySchema,
   SpaceMembersViewSchema,
 } from "./space-members.js";
+import {
+  TeamMapBroadcastInput,
+  TeamMapBroadcastOutputSchema,
+  TeamMapListOutputSchema,
+} from "./team-map.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -1958,6 +1963,10 @@ export const appContract = {
         .input(RunInstagramEngagementInput.optional())
         .output(RunInstagramEngagementOutputSchema),
     },
+  },
+  teamMap: {
+    list: oc.output(TeamMapListOutputSchema),
+    broadcast: oc.input(TeamMapBroadcastInput).output(TeamMapBroadcastOutputSchema),
   },
 };
 
