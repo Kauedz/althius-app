@@ -20,6 +20,7 @@ import {
   isComputerScreenUnavailable,
   isSandboxGoneError,
   lastRunUsedGraphicalTools,
+  prepareModelObservation,
   provisionComputer,
   queueComputerUpdate,
   rateLimitEnds,
@@ -924,10 +925,11 @@ export function computerRoutes(ctx: RouterContext) {
             heldForTakeover: held,
             capture: async () => {
               if (!computer.providerRef || computer.state !== "running" || held) return null;
-              const obs = await deps.sandbox.observe(
+              const rawObs = await deps.sandbox.observe(
                 toComputerRef(computer),
                 computerContext(context.actor, bot.id, "screens.frames"),
               );
+              const { observation: obs } = await prepareModelObservation(rawObs);
               return obs.image?.byteLength
                 ? { mimeType: obs.mimeType, data: Buffer.from(obs.image).toString("base64") }
                 : null;

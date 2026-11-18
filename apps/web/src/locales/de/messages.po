@@ -106,6 +106,11 @@ msgstr ""
 msgid "{0} already here"
 msgstr ""
 
+#. placeholder {0}: payload.title
+#: src/components/DataResultCard.tsx
+msgid "{0} chart"
+msgstr ""
+
 #. placeholder {0}: round.maxResults
 #: src/pages/accounts/saved-searches.tsx
 msgid "{0} companies"
@@ -114,6 +119,11 @@ msgstr ""
 #. placeholder {0}: result.created
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "{0} companies imported"
+msgstr ""
+
+#. placeholder {0}: data.openRunsOver6h.length
+#: src/pages/AdminComputerCostCard.tsx
+msgid "{0} computer session(s) open over 6 hours."
 msgstr ""
 
 #. placeholder {0}: block.name
@@ -281,6 +291,11 @@ msgstr ""
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
+msgstr ""
+
+#. placeholder {0}: item.botName
+#: src/pages/screens/ScreensPage.tsx
+msgid "{0} screen"
 msgstr ""
 
 #. placeholder {0}: company.seats
@@ -1036,6 +1051,7 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 #: src/pages/AdminIntelligencePage.tsx
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -1135,6 +1151,7 @@ msgstr ""
 msgid "Add a tool server"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/use-routine-editor.ts
 msgid "Add a trigger to run this routine."
@@ -1366,6 +1383,10 @@ msgstr ""
 msgid "All {credit} goes to model usage."
 msgstr "Die vollen {credit} fließen in die Modellnutzung."
 
+#: src/pages/automations/AutomationsPage.tsx
+msgid "All assistants"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "All bots"
@@ -1378,6 +1399,10 @@ msgstr ""
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "All states"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
@@ -1530,6 +1555,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Announced migration"
+msgstr ""
+
+#: src/pages/AdminAnnouncements.tsx
+msgid "Announcements"
 msgstr ""
 
 #: src/lib/activity-list-filters.ts
@@ -1712,6 +1741,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 #: src/pages/PluginsOverlay.tsx
 msgid "Apps"
+msgstr ""
+
+#: src/pages/shell/agent-import-sources.tsx
+msgid "Apps on this computer"
 msgstr ""
 
 #: src/pages/BotContextMenu.tsx
@@ -1900,6 +1933,11 @@ msgstr ""
 msgid "Automated service"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/shell/sidebar-header.tsx
+msgid "Automations"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
 msgstr ""
@@ -1926,15 +1964,21 @@ msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/company-panel.tsx
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/AdminPluginsPage.tsx
+#: src/pages/AnnouncementsPage.tsx
 #: src/pages/Auth.tsx
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/Board.tsx
 #: src/pages/NavLinkPage.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/PublishedApps.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/screens/ScreensPage.tsx
 #: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "Back"
 msgstr "Zurück"
 
@@ -1948,6 +1992,14 @@ msgstr "Zurück zur Anmeldung"
 
 #: src/docs/DocsPortal.tsx
 msgid "Back to the app"
+msgstr ""
+
+#: src/components/AccountDataSettings.tsx
+msgid "Backup password"
+msgstr ""
+
+#: src/components/AccountDataSettings.tsx
+msgid "Backup password (12+ characters)"
 msgstr ""
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
@@ -2011,6 +2063,10 @@ msgstr ""
 #: src/components/SidebarFooter.tsx
 #: src/pages/Board.tsx
 msgid "Board"
+msgstr ""
+
+#: src/pages/AdminAnnouncements.tsx
+msgid "Body"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -2171,6 +2227,10 @@ msgstr ""
 msgid "Business days"
 msgstr ""
 
+#: src/pages/AdminAnnouncements.tsx
+msgid "Button label"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Buy"
 msgstr ""
@@ -2183,10 +2243,19 @@ msgstr ""
 msgid "Buying committee roles and priorities."
 msgstr ""
 
+#: src/pages/AdminComputerCostCard.tsx
+msgid "By bot (approximate)"
+msgstr ""
+
+#: src/pages/AdminComputerCostCard.tsx
+msgid "By provider"
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Caixa de entrada"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr ""
@@ -2250,6 +2319,7 @@ msgstr "Server nicht erreichbar."
 msgid "Can't read images"
 msgstr "Kann keine Bilder lesen"
 
+#: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
@@ -2294,6 +2364,7 @@ msgstr "Kann keine Bilder lesen"
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceMembersSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -2337,6 +2408,10 @@ msgstr ""
 #: src/components/ApprovalRulePreview.tsx
 msgid "Candidate rule"
 msgstr "Vorgeschlagene Regel"
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Canvas zoom"
+msgstr ""
 
 #. placeholder {0}: capitalOption.label
 #. placeholder {0}: item.label
@@ -2553,6 +2628,10 @@ msgstr ""
 msgid "Checking…"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Chief"
+msgstr ""
+
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Wähle eine Bot-Form und Farbe oder lade ein Bild hoch"
@@ -2627,6 +2706,7 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/selection-bar.tsx
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Leeren"
@@ -3010,6 +3090,10 @@ msgstr ""
 msgid "Computer is stopped"
 msgstr "Computer ist gestoppt"
 
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Computer usage (estimate)"
+msgstr ""
+
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Computers"
 msgstr "Computer"
@@ -3041,6 +3125,10 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
 msgstr "Konfigurierte Server"
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Confirm"
+msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Confirm {credits}"
@@ -3351,16 +3439,22 @@ msgstr ""
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
 #: src/components/markdown-copy.tsx
+#: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/PublishedApps.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Copied"
 msgstr "Kopiert"
+
+#: src/pages/shell/agent-import-sources.tsx
+msgid "Copied Grok prompt"
+msgstr ""
 
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
@@ -3402,6 +3496,15 @@ msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
 msgid "Copy email"
+msgstr ""
+
+#: src/pages/shell/agent-import-sources.tsx
+msgid "Copy Grok Bot prompt"
+msgstr ""
+
+#: src/components/PublishedPageCard.tsx
+#: src/pages/PublishedApps.tsx
+msgid "Copy link"
 msgstr ""
 
 #: src/pages/accounts/contacts-table.tsx
@@ -3571,6 +3674,10 @@ msgstr ""
 msgid "Could not create your bot"
 msgstr "Dein Bot konnte nicht erstellt werden"
 
+#: src/components/DataResultCard.tsx
+msgid "Could not decode data result."
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "Could not delete"
 msgstr ""
@@ -3717,6 +3824,14 @@ msgstr "MCP-Server konnten nicht geladen werden"
 msgid "Could not load model settings"
 msgstr "Modelleinstellungen konnten nicht geladen werden"
 
+#: src/components/PublishedPageCard.tsx
+msgid "Could not load published page details."
+msgstr ""
+
+#: src/pages/PublishedApps.tsx
+msgid "Could not load published pages."
+msgstr ""
+
 #: src/pages/RoutineRunHistory.tsx
 msgid "Could not load run history"
 msgstr "Ausführungsverlauf konnte nicht geladen werden"
@@ -3746,6 +3861,10 @@ msgstr "Datei konnte nicht geladen werden."
 #: src/pages/AssistantConnectPage.tsx
 msgid "Could not load this request"
 msgstr "Diese Anfrage konnte nicht geladen werden"
+
+#: src/pages/AnnouncementsPage.tsx
+msgid "Could not load updates."
+msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not load voice settings"
@@ -3887,6 +4006,10 @@ msgstr ""
 msgid "Could not save"
 msgstr "Speichern fehlgeschlagen"
 
+#: src/pages/AdminAnnouncements.tsx
+msgid "Could not save announcement."
+msgstr ""
+
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
 msgstr ""
@@ -3903,6 +4026,7 @@ msgstr "Modell konnte nicht gespeichert werden"
 msgid "Could not save post."
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
 msgstr "Routine konnte nicht gespeichert werden"
@@ -3942,6 +4066,10 @@ msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Could not send message"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -4012,6 +4140,10 @@ msgstr "Aktualisierung fehlgeschlagen"
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not update agent access"
 msgstr "Agent-Zugriff konnte nicht aktualisiert werden"
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Could not update automation"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Could not update billing"
@@ -4467,6 +4599,7 @@ msgstr "Standardbereich"
 #: src/components/PasskeySettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/BotContextMenu.tsx
@@ -4682,12 +4815,14 @@ msgstr "Verbindung wird getrennt…"
 msgid "Discovery"
 msgstr ""
 
+#: src/components/AnnouncementCard.tsx
 #: src/components/AskCard.tsx
 #: src/components/ComputerUpdateProgress.tsx
 #: src/components/PasskeyOffer.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -4768,6 +4903,7 @@ msgstr "CSV herunterladen"
 msgid "Downloading…"
 msgstr ""
 
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/marketing/post-status-badge.tsx
 msgid "Draft"
 msgstr ""
@@ -4824,7 +4960,9 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -4939,6 +5077,14 @@ msgstr "E-Mail-Verifizierung erforderlich"
 msgid "Empty message"
 msgstr ""
 
+#: src/components/AccountDataSettings.tsx
+msgid "Encrypt export"
+msgstr ""
+
+#: src/components/AccountDataSettings.tsx
+msgid "Encrypted backup password"
+msgstr ""
+
 #: src/pages/sequences/sequence-actions.tsx
 msgid "End"
 msgstr ""
@@ -4958,6 +5104,10 @@ msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Ends {day}"
+msgstr ""
+
+#: src/pages/AdminAnnouncements.tsx
+msgid "Ends at"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
@@ -5048,11 +5198,22 @@ msgstr ""
 msgid "Especialista em"
 msgstr ""
 
+#. placeholder {0}: data.monthKey
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
+msgstr ""
+
 #. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/accounts/search-launcher.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
+msgstr ""
+
+#. placeholder {0}: formatUsd(data.creditBudget.estimatedSpentUsd)
+#. placeholder {1}: formatUsd(data.creditBudget.budgetUsd)
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Estimated {0} of {1} credit budget"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -5203,6 +5364,10 @@ msgstr "Daten exportieren"
 msgid "Export knowledge base"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Export query result"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Export selected"
 msgstr ""
@@ -5326,12 +5491,20 @@ msgstr ""
 msgid "Filter by ad network"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Filter by assistant"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Filter by platform"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Filter by state"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -5588,6 +5761,7 @@ msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/SettingsOverlay.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "General"
 msgstr "Allgemein"
 
@@ -5681,6 +5855,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Grid"
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -5816,6 +5994,10 @@ msgstr "Verborgen"
 msgid "Hidden customer"
 msgstr ""
 
+#: src/pages/screens/ScreensPage.tsx
+msgid "Hidden during control"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -5940,6 +6122,10 @@ msgstr "So wird geprüft"
 msgid "How will you use Althius?"
 msgstr ""
 
+#: src/pages/AdminAnnouncements.tsx
+msgid "HTTPS link"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "human in {human}"
 msgstr ""
@@ -5976,12 +6162,21 @@ msgstr ""
 msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
 msgstr ""
 
+#: src/pages/AdminAnnouncements.tsx
+msgid "ID"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal companies"
 msgstr "Ideale Unternehmen"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal customer profile criteria."
+msgstr ""
+
+#: src/pages/screens/ScreensPage.tsx
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Idle"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -6065,6 +6260,10 @@ msgstr ""
 msgid "In cadence"
 msgstr ""
 
+#: src/pages/screens/ScreensPage.tsx
+msgid "In control"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 msgid "In CRM"
 msgstr ""
@@ -6139,6 +6338,10 @@ msgstr "Eingaben"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect ad campaigns"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect table columns"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -6371,6 +6574,7 @@ msgid "Kind of address"
 msgstr ""
 
 #: src/components/LoginFields.tsx
+#: src/pages/AdminAnnouncements.tsx
 msgid "Label"
 msgstr "Bezeichnung"
 
@@ -6391,6 +6595,10 @@ msgstr "Letzte Prüfung {0}: keine Änderungen"
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last contact"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Last result:"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
@@ -6537,6 +6745,10 @@ msgstr ""
 msgid "LinkedIn type"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
+msgid "List"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "List files"
 msgstr ""
@@ -6598,6 +6810,15 @@ msgstr ""
 msgid "Litigation or bankruptcy recovery"
 msgstr ""
 
+#: src/components/PublishedPageCard.tsx
+#: src/pages/PublishedApps.tsx
+msgid "Live"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Load data file"
+msgstr ""
+
 #: src/pages/shell/transcript.tsx
 msgid "Load earlier messages"
 msgstr "Frühere Nachrichten laden"
@@ -6621,6 +6842,10 @@ msgstr ""
 #: src/pages/ActivityList.tsx
 msgid "Loading activity…"
 msgstr "Aktivität wird geladen…"
+
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Loading computer usage…"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
@@ -6659,6 +6884,10 @@ msgstr "Stimmanbieter werden geladen…"
 #: src/pages/shell/transcript.tsx
 msgid "Loading…"
 msgstr "Wird geladen…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Loads a CSV, TSV, JSON, or Excel table from the assistant workspace for SQL queries."
+msgstr ""
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local access lets bots run commands without asking. Avoid it on shared or public servers."
@@ -6734,6 +6963,10 @@ msgstr "Niedrig"
 #: src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Niedrig"
+
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Low estimated credit"
+msgstr ""
 
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro presumido"
@@ -6990,6 +7223,10 @@ msgstr ""
 msgid "Mention"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Mention suggestions"
+msgstr ""
+
 #: src/pages/shell/composer.tsx
 msgid "Mentions"
 msgstr ""
@@ -7044,6 +7281,10 @@ msgstr ""
 msgid "Message another bot"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Message assistants with @"
+msgstr ""
+
 #: src/pages/shell/composer.tsx
 msgid "Message composer"
 msgstr ""
@@ -7071,6 +7312,10 @@ msgstr ""
 #. placeholder {0}: probe.accountName
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Message to {0}"
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Message with @bot, @team, or @everyone..."
 msgstr ""
 
 #: src/pages/shell/composer.tsx
@@ -7271,6 +7516,10 @@ msgstr ""
 
 #: src/lib/billing.ts
 msgid "month"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Month"
 msgstr ""
 
 #: src/lib/cron.ts
@@ -7643,6 +7892,14 @@ msgstr ""
 msgid "Next page"
 msgstr "Nächste Seite"
 
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Next period"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Next run:"
+msgstr ""
+
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr ""
@@ -7719,6 +7976,10 @@ msgstr "Keine Apps entsprechen deiner Suche."
 msgid "No artifacts found."
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "No assistants in this workspace yet."
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No auth"
 msgstr "Keine Authentifizierung"
@@ -7726,6 +7987,10 @@ msgstr "Keine Authentifizierung"
 #: src/pages/PluginsOverlay.tsx
 msgid "No authentication"
 msgstr "Keine Authentifizierung"
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "No automations match the current filters."
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
@@ -7738,6 +8003,10 @@ msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "No channel connected"
+msgstr ""
+
+#: src/components/DataResultCard.tsx
+msgid "No chart points available."
 msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
@@ -7758,6 +8027,10 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "No computer"
+msgstr ""
+
+#: src/pages/screens/ScreensPage.tsx
+msgid "No computers in this workspace yet."
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -7852,6 +8125,10 @@ msgstr ""
 msgid "No OpenClaw, Hermes or agent document found."
 msgstr "Keine OpenClaw-, Hermes- oder Agent-Dateien gefunden."
 
+#: src/pages/PublishedApps.tsx
+msgid "No published pages"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr ""
@@ -7894,6 +8171,10 @@ msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "No scheduled occurrences in this period."
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -7950,6 +8231,10 @@ msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "No trigger"
+msgstr ""
+
+#: src/pages/AnnouncementsPage.tsx
+msgid "No updates right now."
 msgstr ""
 
 #: src/components/ColumnFilterHeader.tsx
@@ -8169,6 +8454,8 @@ msgid "Official company records: new entities, branches, and geographic expansio
 msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
+#: src/components/PublishedPageCard.tsx
+#: src/pages/PublishedApps.tsx
 msgid "Offline"
 msgstr ""
 
@@ -8253,8 +8540,15 @@ msgstr ""
 msgid "Only the workspace owner can configure external memory."
 msgstr ""
 
+#: src/pages/AdminComputerCostCard.tsx
+msgid "open"
+msgstr ""
+
+#: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
+#: src/components/PublishedPageCard.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
+#: src/pages/PublishedApps.tsx
 #: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/import-setup-card.tsx
@@ -8562,6 +8856,10 @@ msgstr "Seite nicht gefunden"
 msgid "PagerDuty incident"
 msgstr ""
 
+#: src/pages/PublishedApps.tsx
+msgid "Pages published by your assistants appear here."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Paid request"
 msgstr ""
@@ -8601,6 +8899,10 @@ msgstr "Passkeys"
 #: src/pages/Auth.tsx
 msgid "Password"
 msgstr "Passwort"
+
+#: src/components/AccountDataSettings.tsx
+msgid "Password for encrypted backup"
+msgstr ""
 
 #: src/lib/user-error.ts
 msgid "Password must be {MAX_PASSWORD_LENGTH} characters or fewer"
@@ -8661,11 +8963,13 @@ msgstr "Füge deinen API-Schlüssel ein"
 msgid "Paste your API key, then test again."
 msgstr "Füge deinen API-Schlüssel ein und teste erneut."
 
+#: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Pause"
 msgstr ""
 
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
@@ -8844,6 +9148,10 @@ msgstr ""
 msgid "POST to"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Posts a compact table or chart artifact card into the conversation."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "Präferenzen"
@@ -8890,6 +9198,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Previous page"
 msgstr "Vorherige Seite"
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Previous period"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
@@ -9038,16 +9350,30 @@ msgstr ""
 msgid "Publications and content"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Publish a page"
+msgstr ""
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "published"
 msgstr ""
 
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/marketing/post-status-badge.tsx
 msgid "Published"
 msgstr ""
 
+#: src/components/SidebarFooter.tsx
+#: src/pages/PublishedApps.tsx
+msgid "Published apps"
+msgstr ""
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Published or finalized posts stay read-only; duplicate to reuse."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Publishes an HTML dashboard or static site at an unguessable public link after approval."
 msgstr ""
 
 #: src/pages/marketing/post-status-badge.tsx
@@ -9081,6 +9407,10 @@ msgstr ""
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "quality {0}/5"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Query table with SQL"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
@@ -9125,6 +9455,11 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Read content calendar"
+msgstr ""
+
+#: src/components/AnnouncementCard.tsx
+#: src/pages/AnnouncementsPage.tsx
+msgid "Read more"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
@@ -9195,6 +9530,10 @@ msgstr ""
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "Kürzlich"
+
+#: src/pages/AdminComputerCostCard.tsx
+msgid "Recent sessions"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Reclame Aqui"
@@ -9523,6 +9862,10 @@ msgstr ""
 msgid "Remove webhook"
 msgstr ""
 
+#: src/pages/shell/agent-import.tsx
+msgid "Removed as a secret"
+msgstr "Als Geheimnis entfernt"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Removed, but list refresh failed"
 msgstr "Entfernt, aber die Liste konnte nicht aktualisiert werden"
@@ -9727,6 +10070,10 @@ msgstr "Passwort zurücksetzen"
 msgid "Reset to template"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Reset view"
+msgstr ""
+
 #: src/pages/Auth.tsx
 msgid "Reset your password"
 msgstr "Setze dein Passwort zurück"
@@ -9747,6 +10094,7 @@ msgstr "Panelgröße ändern"
 msgid "Restart to update"
 msgstr ""
 
+#: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
@@ -9778,6 +10126,7 @@ msgstr ""
 msgid "Restructuring"
 msgstr ""
 
+#: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Resume"
@@ -9968,6 +10317,10 @@ msgid "Runs"
 msgstr "Ausführungen"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Runs a read-only SQL query and caps returned rows."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Runs a saved search now, by name. The companies show up in Discovery and in the chat."
 msgstr ""
 
@@ -10000,6 +10353,7 @@ msgstr "Samstag"
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminCostSettings.tsx
 #: src/pages/AdminIntelligencePage.tsx
@@ -10191,6 +10545,11 @@ msgstr ""
 #: src/pages/shell/use-computer.tsx
 msgid "Screen not connected"
 msgstr "Bildschirm nicht verbunden"
+
+#: src/pages/screens/ScreensPage.tsx
+#: src/pages/shell/sidebar-header.tsx
+msgid "Screens"
+msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/components/ColumnFilterHeader.tsx
@@ -10462,6 +10821,7 @@ msgstr ""
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "Send"
 msgstr "Senden"
 
@@ -10520,6 +10880,10 @@ msgstr ""
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Send to Accounts"
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Send to all {confirmPendingCount} assistants?"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -10588,6 +10952,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "sent to {person}"
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Sent to: {listLabel}"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -10725,6 +11093,10 @@ msgstr ""
 msgid "Show"
 msgstr "Anzeigen"
 
+#: src/pages/AnnouncementsPage.tsx
+msgid "Show again"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 msgid "Show all"
 msgstr ""
@@ -10755,8 +11127,16 @@ msgstr "Mehr anzeigen"
 msgid "Show password"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Show screens"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 msgid "Show selected"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Show table or chart"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -11065,6 +11445,10 @@ msgstr "SSO ist vorübergehend nicht verfügbar. Versuche es erneut."
 msgid "Stage"
 msgstr ""
 
+#: src/pages/screens/ScreensPage.tsx
+msgid "Stale"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Stalled negotiation"
 msgstr ""
@@ -11095,6 +11479,7 @@ msgid "Start with Orb"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
+#: src/pages/screens/ScreensPage.tsx
 msgid "Starting"
 msgstr "Startet"
 
@@ -11104,6 +11489,10 @@ msgstr "Startet"
 #: src/pages/Onboarding.tsx
 msgid "Starting…"
 msgstr "Wird gestartet…"
+
+#: src/pages/AdminAnnouncements.tsx
+msgid "Starts at"
+msgstr ""
 
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
@@ -11134,6 +11523,10 @@ msgstr ""
 msgid "Steps"
 msgstr "Schritte"
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "stop"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
 #: src/pages/shell/computer-overlay.tsx
@@ -11156,6 +11549,15 @@ msgstr "Vorlesen stoppen"
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
 msgstr "Anlernen beenden"
+
+#: src/pages/screens/ScreensPage.tsx
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Stopped"
+msgstr ""
+
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Stopped: {listLabel}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
@@ -11247,6 +11649,10 @@ msgstr ""
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Summarizes loaded table columns, null rates, and sample values."
+msgstr ""
+
 #: src/lib/cron.ts
 msgid "Sunday"
 msgstr "Sonntag"
@@ -11291,9 +11697,17 @@ msgstr "System"
 msgid "Table"
 msgstr "Tabelle"
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Tag @bot, @team, or @everyone to choose recipients"
+msgstr ""
+
 #: src/pages/shell/computer-overlay.tsx
 msgid "Take control"
 msgstr "Kontrolle übernehmen"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Takes a published public page offline immediately."
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Takes a screenshot of the bot's computer."
@@ -11323,9 +11737,18 @@ msgstr "Aufgabe wird angelernt. Beende das Anlernen, bevor du eine neue Nachrich
 msgid "Team"
 msgstr "Team"
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Team broadcast"
+msgstr ""
+
 #: src/pages/shell/computer-view.tsx
 msgid "Team Computer"
 msgstr "Team-Computer"
+
+#: src/pages/shell/sidebar-header.tsx
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Team map"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"
@@ -11870,6 +12293,7 @@ msgid "Timing may differ"
 msgstr "Der Zeitplan kann abweichen"
 
 #: src/components/approval-ask-text.ts
+#: src/pages/AdminAnnouncements.tsx
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
@@ -11926,6 +12350,11 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Today excluded (partial data)"
+msgstr ""
+
+#. placeholder {0}: routine.name
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Toggle {0}"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -12028,6 +12457,10 @@ msgstr ""
 msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
 msgstr ""
 
+#: src/components/DataResultCard.tsx
+msgid "Truncated"
+msgstr ""
+
 #: src/components/TrustedLinkSitesSettings.tsx
 msgid "Trusted sites"
 msgstr "Vertrauenswürdige Websites"
@@ -12095,6 +12528,10 @@ msgstr ""
 msgid "Unassigned"
 msgstr "Nicht zugewiesen"
 
+#: src/pages/screens/ScreensPage.tsx
+msgid "Unavailable"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Unclassified"
 msgstr ""
@@ -12116,6 +12553,11 @@ msgstr ""
 msgid "Unknown contact"
 msgstr ""
 
+#. placeholder {0}: resolvedPreview.targets.unknown.map((u) => `@${u}`).join(", ")
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Unknown: {0}"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "unmatched"
 msgstr ""
@@ -12135,6 +12577,14 @@ msgstr "Stummschaltung aufheben"
 #: src/pages/BotContextMenu.tsx
 msgid "Unpin"
 msgstr "Lösen"
+
+#: src/pages/PublishedApps.tsx
+msgid "Unpublish"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Unpublish a page"
+msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Unscheduled & drafts"
@@ -12228,6 +12678,8 @@ msgstr ""
 msgid "Updated {updated}"
 msgstr ""
 
+#: src/components/AnnouncementCard.tsx
+#: src/pages/AnnouncementsPage.tsx
 #: src/pages/settings-nav.ts
 msgid "Updates"
 msgstr "Updates"
@@ -12284,6 +12736,10 @@ msgstr "{hostLabel} verwenden"
 msgid "Use {oauthEnvReference} for the access token."
 msgstr "Verwende {oauthEnvReference} für das Zugriffstoken."
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Use @ to direct assistants or teams"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Use a found model"
@@ -12299,6 +12755,10 @@ msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Use Althius credits"
+msgstr ""
+
+#: src/components/AccountDataSettings.tsx
+msgid "Use at least 12 characters for the backup password"
 msgstr ""
 
 #: src/lib/model-connection-preflight.ts
@@ -12453,6 +12913,10 @@ msgstr "Wird geprüft…"
 msgid "Version"
 msgstr ""
 
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "via Chief"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Videos and podcasts"
 msgstr ""
@@ -12579,6 +13043,10 @@ msgstr "Mittwoch"
 
 #: src/lib/billing.ts
 msgid "week"
+msgstr ""
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Week"
 msgstr ""
 
 #: src/lib/cron.ts
@@ -12821,6 +13289,11 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
+#: src/pages/screens/ScreensPage.tsx
+#: src/pages/team-map/TeamMapPage.tsx
+msgid "Working"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Working instructions"
 msgstr "Arbeitsanweisungen"
@@ -12858,6 +13331,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Writes query results back to CSV or JSON in the workspace."
 msgstr ""
 
 #: src/lib/work-status-label.ts
@@ -13015,9 +13492,11 @@ msgid "Your voice provider key was rejected."
 msgstr "Der Schlüssel deines Stimmanbieters wurde abgelehnt."
 
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom in"
 msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr ""
