@@ -168,6 +168,8 @@ export interface RouterDeps {
     teamMapEnabled?: boolean;
     teamMapBroadcastEnabled?: boolean;
     automationsPageEnabled?: boolean;
+    grokBotImportEnabled?: boolean;
+    agentImportLocalAppsEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;

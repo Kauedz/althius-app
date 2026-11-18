@@ -16,6 +16,8 @@ let todayViewEnabled = false;
 let teamMapEnabled = false;
 let teamMapBroadcastEnabled = false;
 let automationsPageEnabled = false;
+let grokBotImportEnabled = false;
+let agentImportLocalAppsEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -37,6 +39,12 @@ export function getTeamMapBroadcastEnabled() {
 export function getAutomationsPageEnabled() {
   return automationsPageEnabled;
 }
+export function getGrokBotImportEnabled() {
+  return grokBotImportEnabled;
+}
+export function getAgentImportLocalAppsEnabled() {
+  return agentImportLocalAppsEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -52,6 +60,8 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 export const subscribeTeamMapEnabled = subscribeTicketBoardEnabled;
 export const subscribeAutomationsPageEnabled = subscribeTicketBoardEnabled;
+export const subscribeGrokBotImportEnabled = subscribeTicketBoardEnabled;
+export const subscribeAgentImportLocalAppsEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -147,6 +157,8 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   teamMapEnabled = Boolean(bootstrap.me.teamMapEnabled);
   teamMapBroadcastEnabled = Boolean(bootstrap.me.teamMapBroadcastEnabled);
   automationsPageEnabled = Boolean(bootstrap.me.automationsPageEnabled);
+  grokBotImportEnabled = Boolean(bootstrap.me.grokBotImportEnabled);
+  agentImportLocalAppsEnabled = Boolean(bootstrap.me.agentImportLocalAppsEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

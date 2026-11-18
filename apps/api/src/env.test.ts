@@ -96,6 +96,12 @@ describe("loadEnv", () => {
     expect(loadEnv({ ...base, AUTOMATIONS_PAGE_ENABLED: "true" }).automationsPageEnabled).toBe(
       true,
     );
+    expect(loadEnv(base).grokBotImportEnabled).toBe(false);
+    expect(loadEnv(base).agentImportLocalAppsEnabled).toBe(false);
+    expect(loadEnv({ ...base, GROK_BOT_IMPORT_ENABLED: "true" }).grokBotImportEnabled).toBe(true);
+    expect(
+      loadEnv({ ...base, AGENT_IMPORT_LOCAL_APPS_ENABLED: "true" }).agentImportLocalAppsEnabled,
+    ).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

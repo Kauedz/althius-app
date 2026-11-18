@@ -1912,6 +1912,8 @@ export const MeSchema = z.object({
   teamMapEnabled: z.boolean().optional(),
   teamMapBroadcastEnabled: z.boolean().optional(),
   automationsPageEnabled: z.boolean().optional(),
+  grokBotImportEnabled: z.boolean().optional(),
+  agentImportLocalAppsEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */

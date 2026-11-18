@@ -55,6 +55,16 @@ export {
 } from "./config.js";
 export { looksLikeCredential } from "./credentials.js";
 export { AGENT_IMPORT_PROMPT } from "./document.js";
+export {
+  GROK_BOT_PROMPT_EN,
+  GROK_BOT_PROMPT_PT,
+  GROK_EXPORT_FORMAT,
+  type GrokAppCandidate,
+  type GrokParseResult,
+  type GrokRoutineCandidate,
+  isGrokBotExportPayload,
+  parseGrokBotImport,
+} from "./grok.js";
 export { bundledSkillNames } from "./hermes.js";
 export type { AgentImportReader, SkillFiles } from "./shared.js";
 

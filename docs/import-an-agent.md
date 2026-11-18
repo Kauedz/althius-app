@@ -22,7 +22,12 @@ For ChatGPT, Claude, Gemini or any other assistant:
 
 1. Choose **Copy prompt** and send the prompt to your old assistant. It asks it to write down its
    name, instructions, what it remembers about you, and the procedures it follows.
-2. Paste its reply and choose **Continue**, or choose **Choose file** if it gave you a `.md` file.
+   When Grok Bot import is enabled, **Copy Grok Bot prompt** copies a structured JSON prompt for Grok Bot instead.
+2. Paste its reply and choose **Continue**, or choose **Choose file** if it gave you a `.md` or Grok JSON file.
+
+## From apps on your desktop
+
+When enabled in the desktop app, **Apps on this computer** lists supported local AI app folders (by folder name only, such as `~/.claude`, `~/.cursor`, `~/.codex`, `~/.gemini`, `~/.openclaw`, or `~/.hermes`). File contents are never read until you click one of the detected apps.
 
 ## Choose what comes along
 
