@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { builtinAgentTools } from "./builtin-tools.js";
 import { longWorkProgressGuidance } from "./run-replies.js";
 import {
+  assistantImmediateAckEnabled,
   assistantTurnSeparator,
   botMessageOutcomeFromMidTurn,
   clampUserProgressMessage,
@@ -111,6 +112,29 @@ describe("midTurnProgressBudgetAllows", () => {
     const age = MID_TURN_PROGRESS_MIN_TURN_AGE_MS * 10;
     expect(midTurnProgressBudgetAllows(MID_TURN_PROGRESS_MAX_PER_RUN, age)).toBe(false);
     expect(midTurnProgressBudgetAllows(MID_TURN_PROGRESS_MAX_PER_RUN + 1, age)).toBe(false);
+  });
+
+  it("allows only the first immediate ack before 60s when ASSISTANT_IMMEDIATE_ACK is true", () => {
+    expect(assistantImmediateAckEnabled({})).toBe(false);
+    expect(assistantImmediateAckEnabled({ ASSISTANT_IMMEDIATE_ACK: "true" })).toBe(true);
+    expect(assistantImmediateAckEnabled({ ASSISTANT_IMMEDIATE_ACK: "1" })).toBe(false);
+
+    vi.stubEnv("ASSISTANT_IMMEDIATE_ACK", "true");
+    try {
+      expect(midTurnProgressBudgetAllows(0, 500)).toBe(true);
+      expect(midTurnProgressBudgetAllows(1, 500)).toBe(false);
+      expect(midTurnProgressBudgetAllows(1, MID_TURN_PROGRESS_MIN_TURN_AGE_MS)).toBe(true);
+      expect(
+        midTurnProgressBudgetAllows(
+          MID_TURN_PROGRESS_MAX_PER_RUN,
+          MID_TURN_PROGRESS_MIN_TURN_AGE_MS * 2,
+        ),
+      ).toBe(false);
+      expect(longWorkProgressGuidance()).toContain("acknowledgement right away before starting");
+      expect(longWorkProgressGuidance()).toContain("message_user is capped at 500 characters");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

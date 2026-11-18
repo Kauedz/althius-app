@@ -117,7 +117,7 @@ import { loadPurchaseRedactions } from "./purchase-service.js";
 import { loadReplyContext, messageToAgentHistoryText } from "./reply-context.js";
 import { backOffRoutineAfterAccountError } from "./routine-backoff.js";
 import { lateRoutineRunInstruction } from "./routine-lateness.js";
-import { lazyRunComputer } from "./run-computer.js";
+import { lazyRunComputer, shouldPrewarmBotComputer } from "./run-computer.js";
 import type {
   RunComputerUseState,
   RunContext,
@@ -991,6 +991,18 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           },
           () => runAbortController?.abort(),
         );
+        if (
+          shouldPrewarmBotComputer({
+            botId: bot.id,
+            trigger: run.trigger,
+            prompt: task.prompt,
+            hasAttachments: (turnBlocks ?? []).some(
+              (block) => block.kind === "file" || block.kind === "image",
+            ),
+          })
+        ) {
+          runComputer.prewarm();
+        }
         const computerKind = (await deps.sandbox.provisionKind?.()) ?? storedComputer.kind;
         const workspaceCheckpoint = createRunWorkspaceCheckpoint(async () => {
           if (!runComputer.ready) return;

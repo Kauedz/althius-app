@@ -54,15 +54,26 @@ export const STEERING_RESET_MIN_GAP_MS = 60_000;
 /** Cap on durable interim chat messages (message_user + promoted narration) per run. */
 export const MID_TURN_PROGRESS_MAX_PER_RUN = 3;
 
+/** Whether the first interim acknowledgement may be sent before 60s of turn age. */
+export function assistantImmediateAckEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.ASSISTANT_IMMEDIATE_ACK === "true";
+}
+
 /**
  * Whether the run may post another durable interim chat message right now.
- * Short turns stay silent in durable chat; long turns keep a few replyable
- * beats without flooding the thread.
+ * Short turns stay silent in durable chat unless ASSISTANT_IMMEDIATE_ACK=true allows the
+ * first beat; long turns keep a few replyable beats without flooding the thread.
  */
-export function midTurnProgressBudgetAllows(publishedCount: number, turnAgeMs: number): boolean {
-  return (
-    publishedCount < MID_TURN_PROGRESS_MAX_PER_RUN && turnAgeMs >= MID_TURN_PROGRESS_MIN_TURN_AGE_MS
-  );
+export function midTurnProgressBudgetAllows(
+  publishedCount: number,
+  turnAgeMs: number,
+  options?: { immediateAck?: boolean },
+): boolean {
+  if (publishedCount >= MID_TURN_PROGRESS_MAX_PER_RUN) return false;
+  if ((options?.immediateAck ?? assistantImmediateAckEnabled()) && publishedCount === 0) {
+    return true;
+  }
+  return turnAgeMs >= MID_TURN_PROGRESS_MIN_TURN_AGE_MS;
 }
 
 /**

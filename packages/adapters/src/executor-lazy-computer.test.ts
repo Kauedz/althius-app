@@ -5,6 +5,12 @@ import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { createRunExecutor } from "./executor.js";
+import {
+  lazyRunComputer,
+  PREWARM_COOLDOWN_MS,
+  resetPrewarmCooldownForTests,
+  shouldPrewarmBotComputer,
+} from "./run-computer.js";
 import * as runMessages from "./run-messages.js";
 
 const sink = createTestSink();
@@ -811,6 +817,74 @@ describe("run computer provisioning", () => {
     expect(finalizeRun).not.toHaveBeenCalled();
     expect(run.status).toBe("cancelled");
     expect(continueJobs(enqueue)).toEqual([]);
+  });
+
+  it("prewarms only when ASSISTANT_PREWARM_COMPUTER=true, prompt matches, and cooldown elapsed", async () => {
+    resetPrewarmCooldownForTests();
+    const t0 = 1_000_000;
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "user",
+        prompt: "Analise essa planilha xlsx",
+        enabled: false,
+        now: t0,
+      }),
+    ).toBe(false);
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "routine",
+        prompt: "Analise essa planilha xlsx",
+        enabled: true,
+        now: t0,
+      }),
+    ).toBe(false);
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "user",
+        prompt: "Bom dia, tudo bem?",
+        enabled: true,
+        now: t0,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "user",
+        prompt: "Analise essa planilha xlsx",
+        enabled: true,
+        now: t0,
+      }),
+    ).toBe(true);
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "user",
+        prompt: "Abra outro arquivo xlsx",
+        enabled: true,
+        now: t0 + PREWARM_COOLDOWN_MS - 1,
+      }),
+    ).toBe(false);
+    expect(
+      shouldPrewarmBotComputer({
+        botId: "bot-prewarm",
+        trigger: "messaging",
+        prompt: "Abra outro arquivo xlsx",
+        enabled: true,
+        now: t0 + PREWARM_COOLDOWN_MS,
+      }),
+    ).toBe(true);
+
+    const start = vi.fn(async () => COMPUTER);
+    const lazy = lazyRunComputer(start);
+    lazy.prewarm();
+    lazy.prewarm();
+    await Promise.resolve();
+    expect(start).toHaveBeenCalledOnce();
+    expect(lazy.ready).toEqual(COMPUTER);
   });
 });
 

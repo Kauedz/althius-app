@@ -1781,6 +1781,9 @@ describe("persistentComputerInstruction", () => {
       graphical: true,
     });
     expect(instruction).toContain("Use computer_observe and computer_act");
+    expect(instruction).toContain(
+      "prefer browser_navigate/browser_snapshot/browser_act, shell, and the file tools before taking desktop screenshots with computer_observe",
+    );
     expect(instruction).toContain("Use open_path and launch_app");
     expect(instruction).toContain("Use the file tools and shell");
   });

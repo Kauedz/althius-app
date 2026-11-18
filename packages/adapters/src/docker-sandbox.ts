@@ -23,7 +23,7 @@ import {
   requestDeadline,
   resolveSupervisorToken,
 } from "@althius/core";
-import { outgoingCorrelationHeaders } from "@althius/logging";
+import { getLogger, outgoingCorrelationHeaders } from "@althius/logging";
 import {
   boundedComputerActions,
   clampRounded,
@@ -189,50 +189,58 @@ export class DockerSandboxProvider implements SandboxProvider {
     request: CommandRequest,
     context: AdapterContext,
   ): AsyncIterable<ProcessEvent> {
-    const timeoutMs = boundedSandboxCommandTimeoutMs(request.timeoutMs);
-    const res = await fetch(this.url(`/computers/${computer.id}/exec`), {
-      method: "POST",
-      headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
-      body: JSON.stringify({
-        ...request,
-        argv: sandboxCommandArgv(request),
-        cwd: dockerCwd(request.cwd),
-        timeoutMs,
-      }),
-      signal: context.signal,
-    });
-    if (!res.ok) {
-      cancelResponseBody(res);
-      // A stopped container cannot run anything; report it gone so the computer is booted again.
-      if ((await this.containerRunning(computer, context)) === false) {
+    const startedAt = Date.now();
+    try {
+      const timeoutMs = boundedSandboxCommandTimeoutMs(request.timeoutMs);
+      const res = await fetch(this.url(`/computers/${computer.id}/exec`), {
+        method: "POST",
+        headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
+        body: JSON.stringify({
+          ...request,
+          argv: sandboxCommandArgv(request),
+          cwd: dockerCwd(request.cwd),
+          timeoutMs,
+        }),
+        signal: context.signal,
+      });
+      if (!res.ok) {
+        cancelResponseBody(res);
+        // A stopped container cannot run anything; report it gone so the computer is booted again.
+        if ((await this.containerRunning(computer, context)) === false) {
+          throw sandboxGoneError(computer);
+        }
+        yield { type: "stderr", data: `exec failed: ${res.status}` };
+        yield { type: "exit", code: 1 };
+        return;
+      }
+      const contentType = res.headers.get("content-type") ?? "";
+      if (contentType.includes("ndjson")) {
+        // The command may keep running after the first bytes (device-code logins).
+        // Don't apply the short JSON body timeout; the server enforces timeoutMs.
+        const streamSignal = AbortSignal.any([
+          context.signal,
+          AbortSignal.timeout(timeoutMs + 15_000),
+        ]);
+        yield* readNdjsonProcessEvents(res, streamSignal);
+        return;
+      }
+      const body = await readSandboxJson<{ stdout: string; stderr: string; code: number }>(
+        res,
+        context.signal,
+      );
+      // The supervisor answers a missing container with Docker's 404 as the command's stderr.
+      if (body.code !== 0 && /no such container/i.test(body.stderr)) {
         throw sandboxGoneError(computer);
       }
-      yield { type: "stderr", data: `exec failed: ${res.status}` };
-      yield { type: "exit", code: 1 };
-      return;
+      if (body.stdout) yield { type: "stdout", data: body.stdout };
+      if (body.stderr) yield { type: "stderr", data: body.stderr };
+      yield { type: "exit", code: body.code };
+    } finally {
+      getLogger().info("computer.exec_ms", {
+        "computer.id": computer.id,
+        durationMs: Date.now() - startedAt,
+      });
     }
-    const contentType = res.headers.get("content-type") ?? "";
-    if (contentType.includes("ndjson")) {
-      // The command may keep running after the first bytes (device-code logins).
-      // Don't apply the short JSON body timeout; the server enforces timeoutMs.
-      const streamSignal = AbortSignal.any([
-        context.signal,
-        AbortSignal.timeout(timeoutMs + 15_000),
-      ]);
-      yield* readNdjsonProcessEvents(res, streamSignal);
-      return;
-    }
-    const body = await readSandboxJson<{ stdout: string; stderr: string; code: number }>(
-      res,
-      context.signal,
-    );
-    // The supervisor answers a missing container with Docker's 404 as the command's stderr.
-    if (body.code !== 0 && /no such container/i.test(body.stderr)) {
-      throw sandboxGoneError(computer);
-    }
-    if (body.stdout) yield { type: "stdout", data: body.stdout };
-    if (body.stderr) yield { type: "stderr", data: body.stderr };
-    yield { type: "exit", code: body.code };
   }
 
   async pageBrowser(
@@ -240,15 +248,24 @@ export class DockerSandboxProvider implements SandboxProvider {
     request: PageBrowserCommand,
     context: AdapterContext,
   ): Promise<PageBrowserResult> {
-    const res = await fetch(this.url(`/computers/${computer.id}/browser`), {
-      method: "POST",
-      headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
-      body: JSON.stringify(request),
-      redirect: "error",
-      signal: context.signal,
-    });
-    if (!res.ok) throw new Error(`page browser failed: ${res.status}`);
-    return readSandboxJson<PageBrowserResult>(res, context.signal, 512 * 1024);
+    const startedAt = Date.now();
+    try {
+      const res = await fetch(this.url(`/computers/${computer.id}/browser`), {
+        method: "POST",
+        headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
+        body: JSON.stringify(request),
+        redirect: "error",
+        signal: context.signal,
+      });
+      if (!res.ok) throw new Error(`page browser failed: ${res.status}`);
+      return readSandboxJson<PageBrowserResult>(res, context.signal, 512 * 1024);
+    } finally {
+      getLogger().info("computer.browser_ms", {
+        "computer.id": computer.id,
+        command: request.command,
+        durationMs: Date.now() - startedAt,
+      });
+    }
   }
 
   async connectScreen(

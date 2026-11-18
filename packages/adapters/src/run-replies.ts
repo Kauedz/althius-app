@@ -1,9 +1,15 @@
 import type { MessageBlock } from "@althius/contracts";
 import { isBackgroundRunTrigger } from "@althius/core";
 import { NO_RESPONSE } from "./silent-reply.js";
-import { messageUserMaxLength } from "./user-progress.js";
+import { assistantImmediateAckEnabled, messageUserMaxLength } from "./user-progress.js";
 
-export function longWorkProgressGuidance(maxLength = messageUserMaxLength()): string {
+export function longWorkProgressGuidance(
+  maxLength = messageUserMaxLength(),
+  options?: { immediateAck?: boolean },
+): string {
+  if (options?.immediateAck ?? assistantImmediateAckEnabled()) {
+    return `When a task will need multiple tool calls, attachments, or computer work, you may send one brief one-sentence acknowledgement right away before starting; stay silent on quick single-step replies. After that first note, send progress updates only when the work takes minutes (at most a few brief updates, never one per tool call, and do not narrate routine steps). Thinking stays private. message_user is capped at ${maxLength} characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.`;
+  }
   return `Send progress updates only when the work will take minutes — long computer tasks or multi-step jobs — never for quick replies and never to announce that you are starting. Even then send at most a few brief updates (a sentence or two each), not one per tool call, and do not narrate routine steps. Thinking stays private. message_user is capped at ${maxLength} characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.`;
 }
 

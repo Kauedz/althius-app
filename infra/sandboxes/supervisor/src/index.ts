@@ -466,6 +466,7 @@ app.post("/computers/:id/exec", async (c) => {
     return c.json({ stdout: "", stderr: message, code: 1 }, 200);
   }
   const encoder = new TextEncoder();
+  const startedAt = Date.now();
   const stream = new ReadableStream({
     async start(controller) {
       let closed = false;
@@ -513,6 +514,10 @@ app.post("/computers/:id/exec", async (c) => {
         send({ type: "stderr", data: message });
         send({ type: "exit", code: 1 });
       } finally {
+        getLogger().info("computer.exec_ms", {
+          "computer.id": id,
+          durationMs: Date.now() - startedAt,
+        });
         closed = true;
         try {
           controller.close();
@@ -640,6 +645,8 @@ app.post("/computers/:id/browser", async (c) => {
         stdin: `${JSON.stringify(body)}\n`,
       },
     );
+  const computerId = c.req.param("id");
+  const startedAt = Date.now();
   try {
     const reusable = await screen(true);
     let result = await runHelper(reusable);
@@ -669,6 +676,12 @@ app.post("/computers/:id/browser", async (c) => {
         detail && detail !== "Page browser unavailable or interrupted"
           ? detail
           : "Page browser unavailable or interrupted. Inspect the screen before continuing.",
+    });
+  } finally {
+    getLogger().info("computer.browser_ms", {
+      "computer.id": computerId,
+      command: body.command,
+      durationMs: Date.now() - startedAt,
     });
   }
 });

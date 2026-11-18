@@ -1,4 +1,5 @@
 import type { ProcessEvent } from "@althius/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DockerSandboxProvider,
@@ -792,5 +793,50 @@ describe("Docker sandbox stopped containers", () => {
     await expect(
       provider.connectScreen(computer, { view: "stream", interactive: false }, context),
     ).resolves.toMatchObject({ url: null });
+  });
+
+  it("logs computer.exec_ms and computer.browser_ms timings without command arguments", async () => {
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", sinks: [sink] }));
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL | Request) => {
+          if (String(input).endsWith("/exec")) {
+            return Response.json({ stdout: "ok\n", stderr: "", code: 0 });
+          }
+          return Response.json({ ok: true, url: "https://example.test", title: "Example" });
+        }),
+      );
+      const provider = new DockerSandboxProvider("http://supervisor.test", "test-token");
+      for await (const _event of provider.execute(
+        computer,
+        { argv: ["echo", "secret-arg"], env: { API_TOKEN: "top-secret" } },
+        context,
+      )) {
+        // drain
+      }
+      await provider.pageBrowser(computer, { command: "snapshot" }, context);
+
+      expect(sink.events).toContainEqual(
+        expect.objectContaining({
+          message: "computer.exec_ms",
+          "computer.id": "computer",
+          durationMs: expect.any(Number),
+        }),
+      );
+      expect(sink.events).toContainEqual(
+        expect.objectContaining({
+          message: "computer.browser_ms",
+          "computer.id": "computer",
+          command: "snapshot",
+          durationMs: expect.any(Number),
+        }),
+      );
+      expect(JSON.stringify(sink.events)).not.toContain("secret-arg");
+      expect(JSON.stringify(sink.events)).not.toContain("top-secret");
+    } finally {
+      installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
+    }
   });
 });

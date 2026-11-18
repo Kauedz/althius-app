@@ -1,5 +1,38 @@
 import type { ComputerRef } from "@althius/adapter-kit";
 
+export const PREWARM_COOLDOWN_MS = 2 * 60_000;
+const lastPrewarmByBot = new Map<string, number>();
+const PREWARM_PROMPT_PATTERN =
+  /\b(?:planilha|excel|xlsx|csv|arquivo|anexo|script|python|navegador|browser|site|tela|computador|slide|pdf|relat[oó]rio|baixe|download|extraia|scrape)\b/i;
+
+export function resetPrewarmCooldownForTests(): void {
+  lastPrewarmByBot.clear();
+}
+
+/**
+ * Decide whether a run should warm up the bot's computer in the background, rate-limited per bot
+ * and disabled unless ASSISTANT_PREWARM_COMPUTER=true.
+ */
+export function shouldPrewarmBotComputer(input: {
+  botId: string;
+  trigger: string;
+  prompt: string;
+  hasAttachments?: boolean;
+  enabled?: boolean;
+  now?: number;
+}): boolean {
+  const enabled = input.enabled ?? process.env.ASSISTANT_PREWARM_COMPUTER === "true";
+  if (!enabled) return false;
+  if (input.trigger !== "user" && input.trigger !== "messaging") return false;
+  const matches = Boolean(input.hasAttachments) || PREWARM_PROMPT_PATTERN.test(input.prompt);
+  if (!matches) return false;
+  const now = input.now ?? Date.now();
+  const last = lastPrewarmByBot.get(input.botId);
+  if (last !== undefined && now - last < PREWARM_COOLDOWN_MS) return false;
+  lastPrewarmByBot.set(input.botId, now);
+  return true;
+}
+
 /**
  * A run's computer, started the first time a tool needs it.
  *
@@ -26,6 +59,9 @@ export function lazyRunComputer(start: () => Promise<ComputerRef>, onFailure?: (
         },
       );
       return started;
+    },
+    prewarm(): void {
+      void this.get().catch(() => undefined);
     },
     /** The computer if a tool already started it. */
     get ready(): ComputerRef | undefined {
