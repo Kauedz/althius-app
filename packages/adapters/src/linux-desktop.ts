@@ -36,6 +36,7 @@ import {
   computerObservation,
   workspacePath,
 } from "./computer-support.js";
+import { timeComputerStep } from "./computer-timing.js";
 import {
   extraDisplayActionCommand,
   extraDisplayInputCommand,
@@ -77,31 +78,44 @@ export class LinuxDesktop {
   constructor(private readonly host: LinuxDesktopHost) {}
 
   private async run(computer: ComputerRef, command: string, context: AdapterContext) {
-    context.signal.throwIfAborted();
-    const result = await this.host.run(computer, command, context);
-    if (result.code === 75) throw new ComputerScreenUnavailableError();
-    if (result.code !== 0) throw new Error(result.stderr || "computer desktop operation failed");
-    return result.stdout;
+    return timeComputerStep(
+      "run",
+      { provider: computer.kind, computerId: computer.id, roundtripsPerStep: 1 },
+      async () => {
+        context.signal.throwIfAborted();
+        const result = await this.host.run(computer, command, context);
+        if (result.code === 75) throw new ComputerScreenUnavailableError();
+        if (result.code !== 0)
+          throw new Error(result.stderr || "computer desktop operation failed");
+        return result.stdout;
+      },
+    );
   }
 
   private async ensure(computer: ComputerRef, context: AdapterContext) {
-    const env = await this.host.environment(computer, context);
-    const key = screenSessionKey(context);
-    const output = await this.run(
-      computer,
-      managedDesktopCommand(key, context.screenLeaseId, env, randomUUID()),
-      context,
+    return timeComputerStep(
+      "ensure",
+      { provider: computer.kind, computerId: computer.id, roundtripsPerStep: 1 },
+      async () => {
+        const env = await this.host.environment(computer, context);
+        const key = screenSessionKey(context);
+        const output = await this.run(
+          computer,
+          managedDesktopCommand(key, context.screenLeaseId, env, randomUUID()),
+          context,
+        );
+        const match = output.match(/ALTHIUS_DESKTOP=(\d+):([a-zA-Z0-9_-]+)/);
+        if (!match) throw new ComputerScreenUnavailableError();
+        const index = Number(match[1]);
+        const ports = screenPorts(index, env);
+        const layout = {
+          ...ports,
+          viewPort: Number(ports.viewPort),
+          controlPort: Number(ports.controlPort),
+        };
+        return { env, key, layout, token: match[2]! };
+      },
     );
-    const match = output.match(/ALTHIUS_DESKTOP=(\d+):([a-zA-Z0-9_-]+)/);
-    if (!match) throw new ComputerScreenUnavailableError();
-    const index = Number(match[1]);
-    const ports = screenPorts(index, env);
-    const layout = {
-      ...ports,
-      viewPort: Number(ports.viewPort),
-      controlPort: Number(ports.controlPort),
-    };
-    return { env, key, layout, token: match[2]! };
   }
 
   async connectScreen(
@@ -183,14 +197,26 @@ export class LinuxDesktop {
     layout: { display: string; displayNumber: number },
     context: AdapterContext,
   ) {
-    const output = await this.run(computer, observeExtraDisplayCommand(layout), context);
-    const observed = parseExtraDisplayObservation(output);
-    return computerObservation(observed.image, {
-      mimeType: "image/png",
-      width: 1280,
-      height: 800,
-      cursor: observed.cursor,
-    });
+    return timeComputerStep(
+      "observe",
+      { provider: computer.kind, computerId: computer.id, roundtripsPerStep: 1 },
+      async () => {
+        const output = await this.run(computer, observeExtraDisplayCommand(layout), context);
+        const observed = parseExtraDisplayObservation(output);
+        return computerObservation(observed.image, {
+          mimeType: "image/png",
+          width: 1280,
+          height: 800,
+          cursor: observed.cursor,
+        });
+      },
+      {
+        extract: (obs) => ({
+          frameBytes: obs.image.byteLength,
+          frameMime: obs.mimeType,
+        }),
+      },
+    );
   }
 
   async sendInput(computer: ComputerRef, input: ComputerInput, context: AdapterContext) {
@@ -199,24 +225,51 @@ export class LinuxDesktop {
   }
 
   async act(computer: ComputerRef, request: ComputerActionRequest, context: AdapterContext) {
-    const { layout, env, key } = await this.ensure(computer, context);
-    let completed = 0;
-    for (const action of boundedComputerActions(request.actions)) {
-      await this.run(
-        computer,
-        `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(action, layout, env)}`,
-        context,
-      );
-      completed += 1;
-    }
-    if (request.settleMs)
-      await this.run(computer, `sleep ${clampRounded(request.settleMs, 0, 5000) / 1000}`, context);
-    return {
-      completed,
-      ...(request.observe === false
-        ? {}
-        : { observation: await this.observeLayout(computer, layout, context) }),
-    };
+    const actions = boundedComputerActions(request.actions);
+    const roundtripsPerStep =
+      1 + actions.length + (request.settleMs ? 1 : 0) + (request.observe === false ? 0 : 1);
+    return timeComputerStep(
+      "act_total",
+      {
+        provider: computer.kind,
+        computerId: computer.id,
+        actionsPerCall: actions.length,
+        roundtripsPerStep,
+      },
+      async () => {
+        const { layout, env, key } = await this.ensure(computer, context);
+        let completed = 0;
+        for (const action of actions) {
+          await this.run(
+            computer,
+            `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(action, layout, env)}`,
+            context,
+          );
+          completed += 1;
+        }
+        if (request.settleMs)
+          await this.run(
+            computer,
+            `sleep ${clampRounded(request.settleMs, 0, 5000) / 1000}`,
+            context,
+          );
+        return {
+          completed,
+          ...(request.observe === false
+            ? {}
+            : { observation: await this.observeLayout(computer, layout, context) }),
+        };
+      },
+      {
+        extract: (result) =>
+          result.observation
+            ? {
+                frameBytes: result.observation.image.byteLength,
+                frameMime: result.observation.mimeType,
+              }
+            : undefined,
+      },
+    );
   }
 
   async stopBrowsers(computer: ComputerRef, context: AdapterContext) {

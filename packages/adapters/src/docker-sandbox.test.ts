@@ -835,7 +835,75 @@ describe("Docker sandbox stopped containers", () => {
       );
       expect(JSON.stringify(sink.events)).not.toContain("secret-arg");
       expect(JSON.stringify(sink.events)).not.toContain("top-secret");
+      expect(sink.events.filter((e) => e.message === "computer.step_ms")).toHaveLength(0);
     } finally {
+      installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
+    }
+  });
+
+  it("logs computer.step_ms for docker observe and act only when COMPUTER_TIMING_ENABLED=true", async () => {
+    const prev = process.env.COMPUTER_TIMING_ENABLED;
+    process.env.COMPUTER_TIMING_ENABLED = "true";
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", sinks: [sink] }));
+    const pngBase64 = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64");
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL | Request) => {
+          if (String(input).endsWith("/observe")) {
+            return Response.json({
+              image: pngBase64,
+              mimeType: "image/png",
+              width: 1280,
+              height: 800,
+            });
+          }
+          return Response.json({
+            completed: 2,
+            observation: { image: pngBase64, mimeType: "image/png", width: 1280, height: 800 },
+          });
+        }),
+      );
+      const provider = new DockerSandboxProvider("http://supervisor.test", "test-token");
+      await provider.observe(computer, context);
+      await provider.act(
+        computer,
+        {
+          actions: [
+            { kind: "pointer", type: "move", x: 10, y: 10 },
+            { kind: "pointer", type: "click", x: 10, y: 10, button: "left" },
+          ],
+          observe: true,
+        },
+        context,
+      );
+
+      expect(sink.events).toContainEqual(
+        expect.objectContaining({
+          message: "computer.step_ms",
+          step: "observe",
+          provider: "docker",
+          "computer.id": "computer",
+          "computer.frame_bytes": 4,
+          "computer.frame_mime": "image/png",
+          "computer.roundtrips_per_step": 1,
+        }),
+      );
+      expect(sink.events).toContainEqual(
+        expect.objectContaining({
+          message: "computer.step_ms",
+          step: "act_total",
+          provider: "docker",
+          "computer.actions_per_call": 2,
+          "computer.roundtrips_per_step": 1,
+          "computer.frame_bytes": 4,
+          "computer.frame_mime": "image/png",
+        }),
+      );
+    } finally {
+      if (prev === undefined) delete process.env.COMPUTER_TIMING_ENABLED;
+      else process.env.COMPUTER_TIMING_ENABLED = prev;
       installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
     }
   });
