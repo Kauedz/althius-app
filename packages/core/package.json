@@ -69,6 +69,11 @@
       "development": "./src/node/artifact-url.ts",
       "default": "./src/node/artifact-url.ts"
     },
+    "./node/published-pages": {
+      "types": "./src/node/published-pages.ts",
+      "development": "./src/node/published-pages.ts",
+      "default": "./src/node/published-pages.ts"
+    },
     "./egress": {
       "types": "./src/egress.ts",
       "development": "./src/egress.ts",

@@ -15,6 +15,9 @@ let ticketBoardEnabled = false;
 let todayViewEnabled = false;
 let computerPrewarmV2Enabled = false;
 let computerCostMeteringEnabled = false;
+let accountBackupEncryptionEnabled = false;
+let publishedAppsEnabled = false;
+let announcementsEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -33,6 +36,15 @@ export function getComputerPrewarmV2Enabled() {
 export function getComputerCostMeteringEnabled() {
   return computerCostMeteringEnabled;
 }
+export function getAccountBackupEncryptionEnabled() {
+  return accountBackupEncryptionEnabled;
+}
+export function getPublishedAppsEnabled() {
+  return publishedAppsEnabled;
+}
+export function getAnnouncementsEnabled() {
+  return announcementsEnabled;
+}
 export function getMarketingFlags(): MarketingFlags {
   return marketingFlags;
 }
@@ -48,6 +60,9 @@ export function subscribeTicketBoardEnabled(listener: () => void) {
 export const subscribeTodayViewEnabled = subscribeTicketBoardEnabled;
 export const subscribeComputerPrewarmV2Enabled = subscribeTicketBoardEnabled;
 export const subscribeComputerCostMeteringEnabled = subscribeTicketBoardEnabled;
+export const subscribeAccountBackupEncryptionEnabled = subscribeTicketBoardEnabled;
+export const subscribePublishedAppsEnabled = subscribeTicketBoardEnabled;
+export const subscribeAnnouncementsEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
 
 let primedBootstrap: {
@@ -142,6 +157,9 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   todayViewEnabled = Boolean(bootstrap.me.assistantTodayViewEnabled);
   computerPrewarmV2Enabled = Boolean(bootstrap.me.computerPrewarmV2Enabled);
   computerCostMeteringEnabled = Boolean(bootstrap.me.computerCostMeteringEnabled);
+  accountBackupEncryptionEnabled = Boolean(bootstrap.me.accountBackupEncryptionEnabled);
+  publishedAppsEnabled = Boolean(bootstrap.me.publishedAppsEnabled);
+  announcementsEnabled = Boolean(bootstrap.me.announcementsEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();

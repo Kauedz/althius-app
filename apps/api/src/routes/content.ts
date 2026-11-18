@@ -5,6 +5,7 @@ import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
 import { AttachmentValidationError } from "@althius/core";
 import { getPlatformCredits, IsolationError, parseComputerMode } from "@althius/db";
 import { ORPCError } from "@orpc/server";
+import { BackupCryptoError, deriveBackupKey } from "../account-backup-crypto.js";
 import {
   ArtifactListCursorError,
   createOwnedArtifact,
@@ -280,8 +281,33 @@ export function contentRoutes(ctx: RouterContext) {
           history,
         };
       }),
-      accountToken: authed.export.accountToken.handler(async ({ context }) => {
+      accountToken: authed.export.accountToken.handler(async ({ context, input }) => {
         await requireIdentityConfirmation(deps.auth, context);
+        const password = input?.password;
+        if (password !== undefined) {
+          if (!deps.env.accountBackupEncryptionEnabled || !deps.backupKeys) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: "Encrypted account backups are not enabled.",
+            });
+          }
+          let derived: Awaited<ReturnType<typeof deriveBackupKey>>;
+          try {
+            derived = await deriveBackupKey(password);
+          } catch (error) {
+            if (error instanceof BackupCryptoError) {
+              throw new ORPCError("BAD_REQUEST", { message: error.message });
+            }
+            throw error;
+          }
+          try {
+            const token = await deps.auth.issueAccountExportToken(context.actor.userId);
+            deps.backupKeys.set(token, derived);
+            return { token, encrypted: true };
+          } catch (error) {
+            derived.key.fill(0);
+            throw error;
+          }
+        }
         return { token: await deps.auth.issueAccountExportToken(context.actor.userId) };
       }),
     },

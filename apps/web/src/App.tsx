@@ -28,9 +28,13 @@ import { PageLoading } from "./components/PageLoading";
 import { SubscriptionGate } from "./components/SubscriptionGate";
 import { authClient } from "./lib/auth";
 import {
+  getAnnouncementsEnabled,
+  getPublishedAppsEnabled,
   getTicketBoardEnabled,
   isAnyMarketingEnabled,
+  subscribeAnnouncementsEnabled,
   subscribeMarketingFlags,
+  subscribePublishedAppsEnabled,
   subscribeTicketBoardEnabled,
 } from "./lib/bootstrap";
 import { syncCallIdentity } from "./lib/call-session";
@@ -74,6 +78,15 @@ const NotFoundPage = lazyComponent(() =>
 );
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/Artifacts").then((module) => module.ArtifactsPage),
+);
+const PublishedAppsPage = lazyComponent(() =>
+  import("./pages/PublishedApps").then((module) => module.PublishedAppsPage),
+);
+const AnnouncementsPage = lazyComponent(() =>
+  import("./pages/AnnouncementsPage").then((module) => module.AnnouncementsPage),
+);
+const AdminAnnouncementsPage = lazyComponent(() =>
+  import("./pages/AdminAnnouncements").then((module) => module.AdminAnnouncementsPage),
 );
 const BoardPage = lazyComponent(() => import("./pages/Board").then((module) => module.BoardPage));
 const AdminPluginsPage = lazyComponent(() =>
@@ -156,6 +169,16 @@ function SessionApp() {
   const ticketBoardEnabled = useSyncExternalStore(
     subscribeTicketBoardEnabled,
     getTicketBoardEnabled,
+    () => false,
+  );
+  const publishedAppsEnabled = useSyncExternalStore(
+    subscribePublishedAppsEnabled,
+    getPublishedAppsEnabled,
+    () => false,
+  );
+  const announcementsEnabled = useSyncExternalStore(
+    subscribeAnnouncementsEnabled,
+    getAnnouncementsEnabled,
     () => false,
   );
   const marketingEnabled = useSyncExternalStore(
@@ -323,6 +346,18 @@ function SessionApp() {
                   )
                 }
               />
+              {announcementsEnabled ? (
+                <Route
+                  path="/admin/announcements"
+                  element={
+                    user ? (
+                      <AdminAnnouncementsPage />
+                    ) : (
+                      <Navigate to="/sign-in?next=/admin/announcements" replace />
+                    )
+                  }
+                />
+              ) : null}
               <Route
                 path="/invite/:invitationId"
                 element={
@@ -362,6 +397,12 @@ function SessionApp() {
                 ) : null}
                 <Route path="/app/artifacts" element={<ArtifactsPage />} />
                 <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
+                {publishedAppsEnabled ? (
+                  <Route path="/app/published-apps" element={<PublishedAppsPage />} />
+                ) : null}
+                {announcementsEnabled ? (
+                  <Route path="/app/announcements" element={<AnnouncementsPage />} />
+                ) : null}
                 {ticketBoardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}
                 <Route path="/app/x/:linkId" element={<NavLinkPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />

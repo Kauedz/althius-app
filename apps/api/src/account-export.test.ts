@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { AccountExportRecord } from "@althius/contracts";
 import {
   ACCOUNT_EXPORT_MAX_HOME_FILE_BYTES,
@@ -10,6 +13,12 @@ import { currentDbContext } from "@althius/db";
 import { Unzip, UnzipInflate } from "fflate";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import {
+  AccountBackupKeyStore,
+  decryptBackupFileToTemp,
+  deriveBackupKey,
+  hasEncryptedBackupHeader,
+} from "./account-backup-crypto.js";
 import type { AccountExportStores } from "./account-export.js";
 import { accountArchiveFiles, mountAccountExportRoute, zipStream } from "./account-export.js";
 
@@ -263,5 +272,92 @@ describe("GET /api/account/export", () => {
     expect(response.status).toBe(410);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(consumeAccountExportToken).toHaveBeenCalledWith("used");
+  });
+
+  it("refuses with 410 when encrypted=1 is requested without an in-memory key", async () => {
+    const app = new Hono();
+    const backupKeys = new AccountBackupKeyStore();
+    mountAccountExportRoute(app, {
+      ...stores(),
+      prisma: {} as never,
+      auth: { consumeAccountExportToken: async () => "user-1" },
+      backupKeys,
+    });
+    const response = await app.request("/api/account/export?token=tok1&encrypted=1");
+    expect(response.status).toBe(410);
+  });
+
+  it("encrypts GET /api/account/export when a backup key is registered and wipes it once used", async () => {
+    const app = new Hono();
+    const backupKeys = new AccountBackupKeyStore();
+    const password = "backup-route-password-1234";
+    backupKeys.set("tok-enc", await deriveBackupKey(password));
+    const fakePrisma = {
+      user: {
+        findUniqueOrThrow: async () => ({
+          name: "Ada",
+          email: "ada@example.test",
+          timezone: null,
+        }),
+      },
+      spaceMember: {
+        findMany: async () => [],
+      },
+    };
+    mountAccountExportRoute(app, {
+      ...stores(),
+      prisma: fakePrisma as never,
+      auth: { consumeAccountExportToken: async (token) => (token === "tok-enc" ? "user-1" : null) },
+      backupKeys,
+    });
+
+    const response = await app.request("/api/account/export?token=tok-enc&encrypted=1");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/octet-stream");
+    expect(response.headers.get("content-disposition")).toContain(".althius-backup");
+    const cipherBytes = new Uint8Array(await response.arrayBuffer());
+    expect(hasEncryptedBackupHeader(cipherBytes)).toBe(true);
+    expect(backupKeys.has("tok-enc")).toBe(false);
+
+    const dir = await mkdtemp(path.join(tmpdir(), "althius-export-route-"));
+    try {
+      const encPath = path.join(dir, "export.althius-backup");
+      const decPath = path.join(dir, "export.zip");
+      await writeFile(encPath, cipherBytes);
+      await decryptBackupFileToTemp(encPath, decPath, password);
+      const plainZip = await readFile(decPath);
+      const entries = await unzipStream(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(plainZip);
+            controller.close();
+          },
+        }),
+      );
+      expect(entries.some((entry) => entry.name === "manifest.json")).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("never includes secrets, vault credentials, connections, or browser profiles in exported archives (E10)", async () => {
+    const schemaTypes = AccountExportRecordSchema.options.map((option) => option.shape.type.value);
+    for (const forbidden of [
+      "secret",
+      "bot_secret",
+      "vault",
+      "connection",
+      "credential",
+      "browser_profile",
+    ]) {
+      expect(schemaTypes.some((type) => type.includes(forbidden))).toBe(false);
+    }
+
+    const entries = await unzipStream(zipStream(accountArchiveFiles(source(), stores())));
+    expect(
+      entries.some((entry) =>
+        /secrets|vault|credentials|browser-profile|cookies/i.test(entry.name),
+      ),
+    ).toBe(false);
   });
 });

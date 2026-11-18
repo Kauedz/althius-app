@@ -23,6 +23,8 @@ import {
 import { getLogger } from "@althius/logging";
 import { Zip, ZipDeflate } from "fflate";
 import type { Hono } from "hono";
+import type { AccountBackupKeyStore } from "./account-backup-crypto.js";
+import { encryptBackupStream } from "./account-backup-crypto.js";
 
 export type AccountExportStores = {
   artifacts: Pick<ArtifactStore, "get">;
@@ -197,8 +199,9 @@ async function* iterate<T>(items: AsyncIterable<T>): AsyncGenerator<T> {
   yield* items;
 }
 
-export function accountExportFilename(now = new Date()): string {
-  return `althius-export-${now.toISOString().slice(0, 10)}.zip`;
+export function accountExportFilename(now = new Date(), encrypted = false): string {
+  const date = now.toISOString().slice(0, 10);
+  return encrypted ? `althius-export-${date}.althius-backup` : `althius-export-${date}.zip`;
 }
 
 /**
@@ -210,14 +213,30 @@ export function mountAccountExportRoute(
   deps: AccountExportStores & {
     prisma: PrismaClient;
     auth: Pick<Auth, "consumeAccountExportToken">;
+    backupKeys?: AccountBackupKeyStore;
   },
 ): void {
   app.get("/api/account/export", async (c) => {
-    const userId = await deps.auth.consumeAccountExportToken(c.req.query("token") ?? "");
-    if (!userId) return c.text("Export link expired", 410, { "cache-control": "no-store" });
+    const token = c.req.query("token") ?? "";
+    const expectsEncrypted = c.req.query("encrypted") === "1";
+    const userId = await deps.auth.consumeAccountExportToken(token);
+    const backupKey = deps.backupKeys?.consume(token) ?? null;
+    if (!userId || (expectsEncrypted && !backupKey)) {
+      backupKey?.key.fill(0);
+      return c.text("Export link expired", 410, { "cache-control": "no-store" });
+    }
     const now = new Date();
     const source = await readAccountExport(deps.prisma, userId);
     const body = zipStream(accountArchiveFiles(source, deps, { signal: c.req.raw.signal, now }));
+    if (backupKey) {
+      return new Response(encryptBackupStream(body, backupKey), {
+        headers: {
+          "content-type": "application/octet-stream",
+          "content-disposition": `attachment; filename="${accountExportFilename(now, true)}"`,
+          "cache-control": "no-store",
+        },
+      });
+    }
     return new Response(body, {
       headers: {
         "content-type": "application/zip",

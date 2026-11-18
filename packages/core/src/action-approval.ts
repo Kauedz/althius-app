@@ -51,6 +51,8 @@ const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set([
   "skill_delete",
   "add_mcp_server",
   "call_user",
+  "publish_page",
+  "unpublish_page",
 ]);
 const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "message_send",

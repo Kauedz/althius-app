@@ -38,9 +38,11 @@ import type {
 import type { Auth } from "@althius/auth";
 import type { NavLink, SequenceChannel } from "@althius/contracts";
 import type { AccountEvents, BoardEvents, PrismaClient, ThreadEvents } from "@althius/db";
+import type { AccountBackupKeyStore } from "./account-backup-crypto.js";
 import type { BillingService } from "./billing.js";
 import { accountRoutes } from "./routes/account.js";
 import { accountNoteRoutes } from "./routes/account-notes.js";
+import { announcementsRoutes } from "./routes/announcements.js";
 import { approvalsRoutes } from "./routes/approvals.js";
 import { assistantsRoutes } from "./routes/assistants.js";
 import { availabilityRoutes } from "./routes/availability.js";
@@ -58,6 +60,7 @@ import { memoryRoutes } from "./routes/memory.js";
 import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
+import { publishedPagesRoutes } from "./routes/published-pages.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { senderAccountsRoutes } from "./routes/sender-accounts.js";
 import { signalsSetupRoutes } from "./routes/signals-setup.js";
@@ -76,6 +79,7 @@ export { callMarkerClientNonce } from "./routes/threads.js";
 
 export interface RouterDeps {
   pushTokens: PushTokenStore;
+  backupKeys?: AccountBackupKeyStore;
   analytics?: ProductAnalytics;
   cloudAgent?: CloudAgentConnection | null;
   /** The deployment's wallet provider; absent hides purchases. */
@@ -168,6 +172,10 @@ export interface RouterDeps {
     computerPrewarmV2Enabled?: boolean;
     computerPrewarmMaxConcurrent?: number;
     computerCostMeteringEnabled?: boolean;
+    accountBackupEncryptionEnabled?: boolean;
+    publishedAppsEnabled?: boolean;
+    publishedAppsOrigin?: string;
+    announcementsEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
     marketingPostsEnabled?: boolean;
     marketingPostPublishingEnabled?: boolean;
@@ -238,5 +246,7 @@ export function createRouter(deps: RouterDeps) {
     ...assistantsRoutes(ctx),
     ...todayRoutes(ctx),
     ...marketingRoutes(ctx),
+    ...publishedPagesRoutes(ctx),
+    ...announcementsRoutes(ctx),
   });
 }

@@ -1,4 +1,10 @@
 import type {
+  DataArtifactPayload,
+  DataChartSpec,
+  DataColumn,
+  DataErrorCode,
+} from "@althius/contracts";
+import type {
   AdapterContext,
   AdapterDescriptor,
   AgentRunRequest,
@@ -703,4 +709,102 @@ export interface CrmProvider {
     externalId: string,
     page: { cursor?: string | null; limit: number },
   ): Promise<CrmPage<CrmNote>>;
+}
+
+export class DataFailure extends Error {
+  readonly code: DataErrorCode;
+  readonly hint?: string;
+
+  constructor(options: { code: DataErrorCode; message: string; hint?: string }) {
+    super(options.message);
+    this.name = "DataFailure";
+    this.code = options.code;
+    this.hint = options.hint;
+  }
+}
+
+export interface DataEngineScope {
+  spaceId: string;
+  botId: string;
+  botRoot: string;
+}
+
+export interface DataTableSummary {
+  name: string;
+  rowCount: number;
+  columns: DataColumn[];
+}
+
+export interface DataLoadInput {
+  source: string;
+  name?: string;
+  kind?: "auto" | "csv" | "tsv" | "parquet" | "json" | "xlsx";
+  sheet?: string;
+  replace?: boolean;
+  delimiter?: string;
+}
+
+export interface DataLoadOutput {
+  tables: Array<DataTableSummary & { sampleRows: Array<Record<string, unknown>> }>;
+}
+
+export interface DataSqlOutput {
+  resultTable?: string;
+  columns: DataColumn[];
+  rows: Array<Record<string, string | number | boolean | null>>;
+  rowCount: number;
+  truncated: boolean;
+}
+
+export interface DataDescribeOutput {
+  tables: DataTableSummary[];
+  target?: DataTableSummary & { sampleRows: Array<Record<string, unknown>> };
+}
+
+export interface DataShowInput {
+  title?: string;
+  sql?: string;
+  table?: string;
+  kind: "table" | "chart";
+  chart?: DataChartSpec;
+}
+
+export interface DataExportInput {
+  target: string;
+  path: string;
+  format?: "csv" | "json";
+}
+
+export interface DataExportOutput {
+  path: string;
+  bytes: number;
+  rows: number;
+}
+
+export interface DataEngine {
+  load(
+    scope: DataEngineScope,
+    input: DataLoadInput,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<DataLoadOutput>;
+  describe(
+    scope: DataEngineScope,
+    target?: string,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<DataDescribeOutput>;
+  sql(
+    scope: DataEngineScope,
+    sql: string,
+    options?: { limit?: number; name?: string; signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<DataSqlOutput>;
+  show(
+    scope: DataEngineScope,
+    input: DataShowInput,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<DataArtifactPayload>;
+  exportFile(
+    scope: DataEngineScope,
+    input: DataExportInput,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<DataExportOutput>;
 }

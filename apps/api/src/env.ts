@@ -14,6 +14,7 @@ import type { MinimumClientBuilds, NavLink } from "@althius/contracts";
 import { parseMinimumClientBuilds, parseNavLinks } from "@althius/contracts";
 import { parseCrispWebsiteId } from "@althius/contracts/content-security-policy";
 import {
+  assertSafePublishedAppsOrigin,
   attachmentCountFromEnv,
   phoneCallSettings,
   resolveAuthSecret,
@@ -69,6 +70,11 @@ export interface AppEnv {
   computerPrewarmV2Enabled: boolean;
   computerPrewarmMaxConcurrent: number;
   computerCostMeteringEnabled: boolean;
+  dataToolsEnabled: boolean;
+  accountBackupEncryptionEnabled: boolean;
+  publishedAppsEnabled: boolean;
+  publishedAppsOrigin?: string;
+  announcementsEnabled: boolean;
   marketingAdsDashboardEnabled: boolean;
   marketingPostsEnabled: boolean;
   marketingPostPublishingEnabled: boolean;
@@ -232,6 +238,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const sandboxProvider = resolveSandboxProvider(source);
   const cloudAgentProvider = resolveCloudAgentProvider(source);
   const deploymentModel = resolveDeploymentModel(source);
+  const webOrigin = source.WEB_ORIGIN ?? "http://127.0.0.1:5173";
+  const publishedAppsEnabled = source.PUBLISHED_APPS_ENABLED === "true";
+  const publishedAppsOrigin = optional(source.PUBLISHED_APPS_ORIGIN);
+  if (publishedAppsEnabled) {
+    assertSafePublishedAppsOrigin({
+      publishedAppsOrigin,
+      webOrigin,
+      sandboxCspActive: true,
+    });
+  }
   return {
     passwordAuth,
     breachedPasswordCheck: source.AUTH_BREACHED_PASSWORD_CHECK_ENABLED === "true",
@@ -242,7 +258,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     desktopStackToken: optional(source.ALTHIUS_DESKTOP_STACK_TOKEN),
     authSecret,
     authUrl: source.BETTER_AUTH_URL ?? source.WEB_ORIGIN ?? "http://127.0.0.1:5173",
-    webOrigin: source.WEB_ORIGIN ?? "http://127.0.0.1:5173",
+    webOrigin,
     passkeyAppleAppIds: list(source.PASSKEY_APPLE_APP_IDS),
     passkeyAndroidCertFingerprints: androidCertFingerprints(source.PASSKEY_ANDROID_CERT_SHA256),
     privacyPolicyUrl: optional(source.PRIVACY_POLICY_URL),
@@ -271,6 +287,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     computerPrewarmV2Enabled: source.COMPUTER_PREWARM_V2_ENABLED === "true",
     computerPrewarmMaxConcurrent: positiveInt(source.COMPUTER_PREWARM_MAX_CONCURRENT, 2),
     computerCostMeteringEnabled: source.COMPUTER_COST_METERING_ENABLED === "true",
+    dataToolsEnabled: source.DATA_TOOLS_ENABLED === "true",
+    accountBackupEncryptionEnabled: source.ACCOUNT_BACKUP_ENCRYPTION_ENABLED === "true",
+    publishedAppsEnabled,
+    publishedAppsOrigin,
+    announcementsEnabled: source.ANNOUNCEMENTS_ENABLED === "true",
     marketingAdsDashboardEnabled: source.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     marketingPostsEnabled: source.MARKETING_POSTS_ENABLED === "true",
     marketingPostPublishingEnabled: source.MARKETING_POST_PUBLISHING_ENABLED === "true",
@@ -427,7 +448,7 @@ function list(value: string | undefined): string[] {
   return (value ?? "").split(/[\s,]+/).filter(Boolean);
 }
 
-/** SHA-256 signing certificate fingerprints, normalized to the `AA:BB:…` form Digital Asset Links uses. */
+/** SHA-256 signing certificate fingerprints, normalized to the `AA:BB:â€¦` form Digital Asset Links uses. */
 function androidCertFingerprints(value: string | undefined): string[] {
   return list(value).map((fingerprint) => {
     const hex = fingerprint.replace(/:/g, "");

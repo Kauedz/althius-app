@@ -113,6 +113,30 @@ describe("loadEnv", () => {
     expect(
       loadEnv({ ...base, COMPUTER_COST_METERING_ENABLED: "true" }).computerCostMeteringEnabled,
     ).toBe(true);
+    expect(loadEnv(base).accountBackupEncryptionEnabled).toBe(false);
+    for (const value of ["false", "1", ""]) {
+      expect(
+        loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: value })
+          .accountBackupEncryptionEnabled,
+      ).toBe(false);
+    }
+    expect(
+      loadEnv({ ...base, ACCOUNT_BACKUP_ENCRYPTION_ENABLED: "true" })
+        .accountBackupEncryptionEnabled,
+    ).toBe(true);
+    expect(loadEnv(base).dataToolsEnabled).toBe(false);
+    expect(loadEnv({ ...base, DATA_TOOLS_ENABLED: "true" }).dataToolsEnabled).toBe(true);
+    expect(loadEnv(base).publishedAppsEnabled).toBe(false);
+    expect(loadEnv({ ...base, PUBLISHED_APPS_ENABLED: "true" }).publishedAppsEnabled).toBe(true);
+    expect(
+      loadEnv({
+        ...base,
+        PUBLISHED_APPS_ENABLED: "true",
+        PUBLISHED_APPS_ORIGIN: "https://pages.example.com",
+      }).publishedAppsOrigin,
+    ).toBe("https://pages.example.com");
+    expect(loadEnv(base).announcementsEnabled).toBe(false);
+    expect(loadEnv({ ...base, ANNOUNCEMENTS_ENABLED: "true" }).announcementsEnabled).toBe(true);
   });
   it("keeps all marketing flags off unless explicitly enabled", () => {
     const off = loadEnv(base);

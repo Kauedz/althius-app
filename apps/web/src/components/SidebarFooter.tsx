@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Gauge,
   Gear,
+  Globe,
   Kanban,
   LinkSimple,
   Plug,
@@ -34,6 +35,7 @@ type Props = {
   onIntegrations: () => void;
   onSkills: () => void;
   onBoard?: () => void;
+  onPublishedApps?: () => void;
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
@@ -81,6 +83,7 @@ export function SidebarFooter({
   onIntegrations,
   onSkills,
   onBoard,
+  onPublishedApps,
   links = [],
   onLink,
   onArtifacts,
@@ -203,6 +206,16 @@ export function SidebarFooter({
               >
                 <Kanban className="size-5 text-muted-foreground" aria-hidden="true" />
                 <Trans>Board</Trans>
+              </Button>
+            ) : null}
+            {onPublishedApps ? (
+              <Button
+                variant="ghost"
+                className="h-9 w-full justify-start gap-2.5 font-normal"
+                onClick={onPublishedApps}
+              >
+                <Globe className="size-5 text-muted-foreground" aria-hidden="true" />
+                <Trans>Published apps</Trans>
               </Button>
             ) : null}
             {links.map((link) => (

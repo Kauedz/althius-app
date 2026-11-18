@@ -47,6 +47,11 @@ import {
 import { AgentImportSetupStateInput, AgentImportSetupStateSchema } from "./agent-import-setup.js";
 import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import { AnalyticsScreenInput } from "./analytics.js";
+import {
+  AnnouncementIdSchema,
+  AnnouncementSchema,
+  AnnouncementUpsertInputSchema,
+} from "./announcements.js";
 import { PendingApprovalSchema } from "./approvals.js";
 import {
   AssistantAccessSchema,
@@ -252,6 +257,7 @@ import {
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
+import { PublishedPageSummarySchema } from "./published-pages.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
 import {
@@ -1786,10 +1792,24 @@ export const appContract = {
   export: {
     bot: oc.input(botId).output(ExportManifestSchema),
     /**
-     * A one-time token for `GET /api/account/export?token=`, which streams the account zip. Needs
-     * a recent identity confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
+     * A one-time token for `GET /api/account/export?token=`, which streams the account zip (or
+     * encrypted backup when a password is supplied in the RPC body). Needs a recent identity
+     * confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
      */
-    accountToken: oc.output(z.object({ token: z.string() })),
+    accountToken: oc
+      .input(
+        z
+          .object({
+            password: z.string().min(12).max(1024).optional(),
+          })
+          .optional(),
+      )
+      .output(
+        z.object({
+          token: z.string(),
+          encrypted: z.boolean().optional(),
+        }),
+      ),
   },
   notifications: {
     registerPush: oc
@@ -1962,6 +1982,30 @@ export const appContract = {
       run: oc
         .input(RunInstagramEngagementInput.optional())
         .output(RunInstagramEngagementOutputSchema),
+    },
+  },
+  publishedPages: {
+    list: oc
+      .input(z.object({ botId: Id.optional() }).optional())
+      .output(z.array(PublishedPageSummarySchema)),
+    unpublish: oc.input(z.object({ id: Id })).output(PublishedPageSummarySchema),
+  },
+  announcements: {
+    list: oc
+      .input(z.object({ includeDismissed: z.boolean().optional() }).optional())
+      .output(z.array(AnnouncementSchema)),
+    dismiss: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    restore: oc
+      .input(z.object({ id: AnnouncementIdSchema }))
+      .output(z.object({ ok: z.literal(true) })),
+    admin: {
+      list: oc.output(z.array(AnnouncementSchema)),
+      upsert: oc.input(AnnouncementUpsertInputSchema).output(AnnouncementSchema),
+      remove: oc
+        .input(z.object({ id: AnnouncementIdSchema }))
+        .output(z.object({ ok: z.literal(true) })),
     },
   },
 };

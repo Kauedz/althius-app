@@ -39,6 +39,13 @@ import {
 import { getLogger } from "@althius/logging";
 import { Unzip, UnzipInflate } from "fflate";
 import type { Hono } from "hono";
+import {
+  BACKUP_MAGIC,
+  BackupCryptoError,
+  decodeBackupPasswordHeader,
+  decryptBackupFileToTemp,
+  hasEncryptedBackupHeader,
+} from "./account-backup-crypto.js";
 import { cancelBody } from "./http-body.js";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
 import { deleteSpaceWithContent } from "./space-deletion.js";
@@ -982,15 +989,143 @@ async function writeLine(stream: WriteStream, line: string) {
   });
 }
 
+async function writeChunk(stream: WriteStream, chunk: Uint8Array) {
+  if (stream.write(chunk)) return;
+  await new Promise<void>((resolve, reject) => {
+    stream.once("drain", resolve);
+    stream.once("error", reject);
+  });
+}
+
+async function endWriteStream(stream: WriteStream) {
+  await new Promise<void>((resolve, reject) => {
+    stream.once("finish", resolve);
+    stream.once("error", reject);
+    stream.end();
+  });
+}
+
+async function prepareImportStream(
+  body: AsyncIterable<Uint8Array>,
+  options?: { password?: string; backupEncryptionEnabled?: boolean },
+): Promise<{ stream: AsyncIterable<Uint8Array>; cleanup: () => Promise<void> }> {
+  const iterator = body[Symbol.asyncIterator]();
+  const initialChunks: Buffer[] = [];
+  let initialBytes = 0;
+
+  while (initialBytes < BACKUP_MAGIC.length) {
+    const step = await iterator.next();
+    if (step.done) break;
+    const chunk = Buffer.from(step.value);
+    if (chunk.byteLength === 0) continue;
+    initialChunks.push(chunk);
+    initialBytes += chunk.byteLength;
+  }
+
+  const head = Buffer.concat(initialChunks);
+  if (!hasEncryptedBackupHeader(head)) {
+    async function* plainStream(): AsyncGenerator<Uint8Array> {
+      try {
+        if (head.byteLength > 0) yield head;
+        for (;;) {
+          const step = await iterator.next();
+          if (step.done) return;
+          if (step.value.byteLength > 0) yield step.value;
+        }
+      } finally {
+        await iterator.return?.(undefined).catch(() => undefined);
+      }
+    }
+    return { stream: plainStream(), cleanup: async () => undefined };
+  }
+
+  if (!options?.backupEncryptionEnabled) {
+    await iterator.return?.(undefined).catch(() => undefined);
+    throw new AccountImportError("Encrypted account backups are not enabled.", 400);
+  }
+  if (!options.password) {
+    await iterator.return?.(undefined).catch(() => undefined);
+    throw new AccountImportError("Enter the backup password to restore this file.", 400);
+  }
+
+  const workDir = await mkdtemp(path.join(tmpdir(), "althius-backup-import-"));
+  await chmod(workDir, 0o700).catch(() => undefined);
+  const encryptedPath = path.join(workDir, "upload.althius-backup");
+  const decryptedPath = path.join(workDir, "archive.zip");
+  let decryptedStream: ReturnType<typeof createReadStream> | null = null;
+
+  const cleanup = async () => {
+    if (decryptedStream && !decryptedStream.closed) {
+      await new Promise<void>((resolve) => {
+        decryptedStream!.once("close", () => resolve());
+        decryptedStream!.destroy();
+      });
+    }
+    await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
+  };
+
+  try {
+    const writer = createWriteStream(encryptedPath, { flags: "wx", mode: 0o600 });
+    let total = head.byteLength;
+    if (total > ACCOUNT_IMPORT_LIMITS.bodyBytes) {
+      writer.destroy();
+      throw tooLarge();
+    }
+    try {
+      await writeChunk(writer, head);
+      for (;;) {
+        const step = await iterator.next();
+        if (step.done) break;
+        const chunk = step.value;
+        if (chunk.byteLength === 0) continue;
+        total += chunk.byteLength;
+        if (total > ACCOUNT_IMPORT_LIMITS.bodyBytes) throw tooLarge();
+        await writeChunk(writer, chunk);
+      }
+      await endWriteStream(writer);
+    } catch (error) {
+      writer.destroy();
+      throw error;
+    } finally {
+      await iterator.return?.(undefined).catch(() => undefined);
+    }
+
+    try {
+      await decryptBackupFileToTemp(
+        encryptedPath,
+        decryptedPath,
+        options.password,
+        ACCOUNT_IMPORT_LIMITS.bodyBytes,
+      );
+    } catch (error) {
+      if (error instanceof BackupCryptoError) {
+        throw new AccountImportError(error.message, error.status === 413 ? 413 : 400);
+      }
+      throw error;
+    }
+
+    decryptedStream = createReadStream(decryptedPath);
+    return {
+      stream: decryptedStream,
+      cleanup,
+    };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+
 export async function importAccount(
   deps: AccountImportDeps,
   actor: Actor,
   body: AsyncIterable<Uint8Array>,
+  options?: { password?: string; backupEncryptionEnabled?: boolean },
 ): Promise<AccountImportResult> {
+  const prepared = await prepareImportStream(body, options);
   const importer = new AccountImporter(deps, actor);
   try {
     await readArchive(
-      body,
+      prepared.stream,
       { ...ACCOUNT_IMPORT_LIMITS, artifactBytes: deps.maxArtifactBytes },
       importer,
     );
@@ -998,6 +1133,8 @@ export async function importAccount(
   } catch (error) {
     await importer.rollback();
     throw error;
+  } finally {
+    await prepared.cleanup();
   }
 }
 
@@ -1021,6 +1158,7 @@ export function mountAccountImportRoute(
   app: Hono,
   deps: AccountImportDeps,
   authenticate: (request: Request) => Promise<Actor | null>,
+  options?: { backupEncryptionEnabled?: boolean },
 ) {
   app.post("/api/account/import", async (c) => {
     const request = c.req.raw;
@@ -1031,7 +1169,11 @@ export function mountAccountImportRoute(
     }
     // A non-simple content type keeps cross-site form posts from reaching the importer.
     const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-    if (contentType !== "application/zip" || !request.body) {
+    const allowedContentType =
+      contentType === "application/zip" ||
+      (options?.backupEncryptionEnabled === true &&
+        contentType === "application/vnd.althius.backup");
+    if (!allowedContentType || !request.body) {
       cancelBody(request.body);
       return c.json({ error: "Send the export as application/zip." }, 415);
     }
@@ -1040,12 +1182,19 @@ export function mountAccountImportRoute(
       cancelBody(request.body);
       return c.json({ error: tooLarge().message }, 413);
     }
+    const password = decodeBackupPasswordHeader(
+      request.headers.get("x-backup-password-b64") ?? undefined,
+    );
     try {
       return c.json(
         await importAccount(
           deps,
           actor,
           boundedBody(request.body, ACCOUNT_IMPORT_LIMITS.bodyBytes),
+          {
+            password,
+            backupEncryptionEnabled: options?.backupEncryptionEnabled === true,
+          },
         ),
       );
     } catch (error) {
