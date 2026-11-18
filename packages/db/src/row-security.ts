@@ -160,6 +160,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "MarketingChannel",
   "ContentPost",
   "ContentAsset",
+  "AdAccount",
+  "AdCampaign",
+  "AdMetricDaily",
+  "AdSyncRun",
 ]);
 
 /**

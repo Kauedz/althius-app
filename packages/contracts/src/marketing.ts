@@ -208,3 +208,115 @@ export const MarketingStatusOutputSchema = z.object({
   }),
 });
 export type MarketingStatusOutput = z.infer<typeof MarketingStatusOutputSchema>;
+
+export const MARKETING_AD_PLATFORMS = ["meta_ads", "google_ads", "linkedin_ads"] as const;
+export const MarketingAdPlatformSchema = z.enum(MARKETING_AD_PLATFORMS);
+export type MarketingAdPlatform = z.infer<typeof MarketingAdPlatformSchema>;
+
+export const AdAccountSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  platform: MarketingAdPlatformSchema,
+  externalAccountId: z.string(),
+  name: z.string(),
+  currency: z.string(),
+  timezone: z.string(),
+  status: MarketingChannelStatusSchema,
+  selected: z.boolean(),
+  connectionId: z.string().nullable(),
+  lastSyncedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+export type AdAccount = z.infer<typeof AdAccountSchema>;
+
+export const AdCurrencyTotalsSchema = z.object({
+  currency: z.string(),
+  spendMicros: z.string(),
+  impressions: z.number().int().nonnegative(),
+  clicks: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+  leads: z.number().int().nonnegative(),
+  ctr: z.number().nullable(),
+  cpcMicros: z.string().nullable(),
+  cplMicros: z.string().nullable(),
+});
+export type AdCurrencyTotals = z.infer<typeof AdCurrencyTotalsSchema>;
+
+export const AdCampaignSummarySchema = z.object({
+  id: Id,
+  adAccountId: Id,
+  adAccountName: z.string(),
+  platform: MarketingAdPlatformSchema,
+  externalCampaignId: z.string(),
+  name: z.string(),
+  status: z.string(),
+  objective: z.string().nullable(),
+  currency: z.string(),
+  spendMicros: z.string(),
+  impressions: z.number().int().nonnegative(),
+  clicks: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+  leads: z.number().int().nonnegative(),
+  ctr: z.number().nullable(),
+  cpcMicros: z.string().nullable(),
+  cplMicros: z.string().nullable(),
+});
+export type AdCampaignSummary = z.infer<typeof AdCampaignSummarySchema>;
+
+export const AdDailyPointSchema = z.object({
+  date: z.string(),
+  currency: z.string(),
+  spendMicros: z.string(),
+  impressions: z.number().int().nonnegative(),
+  clicks: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+  leads: z.number().int().nonnegative(),
+});
+export type AdDailyPoint = z.infer<typeof AdDailyPointSchema>;
+
+export const ListAdOverviewInput = z.object({
+  platform: MarketingAdPlatformSchema.optional(),
+  adAccountId: Id.optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  includeToday: z.boolean().optional(),
+});
+export type ListAdOverviewInput = z.infer<typeof ListAdOverviewInput>;
+
+export const AdOverviewOutputSchema = z.object({
+  period: z.object({
+    from: z.string(),
+    to: z.string(),
+    todayExcluded: z.boolean(),
+  }),
+  connectionState: MarketingConnectionStateSchema,
+  accounts: z.array(AdAccountSchema),
+  totalsByCurrency: z.array(AdCurrencyTotalsSchema),
+  campaigns: z.array(AdCampaignSummarySchema),
+  daily: z.array(AdDailyPointSchema),
+});
+export type AdOverviewOutput = z.infer<typeof AdOverviewOutputSchema>;
+
+export const SelectAdAccountInput = z.object({
+  id: Id,
+  selected: z.boolean(),
+});
+
+export const SyncAdsInput = z.object({
+  adAccountId: Id.optional(),
+  platform: MarketingAdPlatformSchema.optional(),
+});
+
+export const SyncAdsOutputSchema = z.object({
+  syncedAccounts: z.number().int().nonnegative(),
+  rowsUpserted: z.number().int().nonnegative(),
+  rateLimited: z.boolean().default(false),
+  errors: z.array(z.string()).default([]),
+});
+export type SyncAdsOutput = z.infer<typeof SyncAdsOutputSchema>;

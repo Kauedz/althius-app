@@ -64,6 +64,24 @@ export function isComposioEnabled(apiKey: string | undefined): boolean {
   return Boolean(apiKey) && !isVitestRuntime();
 }
 
+/**
+ * Reads optional custom Composio OAuth auth config ids keyed by toolkit slug from
+ * generic `COMPOSIO_AUTH_CONFIG_<TOOLKIT>` environment variables.
+ */
+export function authConfigsFromEnv(
+  source: Record<string, string | undefined> = process.env,
+): Record<string, string> {
+  const configs: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(source)) {
+    const match = /^COMPOSIO_AUTH_CONFIG_([A-Z0-9_]+)$/.exec(key);
+    const trimmed = raw?.trim();
+    if (match?.[1] && trimmed) {
+      configs[match[1].toLowerCase()] = trimmed;
+    }
+  }
+  return configs;
+}
+
 export function asConnectorTools(input: unknown): ConnectorTool[] {
   const items = Array.isArray(input)
     ? input
@@ -470,10 +488,18 @@ export class ComposioConnector implements ComposioProvider {
   /** An injected client has its own catalog, so it must not share the process-wide cache. */
   private readonly directoryCache: typeof composioToolkitDirectory;
   private readonly toolSchemaCache = new Map<string, Record<string, unknown> | null>();
+  readonly authConfigs: Record<string, string>;
 
-  constructor(options: { apiKey?: string; client?: ComposioClient } = {}) {
+  constructor(
+    options: {
+      apiKey?: string;
+      client?: ComposioClient;
+      authConfigs?: Record<string, string>;
+    } = {},
+  ) {
     this.apiKey = options.apiKey;
     this.client = options.client;
+    this.authConfigs = options.authConfigs ?? (options.client ? {} : authConfigsFromEnv());
     this.directoryCache = options.client ? createToolkitDirectoryCache() : composioToolkitDirectory;
   }
   private readonly catalogSessions = new Map<string, string>();
@@ -506,6 +532,7 @@ export class ComposioConnector implements ComposioProvider {
     const session = await composio.create(userId, {
       manageConnections: false,
       sandbox: { enable: false },
+      ...(Object.keys(this.authConfigs).length > 0 ? { authConfigs: this.authConfigs } : {}),
     });
     this.catalogSessions.set(userId, session.sessionId);
     return session;
@@ -576,6 +603,7 @@ export class ComposioConnector implements ComposioProvider {
       manageConnections: false,
       sandbox: { enable: false },
       toolkits,
+      ...(Object.keys(this.authConfigs).length > 0 ? { authConfigs: this.authConfigs } : {}),
       ...(Object.keys(connectedAccounts).length > 0 ? { connectedAccounts } : {}),
       ...(needsMultiAccount
         ? {

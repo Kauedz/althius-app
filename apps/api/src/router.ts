@@ -169,6 +169,7 @@ export interface RouterDeps {
     marketingPostPublishingEnabled?: boolean;
     instagramEngagementEnabled?: boolean;
     instagramEngagementLikesEnabled?: boolean;
+    composioApiKey?: string;
     navLinks?: NavLink[];
     adminEmails?: string[];
     /** The public plugin registries to list, by name; every one when unset. */

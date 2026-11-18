@@ -227,15 +227,21 @@ import {
   IntegrationSetupStateSchema,
 } from "./integration-settings.js";
 import {
+  AdAccountSchema,
+  AdOverviewOutputSchema,
   ConnectMarketingChannelInput,
   ContentPostSchema,
   CreateContentPostInput,
   DuplicateContentPostInput,
+  ListAdOverviewInput,
   ListContentPostsInput,
   MarketingChannelSchema,
   MarketingStatusOutputSchema,
   MarkPostPublishedInput,
   ScheduleContentPostInput,
+  SelectAdAccountInput,
+  SyncAdsInput,
+  SyncAdsOutputSchema,
   UpdateContentPostInput,
 } from "./marketing.js";
 import { ModelHeadersSchema } from "./model-headers.js";
@@ -1927,6 +1933,14 @@ export const appContract = {
       markPublished: oc.input(MarkPostPublishedInput).output(ContentPostSchema),
       duplicate: oc.input(DuplicateContentPostInput).output(ContentPostSchema),
       verify: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+    },
+    ads: {
+      accounts: {
+        list: oc.output(z.array(AdAccountSchema)),
+        select: oc.input(SelectAdAccountInput).output(AdAccountSchema),
+      },
+      overview: oc.input(ListAdOverviewInput.optional()).output(AdOverviewOutputSchema),
+      sync: oc.input(SyncAdsInput.optional()).output(SyncAdsOutputSchema),
     },
   },
 };

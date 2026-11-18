@@ -1,4 +1,5 @@
 export * from "./actor-health.js";
+export * from "./ads-sync.js";
 export * from "./agent-connections.js";
 export * from "./agent-environment.js";
 export * from "./agent-import-settings.js";

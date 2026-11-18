@@ -623,6 +623,10 @@ model Space {
   marketingChannels  MarketingChannel[]
   contentPosts       ContentPost[]
   contentAssets      ContentAsset[]
+  adAccounts         AdAccount[]
+  adCampaigns        AdCampaign[]
+  adMetricsDaily     AdMetricDaily[]
+  adSyncRuns         AdSyncRun[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -3356,4 +3360,92 @@ model ContentAsset {
   @@index([postId, order])
   @@index([spaceId])
   @@map("content_assets")
+}
+
+model AdAccount {
+  id                String          @id @default(cuid())
+  spaceId           String
+  space             Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  platform          String
+  externalAccountId String
+  name              String
+  currency          String          @default("BRL")
+  timezone          String          @default("America/Sao_Paulo")
+  status            String          @default("connected")
+  selected          Boolean         @default(false)
+  connectionId      String?
+  lastSyncedAt      DateTime?
+  lastError         String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  campaigns         AdCampaign[]
+  metricsDaily      AdMetricDaily[]
+  syncRuns          AdSyncRun[]
+
+  @@unique([spaceId, platform, externalAccountId])
+  @@index([spaceId, platform, selected])
+  @@map("ad_accounts")
+}
+
+model AdCampaign {
+  id                 String          @id @default(cuid())
+  spaceId            String
+  space              Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  adAccountId        String
+  adAccount          AdAccount       @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+  externalCampaignId String
+  name               String
+  status             String          @default("unknown")
+  objective          String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  metricsDaily       AdMetricDaily[]
+
+  @@unique([adAccountId, externalCampaignId])
+  @@index([spaceId, adAccountId])
+  @@map("ad_campaigns")
+}
+
+model AdMetricDaily {
+  id          String     @id @default(cuid())
+  spaceId     String
+  space       Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  adAccountId String
+  adAccount   AdAccount  @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+  campaignId  String
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  date        String
+  currency    String
+  spendMicros BigInt     @default(0)
+  impressions BigInt     @default(0)
+  clicks      BigInt     @default(0)
+  conversions Int        @default(0)
+  leads       Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([campaignId, date])
+  @@index([spaceId, date])
+  @@index([adAccountId, date])
+  @@map("ad_metrics_daily")
+}
+
+model AdSyncRun {
+  id           String    @id @default(cuid())
+  spaceId      String
+  space        Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  adAccountId  String
+  adAccount    AdAccount @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+  platform     String
+  status       String
+  trigger      String
+  fromDate     String
+  toDate       String
+  rowsUpserted Int       @default(0)
+  lastError    String?
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([spaceId, adAccountId, startedAt])
+  @@map("ad_sync_runs")
 }

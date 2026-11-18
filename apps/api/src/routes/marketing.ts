@@ -1,15 +1,26 @@
+import {
+  AD_PLATFORM_TOOLKITS,
+  authConfigsFromEnv,
+  createComposioSchemaGuard,
+  syncSpaceAds,
+} from "@althius/adapters";
 import type { MarketingConnectionState } from "@althius/contracts";
+import { MARKETING_AD_PLATFORMS } from "@althius/contracts";
 import { isPublicApiUrl } from "@althius/core";
 import {
   approveContentPost,
   createContentPost,
   disconnectMarketingChannel,
   duplicateContentPost,
+  getAdsOverview,
   getContentPost,
+  listAdAccounts,
   listContentPosts,
   listMarketingChannels,
   markContentPostPublished,
   rejectContentPost,
+  selectAdAccount,
+  toAdAccountDto,
   toContentPostDto,
   toMarketingChannelDto,
   updateContentPost,
@@ -18,6 +29,11 @@ import {
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
+
+const adsSchemaGuard = createComposioSchemaGuard();
+const ADS_TOOLKIT_SET = new Set(
+  MARKETING_AD_PLATFORMS.flatMap((platform) => AD_PLATFORM_TOOLKITS[platform]),
+);
 
 function refuseMarketing(error: string): ORPCError<"BAD_REQUEST", unknown> {
   return new ORPCError("BAD_REQUEST", { message: error });
@@ -37,9 +53,63 @@ function channelConnectionState(
   return "ok";
 }
 
+function adsConnectionState(input: {
+  enabled: boolean;
+  composioConfigured: boolean;
+  hasAdsAuthConfig: boolean;
+  accounts: Array<{ status: string }>;
+  hasConnectedProvider: boolean;
+}): MarketingConnectionState {
+  if (!input.enabled) return "feature_off";
+  if (!input.composioConfigured) return "composio_off";
+  if (input.accounts.some((acc) => acc.status === "needs_reconnect")) return "needs_reconnect";
+  if (input.accounts.length > 0) return "ok";
+  if (input.hasConnectedProvider) return "connected_no_accounts";
+  if (!input.hasAdsAuthConfig) return "needs_platform_app";
+  return "disconnected";
+}
+
 export function marketingRoutes(ctx: RouterContext) {
-  const { deps, marketingAnyEnabled, marketingPostsEnabled } = ctx;
+  const { deps, marketingAnyEnabled, marketingAdsEnabled, marketingPostsEnabled } = ctx;
   const apiUrl = () => deps.env.apiUrl ?? deps.env.webOrigin;
+
+  async function resolveComposio() {
+    if (deps.composio) return deps.composio;
+    return (
+      (await deps.integrationSettings?.resolve("composio").catch(() => undefined)) ?? undefined
+    );
+  }
+
+  async function isComposioConfigured(): Promise<boolean> {
+    if (deps.composio || deps.env.composioApiKey) return true;
+    return (await deps.integrationSettings?.configured("composio").catch(() => false)) ?? false;
+  }
+
+  async function computeAdsConnectionState(spaceId: string): Promise<MarketingConnectionState> {
+    if (deps.env.marketingAdsDashboardEnabled !== true) return "feature_off";
+    const [composioConfigured, accounts, connectedRow] = await Promise.all([
+      isComposioConfigured(),
+      listAdAccounts(deps.prisma, spaceId),
+      deps.prisma.connection.findFirst({
+        where: {
+          spaceId,
+          connectorId: "composio",
+          provider: { in: [...ADS_TOOLKIT_SET] },
+          status: "connected",
+        },
+        select: { id: true },
+      }),
+    ]);
+    const authConfigs = authConfigsFromEnv(process.env);
+    const hasAdsAuthConfig = [...ADS_TOOLKIT_SET].some((slug) => Boolean(authConfigs[slug]));
+    return adsConnectionState({
+      enabled: true,
+      composioConfigured,
+      hasAdsAuthConfig,
+      accounts,
+      hasConnectedProvider: Boolean(connectedRow),
+    });
+  }
 
   return {
     marketing: {
@@ -51,15 +121,18 @@ export function marketingRoutes(ctx: RouterContext) {
           instagramEngagementEnabled: deps.env.instagramEngagementEnabled === true,
           instagramEngagementLikesEnabled: deps.env.instagramEngagementLikesEnabled === true,
         };
-        const channels = flags.marketingPostsEnabled
-          ? await listMarketingChannels(deps.prisma, context.actor.spaceId)
-          : [];
-        const composioConfigured = true;
+        const [channels, composioConfigured, adsState] = await Promise.all([
+          flags.marketingPostsEnabled
+            ? listMarketingChannels(deps.prisma, context.actor.spaceId)
+            : Promise.resolve([]),
+          isComposioConfigured(),
+          computeAdsConnectionState(context.actor.spaceId),
+        ]);
         return {
           flags,
           apiUrlPublic: isPublicApiUrl(apiUrl()),
           connections: {
-            ads: flags.marketingAdsDashboardEnabled ? "disconnected" : "feature_off",
+            ads: adsState,
             instagram: channelConnectionState(
               flags.marketingPostsEnabled,
               composioConfigured,
@@ -190,6 +263,58 @@ export function marketingRoutes(ctx: RouterContext) {
           );
           if (!result.ok) throw refuseMarketing(result.error);
           return toContentPostDto(result.value);
+        }),
+      },
+      ads: {
+        accounts: {
+          list: marketingAdsEnabled.marketing.ads.accounts.list.handler(async ({ context }) => {
+            const rows = await listAdAccounts(deps.prisma, context.actor.spaceId);
+            return rows.map(toAdAccountDto);
+          }),
+          select: marketingAdsEnabled.marketing.ads.accounts.select.handler(
+            async ({ context, input }) => {
+              const updated = await selectAdAccount(
+                deps.prisma,
+                context.actor.spaceId,
+                input.id,
+                input.selected,
+              );
+              if (!updated) throw new ORPCError("NOT_FOUND", { message: "Ad account not found." });
+              return toAdAccountDto(updated);
+            },
+          ),
+        },
+        overview: marketingAdsEnabled.marketing.ads.overview.handler(async ({ context, input }) => {
+          const connectionState = await computeAdsConnectionState(context.actor.spaceId);
+          return getAdsOverview(deps.prisma, context.actor.spaceId, {
+            ...(input ?? {}),
+            connectionState,
+          });
+        }),
+        sync: marketingAdsEnabled.marketing.ads.sync.handler(async ({ context, input }) => {
+          const result = await syncSpaceAds(
+            {
+              prisma: deps.prisma,
+              composio: resolveComposio,
+              schemaGuard: adsSchemaGuard,
+            },
+            context.actor.spaceId,
+            {
+              trigger: "manual",
+              ...(input?.adAccountId ? { adAccountId: input.adAccountId } : {}),
+              ...(input?.platform ? { platform: input.platform } : {}),
+            },
+          );
+          if (
+            result.rateLimited &&
+            result.syncedAccounts === 0 &&
+            result.errors.some((err) => err.includes("once per hour"))
+          ) {
+            throw new ORPCError("TOO_MANY_REQUESTS", {
+              message: result.errors[0] ?? "Ads sync limited to once per hour per account.",
+            });
+          }
+          return result;
         }),
       },
     },

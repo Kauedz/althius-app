@@ -253,11 +253,73 @@ const LINKEDIN_TOOLS: SessionTools = [
   }),
 ];
 
+const GOOGLEADS_TOOLS: SessionTools = [
+  functionTool(
+    "GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS",
+    "List accessible Google Ads customer accounts",
+    {
+      type: "object",
+      properties: {},
+    },
+  ),
+  functionTool(
+    "GOOGLEADS_SEARCH_STREAM",
+    "Execute GAQL query on a non-manager Google Ads customer",
+    {
+      type: "object",
+      properties: {
+        customer_id: { type: "string" },
+        query: { type: "string" },
+      },
+      required: ["customer_id", "query"],
+    },
+  ),
+];
+
+const META_ADS_TOOLS: SessionTools = [
+  functionTool("FACEBOOK_GET_AD_ACCOUNTS", "List accessible Meta Ads accounts", {
+    type: "object",
+    properties: {},
+  }),
+  functionTool("FACEBOOK_GET_AD_INSIGHTS", "Get daily campaign insights for a Meta Ad account", {
+    type: "object",
+    properties: {
+      ad_account_id: { type: "string" },
+      since: { type: "string" },
+      until: { type: "string" },
+      level: { type: "string" },
+      time_increment: { type: "integer" },
+    },
+    required: ["ad_account_id", "since", "until"],
+  }),
+];
+
+const LINKEDIN_ADS_TOOLS: SessionTools = [
+  functionTool("LINKEDIN_ADS_LIST_ACCOUNTS", "List accessible LinkedIn Ads accounts", {
+    type: "object",
+    properties: {},
+  }),
+  functionTool("LINKEDIN_ADS_GET_ANALYTICS", "Get daily campaign analytics for LinkedIn Ads", {
+    type: "object",
+    properties: {
+      account_id: { type: "string" },
+      from_date: { type: "string" },
+      to_date: { type: "string" },
+    },
+    required: ["account_id", "from_date", "to_date"],
+  }),
+];
+
 function toolsFor(toolkit: string): SessionTools {
   if (toolkit === "GMAIL") return GMAIL_TOOLS;
   if (toolkit === "GITHUB") return GITHUB_TOOLS;
   if (toolkit === "INSTAGRAM") return INSTAGRAM_TOOLS;
   if (toolkit === "LINKEDIN") return LINKEDIN_TOOLS;
+  if (toolkit === "GOOGLEADS") return GOOGLEADS_TOOLS;
+  if (toolkit === "FACEBOOK" || toolkit === "META_ADS" || toolkit === "FACEBOOK_ADS") {
+    return META_ADS_TOOLS;
+  }
+  if (toolkit === "LINKEDIN_ADS") return LINKEDIN_ADS_TOOLS;
   return [
     functionTool(`${toolkit}_EMULATED_ACTION`, `Run a deterministic ${toolkit} action`, {
       type: "object",
@@ -292,6 +354,7 @@ export class FakeComposioClient implements ComposioClient {
   private readonly mailboxesByUser = new Map<string, Mailbox>();
   private readonly toolSchemaOverrides = new Map<string, Record<string, unknown>>();
   private readonly toolFailures = new Map<string, string>();
+  private readonly toolErrorQueue = new Map<string, string[]>();
   private instagramStatusQueue: string[] = [];
   private githubReleases: EmulatedGithubRelease[] = [...DEFAULT_ALTHIUS_EMULATED_RELEASES];
   private nextId = 0;
@@ -426,6 +489,10 @@ export class FakeComposioClient implements ComposioClient {
     else this.toolFailures.set(slug, error);
   }
 
+  seedToolErrorSequence(slug: string, errors: readonly string[]): void {
+    this.toolErrorQueue.set(slug, [...errors]);
+  }
+
   setInstagramStatusSequence(statuses: readonly string[]): void {
     this.instagramStatusQueue = [...statuses];
   }
@@ -506,11 +573,16 @@ export class FakeComposioClient implements ComposioClient {
   }
 
   private run(userId: string, tool: string, args: Record<string, unknown>): ToolResult {
+    const queuedError = this.toolErrorQueue.get(tool)?.shift();
+    if (queuedError) return { data: {}, error: queuedError };
     const forcedError = this.toolFailures.get(tool);
     if (forcedError) return { data: {}, error: forcedError };
     if (tool === "COMPOSIO_GET_TOOL_SCHEMAS") return this.runToolSchemas(args);
     if (tool.startsWith("GMAIL_")) return this.runGmail(tool, args, userId);
     if (tool.startsWith("INSTAGRAM_")) return this.runInstagram(tool, args);
+    if (tool.startsWith("GOOGLEADS_")) return this.runGoogleAds(tool, args);
+    if (tool.startsWith("FACEBOOK_")) return this.runMetaAds(tool, args);
+    if (tool.startsWith("LINKEDIN_ADS_")) return this.runLinkedinAds(tool, args);
     if (tool.startsWith("LINKEDIN_")) return this.runLinkedin(tool, args);
     if ((RELEASE_WATCH_GITHUB_TOOL_NAMES as readonly string[]).includes(tool)) {
       return { data: this.runGithub(tool, args), error: null };
@@ -522,7 +594,15 @@ export class FakeComposioClient implements ComposioClient {
     const requested = Array.isArray(args.tool_slugs)
       ? args.tool_slugs.filter((item): item is string => typeof item === "string")
       : [];
-    const allTools = [...GMAIL_TOOLS, ...GITHUB_TOOLS, ...INSTAGRAM_TOOLS, ...LINKEDIN_TOOLS];
+    const allTools = [
+      ...GMAIL_TOOLS,
+      ...GITHUB_TOOLS,
+      ...INSTAGRAM_TOOLS,
+      ...LINKEDIN_TOOLS,
+      ...GOOGLEADS_TOOLS,
+      ...META_ADS_TOOLS,
+      ...LINKEDIN_ADS_TOOLS,
+    ];
     const schemas: Record<string, Record<string, unknown>> = {};
     for (const slug of requested) {
       const override = this.toolSchemaOverrides.get(slug);
@@ -582,6 +662,123 @@ export class FakeComposioClient implements ComposioClient {
           id: "urn:li:share:FAKE123",
           url: "https://www.linkedin.com/feed/update/urn:li:share:FAKE123/",
           args,
+        },
+        error: null,
+      };
+    }
+    return { data: { ok: true, tool, args }, error: null };
+  }
+
+  private runGoogleAds(tool: string, args: Record<string, unknown>): ToolResult {
+    if (tool === "GOOGLEADS_LIST_ACCESSIBLE_CUSTOMERS") {
+      return {
+        data: {
+          accounts: [
+            { customerId: "9990000001", name: "MCC Manager", manager: true, currency: "USD" },
+            {
+              customerId: "1112223333",
+              name: "Althius Google Search",
+              manager: false,
+              currency: "BRL",
+            },
+          ],
+        },
+        error: null,
+      };
+    }
+    if (tool === "GOOGLEADS_SEARCH_STREAM") {
+      if (args.customer_id === "9990000001") {
+        return { data: {}, error: "Metrics cannot be requested for a manager account." };
+      }
+      return {
+        data: {
+          rows: [
+            {
+              campaign: { id: "g_cmp_1", name: "Search B2B", status: "ENABLED" },
+              segments: { date: "2027-01-10" },
+              customer: { currencyCode: "BRL" },
+              metrics: {
+                costMicros: "45000000",
+                impressions: "1200",
+                clicks: "60",
+                conversions: 3,
+              },
+            },
+          ],
+        },
+        error: null,
+      };
+    }
+    return { data: { ok: true, tool, args }, error: null };
+  }
+
+  private runMetaAds(tool: string, args: Record<string, unknown>): ToolResult {
+    if (tool === "FACEBOOK_GET_AD_ACCOUNTS") {
+      return {
+        data: {
+          accounts: [
+            {
+              id: "act_101",
+              name: "Meta Conta BR",
+              currency: "BRL",
+              timezone: "America/Sao_Paulo",
+            },
+          ],
+        },
+        error: null,
+      };
+    }
+    if (tool === "FACEBOOK_GET_AD_INSIGHTS") {
+      return {
+        data: {
+          insights: [
+            {
+              campaign_id: "m_cmp_1",
+              campaign_name: "Meta LeadGen",
+              status: "ACTIVE",
+              objective: "OUTCOME_LEADS",
+              date_start: String(args.since ?? "2027-01-10"),
+              account_currency: "BRL",
+              spend: "125.50",
+              impressions: "3400",
+              clicks: "85",
+              leads: 5,
+              conversions: 5,
+            },
+          ],
+        },
+        error: null,
+      };
+    }
+    return { data: { ok: true, tool, args }, error: null };
+  }
+
+  private runLinkedinAds(tool: string, args: Record<string, unknown>): ToolResult {
+    if (tool === "LINKEDIN_ADS_LIST_ACCOUNTS") {
+      return {
+        data: {
+          accounts: [{ id: "li_acc_1", name: "LinkedIn Global", currency: "USD" }],
+        },
+        error: null,
+      };
+    }
+    if (tool === "LINKEDIN_ADS_GET_ANALYTICS") {
+      return {
+        data: {
+          elements: [
+            {
+              campaignId: "li_cmp_1",
+              campaignName: "Sponsored Content US",
+              status: "ACTIVE",
+              date: String(args.from_date ?? "2027-01-10"),
+              currency: "USD",
+              costInLocalCurrency: "42.00",
+              impressions: 900,
+              clicks: 18,
+              oneClickLeads: 2,
+              externalWebsiteConversions: 2,
+            },
+          ],
         },
         error: null,
       };

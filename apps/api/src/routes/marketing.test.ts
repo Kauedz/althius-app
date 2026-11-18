@@ -1,3 +1,4 @@
+import { authConfigsFromEnv } from "@althius/adapters";
 import type { PrismaClient } from "@althius/db";
 import { call } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
@@ -14,11 +15,28 @@ function mockDeps(
   overrides: {
     marketingPostsEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;
+    composioApiKey?: string;
     apiUrl?: string;
     channelStatus?: string;
+    adAccounts?: Array<{
+      id: string;
+      spaceId: string;
+      platform: string;
+      externalAccountId: string;
+      name: string;
+      currency: string;
+      timezone: string;
+      status: string;
+      selected: boolean;
+      connectionId: string | null;
+      lastSyncedAt: Date | null;
+      lastError: string | null;
+    }>;
+    recentSyncAt?: Date | null;
   } = {},
 ) {
   const now = new Date("2026-11-18T12:00:00.000Z");
+  const adAccounts = [...(overrides.adAccounts ?? [])];
   let channel = {
     id: "ch-1",
     spaceId: "space-1",
@@ -98,6 +116,32 @@ function mockDeps(
       deleteMany: vi.fn(async () => ({ count: 0 })),
       createMany: vi.fn(async () => ({ count: 0 })),
     },
+    connection: {
+      findFirst: vi.fn(async () => null),
+      findMany: vi.fn(async () => []),
+    },
+    adAccount: {
+      findMany: vi.fn(async () => adAccounts),
+      findFirst: vi.fn(
+        async ({ where }: { where: { id: string } }) =>
+          adAccounts.find((a) => a.id === where.id) ?? null,
+      ),
+      update: vi.fn(
+        async ({ where, data }: { where: { id: string }; data: { selected?: boolean } }) => {
+          const found = adAccounts.find((a) => a.id === where.id);
+          if (!found) throw new Error("not found");
+          Object.assign(found, data);
+          return found;
+        },
+      ),
+    },
+    adCampaign: {},
+    adMetricDaily: { findMany: vi.fn(async () => []) },
+    adSyncRun: {
+      findFirst: vi.fn(async () =>
+        overrides.recentSyncAt ? { startedAt: overrides.recentSyncAt } : null,
+      ),
+    },
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   } as unknown as PrismaClient;
 
@@ -106,6 +150,7 @@ function mockDeps(
     env: {
       marketingPostsEnabled: overrides.marketingPostsEnabled ?? false,
       marketingAdsDashboardEnabled: overrides.marketingAdsDashboardEnabled ?? false,
+      composioApiKey: overrides.composioApiKey,
       apiUrl: overrides.apiUrl ?? "https://app.althius.com.br",
       agentRuntime: "mock",
       defaultProvider: "anthropic",
@@ -149,5 +194,69 @@ describe("marketing routes", () => {
     );
     expect(rescheduled.approvedHash).toBe(approved.approvedHash);
     expect(rescheduled.status).toBe("approved");
+  });
+
+  it("parses generic COMPOSIO_AUTH_CONFIG_<TOOLKIT> variables without provider hardcoding", () => {
+    expect(
+      authConfigsFromEnv({
+        COMPOSIO_AUTH_CONFIG_GOOGLEADS: "ac_gads_123",
+        COMPOSIO_AUTH_CONFIG_LINKEDIN_ADS: "ac_li_456",
+        COMPOSIO_AUTH_CONFIG_EMPTY: "   ",
+        OTHER_VAR: "ignored",
+      }),
+    ).toEqual({
+      googleads: "ac_gads_123",
+      linkedin_ads: "ac_li_456",
+    });
+  });
+
+  it("gates marketing.ads.* behind MARKETING_ADS_DASHBOARD_ENABLED and serves read-only ads endpoints", async () => {
+    const offRouter = createRouter(mockDeps({ marketingAdsDashboardEnabled: false }));
+    await expect(
+      call(offRouter.marketing.ads.overview, undefined, { context: { actor } }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    const noAuthRouter = createRouter(
+      mockDeps({ marketingAdsDashboardEnabled: true, composioApiKey: "composio-key" }),
+    );
+    const noAuthStatus = await call(noAuthRouter.marketing.status, undefined, {
+      context: { actor },
+    });
+    expect(noAuthStatus.connections.ads).toBe("needs_platform_app");
+
+    const now = new Date();
+    const okRouter = createRouter(
+      mockDeps({
+        marketingAdsDashboardEnabled: true,
+        composioApiKey: "composio-key",
+        adAccounts: [
+          {
+            id: "ad-acc-1",
+            spaceId: "space-1",
+            platform: "meta_ads",
+            externalAccountId: "act_1",
+            name: "Conta BR",
+            currency: "BRL",
+            timezone: "America/Sao_Paulo",
+            status: "connected",
+            selected: true,
+            connectionId: "conn-1",
+            lastSyncedAt: now,
+            lastError: null,
+          },
+        ],
+      }),
+    );
+    const overview = await call(okRouter.marketing.ads.overview, undefined, { context: { actor } });
+    expect(overview.connectionState).toBe("ok");
+    expect(overview.period.todayExcluded).toBe(true);
+    expect(overview.accounts).toHaveLength(1);
+
+    const toggled = await call(
+      okRouter.marketing.ads.accounts.select,
+      { id: "ad-acc-1", selected: false },
+      { context: { actor } },
+    );
+    expect(toggled.selected).toBe(false);
   });
 });
