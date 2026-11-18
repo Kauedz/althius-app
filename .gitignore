@@ -38,6 +38,7 @@ verify-report
 .astro
 .deploy.lock
 .last-deployed-revision
+.scratch/
 design/
 PRODUCT_PLAN.md
 
