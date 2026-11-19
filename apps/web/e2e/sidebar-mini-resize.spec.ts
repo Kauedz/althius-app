@@ -33,7 +33,8 @@ test("sidebar rail keeps chats interactive and remembers a dragged width", async
   const edge = (await handle.boundingBox())!;
   await page.mouse.down();
   await expect(sidebar).toHaveCSS("transition-property", "none");
-  await page.mouse.move(edge.x + 88, edge.y + 300, { steps: 10 });
+  // The panel opens at 312px, so an 88px drag lands on 400px.
+  await page.mouse.move(edge.x + 92, edge.y + 300, { steps: 10 });
   await expect(sidebar).toHaveCSS("width", "400px");
   await page.mouse.up();
   const preferredWidth = Math.round((await sidebar.boundingBox())!.width);
@@ -74,7 +75,11 @@ test("sidebar rail keeps chats interactive and remembers a dragged width", async
     .toBe(true);
   await captureScreenshot(page, testInfo, "sidebar-mini-avatar-rail");
   await page.getByTestId("user-menu-trigger").click();
-  await page.getByRole("button", { name: "Connect apps", exact: true }).click();
+  // The rail footer has its own Connect apps button; this one is the account menu's.
+  await page
+    .locator('[data-slot="popover-content"]')
+    .getByRole("button", { name: "Connect apps", exact: true })
+    .click();
   await expect(page.getByTestId("account-menu-header")).toBeHidden();
   await page.getByRole("button", { name: "Close integrations", exact: true }).click();
   await page.reload();
