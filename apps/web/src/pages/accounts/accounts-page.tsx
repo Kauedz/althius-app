@@ -1,7 +1,6 @@
 import type { Contact } from "@althius/contracts";
 import {
   Button,
-  Input,
   NativeSelect,
   NativeSelectOption,
   Tabs,
@@ -11,9 +10,10 @@ import {
   ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Archive, Download, Flame, Search, Upload } from "lucide-react";
+import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
@@ -176,22 +176,13 @@ export function AccountsPage() {
       </div>
 
       {tab === "accounts" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t`Search accounts`}
-              placeholder={t`Search`}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="rounded-full pl-9"
-            />
-          </div>
+        <div data-slot="list-toolbar" className="flex flex-wrap items-center gap-2">
+          <ToolbarSearch
+            aria-label={t`Search accounts`}
+            placeholder={t`Search`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {total > 0 ? (
             <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
               {countLabel}
@@ -215,21 +206,25 @@ export function AccountsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              className="rounded-full"
+              className="h-9 rounded-full"
               aria-pressed={showArchived}
               onClick={() => setShowArchived((current) => !current)}
             >
               <Archive size={16} strokeWidth={1.8} aria-hidden="true" />
               <Trans>Archived</Trans>
             </Button>
-            <Button variant="outline" className="rounded-full" onClick={() => setImporting(true)}>
+            <Button
+              variant="outline"
+              className="h-9 rounded-full"
+              onClick={() => setImporting(true)}
+            >
               <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
               <Trans>Import CSV</Trans>
             </Button>
             {crm.destinations.length > 0 ? (
               <Button
                 variant="outline"
-                className="rounded-full"
+                className="h-9 rounded-full"
                 onClick={() => setImportingFromCrm(true)}
               >
                 <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -239,7 +234,7 @@ export function AccountsPage() {
             {shown.length > 0 ? (
               <Button
                 variant="outline"
-                className="rounded-full"
+                className="h-9 rounded-full"
                 onClick={() =>
                   downloadCsv(
                     `accounts-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -286,22 +281,13 @@ export function AccountsPage() {
       ) : null}
 
       {tab === "contacts" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t`Search contacts`}
-              placeholder={t`Search`}
-              value={contactQuery}
-              onChange={(event) => setContactQuery(event.target.value)}
-              className="rounded-full pl-9"
-            />
-          </div>
+        <div data-slot="list-toolbar" className="flex flex-wrap items-center gap-2">
+          <ToolbarSearch
+            aria-label={t`Search contacts`}
+            placeholder={t`Search`}
+            value={contactQuery}
+            onChange={(event) => setContactQuery(event.target.value)}
+          />
           {data.contacts.length > 0 ? (
             <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
               {contactCountLabel}
@@ -312,14 +298,14 @@ export function AccountsPage() {
               <Trans>Clear filters</Trans>
             </Button>
           ) : null}
-          <Button variant="outline" className="rounded-full" onClick={() => setImporting(true)}>
+          <Button variant="outline" className="h-9 rounded-full" onClick={() => setImporting(true)}>
             <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
             <Trans>Import CSV</Trans>
           </Button>
           {shownContacts.length > 0 ? (
             <Button
               variant="outline"
-              className="rounded-full"
+              className="h-9 rounded-full"
               onClick={() =>
                 downloadCsv(
                   `contacts-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -391,31 +377,33 @@ export function AccountsPage() {
 
       {tab === "accounts" && loaded && !data.error ? (
         data.accounts.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>You have no accounts yet. Start with a search in Discovery.</Trans>
-            </p>
-            <Button onClick={() => setParam("tab", "discovery")}>
-              <Trans>Find companies</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<Building2 aria-hidden="true" />}
+            title={<Trans>You have no accounts yet. Start with a search in Discovery.</Trans>}
+            action={
+              <Button onClick={() => setParam("tab", "discovery")}>
+                <Trans>Find companies</Trans>
+              </Button>
+            }
+          />
         ) : shown.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>No accounts match</Trans>
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setQuery("");
-                setScope("all");
-                setAccountColumnFilters({});
-                applyFilters(NO_FILTERS);
-              }}
-            >
-              <Trans>Clear search and filters</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<SearchX aria-hidden="true" />}
+            title={<Trans>No accounts match</Trans>}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setScope("all");
+                  setAccountColumnFilters({});
+                  applyFilters(NO_FILTERS);
+                }}
+              >
+                <Trans>Clear search and filters</Trans>
+              </Button>
+            }
+          />
         ) : view === "kanban" && !archivedView ? (
           <AccountsBoard
             accounts={shown}
@@ -456,26 +444,30 @@ export function AccountsPage() {
 
       {tab === "contacts" && loaded && !data.error ? (
         data.contacts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <Trans>
-              You have no contacts yet. They appear when you build a company's committee.
-            </Trans>
-          </p>
+          <EmptyState
+            icon={<UsersRound aria-hidden="true" />}
+            title={
+              <Trans>
+                You have no contacts yet. They appear when you build a company's committee.
+              </Trans>
+            }
+          />
         ) : shownContacts.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>No contacts match</Trans>
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setContactQuery("");
-                setContactFilters({});
-              }}
-            >
-              <Trans>Clear search and filters</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<SearchX aria-hidden="true" />}
+            title={<Trans>No contacts match</Trans>}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setContactQuery("");
+                  setContactFilters({});
+                }}
+              >
+                <Trans>Clear search and filters</Trans>
+              </Button>
+            }
+          />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
             <ContactsTable

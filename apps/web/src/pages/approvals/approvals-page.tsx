@@ -1,7 +1,7 @@
 import type { ContentPost, PendingApproval, PostProposalItem, Sequence } from "@althius/contracts";
 import { usePointerSpotlight } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CheckCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AskCard } from "../../components/AskCard";
 import {
@@ -14,6 +14,7 @@ import { CompanyMark } from "../accounts/account-parts";
 import { ChannelMark } from "../sequences/channel-mark";
 import { SequenceActions } from "../sequences/sequence-actions";
 import { useChannelLabels } from "../sequences/sequence-labels";
+import { EmptyState } from "../../components/list-toolbar";
 
 /**
  * One proposal waiting for a person: whose it is, what it is called, which channels it goes out on and how many steps,
@@ -211,9 +212,11 @@ export function ApprovalsPage({
           <Trans>Couldn't load the approvals</Trans>
         </p>
       ) : !loading && !pending.loading && waiting === 0 ? (
-        <p className="font-hand text-lg text-muted-foreground">
-          <Trans>Nothing waiting for you</Trans>
-        </p>
+        <EmptyState
+          hand
+          icon={<CheckCheck aria-hidden="true" />}
+          title={<Trans>Nothing waiting for you</Trans>}
+        />
       ) : (
         <>
           {chatItems.length > 0 ? (

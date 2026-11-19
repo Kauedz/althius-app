@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { GitBranch } from "lucide-react";
+import { GitBranch, SearchX } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
@@ -21,6 +21,7 @@ import { ChannelMark } from "./channel-mark";
 import { SequenceActions } from "./sequence-actions";
 import { useChannelLabels, useSequenceNote, useStatusLabels } from "./sequence-labels";
 import { useWaitReason, useWhen } from "./sequence-times";
+import { EmptyState } from "../../components/list-toolbar";
 
 export type SequenceColumn = "company" | "owner" | "channel" | "status";
 
@@ -175,17 +176,19 @@ export function SequencesTable({
       <TableBody>
         {sequences.length === 0 ? (
           <TableRow className="hover:bg-transparent">
-            <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-              <div className="flex flex-col items-center gap-2">
-                <span>
-                  <Trans>No sequences match this filter</Trans>
-                </span>
-                {onResetFilters ? (
-                  <Button size="sm" variant="outline" onClick={onResetFilters}>
-                    <Trans>Clear filters</Trans>
-                  </Button>
-                ) : null}
-              </div>
+            <TableCell colSpan={8} className="p-0">
+              <EmptyState
+                className="py-10"
+                icon={<SearchX aria-hidden="true" />}
+                title={<Trans>No sequences match this filter</Trans>}
+                action={
+                  onResetFilters ? (
+                    <Button size="sm" variant="outline" onClick={onResetFilters}>
+                      <Trans>Clear filters</Trans>
+                    </Button>
+                  ) : undefined
+                }
+              />
             </TableCell>
           </TableRow>
         ) : (

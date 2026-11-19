@@ -1,7 +1,7 @@
 import type { Sequence, SequenceStatus } from "@althius/contracts";
-import { Button, Input, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Button, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plus, Search } from "lucide-react";
+import { Plus, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnFilters } from "../../lib/column-filters";
@@ -18,6 +18,7 @@ import { SenderAccounts } from "./sender-accounts";
 import { SequenceAgenda } from "./sequence-agenda";
 import type { SequenceColumn } from "./sequences-table";
 import { SequencesTable, useSequenceColumns } from "./sequences-table";
+import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 
 const ORDER: SequenceStatus[] = ["proposed", "active", "paused", "ended"];
 
@@ -143,21 +144,12 @@ export function SequencesPage() {
           </TabsList>
         </Tabs>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <div className="relative w-56">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t`Search sequences`}
-              placeholder={t`Search`}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="rounded-full pl-9"
-            />
-          </div>
+          <ToolbarSearch
+            aria-label={t`Search sequences`}
+            placeholder={t`Search`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {inDivision.length > 0 ? (
             <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
               {shown.length !== inDivision.length
@@ -168,11 +160,11 @@ export function SequencesPage() {
             </span>
           ) : null}
           {activeFilterCount > 0 || query.trim() ? (
-            <Button size="sm" variant="ghost" className="rounded-full" onClick={resetFilters}>
+            <Button variant="ghost" className="h-9 rounded-full" onClick={resetFilters}>
               <Trans>Clear filters</Trans>
             </Button>
           ) : null}
-          <Button size="sm" className="rounded-full" onClick={() => setCreating(true)}>
+          <Button className="h-9 rounded-full" onClick={() => setCreating(true)}>
             <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
             <Trans>New sequence</Trans>
           </Button>
@@ -184,9 +176,11 @@ export function SequencesPage() {
           <Trans>Couldn't load the sequences</Trans>
         </p>
       ) : !loading && sorted.length === 0 ? (
-        <p className="font-hand text-lg text-muted-foreground">
-          <Trans>No sequences yet</Trans>
-        </p>
+        <EmptyState
+          hand
+          icon={<Send aria-hidden="true" />}
+          title={<Trans>No sequences yet</Trans>}
+        />
       ) : (
         <div className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
           <SequencesTable

@@ -1,8 +1,10 @@
 import { Button, CountUp } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SignalMonitor } from "../../lib/signals/use-signal-monitors";
+import { Zap } from "lucide-react";
 import { KpiTile } from "../../components/KpiTile";
 import { formatSignalDate } from "../accounts/account-signals";
+import { EmptyState } from "../../components/list-toolbar";
 
 /** A signal total as a flat KPI tile, kept as a dt/dd pair for screen readers. */
 function Tile({ label, value }: { label: string; value: number }) {
@@ -40,9 +42,13 @@ export function MySignals({
         <Tile label={t`Sequences`} value={activeSequences} />
       </dl>
       {monitors.length === 0 ? (
-        <p className="font-hand text-lg text-muted-foreground">
-          <Trans>No signals monitored yet</Trans>
-        </p>
+        <EmptyState
+          hand
+          align="start"
+          className="py-6"
+          icon={<Zap aria-hidden="true" />}
+          title={<Trans>No signals monitored yet</Trans>}
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {monitors.map((monitor) => (
