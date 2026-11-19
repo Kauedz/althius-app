@@ -10,12 +10,15 @@ import {
   checkScreenAuthorization,
   novncRequestPath,
   resolveNovncTarget,
+  SCREEN_CAPABILITY_REFUSAL_BODY,
   safeProxyHeaders,
+  sanitizeUpstreamBodyExcerpt,
   screenCapabilityExpiry,
   screenProbePath,
   screenProbeStatus,
   screenRefusal,
   screenUpstreamReachable,
+  UPSTREAM_ERROR_EXCERPT_LIMIT,
   watchScreenAuthorization,
 } from "./screen-proxy.js";
 
@@ -33,15 +36,52 @@ describe("screen proxy", () => {
           authorization: "Bearer browser",
           host: "app.example",
           upgrade: "websocket",
+          "E2b-Traffic-Access-Token": "spoofed-client-token",
         },
         {
           protocol: "https:",
           hostname: "screen.example",
           port: 443,
-          headers: { cookie: "provider_auth=fake-token" },
+          headers: {
+            cookie: "provider_auth=fake-token",
+            "e2b-traffic-access-token": "server-traffic-token",
+          },
         },
       ),
-    ).toEqual({ upgrade: "websocket", cookie: "provider_auth=fake-token" });
+    ).toEqual({
+      upgrade: "websocket",
+      cookie: "provider_auth=fake-token",
+      "e2b-traffic-access-token": "server-traffic-token",
+    });
+  });
+
+  it("matches the documented capability refusal body and sanitizes upstream 4xx excerpts", () => {
+    expect(screenRefusal(undefined)).toEqual({
+      status: 403,
+      body: SCREEN_CAPABILITY_REFUSAL_BODY,
+    });
+
+    const sanitized = sanitizeUpstreamBodyExcerpt(
+      [
+        "Forbidden: missing header e2b-traffic-access-token: tok-leak-1",
+        "Bearer bearer-leak-2",
+        "token=query-leak-3",
+        '{"access_token":"json-leak-4"}',
+        "https://example.test/vnc.html?trafficAccessToken=url-leak-5&ok=1",
+        "extra=tok-extra-6\x00\r\n",
+      ].join(" "),
+      ["tok-extra-6"],
+    );
+    expect(sanitized).not.toContain("tok-leak-1");
+    expect(sanitized).not.toContain("bearer-leak-2");
+    expect(sanitized).not.toContain("query-leak-3");
+    expect(sanitized).not.toContain("json-leak-4");
+    expect(sanitized).not.toContain("url-leak-5");
+    expect(sanitized).not.toContain("tok-extra-6");
+    expect(sanitized).toContain("[redacted]");
+
+    const longExcerpt = sanitizeUpstreamBodyExcerpt("a".repeat(300));
+    expect(longExcerpt.length).toBe(UPSTREAM_ERROR_EXCERPT_LIMIT);
   });
 
   it("presents the provider's own origin so it accepts the proxied socket", () => {

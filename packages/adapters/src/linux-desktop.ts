@@ -59,6 +59,10 @@ export interface LinuxDesktopHost {
     context: AdapterContext,
   ): Promise<{ code: number; stdout: string; stderr?: string }>;
   screenUrl(computer: ComputerRef, port: number, context: AdapterContext): Promise<string>;
+  screenHeaders?(
+    computer: ComputerRef,
+    context: AdapterContext,
+  ): Promise<Record<string, string> | undefined>;
 }
 
 /** Point a bot's commands at its own screen, as Docker computers do, unless the caller chose a display. */
@@ -191,7 +195,13 @@ export class LinuxDesktop {
       request.interactive ? screen.layout.controlPort : screen.layout.viewPort,
       context,
     );
-    return { url: desktopUrl(url, token), mimeType: "text/html", close: async () => undefined };
+    const headers = await this.host.screenHeaders?.(computer, context);
+    return {
+      url: desktopUrl(url, token),
+      mimeType: "text/html",
+      ...(headers ? { headers } : {}),
+      close: async () => undefined,
+    };
   }
 
   async connectTerminal(computer: ComputerRef, request: TerminalRequest, context: AdapterContext) {
@@ -210,7 +220,11 @@ export class LinuxDesktop {
       context,
     );
     const url = await this.host.screenUrl(computer, screen.layout.controlPort, context);
-    return { url: desktopUrl(url, terminalToken) };
+    const headers = await this.host.screenHeaders?.(computer, context);
+    return {
+      url: desktopUrl(url, terminalToken),
+      ...(headers ? { headers } : {}),
+    };
   }
 
   async setScreenControl(

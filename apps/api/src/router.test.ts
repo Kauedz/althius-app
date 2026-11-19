@@ -3688,6 +3688,7 @@ describe("computer screen url", () => {
   it("issues lifecycle-bound capabilities for managed-provider screens too", async () => {
     const { response } = await callScreenUrl(async () => ({
       url: "https://screen.example/vnc.html?token=fake-token",
+      headers: { "e2b-traffic-access-token": "fake-traffic-token" },
     }));
     expect(response.status).toBe(200);
     const { json } = await response.json();
@@ -3701,7 +3702,11 @@ describe("computer screen url", () => {
         computerGeneration: 3,
         controlLeaseId: null,
       },
-      target: { hostname: "screen.example", interactive: false },
+      target: {
+        hostname: "screen.example",
+        interactive: false,
+        headers: { "e2b-traffic-access-token": "fake-traffic-token" },
+      },
     });
   });
 
@@ -3926,6 +3931,22 @@ describe("computer terminal and file transfer", () => {
     expect(openScreenCapability(url.pathname, "fake-test-secret")).toMatchObject({
       scope: { botId: "bot-1", controlLeaseId: "lease-1" },
       target: { hostname: "screen.example", interactive: true },
+    });
+
+    sandbox.connectTerminal.mockResolvedValueOnce({
+      url: "https://screen.example/terminal.html?view_only=false",
+      headers: { "e2b-traffic-access-token": "fake-terminal-traffic-token" },
+    });
+    const withHeaders = await call("terminalUrl", {});
+    expect(withHeaders.status).toBe(200);
+    const headerUrl = new URL(withHeaders.body.json.url);
+    expect(openScreenCapability(headerUrl.pathname, "fake-test-secret")).toMatchObject({
+      scope: { botId: "bot-1", controlLeaseId: "lease-1" },
+      target: {
+        hostname: "screen.example",
+        interactive: true,
+        headers: { "e2b-traffic-access-token": "fake-terminal-traffic-token" },
+      },
     });
   });
 

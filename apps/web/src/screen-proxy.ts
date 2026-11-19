@@ -9,6 +9,16 @@ import {
 } from "@althius/core/node/screen-capability";
 import { SCREEN_PROBE_PARAM } from "@althius/core/screen-reconnect";
 
+export const SCREEN_CAPABILITY_REFUSAL_BODY = "Invalid or expired screen capability";
+export const SCREEN_PROVIDER_REFUSED_403_BODY = "Screen refused by provider (403)";
+export const UPSTREAM_ERROR_EXCERPT_LIMIT = 200;
+
+const HEADER_OR_FIELD_TOKEN =
+  /\b(?:e2b-traffic-access-token|x-access-token|traffic[_-]?access[_-]?token|access[_-]?token|session[_-]?token|token)["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s"',;}]+)/gi;
+const QUERY_TOKEN =
+  /([?&](?:token|access_token|trafficAccessToken|traffic_access_token|secret|key|auth)=)[^&\s"'#]+/gi;
+const AUTH_SCHEME_TOKEN = /\b(Bearer|Basic)\s+[^\s"',;}]+/gi;
+
 const SENSITIVE_FORWARD_HEADERS = new Set([
   "authorization",
   "cookie",
@@ -121,7 +131,36 @@ export function screenProbeStatus(
 export function screenRefusal(reason: ScreenTargetFailure | undefined) {
   return reason === "authority_unavailable"
     ? { status: 503, body: "Screen unavailable" }
-    : { status: 403, body: "Invalid or expired screen capability" };
+    : { status: 403, body: SCREEN_CAPABILITY_REFUSAL_BODY };
+}
+
+/** Strip tokens, secrets, and control characters before logging an upstream 4xx body excerpt. */
+export function sanitizeUpstreamBodyExcerpt(
+  body: string,
+  extraSecrets: Iterable<string> = [],
+): string {
+  const secrets = [
+    ...new Set(Array.from(extraSecrets, (value) => value.trim()).filter((v) => v.length >= 4)),
+  ].sort((a, b) => b.length - a.length);
+  let text = body;
+  for (const secret of secrets) {
+    text = text.replaceAll(secret, "[redacted]");
+  }
+  const withoutTokens = text
+    .replace(HEADER_OR_FIELD_TOKEN, (match) => {
+      const separator = match.search(/[:=]/);
+      return `${match.slice(0, separator + 1)} [redacted]`;
+    })
+    .replace(QUERY_TOKEN, "$1[redacted]")
+    .replace(AUTH_SCHEME_TOKEN, "$1 [redacted]");
+  return Array.from(withoutTokens, (char) => {
+    const code = char.charCodeAt(0);
+    return code < 32 || code === 127 ? " " : char;
+  })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, UPSTREAM_ERROR_EXCERPT_LIMIT);
 }
 
 export type ScreenTargetFailure =
@@ -143,12 +182,17 @@ export function safeProxyHeaders(
   headers: IncomingHttpHeaders,
   target?: Pick<ScreenProxyTarget, "protocol" | "hostname" | "port" | "headers">,
 ) {
+  const targetHeaderNames = new Set(
+    Object.keys(target?.headers ?? {}).map((key) => key.toLowerCase()),
+  );
   const forwarded: IncomingHttpHeaders = Object.fromEntries(
     Object.entries(headers).filter(([key, value]) => {
+      const lower = key.toLowerCase();
       return (
         value != null &&
         !isHttp2PseudoHeader(key) &&
-        !SENSITIVE_FORWARD_HEADERS.has(key.toLowerCase())
+        !SENSITIVE_FORWARD_HEADERS.has(lower) &&
+        !targetHeaderNames.has(lower)
       );
     }),
   );
