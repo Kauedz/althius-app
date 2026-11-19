@@ -1,4 +1,9 @@
-import type { AccountDetail, CommitteeEnrichmentRequest, Contact } from "@althius/contracts";
+import type {
+  AccountDetail,
+  CommitteeEnrichmentRequest,
+  CommitteeProviders,
+  Contact,
+} from "@althius/contracts";
 import {
   COMMITTEE_ENRICHMENT_REQUEST_VERSION,
   committeeCreditsForProviders,
@@ -12,12 +17,11 @@ import type {
   CommitteeChoice,
   CommitteeMethodId,
   CommitteeProviderId,
-  CommitteeProviders,
 } from "../../lib/accounts/committee-methods";
 import {
   COMMITTEE_METHODS,
-  chosenCommitteeProviders,
   choiceFor,
+  chosenCommitteeProviders,
   readCommitteeProviders,
   writeCommitteeProviders,
 } from "../../lib/accounts/committee-methods";
@@ -292,7 +296,10 @@ export function CommitteeSearch({
       const request: CommitteeEnrichmentRequest = {
         version: COMMITTEE_ENRICHMENT_REQUEST_VERSION,
         people,
-        providers,
+        // Every capability is spelled out, so the server never has to guess a default.
+        providers: Object.fromEntries(
+          COMMITTEE_METHODS.map((method) => [method.id, choiceFor(providers, method.id)]),
+        ) as CommitteeProviders,
       };
       await onAsk(bot as string, text, agentContext, request);
     } catch {
@@ -382,14 +389,10 @@ export function CommitteeSearch({
           <Trans>Find committee</Trans>
         </Button>
         {usesCredits ? (
-          <span className="text-xs text-muted-foreground">
-            {t`Reserves ${credits} credits`}
-          </span>
+          <span className="text-xs text-muted-foreground">{t`Reserves ${credits} credits`}</span>
         ) : null}
         {usesExternal ? (
-          <span className="text-xs text-muted-foreground">
-            {t`External providers: no credits`}
-          </span>
+          <span className="text-xs text-muted-foreground">{t`External providers: no credits`}</span>
         ) : null}
       </div>
       {failed ? (

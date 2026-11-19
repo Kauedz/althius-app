@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CommitteeEnrichmentRequestSchema,
   committeeCreditsForProviders,
   committeeEnrichmentAgentContext,
-  CommitteeEnrichmentRequestSchema,
 } from "./committee-enrichment-request.js";
 
 describe("committee enrichment requests", () => {

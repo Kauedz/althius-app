@@ -306,8 +306,7 @@ describe("CommitteeSearch", () => {
       ],
     });
     await choose("People", "4");
-    for (const id of ["profiles", "emails", "phones"])
-      await click(chip(id, "Combine all"));
+    for (const id of ["profiles", "emails", "phones"]) await click(chip(id, "Combine all"));
     await click(button("Find committee"));
     expect(onAsk).toHaveBeenCalledOnce();
     const [botId, text, agentContext, request] = onAsk.mock.calls[0] as unknown as [

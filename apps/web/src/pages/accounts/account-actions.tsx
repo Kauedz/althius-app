@@ -248,7 +248,7 @@ export function AccountActions({
               disabled={busy}
               onClick={() => void ask(parts.enrich(account))}
             >
-              <Sparkles strokeWidth={1.8} aria-hidden="true" />
+              <EnrichScribble size={16} />
               <Trans>Enrich account</Trans>
             </Button>
             <span className="text-xs text-muted-foreground">

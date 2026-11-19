@@ -10,8 +10,8 @@ import type {
   ReplyPreview,
   ThreadSnapshot,
 } from "@althius/contracts";
-import { committeeEnrichmentAgentContext } from "@althius/contracts";
 import {
+  committeeEnrichmentAgentContext,
   groupHasEnoughMembers,
   MessageBlock as MessageBlockSchema,
   resolveBotAvatarSet,
