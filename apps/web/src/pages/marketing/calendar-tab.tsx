@@ -755,6 +755,7 @@ export function MarketingCalendarTab() {
         onReject={postsApi.rejectPost}
         onDuplicate={postsApi.duplicatePost}
         onVerify={postsApi.verifyPost}
+        onDelete={postsApi.deletePost}
         onAskBot={(prompt) => void askBot(prompt)}
       />
     </div>

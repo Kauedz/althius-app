@@ -24,12 +24,19 @@ import {
   SheetHeader,
   SheetTitle,
   Textarea,
+  toast,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ExternalLink, MessageSquare } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ExternalLink, MessageSquare, Trash2 } from "lucide-react";
+import type { PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isoToLocalDateTimeInput, localDateTimeInputToIso } from "../../lib/calendar/date-grid";
 import { channelDisplayName } from "./channel-label";
+import { DeletePostDialog } from "./delete-post-dialog";
+import { friendlyPostError } from "./post-errors";
 import { type MediaItem, newStoredItem, PostMediaField } from "./post-media-field";
 import { PostStatusBadge } from "./post-status-badge";
 
@@ -37,6 +44,53 @@ const PLATFORM_LIMITS: Record<MarketingPostPlatform, { chars: number; hashtags: 
   instagram: { chars: 2200, hashtags: 30 },
   linkedin: { chars: 3000, hashtags: 5 },
 };
+
+const DRAWER_WIDTH_KEY = "althius:marketing-post-drawer-width";
+const DRAWER_MIN_WIDTH = 420;
+const DRAWER_DEFAULT_WIDTH = 520;
+const DRAWER_MAX_WIDTH = 1100;
+const DRAWER_STEP = 24;
+
+export function clampPostDrawerWidth(requested: number, viewportWidth = window.innerWidth) {
+  const max = Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, viewportWidth * 0.92));
+  return Math.max(DRAWER_MIN_WIDTH, Math.min(max, requested));
+}
+
+export function readPostDrawerWidth(viewportWidth = window.innerWidth) {
+  try {
+    const stored = Number(localStorage.getItem(DRAWER_WIDTH_KEY));
+    if (Number.isFinite(stored) && stored > 0) return clampPostDrawerWidth(stored, viewportWidth);
+  } catch {
+    /* Storage may be disabled. */
+  }
+  return clampPostDrawerWidth(DRAWER_DEFAULT_WIDTH, viewportWidth);
+}
+
+function usePostDrawerWidth() {
+  const [preferredWidth, setPreferredWidth] = useState(() => readPostDrawerWidth());
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const width = clampPostDrawerWidth(preferredWidth, viewportWidth);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAWER_WIDTH_KEY, String(preferredWidth));
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [preferredWidth]);
+
+  useEffect(() => {
+    const syncViewport = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
+
+  return {
+    width,
+    viewportWidth,
+    setWidth: (next: number) => setPreferredWidth(clampPostDrawerWidth(next)),
+  };
+}
 
 function parseHashtags(raw: string): string[] {
   return raw
@@ -60,6 +114,7 @@ export function PostComposerSheet({
   onReject,
   onDuplicate,
   onVerify,
+  onDelete,
   onAskBot,
 }: {
   open: boolean;
@@ -74,9 +129,19 @@ export function PostComposerSheet({
   onReject(id: string, reason?: string): Promise<ContentPost>;
   onDuplicate(id: string): Promise<ContentPost>;
   onVerify(id: string): Promise<ContentPost>;
+  onDelete(id: string): Promise<void>;
   onAskBot(prompt: string): void;
 }) {
   const { t } = useLingui();
+  const { width: drawerWidth, viewportWidth, setWidth: setDrawerWidth } = usePostDrawerWidth();
+  const maxDrawerWidth = Math.max(
+    DRAWER_MIN_WIDTH,
+    Math.min(DRAWER_MAX_WIDTH, viewportWidth * 0.92),
+  );
+  const resizable = viewportWidth >= 640;
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; width: number; direction: number } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [platform, setPlatform] = useState<MarketingPostPlatform>("instagram");
   const [format, setFormat] = useState<MarketingPostFormat>("post");
   const [channelId, setChannelId] = useState<string>("");
@@ -86,6 +151,10 @@ export function PostComposerSheet({
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [post, open]);
 
   useEffect(() => {
     setError(null);
@@ -123,6 +192,29 @@ export function PostComposerSheet({
     post?.status === "publishing" ||
     post?.status === "uncertain" ||
     post?.status === "missed";
+  const isPublishing = post?.status === "publishing";
+
+  function resizeDirection() {
+    return document.documentElement.dir === "rtl" ? -1 : 1;
+  }
+
+  function stopDrawerDrag(event: PointerEvent<HTMLDivElement>) {
+    drag.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  async function deleteCurrentPost() {
+    if (!post) return;
+    try {
+      await onDelete(post.id);
+      toast.success(t`Post deleted`);
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(friendlyPostError(error));
+    }
+  }
 
   const hashtags = parseHashtags(hashtagsRaw);
   const limits = PLATFORM_LIMITS[platform];
@@ -226,8 +318,66 @@ export function PostComposerSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 overflow-x-hidden overflow-y-auto sm:max-w-lg"
+        data-testid="post-drawer"
+        style={resizable ? { width: drawerWidth, maxWidth: drawerWidth } : undefined}
+        className={`flex w-full flex-col gap-0 overflow-x-hidden overflow-y-auto sm:max-w-lg ${dragging ? "transition-none" : ""}`}
       >
+        {resizable ? (
+          <div
+            role="separator"
+            tabIndex={0}
+            data-testid="post-drawer-resize-handle"
+            aria-label={t`Resize post drawer`}
+            aria-orientation="vertical"
+            aria-valuemin={DRAWER_MIN_WIDTH}
+            aria-valuemax={Math.round(maxDrawerWidth)}
+            aria-valuenow={Math.round(drawerWidth)}
+            className={`group absolute inset-y-0 start-0 z-30 flex w-2 cursor-col-resize touch-none items-center justify-center hover:bg-border/50 focus-visible:bg-border/50 focus-visible:outline-none ${dragging ? "" : "transition-colors duration-150"}`}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return;
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = {
+                x: event.clientX,
+                width: drawerWidth,
+                direction: resizeDirection(),
+              };
+              setDragging(true);
+            }}
+            onPointerMove={(event) => {
+              if (drag.current)
+                setDrawerWidth(
+                  drag.current.width + (drag.current.x - event.clientX) * drag.current.direction,
+                );
+            }}
+            onPointerUp={stopDrawerDrag}
+            onPointerCancel={stopDrawerDrag}
+            onLostPointerCapture={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                setDrawerWidth(
+                  drawerWidth +
+                    (event.key === "ArrowLeft" ? DRAWER_STEP : -DRAWER_STEP) * resizeDirection(),
+                );
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                setDrawerWidth(DRAWER_MIN_WIDTH);
+              } else if (event.key === "End") {
+                event.preventDefault();
+                setDrawerWidth(maxDrawerWidth);
+              }
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="h-10 w-0.5 rounded-full bg-border opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            />
+          </div>
+        ) : null}
         <SheetHeader className="border-b border-border pb-4">
           <div className="flex items-center justify-between gap-2 pe-6">
             <SheetTitle>{post ? post.title || t`Post details` : t`New post`}</SheetTitle>
@@ -432,6 +582,32 @@ export function PostComposerSheet({
 
           <div className="flex flex-wrap items-center gap-2">
             {post ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={<span className="inline-flex" tabIndex={isPublishing ? 0 : undefined} />}
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy || isPublishing}
+                    data-testid="post-drawer-delete"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                    <span>{t`Delete`}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {isPublishing
+                    ? t`A post that is being published can't be deleted right now.`
+                    : t`Delete post`}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+
+            {post ? (
               <Button
                 type="button"
                 variant="outline"
@@ -491,6 +667,15 @@ export function PostComposerSheet({
           </div>
         </div>
       </SheetContent>
+
+      {post ? (
+        <DeletePostDialog
+          open={confirmDelete}
+          title={post.title || post.caption || t`Post`}
+          onOpenChange={setConfirmDelete}
+          onConfirm={deleteCurrentPost}
+        />
+      ) : null}
     </Sheet>
   );
 }
