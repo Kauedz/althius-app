@@ -1,7 +1,8 @@
 import { cn } from "@althius/ui-web";
 
 /** The header stays put on vertical scroll, and the first column on horizontal scroll. */
-export const HEAD = "sticky top-0 z-2 bg-background text-xs font-normal text-muted-foreground";
+export const HEAD =
+  "label-brand sticky top-0 z-2 h-10 bg-background font-normal text-muted-foreground";
 export const FIRST_HEAD = cn(HEAD, "left-0 z-3");
 
 /**
@@ -11,7 +12,7 @@ export const FIRST_HEAD = cn(HEAD, "left-0 z-3");
  */
 export const FIRST_CELL = cn(
   "sticky left-0 z-1 bg-background",
-  "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-muted/50 before:opacity-0 before:transition-opacity",
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-foreground/[0.03] before:opacity-0 before:transition-opacity",
   "group-hover/row:before:opacity-100",
   "group-data-[found=true]/row:before:bg-accent group-data-[found=true]/row:before:opacity-100",
   "group-data-[state=selected]/row:before:bg-muted group-data-[state=selected]/row:before:opacity-100",
@@ -21,7 +22,7 @@ export const FIRST_CELL = cn(
 export const ACTIONS_HEAD = cn(HEAD, "right-0 z-3 bg-card");
 export const ACTIONS_CELL = cn(
   "sticky right-0 z-1 bg-card text-right",
-  "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-muted/50 before:opacity-0 before:transition-opacity",
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-foreground/[0.03] before:opacity-0 before:transition-opacity",
   "group-hover/row:before:opacity-100",
   "group-data-[found=true]/row:before:bg-accent group-data-[found=true]/row:before:opacity-100",
   "group-data-[state=selected]/row:before:bg-muted group-data-[state=selected]/row:before:opacity-100",

@@ -60,7 +60,7 @@ export function ColumnFilterHeader({
             type="button"
             aria-label={t`Filter ${label}`}
             data-filtered={filtered ? "true" : undefined}
-            className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-normal hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-normal hover:bg-accent hover:text-foreground focus-brand"
           />
         }
       >

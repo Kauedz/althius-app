@@ -22,13 +22,15 @@ export function AccountSection({
     <section
       id={id}
       aria-labelledby={`section-${id}`}
-      className={cn("flex scroll-mt-4 flex-col gap-3 border-b border-border py-6", className)}
+      className={cn("flex scroll-mt-4 flex-col gap-3 border-b border-border/60 py-6", className)}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id={`section-${id}`} className="flex items-baseline gap-2 text-lg font-medium">
+        <h3 id={`section-${id}`} className="label-brand flex items-baseline gap-2">
           {title}
           {count !== undefined ? (
-            <span className="text-sm font-normal text-muted-foreground">{count}</span>
+            <span className="text-sm font-normal tracking-normal text-muted-foreground tabular-nums normal-case">
+              {count}
+            </span>
           ) : null}
         </h3>
         {action}
