@@ -245,7 +245,7 @@ async function main() {
             "exec",
             "playwright",
             "test",
-            ...(e2eSpec ? [e2eSpec] : []),
+            ...(e2eSpec ? e2eSpec.split(",") : []),
             ...(e2eGrep ? ["--grep", e2eGrep] : []),
             ...(shard ? ["--shard", shard] : []),
           ],
