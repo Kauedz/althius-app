@@ -96,7 +96,7 @@ test("compact bot sidebar hides previews and preserves roster status accessibly"
     (element) => element.getBoundingClientRect().height,
   );
   expect(compactHeight).toBeLessThan(comfortableHeight);
-  expect(compactHeight).toBeGreaterThanOrEqual(44);
+  expect(compactHeight).toBeGreaterThanOrEqual(36);
   await captureScreenshot(page, testInfo, "sidebar-density-compact-unread");
 
   await page.reload();
@@ -124,7 +124,7 @@ test("compact bot sidebar hides previews and preserves roster status accessibly"
     );
     await expect(previewRow.locator('[data-roster-status="running"]')).toHaveCSS(
       "font-weight",
-      "600",
+      "500",
     );
     await expect(previewRow).not.toContainText("keep working until I stop you");
     await captureScreenshot(page, testInfo, "sidebar-density-compact-working");

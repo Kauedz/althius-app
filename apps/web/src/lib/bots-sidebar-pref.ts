@@ -29,9 +29,9 @@ export function writeBotsSidebarCollapsed(
   }
 }
 
-export const BOTS_SIDEBAR_MINI_WIDTH = 72;
-export const BOTS_SIDEBAR_DEFAULT_WIDTH = 316;
-export const BOTS_SIDEBAR_MIN_WIDTH = 240;
+export const BOTS_SIDEBAR_MINI_WIDTH = 64;
+export const BOTS_SIDEBAR_DEFAULT_WIDTH = 312;
+export const BOTS_SIDEBAR_MIN_WIDTH = 248;
 export const BOTS_SIDEBAR_MAX_WIDTH = 480;
 export const BOTS_SIDEBAR_SNAP_WIDTH = 160;
 const MIN_CHAT_WIDTH = 320;

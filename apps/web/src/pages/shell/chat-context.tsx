@@ -62,10 +62,7 @@ function ReplyThumbnail({
 export function TimeSeparator({ createdAt, locale }: { createdAt: string; locale: string }) {
   const { t } = useLingui();
   return (
-    <h3
-      data-testid="time-separator"
-      className="my-3 select-none text-center text-xs font-normal text-muted-foreground"
-    >
+    <h3 data-testid="time-separator" className="label-brand my-4 select-none text-center">
       {formatTimeSeparator(createdAt, locale, { today: t`Today`, yesterday: t`Yesterday` })}
     </h3>
   );

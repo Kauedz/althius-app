@@ -1,6 +1,7 @@
 import { cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useSyncExternalStore } from "react";
+import { SubtleNumber } from "../../components/SubtleNumber";
 import { isAnyMarketingEnabled, subscribeMarketingFlags } from "../../lib/bootstrap";
 import type { ShellModuleId } from "../../lib/shell-modules";
 import { visibleShellModules } from "../../lib/shell-modules";
@@ -34,10 +35,7 @@ export function ModuleMenu({
     approvals: t`Approvals`,
   };
   return (
-    <nav
-      aria-label={t`Modules`}
-      className="flex flex-col gap-0.5 border-t border-sidebar-border px-2.5 pt-2 pb-2"
-    >
+    <nav aria-label={t`Modules`} className="flex flex-col gap-0.5 px-2 pt-1 pb-2">
       {modules.map(({ id }) => {
         const Icon = MODULE_ICONS[id];
         const selected = id === active;
@@ -51,13 +49,19 @@ export function ModuleMenu({
             title={mini ? labels[id] : undefined}
             onClick={() => onSelect(id)}
             className={cn(
-              "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              "focus-brand relative flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-[14px] font-normal text-foreground/80 transition-colors hover:bg-foreground/[0.04] hover:text-foreground",
               mini && "justify-center px-0",
-              selected && "bg-sidebar-accent text-sidebar-accent-foreground",
+              selected && "bg-raised text-foreground",
             )}
           >
+            {selected && !mini ? (
+              <span
+                aria-hidden="true"
+                className="absolute start-0 top-2 bottom-2 w-[3px] rounded-e-full bg-primary"
+              />
+            ) : null}
             <span className="relative shrink-0">
-              <Icon size={20} weight="regular" aria-hidden="true" />
+              <Icon size={18} weight="regular" aria-hidden="true" />
               {mini && count > 0 ? (
                 <span
                   aria-hidden="true"
@@ -70,10 +74,12 @@ export function ModuleMenu({
             {!mini && count > 0 ? (
               <span
                 aria-hidden="true"
-                data-module-waiting
-                className="ms-auto min-w-5 rounded-full bg-unread px-1.5 text-center text-[11px] leading-5 font-medium text-primary-foreground tabular-nums"
+                className="ms-auto inline-flex items-center text-[12px] font-normal text-muted-foreground tabular-nums"
               >
-                {count}
+                <span data-module-waiting className="sr-only">
+                  {count}
+                </span>
+                <SubtleNumber value={count} />
               </span>
             ) : null}
           </button>

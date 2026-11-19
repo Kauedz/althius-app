@@ -145,18 +145,10 @@ it("opens integrations and keeps the existing account actions and links", async 
   await act(async () => connect.click());
   expect(onIntegrations).toHaveBeenCalledOnce();
   const menu = document.querySelector('[data-slot="popover-content"]')!;
-  expect([...menu.querySelectorAll("button, a")].map((row) => row.textContent)).toEqual([
-    "System",
-    "Light",
-    "Dark",
-    "Settings",
-    "Skills",
-    "Artifacts",
-    "Board",
-    "Usage",
-    "Help",
-    "Log out",
-  ]);
+  expect(menu.querySelector('[data-testid="account-menu-header"]')).not.toBeNull();
+  expect(
+    [...menu.querySelectorAll("[data-account-menu-row]")].map((row) => row.textContent),
+  ).toEqual(["Settings", "Skills", "Artifacts", "Board", "Usage", "Help", "Log out"]);
   expect(host.querySelector('[data-testid="user-menu-trigger"]')?.getAttribute("aria-label")).toBe(
     "Account menu for Demo User",
   );

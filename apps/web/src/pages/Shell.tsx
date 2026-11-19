@@ -81,6 +81,7 @@ import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
 import { ArchivedChats } from "./shell/archived-chats";
+import { BotRail } from "./shell/bot-rail";
 import { ChatContextMenu } from "./shell/chat-context-menu";
 import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
@@ -890,14 +891,52 @@ function SpaceShell() {
         collapsed={botsSidebarCollapsed}
         mini={miniSidebar}
         setCollapsedPref={setBotsSidebarCollapsedPref}
-        createMenuOpen={createMenuOpen}
-        setCreateMenuOpen={setCreateMenuOpen}
         search={search}
         bots={bots}
-        setPanel={setPanel}
         navigate={navigate}
-        setNewSpaceOpen={dialogs.setNewSpaceOpen}
-        setCreateBotOpen={dialogs.setCreateBotOpen}
+        renderRail={(accountMenu) => (
+          <BotRail
+            mini={miniSidebar}
+            sidebarGroups={sidebarGroups}
+            collapsedSidebarSections={collapsedSidebarSections}
+            bootstrapMe={bootstrapMe}
+            botSections={botSections}
+            spaces={spaces}
+            bots={bots}
+            rosterDropKey={rosterDrop.rosterDropKey}
+            setRosterDropKey={rosterDrop.setRosterDropKey}
+            rosterDropAction={rosterDrop.rosterDropAction}
+            applyRosterDrop={rosterDrop.applyRosterDrop}
+            openSpaceChat={openSpaceChat}
+            spaceMenuAnchor={dialogs.spaceMenuAnchor}
+            setSpaceMenu={dialogs.setSpaceMenu}
+            setRenameSectionTarget={dialogs.setRenameSectionTarget}
+            setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
+            toggleSidebarSection={toggleSidebarSection}
+            inGroup={inGroup}
+            active={active}
+            activeGroup={activeGroup}
+            dismissedRunErrorIds={composer.dismissedRunErrorIds}
+            displayedRunError={composer.displayedRunError}
+            draggedBotId={rosterDrop.draggedBotId}
+            setDraggedBotId={rosterDrop.setDraggedBotId}
+            botMenu={botMenu}
+            setBotMenu={setBotMenu}
+            reorderRosterBot={roster.reorderRosterBot}
+            activeSnapshot={activeSnapshot}
+            botMenuContent={botMenuContent}
+            createMenuOpen={createMenuOpen}
+            setCreateMenuOpen={setCreateMenuOpen}
+            setMobileSidebarOpen={setMobileSidebarOpen}
+            setPanel={setPanel}
+            navigate={navigate}
+            setNewSpaceOpen={dialogs.setNewSpaceOpen}
+            setCreateBotOpen={dialogs.setCreateBotOpen}
+            onIntegrations={() => setOverlay({ kind: "integrations" })}
+            onRestorePanel={() => setBotsSidebarCollapsedPref(false)}
+            accountMenu={accountMenu}
+          />
+        )}
         roster={
           <SidebarRoster
             mini={miniSidebar}
@@ -946,6 +985,7 @@ function SpaceShell() {
         user={session.data?.user}
         ticketBoardEnabled={Boolean(bootstrapMe?.ticketBoardEnabled)}
         publishedAppsEnabled={Boolean(bootstrapMe?.publishedAppsEnabled)}
+        computerSettingsEnabled={settingsNavItems.some((item) => item.id === "computer")}
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}

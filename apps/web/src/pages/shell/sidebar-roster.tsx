@@ -305,7 +305,7 @@ export function SidebarRoster({
                       avatarSet={item.chat.avatarSet}
                       color={item.chat.color}
                       identity={item.chat.id}
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={mini ? 36 : compact ? 24 : 32}
                       status={item.chat.status}
                     />
                   ) : (
@@ -315,7 +315,7 @@ export function SidebarRoster({
                           ? (activeSnapshot.members ?? item.chat.members)
                           : item.chat.members
                       }
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={mini ? 36 : compact ? 24 : 32}
                     />
                   );
                 const chatTrigger = (
@@ -393,14 +393,14 @@ export function SidebarRoster({
                       mini
                         ? "mx-auto size-12 justify-center rounded-xl"
                         : compact
-                          ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
-                          : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
-                    } text-start ${
+                          ? "w-full min-h-9 gap-2.5 rounded-lg px-2.5 py-1.5"
+                          : "w-full gap-2.5 rounded-lg px-2.5 py-2"
+                    } text-start transition-colors ${
                       item.kind === "bot" ? "cursor-grab active:cursor-grabbing" : ""
                     } ${
                       selected || rosterDropKey === rowDropKey
-                        ? "bg-sidebar-accent"
-                        : "group-hover/row:bg-accent"
+                        ? "bg-raised"
+                        : "hover:bg-foreground/[0.04]"
                     }`}
                   >
                     {mini ? (
