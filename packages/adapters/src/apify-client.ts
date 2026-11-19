@@ -12,6 +12,25 @@ export const APIFY_DEFAULT_TIMEOUT_SECONDS = 40;
 
 const OUT_OF_BALANCE_ERROR = /usage|limit|credit|payment|budget|insufficient/i;
 
+/** Apify answers this (402) when the account already runs as many actors as its plan allows: busy, not unpaid. */
+const CONCURRENT_RUNS_LIMIT = "concurrent-runs-limit-exceeded";
+/** Some actors refuse a run whose charge cap is below their own minimum. */
+const CHARGE_BELOW_MINIMUM = "max-total-charge-usd-below-minimum";
+const MIN_ACTOR_CHARGE_USD = 0.5;
+
+/** Whether an Apify refusal is worth one more try, and how: after a short wait, or with the actor's minimum cap. */
+function apifyRetry(
+  type: string | undefined,
+  maxChargeUsd: number | undefined,
+): { waitMs?: number; maxChargeUsd?: number } | null {
+  if (type === CONCURRENT_RUNS_LIMIT)
+    return { waitMs: 5_000, ...(maxChargeUsd ? { maxChargeUsd } : {}) };
+  if (type === CHARGE_BELOW_MINIMUM) {
+    return { maxChargeUsd: Math.max(MIN_ACTOR_CHARGE_USD, maxChargeUsd ?? 0) };
+  }
+  return null;
+}
+
 /**
  * Runs one actor and returns the rows it produced. The call waits for the run to finish (`run-sync-get-dataset-items`),
  * so it needs no polling and no library. Failures throw `EnrichmentCallError`: a refusal for payment or a usage limit
@@ -27,6 +46,8 @@ export async function runApifyActor(input: {
   build?: string;
   memoryMbytes?: number;
   fetcher?: typeof fetch;
+  /** Set on the one retry after a busy account or a charge cap below the actor's minimum. */
+  retried?: boolean;
 }): Promise<unknown[]> {
   const timeoutSeconds = input.timeoutSeconds ?? APIFY_DEFAULT_TIMEOUT_SECONDS;
   const query = new URLSearchParams({
@@ -64,6 +85,15 @@ export async function runApifyActor(input: {
       error?: { type?: string; message?: string };
     } | null;
     const reason = `${body?.error?.type ?? ""} ${body?.error?.message ?? ""}`;
+    const retry = apifyRetry(body?.error?.type, input.maxChargeUsd);
+    if (retry && !input.retried) {
+      if (retry.waitMs) await new Promise((resolve) => setTimeout(resolve, retry.waitMs));
+      return runApifyActor({ ...input, maxChargeUsd: retry.maxChargeUsd, retried: true });
+    }
+    if (body?.error?.type === CONCURRENT_RUNS_LIMIT) {
+      getLogger().warn("apify concurrent runs limit reached", { actor: input.actorId });
+      throw new EnrichmentCallError("unavailable", "The data service is busy.", response.status);
+    }
     if (response.status === 401) {
       getLogger().error("apify key was rejected", { actor: input.actorId, status: 401 });
       throw new EnrichmentCallError("not_configured", "The data service key was rejected.", 401);
@@ -135,24 +165,38 @@ export async function runApifyActorCollect(input: {
       ? { memory: String(Math.round(input.memoryMbytes)) }
       : {}),
   });
-  let response: Response;
-  try {
-    response = await fetcher(
-      `${APIFY_BASE_URL}/acts/${encodeURIComponent(input.actorId)}/runs?${query}`,
-      {
-        method: "POST",
-        headers,
-        body: JSON.stringify(input.input),
-        signal: AbortSignal.timeout(20_000),
-      },
-    );
-  } catch (error) {
-    getLogger().warn("apify run network error", {
-      actor: input.actorId,
-      name: error instanceof Error ? error.name : "unknown",
-    });
-    throw new EnrichmentCallError("unavailable", "The data run could not be reached.");
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetcher(
+        `${APIFY_BASE_URL}/acts/${encodeURIComponent(input.actorId)}/runs?${query}`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(input.input),
+          signal: AbortSignal.timeout(20_000),
+        },
+      );
+    } catch (error) {
+      getLogger().warn("apify run network error", {
+        actor: input.actorId,
+        name: error instanceof Error ? error.name : "unknown",
+      });
+      throw new EnrichmentCallError("unavailable", "The data run could not be reached.");
+    }
+    if (response.ok || attempt > 0) break;
+    const type = (
+      (await response
+        .clone()
+        .json()
+        .catch(() => null)) as { error?: { type?: string } } | null
+    )?.error?.type;
+    const retry = apifyRetry(type, input.maxChargeUsd);
+    if (!retry) break;
+    if (retry.waitMs) await new Promise((resolve) => setTimeout(resolve, retry.waitMs));
+    if (retry.maxChargeUsd) query.set("maxTotalChargeUsd", String(retry.maxChargeUsd));
   }
+  if (!response) throw new EnrichmentCallError("unavailable", "The data run could not be reached.");
   if (!response.ok) await throwApifyError(response, input.actorId);
   const started = ((await response.json().catch(() => null)) as { data?: ApifyRunState } | null)
     ?.data;
@@ -219,6 +263,10 @@ async function throwApifyError(response: Response, actorId: string): Promise<nev
     error?: { type?: string; message?: string };
   } | null;
   const reason = `${body?.error?.type ?? ""} ${body?.error?.message ?? ""}`;
+  if (body?.error?.type === CONCURRENT_RUNS_LIMIT) {
+    getLogger().warn("apify concurrent runs limit reached", { actor: actorId });
+    throw new EnrichmentCallError("unavailable", "The data service is busy.", response.status);
+  }
   if (response.status === 401) {
     getLogger().error("apify key was rejected", { actor: actorId, status: 401 });
     throw new EnrichmentCallError("not_configured", "The data service key was rejected.", 401);

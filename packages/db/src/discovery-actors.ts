@@ -39,7 +39,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
       mapper: "jobs_linkedin_fallback",
       inputTemplate: {
         keywords: "{{keywordsOr}}",
-        location: "Brazil",
+        location: "{{location}}",
         datePosted: "r2592000",
         limit: "{{limit}}",
       },
@@ -54,7 +54,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
       mapper: "jobs_linkedin_fallback",
       inputTemplate: {
         titles: "{{queries}}",
-        locations: ["Brazil"],
+        locations: ["{{location}}"],
         publishedAt: "r2592000",
         rows: "{{limit}}",
       },
@@ -65,9 +65,10 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
     {
       signal,
       actorId: "zen-studio~gupy-jobs-scraper",
+      // First for Gupy (57 users/month, every run of the last 30 days succeeded). One search term per run.
       priority: 4,
       mapper: "jobs_gupy",
-      inputTemplate: { searchTerm: "{{query}}", maxResults: "{{limit}}" },
+      inputTemplate: { searchTerm: "{{query}}", state: "{{stateName}}", maxResults: "{{limit}}" },
       maxWaitSecs: 90,
       memoryMbytes: 1024,
       estCostMicros: 3000,
@@ -75,6 +76,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
     {
       signal,
       actorId: "latinamericadata~gupy-vagas-brasil",
+      // Reserve for Gupy: few users, and with a state filter or several terms it answered an error row in tests.
       priority: 5,
       mapper: "jobs_gupy",
       inputTemplate: { searchTerms: "{{queries}}", maxItems: "{{limit}}" },
@@ -244,7 +246,7 @@ export async function seedDiscoveryActors(
       if (isStaleJobTemplate(actor.actorId, existing.inputTemplate)) {
         await db.discoveryActor.update({
           where: { id: existing.id },
-          data: { inputTemplate: actor.inputTemplate },
+          data: { inputTemplate: actor.inputTemplate, priority: actor.priority },
         });
       }
       continue;

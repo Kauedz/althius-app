@@ -227,6 +227,22 @@ export async function discoverySearch(
     } as DiscoverySearchResult;
   }
 
+  // A job-openings search reads job boards by role: without roles there is nothing to search for, and the scrape
+  // would come back with every job in the country. The bot is asked for the roles instead of an empty answer.
+  const jobsRecipe = input.signal ? SIGNAL_DISCOVERY_RECIPES[input.signal] : undefined;
+  if (jobsRecipe?.source === "jobs" && !(criteria.jobRoles?.length ?? 0)) {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error: "A job-openings search needs the job titles to look for.",
+      reason: "job_roles_needed",
+      guidance:
+        'Call discovery_search again at once with roles: up to three job titles taken from the person\'s words, as they are written in Brazilian job posts (for sales: "Gerente comercial", "Executivo de vendas", "SDR"). Do not ask the person unless their words name no role or area at all.',
+    } as DiscoverySearchResult;
+  }
+
   // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
   let held: DiscoveryReservation | undefined;
   if (deps.credits) {

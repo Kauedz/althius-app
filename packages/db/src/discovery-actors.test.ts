@@ -124,9 +124,10 @@ describe("stale job actor templates", () => {
     expect(update).toHaveBeenCalledWith({
       where: { id: "v1" },
       data: {
+        priority: 2,
         inputTemplate: {
           keywords: "{{keywordsOr}}",
-          location: "Brazil",
+          location: "{{location}}",
           datePosted: "r2592000",
           limit: "{{limit}}",
         },

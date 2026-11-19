@@ -85,7 +85,7 @@ describe("the people actors", () => {
       ha.input({ ...lookup, companyLinkedinUrl: "https://www.linkedin.com/company/acme" }),
     ).toMatchObject({
       companies: ["https://www.linkedin.com/company/acme"],
-      profileScraperMode: "Full + email search",
+      profileScraperMode: "Full + email search ($12 per 1k)",
     });
     expect(
       ha.members(

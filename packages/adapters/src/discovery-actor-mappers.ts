@@ -391,7 +391,9 @@ export function mapGupyJobRows(rows: unknown[], signalId: string): ScrapedCompan
     if (!name) continue;
     const title = first(item.name, item.title, item.jobTitle) ?? "Vaga aberta";
     const domain =
-      extractDomainFromText(first(item.companyWebsite, item.website, item.domain)) ?? undefined;
+      extractDomainFromText(
+        first(item.companyWebsite, item.careerPageWebsite, item.website, item.domain),
+      ) ?? undefined;
     const city = first(item.city, record(item.address)?.city);
     const state =
       parseBrStateCode(first(item.state, record(item.address)?.state)) ?? first(item.state);

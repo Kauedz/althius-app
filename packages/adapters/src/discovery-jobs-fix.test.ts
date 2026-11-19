@@ -6,6 +6,7 @@ import {
   DiscoveryActorRegistry,
   expandActorInput,
 } from "./discovery-actor-registry.js";
+import { actorPlace } from "./platform-jobs-discovery.js";
 
 describe("job openings scrape fixes", () => {
   it("drops postings plainly outside Brazil and keeps Brazilian or unspecified ones", () => {
@@ -44,6 +45,15 @@ describe("job openings scrape fixes", () => {
         { queries: ["SDR", "BDR"], limit: 5 },
       ),
     ).toEqual({ searchTerm: "SDR", searchTerms: ["SDR", "BDR"] });
+  });
+
+  it("points the actors at the state and city asked for", () => {
+    expect(actorPlace({})).toEqual({ location: "Brazil", states: [], stateName: "" });
+    expect(actorPlace({ state: "sp", cities: ["Campinas"] })).toEqual({
+      location: "Campinas, São Paulo, Brazil",
+      states: ["SP"],
+      stateName: "São Paulo",
+    });
   });
 
   it("groups actors by the source they read", () => {
@@ -121,7 +131,11 @@ describe("job openings scrape fixes", () => {
       urls.push(url);
       if (url.includes("/runs?")) {
         const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-        expect(body).toEqual({ searchTerm: "Gerente comercial", maxResults: 20 });
+        expect(body).toEqual({
+          searchTerm: "Gerente comercial",
+          state: "São Paulo",
+          maxResults: 20,
+        });
         return Response.json({ data: { id: "g1", status: "SUCCEEDED", defaultDatasetId: "gd" } });
       }
       return Response.json([
@@ -132,7 +146,12 @@ describe("job openings scrape fixes", () => {
     const res = await registry.runSignal({
       signal: "abertura-de-vagas",
       token: "tok",
-      variables: { queries: ["Gerente comercial"], limit: 20 },
+      variables: {
+        queries: ["Gerente comercial"],
+        limit: 20,
+        states: ["SP"],
+        stateName: "São Paulo",
+      },
       maxChargeUsd: 0.1,
       family: "gupy",
       deadlineAt: Date.now() + 60_000,

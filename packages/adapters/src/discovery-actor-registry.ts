@@ -36,6 +36,10 @@ export type ActorTemplateVariables = {
   limit: number;
   country?: string;
   location?: string;
+  /** Brazilian state codes asked for (SP, RJ), for actors that filter by them. */
+  states?: string[];
+  /** The state's full name ("São Paulo"), for actors that take it spelled out; empty for the whole country. */
+  stateName?: string;
 };
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -93,6 +97,8 @@ export function expandActorInput(
     if (value === "{{country}}") return country;
     if (value === "{{countryLower}}") return country.toLowerCase();
     if (value === "{{location}}") return vars.location ?? "Brazil";
+    if (value === "{{states}}") return vars.states ?? [];
+    if (value === "{{stateName}}") return vars.stateName ?? "";
     if (Array.isArray(value)) return value.map(resolveValue);
     if (value && typeof value === "object") {
       return expandActorInput(value as Record<string, unknown>, vars);

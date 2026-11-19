@@ -180,7 +180,8 @@ const harvestapiLinkedinEmployees: PeopleActor = {
     return {
       companies: [lookup.companyLinkedinUrl],
       maxItems: Math.max(10, lookup.limit * 3),
-      profileScraperMode: "Full + email search",
+      // The value must be the store's exact option label: the bare "Full + email search" is refused as invalid input.
+      profileScraperMode: "Full + email search ($12 per 1k)",
     };
   },
   members(rows, lookup) {
@@ -303,7 +304,8 @@ const harvestapiCompanyLinkedin: CompanyLinkedinActor = {
   maxChargeUsd: 0.05,
   input(lookup) {
     return {
-      searches: [lookup.domain ?? lookup.company],
+      // The actor searches LinkedIn by company name: a bare domain finds nothing.
+      searches: [lookup.company || lookup.domain],
     };
   },
   url(rows) {
@@ -415,13 +417,15 @@ const vdrmotaContactScraper: ContactActor = {
   id: "vdrmota~contact-info-scraper",
   costPerRunUsd: 0,
   costPerSiteUsd: 0.015,
-  maxChargeUsd: 0.05,
+  // Apify refuses a run of this actor capped below $0.50; it still costs cents.
+  maxChargeUsd: 0.5,
   timeoutSeconds: 60,
   input(domain) {
     return {
       startUrls: [{ url: `https://${domain}` }],
       maxRequestsPerStartUrl: 5,
       sameDomain: true,
+      proxyConfig: { useApifyProxy: true },
     };
   },
   contacts(rows) {

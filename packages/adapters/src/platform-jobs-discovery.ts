@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { segmentCnaes } from "@althius/contracts";
+import { BRAZIL_STATES, segmentCnaes } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
@@ -37,6 +37,8 @@ const MATCH_RESERVE_MS = 15_000;
 /** Bumped when the scrape inputs change, so a cached scrape from the old inputs is not served again. */
 const SCRAPE_CACHE_VERSION = 2;
 const MAX_CHARGE_PER_JOBS_RUN_USD = 0.5;
+/** Gupy runs per search (one per role). */
+const MAX_GUPY_RUNS = 2;
 /** A Gupy run reads one term and costs cents; its cap is lower than LinkedIn's. */
 const MAX_CHARGE_PER_GUPY_RUN_USD = 0.1;
 
@@ -61,6 +63,23 @@ function titleMatchesRoles(title: string | undefined, roles: string[]): boolean 
       token.length >= 3 ? foldedTitle.includes(token) : titleWords.has(token),
     );
   });
+}
+
+/** Where the actors look: the state (and its first city) the person asked for, else all of Brazil. */
+export function actorPlace(criteria: Pick<DiscoveryCriteria, "state" | "cities">): {
+  location: string;
+  states: string[];
+  stateName: string;
+} {
+  const code = criteria.state?.trim().toUpperCase();
+  const state = code ? BRAZIL_STATES.find((s) => s.code === code) : undefined;
+  const city = criteria.cities?.find((c) => c.trim())?.trim();
+  if (!state) return { location: "Brazil", states: [], stateName: "" };
+  return {
+    location: city ? `${city}, ${state.name}, Brazil` : `${state.name}, Brazil`,
+    states: [state.code],
+    stateName: state.name,
+  };
 }
 
 type JobsPrisma = MapsFirstDeps["prisma"] &
@@ -162,6 +181,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
         (scope?.deadlineMs ?? DEFAULT_SCRAPE_WINDOW_MS) - MATCH_RESERVE_MS,
       );
       const deadlineAt = Date.now() + windowMs;
+      const place = actorPlace(criteria);
       const families: Array<string | undefined> = this.deps.actorId
         ? [undefined]
         : [...new Set((await this.registry.actorsFor(signal)).map(actorFamily))];
@@ -176,11 +196,12 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
             1_000_000,
         ),
         async (spend) => {
-          // LinkedIn reads every role in one run; Gupy takes one search term, so it runs once per role. All of them run
-          // at once and add up: one source that is slow or empty no longer leaves the search with nothing.
+          // Every source at once, adding up: one that is slow or empty no longer leaves the search with nothing.
+          // LinkedIn reads every role in one run; Gupy reads one term per run, so it runs for the first two roles only,
+          // which keeps the search within the few concurrent runs a small Apify plan allows.
           const runs = families.flatMap((family) =>
             family === "gupy"
-              ? roles.map((role) => ({ family, queries: [role] }))
+              ? roles.slice(0, MAX_GUPY_RUNS).map((role) => ({ family, queries: [role] }))
               : [{ family, queries: roles }],
           );
           const settled = await Promise.allSettled(
@@ -193,6 +214,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
                   queries: run.queries,
                   limit: share,
                   country: criteria.country,
+                  ...place,
                 },
                 maxChargeUsd:
                   run.family === "gupy" ? MAX_CHARGE_PER_GUPY_RUN_USD : MAX_CHARGE_PER_JOBS_RUN_USD,
