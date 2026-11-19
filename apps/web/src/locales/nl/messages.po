@@ -13642,3 +13642,15 @@ msgstr ""
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr ""
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Notices"
+msgstr ""
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Nothing new right now."
+msgstr ""
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "See activity"
+msgstr ""

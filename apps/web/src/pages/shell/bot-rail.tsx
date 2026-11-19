@@ -98,6 +98,10 @@ export type BotRailProps = {
   onIntegrations: () => void;
   onRestorePanel: () => void;
   accountMenu: ReactNode;
+  /** Module icons shown above the bots while the nav panel is closed. */
+  modules?: ReactNode;
+  /** Bell/notices launcher shown in the rail footer while the nav panel is closed. */
+  notices?: ReactNode;
 };
 
 type RailItemCardProps = {
@@ -375,6 +379,8 @@ export function BotRail({
   onIntegrations,
   onRestorePanel,
   accountMenu,
+  modules,
+  notices,
 }: BotRailProps) {
   const { t } = useLingui();
   const hasWindowChrome = Boolean(desktopBridge());
@@ -425,6 +431,13 @@ export function BotRail({
         {hasWindowChrome ? <WindowChrome /> : null}
         <AlthiusMark className="h-7 w-auto text-sidebar-foreground" />
       </div>
+
+      {modules ? (
+        <div className="flex w-full shrink-0 flex-col items-center">
+          {modules}
+          <hr aria-hidden="true" className="m-0 mt-1 h-px w-8 border-0 bg-edge/70" />
+        </div>
+      ) : null}
 
       <div
         ref={railRef}
@@ -742,6 +755,8 @@ export function BotRail({
             </PopoverContent>
           ) : null}
         </Popover>
+
+        {notices}
 
         <IconTooltip side="inline-end" label={t`Connect apps`}>
           <Button

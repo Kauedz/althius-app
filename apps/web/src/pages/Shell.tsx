@@ -205,7 +205,7 @@ function SpaceShell() {
     refreshBots,
   } = roster;
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(false);
+  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(true);
   useEffect(() => {
     setBotsSidebarCollapsed(readBotsSidebarCollapsed(userId));
   }, [userId]);
@@ -894,7 +894,7 @@ function SpaceShell() {
         search={search}
         bots={bots}
         navigate={navigate}
-        renderRail={(accountMenu) => (
+        renderRail={({ accountMenu, modules, notices }) => (
           <BotRail
             mini={miniSidebar}
             sidebarGroups={sidebarGroups}
@@ -935,6 +935,8 @@ function SpaceShell() {
             onIntegrations={() => setOverlay({ kind: "integrations" })}
             onRestorePanel={() => setBotsSidebarCollapsedPref(false)}
             accountMenu={accountMenu}
+            modules={modules}
+            notices={notices}
           />
         )}
         roster={

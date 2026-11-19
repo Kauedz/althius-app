@@ -29,6 +29,10 @@ describe("bots sidebar collapse preference", () => {
         },
       },
     });
+    // Rail-only shell is the default until the person opens the nav panel.
+    expect(readBotsSidebarCollapsed(null)).toBe(true);
+    expect(readBotsSidebarCollapsed("user-1")).toBe(true);
+    writeBotsSidebarCollapsed("user-1", false);
     expect(readBotsSidebarCollapsed("user-1")).toBe(false);
     writeBotsSidebarCollapsed("user-1", true);
     expect(readBotsSidebarCollapsed("user-1")).toBe(true);

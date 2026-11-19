@@ -6,13 +6,17 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Sidebar,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Bell, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { AnnouncementCard } from "../../components/AnnouncementCard";
+import { IconTooltip } from "../../components/IconTooltip";
 import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { AccountMenu, ConnectAppsPill } from "../../components/SidebarFooter";
@@ -36,13 +40,75 @@ import { ActivityList } from "../ActivityList";
 import { SidebarOnboardingChip } from "../company-graph";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
-import { ModuleMenu } from "./module-menu";
+import { ModuleMenu, RailModuleMenu } from "./module-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
 type User = { name?: string | null; email?: string; image?: string | null };
 
-/** Two-column sidebar: 64px Grok Bot rail on the left + 248px collapsible OpenMausBot nav panel. */
+/** What the shell hands the rail to place: the account menu always, module icons only while the panel is closed. */
+export type RailSlots = {
+  accountMenu: ReactNode;
+  modules: ReactNode;
+  notices: ReactNode;
+};
+
+/**
+ * Bell in the rail footer. Onboarding, passkey offer, announcements and the free-plan notice live here
+ * instead of stacking up in the sidebar; "Ver atividade" opens the nav panel in activity mode.
+ */
+function RailNotices({
+  children,
+  onOpenActivity,
+}: {
+  children: ReactNode;
+  onOpenActivity: () => void;
+}) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <IconTooltip side="inline-end" label={t`Notices`}>
+        <PopoverTrigger
+          aria-label={t`Notices`}
+          data-testid="rail-notices-trigger"
+          className="focus-brand app-no-drag flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
+        >
+          <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
+        </PopoverTrigger>
+      </IconTooltip>
+      <PopoverContent
+        side="right"
+        align="end"
+        sideOffset={10}
+        data-testid="rail-notices"
+        className="app-no-drag w-[320px] gap-3 rounded-2xl p-3"
+      >
+        <div className="peer space-y-2 empty:hidden">{children}</div>
+        <p className="hidden px-1 text-[13px] text-muted-foreground peer-empty:block">
+          <Trans>Nothing new right now.</Trans>
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-testid="rail-notices-activity"
+          className="w-full justify-start rounded-lg"
+          onClick={() => {
+            setOpen(false);
+            onOpenActivity();
+          }}
+        >
+          <Trans>See activity</Trans>
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Grok Bot style shell: the 64px rail (modules, bots, notices, apps, account) is all you see by default.
+ * The 248px OpenMausBot nav panel (search, activity, roster with sections, archived) opens only from its toggle.
+ */
 export function ShellSidebar({
   isMobile,
   mobileOpen,
@@ -79,7 +145,7 @@ export function ShellSidebar({
   search: SidebarSearch;
   bots: Bot[];
   navigate: (path: string) => void;
-  renderRail: (accountMenu: ReactNode) => ReactNode;
+  renderRail: (slots: RailSlots) => ReactNode;
   roster: ReactNode;
   archived: ReactNode;
   footerLogos: Array<{ name: string; logo?: string | null }>;
@@ -308,7 +374,46 @@ export function ShellSidebar({
         }
       >
         <div className="flex h-full min-h-0 w-full flex-row overflow-hidden bg-sidebar">
-          {renderRail(accountMenuNode)}
+          {renderRail({
+            accountMenu: accountMenuNode,
+            modules:
+              mini && !isMobile ? (
+                <RailModuleMenu
+                  active={activeModule}
+                  onSelect={onSelectModule}
+                  waiting={{ approvals: waitingApprovals }}
+                />
+              ) : null,
+            notices: (
+              <RailNotices
+                onOpenActivity={() => {
+                  setCollapsedPref(false);
+                  if (!activityMode) toggleActivityMode();
+                  if (isMobile) setMobileOpen(true);
+                }}
+              >
+                <SidebarOnboardingChip
+                  bots={bots}
+                  navigate={navigate}
+                  closeMobileSidebar={() => setMobileOpen(false)}
+                />
+                <PasskeyOffer />
+                <AnnouncementCard />
+                {freeUntil ? (
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">
+                      <Trans>Free plan ends {day}</Trans>
+                    </span>
+                    {billing?.canManage ? (
+                      <Button variant="outline" size="sm" onClick={showPlans}>
+                        <Trans>Upgrade</Trans>
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </RailNotices>
+            ),
+          })}
 
           {!mini || isMobile ? (
             <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar">
@@ -425,28 +530,7 @@ export function ShellSidebar({
                 )}
               </div>
 
-              <div className="mx-3 mb-2 space-y-2">
-                <SidebarOnboardingChip
-                  bots={bots}
-                  navigate={navigate}
-                  closeMobileSidebar={() => setMobileOpen(false)}
-                />
-                <PasskeyOffer />
-                <AnnouncementCard />
-                {freeUntil ? (
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span className="min-w-0 truncate">
-                      <Trans>Free plan ends {day}</Trans>
-                    </span>
-                    {billing?.canManage ? (
-                      <Button variant="outline" size="sm" onClick={showPlans}>
-                        <Trans>Upgrade</Trans>
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
+              {/* Apps live in the rail footer; this pill stays only for the opt-in expanded panel. */}
               <div data-testid="sidebar-footer" className="shrink-0 px-3 pb-3 pt-1">
                 <ConnectAppsPill logos={footerLogos} onIntegrations={openIntegrations} />
               </div>

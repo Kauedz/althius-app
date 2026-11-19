@@ -5,13 +5,17 @@ export function botsSidebarCollapsedStorageKey(userId: string | null | undefined
   return `${STORAGE_PREFIX}${userId}`;
 }
 
+/** Stored value meaning the person opened the 248px nav panel; anything else keeps the rail-only shell. */
+const EXPANDED = "0";
+
+/** The shell starts as the 64px rail only (like Grok Bot); the nav panel opens only after the person asks for it. */
 export function readBotsSidebarCollapsed(userId: string | null | undefined): boolean {
   const storageKey = botsSidebarCollapsedStorageKey(userId);
-  if (!storageKey) return false;
+  if (!storageKey) return true;
   try {
-    return window.localStorage.getItem(storageKey) === "1";
+    return window.localStorage.getItem(storageKey) !== EXPANDED;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -22,8 +26,7 @@ export function writeBotsSidebarCollapsed(
   const storageKey = botsSidebarCollapsedStorageKey(userId);
   if (!storageKey) return;
   try {
-    if (collapsed) window.localStorage.setItem(storageKey, "1");
-    else window.localStorage.removeItem(storageKey);
+    window.localStorage.setItem(storageKey, collapsed ? "1" : EXPANDED);
   } catch {
     // Ignore quota / private-mode failures; in-memory state still applies.
   }
