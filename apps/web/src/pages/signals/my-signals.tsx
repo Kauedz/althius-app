@@ -3,11 +3,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SignalMonitor } from "../../lib/signals/use-signal-monitors";
 import { formatSignalDate } from "../accounts/account-signals";
 
+/** A signal total as a square-ui KPI tile, kept as a dt/dd pair for screen readers. */
 function Tile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-5">
-      <dt className="text-label tracking-wide text-muted-foreground uppercase">{label}</dt>
-      <dd className="text-4xl font-light tabular-nums">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border/60 bg-foreground/[0.02] p-2.5">
+      <dt className="truncate px-1 pt-0.5 text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="rounded-lg border border-border/50 bg-card px-3 py-2.5 font-heading text-[28px] leading-8 font-light tracking-tight tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }

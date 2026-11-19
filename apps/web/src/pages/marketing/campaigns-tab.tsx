@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { KpiTile } from "../../components/KpiTile";
 import { SubtleNumber } from "../../components/SubtleNumber";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { useMarketingAds } from "../../lib/marketing/use-marketing-ads";
@@ -668,88 +669,83 @@ export function MarketingCampaignsTab() {
               aria-label={t`Totals in ${bucket.currency}`}
               className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
             >
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border/60 bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-brand">
+              <KpiTile
+                label={
+                  <>
                     {t`Spend`} ({bucket.currency})
-                  </span>
+                  </>
+                }
+                icon={
                   <WalletMinimal
                     aria-hidden="true"
                     className="size-3.5 shrink-0 text-muted-foreground/70"
                   />
-                </div>
-                <p className="text-3xl font-light tracking-tight text-foreground tabular-nums">
-                  <SubtleNumber
-                    value={Number(bucket.spendMicros)}
-                    format={(micros) => formatCurrencyMicros(String(micros), bucket.currency)}
-                  />
-                </p>
-              </div>
+                }
+              >
+                <SubtleNumber
+                  value={Number(bucket.spendMicros)}
+                  format={(micros) => formatCurrencyMicros(String(micros), bucket.currency)}
+                />
+              </KpiTile>
 
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border/60 bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-brand">{t`Impressions`}</span>
+              <KpiTile
+                label={t`Impressions`}
+                icon={
                   <Eye aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground/70" />
-                </div>
-                <p className="text-4xl font-light tracking-tight text-foreground tabular-nums">
-                  <CountUp to={bucket.impressions} trigger="load" separator={GROUP_SEPARATOR} />
-                </p>
-              </div>
+                }
+              >
+                <CountUp to={bucket.impressions} trigger="load" separator={GROUP_SEPARATOR} />
+              </KpiTile>
 
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border/60 bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-brand">{t`Clicks`}</span>
+              <KpiTile
+                label={t`Clicks`}
+                icon={
                   <MousePointerClick
                     aria-hidden="true"
                     className="size-3.5 shrink-0 text-muted-foreground/70"
                   />
-                </div>
-                <p className="text-4xl font-light tracking-tight text-foreground tabular-nums">
-                  <CountUp to={bucket.clicks} trigger="load" separator={GROUP_SEPARATOR} />
-                </p>
-              </div>
+                }
+              >
+                <CountUp to={bucket.clicks} trigger="load" separator={GROUP_SEPARATOR} />
+              </KpiTile>
 
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border/60 bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-brand">{t`CTR`}</span>
+              <KpiTile
+                label={t`CTR`}
+                icon={
                   <TrendingUp
                     aria-hidden="true"
                     className="size-3.5 shrink-0 text-muted-foreground/70"
                   />
-                </div>
-                <p className="text-4xl font-light tracking-tight text-foreground tabular-nums">
-                  {bucket.ctr === null ? (
-                    "—"
-                  ) : (
-                    <CountUp
-                      to={Number((bucket.ctr * 100).toFixed(2))}
-                      decimals={2}
-                      suffix="%"
-                      trigger="load"
-                    />
-                  )}
-                </p>
-              </div>
+                }
+              >
+                {bucket.ctr === null ? (
+                  "—"
+                ) : (
+                  <CountUp
+                    to={Number((bucket.ctr * 100).toFixed(2))}
+                    decimals={2}
+                    suffix="%"
+                    trigger="load"
+                  />
+                )}
+              </KpiTile>
 
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border/60 bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-brand">{t`Leads & CPL`}</span>
+              <KpiTile
+                label={t`Leads & CPL`}
+                icon={
                   <Users
                     aria-hidden="true"
                     className="size-3.5 shrink-0 text-muted-foreground/70"
                   />
-                </div>
-                <div className="flex items-baseline gap-2 tabular-nums">
-                  <span className="text-4xl font-light tracking-tight text-foreground">
-                    <CountUp to={bucket.leads} trigger="load" />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {bucket.leads > 0 && bucket.cplMicros
-                      ? `(${formatCurrencyMicros(bucket.cplMicros, bucket.currency)})`
-                      : "(—)"}
-                  </span>
-                </div>
-              </div>
+                }
+              >
+                <CountUp to={bucket.leads} trigger="load" />
+                <span className="ms-2 font-sans text-xs font-normal tracking-normal text-muted-foreground">
+                  {bucket.leads > 0 && bucket.cplMicros
+                    ? `(${formatCurrencyMicros(bucket.cplMicros, bucket.currency)})`
+                    : "(—)"}
+                </span>
+              </KpiTile>
             </section>
           ))}
         </div>
@@ -824,20 +820,20 @@ export function MarketingCampaignsTab() {
                       <button
                         type="button"
                         onClick={() => toggleSort("name")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`Campaign`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
                       </button>
                     </th>
-                    <th className="label-brand px-3 py-2 font-normal">{t`Network`}</th>
-                    <th className="label-brand px-3 py-2 font-normal">{t`Account`}</th>
-                    <th className="label-brand px-3 py-2 font-normal">{t`Status`}</th>
+                    <th className="px-3 py-2 text-[12px] font-normal text-muted-foreground">{t`Network`}</th>
+                    <th className="px-3 py-2 text-[12px] font-normal text-muted-foreground">{t`Account`}</th>
+                    <th className="px-3 py-2 text-[12px] font-normal text-muted-foreground">{t`Status`}</th>
                     <th className="px-3 py-2 text-right font-normal">
                       <button
                         type="button"
                         onClick={() => toggleSort("spend")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`Spend`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
@@ -847,7 +843,7 @@ export function MarketingCampaignsTab() {
                       <button
                         type="button"
                         onClick={() => toggleSort("clicks")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`Clicks`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
@@ -857,7 +853,7 @@ export function MarketingCampaignsTab() {
                       <button
                         type="button"
                         onClick={() => toggleSort("ctr")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`CTR`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
@@ -867,7 +863,7 @@ export function MarketingCampaignsTab() {
                       <button
                         type="button"
                         onClick={() => toggleSort("leads")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`Leads`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
@@ -877,7 +873,7 @@ export function MarketingCampaignsTab() {
                       <button
                         type="button"
                         onClick={() => toggleSort("cpl")}
-                        className="label-brand inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-[12px] font-normal text-muted-foreground hover:text-foreground"
                       >
                         <span>{t`CPL`}</span>
                         <ArrowUpDown aria-hidden="true" className="size-3" />
