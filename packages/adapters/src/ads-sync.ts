@@ -26,10 +26,10 @@ export const AD_PLATFORM_TOOLKITS: Record<MarketingAdPlatform, readonly string[]
 
 /**
  * Ad networks whose toolkit has no shared sign-in: connecting needs the workspace's own OAuth app,
- * configured on the server as `COMPOSIO_AUTH_CONFIG_<TOOLKIT>`. Google Ads connects without one.
+ * configured on the server as `COMPOSIO_AUTH_CONFIG_<TOOLKIT>`. Meta Ads and Google Ads connect
+ * through the configured Composio provider; only LinkedIn Ads uses its own OAuth app.
  */
 export const AD_PLATFORM_AUTH_CONFIG_TOOLKITS: Partial<Record<MarketingAdPlatform, string>> = {
-  meta_ads: "metaads",
   linkedin_ads: "linkedin_ads",
 };
 

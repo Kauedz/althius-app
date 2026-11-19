@@ -322,6 +322,8 @@ export function MarketingCampaignsTab() {
   const [sortDesc, setSortDesc] = useState(true);
   const [busyConnect, setBusyConnect] = useState<MarketingAdPlatform | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
+  // LinkedIn Ads is the one network with its own OAuth app; its notice only shows once it is clicked.
+  const [setupNotice, setSetupNotice] = useState<MarketingAdPlatform | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -408,6 +410,11 @@ export function MarketingCampaignsTab() {
   };
 
   async function handleConnect(platform: MarketingAdPlatform) {
+    setSetupNotice(null);
+    if (appSetupNeeded.includes(platform)) {
+      setSetupNotice(platform);
+      return;
+    }
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -485,6 +492,8 @@ export function MarketingCampaignsTab() {
   }
 
   const hasAccounts = (overview?.accounts.length ?? 0) > 0;
+  // Named `label` so the notice keeps its existing translation.
+  const label = setupNotice ? PLATFORM_LABELS[setupNotice] : "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -514,21 +523,14 @@ export function MarketingCampaignsTab() {
           {MARKETING_AD_PLATFORMS.map((platform) => {
             const label = PLATFORM_LABELS[platform];
             const isPrimaryConnect =
-              !hasAccounts &&
-              platform === "meta_ads" &&
-              connState !== "composio_off" &&
-              !appSetupNeeded.includes(platform);
+              !hasAccounts && platform === "meta_ads" && connState !== "composio_off";
             return (
               <Button
                 key={platform}
                 type="button"
                 variant={isPrimaryConnect ? "default" : "outline"}
                 size="sm"
-                disabled={
-                  busyConnect === platform ||
-                  appSetupNeeded.includes(platform) ||
-                  connState === "composio_off"
-                }
+                disabled={busyConnect === platform || connState === "composio_off"}
                 className="h-8 gap-1.5 rounded-full px-3 text-xs font-medium"
                 onClick={() => void handleConnect(platform)}
               >
@@ -615,14 +617,11 @@ export function MarketingCampaignsTab() {
         </div>
       </div>
 
-      {appSetupNeeded.map((platform) => {
-        const label = PLATFORM_LABELS[platform];
-        return (
-          <p key={platform} className="text-xs text-warning">
-            {t`${label} needs an OAuth app configured on this server before it can connect.`}
-          </p>
-        );
-      })}
+      {setupNotice ? (
+        <p role="status" data-testid="ads-setup-notice" className="text-xs text-warning">
+          {t`${label} needs an OAuth app configured on this server before it can connect.`}
+        </p>
+      ) : null}
       {connectError ? <p className="text-xs text-destructive">{connectError}</p> : null}
       {ads.syncError ? <p className="text-xs text-destructive">{ads.syncError}</p> : null}
       {ads.error ? (

@@ -393,15 +393,14 @@ describe("ads-sync", () => {
   });
 
   it("asks for an OAuth app only for the networks that have no shared sign-in", () => {
-    // Nothing configured: Meta and LinkedIn need their app, Google connects without one.
+    // Nothing configured: only LinkedIn needs its app; Meta and Google connect through Composio.
     expect(adPlatformsNeedingAppSetup({ authConfigs: {}, connectedProviders: [] })).toEqual([
-      "meta_ads",
       "linkedin_ads",
     ]);
-    // Meta's app configured: only LinkedIn is left.
+    // LinkedIn's app configured: nothing is left.
     expect(
-      adPlatformsNeedingAppSetup({ authConfigs: { metaads: "ac_1" }, connectedProviders: [] }),
-    ).toEqual(["linkedin_ads"]);
+      adPlatformsNeedingAppSetup({ authConfigs: { linkedin_ads: "ac_1" }, connectedProviders: [] }),
+    ).toEqual([]);
     // An already connected network never needs setup.
     expect(
       adPlatformsNeedingAppSetup({
