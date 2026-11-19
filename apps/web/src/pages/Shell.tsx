@@ -1269,6 +1269,7 @@ function SpaceShell() {
               onOpenComputerSettings={() => openSettings("computer")}
               onOpen={() => void openComputer()}
               onTakeControl={() => void openComputer(active.id, true)}
+              runStatus={snapshot?.run?.status}
             />
           ) : null
         }

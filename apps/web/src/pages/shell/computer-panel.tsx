@@ -23,6 +23,7 @@ import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { ComputersUnavailableHint } from "../../components/ComputersUnavailableHint";
 import { screenIframeSandbox } from "../../lib/computer-screen";
+import { computerTakeoverBlocked } from "../../lib/thread-events";
 import { computerLabel, computerPlaceholder, DesktopKindEmptyState } from "./computer-view";
 
 type ComputerPanelProps = {
@@ -45,6 +46,8 @@ type ComputerPanelProps = {
   onOpen: () => void;
   /** Opens the computer and asks for control: the same handler as the overlay's Take control. */
   onTakeControl?: () => void;
+  /** The active run's status: a live bot run blocks Take control, as in the overlay. */
+  runStatus?: string | null;
 };
 
 /** One quiet icon button of the browser card chrome (OpenMausBot BrowserPanel `button`). */
@@ -69,8 +72,12 @@ export function ComputerPanel({
   onOpenComputerSettings,
   onOpen,
   onTakeControl,
+  runStatus,
 }: ComputerPanelProps) {
   const canOpen = !computerScreenError && !showingRecoveryHint;
+  // Same gate as the overlay's Take control: a running computer no bot run is holding.
+  const canTakeControl =
+    canOpen && computer?.state === "running" && !computerTakeoverBlocked(computer, runStatus);
   const screenLabel = computerLabel(computer?.mode, bot.name);
   const running = computer?.state === "running" && Boolean(embeddedScreenUrl);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -90,7 +97,7 @@ export function ComputerPanel({
           <Globe size={15} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 justify-center">
-          {canOpen && onTakeControl ? (
+          {canTakeControl && onTakeControl ? (
             <button
               type="button"
               data-testid="computer-preview-take-control"
@@ -117,13 +124,15 @@ export function ComputerPanel({
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="sm"
               data-testid="computer-preview-open"
-              aria-label={t`Open`}
               onClick={onOpen}
-              className={chromeButton}
+              className="h-8 gap-1.5 rounded-full px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <AppWindow size={15} aria-hidden="true" />
+              <span>
+                <Trans>Open</Trans>
+              </span>
             </Button>
           ) : null}
           {running ? (

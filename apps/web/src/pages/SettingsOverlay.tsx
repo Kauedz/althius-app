@@ -302,7 +302,7 @@ export function SettingsOverlay({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               data-testid="settings-header"
-              className="flex shrink-0 items-start justify-between gap-4 px-6 pb-3 pt-6 sm:px-8 sm:pt-7"
+              className="flex shrink-0 items-start justify-between gap-4 border-b border-border/70 px-6 pb-4 pt-6 sm:px-8 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
                 {section === "space" ? (
