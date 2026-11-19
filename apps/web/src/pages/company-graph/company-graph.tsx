@@ -86,9 +86,9 @@ function nodeStyle(x: number, y: number, delayMs: number, depth: number): CSSPro
 
 /** What lights up and dims as a node is pointed at (see use-graph-focus), and the press feedback of every node. */
 const NODE_FOCUS =
-  "transition-[opacity,color,border-color,scale] duration-200 ease-out-soft motion-reduce:transition-none active:scale-[0.97] data-[focus=dim]:opacity-35 data-[focus=hot]:border-foreground/40";
+  "transition-[opacity,color,background-color,box-shadow,scale,translate] duration-200 ease-out-soft motion-reduce:transition-none active:scale-[0.97] data-[focus=dim]:opacity-35 data-[focus=hot]:shadow-[inset_0_0_0_1px_var(--primary)]";
 const EDGE_FOCUS =
-  "transition-[opacity,stroke] duration-200 ease-out-soft motion-reduce:transition-none data-[focus=dim]:opacity-20 data-[focus=hot]:stroke-foreground/55";
+  "transition-[opacity,stroke] duration-200 ease-out-soft motion-reduce:transition-none data-[focus=dim]:opacity-20 data-[focus=hot]:stroke-primary/70";
 
 /** Componente puro/controlado do grafo da empresa e painel lateral. */
 export function CompanyGraph({
@@ -153,12 +153,12 @@ export function CompanyGraph({
 
   return (
     <section data-testid="company-graph-section" className="@container">
-      <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card @5xl:flex-row">
+      <div className="ui-card flex flex-col overflow-hidden rounded-[14px] @5xl:flex-row">
         {/* Área do Grafo */}
         <div
           ref={viewportRef}
           data-testid="company-graph-viewport"
-          className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-hidden bg-muted/30 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
+          className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-hidden bg-background/40 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
         >
           {/* Grade discreta de pontos no fundo */}
           <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
@@ -166,11 +166,11 @@ export function CompanyGraph({
               <pattern
                 ref={patternRef}
                 id={patternId}
-                width="18"
-                height="18"
+                width="22"
+                height="22"
                 patternUnits="userSpaceOnUse"
               >
-                <circle cx="2" cy="2" r="1" className="fill-muted-foreground/25" />
+                <circle cx="2" cy="2" r="0.75" className="fill-muted-foreground/20" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill={`url(#${patternId})`} />
@@ -202,12 +202,12 @@ export function CompanyGraph({
                   d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
                   pathLength={1}
                   fill="none"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                   strokeLinecap="round"
                   style={
                     { "--cg-delay": `${delay(edgeDelay(categoryDelay(index)))}ms` } as CSSProperties
                   }
-                  className={cn("cg-edge", EDGE_FOCUS, "stroke-muted-foreground/45")}
+                  className={cn("cg-edge", EDGE_FOCUS, "stroke-muted-foreground/35")}
                 />
               ))}
               {layout.leaves.map((leaf) => (
@@ -218,7 +218,7 @@ export function CompanyGraph({
                   d={curvedEdgePath(leaf.fromX, leaf.fromY, leaf.x, leaf.y)}
                   pathLength={1}
                   fill="none"
-                  strokeWidth={1}
+                  strokeWidth={0.75}
                   strokeLinecap="round"
                   style={
                     {
@@ -242,8 +242,9 @@ export function CompanyGraph({
               className={cn(
                 "cg-node",
                 NODE_FOCUS,
-                "absolute z-30 inline-flex items-center gap-2 rounded-2xl bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                selectedCategory === null && "ring-2 ring-ring/60",
+                "absolute z-30 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-[0_0_0_6px_color-mix(in_oklab,var(--primary)_14%,transparent),0_8px_24px_-8px_color-mix(in_oklab,var(--primary)_45%,transparent)] hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                selectedCategory === null &&
+                  "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
               )}
             >
               <ScribbleDot className="size-3.5 shrink-0 fill-current" />
@@ -268,8 +269,9 @@ export function CompanyGraph({
                     className={cn(
                       "cg-node",
                       NODE_FOCUS,
-                      "absolute z-20 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                      isSelected && "ring-2 ring-ring",
+                      "absolute z-20 inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-3 text-xs font-medium text-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_18%,transparent),0_1px_2px_rgb(0_0_0/0.06)] hover:-translate-y-px hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent),0_4px_12px_-4px_rgb(0_0_0/0.18)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      isSelected &&
+                        "bg-primary/[0.1] text-foreground shadow-[inset_0_0_0_1px_var(--primary)]",
                     )}
                   >
                     <ScribbleDot
@@ -301,8 +303,9 @@ export function CompanyGraph({
                             className={cn(
                               "cg-node",
                               NODE_FOCUS,
-                              "absolute z-10 inline-flex max-w-[185px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                              selectedCategory === leaf.category && "border-ring/60",
+                              "absolute z-10 inline-flex h-6 max-w-[185px] items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-[11px] text-muted-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent)] backdrop-blur-[2px] hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                              selectedCategory === leaf.category &&
+                                "text-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
                             )}
                           />
                         }
@@ -330,11 +333,28 @@ export function CompanyGraph({
             </div>
           ) : null}
 
+          {/* Legend: what each node colour stands for. */}
+          <ul
+            data-testid="graph-legend"
+            data-graph-control
+            className="menu-surface absolute start-4 bottom-4 z-30 hidden max-w-[calc(100%-10rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full px-3 py-1.5 text-[11px] text-muted-foreground sm:flex"
+          >
+            {layout.categories.map((cat) => (
+              <li key={cat.id} className="flex items-center gap-1.5">
+                <ScribbleDot
+                  className={cn("size-2 shrink-0 fill-current", CATEGORY_COLOR_CLASS[cat.id])}
+                  seed={`legend-${cat.id}`}
+                />
+                {labels[cat.id]}
+              </li>
+            ))}
+          </ul>
+
           {/* Controle de zoom no canto inferior direito */}
           <div
             data-testid="graph-zoom-controls"
             data-graph-control
-            className="absolute end-4 bottom-4 z-30 inline-flex items-center rounded-xl border border-border bg-card shadow-xs"
+            className="menu-surface absolute end-4 bottom-4 z-30 inline-flex h-8 items-center rounded-full px-0.5"
           >
             <button
               type="button"
@@ -342,14 +362,14 @@ export function CompanyGraph({
               aria-label={t`Zoom out`}
               disabled={atMin}
               onClick={() => camera.zoomBy(-1)}
-              className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+              className="grid size-7 place-items-center rounded-full text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
             >
               −
             </button>
             <span
               ref={zoomLabelRef}
               data-testid="graph-zoom-value"
-              className="min-w-[48px] border-x border-border px-2 py-1.5 text-center text-xs font-medium text-foreground tabular-nums"
+              className="min-w-[44px] px-1 text-center text-xs font-medium text-foreground tabular-nums"
             >
               100%
             </span>
@@ -359,7 +379,7 @@ export function CompanyGraph({
               aria-label={t`Zoom in`}
               disabled={atMax}
               onClick={() => camera.zoomBy(1)}
-              className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+              className="grid size-7 place-items-center rounded-full text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
             >
               +
             </button>
