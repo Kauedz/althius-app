@@ -339,10 +339,7 @@ export function ActiveSearch({
   const { t } = useLingui();
   const labels = useRoundLabels();
   return (
-    <section
-      aria-label={round.name}
-      className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3"
-    >
+    <section aria-label={round.name} className="ui-card flex flex-col gap-2.5 p-3">
       <div className="flex items-start gap-2">
         <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -431,8 +428,8 @@ export function SavedSearches({
               <li
                 key={round.id}
                 className={cn(
-                  "flex items-start gap-2 rounded-lg px-2 py-2",
-                  selectedId === round.id ? "bg-muted" : "hover:bg-muted/60",
+                  "flex items-start gap-2 rounded-[8px] px-2 py-2 transition-colors duration-[120ms] motion-reduce:transition-none",
+                  selectedId === round.id ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
                 )}
               >
                 <button

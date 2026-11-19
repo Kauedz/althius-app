@@ -291,7 +291,7 @@ export function DiscoveryTab({
           toolbar={
             <>
               {registryLoading ? (
-                <p className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-5 text-muted-foreground">
+                <p className="ui-card px-3 py-2 text-[13px] leading-5 text-muted-foreground">
                   <Trans>
                     The Federal Revenue data is still loading. Searches by activity are complete
                     once it finishes.
@@ -361,7 +361,7 @@ export function DiscoveryTab({
         </DiscoveryFiltersPanel>
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>
-      <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:block">
+      <section className="ui-card relative flex min-h-0 flex-col overflow-hidden rounded-[14px] lg:block">
         <div className="h-80 shrink-0 lg:absolute lg:inset-0 lg:h-auto">
           <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
             <DiscoveryMap
@@ -379,7 +379,7 @@ export function DiscoveryTab({
         {listFolded ? (
           <Button
             variant="outline"
-            className="absolute top-3 left-3 z-10 bg-background shadow-lg"
+            className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
             onClick={() => setListMinimized(false)}
           >
             <List aria-hidden="true" />
@@ -389,7 +389,7 @@ export function DiscoveryTab({
         <CompanyPanel
           onMinimize={wide ? () => setListMinimized(true) : undefined}
           className={cn(
-            "border-t border-border bg-background lg:absolute lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-xl lg:border lg:shadow-lg",
+            "t-panel-reveal border-t border-border bg-background lg:absolute lg:bg-panel lg:shadow-[0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.35)] lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-[12px] lg:border-0",
             listFolded && "hidden",
           )}
           candidates={discovery.loading ? [] : shown}

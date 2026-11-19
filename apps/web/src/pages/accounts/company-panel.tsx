@@ -1,9 +1,10 @@
 import type { Candidate } from "@althius/contracts";
 import { Button, Checkbox, cn, Disclosure, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, ExternalLink, MapPin, MapPinOff, Minus } from "lucide-react";
+import { ArrowLeft, Building2, ExternalLink, MapPin, MapPinOff, Minus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import { EmptyState } from "../../components/list-toolbar";
 import { CompanyMark } from "./account-parts";
 import { CandidateWhy } from "./candidate-evidence";
 import { addressOf, Rating, useCandidateFacts } from "./candidate-facts";
@@ -139,8 +140,8 @@ function CompanyItem({
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
       className={cn(
-        "flex items-center gap-2.5 rounded-lg px-2 py-2",
-        active ? "bg-muted" : "hover:bg-muted/60",
+        "flex min-h-12 items-center gap-2.5 rounded-[8px] px-2 py-1.5 transition-colors duration-[120ms] motion-reduce:transition-none",
+        active || checked ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
       )}
     >
       <Checkbox
@@ -150,8 +151,8 @@ function CompanyItem({
       />
       <CompanyMark name={candidate.name} domain={candidate.domain} className="size-8" />
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="truncate text-sm font-medium">{candidate.name}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="truncate text-[14px] leading-5 font-medium">{candidate.name}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
           <Rating candidate={candidate} />
           {place ? <span className="truncate">{place}</span> : <Trans>No address</Trans>}
         </span>
@@ -241,13 +242,13 @@ function CompanyDetail({
       {candidate.description ? (
         <p className="text-sm text-muted-foreground">{candidate.description}</p>
       ) : null}
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="ui-card grid grid-cols-2 gap-x-4 gap-y-3 p-3.5">
         {facts.map((fact) => (
           <div
             key={fact.label}
             className={cn("flex min-w-0 flex-col gap-0.5", fact.wide && "col-span-2")}
           >
-            <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+            <dt className="text-[12px] text-muted-foreground">{fact.label}</dt>
             <dd className="text-sm break-words">{fact.value}</dd>
           </div>
         ))}
@@ -332,7 +333,7 @@ export function CompanyPanel({
 
   return (
     <section aria-label={t`Companies found`} className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+      <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 shadow-[inset_0_-0.5px_0_var(--border)]">
         <Checkbox
           aria-label={t`Select all`}
           checked={everyone}
@@ -341,7 +342,9 @@ export function CompanyPanel({
         />
         {picked.size > 0 ? (
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            <span className="text-[13px] text-muted-foreground">{t`${picked.size} selected`}</span>
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary tabular-nums">
+              {t`${picked.size} selected`}
+            </span>
             <Button size="xs" disabled={busy} onClick={onSendPicked}>
               <Trans>Send to Accounts</Trans>
             </Button>
@@ -350,7 +353,7 @@ export function CompanyPanel({
             </Button>
           </div>
         ) : (
-          <span className="text-sm font-medium">
+          <span className="text-[13px] font-medium">
             {count === 1 ? t`${count} company` : t`${count} companies`}
           </span>
         )}
@@ -369,17 +372,19 @@ export function CompanyPanel({
         ) : null}
       </div>
       {count === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">
-          <Trans>No companies to review</Trans>
-        </p>
+        <EmptyState
+          className="py-10"
+          icon={<Building2 aria-hidden="true" />}
+          title={<Trans>No companies to review</Trans>}
+        />
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto px-2 py-1">
+        <div className="rk-scroll min-h-0 flex-1 overflow-auto px-1.5 py-1.5">
           {ordered.map(([niche, members]) => (
             <Disclosure
               key={niche || "-"}
               defaultOpen
               className="py-1"
-              summaryClassName="w-full justify-between px-2 py-1 text-xs font-medium text-muted-foreground"
+              summaryClassName="h-[30px] w-full justify-between rounded-[6px] px-2 text-[13px] leading-[18px] font-medium text-muted-foreground hover:bg-foreground/[0.04]"
               summary={
                 <span className="flex items-center gap-1.5">
                   {niche || t`Other`}
