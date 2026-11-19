@@ -709,7 +709,9 @@ export function InteractionsInbox({
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="font-medium text-foreground">{sender}</span>
                                   {addr ? (
-                                    <span className="text-[11px] text-muted-foreground">· {addr}</span>
+                                    <span className="text-[11px] text-muted-foreground">
+                                      · {addr}
+                                    </span>
                                   ) : null}
                                   {msg.origin === "manual" ? (
                                     <span className="text-[11px] text-muted-foreground">
@@ -726,7 +728,11 @@ export function InteractionsInbox({
                                       onClick={() => void onFlip(msg.id).catch(() => undefined)}
                                       className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
-                                      <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
+                                      <ArrowLeftRight
+                                        size={11}
+                                        strokeWidth={1.8}
+                                        aria-hidden="true"
+                                      />
                                       <span>
                                         <Trans>Written by me</Trans>
                                       </span>

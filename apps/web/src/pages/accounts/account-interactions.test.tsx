@@ -541,8 +541,8 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      const contacts = [...container.querySelectorAll('[data-testid="inbox-thread"]')].map(
-        (el) => el.getAttribute("data-contact"),
+      const contacts = [...container.querySelectorAll('[data-testid="inbox-thread"]')].map((el) =>
+        el.getAttribute("data-contact"),
       );
       expect(contacts).toEqual(["c-2", "c-1"]);
       expect(container.querySelector('[data-testid="inbox-message"] p')?.textContent).toBe(
@@ -562,9 +562,7 @@ describe("AccountInteractions", () => {
     it("keeps the reader's place when a message arrives while they scrolled up", () => {
       withScrollBox(1000, () => {
         render({ contacts: [person], interactions: chat(2, { channel: "whatsapp" }) });
-        const scroller = container.querySelector<HTMLElement>(
-          '[data-testid="inbox-conversation"]',
-        );
+        const scroller = container.querySelector<HTMLElement>('[data-testid="inbox-conversation"]');
         expect(scroller?.scrollTop).toBe(1000);
         if (!scroller) throw new Error("Missing conversation scroller");
         scroller.scrollTop = 0;
