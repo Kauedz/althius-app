@@ -50,7 +50,7 @@ export function AccountSite({
 
   if (editing) {
     return (
-      <form onSubmit={submit} className="flex items-center gap-1.5">
+      <form onSubmit={submit} className="flex min-w-0 flex-wrap items-center gap-1.5">
         <Input
           autoFocus
           aria-label={t`Site`}
@@ -65,7 +65,7 @@ export function AccountSite({
           onKeyDown={(event) => {
             if (event.key === "Escape") setEditing(false);
           }}
-          className="h-7 w-52"
+          className="h-7 w-52 min-w-0 max-w-full flex-1"
         />
         <Button
           type="submit"
@@ -110,18 +110,24 @@ export function AccountSite({
   }
 
   return (
-    <span className="flex items-center gap-0.5">
+    <span className="flex min-w-0 max-w-full items-center gap-0.5">
       <a
         href={`https://${domain}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="underline underline-offset-3 hover:text-foreground"
+        className="min-w-0 truncate underline underline-offset-3 hover:text-foreground"
       >
         {domain}
       </a>
       {archived ? null : (
         <>
-          <Button variant="ghost" size="icon-sm" aria-label={t`Edit site`} onClick={edit}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t`Edit site`}
+            onClick={edit}
+            className="shrink-0"
+          >
             <Pencil {...ICON} />
           </Button>
           <Button
@@ -129,6 +135,7 @@ export function AccountSite({
             size="icon-sm"
             aria-label={t`Remove site`}
             disabled={busy}
+            className="shrink-0"
             onClick={() => void run(null)}
           >
             <Trash2 {...ICON} />

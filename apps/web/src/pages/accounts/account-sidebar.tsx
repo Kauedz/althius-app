@@ -76,7 +76,7 @@ export function AccountSidebar({
       className="ui-card flex flex-col px-4 pt-4 lg:sticky lg:top-2"
     >
       <AccountSection id="details" title={<Trans>Details</Trans>} className="pt-0 pb-5">
-        <dl className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5">
+        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5">
           <DetailRow label={<Trans>Stage</Trans>}>
             <StagePicker
               account={account}
