@@ -160,10 +160,13 @@ export function SettingsOverlay({
     };
     const revealSection = () => {
       if (nav.scrollWidth > nav.clientWidth) {
-        nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({
-          block: "nearest",
-          inline: "nearest",
-        });
+        const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+        active?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        // The first and last sections pin the row to its edge, so no sliver is left to scroll.
+        const rtl = getComputedStyle(nav).direction === "rtl";
+        const end = (nav.scrollWidth - nav.clientWidth) * (rtl ? -1 : 1);
+        if (active && active === nav.lastElementChild) nav.scrollLeft = end;
+        if (active && active === nav.firstElementChild) nav.scrollLeft = 0;
       }
       measure();
     };
