@@ -1,10 +1,16 @@
 import type { ContentPost, PendingApproval, PostProposalItem, Sequence } from "@althius/contracts";
 import { Button, usePointerSpotlight } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowRight, CheckCheck } from "lucide-react";
+import { ArrowRight, CheckCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AskCard } from "../../components/AskCard";
+import {
+  EmptyState,
+  type FilterChipOption,
+  FilterChips,
+  ListSectionHeader,
+} from "../../components/list-toolbar";
 import {
   approvalChatPath,
   buildApprovalQueue,
@@ -12,15 +18,10 @@ import {
 } from "../../lib/approvals/use-pending-approvals";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
+import { DeletePostDialog } from "../marketing/delete-post-dialog";
 import { ChannelMark } from "../sequences/channel-mark";
 import { SequenceActions } from "../sequences/sequence-actions";
 import { useChannelLabels } from "../sequences/sequence-labels";
-import {
-  EmptyState,
-  type FilterChipOption,
-  FilterChips,
-  ListSectionHeader,
-} from "../../components/list-toolbar";
 
 const APPROVAL_FILTERS = ["all", "chat", "sequence", "post"] as const;
 type ApprovalFilter = (typeof APPROVAL_FILTERS)[number];
@@ -142,13 +143,22 @@ function PostProposalCard({
   item,
   onApprovePost,
   onRejectPost,
+  onDeletePost,
 }: {
   item: PostProposalItem;
-  onApprovePost?: (id: string) => void;
-  onRejectPost?: (id: string) => void;
+  onApprovePost?: (id: string) => Promise<void> | void;
+  onRejectPost?: (id: string) => Promise<void> | void;
+  onDeletePost?: (id: string) => Promise<void> | void;
 }) {
   const { t } = useLingui();
   const { post } = item;
+  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const title = post.title ?? post.caption.slice(0, 80);
+  const act = (kind: "approve" | "reject", handler: (id: string) => Promise<void> | void) => {
+    setBusy(kind);
+    void Promise.resolve(handler(post.id)).finally(() => setBusy(null));
+  };
   return (
     <li className="min-w-0">
       <article aria-label={post.title ?? post.caption.slice(0, 60)} className={CARD}>
@@ -168,11 +178,17 @@ function PostProposalCard({
           </Link>
         </h3>
         <p className="line-clamp-3 text-[13px] text-muted-foreground">{post.caption}</p>
-        {onApprovePost || onRejectPost ? (
+        {onApprovePost || onRejectPost || onDeletePost ? (
           <div className="mt-auto flex items-center gap-2 pt-1">
             {onApprovePost ? (
-              <Button type="button" size="sm" onClick={() => onApprovePost(post.id)}>
-                {t`Approve`}
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy !== null}
+                data-testid={`approve-post-${post.id}`}
+                onClick={() => act("approve", onApprovePost)}
+              >
+                {busy === "approve" ? t`Approving…` : t`Approve`}
               </Button>
             ) : null}
             {onRejectPost ? (
@@ -180,12 +196,37 @@ function PostProposalCard({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => onRejectPost(post.id)}
+                disabled={busy !== null}
+                data-testid={`reject-post-${post.id}`}
+                onClick={() => act("reject", onRejectPost)}
               >
-                {t`Reject`}
+                {busy === "reject" ? t`Rejecting…` : t`Reject`}
+              </Button>
+            ) : null}
+            {onDeletePost ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t`Delete post`}
+                disabled={busy !== null}
+                className="ms-auto rounded-lg text-muted-foreground hover:text-destructive"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 strokeWidth={1.7} className="size-4" aria-hidden="true" />
               </Button>
             ) : null}
           </div>
+        ) : null}
+        {onDeletePost ? (
+          <DeletePostDialog
+            open={confirmDelete}
+            title={title}
+            onOpenChange={setConfirmDelete}
+            onConfirm={async () => {
+              await onDeletePost(post.id);
+            }}
+          />
         ) : null}
       </article>
     </li>
@@ -197,10 +238,12 @@ export function ApprovalsPage({
   posts = [],
   onApprovePost,
   onRejectPost,
+  onDeletePost,
 }: {
   posts?: readonly ContentPost[];
-  onApprovePost?: (id: string) => void;
-  onRejectPost?: (id: string) => void;
+  onApprovePost?: (id: string) => Promise<void> | void;
+  onRejectPost?: (id: string) => Promise<void> | void;
+  onDeletePost?: (id: string) => Promise<void> | void;
 } = {}) {
   const { sequences, loading, error, act } = useSequences({ status: "proposed" });
   const pending = usePendingApprovals();
@@ -285,6 +328,7 @@ export function ApprovalsPage({
                     item={item}
                     onApprovePost={onApprovePost}
                     onRejectPost={onRejectPost}
+                    onDeletePost={onDeletePost}
                   />
                 ))}
               </ul>

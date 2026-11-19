@@ -1970,6 +1970,7 @@ export const appContract = {
       markPublished: oc.input(MarkPostPublishedInput).output(ContentPostSchema),
       duplicate: oc.input(DuplicateContentPostInput).output(ContentPostSchema),
       verify: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+      remove: oc.input(z.object({ id: Id })).output(z.object({ deleted: z.boolean() })),
     },
     ads: {
       accounts: {

@@ -1,4 +1,4 @@
-import { Button } from "@althius/ui-web";
+import { Button, toast } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -10,18 +10,28 @@ import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
 import { MarketingPage } from "../marketing/marketing-page";
+import { friendlyPostError } from "../marketing/post-errors";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
 import { MODULE_ICONS } from "./module-icons";
 
-function ApprovalsWithMarketingPosts() {
-  const { posts, approvePost, rejectPost } = useMarketingPosts({ enabled: true });
+/** Only posts still waiting for a decision belong on Approvals; approved or rejected ones leave the list. */
+export function ApprovalsWithMarketingPosts() {
+  const { t } = useLingui();
+  const { posts, approvePost, rejectPost, deletePost } = useMarketingPosts({ enabled: true });
+  const proposed = posts.filter((post) => post.status === "proposed");
+  const run = (action: Promise<unknown>, done: string) =>
+    action.then(
+      () => void toast.success(done),
+      (error: unknown) => void toast.error(friendlyPostError(error)),
+    );
   return (
     <ApprovalsPage
-      posts={posts}
-      onApprovePost={(id) => void approvePost(id)}
-      onRejectPost={(id) => void rejectPost(id)}
+      posts={proposed}
+      onApprovePost={(id) => run(approvePost(id), t`Post approved`)}
+      onRejectPost={(id) => run(rejectPost(id), t`Post rejected`)}
+      onDeletePost={(id) => run(deletePost(id), t`Post deleted`)}
     />
   );
 }

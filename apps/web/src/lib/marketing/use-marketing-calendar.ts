@@ -140,14 +140,37 @@ export function useMarketingPosts(options: {
     mutationFn: (payload: UpdateContentPostInput) => rpc.marketing.posts.update(payload),
     onSuccess: invalidate,
   });
+  const listKey = queries.marketing.posts.list.queryKey({ input });
+  /** Optimistic edit of the cached list; returns the snapshot to roll back to if the server refuses. */
+  const patchList = async (change: (posts: ContentPost[]) => ContentPost[]) => {
+    await queryClient.cancelQueries({ queryKey: queries.marketing.posts.list.key() });
+    const previous = queryClient.getQueryData<ContentPost[]>(listKey);
+    if (previous) queryClient.setQueryData<ContentPost[]>(listKey, change(previous));
+    return { previous };
+  };
+  const rollback = (_error: unknown, _vars: unknown, context?: { previous?: ContentPost[] }) => {
+    if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+  };
+  const setStatus = (id: string, status: ContentPost["status"]) => (posts: ContentPost[]) =>
+    posts.map((post) => (post.id === id ? { ...post, status } : post));
   const approveMut = useMutation({
     mutationFn: (id: string) => rpc.marketing.posts.approve({ id }),
-    onSuccess: invalidate,
+    onMutate: (id) => patchList(setStatus(id, "approved")),
+    onError: rollback,
+    onSettled: invalidate,
   });
   const rejectMut = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
       rpc.marketing.posts.reject({ id, reason }),
-    onSuccess: invalidate,
+    onMutate: ({ id }) => patchList(setStatus(id, "rejected")),
+    onError: rollback,
+    onSettled: invalidate,
+  });
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => rpc.marketing.posts.remove({ id }),
+    onMutate: (id) => patchList((posts) => posts.filter((post) => post.id !== id)),
+    onError: rollback,
+    onSettled: invalidate,
   });
   const scheduleMut = useMutation({
     mutationFn: ({ id, scheduledAt }: { id: string; scheduledAt: string | null }) =>
@@ -186,6 +209,7 @@ export function useMarketingPosts(options: {
       opts?: { platform?: MarketingPostPlatform; scheduledAt?: string | null },
     ) => duplicateMut.mutateAsync({ id, ...opts }),
     verifyPost: (id: string) => verifyMut.mutateAsync(id),
+    deletePost: (id: string) => deleteMut.mutateAsync(id),
     busy:
       createMut.isPending ||
       updateMut.isPending ||
@@ -193,6 +217,7 @@ export function useMarketingPosts(options: {
       rejectMut.isPending ||
       scheduleMut.isPending ||
       duplicateMut.isPending ||
-      verifyMut.isPending,
+      verifyMut.isPending ||
+      deleteMut.isPending,
   };
 }

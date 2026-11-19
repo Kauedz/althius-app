@@ -18,6 +18,7 @@ import type { PrismaClient } from "@althius/db";
 import {
   approveContentPost,
   createContentPost,
+  deleteContentPost,
   disconnectMarketingChannel,
   duplicateContentPost,
   forgetInstagramHandle,
@@ -323,6 +324,11 @@ export function marketingRoutes(ctx: RouterContext) {
           );
           if (!result.ok) throw refuseMarketing(result.error);
           return toContentPostDto(result.value);
+        }),
+        remove: marketingPostsEnabled.marketing.posts.remove.handler(async ({ context, input }) => {
+          const result = await deleteContentPost(deps.prisma, context.actor.spaceId, input);
+          if (!result.ok) throw refuseMarketing(result.error);
+          return result.value;
         }),
       },
       ads: {
