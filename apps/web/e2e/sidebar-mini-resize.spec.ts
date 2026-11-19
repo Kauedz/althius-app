@@ -93,7 +93,8 @@ test("sidebar rail keeps chats interactive and remembers a dragged width", async
   await handle.hover({ position: { x: 4, y: 300 } });
   const miniEdge = (await handle.boundingBox())!;
   await page.mouse.down();
-  await page.mouse.move(miniEdge.x + 240, miniEdge.y + 300, { steps: 12 });
+  // The rail is 64px, so a 248px drag opens the panel past 300px.
+  await page.mouse.move(miniEdge.x + 252, miniEdge.y + 300, { steps: 12 });
   await page.mouse.up();
   await expect(sidebar).toHaveAttribute("data-collapsed", "false");
   await expect

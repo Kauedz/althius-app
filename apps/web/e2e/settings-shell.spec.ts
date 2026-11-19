@@ -201,6 +201,8 @@ test("Honcho memory settings empty and filled", async ({ page }, testInfo) => {
   await expect(memory.getByLabel("Provider")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "memory-default");
   await memory.getByRole("button", { name: "Connect memory provider", exact: true }).click();
+  // Honcho is one of the providers for people who run their own, behind Advanced.
+  await memory.getByRole("button", { name: "Advanced", exact: true }).click();
   await chooseOption(memory.getByLabel("Provider"), { value: "honcho" });
   await expect(memory.getByLabel("API key", { exact: true })).toBeVisible();
   await expect(memory.getByLabel("Workspace", { exact: true })).toBeVisible();
