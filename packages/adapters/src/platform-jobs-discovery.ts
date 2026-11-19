@@ -4,6 +4,7 @@ import { segmentCnaes } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { companyOfGupyJob, gupyDiscoveryInput } from "./composio-apify-discovery.js";
 import {
   linkedinJobsSearchUrls,
@@ -11,7 +12,7 @@ import {
   mapLinkedinJobRows,
   type ScrapedCompanyItem,
 } from "./discovery-actor-mappers.js";
-import { DiscoveryActorRegistry } from "./discovery-actor-registry.js";
+import { actorFamily, DiscoveryActorRegistry } from "./discovery-actor-registry.js";
 import { matchDiscoveryCompanies } from "./discovery-match.js";
 import type {
   DiscoveryProvider,
@@ -27,7 +28,17 @@ import { underCeiling } from "./provider-hold.js";
 
 const MAX_ROLES = 3;
 const MAX_POSTINGS_PER_RUN = 120;
+/** Postings asked per role from one source: more only makes the run outlast the search's time. */
+const MAX_POSTINGS_PER_ROLE = 25;
+/** How long a jobs search may scrape when the caller gave no deadline (a background round). */
+const DEFAULT_SCRAPE_WINDOW_MS = 150_000;
+/** Time kept after scraping for the registry match and the answer. */
+const MATCH_RESERVE_MS = 15_000;
+/** Bumped when the scrape inputs change, so a cached scrape from the old inputs is not served again. */
+const SCRAPE_CACHE_VERSION = 2;
 const MAX_CHARGE_PER_JOBS_RUN_USD = 0.5;
+/** A Gupy run reads one term and costs cents; its cap is lower than LinkedIn's. */
+const MAX_CHARGE_PER_GUPY_RUN_USD = 0.1;
 
 const ATS_OR_STAFFING_NAME =
   /^(abler(\s+vagas)?|gupy|vagas\.com(\.br)?|infojobs|catho|randstad|adecco|manpower|michael\s+page|robert\s+half|page\s+personnel|robertwalters|hays|sagarh)$/i;
@@ -109,13 +120,16 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       asksRegistry(effectiveCriteria) || criteria.state || (criteria.cities?.length ?? 0) > 0,
     );
     const share = Math.min(
+      MAX_POSTINGS_PER_ROLE,
       MAX_POSTINGS_PER_RUN,
       Math.max(10, Math.ceil((limit * (isNarrowed ? 12 : 4)) / roles.length)),
     );
     const signal = criteria.signal ?? "abertura-de-vagas";
     const urls = linkedinJobsSearchUrls(roles, criteria.state);
     const queryHash = createHash("sha256")
-      .update(JSON.stringify({ signal, roles, state: criteria.state, share }))
+      .update(
+        JSON.stringify({ v: SCRAPE_CACHE_VERSION, signal, roles, state: criteria.state, share }),
+      )
       .digest("hex")
       .slice(0, 32);
 
@@ -143,41 +157,94 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       if (scope?.maxSpendBrlMicros !== undefined && scope.maxSpendBrlMicros <= 0) {
         throw new EnrichmentCallError("limit_reached", "Round cost limit reached");
       }
+      const windowMs = Math.max(
+        20_000,
+        (scope?.deadlineMs ?? DEFAULT_SCRAPE_WINDOW_MS) - MATCH_RESERVE_MS,
+      );
+      const deadlineAt = Date.now() + windowMs;
+      const families: Array<string | undefined> = this.deps.actorId
+        ? [undefined]
+        : [...new Set((await this.registry.actorsFor(signal)).map(actorFamily))];
       const runRes = await underCeiling(
         scope?.ceiling?.hold,
         scope?.ceiling?.organizationId,
         "apify",
-        Math.round(roles.length * MAX_CHARGE_PER_JOBS_RUN_USD * 1_000_000),
+        Math.round(
+          roles.length *
+            (MAX_CHARGE_PER_JOBS_RUN_USD +
+              (families.includes("gupy") ? MAX_CHARGE_PER_GUPY_RUN_USD : 0)) *
+            1_000_000,
+        ),
         async (spend) => {
-          const out = await this.registry.runSignal({
+          // LinkedIn reads every role in one run; Gupy takes one search term, so it runs once per role. All of them run
+          // at once and add up: one source that is slow or empty no longer leaves the search with nothing.
+          const runs = families.flatMap((family) =>
+            family === "gupy"
+              ? roles.map((role) => ({ family, queries: [role] }))
+              : [{ family, queries: roles }],
+          );
+          const settled = await Promise.allSettled(
+            runs.map((run) =>
+              this.registry.runSignal({
+                signal,
+                token,
+                variables: {
+                  urls: run.family === "gupy" ? [] : urls,
+                  queries: run.queries,
+                  limit: share,
+                  country: criteria.country,
+                },
+                maxChargeUsd:
+                  run.family === "gupy" ? MAX_CHARGE_PER_GUPY_RUN_USD : MAX_CHARGE_PER_JOBS_RUN_USD,
+                deadlineAt,
+                ...(run.family ? { family: run.family } : {}),
+                ...(this.deps.actorId ? { overrideActorId: this.deps.actorId } : {}),
+                ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+              }),
+            ),
+          );
+          const done = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+          const failures = settled.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
+          if (done.length === 0 && failures.length > 0) throw failures[0];
+          const costMicros = done.reduce((sum, r) => sum + r.costMicros, 0);
+          spend(costMicros);
+          const actorIds = [
+            ...new Set(done.filter((r) => r.rows.length > 0).map((r) => r.actorId)),
+          ];
+          const perActor = done.map((r) => `${r.actorId}:${r.rows.length}/${r.items.length}`);
+          getLogger().info("discovery jobs scrape", {
             signal,
-            token,
-            variables: {
-              urls,
-              queries: roles,
-              limit: share,
-              country: criteria.country,
-            },
-            maxChargeUsd: MAX_CHARGE_PER_JOBS_RUN_USD,
-            ...(this.deps.actorId ? { overrideActorId: this.deps.actorId } : {}),
-            ...(this.deps.fetcher ? { fetcher: this.deps.fetcher } : {}),
+            roles: roles.length,
+            share,
+            runs: perActor,
+            failed: failures.length,
           });
-          spend(out.costMicros);
-          return out;
+          return {
+            actorId: actorIds.join("+") || done[0]?.actorId || "",
+            build: done[0]?.build ?? null,
+            rows: done.flatMap((r) => r.rows),
+            items: done.flatMap((r) =>
+              r.items.length > 0
+                ? r.items
+                : mapLinkedinJobRows(r.rows, signal).length > 0
+                  ? mapLinkedinJobRows(r.rows, signal)
+                  : mapGupyJobRows(r.rows, signal),
+            ),
+            costMicros,
+          };
         },
       );
       if (runRes.costMicros > 0) {
         scope?.onProviderCost?.("apify", runRes.costMicros);
       }
       returnedCount = runRes.rows.length;
-      activeActorId = runRes.actorId;
-      scrapedItems =
-        runRes.items.length > 0
-          ? runRes.items
-          : mapLinkedinJobRows(runRes.rows, signal).length > 0
-            ? mapLinkedinJobRows(runRes.rows, signal)
-            : mapGupyJobRows(runRes.rows, signal);
-      if (this.deps.prisma.discoveryScrapeRun && scrapedItems.length > 0) {
+      activeActorId = runRes.actorId || activeActorId;
+      scrapedItems = runRes.items;
+      const relevant = scrapedItems.filter((item) =>
+        titleMatchesRoles(item.evidence.phrase, roles),
+      );
+      // Only a scrape that found postings for the roles asked is kept: an empty or off-topic one is tried afresh.
+      if (this.deps.prisma.discoveryScrapeRun && relevant.length > 0) {
         await saveScrapeRunCache(
           { discoveryScrapeRun: this.deps.prisma.discoveryScrapeRun },
           {
@@ -308,6 +375,19 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
 
     await scope?.onProgress?.({ stage: "validate", place: "Receita Federal" });
     const results = [...verifiedFound, ...unconfirmedFound].filter((c) => Boolean(c.cnpj));
+    getLogger().info("discovery jobs funnel", {
+      signal,
+      actor: activeActorId,
+      fromCache: fromScrapeCache,
+      scraped: returnedCount,
+      normalized: scrapedItems.length,
+      titleMatched: named.length,
+      hiring: hiring.length,
+      matchedHigh: totalHigh,
+      matchedMedium: totalMedium,
+      shown: Math.min(results.length, limit * 2),
+      left,
+    });
     onStats?.({
       returned: returnedCount,
       named: named.length,

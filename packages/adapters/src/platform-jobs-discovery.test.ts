@@ -28,8 +28,20 @@ const baseRow = (patch: Partial<CnpjBaseResult>): CnpjBaseResult => ({
   ...patch,
 });
 
+/** Apify's run endpoints: a run that starts finished, and its dataset with `rows`. */
+function apify(rows: unknown[]) {
+  return vi.fn(async (url: string) =>
+    url.includes("/runs?")
+      ? Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } })
+      : Response.json(rows),
+  );
+}
+
+const runsStarted = (fetcher: ReturnType<typeof apify>) =>
+  fetcher.mock.calls.filter(([url]) => String(url).includes("/runs?")).length;
+
 function jobs(rows: unknown[], base: CnpjBaseResult[]) {
-  const fetcher = vi.fn(async () => Response.json(rows));
+  const fetcher = apify(rows);
   const prisma = {
     $queryRaw: async () => base,
     $executeRaw: async () => 0,
@@ -100,7 +112,8 @@ describe("companies hiring, through the platform's job search", () => {
       undefined,
       { spaceId: "ws" },
     );
-    expect(fetcher).toHaveBeenCalledOnce();
+    // One LinkedIn run for every role, and one Gupy run per role, at once.
+    expect(runsStarted(fetcher)).toBe(2);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       cnpj: "11222333000181",
@@ -137,7 +150,7 @@ describe("companies hiring, through the platform's job search", () => {
       new PlatformJobsDiscovery({
         prisma: prisma as never,
         token: async () => "fake-token",
-        fetcher: (async () => Response.json([posting("Translog", "Motorista")])) as never,
+        fetcher: apify([posting("Translog", "Motorista")]) as never,
       }).search(
         { country: "BR", signal: "abertura-de-vagas", jobRoles: ["Motorista"], sizes: ["epp"] },
         5,
@@ -164,18 +177,16 @@ describe("companies hiring, through the platform's job search", () => {
 
     it("drops ATS boards and mismatched job titles, while confirming remote jobs in the requested state", async () => {
       const prisma = registry([baseRow({ state: "SP" })], true).prisma;
-      const fetcher = vi.fn(async () =>
-        Response.json([
-          { companyName: "abler Vagas", title: "Motorista", city: "Campinas", state: "SP" },
-          {
-            companyName: "Translog",
-            title: "Estagiário Administrativo",
-            city: "Campinas",
-            state: "SP",
-          },
-          { companyName: "Translog", title: "Motorista", city: "Remoto" },
-        ]),
-      );
+      const fetcher = apify([
+        { companyName: "abler Vagas", title: "Motorista", city: "Campinas", state: "SP" },
+        {
+          companyName: "Translog",
+          title: "Estagiário Administrativo",
+          city: "Campinas",
+          state: "SP",
+        },
+        { companyName: "Translog", title: "Motorista", city: "Remoto" },
+      ]);
       const found = await new PlatformJobsDiscovery({
         prisma: prisma as never,
         token: async () => "fake-token",

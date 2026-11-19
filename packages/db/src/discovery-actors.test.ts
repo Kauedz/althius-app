@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_DISCOVERY_ACTORS,
+  isStaleJobTemplate,
   listDiscoveryActorsForSignal,
   recordDiscoveryActorCost,
   recordDiscoveryActorHealth,
@@ -81,6 +82,55 @@ describe("discoveryActors seed and repo", () => {
     expect(update).toHaveBeenLastCalledWith({
       where: { id: "a1" },
       data: expect.objectContaining({ lastHealthOk: false, healthNote: "timeout", enabled: false }),
+    });
+  });
+});
+
+describe("stale job actor templates", () => {
+  it("recognizes the broken defaults whatever the key order, and not operator edits", () => {
+    expect(
+      isStaleJobTemplate("valig~linkedin-jobs-scraper", { limit: "{{limit}}", urls: "{{urls}}" }),
+    ).toBe(true);
+    expect(
+      isStaleJobTemplate("curious_coder~linkedin-jobs-scraper", {
+        urls: "{{urls}}",
+        scrapeCompany: true,
+        limitPerSource: "{{limit}}",
+      }),
+    ).toBe(true);
+    expect(
+      isStaleJobTemplate("valig~linkedin-jobs-scraper", { keywords: "x", urls: "{{urls}}" }),
+    ).toBe(false);
+    expect(isStaleJobTemplate("compass~crawler-google-places", { urls: "{{urls}}" })).toBe(false);
+  });
+
+  it("moves a row still on a broken default to the current template", async () => {
+    const update = vi.fn(async () => ({}));
+    const db = {
+      discoveryActor: {
+        findUnique: vi.fn(
+          async ({ where }: { where: { signal_actorId: { signal: string; actorId: string } } }) =>
+            where.signal_actorId.actorId === "valig~linkedin-jobs-scraper" &&
+            where.signal_actorId.signal === "abertura-de-vagas"
+              ? { id: "v1", inputTemplate: { urls: "{{urls}}", limit: "{{limit}}" } }
+              : { id: "other", inputTemplate: { custom: true } },
+        ),
+        upsert: vi.fn(),
+        update,
+      },
+    };
+    await seedDiscoveryActors(db as never);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: "v1" },
+      data: {
+        inputTemplate: {
+          keywords: "{{keywordsOr}}",
+          location: "Brazil",
+          datePosted: "r2592000",
+          limit: "{{limit}}",
+        },
+      },
     });
   });
 });

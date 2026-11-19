@@ -331,6 +331,29 @@ describe("RoutedEnrichment, the people of a buying committee", () => {
     expect(bodyOf(fetcher)).toEqual({ company_domain: "acme.test", title: "Compras", limit: 2 });
   });
 
+  it("reads the LinkedIn profile Treg answers as profile_url", async () => {
+    const fetcher = vi.fn(async () =>
+      answer({
+        people: [
+          {
+            name: "Bia Rocha",
+            profile_url: "https://www.linkedin.com/in/bia-rocha",
+            title: "Diretora Comercial",
+            company_domain: "acme.test",
+          },
+          { name: "Leo Dias", profile_url: "https://acme.test/team/leo", title: "Gerente" },
+        ],
+      }),
+    );
+    const found = await provider(fetcher as never).people({
+      domain: "acme.test",
+      roles: ["Comercial"],
+      limit: 2,
+    });
+    expect(found[0]).toMatchObject({ linkedinUrl: "https://www.linkedin.com/in/bia-rocha" });
+    expect(found[1]?.linkedinUrl).toBeUndefined();
+  });
+
   it("describes the person in words when the company has no domain", async () => {
     const fetcher = vi.fn(async () => answer({ people: [] }));
     await provider(fetcher as never).people({

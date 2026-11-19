@@ -278,6 +278,26 @@ function parseLinkedinLocation(raw: string | undefined): { city?: string; state?
   return { ...(city ? { city } : {}), ...(state ? { state } : {}) };
 }
 
+const FOREIGN_COUNTRY =
+  /\b(united states|usa|u\.s\.|estados unidos|eua|canada|mexico|méxico|argentina|chile|colombia|peru|uruguay|paraguay|portugal|spain|españa|espanha|united kingdom|england|uk|germany|deutschland|france|italy|india|ireland|netherlands|australia)\b/i;
+const BRAZIL_WORD = /\b(brasil|brazil)\b/i;
+
+/**
+ * Whether a job's location is plainly outside Brazil: it names another country, or ends with a two-letter region code
+ * that is not a Brazilian state ("Deer Park, TX"). A location that says nothing either way is kept: the search was
+ * pinned to Brazil and the registry match drops what has no CNPJ.
+ */
+export function isForeignJobLocation(raw: string | undefined, countryCode?: string): boolean {
+  const code = text(countryCode)?.toUpperCase();
+  if (code && code.length === 2 && code !== "BR") return true;
+  const location = text(raw);
+  if (!location) return false;
+  if (BRAZIL_WORD.test(location)) return false;
+  if (FOREIGN_COUNTRY.test(location)) return true;
+  const tail = location.match(/,\s*([A-Z]{2})\s*$/)?.[1];
+  return Boolean(tail && !BRAZIL_STATES.some((b) => b.code === tail));
+}
+
 /** LinkedIn Jobs mapper covering `curious_coder`, `valig`, and `bebity` job schemas. */
 export function mapLinkedinJobRows(rows: unknown[], signalId: string): ScrapedCompanyItem[] {
   const items: ScrapedCompanyItem[] = [];
@@ -292,6 +312,13 @@ export function mapLinkedinJobRows(rows: unknown[], signalId: string): ScrapedCo
       typeof item.company === "string" ? item.company : undefined,
     );
     if (!name) continue;
+    if (
+      isForeignJobLocation(
+        first(item.location, item.jobLocation, item.formattedLocation),
+        first(item.countryCode, item.country_code),
+      )
+    )
+      continue;
     const title = first(item.title, item.jobTitle, item.name, item.position) ?? "Vaga aberta";
     const domain =
       extractDomainFromText(
