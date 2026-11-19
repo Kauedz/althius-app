@@ -1,20 +1,36 @@
 // @vitest-environment jsdom
 
-import type { MarketingChannel } from "@althius/contracts";
-import type { ReactNode } from "react";
+import type { ContentPost, MarketingChannel } from "@althius/contracts";
+import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const hoisted = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
+vi.mock("@lingui/core/macro", () => ({
+  t: (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, ""),
+}));
+vi.mock("@althius/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@althius/ui-web")>()),
+  toast: hoisted.toast,
+}));
 
 import { channelDisplayName } from "./channel-label";
-import { PostComposerSheet } from "./post-composer-sheet";
+import {
+  clampPostDrawerWidth,
+  PostComposerSheet,
+  readPostDrawerWidth,
+} from "./post-composer-sheet";
 
 const CUID = "cmwmf7x4a000307tfjmb86585";
 
@@ -56,6 +72,9 @@ let root: Root;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  localStorage.clear();
+  document.documentElement.dir = "";
+  vi.clearAllMocks();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -64,9 +83,13 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.unstubAllGlobals();
 });
 
-async function renderSheet(channels: MarketingChannel[]) {
+async function renderSheet(
+  channels: MarketingChannel[],
+  overrides: Partial<ComponentProps<typeof PostComposerSheet>> = {},
+) {
   const noop = vi.fn(async () => {
     throw new Error("unused");
   });
@@ -85,11 +108,40 @@ async function renderSheet(channels: MarketingChannel[]) {
         onReject={noop}
         onDuplicate={noop}
         onVerify={noop}
+        onDelete={noop}
         onAskBot={() => undefined}
+        {...overrides}
       />,
     ),
   );
   return document.getElementById("post-channel");
+}
+
+function post(status: ContentPost["status"] = "draft"): ContentPost {
+  return {
+    id: "post-1",
+    spaceId: "space-1",
+    channelId: null,
+    platform: "instagram",
+    format: "post",
+    title: "Launch post",
+    caption: "caption",
+    hashtags: [],
+    status,
+    scheduledAt: "2027-01-10T09:00:00.000Z",
+    publishedAt: null,
+    externalPostId: null,
+    externalUrl: null,
+    approvedByUserId: null,
+    approvedAt: null,
+    approvedHash: null,
+    proposedByBotId: "bot-1",
+    lastError: null,
+    attempts: 0,
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    assets: [],
+  };
 }
 
 describe("PostComposerSheet", () => {
@@ -114,5 +166,64 @@ describe("PostComposerSheet", () => {
       expect(document.getElementById(id)?.className).toContain("w-full");
     }
     expect(document.getElementById("post-scheduled")?.className).toContain("min-w-0");
+  });
+});
+
+describe("post drawer width", () => {
+  it("clamps the requested width between the minimum and the viewport-aware maximum", () => {
+    expect(clampPostDrawerWidth(10, 1200)).toBe(420);
+    expect(clampPostDrawerWidth(5000, 1200)).toBe(1100);
+    expect(clampPostDrawerWidth(5000, 800)).toBe(736);
+  });
+
+  it("restores the saved width and applies it to the sheet and resize handle", async () => {
+    vi.stubGlobal("innerWidth", 1200);
+    localStorage.setItem("althius:marketing-post-drawer-width", "5000");
+    expect(readPostDrawerWidth(1200)).toBe(1100);
+    await renderSheet([channel("@althius")]);
+    const handle = document.querySelector('[data-testid="post-drawer-resize-handle"]');
+    expect(handle?.getAttribute("role")).toBe("separator");
+    expect(handle?.getAttribute("aria-orientation")).toBe("vertical");
+    expect(handle?.getAttribute("aria-valuenow")).toBe("1100");
+    expect((document.querySelector('[data-testid="post-drawer"]') as HTMLElement).style.width).toBe(
+      "1100px",
+    );
+  });
+
+  it("resizes by 24px with the arrow keys and persists the new width", async () => {
+    localStorage.setItem("althius:marketing-post-drawer-width", "500");
+    await renderSheet([channel("@althius")]);
+    const handle = document.querySelector('[data-testid="post-drawer-resize-handle"]')!;
+    await act(async () => {
+      handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    });
+    expect(handle.getAttribute("aria-valuenow")).toBe("524");
+    expect(localStorage.getItem("althius:marketing-post-drawer-width")).toBe("524");
+  });
+});
+
+describe("post drawer delete", () => {
+  it("deletes only after confirmation, then closes the drawer and toasts", async () => {
+    const onDelete = vi.fn(async () => undefined);
+    const onOpenChange = vi.fn();
+    await renderSheet([channel("@althius")], { post: post(), onDelete, onOpenChange });
+    const button = document.querySelector<HTMLButtonElement>('[data-testid="post-drawer-delete"]')!;
+    expect(button.disabled).toBe(false);
+    await act(async () => button.click());
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="delete-post-dialog"]')).not.toBeNull();
+    await act(async () => {
+      (document.querySelector('[data-testid="delete-post-confirm"]') as HTMLElement).click();
+    });
+    expect(onDelete).toHaveBeenCalledWith("post-1");
+    expect(hoisted.toast.success).toHaveBeenCalledWith("Post deleted");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("disables delete while the post is publishing", async () => {
+    await renderSheet([channel("@althius")], { post: post("publishing") });
+    expect(
+      document.querySelector<HTMLButtonElement>('[data-testid="post-drawer-delete"]')?.disabled,
+    ).toBe(true);
   });
 });
