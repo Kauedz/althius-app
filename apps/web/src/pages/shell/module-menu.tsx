@@ -117,9 +117,10 @@ export function ModuleMenu({
             title={mini ? labels[id] : undefined}
             onClick={() => onSelect(id)}
             className={cn(
-              "focus-brand relative flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-[14px] font-normal text-foreground/80 transition-colors hover:bg-foreground/[0.04] hover:text-foreground",
+              // OpenMausBot SidebarFooterNav NavRow: rounded-xl, 14px medium label, raised when current.
+              "focus-brand relative flex min-h-9 items-center gap-3 rounded-xl px-3 py-1.5 text-[14px] leading-5 font-medium text-foreground/80 transition-colors duration-[120ms] hover:bg-foreground/[0.05] hover:text-foreground motion-reduce:transition-none",
               mini && "justify-center px-0",
-              selected && "bg-raised text-foreground",
+              selected && "bg-foreground/[0.07] text-foreground",
             )}
           >
             {selected && !mini ? (
