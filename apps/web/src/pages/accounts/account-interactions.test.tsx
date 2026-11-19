@@ -51,6 +51,30 @@ function type(input: HTMLInputElement | null | undefined, value: string) {
   });
 }
 
+function withScrollBox<T>(height: number, run: () => T): T {
+  const names = ["scrollHeight", "scrollTop", "clientHeight"] as const;
+  const descriptors = names.map(
+    (name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const,
+  );
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get: () => height,
+  });
+  Object.defineProperty(HTMLElement.prototype, "scrollTop", {
+    configurable: true,
+    writable: true,
+    value: 0,
+  });
+  try {
+    return run();
+  } finally {
+    for (const [name, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor);
+      else Reflect.deleteProperty(HTMLElement.prototype, name);
+    }
+  }
+}
+
 const interaction = (overrides: Partial<Interaction>): Interaction => ({
   id: "i-1",
   accountId: "acc-1",
@@ -466,6 +490,88 @@ describe("AccountInteractions", () => {
       expect(link?.getAttribute("target")).toBe("_blank");
       render({ contacts: [person], interactions: emails, gmail: false });
       expect(container.querySelector("a")?.getAttribute("href")).toBe("mailto:rita@acme.test");
+    });
+  });
+
+  describe("as a chat thread", () => {
+    const other: Contact = {
+      ...person,
+      id: "c-2",
+      name: "Bruno Lima",
+      phone: "(11) 98888-7777",
+      email: "bruno@acme.test",
+      linkedinUrl: "linkedin.com/in/bruno",
+    };
+
+    it("shows the oldest message first and the newest last", () => {
+      render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
+      const notes = [...container.querySelectorAll('[data-testid="inbox-message"] p')].map(
+        (p) => p.textContent,
+      );
+      expect(notes).toEqual(["mensagem 0", "mensagem 1", "mensagem 2"]);
+    });
+
+    it("sorts conversations by their most recent message", () => {
+      render({
+        contacts: [person, other],
+        interactions: [
+          interaction({
+            id: "a1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "primeira da Rita",
+            occurredAt: "2026-10-20T08:00:00.000",
+          }),
+          interaction({
+            id: "a2",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "ultima da Rita",
+            occurredAt: "2026-10-20T09:00:00.000",
+          }),
+          interaction({
+            id: "b1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-2",
+            note: "do Bruno",
+            occurredAt: "2026-10-20T10:00:00.000",
+          }),
+        ],
+      });
+      const contacts = [...container.querySelectorAll('[data-testid="inbox-thread"]')].map(
+        (el) => el.getAttribute("data-contact"),
+      );
+      expect(contacts).toEqual(["c-2", "c-1"]);
+      expect(container.querySelector('[data-testid="inbox-message"] p')?.textContent).toBe(
+        "do Bruno",
+      );
+    });
+
+    it("scrolls the conversation to the newest message when it opens", () => {
+      withScrollBox(1000, () => {
+        render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
+        expect(
+          container.querySelector<HTMLElement>('[data-testid="inbox-conversation"]')?.scrollTop,
+        ).toBe(1000);
+      });
+    });
+
+    it("keeps the reader's place when a message arrives while they scrolled up", () => {
+      withScrollBox(1000, () => {
+        render({ contacts: [person], interactions: chat(2, { channel: "whatsapp" }) });
+        const scroller = container.querySelector<HTMLElement>(
+          '[data-testid="inbox-conversation"]',
+        );
+        expect(scroller?.scrollTop).toBe(1000);
+        if (!scroller) throw new Error("Missing conversation scroller");
+        scroller.scrollTop = 0;
+        act(() => scroller.dispatchEvent(new Event("scroll")));
+        render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
+        expect(scroller.scrollTop).toBe(0);
+      });
     });
   });
 

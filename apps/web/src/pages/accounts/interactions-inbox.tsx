@@ -3,7 +3,7 @@ import { Button, cn, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Inbox, Plus, Search, X } from "lucide-react";
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { addressText, inferredChannel, replyTargets } from "../../lib/accounts/contact-links";
 import { ChannelMark } from "../sequences/channel-mark";
@@ -91,14 +91,14 @@ export function buildInboxThreads(
 
   const out: InboxThread[] = [];
   for (const thread of buckets.values()) {
-    thread.messages.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+    thread.messages.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
     const last = thread.messages[thread.messages.length - 1];
     thread.latestAt = last?.occurredAt ?? thread.latestAt;
     thread.preview = (last?.note ?? "").replace(/\s+/g, " ").trim();
     out.push(thread);
   }
 
-  out.sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+  out.sort((a, b) => Date.parse(b.latestAt) - Date.parse(a.latestAt));
   return out;
 }
 
@@ -249,6 +249,41 @@ export function InteractionsInbox({
     [visibleThreads, selectedId],
   );
   const selectedThread = selectedIndex >= 0 ? visibleThreads[selectedIndex] : undefined;
+
+  // Chat-style history: the same contact on the same channel, oldest day first and up to the
+  // selected day, so the newest message sits at the bottom and older days are a scroll up away.
+  const history = useMemo(() => {
+    if (!selectedThread) return [];
+    return allThreads
+      .filter(
+        (th) =>
+          th.contactId === selectedThread.contactId &&
+          th.channel === selectedThread.channel &&
+          th.dayKey <= selectedThread.dayKey,
+      )
+      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+  }, [allThreads, selectedThread]);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const openedThread = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const changed = openedThread.current !== (selectedThread?.id ?? null);
+    openedThread.current = selectedThread?.id ?? null;
+    const el = scrollRef.current;
+    if (!el || !selectedThread) return;
+    if (changed || stickToBottom.current) {
+      el.scrollTop = el.scrollHeight;
+      stickToBottom.current = true;
+    }
+  }, [selectedThread, history]);
+
+  function onConversationScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+  }
 
   const hasFilters =
     channelFilter !== "all" || activeContactFilter !== null || search.trim().length > 0;
@@ -636,67 +671,84 @@ export function InteractionsInbox({
                   </div>
                 </div>
 
-                <div className="max-h-[420px] flex-1 space-y-3 overflow-y-auto p-4">
-                  <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
-                    <span className="h-px flex-1 bg-border" />
-                    <span>{formatDay(selectedThread.dayDate)}</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
+                <div
+                  ref={scrollRef}
+                  onScroll={onConversationScroll}
+                  data-testid="inbox-conversation"
+                  className="max-h-[420px] flex-1 space-y-3 overflow-y-auto p-4"
+                >
+                  {history.map((day) => (
+                    <Fragment key={day.id}>
+                      <div
+                        data-testid="inbox-day-separator"
+                        className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"
+                      >
+                        <span className="h-px flex-1 bg-border" />
+                        <span>{formatDay(day.dayDate)}</span>
+                        <span className="h-px flex-1 bg-border" />
+                      </div>
 
-                  <ul className="space-y-2.5" data-testid="inbox-messages">
-                    {selectedThread.messages.map((msg) => {
-                      const sender = selectedThread.contact?.name ?? t`Lead`;
-                      const addr = msg.address
-                        ? addressText(selectedThread.channel, msg.address)
-                        : null;
-                      return (
-                        <li
-                          key={msg.id}
-                          data-testid="inbox-message"
-                          className="rounded-lg border border-border bg-card px-3.5 py-2.5"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-medium text-foreground">{sender}</span>
-                              {addr ? (
-                                <span className="text-[11px] text-muted-foreground">· {addr}</span>
-                              ) : null}
-                              {msg.origin === "manual" ? (
-                                <span className="text-[11px] text-muted-foreground">
-                                  · <Trans>Recorded by hand</Trans>
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {onFlip && !archived && msg.origin === "bridge" ? (
-                                <button
-                                  type="button"
-                                  aria-label={t`Written by me`}
-                                  title={t`Written by me`}
-                                  onClick={() => void onFlip(msg.id).catch(() => undefined)}
-                                  className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                >
-                                  <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
-                                  <span>
-                                    <Trans>Written by me</Trans>
-                                  </span>
-                                </button>
-                              ) : null}
-                              <time
-                                dateTime={msg.occurredAt}
-                                className="text-muted-foreground tabular-nums"
-                              >
-                                {clockLabel(msg.occurredAt, locale)}
-                              </time>
-                            </div>
-                          </div>
-                          <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
-                            {msg.note}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                      <ul
+                        className="space-y-2.5"
+                        data-testid={
+                          day.id === selectedThread.id ? "inbox-messages" : "inbox-messages-older"
+                        }
+                      >
+                        {day.messages.map((msg) => {
+                          const sender = selectedThread.contact?.name ?? t`Lead`;
+                          const addr = msg.address
+                            ? addressText(selectedThread.channel, msg.address)
+                            : null;
+                          return (
+                            <li
+                              key={msg.id}
+                              data-testid="inbox-message"
+                              className="rounded-lg border border-border bg-card px-3.5 py-2.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-medium text-foreground">{sender}</span>
+                                  {addr ? (
+                                    <span className="text-[11px] text-muted-foreground">· {addr}</span>
+                                  ) : null}
+                                  {msg.origin === "manual" ? (
+                                    <span className="text-[11px] text-muted-foreground">
+                                      · <Trans>Recorded by hand</Trans>
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {onFlip && !archived && msg.origin === "bridge" ? (
+                                    <button
+                                      type="button"
+                                      aria-label={t`Written by me`}
+                                      title={t`Written by me`}
+                                      onClick={() => void onFlip(msg.id).catch(() => undefined)}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                      <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
+                                      <span>
+                                        <Trans>Written by me</Trans>
+                                      </span>
+                                    </button>
+                                  ) : null}
+                                  <time
+                                    dateTime={msg.occurredAt}
+                                    className="text-muted-foreground tabular-nums"
+                                  >
+                                    {clockLabel(msg.occurredAt, locale)}
+                                  </time>
+                                </div>
+                              </div>
+                              <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
+                                {msg.note}
+                              </p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </Fragment>
+                  ))}
                 </div>
               </div>
             ) : null}
