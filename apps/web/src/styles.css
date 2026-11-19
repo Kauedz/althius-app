@@ -178,6 +178,6 @@ body,
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 7px,
-    color-mix(in oklab, var(--border) 60%, transparent) 7px 8px
+    color-mix(in oklab, var(--foreground) 6%, transparent) 7px 8px
   );
 }

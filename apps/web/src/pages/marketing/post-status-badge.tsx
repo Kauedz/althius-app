@@ -1,17 +1,38 @@
 import type { MarketingPostPlatform, MarketingPostStatus } from "@althius/contracts";
-import { Badge, cn } from "@althius/ui-web";
+import { Badge, BrandPulse, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CircleDashed,
-  Clock,
-  Loader2,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Clock, Sparkles, XCircle } from "lucide-react";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 
-/** Status chip with both an icon shape and semantic token colors (never color alone). */
+export function postStatusLabel(
+  status: MarketingPostStatus,
+  t: ReturnType<typeof useLingui>["t"],
+): string {
+  switch (status) {
+    case "draft":
+      return t`Draft`;
+    case "proposed":
+      return t`Proposed`;
+    case "approved":
+      return t`Approved`;
+    case "scheduled":
+      return t`Scheduled`;
+    case "publishing":
+      return t`Publishing`;
+    case "published":
+      return t`Published`;
+    case "failed":
+      return t`Failed`;
+    case "uncertain":
+      return t`Verify status`;
+    case "missed":
+      return t`Missed window`;
+    case "rejected":
+      return t`Rejected`;
+  }
+}
+
+/** Status chip with semantic token tint and icon shape (never color alone). */
 export function PostStatusBadge({
   status,
   className,
@@ -20,60 +41,51 @@ export function PostStatusBadge({
   className?: string;
 }) {
   const { t } = useLingui();
+  const label = postStatusLabel(status, t);
 
   const meta: Record<
     MarketingPostStatus,
-    { label: string; tone: string; Icon: typeof CircleDashed; spin?: boolean }
+    { tone: string; Icon: typeof CircleDashed; pulse?: boolean }
   > = {
     draft: {
-      label: t`Draft`,
-      tone: "border-border bg-muted/60 text-muted-foreground",
+      tone: "border-border/60 bg-muted text-muted-foreground",
       Icon: CircleDashed,
     },
     proposed: {
-      label: t`Proposed`,
-      tone: "border-warning/40 bg-warning/10 text-warning",
+      tone: "border-warning/30 bg-warning/12 text-warning",
       Icon: Sparkles,
     },
     approved: {
-      label: t`Approved`,
-      tone: "border-primary/40 bg-primary/10 text-primary",
+      tone: "border-primary/30 bg-primary/12 text-primary",
       Icon: CheckCircle2,
     },
     scheduled: {
-      label: t`Scheduled`,
-      tone: "border-primary/40 bg-primary/10 text-primary",
+      tone: "border-primary/30 bg-primary/12 text-primary",
       Icon: Clock,
     },
     publishing: {
-      label: t`Publishing`,
-      tone: "border-warning/40 bg-warning/10 text-warning",
-      Icon: Loader2,
-      spin: true,
+      tone: "border-warning/30 bg-warning/12 text-warning",
+      Icon: Clock,
+      pulse: true,
     },
     published: {
-      label: t`Published`,
-      tone: "border-success/40 bg-success/10 text-success",
+      tone: "border-success/30 bg-success/12 text-success",
       Icon: CheckCircle2,
     },
     failed: {
-      label: t`Failed`,
-      tone: "border-destructive/40 bg-destructive/10 text-destructive",
+      tone: "border-destructive/30 bg-destructive/12 text-destructive",
       Icon: AlertTriangle,
     },
     uncertain: {
-      label: t`Verify status`,
-      tone: "border-warning/40 bg-warning/10 text-warning",
+      tone: "border-warning/30 bg-warning/12 text-warning",
       Icon: AlertTriangle,
     },
     missed: {
-      label: t`Missed window`,
-      tone: "border-muted-foreground/40 bg-muted text-muted-foreground",
+      tone: "border-border/60 bg-muted text-muted-foreground",
       Icon: Clock,
     },
     rejected: {
-      label: t`Rejected`,
-      tone: "border-destructive/30 bg-destructive/10 text-destructive",
+      tone: "border-destructive/30 bg-destructive/12 text-destructive",
       Icon: XCircle,
     },
   };
@@ -81,28 +93,40 @@ export function PostStatusBadge({
   const entry = meta[status];
   const Icon = entry.Icon;
   return (
-    <Badge variant="outline" className={cn("gap-1 font-normal", entry.tone, className)}>
-      <Icon aria-hidden="true" className={cn("size-3 shrink-0", entry.spin && "animate-spin")} />
-      <span>{entry.label}</span>
+    <Badge
+      variant="outline"
+      className={cn(
+        "h-[22px] gap-1 rounded-full px-2 text-[12px] font-normal",
+        entry.tone,
+        className,
+      )}
+    >
+      {entry.pulse ? (
+        <BrandPulse size="sm" label={label} />
+      ) : (
+        <Icon aria-hidden="true" className="size-3 shrink-0" />
+      )}
+      <span>{label}</span>
     </Badge>
   );
 }
 
 export function PlatformMark({
   platform,
+  size = 14,
   className,
 }: {
   platform: MarketingPostPlatform;
+  size?: number;
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "label-brand inline-flex h-4 items-center rounded border border-border bg-muted px-1 text-foreground",
-        className,
-      )}
-    >
-      {platform === "instagram" ? "IG" : "LI"}
+    <span className={cn("inline-flex shrink-0 items-center", className)}>
+      <ConnectorMark
+        name={platform === "instagram" ? "Instagram" : "LinkedIn"}
+        slug={platform}
+        size={size}
+      />
     </span>
   );
 }

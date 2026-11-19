@@ -1,10 +1,19 @@
 import type { ContentPost, MarketingPostPlatform, MarketingPostStatus } from "@althius/contracts";
-import { Button, cn, Input } from "@althius/ui-web";
+import { Button, cn, Input, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ChevronLeft, ChevronRight, MessageSquare, Plus, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  Search,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SubtleNumber } from "../../components/SubtleNumber";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import {
   addDays,
   formatMonthKey,
@@ -23,7 +32,7 @@ import {
 import { rpc } from "../../lib/rpc";
 import { ChannelsStrip } from "./channels-strip";
 import { PostComposerSheet } from "./post-composer-sheet";
-import { PlatformMark, PostStatusBadge } from "./post-status-badge";
+import { PlatformMark, PostStatusBadge, postStatusLabel } from "./post-status-badge";
 
 const WEEKDAY_HEADER_KEYS = [
   "2026-01-05",
@@ -34,6 +43,10 @@ const WEEKDAY_HEADER_KEYS = [
   "2026-01-10",
   "2026-01-11",
 ];
+
+const HOURS_24 = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+const HOUR_HEIGHT = 48;
+const MAX_MONTH_EVENTS = 3;
 
 function currentMonthKey(): string {
   const now = new Date();
@@ -60,6 +73,11 @@ function localClockOfIso(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function localTopOfIso(iso: string): number {
+  const date = new Date(iso);
+  return (date.getHours() + date.getMinutes() / 60) * HOUR_HEIGHT;
+}
+
 function statusDotClass(status: MarketingPostStatus): string {
   if (status === "published") return "bg-success";
   if (status === "scheduled" || status === "approved") return "bg-primary";
@@ -69,32 +87,63 @@ function statusDotClass(status: MarketingPostStatus): string {
   return "bg-muted-foreground";
 }
 
-function CalendarEventCard({ post, onClick }: { post: ContentPost; onClick: () => void }) {
+function CalendarEventCard({
+  post,
+  onClick,
+  className,
+}: {
+  post: ContentPost;
+  onClick: () => void;
+  className?: string;
+}) {
+  const { t } = useLingui();
+  const statusText = postStatusLabel(post.status, t);
+  const timeText = post.scheduledAt ? localClockOfIso(post.scheduledAt) : "";
+  const titleText = post.title || post.caption;
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full flex-col gap-1 rounded-lg border border-border bg-card p-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      title={`${statusText}${timeText ? ` · ${timeText}` : ""} — ${titleText}`}
+      className={cn(
+        "focus-brand flex h-7 w-full items-center gap-1.5 overflow-hidden rounded-md border border-border/60 bg-card/85 pe-2 text-start text-[13px] transition-colors hover:border-border hover:bg-card",
+        className,
+      )}
     >
-      <div className="flex items-center justify-between gap-1.5">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={cn("size-1.5 shrink-0 rounded-full", statusDotClass(post.status))}
-          />
-          <PlatformMark platform={post.platform} />
-          {post.scheduledAt ? (
-            <span className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase tabular-nums">
-              {localClockOfIso(post.scheduledAt)}
-            </span>
-          ) : null}
+      <span
+        aria-hidden="true"
+        className={cn("w-0.5 shrink-0 self-stretch", statusDotClass(post.status))}
+      />
+      <PlatformMark platform={post.platform} size={14} />
+      {timeText ? (
+        <span className="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums">
+          {timeText}
         </span>
-        <PostStatusBadge status={post.status} className="shrink-0 px-1.5 py-0 text-[11px]" />
-      </div>
-      <span className="line-clamp-2 text-xs font-medium text-foreground">
-        {post.title || post.caption}
-      </span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{titleText}</span>
+      <span className="sr-only">{statusText}</span>
     </button>
+  );
+}
+
+function CurrentTimeIndicator({ dayKey, todayKey }: { dayKey: string; todayKey: string }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (dayKey !== todayKey) return null;
+  const top = (now.getHours() + now.getMinutes() / 60) * HOUR_HEIGHT;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
+      style={{ top: `${top}px`, transform: "translateY(-50%)" }}
+    >
+      <div className="-ms-1 size-2 shrink-0 rounded-full bg-destructive" />
+      <div className="h-px flex-1 bg-destructive" />
+    </div>
   );
 }
 
@@ -107,6 +156,8 @@ export function MarketingCalendarTab() {
   const [weekMonday, setWeekMonday] = useState(() => mondayOf(todayKey));
   const [platformFilter, setPlatformFilter] = useState<"all" | MarketingPostPlatform>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<ContentPost | null>(null);
   const [defaultDateKey, setDefaultDateKey] = useState<string | null>(null);
@@ -243,7 +294,7 @@ export function MarketingCalendarTab() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <ChannelsStrip
         channels={channelsApi.channels}
         status={statusQuery.status}
@@ -254,43 +305,18 @@ export function MarketingCalendarTab() {
       {postsApi.error ? (
         <p className="text-sm text-destructive">{t`Could not load content calendar.`}</p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3.5 py-2.5">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-44">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder={t`Search in calendar...`}
-                  aria-label={t`Search in calendar...`}
-                  className="h-8 bg-background pl-8 text-xs"
-                />
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 px-3 text-xs"
-                onClick={() => {
-                  setMonthKey(currentMonthKey());
-                  setWeekMonday(mondayOf(todayKey));
-                }}
-              >
-                {t`Today`}
-              </Button>
-
-              <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5">
+              <h2 className="min-w-40 text-[20px] font-light capitalize tabular-nums text-foreground">
+                {viewMode === "month" ? monthTitle : weekTitle}
+              </h2>
+              <div className="flex items-center gap-0.5">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="size-7"
+                  className="size-8 rounded-lg"
                   aria-label={viewMode === "month" ? t`Previous month` : t`Previous week`}
                   onClick={() =>
                     viewMode === "month"
@@ -300,14 +326,23 @@ export function MarketingCalendarTab() {
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" />
                 </Button>
-                <span className="min-w-32 px-2 text-center text-xs font-medium capitalize tabular-nums">
-                  {viewMode === "month" ? monthTitle : weekTitle}
-                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2.5 text-[13px] font-normal"
+                  onClick={() => {
+                    setMonthKey(currentMonthKey());
+                    setWeekMonday(mondayOf(todayKey));
+                  }}
+                >
+                  {t`Today`}
+                </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="size-7"
+                  className="size-8 rounded-lg"
                   aria-label={viewMode === "month" ? t`Next month` : t`Next week`}
                   onClick={() =>
                     viewMode === "month"
@@ -323,58 +358,102 @@ export function MarketingCalendarTab() {
             <div className="flex flex-wrap items-center gap-2">
               <fieldset
                 aria-label={t`Calendar view`}
-                className="m-0 flex items-center gap-0.5 rounded-lg border border-border bg-background p-0.5"
+                className="m-0 inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.06] p-1"
               >
-                {(["month", "week"] as const).map((mode) => (
-                  <Button
-                    key={mode}
-                    type="button"
-                    variant={viewMode === mode ? "secondary" : "ghost"}
-                    size="sm"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={() => setViewMode(mode)}
-                  >
-                    {mode === "month" ? t`Month` : t`Week`}
-                  </Button>
-                ))}
+                {(["month", "week"] as const).map((mode) => {
+                  const selected = viewMode === mode;
+                  return (
+                    <Button
+                      key={mode}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={selected}
+                      className={cn(
+                        "h-7 rounded-full px-3 text-[13px] font-normal",
+                        selected
+                          ? "bg-panel text-foreground shadow-sm hover:bg-panel"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                      onClick={() => setViewMode(mode)}
+                    >
+                      {mode === "month" ? t`Month` : t`Week`}
+                    </Button>
+                  );
+                })}
               </fieldset>
 
               <fieldset
                 aria-label={t`Filter by platform`}
-                className="m-0 flex items-center gap-0.5 rounded-lg border border-border bg-background p-0.5"
+                className="m-0 inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.06] p-1"
               >
-                {(["all", "instagram", "linkedin"] as const).map((plat) => (
-                  <Button
-                    key={plat}
-                    type="button"
-                    variant={platformFilter === plat ? "secondary" : "ghost"}
-                    size="sm"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={() => setPlatformFilter(plat)}
-                  >
-                    {plat === "all" ? t`All` : plat === "instagram" ? "Instagram" : "LinkedIn"}
-                  </Button>
-                ))}
+                {(["all", "linkedin", "instagram"] as const).map((plat) => {
+                  const selected = platformFilter === plat;
+                  return (
+                    <Button
+                      key={plat}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={selected}
+                      className={cn(
+                        "h-7 gap-1.5 rounded-full px-3 text-[13px] font-normal",
+                        selected
+                          ? "bg-panel text-foreground shadow-sm hover:bg-panel"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                      onClick={() => setPlatformFilter(plat)}
+                    >
+                      {plat !== "all" ? (
+                        <ConnectorMark
+                          name={plat === "instagram" ? "Instagram" : "LinkedIn"}
+                          slug={plat}
+                          size={14}
+                        />
+                      ) : null}
+                      <span>
+                        {plat === "all" ? t`All` : plat === "instagram" ? "Instagram" : "LinkedIn"}
+                      </span>
+                    </Button>
+                  );
+                })}
               </fieldset>
 
-              <div className="hidden items-center gap-2.5 px-1 text-xs text-muted-foreground xl:flex">
-                <span>
-                  <SubtleNumber value={counts.proposed} className="font-medium text-foreground" />{" "}
-                  {t`proposed`}
-                </span>
-                <span>
-                  <SubtleNumber value={counts.scheduled} className="font-medium text-foreground" />{" "}
-                  {t`scheduled`}
-                </span>
-                <span>
-                  <SubtleNumber value={counts.published} className="font-medium text-foreground" />{" "}
-                  {t`published`}
-                </span>
-              </div>
+              {searchOpen || searchQuery.length > 0 ? (
+                <div className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    type="search"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    onBlur={() => {
+                      if (!searchQuery) setSearchOpen(false);
+                    }}
+                    placeholder={t`Search in calendar...`}
+                    aria-label={t`Search in calendar...`}
+                    className="h-8 w-48 rounded-full border-border/60 bg-background ps-8 pe-3 text-[13px]"
+                  />
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t`Search in calendar...`}
+                  onClick={() => setSearchOpen(true)}
+                  className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+                >
+                  <Search aria-hidden="true" className="size-4" />
+                </Button>
+              )}
 
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 className="h-8"
                 onClick={() =>
@@ -394,152 +473,267 @@ export function MarketingCalendarTab() {
             </div>
           </div>
 
-          {viewMode === "month" ? (
-            <>
-              <div className="grid grid-cols-7 border-b border-border bg-muted/30">
-                {weekdayLabels.map((label) => (
-                  <div
-                    key={label}
-                    className="border-r border-border px-2.5 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase last:border-r-0"
-                  >
-                    {label}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+                <SubtleNumber value={counts.proposed} className="font-medium text-foreground" />{" "}
+                {t`proposed`}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+                <SubtleNumber value={counts.scheduled} className="font-medium text-foreground" />{" "}
+                {t`scheduled`}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+                <SubtleNumber value={counts.published} className="font-medium text-foreground" />{" "}
+                {t`published`}
+              </span>
+            </div>
+            {unscheduled.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setSidebarOpen((open) => !open)}
+                className="gap-1.5 text-[12px] text-muted-foreground hover:text-foreground"
+              >
+                {sidebarOpen ? (
+                  <PanelRightClose aria-hidden="true" className="size-3.5" />
+                ) : (
+                  <PanelRightOpen aria-hidden="true" className="size-3.5" />
+                )}
+                <span>{t`Unscheduled & drafts`}</span>
+                <SubtleNumber value={unscheduled.length} className="font-medium text-foreground" />
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+            <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-border/60 bg-card/40">
+              {viewMode === "month" ? (
+                <>
+                  <div className="grid grid-cols-7 border-b border-border/60">
+                    {weekdayLabels.map((label) => (
+                      <div
+                        key={label}
+                        className="label-brand border-e border-border/60 px-2.5 py-2 last:border-e-0"
+                      >
+                        {label}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7 divide-x divide-y divide-border">
-                {cells.map((cell) => {
-                  const dayPosts = byDay.get(cell.key) ?? [];
-                  const isToday = cell.key === todayKey;
-                  return (
-                    <div
-                      key={cell.key}
-                      className={cn(
-                        "group relative flex min-h-32 min-w-0 flex-col gap-1.5 p-2 transition-colors",
-                        !cell.inMonth && "bg-muted/20 text-muted-foreground/60",
-                        cell.inMonth && dayPosts.length === 0 && "agenda-empty",
-                        isToday && "bg-muted/30",
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
+                  <div className="grid grid-cols-7">
+                    {cells.map((cell, idx) => {
+                      const dayPosts = byDay.get(cell.key) ?? [];
+                      const isToday = cell.key === todayKey;
+                      const overflow = dayPosts.length - MAX_MONTH_EVENTS;
+                      return (
+                        <div
+                          key={cell.key}
                           className={cn(
-                            "inline-flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-                            isToday && "bg-foreground font-medium text-background",
+                            "group relative flex min-h-[120px] min-w-0 flex-col gap-1 border-e border-b border-border/60 p-2 transition-colors nth-[7n]:border-e-0",
+                            idx >= cells.length - 7 && "border-b-0",
+                            !cell.inMonth && "text-muted-foreground/50",
+                            cell.inMonth && dayPosts.length === 0 && "agenda-empty",
+                            isToday && "bg-foreground/[0.03]",
                           )}
                         >
-                          {cell.day}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={t`New post on ${cell.key}`}
-                          onClick={() => openNewPost(cell.key)}
-                          className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-hover:opacity-100"
-                        >
-                          <Plus aria-hidden="true" className="size-3.5" />
-                        </button>
-                      </div>
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={cn(
+                                "inline-flex size-6 items-center justify-center rounded-full text-[13px] tabular-nums",
+                                isToday
+                                  ? "bg-primary font-medium text-primary-foreground"
+                                  : cell.inMonth
+                                    ? "font-normal text-foreground"
+                                    : "font-normal text-muted-foreground/50",
+                              )}
+                            >
+                              {cell.day}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={t`New post on ${cell.key}`}
+                              onClick={() => openNewPost(cell.key)}
+                              className="focus-brand rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                            >
+                              <Plus aria-hidden="true" className="size-3.5" />
+                            </button>
+                          </div>
 
-                      <ul className="flex flex-col gap-1.5">
-                        {dayPosts.map((post) => (
-                          <li key={post.id}>
-                            <CalendarEventCard post={post} onClick={() => openEditPost(post)} />
-                          </li>
-                        ))}
-                      </ul>
+                          <ul className="flex flex-col gap-1">
+                            {dayPosts.slice(0, MAX_MONTH_EVENTS).map((post) => (
+                              <li key={post.id}>
+                                <CalendarEventCard post={post} onClick={() => openEditPost(post)} />
+                              </li>
+                            ))}
+                          </ul>
+
+                          {overflow > 0 ? (
+                            <Popover>
+                              <PopoverTrigger className="focus-brand mt-0.5 self-start rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+                                +{overflow}
+                              </PopoverTrigger>
+                              <PopoverContent align="start" className="w-64 gap-1.5 p-2">
+                                <div className="label-brand px-1 pb-1">{cell.key}</div>
+                                <ul className="flex flex-col gap-1">
+                                  {dayPosts.map((post) => (
+                                    <li key={post.id}>
+                                      <CalendarEventCard
+                                        post={post}
+                                        onClick={() => openEditPost(post)}
+                                      />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </PopoverContent>
+                            </Popover>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="overflow-x-auto">
+                  <div className="min-w-[40rem]">
+                    <div className="flex border-b border-border/60">
+                      <div className="w-12 shrink-0 border-e border-border/60" />
+                      {weekDays.map((key) => {
+                        const isToday = key === todayKey;
+                        const weekday = new Date(keyToMs(key)).toLocaleDateString(undefined, {
+                          weekday: "short",
+                          timeZone: "UTC",
+                        });
+                        return (
+                          <div
+                            key={key}
+                            className="group flex min-w-0 flex-1 items-center justify-between border-e border-border/60 px-2 py-2 last:border-e-0"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="label-brand">{weekday}</span>
+                              <span
+                                className={cn(
+                                  "inline-flex size-6 items-center justify-center rounded-full text-[13px] tabular-nums",
+                                  isToday
+                                    ? "bg-primary font-medium text-primary-foreground"
+                                    : "text-foreground",
+                                )}
+                              >
+                                {Number(key.slice(8))}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={t`New post on ${key}`}
+                              onClick={() => openNewPost(key)}
+                              className="focus-brand rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                            >
+                              <Plus aria-hidden="true" className="size-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="overflow-x-auto">
-              <div className="grid min-w-[56rem] grid-cols-7 divide-x divide-border">
-                {weekDays.map((key) => {
-                  const dayPosts = byDay.get(key) ?? [];
-                  const isToday = key === todayKey;
-                  const weekday = new Date(keyToMs(key)).toLocaleDateString(undefined, {
-                    weekday: "short",
-                    timeZone: "UTC",
-                  });
-                  return (
-                    <div
-                      key={key}
-                      className={cn(
-                        "group flex min-h-72 flex-col",
-                        dayPosts.length === 0 && "agenda-empty",
-                        isToday && "bg-muted/30",
-                      )}
-                    >
-                      <div className="flex items-center justify-between border-b border-border bg-background px-2.5 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                            {weekday}
-                          </span>
-                          <span
+                    <div className="rk-scroll flex max-h-[560px] overflow-y-auto">
+                      <div className="w-12 shrink-0 border-e border-border/60">
+                        {HOURS_24.map((hour) => (
+                          <div
+                            key={hour}
+                            className="border-b border-border/40 px-1.5 pt-1 text-end text-[11px] text-muted-foreground tabular-nums last:border-b-0"
+                            style={{ height: `${HOUR_HEIGHT}px` }}
+                          >
+                            {hour}
+                          </div>
+                        ))}
+                      </div>
+                      {weekDays.map((key) => {
+                        const dayPosts = byDay.get(key) ?? [];
+                        const isToday = key === todayKey;
+                        return (
+                          <div
+                            key={key}
                             className={cn(
-                              "inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-                              isToday ? "bg-foreground text-background" : "text-foreground",
+                              "relative min-w-0 flex-1 border-e border-border/60 last:border-e-0",
+                              dayPosts.length === 0 && "agenda-empty",
+                              isToday && "bg-foreground/[0.02]",
                             )}
                           >
-                            {Number(key.slice(8))}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={t`New post on ${key}`}
-                          onClick={() => openNewPost(key)}
-                          className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-hover:opacity-100"
-                        >
-                          <Plus aria-hidden="true" className="size-3.5" />
-                        </button>
-                      </div>
-                      <ul className="flex flex-1 flex-col gap-1.5 p-2">
-                        {dayPosts.map((post) => (
-                          <li key={post.id}>
-                            <CalendarEventCard post={post} onClick={() => openEditPost(post)} />
-                          </li>
-                        ))}
-                      </ul>
+                            {HOURS_24.map((hour) => (
+                              <div
+                                key={hour}
+                                className="border-b border-border/40 last:border-b-0"
+                                style={{ height: `${HOUR_HEIGHT}px` }}
+                              />
+                            ))}
+                            <CurrentTimeIndicator dayKey={key} todayKey={todayKey} />
+                            {dayPosts.map((post) => {
+                              const top = post.scheduledAt ? localTopOfIso(post.scheduledAt) : 8;
+                              return (
+                                <div
+                                  key={post.id}
+                                  className="absolute inset-x-1 z-[5]"
+                                  style={{ top: `${Math.max(2, top)}px` }}
+                                >
+                                  <CalendarEventCard
+                                    post={post}
+                                    onClick={() => openEditPost(post)}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+
+            {unscheduled.length > 0 && sidebarOpen ? (
+              <aside
+                aria-label={t`Unscheduled posts`}
+                className="t-panel-reveal w-full shrink-0 xl:w-[280px]"
+              >
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <h3 className="label-brand">{t`Unscheduled & drafts`}</h3>
+                  <SubtleNumber
+                    value={unscheduled.length}
+                    className="text-[12px] text-muted-foreground"
+                  />
+                </div>
+                <ul className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-card">
+                  {unscheduled.map((post) => (
+                    <li key={post.id}>
+                      <button
+                        type="button"
+                        onClick={() => openEditPost(post)}
+                        className="focus-brand flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-start transition-colors hover:bg-foreground/[0.03]"
+                      >
+                        <PlatformMark platform={post.platform} size={14} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-medium text-foreground">
+                            {post.title || post.caption}
+                          </div>
+                          {post.proposedByBotName ? (
+                            <div className="truncate text-[11px] text-muted-foreground">
+                              {post.proposedByBotName}
+                            </div>
+                          ) : null}
+                        </div>
+                        <PostStatusBadge status={post.status} className="shrink-0" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            ) : null}
+          </div>
         </div>
       )}
-
-      {unscheduled.length > 0 ? (
-        <section aria-label={t`Unscheduled posts`} className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t`Unscheduled & drafts`}
-          </h2>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {unscheduled.map((post) => (
-              <li key={post.id}>
-                <button
-                  type="button"
-                  onClick={() => openEditPost(post)}
-                  className="flex w-full flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <PlatformMark platform={post.platform} />
-                    <PostStatusBadge status={post.status} />
-                  </div>
-                  <p className="line-clamp-2 text-sm font-medium text-foreground">
-                    {post.title || post.caption}
-                  </p>
-                  {post.proposedByBotName ? (
-                    <span className="text-[11px] text-muted-foreground">
-                      {post.proposedByBotName}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <PostComposerSheet
         open={sheetOpen}
