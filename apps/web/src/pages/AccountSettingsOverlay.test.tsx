@@ -775,3 +775,45 @@ it("shows nothing about credits before they load and when nothing failed", async
   expect(host.querySelector('[data-testid="platform-credits"]')).toBeNull();
   await act(async () => root.unmount());
 });
+
+it("does not render Tokens or Cost when the totals are unknown", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <UsageSettingsPanel
+          usage={{
+            runs: 2,
+            inputTokens: null,
+            outputTokens: null,
+            totalTokens: null,
+            costUsd: null,
+            modelCalls: 1,
+            models: [
+              {
+                provider: "local",
+                model: "model-b",
+                modelCalls: 1,
+                inputTokens: null,
+                outputTokens: null,
+                totalTokens: null,
+                costUsd: null,
+              },
+            ],
+          }}
+        />,
+      ),
+    );
+    expect([...container.querySelectorAll("dt")].map((node) => node.textContent)).toEqual(["Runs"]);
+    expect([...container.querySelectorAll("dd")].map((node) => node.textContent)).toEqual(["2"]);
+    expect([...container.querySelectorAll("thead th")].map((cell) => cell.textContent)).toEqual([
+      "Model",
+      "Calls",
+    ]);
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
