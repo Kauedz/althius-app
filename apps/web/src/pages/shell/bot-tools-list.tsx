@@ -23,14 +23,14 @@ export function BotToolsList({
     <div className="space-y-2">
       {listedBuiltinToolsByCategory(fleetManagement ? [] : FLEET_TOOL_NAMES).map(
         ({ category, tools }) => (
-          <details key={category} className="rounded-xl bg-muted/50 px-4">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+          <details key={category} className="rounded-xl border border-border/60 bg-card px-4">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-[14px]">
               <span>{builtinToolCategoryName(category)}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground tabular-nums">
                 {tools.filter((name) => !off.has(name)).length}/{tools.length}
               </span>
             </summary>
-            <div className="divide-y divide-border pb-1">
+            <div className="divide-y divide-border/50 pb-1">
               {tools.map((name) => {
                 const { name: label, about } = builtinToolText(name);
                 const id = `${ids}-${name}`;

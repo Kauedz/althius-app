@@ -83,7 +83,9 @@ vi.mock("@althius/ui-web", () => ({
   }: ComponentProps<"div"> & { value?: string; onValueChange?: (value: string) => void }) => (
     <div {...props} />
   ),
-  TabsList: (props: ComponentProps<"div">) => <div role="tablist" {...props} />,
+  TabsList: ({ variant: _variant, ...props }: ComponentProps<"div"> & { variant?: string }) => (
+    <div role="tablist" {...props} />
+  ),
   TabsTrigger: ({ value: _value, ...props }: ComponentProps<"button"> & { value: string }) => (
     <button type="button" role="tab" {...props} />
   ),
@@ -258,7 +260,7 @@ it("shows the profile and the Advanced tab's controls", async () => {
   );
   expect(container.querySelector('input[aria-label="Name"]')).toBeNull();
   expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual([
-    "Computer",
+    "Screen",
     "Routines",
     "Advanced",
   ]);

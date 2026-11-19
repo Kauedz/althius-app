@@ -75,7 +75,9 @@ vi.mock("@althius/ui-web", () => ({
   }: ComponentProps<"div"> & { value?: string; onValueChange?: (value: string) => void }) => (
     <div {...props} />
   ),
-  TabsList: (props: ComponentProps<"div">) => <div role="tablist" {...props} />,
+  TabsList: ({ variant: _variant, ...props }: ComponentProps<"div"> & { variant?: string }) => (
+    <div role="tablist" {...props} />
+  ),
   TabsTrigger: ({ value: _value, ...props }: ComponentProps<"button"> & { value: string }) => (
     <button type="button" role="tab" {...props} />
   ),
@@ -481,7 +483,7 @@ it("uses section headings without repeating notification or model row labels", a
     (node) => node.textContent === "Notifications",
   );
   expect(heading).toBeDefined();
-  expect(heading?.className).toContain("mb-2 text-xs font-medium text-muted-foreground");
+  expect(heading?.className).toContain("label-brand");
   const notification = container.querySelector('label[id$="-notify-finish-label"]');
   expect(notification?.textContent?.trim()).toBe("When it finishes or needs input");
   const model = container.querySelector('label[for$="-model"]');

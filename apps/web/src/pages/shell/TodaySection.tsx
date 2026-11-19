@@ -34,16 +34,18 @@ function TodaySectionContent({ botId }: { botId: string }) {
   const todayDay = new Date().toISOString().slice(0, 10);
 
   return (
-    <section aria-label={t`Today`} className="mb-4 rounded-xl border border-border bg-muted/40">
+    <section aria-label={t`Today`} className="mb-4 rounded-xl border border-border/60 bg-card">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="flex min-h-10 w-full items-center justify-between gap-2 px-3.5 py-2 text-start text-muted-foreground hover:text-foreground"
       >
-        <span>
-          <Trans>Today</Trans>{" "}
-          <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+        <span className="inline-flex items-center gap-2">
+          <span className="label-brand">
+            <Trans>Today</Trans>
+          </span>
+          <span className="text-[12px] font-normal text-muted-foreground tabular-nums">
             {totalCount}
           </span>
         </span>
@@ -61,7 +63,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
         }`}
       >
         <div className="overflow-hidden">
-          <div className="space-y-2.5 border-t border-border/70 px-3.5 py-2.5 text-[13px]">
+          <div className="space-y-2.5 border-t border-border/50 px-3.5 py-2.5 text-[13px]">
             {data.scratchpad.map((item) => {
               const dueDay = item.dueAt?.slice(0, 10);
               const overdue = Boolean(dueDay && dueDay < todayDay);

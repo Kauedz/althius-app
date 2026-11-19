@@ -1,7 +1,8 @@
 import type { Bot, ComputerStatus } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Maximize2 } from "lucide-react";
+import { Maximize2, Monitor } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputersUnavailableHint } from "../../components/ComputersUnavailableHint";
 import { screenIframeSandbox } from "../../lib/computer-screen";
@@ -46,28 +47,49 @@ export function ComputerPanel({
   onOpen,
 }: ComputerPanelProps) {
   const canOpen = !computerScreenError && !showingRecoveryHint;
-  // The Open pill replaces the status text on hover; fade it so they never overlap.
-  const hideOnHover = canOpen
-    ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
-    : "";
+  const screenLabel = computerLabel(computer?.mode, bot.name);
   return (
-    <div>
+    <div
+      data-testid="computer-preview"
+      className="overflow-hidden rounded-2xl border border-border/60 bg-card"
+    >
+      <div className="flex h-11 items-center justify-between gap-2 border-b border-border/60 px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Monitor
+            size={15}
+            strokeWidth={1.7}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="inline-flex h-7 max-w-full items-center rounded-full border border-border/60 bg-background/60 px-2.5 text-[12px] text-muted-foreground">
+            <span className="truncate">{screenLabel}</span>
+          </span>
+        </div>
+        {canOpen ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-testid="computer-preview-open"
+            aria-label={t`Open`}
+            onClick={onOpen}
+            className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            <Maximize2 size={15} strokeWidth={1.7} aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
       <div
-        data-testid="computer-preview"
-        className={`group relative rounded-[14px] bg-background ${
-          showingRecoveryHint ? "" : "aspect-[16/10] overflow-hidden"
+        className={`relative bg-background/40 ${
+          showingRecoveryHint ? "p-4" : "aspect-[16/10] overflow-hidden"
         }`}
       >
         {computerOpen ? (
-          <div
-            className={`grid h-full place-items-center text-sm text-muted-foreground/80 ${hideOnHover}`}
-          >
+          <div className="grid h-full place-items-center px-6 text-center text-[13px] text-muted-foreground">
             <Trans>Open in full window</Trans>
           </div>
         ) : computer?.kind === "desktop" ? (
-          <DesktopKindEmptyState
-            className={`grid h-full place-items-center px-6 text-center text-sm text-muted-foreground/80 ${hideOnHover}`}
-          />
+          <DesktopKindEmptyState className="grid h-full place-items-center px-6 text-center text-[13px] text-muted-foreground" />
         ) : computer?.state === "running" && embeddedScreenUrl && !computerScreenError ? (
           <iframe
             key={screenFrameKey}
@@ -80,9 +102,7 @@ export function ComputerPanel({
             style={{ pointerEvents: "none" }}
           />
         ) : (
-          <div
-            className={`grid h-full place-items-center px-6 text-center text-sm text-muted-foreground/80 ${hideOnHover}`}
-          >
+          <div className="grid h-full place-items-center px-6 text-center text-[13px] text-muted-foreground">
             {computerScreenError ??
               (showComputerRecoveryHint ? (
                 <ComputersUnavailableHint
@@ -92,29 +112,10 @@ export function ComputerPanel({
                   onOpenComputerSettings={onOpenComputerSettings}
                 />
               ) : (
-                (computerBooting ??
-                computerPlaceholder(
-                  computer?.state,
-                  booting,
-                  computerLabel(computer?.mode, bot.name),
-                ))
+                (computerBooting ?? computerPlaceholder(computer?.state, booting, screenLabel))
               ))}
           </div>
         )}
-        {canOpen ? (
-          <button
-            type="button"
-            data-testid="computer-preview-open"
-            className="absolute inset-0 flex cursor-pointer items-center justify-center bg-overlay/40 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            aria-label={t`Open`}
-            onClick={onOpen}
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-[14px] text-foreground shadow-md">
-              <Maximize2 size={15} strokeWidth={1.9} aria-hidden />
-              <Trans>Open</Trans>
-            </span>
-          </button>
-        ) : null}
       </div>
     </div>
   );

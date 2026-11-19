@@ -10651,6 +10651,10 @@ msgstr "Pontue os testes de WhatsApp pendentes: marque respostas que parecem bot
 msgid "Scored"
 msgstr "Avaliado"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Screen"
+msgstr "Tela"
+
 #: src/pages/shell/use-computer.tsx
 msgid "Screen not connected"
 msgstr "Tela não conectada"

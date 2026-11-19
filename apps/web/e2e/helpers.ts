@@ -109,7 +109,9 @@ export async function openIntegrationsAdd(page: Page, item: string) {
 /** Opens the bot panel from the header pill and shows one tab, leaving an open routine editor. */
 export async function openBotPanelTab(page: Page, name: "Computer" | "Routines" | "Advanced") {
   const pill = page.getByTestId("bot-settings-trigger");
-  const tab = page.getByTestId("bot-settings").getByRole("tab", { name, exact: true });
+  const tab = page
+    .getByTestId("bot-settings")
+    .getByRole("tab", { name: name === "Computer" ? /^(Computer|Screen)$/ : name, exact: true });
   if (!(await tab.isVisible())) {
     // The pill closes whatever else the sidebar shows, such as a restored routine editor.
     if ((await pill.getAttribute("aria-expanded")) === "true") await pill.click();
