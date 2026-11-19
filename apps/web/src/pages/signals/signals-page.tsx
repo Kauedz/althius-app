@@ -17,6 +17,7 @@ import { ProspectingSignals } from "./prospecting-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
 import { SignalShelf } from "./signal-shelf";
+import { SignalsHero, UpcomingSignalsRow } from "./signals-hero";
 import { WhenNear } from "./when-near";
 
 /**
@@ -109,6 +110,7 @@ export function SignalsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-auto px-6 pb-6">
+      <SignalsHero />
       <Tabs value={view} onValueChange={(next) => setView(next as typeof view)}>
         <TabsList variant="line">
           <TabsTrigger value="monitoring">{t`Account monitoring`}</TabsTrigger>
@@ -134,6 +136,7 @@ export function SignalsPage() {
               </WhenNear>
             ) : null;
           })}
+          <UpcomingSignalsRow />
         </>
       ) : null}
       <SignalDialog

@@ -8,6 +8,17 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The copy constants use `msg` descriptors; outside the Vite build they are plain objects.
+vi.mock("@lingui/core/macro", () => ({
+  msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
+    const message = strings.reduce(
+      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
+      "",
+    );
+    return { id: message, message };
+  },
+}));
+
 vi.mock("@lingui/react/macro", () => {
   const translate = (parts: unknown, ...values: unknown[]) => {
     if (typeof parts === "string") return parts;
@@ -277,9 +288,20 @@ describe("SignalsPage", () => {
     expect(mine).not.toContain("Daily news");
   });
 
+  it("leads with the coming-soon Tax Reform banner and its catalog row", async () => {
+    await mount();
+    expect(container.querySelector('[data-testid="signals-hero"]')).not.toBeNull();
+    const upcoming = container.querySelector('[data-testid="upcoming-signals"]');
+    expect(upcoming?.querySelectorAll("li").length).toBeGreaterThanOrEqual(5);
+    expect(upcoming?.querySelector("button")).toBeNull();
+  });
+
   it("pauses a monitor", async () => {
     await mount();
-    await act(async () => button(container.querySelector("#my-signals")!, "Pause")?.click());
+    const pause = container
+      .querySelector("#my-signals")
+      ?.querySelector<HTMLButtonElement>('button[aria-label^="Pause"]');
+    await act(async () => pause?.click());
     expect(api.routines.update).toHaveBeenCalledWith({ routineId: "r-1", active: false });
   });
 
