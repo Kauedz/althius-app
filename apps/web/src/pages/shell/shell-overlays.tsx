@@ -13,6 +13,7 @@ import type { RefObject } from "react";
 import { useCallback } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import type { connectedAppMarks } from "../../lib/connected-apps";
+import { useCreditLedger } from "../../lib/credit-ledger";
 import type { SpaceQueries } from "../../lib/query";
 import { queryClient } from "../../lib/query";
 import type { createSpaceRpc } from "../../lib/rpc";
@@ -149,6 +150,9 @@ export function SettingsOverlays({
   const credits: PlatformCreditsSummary | null = creditsQuery.data ?? null;
   const refetchUsage = usageQuery.refetch;
   const refetchCredits = creditsQuery.refetch;
+  const creditLedger = useCreditLedger(
+    showSettings && overlay?.kind === "settings" && overlay.section === "usage",
+  );
   const refreshUsage = useCallback(() => {
     void refetchUsage();
     void refetchCredits();
@@ -175,6 +179,7 @@ export function SettingsOverlays({
           usage={usage}
           credits={credits}
           creditsError={creditsQuery.isError}
+          creditLedger={creditLedger}
           onUsageOpen={refreshUsage}
           section={overlay.section}
           onSectionChange={(section) => setOverlay({ ...overlay, section })}
