@@ -148,11 +148,14 @@ export function PluginsOverlay({
   onClose,
   onOpenMcp,
   activeBotId,
+  onImportMemory,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
   activeBotId?: string;
+  /** Opens the Grok Bot / other-bot memory and context import. */
+  onImportMemory?: () => void;
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
@@ -1230,7 +1233,11 @@ export function PluginsOverlay({
         {renderViewTitle(ASSISTANTS.find((item) => item.id === assistant)?.name, () =>
           setView("browse"),
         )}
-        <AssistantAccessPanel key={assistant} assistant={assistant} />
+        <AssistantAccessPanel
+          key={assistant}
+          assistant={assistant}
+          onImportMemory={onImportMemory}
+        />
       </div>
     );
   }
@@ -1624,6 +1631,7 @@ export function PluginsOverlay({
             <>
               {!category && !query.trim() ? (
                 <AssistantCards
+                  onImportMemory={onImportMemory}
                   onPick={(next) => {
                     setAssistant(next);
                     openAddView("assistants");

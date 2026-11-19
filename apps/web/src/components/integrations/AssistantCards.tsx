@@ -5,8 +5,15 @@ import { ASSISTANTS, type AssistantId, assistantOfClient } from "../../lib/assis
 import { useSpaceQueries } from "../../lib/query";
 import { ConnectorMark } from "../scribble/connector-mark";
 
-/** Claude, ChatGPT and Grok, listed like the apps beside them. Nothing shows where the deployment keeps this off. */
-export function AssistantCards({ onPick }: { onPick: (assistant: AssistantId) => void }) {
+/** Claude, ChatGPT, Grok and Grok Bot, listed like the apps beside them. Nothing shows where the deployment keeps this off. */
+export function AssistantCards({
+  onPick,
+  onImportMemory,
+}: {
+  onPick: (assistant: AssistantId) => void;
+  /** Opens the memory/context import for assistants that export it (Grok Bot). */
+  onImportMemory?: () => void;
+}) {
   const queries = useSpaceQueries();
   const info = useQuery(queries.assistants.info.queryOptions());
   const list = useQuery(queries.assistants.list.queryOptions());
@@ -30,6 +37,18 @@ export function AssistantCards({ onPick }: { onPick: (assistant: AssistantId) =>
               <div className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
                 {assistant.name}
               </div>
+              {assistant.importsMemory && onImportMemory ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid={`assistant-import-${assistant.id}`}
+                  className="h-8 shrink-0 rounded-full px-3 text-[13px] font-normal text-muted-foreground"
+                  onClick={onImportMemory}
+                >
+                  <Trans>Import memory</Trans>
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant={isConnected ? "ghost" : "outline"}

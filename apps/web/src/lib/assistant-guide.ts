@@ -1,6 +1,13 @@
-export type AssistantId = "claude" | "chatgpt" | "grok";
+export type AssistantId = "claude" | "chatgpt" | "grok" | "grokbot";
 
-export const ASSISTANTS: ReadonlyArray<{ id: AssistantId; name: string; connectorsUrl: string }> = [
+export const ASSISTANTS: ReadonlyArray<{
+  id: AssistantId;
+  name: string;
+  /** Where the assistant adds connectors; Grok Bot adds them from its own chat, so it has none. */
+  connectorsUrl: string | null;
+  /** Whether Althius can import this assistant's exported memory and context. */
+  importsMemory?: boolean;
+}> = [
   // Confirmed in Anthropic's docs: Customize > Connectors at claude.ai.
   { id: "claude", name: "Claude", connectorsUrl: "https://claude.ai/customize/connectors" },
   // NOT confirmed: OpenAI's docs name the steps (Plugins, add a custom MCP server) but give no page for them,
@@ -8,12 +15,20 @@ export const ASSISTANTS: ReadonlyArray<{ id: AssistantId; name: string; connecto
   { id: "chatgpt", name: "ChatGPT", connectorsUrl: "https://chatgpt.com/" },
   // Confirmed in xAI's docs: grok.com/connectors, New Connector, Custom.
   { id: "grok", name: "Grok", connectorsUrl: "https://grok.com/connectors" },
+  // Grok Bot connects the Althius MCP address from its chat ("add a custom connector"), and its memory
+  // export (the structured prompt in the import panel) can be brought into Althius memory.
+  { id: "grokbot", name: "Grok Bot", connectorsUrl: null, importsMemory: true },
 ];
 
 /** The assistant a registered client belongs to, from the name it gave when it registered. */
 export function assistantOfClient(name: string): AssistantId | null {
   const lower = name.toLowerCase();
-  return ASSISTANTS.find((assistant) => lower.includes(assistant.id))?.id ?? null;
+  // "Grok Bot" also contains "grok", so it is checked first.
+  if (/grok[\s_-]*bot/.test(lower)) return "grokbot";
+  return (
+    ASSISTANTS.find((assistant) => assistant.id !== "grokbot" && lower.includes(assistant.id))
+      ?.id ?? null
+  );
 }
 
 /**

@@ -38,7 +38,14 @@ function CopyField({ value, label }: { value: string; label: ReactNode }) {
 }
 
 /** One assistant, step by step: copy the address, open its page, paste it, sign in, and see it connect. */
-export function AssistantAccessPanel({ assistant }: { assistant: AssistantId }) {
+export function AssistantAccessPanel({
+  assistant,
+  onImportMemory,
+}: {
+  assistant: AssistantId;
+  /** Opens the memory/context import (Grok Bot or another bot's export). */
+  onImportMemory?: () => void;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -92,21 +99,29 @@ export function AssistantAccessPanel({ assistant }: { assistant: AssistantId }) 
           <Trans>Copy the address.</Trans>
           <CopyField value={serverUrl} label={<Trans>Copy address</Trans>} />
         </li>
-        <li className="space-y-2 ps-1">
-          <Trans>Open the page where {target?.name} adds connectors.</Trans>
-          <div>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => window.open(target?.connectorsUrl, "_blank", "noopener,noreferrer")}
-            >
-              <ExternalLink />
-              <Trans>Open {target?.name}</Trans>
-            </Button>
-          </div>
-        </li>
+        {target?.connectorsUrl ? (
+          <li className="space-y-2 ps-1">
+            <Trans>Open the page where {target?.name} adds connectors.</Trans>
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  window.open(target?.connectorsUrl ?? undefined, "_blank", "noopener,noreferrer")
+                }
+              >
+                <ExternalLink />
+                <Trans>Open {target?.name}</Trans>
+              </Button>
+            </div>
+          </li>
+        ) : null}
         <li className="ps-1">
-          {assistant === "claude" ? (
+          {assistant === "grokbot" ? (
+            <Trans>
+              In a chat with Grok Bot, ask it to add a custom MCP connector and paste the address.
+            </Trans>
+          ) : assistant === "claude" ? (
             <Trans>Choose Add custom connector, paste the address and continue.</Trans>
           ) : assistant === "chatgpt" ? (
             <Trans>Choose Add custom MCP server, paste the address and continue.</Trans>
@@ -160,6 +175,23 @@ export function AssistantAccessPanel({ assistant }: { assistant: AssistantId }) 
         </ul>
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {target?.importsMemory && onImportMemory ? (
+        <section className="ui-card space-y-2 p-4" data-testid="assistant-import-memory">
+          <h3 className="text-[15px] font-medium">
+            <Trans>Import memory and context</Trans>
+          </h3>
+          <p className="text-[13.5px] text-muted-foreground">
+            <Trans>
+              Bring what {target.name} (or another bot) already knows about you and your business
+              into Althius memory: copy the export prompt, run it there, then paste or upload the
+              result.
+            </Trans>
+          </p>
+          <Button type="button" variant="outline" className="rounded-full" onClick={onImportMemory}>
+            <Trans>Import memory</Trans>
+          </Button>
+        </section>
+      ) : null}
       {assistant === "claude" ? (
         <details className="text-[14px]">
           <summary className="cursor-pointer text-muted-foreground">

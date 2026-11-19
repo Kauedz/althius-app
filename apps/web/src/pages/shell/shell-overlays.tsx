@@ -53,12 +53,15 @@ export function AppOverlays({
   activeBotId,
   stdioEnabled,
   onConnectedAppsChange,
+  openAgentImport,
 }: {
   overlay: ShellOverlay;
   setOverlay: (next: ShellOverlay) => void;
   activeBotId: string | undefined;
   stdioEnabled: boolean;
   onConnectedAppsChange: (apps: ReturnType<typeof connectedAppMarks>) => void;
+  /** The memory/context import panel (Grok Bot or another bot's export). */
+  openAgentImport?: () => void;
 }) {
   return (
     <>
@@ -68,6 +71,14 @@ export function AppOverlays({
           activeBotId={activeBotId}
           onClose={() => setOverlay(null)}
           onOpenMcp={() => setOverlay({ kind: "mcp" })}
+          onImportMemory={
+            openAgentImport
+              ? () => {
+                  setOverlay(null);
+                  openAgentImport();
+                }
+              : undefined
+          }
         />
       ) : null}
       {overlay?.kind === "skills" ? <SkillsDialog onClose={() => setOverlay(null)} /> : null}

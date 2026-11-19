@@ -35,6 +35,8 @@ describe("assistantOfClient", () => {
     expect(assistantOfClient("claude-code")).toBe("claude");
     expect(assistantOfClient("ChatGPT")).toBe("chatgpt");
     expect(assistantOfClient("Grok")).toBe("grok");
+    expect(assistantOfClient("Grok Bot")).toBe("grokbot");
+    expect(assistantOfClient("grok-bot")).toBe("grokbot");
     expect(assistantOfClient("Something else")).toBeNull();
   });
 });

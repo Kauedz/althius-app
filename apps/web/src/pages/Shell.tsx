@@ -89,9 +89,9 @@ import { Composer } from "./shell/composer";
 import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
+import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import { MODULE_ICONS } from "./shell/module-icons";
 import { useModuleLabels, useVisibleModules } from "./shell/module-menu";
-import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
@@ -1333,6 +1333,7 @@ function SpaceShell() {
           activeBotId={activeBotId.current}
           stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
           onConnectedAppsChange={setFooterLogos}
+          openAgentImport={() => setPanel("import-agent")}
         />
       </Suspense>
 
