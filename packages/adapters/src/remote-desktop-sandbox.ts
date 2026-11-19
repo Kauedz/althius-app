@@ -52,6 +52,7 @@ interface EntryInfo {
 
 export interface RemoteDesktop {
   readonly sandboxId: string;
+  readonly trafficAccessToken?: string;
   setTimeout(timeoutMs: number): Promise<void>;
   getHost(port: number): string;
   commands: {
@@ -102,15 +103,34 @@ export function remoteDesktopCreateOptions(botId: string, apiKey: string) {
 // How the SDKs report a sandbox that is not running. Sandboxes pause on timeout, so this usually
 // means paused rather than deleted; only a failed resume proves the sandbox is gone.
 const SANDBOX_NOT_RUNNING =
-  /likely due to sandbox timeout|killed or reached its end of life|probably not running anymore/i;
+  /likely due to sandbox timeout|killed or reached its end of life|probably not running anymore|sandbox is (?:not running|paused)/i;
+
+const SANDBOX_NOT_FOUND_MESSAGE = /sandbox [^:]{0,60}not found|sandbox [^:]{0,60}does not exist/i;
 
 // The SDK's wording for a command that outlived its own timeoutMs (gRPC DeadlineExceeded).
 const COMMAND_DEADLINE = /^deadline_exceeded|exceeding 'timeoutMs'/;
 
+class SandboxResumedError extends Error {
+  constructor() {
+    super("computer was not running and has been resumed; try again");
+  }
+}
+
+function isSandboxGoneResponse(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (error.name === "SandboxNotFoundError") return true;
+  const code = statusCode(error);
+  if (code === 404 || /^404:/.test(error.message)) return true;
+  if ((code === 502 || /^502:/.test(error.message)) && /not found/i.test(error.message)) {
+    return true;
+  }
+  return SANDBOX_NOT_FOUND_MESSAGE.test(error.message);
+}
+
 function isSandboxNotRunning(error: unknown): boolean {
   return (
     error instanceof Error &&
-    (error.name === "SandboxNotFoundError" || SANDBOX_NOT_RUNNING.test(error.message))
+    (isSandboxGoneResponse(error) || SANDBOX_NOT_RUNNING.test(error.message))
   );
 }
 
@@ -143,6 +163,11 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     },
     screenUrl: async (computer, port) =>
       `https://${(await this.box(computer)).getHost(port)}/vnc.html`,
+    screenHeaders: async (computer) => {
+      if (this.config.id !== "e2b") return undefined;
+      const token = (await this.box(computer)).trafficAccessToken?.trim();
+      return token ? { "e2b-traffic-access-token": token } : undefined;
+    },
   });
   private readonly boxes = new Map<string, RemoteDesktop>();
   private readonly connections = new Map<string, Promise<RemoteDesktop>>();
@@ -221,7 +246,10 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     if (existing) {
       const lastTouched = this.lastTouchedAt.get(id) ?? 0;
       // Fresh enough that the command keepalive's first extension lands before the timeout.
-      if (!(resume && this.config.sdk.connectRunning) && Date.now() - lastTouched < extendEveryMs())
+      if (
+        (!resume || typeof existing.setTimeout !== "function") &&
+        Date.now() - lastTouched < extendEveryMs()
+      )
         return existing;
       try {
         await existing.setTimeout(sandboxIdleMs());
@@ -247,7 +275,9 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
       : (this.config.sdk.connectRunning ?? this.config.sdk.connect);
     connection = connect(id, { apiKey: this.config.apiKey, timeoutMs: sandboxIdleMs() })
       .catch((error: unknown) => {
-        throw isBeingKilled(error) ? sandboxGoneError(this.config.label, id, error) : error;
+        throw isBeingKilled(error) || isSandboxGoneResponse(error)
+          ? sandboxGoneError(this.config.label, id, error)
+          : error;
       })
       .then((connected) => {
         if (this.connections.get(id) !== connection) {
@@ -282,7 +312,7 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     }
     this.drop(id, desktop);
     await this.connect(id, true);
-    return new Error("computer was not running and has been resumed; try again");
+    return new SandboxResumedError();
   }
 
   private async use<T>(
@@ -390,15 +420,30 @@ export class RemoteDesktopSandboxProvider implements SandboxProvider {
     yield { type: "exit", code: result.exitCode };
   }
 
+  private async withScreenSession<T>(computer: ComputerRef, work: () => Promise<T>): Promise<T> {
+    await this.box(computer, true);
+    try {
+      return await work();
+    } catch (error) {
+      if (!(error instanceof SandboxResumedError)) throw error;
+      await this.box(computer, true);
+      return work();
+    }
+  }
+
   async connectScreen(
     computer: ComputerRef,
     request: ScreenRequest,
     context: AdapterContext,
   ): Promise<ScreenSession> {
-    return this.desktops.connectScreen(computer, request, context);
+    return this.withScreenSession(computer, () =>
+      this.desktops.connectScreen(computer, request, context),
+    );
   }
   async connectTerminal(computer: ComputerRef, request: TerminalRequest, context: AdapterContext) {
-    return this.desktops.connectTerminal(computer, request, context);
+    return this.withScreenSession(computer, () =>
+      this.desktops.connectTerminal(computer, request, context),
+    );
   }
   async setScreenControl(
     computer: ComputerRef,
@@ -768,7 +813,8 @@ function isBeingKilled(error: unknown): boolean {
 
 /** Named so isSandboxGoneError lets callers replace the sandbox. */
 function sandboxGoneError(label: string, id: string, cause: unknown): Error {
-  return Object.assign(new Error(`${label} sandbox ${id} is being deleted`, { cause }), {
+  const detail = isBeingKilled(cause) ? "is being deleted" : "is not found";
+  return Object.assign(new Error(`${label} sandbox ${id} ${detail}`, { cause }), {
     name: "SandboxNotFoundError",
   });
 }

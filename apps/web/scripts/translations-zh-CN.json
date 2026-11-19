@@ -725,5 +725,6 @@
   "Credentials are encrypted and never sent to the model.": "凭据已加密，不会发送给模型。",
   "Rename section": "重命名分组",
   "Could not rename section": "无法重命名分组",
-  "{count, plural, one {# message with {peer}} other {# messages with {peer}}}": "{count, plural, other {与 {peer} 的 # 条消息}}"
+  "{count, plural, one {# message with {peer}} other {# messages with {peer}}}": "{count, plural, other {与 {peer} 的 # 条消息}}",
+  "The computer refused the screen connection.": "电脑拒绝了屏幕连接。"
 }

@@ -164,8 +164,12 @@ export async function probeScreen(
     if (response.ok) return null;
     // The proxy couldn't reach the API to check the screen: that's a connection problem.
     if (response.type === "opaqueredirect" || response.status === 503) return fallback;
-    if (response.status === 403) return t`The screen link expired.`;
     const body = await response.text().catch(() => "");
+    if (response.status === 403) {
+      return body.trim() === "Invalid or expired screen capability"
+        ? t`The screen link expired.`
+        : t`The computer refused the screen connection.`;
+    }
     if (response.status === 502 && body.trim() === "Screen unavailable (upstream_timeout)") {
       return t`The screen did not respond.`;
     }

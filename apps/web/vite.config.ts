@@ -45,7 +45,9 @@ import {
   checkScreenAuthorization,
   novncRequestPath,
   resolveNovncTarget,
+  SCREEN_PROVIDER_REFUSED_403_BODY,
   safeProxyHeaders,
+  sanitizeUpstreamBodyExcerpt,
   screenCapabilityExpiry,
   screenProbePath,
   screenProbeStatus,
@@ -102,7 +104,12 @@ function attachDesktopStackProbe(
   });
 }
 
-function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string, api: string) {
+export function attachNovncProxy(
+  server: Pick<ViteDevServer | PreviewServer, "middlewares" | "httpServer">,
+  secret: string,
+  api: string,
+  log: Pick<typeof screenLog, "warn" | "info"> = createServiceLogger({ service: "althius-web" }),
+) {
   server.middlewares.use(async (req, res, next) => {
     const path = novncRequestPath(req.url);
     if (!path) {
@@ -121,7 +128,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
     let refusal: ScreenTargetFailure | undefined;
     const target = await resolveNovncTarget(probe ?? req.url, secret, api, (reason) => {
       refusal = reason;
-      screenLog.warn("screen.proxy.target_rejected", {
+      log.warn("screen.proxy.target_rejected", {
         ...bindings,
         "screen.transport": "http",
         reason,
@@ -178,7 +185,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
     const finishUnavailable = (reason: string, errorCode?: string) => {
       if (downstreamFinished || res.destroyed || res.writableEnded) return;
       downstreamFinished = true;
-      screenLog.warn("screen.proxy.http_failed", {
+      log.warn("screen.proxy.http_failed", {
         ...bindings,
         reason,
         ...(errorCode ? { "error.code": errorCode } : {}),
@@ -203,18 +210,12 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
           ...(target.protocol === "https:" ? { servername: target.hostname } : {}),
         },
         (incoming) => {
-          if ((incoming.statusCode ?? 502) >= 500 && scheduleRetry(incoming)) {
+          const status = incoming.statusCode ?? 502;
+          if (status >= 500 && scheduleRetry(incoming)) {
             return;
           }
-          if ((incoming.statusCode ?? 502) >= 400) {
-            screenLog.warn("screen.proxy.http_upstream_response", {
-              ...bindings,
-              "http.status": incoming.statusCode ?? 502,
-              "screen.retries": retries,
-            });
-          }
           const responseHeaders = safeScreenProxyResponseHeaders(incoming.headers);
-          if (shouldInjectNovncStorageShim(responseHeaders, target.path)) {
+          if (status < 400 && shouldInjectNovncStorageShim(responseHeaders, target.path)) {
             const declaredLength = Number(incoming.headers["content-length"] ?? 0);
             if (Number.isFinite(declaredLength) && declaredLength > MAX_NOVNC_HTML_BYTES) {
               finishUnavailable("html_too_large");
@@ -226,7 +227,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
                 if (downstreamFinished || res.destroyed || res.writableEnded) return;
                 downstreamFinished = true;
                 const body = injectNovncStorageShim(html, { viewOnly: !target.interactive });
-                res.writeHead(incoming.statusCode ?? 502, rewrittenNovncHeaders(responseHeaders));
+                res.writeHead(status, rewrittenNovncHeaders(responseHeaders));
                 res.end(body);
               })
               .catch(() => {
@@ -234,7 +235,97 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
               });
             return;
           }
-          res.writeHead(incoming.statusCode ?? 502, responseHeaders);
+          if (status >= 400 && status < 500) {
+            const chunks: Buffer[] = [];
+            let collected = 0;
+            let logged = false;
+            const secretTokens = [secret, ...Object.values(target.headers ?? {})];
+            const encoding = String(incoming.headers["content-encoding"] ?? "")
+              .trim()
+              .toLowerCase();
+            const readableBody = !encoding || encoding === "identity";
+            const log4xx = () => {
+              if (logged) return;
+              logged = true;
+              const raw = readableBody
+                ? Buffer.concat(chunks, Math.min(collected, 4096)).toString("utf8")
+                : "";
+              const excerpt = raw ? sanitizeUpstreamBodyExcerpt(raw, secretTokens) : "";
+              log.warn("screen.proxy.http_upstream_response", {
+                ...bindings,
+                "http.status": status,
+                "screen.retries": retries,
+                ...(excerpt ? { "screen.upstream_body": excerpt } : {}),
+              });
+            };
+            if (status === 403) {
+              // Read up to 4 KiB for diagnostics, then answer with a fixed proxy message so an
+              // upstream 403 cannot spoof the capability refusal or leak raw upstream bodies.
+              const sendRefusal = () => {
+                log4xx();
+                if (downstreamFinished || res.destroyed || res.writableEnded) return;
+                downstreamFinished = true;
+                const {
+                  "content-length": _len,
+                  "content-encoding": _enc,
+                  "content-type": _type,
+                  ...headersWithoutEntity
+                } = responseHeaders;
+                res.writeHead(403, {
+                  ...headersWithoutEntity,
+                  "content-type": "text/plain; charset=utf-8",
+                  "cache-control": "no-store",
+                });
+                res.end(SCREEN_PROVIDER_REFUSED_403_BODY);
+              };
+              const timer = setTimeout(() => {
+                sendRefusal();
+                incoming.destroy();
+              }, 500);
+              incoming.on("data", (chunk: Buffer | string) => {
+                if (readableBody && collected < 4096) {
+                  const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+                  const take = buf.subarray(0, 4096 - collected);
+                  chunks.push(take);
+                  collected += take.length;
+                }
+                if (collected >= 4096) {
+                  clearTimeout(timer);
+                  sendRefusal();
+                  incoming.destroy();
+                }
+              });
+              incoming.once("end", () => {
+                clearTimeout(timer);
+                sendRefusal();
+              });
+              incoming.once("error", () => {
+                clearTimeout(timer);
+                sendRefusal();
+              });
+              incoming.once("close", () => {
+                clearTimeout(timer);
+                log4xx();
+              });
+              return;
+            }
+            incoming.on("data", (chunk: Buffer | string) => {
+              if (!readableBody || collected >= 4096) return;
+              const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+              const take = buf.subarray(0, 4096 - collected);
+              chunks.push(take);
+              collected += take.length;
+            });
+            incoming.once("end", log4xx);
+            incoming.once("close", log4xx);
+          } else if (status >= 400) {
+            log.warn("screen.proxy.http_upstream_response", {
+              ...bindings,
+              "http.status": status,
+              "screen.retries": retries,
+            });
+          }
+          res.writeHead(status, responseHeaders);
           incoming.pipe(res);
         },
       );
@@ -265,7 +356,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
     stopChecking = watchScreenAuthorization(
       () => checkScreenAuthorization(req.url, secret, api, target),
       (reason) => {
-        screenLog.warn("screen.proxy.http_revoked", {
+        log.warn("screen.proxy.http_revoked", {
           ...bindings,
           "screen.revoke_reason": reason,
         });
@@ -276,7 +367,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
         confirmedAt,
         expiresAt: screenCapabilityExpiry(req.url),
         onUnavailable: (consecutive) =>
-          screenLog.warn("screen.proxy.recheck_unavailable", {
+          log.warn("screen.proxy.recheck_unavailable", {
             ...bindings,
             "screen.transport": "http",
             "screen.consecutive": consecutive,
@@ -309,7 +400,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
     let closeInitiator: "client" | "upstream" | "revoked" | undefined;
     // Listen before the access check; the close handler below tears down the upstream.
     socket.on("error", (error) => {
-      screenLog.warn("screen.proxy.websocket_error", {
+      log.warn("screen.proxy.websocket_error", {
         ...bindings,
         "screen.side": "client",
         "error.code": socketErrorCode(error),
@@ -318,7 +409,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
     });
     const confirmedAt = performance.now();
     const target = await resolveNovncTarget(req.url, secret, api, (reason) => {
-      screenLog.warn("screen.proxy.target_rejected", {
+      log.warn("screen.proxy.target_rejected", {
         ...bindings,
         "screen.transport": "websocket",
         reason,
@@ -345,13 +436,13 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
         "screen.duration_ms": durationMs,
         "screen.closed_by": closeInitiator ?? side,
       };
-      if (!upgraded || durationMs < 5_000) screenLog.warn("screen.proxy.websocket_closed", details);
-      else screenLog.info("screen.proxy.websocket_closed", details);
+      if (!upgraded || durationMs < 5_000) log.warn("screen.proxy.websocket_closed", details);
+      else log.info("screen.proxy.websocket_closed", details);
     };
     const stopChecking = watchScreenAuthorization(
       () => checkScreenAuthorization(req.url, secret, api, target),
       (reason) => {
-        screenLog.warn("screen.proxy.websocket_revoked", {
+        log.warn("screen.proxy.websocket_revoked", {
           ...bindings,
           "screen.revoke_reason": reason,
         });
@@ -363,7 +454,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
         confirmedAt,
         expiresAt: screenCapabilityExpiry(req.url),
         onUnavailable: (consecutive) =>
-          screenLog.warn("screen.proxy.recheck_unavailable", {
+          log.warn("screen.proxy.recheck_unavailable", {
             ...bindings,
             "screen.transport": "websocket",
             "screen.consecutive": consecutive,
@@ -398,7 +489,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
         responseChunks.push(chunk);
         responseSize += chunk.length;
         if (responseSize > 64 * 1024) {
-          screenLog.warn("screen.proxy.websocket_handshake_failed", {
+          log.warn("screen.proxy.websocket_handshake_failed", {
             ...bindings,
             reason: "header_too_large",
           });
@@ -414,7 +505,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
         const responseHead = Buffer.concat(responseChunks, responseSize);
         const safe = stripSensitiveHandshakeHeaders(responseHead);
         if (!safe) {
-          screenLog.warn("screen.proxy.websocket_handshake_failed", {
+          log.warn("screen.proxy.websocket_handshake_failed", {
             ...bindings,
             reason: "malformed_response",
           });
@@ -428,14 +519,14 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
             .match(/^HTTP\/1\.\d (\d{3})/)?.[1] ?? 0,
         );
         if (status !== 101) {
-          screenLog.warn("screen.proxy.websocket_handshake_failed", {
+          log.warn("screen.proxy.websocket_handshake_failed", {
             ...bindings,
             reason: "upstream_status",
             "http.status": status,
           });
         } else {
           upgraded = true;
-          screenLog.info("screen.proxy.websocket_upgraded", {
+          log.info("screen.proxy.websocket_upgraded", {
             ...bindings,
             "screen.duration_ms": Date.now() - startedAt,
           });
@@ -447,7 +538,7 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string,
       upstream.on("data", forwardHandshake);
     });
     upstream.on("error", (error) => {
-      screenLog.warn("screen.proxy.websocket_error", {
+      log.warn("screen.proxy.websocket_error", {
         ...bindings,
         "screen.side": "upstream",
         "error.code": socketErrorCode(error),
