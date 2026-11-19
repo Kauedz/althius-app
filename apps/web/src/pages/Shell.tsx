@@ -50,7 +50,6 @@ import {
   getBotsSidebarDensity,
   subscribeBotsSidebarDensity,
 } from "../lib/bots-sidebar-density-pref";
-import { readBotsSidebarCollapsed, writeBotsSidebarCollapsed } from "../lib/bots-sidebar-pref";
 import { setCallMinimized, startCall, useCallSession } from "../lib/call-session";
 import {
   getComposerEnterToSend,
@@ -90,6 +89,8 @@ import { Composer } from "./shell/composer";
 import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
+import { MODULE_ICONS } from "./shell/module-icons";
+import { useModuleLabels, useVisibleModules } from "./shell/module-menu";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
@@ -205,10 +206,10 @@ function SpaceShell() {
     refreshBots,
   } = roster;
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(true);
-  useEffect(() => {
-    setBotsSidebarCollapsed(readBotsSidebarCollapsed(userId));
-  }, [userId]);
+  // Round 5: the 248px nav panel is gone on desktop; the 64px rail is the whole sidebar (Grok Bot style).
+  const botsSidebarCollapsed = true;
+  const moduleLabels = useModuleLabels();
+  const paletteModules = useVisibleModules();
   const search = useSidebarSearch({ rpc, navigate });
   const thread = useThreadState();
   const { snapshot } = thread;
@@ -718,10 +719,8 @@ function SpaceShell() {
     thread.setTaughtSkillsBotId(id);
   }, []);
 
-  function setBotsSidebarCollapsedPref(collapsed: boolean) {
-    setBotsSidebarCollapsed(collapsed);
-    writeBotsSidebarCollapsed(userId, collapsed);
-  }
+  /** The rail can no longer be expanded into the old nav panel, so collapse requests are ignored. */
+  function setBotsSidebarCollapsedPref(_collapsed: boolean) {}
 
   function openSettings(section: SettingsSection = "general", spaceId: string | null = null) {
     setOverlay({ kind: "settings", section, spaceId });
@@ -748,6 +747,12 @@ function SpaceShell() {
     updates: Boolean(desktopBridge()?.update),
   });
   const paletteActions: CommandPaletteAction[] = [
+    ...paletteModules.map((module) => ({
+      id: `module-${module.id}`,
+      label: moduleLabels[module.id],
+      icon: MODULE_ICONS[module.id],
+      onSelect: () => selectModule(module.id),
+    })),
     {
       id: "new-bot",
       label: t`New bot`,
@@ -868,7 +873,8 @@ function SpaceShell() {
       userId={userId}
       collapsed={botsSidebarCollapsed}
       onCollapsedChange={setBotsSidebarCollapsedPref}
-      onPreviewCollapsedChange={setBotsSidebarCollapsed}
+      onPreviewCollapsedChange={setBotsSidebarCollapsedPref}
+      resizable={false}
       computerOpen={computerOpen}
       data-testid="shell-root"
       data-ready={shellReady}
@@ -933,7 +939,7 @@ function SpaceShell() {
             setNewSpaceOpen={dialogs.setNewSpaceOpen}
             setCreateBotOpen={dialogs.setCreateBotOpen}
             onIntegrations={() => setOverlay({ kind: "integrations" })}
-            onRestorePanel={() => setBotsSidebarCollapsedPref(false)}
+            onSearch={() => dialogs.setCommandPaletteOpen(true)}
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}

@@ -74,7 +74,7 @@ const BOTS = [
 
 async function mount(mini = false) {
   const onIntegrations = vi.fn();
-  const onRestorePanel = vi.fn();
+  const onSearch = vi.fn();
   const openSpaceChat = vi.fn();
   await act(async () => {
     root.render(
@@ -134,7 +134,7 @@ async function mount(mini = false) {
         setNewSpaceOpen={vi.fn()}
         setCreateBotOpen={vi.fn()}
         onIntegrations={onIntegrations}
-        onRestorePanel={onRestorePanel}
+        onSearch={onSearch}
         accountMenu={
           <button type="button" data-testid="user-menu-trigger">
             User
@@ -143,7 +143,7 @@ async function mount(mini = false) {
       />,
     );
   });
-  return { onIntegrations, onRestorePanel, openSpaceChat };
+  return { onIntegrations, onSearch, openSpaceChat };
 }
 
 describe("BotRail", () => {
@@ -163,7 +163,7 @@ describe("BotRail", () => {
     expect(items[1]?.tabIndex).toBe(0);
   });
 
-  it("shows restore trigger and data-roster-bot-id only in mini mode", async () => {
+  it("has no panel restore trigger; search opens from the rail; roster ids only in mini mode", async () => {
     const expanded = await mount(false);
     expect(host.querySelector('[data-testid="restore-bots-sidebar"]')).toBeNull();
     expect(host.querySelector('[data-roster-bot-id="bot-1"]')).toBeNull();
@@ -174,9 +174,10 @@ describe("BotRail", () => {
 
     const mini = await mount(true);
     expect(host.querySelector('[data-roster-bot-id="bot-1"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="restore-bots-sidebar"]')).toBeNull();
     await act(async () => {
-      host.querySelector<HTMLElement>('[data-testid="restore-bots-sidebar"]')?.click();
+      host.querySelector<HTMLElement>('[data-testid="rail-search-trigger"]')?.click();
     });
-    expect(mini.onRestorePanel).toHaveBeenCalledOnce();
+    expect(mini.onSearch).toHaveBeenCalledOnce();
   });
 });

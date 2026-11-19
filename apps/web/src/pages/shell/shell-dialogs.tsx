@@ -310,6 +310,17 @@ export function ShellDialogs({
           closeMobileSidebar();
           navigate(`/app/${id}`);
         }}
+        searchSpace={(q) => rpc.search.query({ q }).then((result) => result.hits)}
+        onSelectHit={(hit) => {
+          closeMobileSidebar();
+          const params = new URLSearchParams();
+          if (hit.messageId) params.set("m", hit.messageId);
+          if (hit.routineId) params.set("routine", hit.routineId);
+          const query = params.toString();
+          navigate(
+            `${hit.groupId ? `/app/g/${hit.groupId}` : `/app/${hit.botId}`}${query ? `?${query}` : ""}`,
+          );
+        }}
         actions={paletteActions.map((action) => ({
           ...action,
           onSelect: () => {

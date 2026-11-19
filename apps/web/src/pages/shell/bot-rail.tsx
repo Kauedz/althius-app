@@ -4,10 +4,7 @@ import {
   Button,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger,
   ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
   ContextMenuTrigger,
   GroupAvatar,
   HoverCard,
@@ -19,7 +16,7 @@ import {
 } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { PanelLeftOpen, Pencil, Plug, Plus, Trash2 } from "lucide-react";
+import { Plug, Plus, Search } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -95,7 +92,8 @@ export type BotRailProps = {
   setNewSpaceOpen: (open: boolean) => void;
   setCreateBotOpen: (open: boolean) => void;
   onIntegrations: () => void;
-  onRestorePanel: () => void;
+  /** Opens the Cmd-K search (runs, chats, bots, modules); the rail replaced the old nav panel search. */
+  onSearch: () => void;
   accountMenu: ReactNode;
   /** Module icons shown above the bots while the nav panel is closed. */
   modules?: ReactNode;
@@ -343,18 +341,12 @@ export function BotRail({
   sidebarGroups,
   collapsedSidebarSections,
   bootstrapMe,
-  botSections,
-  spaces,
   bots,
   rosterDropKey,
   setRosterDropKey,
   rosterDropAction,
   applyRosterDrop,
   openSpaceChat,
-  spaceMenuAnchor,
-  setSpaceMenu,
-  setRenameSectionTarget,
-  setDeleteSectionTarget,
   toggleSidebarSection,
   inGroup,
   active,
@@ -376,7 +368,7 @@ export function BotRail({
   setNewSpaceOpen,
   setCreateBotOpen,
   onIntegrations,
-  onRestorePanel,
+  onSearch,
   accountMenu,
   modules,
   notices,
@@ -434,7 +426,7 @@ export function BotRail({
       {modules ? (
         <div className="flex w-full shrink-0 flex-col items-center">
           {modules}
-          <hr aria-hidden="true" className="m-0 mt-1 h-px w-8 border-0 bg-edge/70" />
+          <div aria-hidden="true" className="mt-1 h-px w-8 rounded-full bg-edge/70" />
         </div>
       ) : null}
 
@@ -447,79 +439,6 @@ export function BotRail({
           const groupBotIds = group.bots.flatMap((item) =>
             item.kind === "bot" ? [item.chat.id] : [],
           );
-          const hasSpaceActions = group.canOpenSpaceSettings;
-          const headerDropTarget: RosterDropTarget | null =
-            group.spaceId === bootstrapMe?.spaceId &&
-            !group.emptySpaceId &&
-            (group.sectionId || group.key.endsWith("unassigned"))
-              ? { kind: "section", sectionId: group.sectionId }
-              : null;
-          const headerDropKey = `rail-header:${group.key}`;
-          const section = group.sectionId
-            ? (group.spaceId === bootstrapMe?.spaceId
-                ? botSections
-                : (spaces.find((space) => space.id === group.spaceId)?.botSections ?? [])
-              ).find((item) => item.id === group.sectionId)
-            : undefined;
-          const sectionLabel = group.subtitle
-            ? `${group.title}, ${group.subtitle}`
-            : (group.title ?? "");
-
-          const dividerTrigger = (
-            <ContextMenuTrigger
-              render={group.emptySpaceId ? <button type="button" /> : <CollapsibleTrigger />}
-              aria-label={
-                group.emptySpaceId
-                  ? t`Open ${sectionLabel}`
-                  : sectionLabel
-                    ? collapsed
-                      ? t`Expand ${sectionLabel}`
-                      : t`Collapse ${sectionLabel}`
-                    : undefined
-              }
-              onClick={() => {
-                if (group.emptySpaceId) {
-                  openSpaceChat(group.emptySpaceId, "/onboarding");
-                }
-              }}
-              onContextMenu={
-                section
-                  ? (event) => event.currentTarget.focus()
-                  : hasSpaceActions
-                    ? (event) => {
-                        event.preventDefault();
-                        spaceMenuAnchor.current = event.currentTarget;
-                        setSpaceMenu({
-                          id: group.spaceId,
-                          position: { x: event.clientX, y: event.clientY },
-                        });
-                      }
-                    : undefined
-              }
-              onDragOver={(event) => {
-                if (!headerDropTarget || !rosterDropAction(headerDropTarget, false)) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-                if (rosterDropKey !== headerDropKey) setRosterDropKey(headerDropKey);
-              }}
-              onDragLeave={() => {
-                if (rosterDropKey === headerDropKey) setRosterDropKey(null);
-              }}
-              onDrop={(event) => {
-                if (!headerDropTarget) return;
-                event.preventDefault();
-                applyRosterDrop(headerDropTarget, false, groupBotIds);
-              }}
-              className={`focus-brand flex w-10 items-center justify-center rounded-md py-1.5 ${
-                rosterDropKey === headerDropKey
-                  ? "bg-foreground/[0.08]"
-                  : "hover:bg-foreground/[0.04]"
-              }`}
-            >
-              <span aria-hidden="true" className="block h-px w-8 bg-border/60" />
-            </ContextMenuTrigger>
-          );
-
           return (
             <Collapsible
               key={group.key}
@@ -530,35 +449,8 @@ export function BotRail({
               data-sidebar-group={mini ? group.key : undefined}
               className="flex w-full flex-col items-center gap-2"
             >
-              {(groupIndex > 0 || group.title) && sectionLabel ? (
-                <ContextMenu disabled={!section}>
-                  <IconTooltip side="inline-end" label={sectionLabel}>
-                    {dividerTrigger}
-                  </IconTooltip>
-                  {section ? (
-                    <ContextMenuContent
-                      aria-label={t`Actions for ${section.name}`}
-                      className="w-[220px]"
-                    >
-                      <ContextMenuItem
-                        onClick={() => setRenameSectionTarget({ section, spaceId: group.spaceId })}
-                      >
-                        <Pencil />
-                        {t`Rename section`}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        variant="destructive"
-                        onClick={() => setDeleteSectionTarget({ section, spaceId: group.spaceId })}
-                      >
-                        <Trash2 />
-                        {t`Delete section`}
-                      </ContextMenuItem>
-                    </ContextMenuContent>
-                  ) : null}
-                </ContextMenu>
-              ) : groupIndex > 0 ? (
-                <div aria-hidden="true" className="my-1 mx-auto h-px w-8 bg-border/60" />
-              ) : null}
+              {/* Sections stay grouped, but the rail draws no labelled divider (Fixados / space name) between them. */}
+              {groupIndex > 0 ? <div aria-hidden="true" className="h-1" /> : null}
 
               <CollapsibleContent className="flex w-full flex-col items-center gap-2">
                 {group.bots.map((item) => {
@@ -711,6 +603,20 @@ export function BotRail({
       </div>
 
       <div className="flex w-full shrink-0 flex-col items-center gap-2 border-t border-edge/50 py-2.5">
+        <IconTooltip side="inline-end" label={t`Search`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t`Search`}
+            data-testid="rail-search-trigger"
+            onClick={onSearch}
+            className="t-rail-lift app-no-drag size-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+          >
+            <Search size={18} strokeWidth={1.7} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+
         <Popover open={createMenuOpen} onOpenChange={setCreateMenuOpen}>
           <IconTooltip side="inline-end" label={t`Create`}>
             <PopoverTrigger
@@ -770,22 +676,6 @@ export function BotRail({
             <Plug size={18} strokeWidth={1.7} aria-hidden="true" />
           </Button>
         </IconTooltip>
-
-        {mini ? (
-          <IconTooltip side="inline-end" label={t`Show bots`}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t`Show bots`}
-              data-testid="restore-bots-sidebar"
-              onClick={onRestorePanel}
-              className="app-no-drag hidden size-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground md:inline-flex"
-            >
-              <PanelLeftOpen size={18} strokeWidth={1.7} aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ) : null}
 
         {accountMenu}
       </div>

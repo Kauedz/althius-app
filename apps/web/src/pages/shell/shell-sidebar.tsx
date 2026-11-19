@@ -40,6 +40,7 @@ import { ActivityList } from "../ActivityList";
 import { SidebarOnboardingChip } from "../company-graph";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
+import { ActivityDrawer } from "./activity-drawer";
 import { ModuleMenu, RailModuleMenu } from "./module-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
@@ -55,7 +56,7 @@ export type RailSlots = {
 
 /**
  * Bell in the rail footer. Onboarding, passkey offer, announcements and the free-plan notice live here
- * instead of stacking up in the sidebar; "Ver atividade" opens the nav panel in activity mode.
+ * instead of stacking up in the sidebar; "Ver toda a atividade" opens the activity drawer.
  */
 function RailNotices({
   children,
@@ -111,7 +112,7 @@ function RailNotices({
             onOpenActivity();
           }}
         >
-          <Trans>See activity</Trans>
+          <Trans>See all activity</Trans>
         </Button>
       </PopoverContent>
     </Popover>
@@ -119,8 +120,9 @@ function RailNotices({
 }
 
 /**
- * Grok Bot style shell: the 64px rail (modules, bots, notices, apps, account) is all you see by default.
- * The 248px OpenMausBot nav panel (search, activity, roster with sections, archived) opens only from its toggle.
+ * Grok Bot style shell: on desktop the 64px rail (modules, search, bots, notices, apps, account) is the
+ * whole sidebar. Search lives in the Cmd-K dialog and all activity in the bell's drawer; the nav panel
+ * below only renders inside the mobile drawer.
  */
 export function ShellSidebar({
   isMobile,
@@ -205,6 +207,7 @@ export function ShellSidebar({
       : null;
   const [menuOpen, setMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const referral = billing?.referral;
   const [logOutError, setLogOutError] = useState<string | null>(null);
   const { signingOut, logOut } = useSignOut("/sign-in", (message) => {
@@ -401,11 +404,7 @@ export function ShellSidebar({
             notices: (
               <RailNotices
                 unread={announcements.enabled ? announcements.items.length : 0}
-                onOpenActivity={() => {
-                  setCollapsedPref(false);
-                  if (!activityMode) toggleActivityMode();
-                  if (isMobile) setMobileOpen(true);
-                }}
+                onOpenActivity={() => setActivityOpen(true)}
               >
                 <SidebarOnboardingChip
                   bots={bots}
@@ -553,6 +552,16 @@ export function ShellSidebar({
           ) : null}
         </div>
       </Sidebar>
+      <ActivityDrawer
+        open={activityOpen}
+        onOpenChange={setActivityOpen}
+        search={search}
+        onOpenRun={(run) => {
+          setMobileOpen(false);
+          if (run.groupId) navigate(`/app/g/${run.groupId}`);
+          else navigate(`/app/${run.botId}`);
+        }}
+      />
       {referral ? (
         <InviteDialog referral={referral} open={inviteOpen} onOpenChange={setInviteOpen} />
       ) : null}

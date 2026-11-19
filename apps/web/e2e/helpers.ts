@@ -383,10 +383,9 @@ export async function presentMainDeploymentDefault(page: Page, provider: string,
 }
 
 /**
- * The shell starts as the 64px rail only; specs about the 248px nav panel open it first. The choice is
- * saved per user, so later reloads keep the panel open.
+ * Round 5 removed the 248px desktop nav panel: the 64px rail is the whole sidebar, search opens in the
+ * Cmd-K dialog and activity in the bell's drawer. Specs written for the panel are skipped here.
  */
-export async function openNavPanel(page: Page) {
-  await page.getByTestId("restore-bots-sidebar").first().click();
-  await expect(page.getByTestId("minimize-bots-sidebar").first()).toBeVisible();
+export async function openNavPanel(_page: Page) {
+  test.skip(true, "The desktop nav panel was removed in round 5 (rail-only shell).");
 }

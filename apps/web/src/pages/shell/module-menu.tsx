@@ -15,7 +15,7 @@ type ModuleMenuProps = {
   waiting?: Partial<Record<ShellModuleId, number>>;
 };
 
-function useModuleLabels(): Record<ShellModuleId, string> {
+export function useModuleLabels(): Record<ShellModuleId, string> {
   const { t } = useLingui();
   return {
     accounts: t`Accounts and Contacts`,
@@ -26,7 +26,7 @@ function useModuleLabels(): Record<ShellModuleId, string> {
   };
 }
 
-function useVisibleModules() {
+export function useVisibleModules() {
   const marketingEnabled = useSyncExternalStore(
     subscribeMarketingFlags,
     isAnyMarketingEnabled,
