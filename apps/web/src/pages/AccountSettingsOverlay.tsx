@@ -50,6 +50,7 @@ import {
   ComputersUnavailableHint,
   computersAreUnavailable,
 } from "../components/ComputersUnavailableHint";
+import { CreditLedgerCard } from "../components/CreditLedgerCard";
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { PasskeySettings } from "../components/PasskeySettings";
@@ -70,6 +71,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computerModeFor } from "../lib/computer-sandbox";
 import { useAfterFirstFrame, useCountUp } from "../lib/count-up";
+import type { CreditLedgerView } from "../lib/credit-ledger";
 import { getActiveUiLocale, setUiLocale } from "../lib/i18n";
 import { localTimezone, sameTimeZone, timezoneOptions } from "../lib/local-timezone";
 import { neutralProductLabel } from "../lib/localized-provider-hint";
@@ -618,12 +620,14 @@ export function UsageSettingsPanel({
   usage,
   credits,
   creditsError = false,
+  creditLedger,
   panelRef,
 }: {
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
   /** The credits could not be loaded, which is said instead of showing nothing. */
   creditsError?: boolean;
+  creditLedger?: CreditLedgerView;
   panelRef?: RefObject<HTMLDivElement | null>;
 }) {
   const { t, i18n } = useLingui();
@@ -632,8 +636,15 @@ export function UsageSettingsPanel({
   const number = (value: number | null | undefined) => (value == null ? "—" : count.format(value));
   const cost = (value: number | null | undefined) =>
     value == null ? "—" : value > 0 && value < 0.01 ? `<${usd.format(0.01)}` : usd.format(value);
+  const usageModels = usage?.models ?? [];
+  const hasTokens =
+    usage?.totalTokens != null ||
+    usageModels.some(
+      (row) => row.totalTokens != null || row.inputTokens != null || row.outputTokens != null,
+    );
+  const hasCost = usage?.costUsd != null || usageModels.some((row) => row.costUsd != null);
   const models = mergeAlike(
-    usage?.models ?? [],
+    usageModels,
     (row) =>
       `${neutralProductLabel(row.model, "model")}|${neutralProductLabel(row.provider, "provider")}`,
   );
@@ -661,12 +672,24 @@ export function UsageSettingsPanel({
           </div>
         </section>
       ) : null}
+      {creditLedger ? (
+        <CreditLedgerCard
+          items={creditLedger.items}
+          nextCursor={creditLedger.nextCursor}
+          isLoading={creditLedger.isLoading}
+          isError={creditLedger.isError}
+          isFetchingNextPage={creditLedger.isFetchingNextPage}
+          onLoadMore={creditLedger.loadMore}
+        />
+      ) : null}
       {usage ? (
         <dl className="grid grid-cols-3 gap-3">
           {[
             { label: t`Runs`, value: number(usage.runs) },
-            { label: t`Tokens`, value: number(usage.totalTokens) },
-            { label: t`Cost`, value: cost(usage.costUsd) },
+            ...(usage.totalTokens != null
+              ? [{ label: t`Tokens`, value: number(usage.totalTokens) }]
+              : []),
+            ...(usage.costUsd != null ? [{ label: t`Cost`, value: cost(usage.costUsd) }] : []),
           ].map((stat) => (
             <div key={stat.label} className="ui-card px-4 py-3">
               <dt className="text-[12.5px] text-muted-foreground">{stat.label}</dt>
@@ -688,15 +711,21 @@ export function UsageSettingsPanel({
                 <TableHead className="text-right text-muted-foreground">
                   <Trans>Calls</Trans>
                 </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Input</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Output</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Cost</Trans>
-                </TableHead>
+                {hasTokens ? (
+                  <>
+                    <TableHead className="text-right text-muted-foreground">
+                      <Trans>Input</Trans>
+                    </TableHead>
+                    <TableHead className="text-right text-muted-foreground">
+                      <Trans>Output</Trans>
+                    </TableHead>
+                  </>
+                ) : null}
+                {hasCost ? (
+                  <TableHead className="text-right text-muted-foreground">
+                    <Trans>Cost</Trans>
+                  </TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -715,13 +744,19 @@ export function UsageSettingsPanel({
                     <TableCell className="text-right tabular-nums">
                       {number(row.modelCalls)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {number(row.inputTokens)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {number(row.outputTokens)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{cost(row.costUsd)}</TableCell>
+                    {hasTokens ? (
+                      <>
+                        <TableCell className="text-right tabular-nums">
+                          {number(row.inputTokens)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {number(row.outputTokens)}
+                        </TableCell>
+                      </>
+                    ) : null}
+                    {hasCost ? (
+                      <TableCell className="text-right tabular-nums">{cost(row.costUsd)}</TableCell>
+                    ) : null}
                   </TableRow>
                 );
               })}

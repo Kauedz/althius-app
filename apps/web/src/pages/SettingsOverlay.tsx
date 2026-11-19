@@ -1,4 +1,5 @@
 import type { PlatformCreditsSummary, SpaceMemoryConfig, UsageSummary } from "@althius/contracts";
+import type { CreditLedgerView } from "../lib/credit-ledger";
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
@@ -38,6 +39,7 @@ export function SettingsOverlay({
   usage,
   credits,
   creditsError,
+  creditLedger,
   onUsageOpen,
   section: requestedSection,
   onSectionChange,
@@ -69,6 +71,7 @@ export function SettingsOverlay({
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
   creditsError?: boolean;
+  creditLedger?: CreditLedgerView;
   onUsageOpen: () => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
@@ -429,6 +432,7 @@ export function SettingsOverlay({
                       usage={usage}
                       credits={credits}
                       creditsError={creditsError}
+                      creditLedger={creditLedger}
                       panelRef={usageRef}
                     />
                   ) : null}

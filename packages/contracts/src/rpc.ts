@@ -88,6 +88,7 @@ import {
   VaultRevealInput,
 } from "./bot-secrets.js";
 import { ComputerCostSummarySchema } from "./computer-cost.js";
+import { CreditLedgerPageSchema } from "./credit-ledger.js";
 import {
   AccountNoteSchema,
   CheckAccountCrmInput,
@@ -1795,6 +1796,14 @@ export const appContract = {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
     platformCredits: oc.output(PlatformCreditsSummarySchema),
+    creditLedger: oc
+      .input(
+        z.object({
+          cursor: z.string().optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+        }),
+      )
+      .output(CreditLedgerPageSchema),
     computerSummary: oc.output(ComputerCostSummarySchema),
   },
   export: {

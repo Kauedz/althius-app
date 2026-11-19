@@ -3,7 +3,12 @@ import { loadWorkspaceComputerSummary, resolveBotWorkspacePath } from "@althius/
 import type { ExportManifest } from "@althius/contracts";
 import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
 import { AttachmentValidationError } from "@althius/core";
-import { getPlatformCredits, IsolationError, parseComputerMode } from "@althius/db";
+import {
+  getPlatformCredits,
+  IsolationError,
+  listCreditLedger,
+  parseComputerMode,
+} from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { BackupCryptoError, deriveBackupKey } from "../account-backup-crypto.js";
 import {
@@ -168,6 +173,18 @@ export function contentRoutes(ctx: RouterContext) {
           total: credits.balance.total,
           resetsAt: credits.resetsAt.toISOString(),
         };
+      }),
+      creditLedger: authed.usage.creditLedger.handler(async ({ context, input }) => {
+        const space = await deps.prisma.space.findUniqueOrThrow({
+          where: { id: context.actor.spaceId },
+          select: { organizationId: true },
+        });
+        return listCreditLedger(deps.prisma, {
+          organizationId: space.organizationId,
+          spaceId: context.actor.spaceId,
+          cursor: input.cursor,
+          limit: input.limit,
+        });
       }),
       summary: authed.usage.summary.handler(async ({ context }) => {
         const where = { spaceId: context.actor.spaceId, userId: context.actor.userId };
