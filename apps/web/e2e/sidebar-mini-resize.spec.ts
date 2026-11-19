@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openBotPanelTab, rpc, signup } from "./helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  openBotPanelTab,
+  openNavPanel,
+  rpc,
+  signup,
+} from "./helpers";
 
 test("sidebar rail keeps chats interactive and remembers a dragged width", async ({
   page,
@@ -8,6 +15,7 @@ test("sidebar rail keeps chats interactive and remembers a dragged width", async
   await page.setViewportSize({ width: 1400, height: 900 });
   await signup(page, `sidebar-rail-${Date.now()}@althius.test`, "password12", "Sidebar Sample");
   await completeOnboarding(page);
+  await openNavPanel(page);
   const bot = await rpc<{ id: string }>(page, "bots/create", {
     name: "Research",
     description: "",
@@ -100,6 +108,7 @@ test("sidebar resize follows RTL and reduced motion", async ({ page }, testInfo)
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signup(page, `sidebar-rtl-${Date.now()}@althius.test`, "password12", "Sidebar Sample");
   await completeOnboarding(page);
+  await openNavPanel(page);
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
   });
@@ -137,6 +146,7 @@ test("narrow desktop keeps the chat width when both panels are open", async ({
   await page.setViewportSize({ width: 800, height: 900 });
   await signup(page, `sidebar-panels-${Date.now()}@althius.test`, "password12", "Sidebar Sample");
   await completeOnboarding(page);
+  await openNavPanel(page);
   const sidebar = page.getByTestId("bots-sidebar");
   const handle = page.getByRole("separator", { name: "Resize bots sidebar" });
   await handle.focus();
@@ -162,6 +172,7 @@ test("sidebar snaps its layout during a held drag in both directions", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   await signup(page, `sidebar-snaps-${Date.now()}@althius.test`, "password12", "Sidebar Sample");
   await completeOnboarding(page);
+  await openNavPanel(page);
   for (const name of ["Research", "Notes", "Planner"]) {
     await rpc(page, "bots/create", {
       name,

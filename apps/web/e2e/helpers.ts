@@ -374,3 +374,12 @@ export async function presentMainDeploymentDefault(page: Page, provider: string,
     await route.fulfill({ response, json: body });
   });
 }
+
+/**
+ * The shell starts as the 64px rail only; specs about the 248px nav panel open it first. The choice is
+ * saved per user, so later reloads keep the panel open.
+ */
+export async function openNavPanel(page: Page) {
+  await page.getByTestId("restore-bots-sidebar").first().click();
+  await expect(page.getByTestId("minimize-bots-sidebar").first()).toBeVisible();
+}
