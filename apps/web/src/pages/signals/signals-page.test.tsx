@@ -8,17 +8,6 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The copy constants use `msg` descriptors; outside the Vite build they are plain objects.
-vi.mock("@lingui/core/macro", () => ({
-  msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
-    const message = strings.reduce(
-      (text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`,
-      "",
-    );
-    return { id: message, message };
-  },
-}));
-
 vi.mock("@lingui/react/macro", () => {
   const translate = (parts: unknown, ...values: unknown[]) => {
     if (typeof parts === "string") return parts;

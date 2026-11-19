@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import cover2 from "../../assets/signals/cover-2.webp";
 import cover4 from "../../assets/signals/cover-4.webp";
-import { UPCOMING_SIGNALS, UPCOMING_SIGNALS_HERO } from "../../lib/signals/upcoming-signals";
+import { useUpcomingSignals } from "../../lib/signals/upcoming-signals";
 
 const ROTATE_MS = 8000;
 
@@ -31,9 +31,10 @@ export function ComingSoonBadge({ className }: { className?: string }) {
  * for reduced motion). Today it promotes the upcoming Reforma Tributária signals.
  */
 export function SignalsHero() {
-  const { i18n, t } = useLingui();
-  const priority = UPCOMING_SIGNALS.filter((signal) => signal.wave === 1);
-  const later = UPCOMING_SIGNALS.filter((signal) => signal.wave === 2);
+  const { t } = useLingui();
+  const upcoming = useUpcomingSignals();
+  const priority = upcoming.signals.filter((signal) => signal.wave === 1);
+  const later = upcoming.signals.filter((signal) => signal.wave === 2);
   const slides: Slide[] = [
     {
       id: "reforma",
@@ -42,18 +43,16 @@ export function SignalsHero() {
         <>
           <ComingSoonBadge />
           <h2 className="max-w-xl font-heading text-[30px] leading-[1.1] font-light tracking-wide text-white uppercase md:text-[38px]">
-            {i18n._(UPCOMING_SIGNALS_HERO.title)}
+            {upcoming.hero.title}
           </h2>
-          <p className="max-w-lg text-[14.5px] text-white/80">
-            {i18n._(UPCOMING_SIGNALS_HERO.subtitle)}
-          </p>
+          <p className="max-w-lg text-[14.5px] text-white/80">{upcoming.hero.subtitle}</p>
           <ul className="mt-1 flex max-w-2xl flex-wrap gap-1.5">
             {priority.map((signal) => (
               <li
                 key={signal.id}
                 className="rounded-full bg-white/10 px-3 py-1 text-[12.5px] text-white/90 ring-1 ring-white/15 backdrop-blur-sm"
               >
-                {i18n._(signal.name)}
+                {signal.name}
               </li>
             ))}
           </ul>
@@ -81,7 +80,7 @@ export function SignalsHero() {
                 key={signal.id}
                 className="rounded-full bg-white/10 px-3 py-1 text-[12.5px] text-white/90 ring-1 ring-white/15 backdrop-blur-sm"
               >
-                {i18n._(signal.name)}
+                {signal.name}
               </li>
             ))}
           </ul>
@@ -106,7 +105,7 @@ export function SignalsHero() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label={i18n._(UPCOMING_SIGNALS_HERO.eyebrow)}
+      aria-label={upcoming.hero.eyebrow}
       data-testid="signals-hero"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -176,7 +175,8 @@ export function SignalsHero() {
 
 /** The upcoming signals as a catalog row of cards that are not clickable: each wears "Em breve". */
 export function UpcomingSignalsRow() {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const upcoming = useUpcomingSignals();
   return (
     <section className="flex flex-col gap-3" data-testid="upcoming-signals">
       <div className="flex items-baseline justify-between gap-3">
@@ -184,11 +184,11 @@ export function UpcomingSignalsRow() {
           <Trans>Tax Reform · coming soon</Trans>
         </h2>
         <span className="text-[12.5px] text-muted-foreground">
-          {t`${UPCOMING_SIGNALS.length} signals on the way`}
+          {t`${upcoming.signals.length} signals on the way`}
         </span>
       </div>
       <ul className="rk-scroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
-        {UPCOMING_SIGNALS.map((signal) => (
+        {upcoming.signals.map((signal) => (
           <li
             key={signal.id}
             aria-disabled="true"
@@ -204,10 +204,8 @@ export function UpcomingSignalsRow() {
               </span>
               <ComingSoonBadge />
             </div>
-            <h3 className="text-[14px] leading-snug font-medium">{i18n._(signal.name)}</h3>
-            <p className="line-clamp-3 text-[12.5px] text-muted-foreground">
-              {i18n._(signal.description)}
-            </p>
+            <h3 className="text-[14px] leading-snug font-medium">{signal.name}</h3>
+            <p className="line-clamp-3 text-[12.5px] text-muted-foreground">{signal.description}</p>
           </li>
         ))}
       </ul>
