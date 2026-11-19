@@ -19,7 +19,7 @@ import {
   voiceChatHoldsMessage,
 } from "@althius/core";
 import type { GroupAvatarMember } from "@althius/ui-web";
-import { Button, cn, Spinner } from "@althius/ui-web";
+import { AlthiusMark, Button, cn, Spinner } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowDown } from "lucide-react";
@@ -457,6 +457,16 @@ export const Transcript = memo(function Transcript({
             {loadingOlder ? <Spinner aria-label={t`Loading…`} /> : null}
             {t`Load earlier messages`}
           </Button>
+        ) : null}
+        {reactionView.visibleMessages.length === 0 && !running && olderCursor == null ? (
+          // Empty chat: the brand mark, large and quiet, where there is room for it.
+          <div
+            data-testid="transcript-empty-mark"
+            aria-hidden="true"
+            className="pointer-events-none m-auto flex flex-col items-center gap-3 text-foreground/15 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+          >
+            <AlthiusMark className="h-16 w-auto" />
+          </div>
         ) : null}
         {groupVoiceChats(reactionView.visibleMessages).map((item) => {
           if (item.kind === "voiceChat") {

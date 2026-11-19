@@ -1,5 +1,5 @@
 import type { NavLink } from "@althius/contracts";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
+import { AlthiusLogo, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Bell,
@@ -243,6 +243,9 @@ export function AccountMenu({
           onKeyDown={handleMenuKeyDown}
           className="max-h-(--available-height) w-[300px] max-w-[calc(100vw-69px)] gap-0 overflow-y-auto rounded-xl border border-border/60 bg-panel p-1.5 shadow-lg *:shrink-0 data-closed:animate-none"
         >
+          <div aria-hidden="true" className="flex items-center px-2.5 pt-1.5 pb-2.5">
+            <AlthiusLogo className="h-4 w-auto text-foreground/80" />
+          </div>
           <button
             type="button"
             data-testid="account-menu-header"

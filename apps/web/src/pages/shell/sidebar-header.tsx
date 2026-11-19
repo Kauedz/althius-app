@@ -1,4 +1,4 @@
-import { Button } from "@althius/ui-web";
+import { AlthiusLogo, Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Bell, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -46,8 +46,9 @@ export function SidebarHeader({
 
   return (
     <div className="app-drag flex h-12 shrink-0 items-center justify-between px-3">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-3">
         {hasWindowChrome ? <WindowChrome /> : null}
+        {mini ? null : <AlthiusLogo className="h-[18px] w-auto ps-1 text-sidebar-foreground" />}
       </div>
       <div className="flex items-center gap-1">
         {onSearch ? (

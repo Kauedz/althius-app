@@ -1,6 +1,5 @@
 import type { Bot, BotSection, Me, Space, ThreadSnapshot } from "@althius/contracts";
 import {
-  AlthiusMark,
   BotAvatar,
   Button,
   Collapsible,
@@ -423,13 +422,13 @@ export function BotRail({
       data-testid="bot-rail"
       className="flex h-full w-16 shrink-0 flex-col items-center border-e border-edge bg-sidebar select-none"
     >
+      {/* No logo here (Grok Bot / OpenMausBot rails start with the work): the mark lives in the nav panel header, the account menu and the empty chat. */}
       <div
-        className={`app-drag flex w-full shrink-0 flex-col items-center gap-2 ${
-          hasWindowChrome ? "pt-3 pb-2" : "pt-3.5 pb-2"
+        className={`app-drag flex w-full shrink-0 flex-col items-center ${
+          hasWindowChrome ? "gap-2 pt-3 pb-1" : "h-3"
         }`}
       >
         {hasWindowChrome ? <WindowChrome /> : null}
-        <AlthiusMark className="h-7 w-auto text-sidebar-foreground" />
       </div>
 
       {modules ? (

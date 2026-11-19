@@ -15,7 +15,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Bell, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
-import { AnnouncementCard } from "../../components/AnnouncementCard";
+import { AnnouncementCard, useAnnouncements } from "../../components/AnnouncementCard";
 import { IconTooltip } from "../../components/IconTooltip";
 import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
@@ -59,22 +59,35 @@ export type RailSlots = {
  */
 function RailNotices({
   children,
+  unread,
   onOpenActivity,
 }: {
   children: ReactNode;
+  /** Undismissed announcements: drawn as a small count on the bell. */
+  unread: number;
   onOpenActivity: () => void;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
+  const label = unread > 0 ? `${t`Notices`} (${unread})` : t`Notices`;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <IconTooltip side="inline-end" label={t`Notices`}>
         <PopoverTrigger
-          aria-label={t`Notices`}
+          aria-label={label}
           data-testid="rail-notices-trigger"
-          className="focus-brand app-no-drag flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
+          className="focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
         >
           <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
+          {unread > 0 ? (
+            <span
+              aria-hidden="true"
+              data-testid="rail-notices-badge"
+              className="absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
+            >
+              {unread > 9 ? "9+" : unread}
+            </span>
+          ) : null}
         </PopoverTrigger>
       </IconTooltip>
       <PopoverContent
@@ -199,6 +212,7 @@ export function ShellSidebar({
     setLogOutError(message);
   });
   const { label: userName, initial: initials } = accountDisplay(user ?? {}, t`You`);
+  const announcements = useAnnouncements();
   const day = freeUntil ? formatBillingDate(freeUntil, i18n.locale || "en") : "";
 
   const {
@@ -386,6 +400,7 @@ export function ShellSidebar({
               ) : null,
             notices: (
               <RailNotices
+                unread={announcements.enabled ? announcements.items.length : 0}
                 onOpenActivity={() => {
                   setCollapsedPref(false);
                   if (!activityMode) toggleActivityMode();
@@ -398,7 +413,7 @@ export function ShellSidebar({
                   closeMobileSidebar={() => setMobileOpen(false)}
                 />
                 <PasskeyOffer />
-                <AnnouncementCard />
+                <AnnouncementCard state={announcements} />
                 {freeUntil ? (
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="min-w-0 truncate">
