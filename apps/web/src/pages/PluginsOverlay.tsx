@@ -30,6 +30,7 @@ import {
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Badge,
+  BrandPulse,
   Button,
   Dialog,
   DialogClose,
@@ -48,7 +49,6 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
-  Spinner,
 } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1511,10 +1511,7 @@ export function PluginsOverlay({
 
         {loading ? (
           <div className="grid flex-1 place-items-center" aria-busy="true">
-            <Spinner
-              className="size-5 text-muted-foreground"
-              aria-label={t`Loading integrations…`}
-            />
+            <BrandPulse size="md" label={t`Loading integrations…`} />
           </div>
         ) : null}
 
@@ -1595,7 +1592,7 @@ export function PluginsOverlay({
                               disabled ? "opacity-70" : ""
                             }`}
                           >
-                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-foreground">
+                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-medium text-foreground">
                               {tile.label[0]}
                             </div>
                             <div className="min-w-0 flex-1">

@@ -529,7 +529,9 @@ describe("AccountPage", () => {
       detail({ assignedUserId: "u-1", assignedUserName: "Alice" }),
     );
     api.accounts.move.mockResolvedValue(detail({ stage: "meeting" }));
-    api.accounts.transfer.mockResolvedValue(detail({ assignedUserId: "u-2", assignedUserName: "Bruno" }));
+    api.accounts.transfer.mockResolvedValue(
+      detail({ assignedUserId: "u-2", assignedUserName: "Bruno" }),
+    );
     await mount();
     const stageTrigger = container.querySelector<HTMLElement>(
       '[aria-label="Change stage for Acme Cargas"]',

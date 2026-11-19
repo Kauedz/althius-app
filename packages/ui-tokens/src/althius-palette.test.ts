@@ -76,6 +76,8 @@ describe.each([
     ["sidebarAccentForeground", "sidebarAccent"],
     ["mutedForeground", "background"],
     ["mutedForeground", "card"],
+    ["foreground", "panel"],
+    ["mutedForeground", "panel"],
     ["link", "background"],
     ["link", "card"],
     ["destructive", "background"],
@@ -88,5 +90,16 @@ describe.each([
 
   it.each(pairs)("%s on %s reads at least 4.5:1", (text, surface) => {
     expect(contrast(palette[text], palette[surface])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("derived web surface tokens", () => {
+  it("derives panel, raised, and edge from the brand palette", () => {
+    expect(webDarkTokens.panel).toBe("#212121");
+    expect(webDarkTokens.raised).toBe("#35353566");
+    expect(webDarkTokens.edge).toBe("#F4F4F414");
+    expect(webLightTokens.panel).toBe("#FFFFFF");
+    expect(webLightTokens.raised).toBe("#1313130F");
+    expect(webLightTokens.edge).toBe("#13131314");
   });
 });

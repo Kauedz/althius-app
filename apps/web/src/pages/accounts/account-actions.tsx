@@ -63,13 +63,15 @@ function useRequestParts() {
       const label = accountDisplayName(account, t`this account`);
       const contactChannels = contacts.map(
         (c) =>
-          `${c.name} (${c.id}): ${[
-            c.email ? "email" : null,
-            c.linkedinUrl ? "linkedin" : null,
-            c.phone ? "whatsapp" : null,
-          ]
-            .filter(Boolean)
-            .join(", ") || "no channels"}`,
+          `${c.name} (${c.id}): ${
+            [
+              c.email ? "email" : null,
+              c.linkedinUrl ? "linkedin" : null,
+              c.phone ? "whatsapp" : null,
+            ]
+              .filter(Boolean)
+              .join(", ") || "no channels"
+          }`,
       );
       return {
         text: [

@@ -12,12 +12,12 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
-import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
-import { useSequences } from "../../lib/sequences/use-sequences";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
+import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions, EnrichAccountAction } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
@@ -25,13 +25,7 @@ import { AccountContacts } from "./account-contacts";
 import { AccountCrm } from "./account-crm";
 import { AccountInteractions } from "./account-interactions";
 import { AccountNotes } from "./account-notes";
-import {
-  canTransferAccount,
-  CompanyMark,
-  FitLabel,
-  HeatBadge,
-  HeatReasons,
-} from "./account-parts";
+import { CompanyMark, canTransferAccount, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
@@ -185,7 +179,9 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   connected={crm.destinations.length > 0}
                   archived={archived}
                   onCheck={() => crm.check(account.id)}
-                  onConfirm={(provider, externalId) => crm.confirm(account.id, provider, externalId)}
+                  onConfirm={(provider, externalId) =>
+                    crm.confirm(account.id, provider, externalId)
+                  }
                 />
               }
             />
@@ -305,7 +301,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     onRemoveHandle={data.removeContactHandle}
                   />
                 </AccountSection>
-                <AccountSection id="committee" title={<Trans>Buying committee</Trans>} className="border-b-0">
+                <AccountSection
+                  id="committee"
+                  title={<Trans>Buying committee</Trans>}
+                  className="border-b-0"
+                >
                   <EnrichAccountAction account={account} bots={actions.bots} onAsk={askBot} />
                   {archived ? null : (
                     <CommitteeSearch
@@ -323,7 +323,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="sequences" className="flex flex-col">
-                <AccountSection id="sequence" title={<Trans>Sequence</Trans>} className="border-b-0 pt-1">
+                <AccountSection
+                  id="sequence"
+                  title={<Trans>Sequence</Trans>}
+                  className="border-b-0 pt-1"
+                >
                   {sequences.length === 0 ? (
                     <SectionEmpty>
                       <Trans>No sequence</Trans>

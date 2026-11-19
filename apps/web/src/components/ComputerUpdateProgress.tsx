@@ -96,7 +96,7 @@ export function ComputerUpdateProgress({ onCompleted }: { onCompleted: () => voi
             data-testid="computer-update-dialog"
           >
             <div className="border-b border-border px-6 py-5">
-              <DialogTitle className="text-lg font-semibold">{title(selected)}</DialogTitle>
+              <DialogTitle className="text-lg font-medium">{title(selected)}</DialogTitle>
             </div>
             {!computerUpdateNeedsAttention(selected) ? (
               <ol className="space-y-4 px-6 py-6" aria-label={t`Update progress`}>

@@ -534,7 +534,7 @@ export function BotSettings({
           editLabel={t`Edit name`}
           value={name}
           maxLength={BOT_NAME_MAX_LENGTH}
-          className="text-xl font-semibold"
+          className="text-xl font-medium"
           onCommit={(value) => {
             if (!value.trim()) return;
             setName(value.trim());

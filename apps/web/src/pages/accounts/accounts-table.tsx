@@ -197,9 +197,7 @@ export function AccountsTable({
                 account={account}
                 members={members}
                 canTransfer={Boolean(canTransfer?.(account))}
-                onTransfer={
-                  onTransfer ? (userId) => onTransfer(account.id, userId) : undefined
-                }
+                onTransfer={onTransfer ? (userId) => onTransfer(account.id, userId) : undefined}
               />
             </TableCell>
             <TableCell>

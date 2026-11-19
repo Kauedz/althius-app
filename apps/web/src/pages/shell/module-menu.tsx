@@ -57,7 +57,7 @@ export function ModuleMenu({
             )}
           >
             <span className="relative shrink-0">
-              <Icon size={20} weight={selected ? "fill" : "regular"} aria-hidden="true" />
+              <Icon size={20} weight="regular" aria-hidden="true" />
               {mini && count > 0 ? (
                 <span
                   aria-hidden="true"

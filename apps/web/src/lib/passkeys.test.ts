@@ -54,9 +54,9 @@ describe("passkeysSupported", () => {
     await expect(
       passkeysSupported("app.althius.com.br", mac(["app.althius.com.br"])),
     ).resolves.toBe(true);
-    await expect(passkeysSupported("App.Althius.com.br", mac(["app.althius.com.br"]))).resolves.toBe(
-      true,
-    );
+    await expect(
+      passkeysSupported("App.Althius.com.br", mac(["app.althius.com.br"])),
+    ).resolves.toBe(true);
     await expect(passkeysSupported("app.althius.com.br", mac([]))).resolves.toBe(false);
     await expect(passkeysSupported("app.althius.com.br", mac())).resolves.toBe(false);
     await expect(passkeysSupported("app.althius.com.br", mac(new Error("ipc")))).resolves.toBe(

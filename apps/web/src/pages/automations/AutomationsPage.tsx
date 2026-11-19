@@ -6,13 +6,13 @@ import {
 } from "@althius/core";
 import {
   Badge,
+  BrandPulse,
   Button,
   Card,
   Dialog,
   DialogContent,
   NativeSelect,
   NativeSelectOption,
-  Spinner,
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -256,7 +256,7 @@ export function AutomationsPage() {
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
           <Clock size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-semibold">
+          <h1 className="text-sm font-medium">
             <Trans>Automations</Trans>
           </h1>
           <Badge variant="secondary">{filteredRoutines.length}</Badge>
@@ -310,7 +310,7 @@ export function AutomationsPage() {
       <main className="flex-1 overflow-auto p-6">
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <Spinner />
+            <BrandPulse size="md" />
           </div>
         ) : error ? (
           <div

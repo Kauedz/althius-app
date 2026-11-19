@@ -54,17 +54,17 @@ function SendCard({ entry, index }: { entry: Entry; index: number }) {
         to={`/app/sequencias/${entry.sequence.id}`}
         className="flex flex-col gap-1 rounded-lg border border-border bg-card p-2 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <span className="flex items-center gap-1.5 text-[10px] font-medium tracking-wide text-muted-foreground tabular-nums">
+        <span className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground tabular-nums">
           <ChannelMark channel={entry.step.channel} size={12} />
           {at ? <span>{at}</span> : null}
         </span>
-        <span className="line-clamp-2 text-xs font-semibold text-foreground">
+        <span className="line-clamp-2 text-xs font-medium text-foreground">
           {entry.sequence.name}
         </span>
-        <span className="truncate text-[10px] text-muted-foreground">
+        <span className="truncate text-[11px] text-muted-foreground">
           {entry.step.order}. {entry.step.title} · {channels[entry.step.channel]}
         </span>
-        {reason ? <span className="text-[10px] text-warning">{reason}</span> : null}
+        {reason ? <span className="text-[11px] text-warning">{reason}</span> : null}
       </Link>
     </li>
   );
@@ -176,12 +176,10 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
                           )}
                         >
                           <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-2">
-                            <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                              {weekdayName(key)}
-                            </span>
+                            <span className="label-brand">{weekdayName(key)}</span>
                             <span
                               className={cn(
-                                "inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                                "inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
                                 key === today ? "bg-foreground text-background" : "text-foreground",
                               )}
                             >

@@ -60,7 +60,7 @@ export function PublishedAppsPage() {
           </Link>
           <div className="flex items-center gap-2">
             <Globe className="size-5 text-muted-foreground" aria-hidden="true" />
-            <h1 className="text-lg font-semibold text-foreground">
+            <h1 className="text-lg font-medium text-foreground">
               <Trans>Published apps</Trans>
             </h1>
           </div>

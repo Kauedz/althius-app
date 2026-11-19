@@ -97,4 +97,40 @@ describe("Tabs gliding indicator", () => {
     expect(indicator!.style.transform).toBe("translate(67px, 3px)");
     expect(indicator!.style.width).toBe("52px");
   });
+
+  it("renders segmented pill variant with matching indicator styling", () => {
+    act(() => {
+      root.render(
+        <Tabs value="a">
+          <TabsList variant="segmented">
+            <TabsTrigger value="a">Screen</TabsTrigger>
+            <TabsTrigger value="b">Browser</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a">A</TabsContent>
+        </Tabs>,
+      );
+    });
+
+    const list = container.querySelector<HTMLElement>("[data-slot='tabs-list']");
+    expect(list?.getAttribute("data-variant")).toBe("segmented");
+    expect(list?.className).toContain("rounded-full");
+
+    const triggers = container.querySelectorAll<HTMLElement>("[data-slot='tabs-trigger']");
+    mockTriggerBox(triggers[0]!, { left: 4, top: 4, width: 64, height: 28 });
+    act(() => {
+      root.render(
+        <Tabs value="a">
+          <TabsList variant="segmented">
+            <TabsTrigger value="a">Screen</TabsTrigger>
+            <TabsTrigger value="b">Browser</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a">A</TabsContent>
+        </Tabs>,
+      );
+    });
+
+    const indicator = container.querySelector<HTMLElement>("[data-slot='tabs-indicator']");
+    expect(indicator?.className).toContain("rounded-full");
+    expect(indicator?.className).toContain("bg-panel");
+  });
 });

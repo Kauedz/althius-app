@@ -7,6 +7,7 @@
 @import "@fontsource/indie-flower/400.css";
 @import "./shadcn.css";
 @import "@althius/ui-tokens/css";
+@import "./transitions.css";
 
 @source "./**/*.{ts,tsx}";
 
@@ -48,6 +49,9 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-edge: var(--edge);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
@@ -122,6 +126,24 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/* Brand label: Oswald Regular 12px uppercase with 0.18em tracking (Manual v2.0). */
+@utility label-brand {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--muted-foreground);
+}
+
+/* Brand focus ring: 2px signal pink outline, 3px offset (Manual v2.0). */
+@utility focus-brand {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
   }
 }
 

@@ -84,14 +84,14 @@ function CalendarEventCard({ post, onClick }: { post: ContentPost; onClick: () =
           />
           <PlatformMark platform={post.platform} />
           {post.scheduledAt ? (
-            <span className="truncate text-[10px] font-medium tracking-wide text-muted-foreground uppercase tabular-nums">
+            <span className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase tabular-nums">
               {localClockOfIso(post.scheduledAt)}
             </span>
           ) : null}
         </span>
-        <PostStatusBadge status={post.status} className="shrink-0 px-1 py-0 text-[10px]" />
+        <PostStatusBadge status={post.status} className="shrink-0 px-1.5 py-0 text-[11px]" />
       </div>
-      <span className="line-clamp-2 text-xs font-semibold text-foreground">
+      <span className="line-clamp-2 text-xs font-medium text-foreground">
         {post.title || post.caption}
       </span>
     </button>
@@ -359,21 +359,15 @@ export function MarketingCalendarTab() {
 
               <div className="hidden items-center gap-2.5 px-1 text-xs text-muted-foreground xl:flex">
                 <span>
-                  <SubtleNumber value={counts.proposed} className="font-semibold text-foreground" />{" "}
+                  <SubtleNumber value={counts.proposed} className="font-medium text-foreground" />{" "}
                   {t`proposed`}
                 </span>
                 <span>
-                  <SubtleNumber
-                    value={counts.scheduled}
-                    className="font-semibold text-foreground"
-                  />{" "}
+                  <SubtleNumber value={counts.scheduled} className="font-medium text-foreground" />{" "}
                   {t`scheduled`}
                 </span>
                 <span>
-                  <SubtleNumber
-                    value={counts.published}
-                    className="font-semibold text-foreground"
-                  />{" "}
+                  <SubtleNumber value={counts.published} className="font-medium text-foreground" />{" "}
                   {t`published`}
                 </span>
               </div>
@@ -430,7 +424,7 @@ export function MarketingCalendarTab() {
                         <span
                           className={cn(
                             "inline-flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-                            isToday && "bg-foreground font-semibold text-background",
+                            isToday && "bg-foreground font-medium text-background",
                           )}
                         >
                           {cell.day}
@@ -483,7 +477,7 @@ export function MarketingCalendarTab() {
                           </span>
                           <span
                             className={cn(
-                              "inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                              "inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
                               isToday ? "bg-foreground text-background" : "text-foreground",
                             )}
                           >

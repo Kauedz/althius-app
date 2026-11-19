@@ -249,7 +249,9 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      const threads = [...container.querySelectorAll<HTMLButtonElement>('[data-testid="inbox-thread"]')];
+      const threads = [
+        ...container.querySelectorAll<HTMLButtonElement>('[data-testid="inbox-thread"]'),
+      ];
       expect(threads).toHaveLength(3);
       // Most recent thread is selected by default (Rita on LinkedIn)
       expect(container.querySelector("a")?.textContent).toBe("Reply on LinkedIn");
@@ -259,10 +261,14 @@ describe("AccountInteractions", () => {
 
       // Next moves to Bruno on WhatsApp
       await act(async () =>
-        container.querySelector<HTMLButtonElement>('button[aria-label="Next conversation"]')?.click(),
+        container
+          .querySelector<HTMLButtonElement>('button[aria-label="Next conversation"]')
+          ?.click(),
       );
       expect(container.querySelector("a")?.textContent).toBe("Reply on WhatsApp");
-      expect(container.querySelector("a")?.getAttribute("href")).toBe("https://wa.me/5511988887777");
+      expect(container.querySelector("a")?.getAttribute("href")).toBe(
+        "https://wa.me/5511988887777",
+      );
 
       // Clicking Email tab filters to Email thread
       await act(async () => {
@@ -303,14 +309,14 @@ describe("AccountInteractions", () => {
           }),
         ],
       });
-      const chips = [...container.querySelectorAll("fieldset button")].map(
-        (chip) => chip.textContent?.trim(),
+      const chips = [...container.querySelectorAll("fieldset button")].map((chip) =>
+        chip.textContent?.trim(),
       );
       expect(chips).toHaveLength(4);
       await act(async () => {
-        const noContact = [...container.querySelectorAll<HTMLButtonElement>("fieldset button")].find(
-          (b) => b.textContent?.includes("No contact"),
-        );
+        const noContact = [
+          ...container.querySelectorAll<HTMLButtonElement>("fieldset button"),
+        ].find((b) => b.textContent?.includes("No contact"));
         noContact?.click();
       });
       expect(
@@ -320,8 +326,8 @@ describe("AccountInteractions", () => {
       ).toEqual([""]);
 
       await act(async () => {
-        const bruno = [...container.querySelectorAll<HTMLButtonElement>("fieldset button")].find((b) =>
-          b.textContent?.includes("Bruno Lima"),
+        const bruno = [...container.querySelectorAll<HTMLButtonElement>("fieldset button")].find(
+          (b) => b.textContent?.includes("Bruno Lima"),
         );
         bruno?.click();
       });

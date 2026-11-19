@@ -1,15 +1,7 @@
 import type { Contact, Interaction, InteractionChannel } from "@althius/contracts";
-import { Button, Input, cn } from "@althius/ui-web";
+import { Button, cn, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  ArrowLeftRight,
-  ChevronLeft,
-  ChevronRight,
-  Inbox,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Inbox, Plus, Search, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
@@ -279,8 +271,7 @@ export function InteractionsInbox({
     return latest?.address ? addressText(selectedThread.channel, latest.address) : null;
   }, [selectedThread]);
 
-  const showContactBar =
-    contactOptions.list.length + (contactOptions.unnamed > 0 ? 1 : 0) > 1;
+  const showContactBar = contactOptions.list.length + (contactOptions.unnamed > 0 ? 1 : 0) > 1;
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
@@ -471,7 +462,8 @@ export function InteractionsInbox({
               <Trans>Try another channel, contact, or search term.</Trans>
             ) : (
               <Trans>
-                Messages received from leads across email, LinkedIn, and WhatsApp appear here by day.
+                Messages received from leads across email, LinkedIn, and WhatsApp appear here by
+                day.
               </Trans>
             )}
           </p>
@@ -525,20 +517,14 @@ export function InteractionsInbox({
                       selected ? "bg-muted/70" : "hover:bg-muted/35",
                     )}
                   >
-                    <ContactAvatar
-                      name={personName}
-                      photo={thread.contact?.photo}
-                    />
+                    <ContactAvatar name={personName} photo={thread.contact?.photo} />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className="truncate text-xs font-medium text-foreground">
                             {personName}
                           </span>
-                          <span
-                            className="shrink-0"
-                            title={labels.channel(thread.channel)}
-                          >
+                          <span className="shrink-0" title={labels.channel(thread.channel)}>
                             <ChannelMark channel={thread.channel} size={13} />
                           </span>
                         </div>
@@ -554,7 +540,7 @@ export function InteractionsInbox({
                           {thread.preview || t`Empty message`}
                         </p>
                         {msgCount > 1 ? (
-                          <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                          <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                             {msgCount}
                           </span>
                         ) : null}
@@ -673,9 +659,7 @@ export function InteractionsInbox({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-medium text-foreground">{sender}</span>
                               {addr ? (
-                                <span className="text-[11px] text-muted-foreground">
-                                  · {addr}
-                                </span>
+                                <span className="text-[11px] text-muted-foreground">· {addr}</span>
                               ) : null}
                               {msg.origin === "manual" ? (
                                 <span className="text-[11px] text-muted-foreground">
@@ -692,11 +676,7 @@ export function InteractionsInbox({
                                   onClick={() => void onFlip(msg.id).catch(() => undefined)}
                                   className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
-                                  <ArrowLeftRight
-                                    size={11}
-                                    strokeWidth={1.8}
-                                    aria-hidden="true"
-                                  />
+                                  <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
                                   <span>
                                     <Trans>Written by me</Trans>
                                   </span>

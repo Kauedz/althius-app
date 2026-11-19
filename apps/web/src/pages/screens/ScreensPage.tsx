@@ -1,5 +1,5 @@
 import type { ScreenComputerStatus } from "@althius/contracts";
-import { Badge, BotAvatar, Button, Card, Spinner } from "@althius/ui-web";
+import { Badge, BotAvatar, BrandPulse, Button, Card } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Monitor, Pause, Play } from "lucide-react";
 import { useState } from "react";
@@ -84,7 +84,7 @@ export function ScreensPage() {
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
           <Monitor size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-semibold">
+          <h1 className="text-sm font-medium">
             <Trans>Screens</Trans>
           </h1>
           <Badge variant="secondary">{frames.length}</Badge>
@@ -113,7 +113,7 @@ export function ScreensPage() {
       <main className="flex-1 overflow-auto p-6">
         {loading && frames.length === 0 ? (
           <div className="flex h-full items-center justify-center">
-            <Spinner />
+            <BrandPulse size="md" />
           </div>
         ) : error ? (
           <div

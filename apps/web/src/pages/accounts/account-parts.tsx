@@ -243,7 +243,7 @@ function StackAvatar({ name, photo }: { name: string; photo?: string | null | un
       role="img"
       aria-label={name}
       title={name}
-      className="-ml-1.5 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-muted text-[10px] font-medium text-muted-foreground first:ml-0"
+      className="-ml-1.5 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-muted text-[11px] font-medium text-muted-foreground first:ml-0"
     >
       {photo && !failed ? (
         <img
@@ -402,7 +402,7 @@ export function OwnerChip({
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
       <span
         aria-hidden="true"
-        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground"
+        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
       >
         {initials(clean)}
       </span>

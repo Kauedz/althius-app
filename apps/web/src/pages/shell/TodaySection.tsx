@@ -43,7 +43,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
       >
         <span>
           <Trans>Today</Trans>{" "}
-          <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
+          <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
             {totalCount}
           </span>
         </span>

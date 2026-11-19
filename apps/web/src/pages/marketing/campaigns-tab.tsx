@@ -198,7 +198,7 @@ function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
         {hovered ? (
           <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
             <span>{hovered.point.date}</span>
-            <span className="font-semibold text-foreground">{formatPointValue(hovered.point)}</span>
+            <span className="font-medium text-foreground">{formatPointValue(hovered.point)}</span>
           </div>
         ) : (
           <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
@@ -612,7 +612,7 @@ export function MarketingCampaignsTab() {
                   <WalletMinimal aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
                     <SubtleNumber
                       value={Number(bucket.spendMicros)}
                       format={(micros) => formatCurrencyMicros(String(micros), bucket.currency)}
@@ -627,7 +627,7 @@ export function MarketingCampaignsTab() {
                   <Eye aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
                     <SubtleNumber value={bucket.impressions} />
                   </p>
                 </div>
@@ -642,7 +642,7 @@ export function MarketingCampaignsTab() {
                   />
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
                     <SubtleNumber value={bucket.clicks} />
                   </p>
                 </div>
@@ -654,7 +654,7 @@ export function MarketingCampaignsTab() {
                   <TrendingUp aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
                     {formatPercent(bucket.ctr)}
                   </p>
                 </div>
@@ -666,7 +666,7 @@ export function MarketingCampaignsTab() {
                   <Users aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
                     {bucket.leads > 0 && bucket.cplMicros
                       ? `${bucket.leads} (${formatCurrencyMicros(bucket.cplMicros, bucket.currency)})`
                       : `${bucket.leads} (—)`}

@@ -3,12 +3,12 @@ import type { BotAvatarSet } from "@althius/contracts";
 import { loadPeerHistory, peerConversations } from "@althius/core";
 import {
   BotAvatar,
+  BrandPulse,
   Button,
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
-  Spinner,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -145,7 +145,7 @@ export function PeerMessagesOverlay({
         ) : null}
         {!historyReady ? (
           <div className="grid flex-1 place-items-center px-8 text-center text-[13.5px] text-muted-foreground/80">
-            <Spinner aria-label={t`Loading…`} />
+            <BrandPulse size="md" label={t`Loading…`} />
           </div>
         ) : historyFailed ? (
           <div className="grid flex-1 place-items-center px-8 text-center text-[13.5px] text-muted-foreground/80">

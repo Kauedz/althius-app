@@ -155,7 +155,7 @@ export function SidebarRoster({
                       render={
                         group.emptySpaceId ? <button type="button" /> : <CollapsibleTrigger />
                       }
-                      className={`flex min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${hasSpaceActions ? "col-start-1 row-start-1 w-full" : "flex-1"}`}
+                      className={`label-brand flex min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${hasSpaceActions ? "col-start-1 row-start-1 w-full" : "flex-1"}`}
                       onClick={() => {
                         if (group.emptySpaceId) {
                           openSpaceChat(group.emptySpaceId, "/onboarding");
@@ -449,7 +449,7 @@ export function SidebarRoster({
                               dir="auto"
                               data-roster-bot-name={item.kind === "bot" ? "" : undefined}
                               className={`max-w-full shrink-0 truncate text-body2 text-foreground ${
-                                item.chat.unread ? "font-semibold" : "font-medium"
+                                item.chat.unread ? "font-medium" : "font-normal"
                               }`}
                             >
                               {item.chat.name}
@@ -493,7 +493,7 @@ export function SidebarRoster({
                                 rowError
                                   ? "font-medium text-destructive"
                                   : workStatusLabel
-                                    ? "font-semibold text-status-working"
+                                    ? "font-medium text-status-working"
                                     : "font-medium text-foreground/75"
                               }`}
                             >
@@ -507,7 +507,7 @@ export function SidebarRoster({
                             data-roster-preview={!workStatusLabel ? "true" : undefined}
                             className={`mt-1 truncate text-label ${
                               workStatusLabel
-                                ? "font-semibold text-status-working"
+                                ? "font-medium text-status-working"
                                 : item.chat.unread
                                   ? "font-medium text-foreground/75"
                                   : "text-muted-foreground"

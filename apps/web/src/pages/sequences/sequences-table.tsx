@@ -72,7 +72,9 @@ function NextStepCell({ sequence }: { sequence: Sequence }) {
     <div className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate text-xs font-medium text-foreground">
         {next.title}
-        {scheduled ? <span className="font-normal text-muted-foreground"> · {scheduled}</span> : null}
+        {scheduled ? (
+          <span className="font-normal text-muted-foreground"> · {scheduled}</span>
+        ) : null}
       </span>
       {reason ? <span className="truncate text-[11px] text-warning">{reason}</span> : null}
     </div>
@@ -209,7 +211,7 @@ export function SequencesTable({
                     <CompanyMark
                       name={sequence.accountName}
                       domain={sequence.accountDomain}
-                      className="size-6 shrink-0 text-[10px]"
+                      className="size-6 shrink-0 text-[11px]"
                     />
                     <Link
                       to={`/app/sequencias/${sequence.id}`}

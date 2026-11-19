@@ -8,7 +8,7 @@ import type {
 } from "@althius/contracts";
 import { PluginPreviewSchema } from "@althius/contracts";
 import { installedPluginParts, sanitizeConnectorName } from "@althius/core";
-import { Button, Spinner } from "@althius/ui-web";
+import { BrandPulse, Button, Spinner } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, Check, ChevronLeft, FileText, Plug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -77,7 +77,7 @@ export function PluginLogo({
     />
   ) : (
     <div
-      className={`${box} grid shrink-0 place-items-center border border-border/60 bg-favicon-plate font-semibold text-foreground`}
+      className={`${box} grid shrink-0 place-items-center border border-border/60 bg-favicon-plate font-medium text-foreground`}
     >
       {name[0]?.toUpperCase()}
     </div>
@@ -422,7 +422,7 @@ export function PluginDetail({
           large
         />
         <div className="min-w-0 flex-1 pt-1">
-          <h2 className="truncate text-[20px] font-semibold text-foreground">
+          <h2 className="truncate text-[20px] font-medium text-foreground">
             {sanitizeConnectorName(managed?.name ?? selection.name)}
           </h2>
           <a
@@ -467,7 +467,7 @@ export function PluginDetail({
 
       {previewLoading ? (
         <div className="grid place-items-center py-10">
-          <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading…`} />
+          <BrandPulse size="md" label={t`Loading…`} />
         </div>
       ) : null}
 

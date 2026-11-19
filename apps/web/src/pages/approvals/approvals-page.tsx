@@ -44,7 +44,7 @@ function ApprovalCard({
             <CompanyMark
               name={sequence.accountName}
               domain={sequence.accountDomain}
-              className="size-6 text-[10px]"
+              className="size-6 text-[11px]"
             />
             <span className="truncate text-sm text-muted-foreground">{sequence.accountName}</span>
           </span>

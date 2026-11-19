@@ -65,11 +65,7 @@ export function ModulePage({
         </Button>
       </div>
       <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
-        <Icon
-          aria-hidden="true"
-          weight="duotone"
-          className="size-6 shrink-0 text-muted-foreground"
-        />
+        <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
         <span className="text-brand-gradient font-light tracking-wide uppercase">
           {titles[module]}
         </span>

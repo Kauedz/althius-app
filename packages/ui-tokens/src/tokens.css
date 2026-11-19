@@ -64,6 +64,9 @@
   --stage-in-crm: #34d399;
   --stage-discarded: #f87171;
   --stage-won: #4ade80;
+  --panel: #212121;
+  --raised: #35353566;
+  --edge: #f4f4f414;
   --radius: 0.75rem;
 }
 
@@ -130,5 +133,8 @@
   --stage-in-crm: #059669;
   --stage-discarded: #dc2626;
   --stage-won: #16a34a;
+  --panel: #ffffff;
+  --raised: #1313130f;
+  --edge: #13131314;
   --radius: 0.75rem;
 }

@@ -140,9 +140,7 @@ function TimelineMarker({
       data-tone={tone}
       className={cn(
         "relative z-1 flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border ring-4 ring-background transition-transform duration-200 motion-reduce:transition-none",
-        tone === "success"
-          ? "border-success/50 bg-success/10"
-          : "border-border bg-card",
+        tone === "success" ? "border-success/50 bg-success/10" : "border-border bg-card",
       )}
     >
       {avatar && !photoFailed ? (
@@ -220,7 +218,11 @@ function EntryTitle({
         <span className="font-medium text-foreground">{person || kind}</span>{" "}
         {person ? (
           <span className="text-muted-foreground">
-            {entry.kind === "email_received" ? <Trans>sent an email</Trans> : <Trans>replied</Trans>}
+            {entry.kind === "email_received" ? (
+              <Trans>sent an email</Trans>
+            ) : (
+              <Trans>replied</Trans>
+            )}
           </span>
         ) : null}
       </>

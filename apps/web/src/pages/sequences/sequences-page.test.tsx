@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
     resume: vi.fn(),
     end: vi.fn(),
   },
-    senderAccounts: {
+  senderAccounts: {
     list: vi.fn(),
     refresh: vi.fn(),
     disconnect: vi.fn(),
@@ -234,7 +234,9 @@ describe("SequencesPage", () => {
       { ...sequence("b", "active", "Running"), ownerName: "Ana Lima" },
     ]);
     await mount();
-    const filterBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Filter Status"]');
+    const filterBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Filter Status"]',
+    );
     expect(filterBtn).not.toBeNull();
     await act(async () => filterBtn?.click());
     const selectAll = document.body.querySelector<HTMLElement>('[aria-label="Select all"]');

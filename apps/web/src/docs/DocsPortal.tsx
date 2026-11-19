@@ -234,10 +234,10 @@ function DocsTree({
 function DocsHome({ language }: { language: DocsLanguage }) {
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 pb-24 pt-14 lg:px-8">
-      <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="label-brand">
         <Trans>Help center</Trans>
       </p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight">
+      <h1 className="mt-2 text-4xl font-medium tracking-tight">
         <Trans>How can we help?</Trans>
       </h1>
       <p className="mt-3 max-w-[640px] text-lg leading-8 text-muted-foreground">
@@ -352,10 +352,8 @@ function DocsArticle({
         data-testid="docs-article"
       >
         <article className="mx-auto max-w-[760px]">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {entry.section.title[language]}
-          </p>
-          <h1 className="mt-2 text-[2.5rem] leading-tight font-semibold tracking-tight">
+          <p className="label-brand">{entry.section.title[language]}</p>
+          <h1 className="mt-2 text-[2.5rem] leading-tight font-medium tracking-tight">
             {entry.page.title[language]}
           </h1>
           {state.status === "ready" && state.doc.language !== language ? (
@@ -439,7 +437,7 @@ function ArticleBody({ parsed }: { parsed: ParsedDoc }) {
       ) : null}
       {parsed.sections.map((section) => (
         <section key={section.id} id={section.id} className="scroll-mt-28 pt-6">
-          <h2 className="text-[1.65rem] leading-tight font-semibold tracking-tight">
+          <h2 className="text-[1.65rem] leading-tight font-medium tracking-tight">
             <a href={`#${section.id}`} className="text-foreground no-underline">
               {section.title}
             </a>

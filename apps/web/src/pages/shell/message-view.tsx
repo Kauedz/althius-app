@@ -166,7 +166,7 @@ export const MessageView = memo(function MessageView({
     <>
       {speakerName ? (
         <div
-          className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold tracking-tight"
+          className="mb-1.5 flex items-center gap-2 text-[13px] font-medium tracking-tight"
           dir="auto"
           style={{ color: speakerColorDef.light }}
         >
@@ -182,7 +182,7 @@ export const MessageView = memo(function MessageView({
       {personName ? (
         <div
           data-testid="message-person-name"
-          className="mb-1.5 text-[13px] font-semibold tracking-tight text-muted-foreground"
+          className="mb-1.5 text-[13px] font-medium tracking-tight text-muted-foreground"
           dir="auto"
         >
           {personName}
@@ -572,7 +572,7 @@ export const MessageView = memo(function MessageView({
                   {block.lines.map((line) => (
                     <div key={line.k} className="flex items-baseline gap-2.5 text-[15px]">
                       <span className="text-success">✓</span>
-                      <span className="font-semibold text-foreground">{line.k}</span>
+                      <span className="font-medium text-foreground">{line.k}</span>
                       <span className="text-muted-foreground">→</span>
                       <span>{line.v}</span>
                     </div>

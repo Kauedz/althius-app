@@ -432,7 +432,7 @@ export function StepEditor({
                 {senderDisplay ? (
                   <>
                     <span className="text-muted-foreground">{t`From`}</span>
-                    <span className="truncate font-semibold text-foreground">{senderDisplay}</span>
+                    <span className="truncate font-medium text-foreground">{senderDisplay}</span>
                   </>
                 ) : null}
                 <span className={cn("shrink-0 text-muted-foreground", senderDisplay && "ml-2")}>
@@ -445,7 +445,7 @@ export function StepEditor({
                   value={step.subject}
                   onFocus={() => setLast("subject")}
                   onChange={(event) => onChange({ subject: event.target.value })}
-                  className="h-7 min-w-28 flex-1 border-transparent bg-transparent px-1.5 text-xs font-semibold shadow-none focus-visible:border-border focus-visible:bg-background"
+                  className="h-7 min-w-28 flex-1 border-transparent bg-transparent px-1.5 text-xs font-medium shadow-none focus-visible:border-border focus-visible:bg-background"
                 />
               </div>
             ) : null}

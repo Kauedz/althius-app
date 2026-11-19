@@ -61,6 +61,7 @@ vi.mock("@althius/ui-web", () => {
         {children}
       </div>
     ),
+    BrandPulse: () => <span role="status" />,
     Spinner: () => <span role="status" />,
     Tabs: Pass,
     TabsList: Pass,

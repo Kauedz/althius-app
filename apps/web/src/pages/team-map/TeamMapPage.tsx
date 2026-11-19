@@ -1,6 +1,6 @@
 import type { BotSection, TeamMapBot, TeamMapWorkStatus } from "@althius/contracts";
 import { isTeamMapStopCommand, mapDelivery, mapMessageTargets, sentToSummary } from "@althius/core";
-import { Badge, BotAvatar, Button, Card, Spinner, Textarea } from "@althius/ui-web";
+import { Badge, BotAvatar, BrandPulse, Button, Card, Spinner, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Minus, Monitor, Plus, RotateCcw, Send, Shield, Users } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -357,7 +357,7 @@ export function TeamMapPage() {
       >
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <Spinner />
+            <BrandPulse size="md" />
           </div>
         ) : loadError ? (
           <div
@@ -379,9 +379,7 @@ export function TeamMapPage() {
           >
             {sectionGroups.map((group) => (
               <section key={group.key} aria-label={group.title} className="space-y-3">
-                <h2 className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
-                  {group.title}
-                </h2>
+                <h2 className="label-brand">{group.title}</h2>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {group.bots.map((bot) => {
                     const label = statusLabel(bot.workStatus);
@@ -465,7 +463,7 @@ export function TeamMapPage() {
                     }`}
                   >
                     <span>{candidate.label}</span>
-                    <span className="uppercase text-[10px]">{candidate.kind}</span>
+                    <span className="uppercase text-[11px]">{candidate.kind}</span>
                   </button>
                 ))}
               </div>

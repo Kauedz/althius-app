@@ -98,7 +98,7 @@ export function PlatformMark({
   return (
     <span
       className={cn(
-        "inline-flex h-4 items-center rounded border border-border bg-muted px-1 text-[10px] font-semibold uppercase tracking-wide text-foreground",
+        "label-brand inline-flex h-4 items-center rounded border border-border bg-muted px-1 text-foreground",
         className,
       )}
     >

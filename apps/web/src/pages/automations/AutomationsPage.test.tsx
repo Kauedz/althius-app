@@ -48,6 +48,7 @@ vi.mock("@lingui/react/macro", () => ({
 
 vi.mock("@althius/ui-web", () => ({
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  BrandPulse: () => <span data-testid="brand-pulse" />,
   Button: ({
     variant: _v,
     size: _s,

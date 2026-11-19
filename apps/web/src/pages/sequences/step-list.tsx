@@ -8,8 +8,7 @@ import type {
 import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Check, Clock, Plus } from "lucide-react";
-import type { ReactNode } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Fragment } from "react";
 import { ChannelMark } from "./channel-mark";
 import type { StepDraft } from "./sequence-draft";
@@ -140,7 +139,7 @@ export function StepList({
               )}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-semibold leading-snug text-foreground">
+              <span className="truncate font-medium leading-snug text-foreground">
                 {step.title || t`New step`}
               </span>
               <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
@@ -167,7 +166,7 @@ export function StepList({
             {step.channel !== "linkedin" && initials ? (
               <span
                 aria-hidden="true"
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
               >
                 {initials}
               </span>
@@ -186,7 +185,7 @@ export function StepList({
       <div key={answer} className="flex min-w-0 flex-col items-center">
         <span
           className={cn(
-            "rounded-full border px-3 py-0.5 text-xs font-semibold",
+            "rounded-full border px-3 py-0.5 text-xs font-medium",
             answer === "yes"
               ? "border-success/30 bg-success/15 text-success"
               : "border-warning/30 bg-warning/15 text-warning",
@@ -234,7 +233,7 @@ export function StepList({
         <>
           <div className="flex w-full flex-col items-center">
             {trunk.length > 0 ? <div aria-hidden="true" className="h-3 w-px bg-border" /> : null}
-            <fieldset className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-2xs">
+            <fieldset className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-medium text-foreground">
               <legend className="sr-only">{questions[question]}</legend>
               <span aria-hidden="true">{questions[question]}</span>
               {answered ? (

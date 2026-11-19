@@ -1,4 +1,4 @@
-import { Badge, Button, cn } from "@althius/ui-web";
+import { Badge, Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Building2, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -21,21 +21,21 @@ export function MarketingEngagementTab() {
           <span>
             <SubtleNumber
               value={summary?.matchedCompaniesCount ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`matched companies`}
           </span>
           <span>
             <SubtleNumber
               value={summary?.totalEngagements ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`company interactions`}
           </span>
           <span>
             <SubtleNumber
               value={summary?.unmatchedCount ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`unmatched`}
           </span>
@@ -100,15 +100,7 @@ export function MarketingEngagementTab() {
                       <Building2 aria-hidden="true" className="size-4 text-muted-foreground" />
                       <span className="truncate">{item.accountName}</span>
                     </span>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "text-[10px] font-normal",
-                        item.confidence === "high"
-                          ? "border-success/40 bg-success/10 text-success"
-                          : "border-border bg-muted text-muted-foreground",
-                      )}
-                    >
+                    <Badge variant={item.confidence === "high" ? "success" : "neutral"}>
                       {item.confidence}
                     </Badge>
                   </div>

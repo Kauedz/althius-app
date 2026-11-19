@@ -48,6 +48,7 @@ vi.mock("@althius/ui-web", () => {
     </div>
   );
   return {
+    BrandPulse: () => <span role="status" />,
     Disclosure: Container,
     Spinner: () => <span role="status" />,
     Button: ({

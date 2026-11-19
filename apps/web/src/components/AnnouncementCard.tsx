@@ -49,7 +49,7 @@ export function AnnouncementCard() {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           {current.label ? (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="neutral" className="text-[11px]">
               {current.label}
             </Badge>
           ) : null}

@@ -131,7 +131,9 @@ describe("SequenceAgenda", () => {
     expect(day("2026-11-12")?.textContent).toContain("Sequência a");
     expect(day("2026-11-11")?.className).toContain("agenda-empty");
     expect(day("2026-11-19")).toBeNull();
-    const previous = container.querySelector<HTMLButtonElement>('button[aria-label="Previous week"]');
+    const previous = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Previous week"]',
+    );
     const next = container.querySelector<HTMLButtonElement>('button[aria-label="Next week"]');
     expect(previous?.disabled).toBe(true);
     act(() => next?.click());
