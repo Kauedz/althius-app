@@ -13,6 +13,7 @@ const TERM: LgpdKind = "committee_enrichment";
 const APP_NAMES: Record<(typeof COMMITTEE_APP_PROVIDERS)[number], string> = {
   apollo: "Apollo",
   clay: "Clay",
+  hunter: "Hunter.io",
 };
 
 /** Which of those apps the workspace has connected, and whether this person has accepted the data term. */
