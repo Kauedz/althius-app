@@ -498,12 +498,13 @@ function FilterGroup({
   }
   return (
     <Collapsible defaultOpen={defaultOpen} className="flex flex-col">
-      <CollapsibleTrigger className="group/group flex w-full cursor-pointer items-center gap-1 rounded-md py-1.5 text-start text-[13px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        <Chevron className="-rotate-90 group-data-panel-open/group:rotate-0" />
+      <CollapsibleTrigger className="group/group flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-[6px] px-1 text-start text-[13px] leading-[18px] font-medium text-muted-foreground outline-none transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Chevron className="-rotate-90 transition-transform duration-200 group-data-panel-open/group:rotate-0 motion-reduce:transition-none" />
         {title}
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>
-        <div className="flex flex-col gap-1.5 pb-2">{children}</div>
+        {/* One card per group with hairline rows (OpenMausBot SettingsPrimitives SIMPLE_CARD + Row). */}
+        <div className="ui-card ui-card-rows mb-3 flex flex-col">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -537,10 +538,7 @@ function FilterRow({
     ) : null;
   if (layout === "dialog") {
     return (
-      <section
-        aria-label={title}
-        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3"
-      >
+      <section aria-label={title} className="ui-card flex min-w-0 flex-col gap-3 p-3">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm">{title}</h4>
           {clear}
@@ -550,20 +548,16 @@ function FilterRow({
     );
   }
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="flex min-w-0 flex-col rounded-lg border border-border"
-    >
-      <div className="flex items-center gap-1 px-2.5 py-1.5">
-        <CollapsibleTrigger className="group/row flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md py-0.5 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
+      <div className="flex min-h-10 items-center gap-1 px-3">
+        <CollapsibleTrigger className="group/row flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md py-1 text-start text-[13px] leading-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <span className="truncate">{title}</span>
-          <Chevron className="group-data-panel-open/row:rotate-180" />
+          <Chevron className="text-muted-foreground transition-transform duration-200 group-data-panel-open/row:rotate-180 motion-reduce:transition-none" />
         </CollapsibleTrigger>
         {clear}
       </div>
       {!open && chips.length > 0 ? (
-        <ul className="flex flex-wrap gap-1 px-2.5 pb-2">
+        <ul className="flex flex-wrap gap-1 px-3 pb-2.5">
           {chips.map((chip) => (
             <li key={chip.label} className="min-w-0 max-w-full">
               <Chip chip={chip} />
@@ -572,7 +566,7 @@ function FilterRow({
         </ul>
       ) : null}
       <CollapsibleContent hiddenUntilFound>
-        <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3">{children}</div>
+        <div className="flex flex-col gap-3 px-3 pt-0.5 pb-3">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );

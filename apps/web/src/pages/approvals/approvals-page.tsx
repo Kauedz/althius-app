@@ -1,7 +1,8 @@
 import type { ContentPost, PendingApproval, PostProposalItem, Sequence } from "@althius/contracts";
-import { usePointerSpotlight } from "@althius/ui-web";
+import { Button, usePointerSpotlight } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowRight, CheckCheck } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AskCard } from "../../components/AskCard";
 import {
@@ -14,7 +15,18 @@ import { CompanyMark } from "../accounts/account-parts";
 import { ChannelMark } from "../sequences/channel-mark";
 import { SequenceActions } from "../sequences/sequence-actions";
 import { useChannelLabels } from "../sequences/sequence-labels";
-import { EmptyState } from "../../components/list-toolbar";
+import {
+  EmptyState,
+  type FilterChipOption,
+  FilterChips,
+  ListSectionHeader,
+} from "../../components/list-toolbar";
+
+const APPROVAL_FILTERS = ["all", "chat", "sequence", "post"] as const;
+type ApprovalFilter = (typeof APPROVAL_FILTERS)[number];
+
+/** The card surface every approval shares (OpenMausBot ApprovalCard / SIMPLE_CARD: 12px, hairline edge). */
+const CARD = "ui-card relative flex h-full flex-col gap-3 overflow-hidden p-4";
 
 /**
  * One proposal waiting for a person: whose it is, what it is called, which channels it goes out on and how many steps,
@@ -38,7 +50,7 @@ function ApprovalCard({
       <article
         aria-label={sequence.name}
         {...spotlight}
-        className="group/card ui-spotlight-card relative flex h-full flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors duration-150 ease-out-soft has-[a:hover]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+        className={`group/card ui-spotlight-card ${CARD} transition-colors duration-150 ease-out-soft has-[a:hover]:after:shadow-[inset_0_0_0_1px_var(--primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring`}
       >
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
@@ -139,12 +151,11 @@ function PostProposalCard({
   const { post } = item;
   return (
     <li className="min-w-0">
-      <article
-        aria-label={post.title ?? post.caption.slice(0, 60)}
-        className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4"
-      >
+      <article aria-label={post.title ?? post.caption.slice(0, 60)} className={CARD}>
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="uppercase">{post.platform}</span>
+          <span className="rounded-full bg-foreground/[0.05] px-2 py-0.5 capitalize">
+            {post.platform}
+          </span>
           {post.scheduledAt ? (
             <time dateTime={post.scheduledAt} className="tabular-nums">
               {new Date(post.scheduledAt).toLocaleDateString()}
@@ -160,22 +171,19 @@ function PostProposalCard({
         {onApprovePost || onRejectPost ? (
           <div className="mt-auto flex items-center gap-2 pt-1">
             {onApprovePost ? (
-              <button
-                type="button"
-                onClick={() => onApprovePost(post.id)}
-                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-              >
+              <Button type="button" size="sm" onClick={() => onApprovePost(post.id)}>
                 {t`Approve`}
-              </button>
+              </Button>
             ) : null}
             {onRejectPost ? (
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="outline"
                 onClick={() => onRejectPost(post.id)}
-                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground"
               >
                 {t`Reject`}
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
@@ -205,6 +213,15 @@ export function ApprovalsPage({
   const sequenceItems = queue.filter((item) => item.kind === "sequence");
   const postItems = queue.filter((item) => item.kind === "post");
   const waiting = queue.length;
+  const { t } = useLingui();
+  const [filter, setFilter] = useState<ApprovalFilter>("all");
+  const shows = (kind: Exclude<ApprovalFilter, "all">) => filter === "all" || filter === kind;
+  const filters: readonly FilterChipOption<ApprovalFilter>[] = [
+    { value: "all", label: t`All`, count: waiting },
+    { value: "chat", label: t`Chats`, count: chatItems.length },
+    { value: "sequence", label: t`Sequences`, count: sequenceItems.length },
+    { value: "post", label: t`Posts`, count: postItems.length },
+  ];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto px-6 pb-6">
       {error || pending.error ? (
@@ -219,35 +236,59 @@ export function ApprovalsPage({
         />
       ) : (
         <>
-          {chatItems.length > 0 ? (
-            <ul className="flex flex-col gap-5">
-              {chatItems.map((item) => (
-                <ChatApproval
-                  key={item.approval.messageId}
-                  approval={item.approval}
-                  onAnswer={pending.answer}
-                />
-              ))}
-            </ul>
+          {waiting > 0 ? (
+            <FilterChips
+              label={t`Approval type`}
+              value={filter}
+              options={filters.filter((option) => option.value === "all" || option.count)}
+              onChange={setFilter}
+              testId="approvals-filter"
+            />
           ) : null}
-          {sequenceItems.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {sequenceItems.map((item) => (
-                <ApprovalCard key={item.sequence.id} sequence={item.sequence} onAction={act} />
-              ))}
-            </ul>
+          {shows("chat") && chatItems.length > 0 ? (
+            <section className="flex flex-col gap-2">
+              <ListSectionHeader count={chatItems.length}>
+                <Trans>Waiting in chats</Trans>
+              </ListSectionHeader>
+              <ul className="flex flex-col gap-5">
+                {chatItems.map((item) => (
+                  <ChatApproval
+                    key={item.approval.messageId}
+                    approval={item.approval}
+                    onAnswer={pending.answer}
+                  />
+                ))}
+              </ul>
+            </section>
           ) : null}
-          {postItems.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {postItems.map((item) => (
-                <PostProposalCard
-                  key={item.post.id}
-                  item={item}
-                  onApprovePost={onApprovePost}
-                  onRejectPost={onRejectPost}
-                />
-              ))}
-            </ul>
+          {shows("sequence") && sequenceItems.length > 0 ? (
+            <section className="flex flex-col gap-2">
+              <ListSectionHeader count={sequenceItems.length}>
+                <Trans>Proposed sequences</Trans>
+              </ListSectionHeader>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {sequenceItems.map((item) => (
+                  <ApprovalCard key={item.sequence.id} sequence={item.sequence} onAction={act} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {shows("post") && postItems.length > 0 ? (
+            <section className="flex flex-col gap-2">
+              <ListSectionHeader count={postItems.length}>
+                <Trans>Proposed posts</Trans>
+              </ListSectionHeader>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {postItems.map((item) => (
+                  <PostProposalCard
+                    key={item.post.id}
+                    item={item}
+                    onApprovePost={onApprovePost}
+                    onRejectPost={onRejectPost}
+                  />
+                ))}
+              </ul>
+            </section>
           ) : null}
         </>
       )}

@@ -105,3 +105,80 @@ export function EmptyState({
     </div>
   );
 }
+
+/** One option of a filter chip row. */
+export type FilterChipOption<V extends string> = {
+  readonly value: V;
+  readonly label: ReactNode;
+  readonly count?: number;
+  readonly icon?: ReactNode;
+};
+
+/**
+ * A single-choice row of filter chips (square-ui leads filter, as pills): the current chip is filled, the
+ * others are quiet, each with its count.
+ */
+export function FilterChips<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  testId,
+}: {
+  /** The accessible name of the row. */
+  label: string;
+  value: V;
+  options: readonly FilterChipOption<V>[];
+  onChange: (value: V) => void;
+  testId?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} data-testid={testId} className="flex flex-wrap gap-1">
+      {options.map((option) => {
+        const checked = option.value === value;
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: a chip row, styled as pills; radio semantics without inputs.
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            data-filter-chip={option.value}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors duration-[120ms] motion-reduce:transition-none focus-brand",
+              checked
+                ? "bg-foreground text-background"
+                : "bg-foreground/[0.05] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
+            )}
+          >
+            {option.icon}
+            {option.label}
+            {option.count !== undefined ? (
+              <span
+                className={cn(
+                  "text-xs tabular-nums",
+                  checked ? "text-background/70" : "text-muted-foreground/80",
+                )}
+              >
+                {option.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A quiet section header above a group of list items: 13px label and its count (OpenMausBot SidebarSectionHeader). */
+export function ListSectionHeader({ children, count }: { children: ReactNode; count?: number }) {
+  return (
+    <h2 className="flex h-[30px] items-center gap-1.5 px-1 text-[13px] leading-[18px] font-medium text-muted-foreground">
+      {children}
+      {count !== undefined ? (
+        <span className="text-xs text-muted-foreground/70 tabular-nums">{count}</span>
+      ) : null}
+    </h2>
+  );
+}

@@ -13661,3 +13661,23 @@ msgstr "Configurações do computador"
 #: src/pages/shell/computer-panel.tsx
 msgid "Forward"
 msgstr "Avançar"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Posts"
+msgstr "Posts"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Approval type"
+msgstr "Tipo de aprovação"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Waiting in chats"
+msgstr "Aguardando nas conversas"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed sequences"
+msgstr "Sequências propostas"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed posts"
+msgstr "Posts propostos"

@@ -50,7 +50,7 @@ export function ProvidersSection({
       <h3 className="mb-2.5 text-[15px] font-medium text-foreground">
         <Trans>Providers</Trans>
       </h3>
-      <ul className="divide-y divide-border rounded-xl border border-border">
+      <ul className="ui-card-rows ui-card">
         {[...credentials]
           // Saving a key reorders the account's connections; this list stays put.
           .sort((left, right) => nameOf(left).localeCompare(nameOf(right)))

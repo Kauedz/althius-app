@@ -412,11 +412,11 @@ export function GeneralSettingsPanels({
 
       <Disclosure
         data-testid="advanced-settings"
-        className="group rounded-xl border border-border"
+        className="group ui-card"
         summary={<Trans>Advanced</Trans>}
         summaryClassName="w-full flex items-center justify-between gap-4 px-4 py-3 text-[14px] text-foreground"
       >
-        <div className="divide-y divide-border border-t border-border">
+        <div className="ui-card-rows border-t border-border">
           <SettingsRow
             label={
               <Label htmlFor={enterToSendId} className="text-[14px] font-normal text-foreground">
@@ -650,7 +650,7 @@ export function UsageSettingsPanel({
               {t`Credits belong to the workspace. Private spaces spend from the same allowance.`}
             </InfoTooltip>
           </div>
-          <div className="rounded-xl border border-border px-4 py-4">
+          <div className="ui-card px-4 py-4">
             {credits ? (
               <PlatformCreditsCard credits={credits} />
             ) : (
@@ -668,7 +668,7 @@ export function UsageSettingsPanel({
             { label: t`Tokens`, value: number(usage.totalTokens) },
             { label: t`Cost`, value: cost(usage.costUsd) },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-border px-4 py-3">
+            <div key={stat.label} className="ui-card px-4 py-3">
               <dt className="text-[12.5px] text-muted-foreground">{stat.label}</dt>
               <dd className="mt-1 text-[18px] font-medium tabular-nums text-foreground">
                 {stat.value}
@@ -678,7 +678,7 @@ export function UsageSettingsPanel({
         </dl>
       ) : null}
       {models.length > 0 ? (
-        <div className="mt-4 rounded-xl border border-border px-2">
+        <div className="mt-4 ui-card px-2">
           <Table className="text-[13.5px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -783,10 +783,7 @@ export function ComputerSettingsPanel({
         }
       />
       {computersAreUnavailable(sandboxProvider) ? (
-        <div
-          data-testid="computers-setup-settings"
-          className="rounded-xl border border-border px-4 py-4"
-        >
+        <div data-testid="computers-setup-settings" className="ui-card px-4 py-4">
           <h3 className="text-heading3 font-medium text-foreground">
             <Trans>Turn computers on</Trans>
           </h3>

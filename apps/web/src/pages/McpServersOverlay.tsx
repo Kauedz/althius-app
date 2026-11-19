@@ -576,7 +576,7 @@ export function McpServersOverlay({
                 <Disclosure
                   open={advancedOpen}
                   onOpenChange={setAdvancedOpen}
-                  className="group rounded-xl border border-border"
+                  className="group ui-card"
                   summary={<Trans>Advanced</Trans>}
                   summaryClassName="w-full flex items-center justify-between px-3 py-2.5 text-sm text-foreground"
                 >

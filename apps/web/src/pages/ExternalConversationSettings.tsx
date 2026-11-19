@@ -160,7 +160,7 @@ export function ExternalConversationSettings({
           <Trans>Automated senders</Trans>
         </h3>
         {senders.length > 0 ? (
-          <div className="mt-2 divide-y divide-border">
+          <div className="mt-2 ui-card-rows">
             {senders.map((sender) => {
               const policy = senderPolicy(policies, sender);
               return (

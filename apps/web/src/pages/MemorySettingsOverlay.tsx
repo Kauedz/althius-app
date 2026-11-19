@@ -204,7 +204,7 @@ export function MemorySettingsOverlay({
                 <Spinner aria-label={t`Loading memory settings…`} />
               </p>
             ) : config ? (
-              <section className="rounded-xl border border-border px-4 py-4">
+              <section className="ui-card px-4 py-4">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-heading3 font-medium text-foreground">
                     {registration?.name ?? config.provider}
@@ -253,7 +253,7 @@ export function MemorySettingsOverlay({
                 <Trans>Connect memory provider</Trans>
               </Button>
             ) : registration ? (
-              <section className="rounded-xl border border-border px-4 py-4">
+              <section className="ui-card px-4 py-4">
                 <h3 id={providerSelectId} className="text-heading3 font-medium text-foreground">
                   <Trans>Provider</Trans>
                 </h3>

@@ -97,7 +97,7 @@ export function ConnectionControls({
       {subscriptionSignIn ? (
         <div className="mt-5 flex flex-wrap items-center gap-2 first:mt-0">
           {oauth ? (
-            <div className="w-full rounded-xl border border-border px-4 py-3">
+            <div className="w-full ui-card px-4 py-3">
               {oauth.mode === "auth-url" ? (
                 <>
                   <p className="text-[13px] leading-[1.5] text-muted-foreground">
