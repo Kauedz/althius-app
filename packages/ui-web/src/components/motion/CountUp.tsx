@@ -1,6 +1,26 @@
-import { animate, cubicBezier, useInView, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
+import { animate, cubicBezier, useReducedMotion } from "motion/react";
+import type { CSSProperties, RefObject } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+function useSafeInView(ref: RefObject<Element | null>, enabled: boolean): boolean {
+  const [inView, setInView] = useState(
+    () => !enabled || typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    if (!enabled || inView || typeof IntersectionObserver === "undefined") return;
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setInView(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [enabled, inView, ref]);
+  return inView;
+}
 
 type Easing = "easeOut" | "linear" | "expo" | "spring";
 
@@ -231,7 +251,7 @@ export function CountUp({
   const startedRef = useRef(false);
   const runningRef = useRef(false);
   const [play, setPlay] = useState<Play | null>(null);
-  const isInView = useInView(ref, { once: true, margin: "0px" });
+  const isInView = useSafeInView(ref, trigger === "view");
   const active = trigger === "load" || isInView;
   const compact = format === "compact";
   const places = decimals ?? Math.max(getDecimalPlaces(from), getDecimalPlaces(to));
