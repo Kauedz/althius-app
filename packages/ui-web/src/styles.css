@@ -9,6 +9,7 @@
 @import "./shadcn.css";
 @import "@althius/ui-tokens/css";
 @import "./transitions.css";
+@import "./openmaus-ui.css";
 
 @source "./**/*.{ts,tsx}";
 

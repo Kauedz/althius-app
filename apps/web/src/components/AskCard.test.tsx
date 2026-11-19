@@ -126,7 +126,7 @@ it("puts primary Save before secondary Dismiss at the default button size", asyn
     [...button("Save")!.parentElement!.querySelectorAll("button")].map((item) => item.textContent),
   ).toEqual(["Save", "Dismiss"]);
   expect(button("Save")?.classList.contains("bg-primary")).toBe(true);
-  expect(button("Dismiss")?.classList.contains("border-border")).toBe(true);
+  expect(button("Dismiss")?.classList.contains("ui-button")).toBe(true);
   expect(button("Save")!.disabled).toBe(true);
   expect(container.querySelector("input")?.classList.contains("w-full")).toBe(true);
   const card = container.querySelector('[data-testid="secret-ask-card"]')!;
@@ -350,7 +350,7 @@ it("letters question options and fills them only on hover", async () => {
   const option = button("BLondon")!;
   expect(option.disabled).toBe(false);
   expect(option.classList.contains("bg-secondary")).toBe(false);
-  expect(option.classList.contains("hover:bg-accent")).toBe(true);
+  expect(option.classList.contains("hover:bg-foreground/[0.06]")).toBe(true);
   expect(option.querySelector("[aria-hidden]")?.textContent).toBe("B");
 });
 
@@ -464,7 +464,7 @@ it("gives onboarding choices the same lettered rows as questions", async () => {
   );
   const option = button("AParis")!;
   expect(option.disabled).toBe(false);
-  expect(option.classList.contains("hover:bg-accent")).toBe(true);
+  expect(option.classList.contains("hover:bg-foreground/[0.06]")).toBe(true);
   expect(option.querySelector("[aria-hidden]")?.textContent).toBe("A");
 });
 
