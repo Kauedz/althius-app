@@ -11966,6 +11966,10 @@ msgstr "The bot proposed these updates. Approve to write them into the vault, or
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "The browser keeps dropping the microphone. Start dictation again to retry."
 
+#: src/lib/computer-screen.ts
+msgid "The computer refused the screen connection."
+msgstr "The computer refused the screen connection."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "The connection is still pending. Check again in a moment."
 msgstr "The connection is still pending. Check again in a moment."

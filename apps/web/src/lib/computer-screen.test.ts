@@ -308,6 +308,17 @@ describe("probeScreen", () => {
         response(403, "Invalid or expired screen capability"),
       ),
     ).resolves.toBe("The screen link expired.");
+    for (const providerRefusalBody of [
+      "Screen refused by provider (403)",
+      "Forbidden",
+      JSON.stringify({ error: "missing traffic access token" }),
+      "<html><body>403 Forbidden</body></html>",
+      "",
+    ]) {
+      await expect(
+        probeScreen(url, "fallback", async () => response(403, providerRefusalBody)),
+      ).resolves.toBe("The computer refused the screen connection.");
+    }
     await expect(
       probeScreen(url, "fallback", async () =>
         response(502, "Screen unavailable (upstream_timeout)"),
