@@ -8,6 +8,7 @@ import type {
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
+  CommitteeEnrichmentRequest,
   Fit,
   ImportAccountsOutput,
   ImportRow,
@@ -118,7 +119,12 @@ export function useAccount(id: string): {
 /** The bots that can be asked about an account, and the two ways to act on it: ask a bot, or mark it In CRM. */
 export function useAccountActions(accountId: string): {
   bots: { id: string; name: string }[];
-  ask(botId: string, text: string, agentContext?: string): Promise<void>;
+  ask(
+    botId: string,
+    text: string,
+    agentContext?: string,
+    enrichmentRequest?: CommitteeEnrichmentRequest,
+  ): Promise<void>;
   markInCrm(input: Omit<MarkInCrmInput, "id">): Promise<void>;
 } {
   const queries = useSpaceQueries();
@@ -126,11 +132,12 @@ export function useAccountActions(accountId: string): {
   const bots = useQuery(queries.bots.list.queryOptions());
   return {
     bots: (bots.data ?? []).map(({ id, name }) => ({ id, name })),
-    async ask(botId, text, agentContext) {
+    async ask(botId, text, agentContext, enrichmentRequest) {
       await rpc.threads.send({
         botId,
         text,
         ...(agentContext?.trim() ? { agentContext: agentContext.trim() } : {}),
+        ...(enrichmentRequest ? { enrichmentRequest } : {}),
         clientNonce: crypto.randomUUID(),
       });
     },

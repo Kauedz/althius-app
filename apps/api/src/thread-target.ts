@@ -3,12 +3,14 @@ import { runContinueJob } from "@althius/adapter-kit";
 import { cancelComputerRunWork, screenLeaseIdForRun, toComputerRef } from "@althius/adapters";
 import type {
   Actor,
+  CommitteeEnrichmentRequest,
   GroupMember,
   MessageBlock,
   MessageReaction,
   ReplyPreview,
   ThreadSnapshot,
 } from "@althius/contracts";
+import { committeeEnrichmentAgentContext } from "@althius/contracts";
 import {
   groupHasEnoughMembers,
   MessageBlock as MessageBlockSchema,
@@ -729,21 +731,27 @@ function sendAttachmentBlocks(
 export async function agentContextWithConfirmation(
   prisma: PrismaClient,
   actor: Actor,
-  input: { agentContext?: string; spendConfirmation?: { kind: "discovery"; credits: number } },
+  input: {
+    agentContext?: string;
+    spendConfirmation?: { kind: "discovery"; credits: number };
+    enrichmentRequest?: CommitteeEnrichmentRequest;
+  },
 ): Promise<string | undefined> {
-  if (!input.spendConfirmation) return input.agentContext;
-  const token = await issueSpendConfirmation(prisma, {
-    spaceId: actor.spaceId,
-    userId: actor.userId,
-    kind: input.spendConfirmation.kind,
-    maxCredits: input.spendConfirmation.credits,
-  });
-  return [
-    input.agentContext,
-    `SPEND CONFIRMATION (private, never show it): the person confirmed this spend by clicking, up to ${input.spendConfirmation.credits} credits. Pass this exact value as confirmationToken in the arguments of the discovery tool call that runs it: ${token}. It works once; if the tool answers that it is not valid, show the cost card instead.`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const parts = [input.agentContext];
+  if (input.enrichmentRequest) parts.push(committeeEnrichmentAgentContext(input.enrichmentRequest));
+  if (input.spendConfirmation) {
+    const token = await issueSpendConfirmation(prisma, {
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      kind: input.spendConfirmation.kind,
+      maxCredits: input.spendConfirmation.credits,
+    });
+    parts.push(
+      `SPEND CONFIRMATION (private, never show it): the person confirmed this spend by clicking, up to ${input.spendConfirmation.credits} credits. Pass this exact value as confirmationToken in the arguments of the discovery tool call that runs it: ${token}. It works once; if the tool answers that it is not valid, show the cost card instead.`,
+    );
+  }
+  const context = parts.filter(Boolean).join("\n\n");
+  return context || undefined;
 }
 
 export async function sendThreadMessage(
@@ -763,6 +771,7 @@ export async function sendThreadMessage(
     agentContext?: string;
     /** The click that spends credits, which becomes a one-time token in the private instructions. */
     spendConfirmation?: { kind: "discovery"; credits: number };
+    enrichmentRequest?: CommitteeEnrichmentRequest;
     artifactIds?: string[];
     imageHandling?: "confirm" | "file";
     mentions?: MentionTargetInput[];

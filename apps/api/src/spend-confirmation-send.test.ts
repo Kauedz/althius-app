@@ -53,4 +53,21 @@ describe("a send that carries the click of a button that spends credits", () => 
     });
     expect(context?.startsWith("SPEND CONFIRMATION")).toBe(true);
   });
+
+  it("turns the committee provider choices into private instructions for the model", async () => {
+    const db = prisma();
+    const context = await agentContextWithConfirmation(db.prisma, actor, {
+      agentContext: "FIND COMMITTEE",
+      enrichmentRequest: {
+        version: 1,
+        people: 3,
+        providers: { profiles: "all", emails: "hunter", phones: "none" },
+      },
+    });
+    expect(context).toContain("FIND COMMITTEE");
+    expect(context).toContain("COMMITTEE ENRICHMENT REQUEST");
+    expect(context).toContain('"emails": "hunter"');
+    expect(context).toContain("emails: hunter");
+    expect(db.created).toEqual([]);
+  });
 });

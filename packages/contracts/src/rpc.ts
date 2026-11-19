@@ -87,6 +87,7 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
+import { CommitteeEnrichmentRequestSchema } from "./committee-enrichment-request.js";
 import { ComputerCostSummarySchema } from "./computer-cost.js";
 import {
   AccountNoteSchema,
@@ -347,6 +348,7 @@ const threadSendFields = threadTarget.safeExtend({
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
+  enrichmentRequest: CommitteeEnrichmentRequestSchema.optional(),
   /**
    * The person clicked a button that spends credits, and what it showed. The server turns this into a one-time token
    * that goes to the model privately, so the gate can tell a real click from a flag the model wrote itself.

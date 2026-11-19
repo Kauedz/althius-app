@@ -1,8 +1,9 @@
-import type { AccountDetail } from "@althius/contracts";
+import type { AccountDetail, CommitteeEnrichmentRequest } from "@althius/contracts";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { ChevronLeft } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
@@ -152,8 +153,13 @@ export function AccountPage({ accountId }: { accountId: string }) {
   );
   const activityCount = interactions.length + accountNotes.notes.length;
 
-  const askBot = async (botId: string, text: string, agentContext?: string) => {
-    await actions.ask(botId, text, agentContext);
+  const askBot = async (
+    botId: string,
+    text: string,
+    agentContext?: string,
+    enrichmentRequest?: CommitteeEnrichmentRequest,
+  ) => {
+    await actions.ask(botId, text, agentContext, enrichmentRequest);
     navigate(`/app/${botId}`);
   };
 

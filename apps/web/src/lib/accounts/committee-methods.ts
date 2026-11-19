@@ -1,46 +1,37 @@
-/**
- * The ways a committee search can look, and who does each one. Which provider serves which method is a product
- * decision: change it here and nowhere else. "althius" is the platform's own intelligence, always available and
- * covered by credits; the others are apps the workspace connects itself, so they can be named. The platform looks
- * first; an app is there for what it did not find, and may serve any kind of detail.
- */
-export type CommitteeMethodId = "profiles" | "emails" | "public" | "phones";
-export type CommitteeProviderId = "althius" | "apollo" | "clay";
+import type {
+  CommitteeCapability,
+  CommitteeProviderChoice,
+  CommitteeProviders,
+} from "@althius/contracts";
+import { CommitteeProvidersSchema } from "@althius/contracts";
+
+export type CommitteeMethodId = CommitteeCapability;
+export type CommitteeProviderId = "althius" | "apollo" | "clay" | "hunter";
+export type CommitteeChoice = CommitteeProviderChoice;
 
 export const COMMITTEE_METHODS: ReadonlyArray<{
   id: CommitteeMethodId;
   providers: readonly CommitteeProviderId[];
+  combine: boolean;
 }> = [
-  { id: "profiles", providers: ["althius", "apollo"] },
-  { id: "emails", providers: ["althius", "clay", "apollo"] },
-  { id: "public", providers: ["althius"] },
-  { id: "phones", providers: ["althius", "apollo"] },
+  { id: "profiles", providers: ["althius", "apollo", "clay"], combine: true },
+  { id: "emails", providers: ["althius", "apollo", "clay", "hunter"], combine: true },
+  { id: "public", providers: ["althius"], combine: false },
+  { id: "phones", providers: ["althius", "apollo", "clay"], combine: true },
 ];
 
-/** The apps a method may use that the workspace has to connect, in the order the method lists them. */
-export const COMMITTEE_APP_PROVIDERS = ["apollo", "clay"] as const;
+export const COMMITTEE_APP_PROVIDERS = ["apollo", "clay", "hunter"] as const;
 export type CommitteeAppId = (typeof COMMITTEE_APP_PROVIDERS)[number];
 
-/** The choice is stored as what the person switched off, so a newly connected app is on until they say otherwise. */
-export type CommitteeOptOut = ReadonlySet<string>;
-
-const key = (method: CommitteeMethodId, provider: CommitteeProviderId) => `${method}:${provider}`;
-
-export function toggleCommitteeProvider(
-  optOut: CommitteeOptOut,
+export function choiceFor(
+  providers: CommitteeProviders,
   method: CommitteeMethodId,
-  provider: CommitteeProviderId,
-): Set<string> {
-  const next = new Set(optOut);
-  const id = key(method, provider);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  return next;
+): CommitteeChoice {
+  return providers[method] ?? "althius";
 }
 
-/** What a search will use: for each method, the providers that are available and not switched off. */
 export function chosenCommitteeProviders(
-  optOut: CommitteeOptOut,
+  providers: CommitteeProviders,
   connected: ReadonlySet<string>,
 ): Record<CommitteeMethodId, CommitteeProviderId[]> {
   const out = { profiles: [], emails: [], public: [], phones: [] } as Record<
@@ -48,20 +39,36 @@ export function chosenCommitteeProviders(
     CommitteeProviderId[]
   >;
   for (const method of COMMITTEE_METHODS) {
-    out[method.id] = method.providers.filter(
-      (provider) =>
-        (provider === "althius" || connected.has(provider)) &&
-        !optOut.has(key(method.id, provider)),
+    const choice = choiceFor(providers, method.id);
+    const available = method.providers.filter(
+      (provider) => provider === "althius" || connected.has(provider),
     );
+    if (choice === "all") out[method.id] = available.slice();
+    else if (choice === "none") out[method.id] = [];
+    else if (choice === "althius") out[method.id] = ["althius"];
+    else out[method.id] = available.includes(choice) ? [choice] : [];
   }
   return out;
 }
 
-export function isCommitteeProviderOn(
-  optOut: CommitteeOptOut,
-  connected: ReadonlySet<string>,
-  method: CommitteeMethodId,
-  provider: CommitteeProviderId,
-): boolean {
-  return (provider === "althius" || connected.has(provider)) && !optOut.has(key(method, provider));
+export function committeeProvidersKey(spaceId: string): string {
+  return `althius:committee-providers:${spaceId}`;
+}
+
+export function readCommitteeProviders(spaceId: string): CommitteeProviders {
+  try {
+    const raw = window.localStorage.getItem(committeeProvidersKey(spaceId));
+    if (!raw) return {};
+    return CommitteeProvidersSchema.parse(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export function writeCommitteeProviders(spaceId: string, providers: CommitteeProviders): void {
+  try {
+    window.localStorage.setItem(committeeProvidersKey(spaceId), JSON.stringify(providers));
+  } catch {
+    return;
+  }
 }

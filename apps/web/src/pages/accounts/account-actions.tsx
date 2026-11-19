@@ -2,8 +2,10 @@ import type { AccountDetail, Contact, MarkInCrmInput, Signal } from "@althius/co
 import { committeeCreditsCeiling } from "@althius/contracts";
 import { Button, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ListOrdered, RefreshCw, Send, Sparkles } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { ListOrdered, RefreshCw, Send } from "lucide-react";
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { EnrichScribble } from "../../components/scribble/enrich-scribble";
 import { DEFAULT_PEOPLE } from "./committee-search";
 
 export interface ActionBot {
@@ -149,7 +151,7 @@ export function EnrichAccountAction({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" disabled={busy} onClick={() => void runEnrich()}>
-        <Sparkles strokeWidth={1.8} aria-hidden="true" />
+        <EnrichScribble size={16} />
         <Trans>Enrich account</Trans>
       </Button>
       <span className="text-xs text-muted-foreground">

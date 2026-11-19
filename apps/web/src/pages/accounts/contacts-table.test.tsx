@@ -85,7 +85,7 @@ describe("ContactsTable", () => {
       node.getAttribute("title"),
     );
     expect(titles).toEqual([
-      "rita@acme.com.br · Althius AI · verified",
+      "rita@acme.com.br · Althius Intelligence · verified",
       "+5511999990000 · Apollo · probable",
       "https://linkedin.com/in/rita · Added by hand · not verified",
     ]);
