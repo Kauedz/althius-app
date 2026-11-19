@@ -1268,6 +1268,7 @@ function SpaceShell() {
               onRecoveryDismissed={computerControls.releaseComputerRecovery}
               onOpenComputerSettings={() => openSettings("computer")}
               onOpen={() => void openComputer()}
+              onTakeControl={() => void openComputer(active.id, true)}
             />
           ) : null
         }

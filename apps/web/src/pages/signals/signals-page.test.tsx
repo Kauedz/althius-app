@@ -290,7 +290,20 @@ describe("SignalsPage", () => {
       account("c", "Cargo", "2026-10-20T00:00:00.000Z", 1),
     ]);
     api.sequences.list.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
+    // The tiles count up; reduced motion lands them on their exact values at once.
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
     await mount();
+    window.matchMedia = matchMedia;
     expect(overview()).toEqual({
       "Active signals": "1",
       "Hot accounts": "2",

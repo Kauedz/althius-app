@@ -105,6 +105,7 @@ export function BotSettings({
   tab = "settings",
   onTabChange,
   headerActions,
+  onOpenComputerSettings,
   computer,
   routines,
   memoryProviderConfigured,
@@ -118,6 +119,8 @@ export function BotSettings({
   tab?: BotPanelTab;
   onTabChange?: (tab: BotPanelTab) => void;
   headerActions?: ReactNode;
+  /** The gear at the start of the tab row (OpenMausBot computer panel header). */
+  onOpenComputerSettings?: () => void;
   computer?: ReactNode;
   routines?: ReactNode;
   focusModel?: number;
@@ -517,7 +520,21 @@ export function BotSettings({
     <div data-testid="bot-settings">
       <Tabs value={tab} onValueChange={(next) => onTabChange?.(next as BotPanelTab)}>
         <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div />
+          <div className="flex items-center">
+            {onOpenComputerSettings ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                data-testid="bot-panel-settings-gear"
+                aria-label={t`Computer settings`}
+                onClick={onOpenComputerSettings}
+                className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <Settings size={16} aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
           <TabsList variant="segmented" className="justify-self-center">
             <TabsTrigger value="computer">
               <Trans>Screen</Trans>

@@ -13641,3 +13641,19 @@ msgstr "Nada nuevo por ahora."
 #: src/pages/shell/shell-sidebar.tsx
 msgid "See activity"
 msgstr "Ver actividad"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Following"
+msgstr "Siguiendo"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Full screen"
+msgstr "Pantalla completa"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Computer settings"
+msgstr "Ajustes del ordenador"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Forward"
+msgstr "Adelante"
