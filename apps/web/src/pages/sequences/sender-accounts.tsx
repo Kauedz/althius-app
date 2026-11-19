@@ -43,11 +43,11 @@ function ChannelRow({
   const status = account?.status;
   const canConnect = channel === "email" || Boolean(bridge);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm transition-colors hover:bg-foreground/[0.03]">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-foreground/[0.03] motion-reduce:transition-none">
       <div className="flex min-w-0 items-center gap-3">
-        <ChannelMark channel={channel} size={20} />
+        <ChannelMark channel={channel} size={18} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-sm font-medium text-foreground">{labels[channel]}</span>
+          <span className="truncate text-sm text-foreground">{labels[channel]}</span>
           {status ? (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
@@ -111,7 +111,7 @@ function ChannelRow({
 }
 
 /**
- * Unified sender accounts strip (Square UI segmented summary card pattern). E-mail connects via Gmail;
+ * Sender accounts as one segmented strip (square-ui segmented summary pattern). E-mail connects via Gmail;
  * WhatsApp and LinkedIn through Matrix bridges.
  */
 export function SenderAccounts({
@@ -135,7 +135,8 @@ export function SenderAccounts({
       <h2 className="label-brand">
         <Trans>Sender accounts</Trans>
       </h2>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {/* One segmented strip instead of three cards: hairline dividers, no card-in-card. */}
+      <ul className="grid grid-cols-1 divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 md:grid-cols-3 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
         {SEQUENCE_CHANNELS.map((channel) => (
           <ChannelRow
             key={channel}

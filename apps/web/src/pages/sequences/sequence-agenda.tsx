@@ -110,13 +110,13 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
   return (
     <div
       data-open={open ? "true" : "false"}
-      className="t-acc overflow-hidden rounded-xl border border-border/60 bg-card"
+      className="t-acc overflow-hidden rounded-xl border border-border/60"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="focus-brand flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.03]"
+        className="focus-brand flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left text-sm text-foreground transition-colors duration-150 hover:bg-foreground/[0.03] motion-reduce:transition-none"
       >
         <span className="flex items-center gap-2">
           <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -132,7 +132,7 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
       </button>
       <div className="t-acc-panel">
         <div className="t-acc-panel-inner">
-          <div className="border-t border-border">
+          <div className="border-t border-border/50">
             {week && firstWeek && lastWeek ? (
               <>
                 <div className="flex items-center justify-between gap-2 px-4 py-2">
@@ -163,8 +163,8 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
                     </Button>
                   </span>
                 </div>
-                <div className="overflow-x-auto border-t border-border">
-                  <div className="grid min-w-[52rem] grid-cols-7 divide-x divide-border">
+                <div className="overflow-x-auto border-t border-border/50">
+                  <div className="grid min-w-[52rem] grid-cols-7 divide-x divide-border/50">
                     {days.map((key) => {
                       const list = byDay.get(key) ?? [];
                       return (

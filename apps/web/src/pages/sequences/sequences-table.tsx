@@ -70,7 +70,7 @@ function NextStepCell({ sequence }: { sequence: Sequence }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="truncate text-xs font-medium text-foreground">
+      <span className="truncate text-xs text-foreground">
         {next.title}
         {scheduled ? (
           <span className="font-normal text-muted-foreground"> · {scheduled}</span>
