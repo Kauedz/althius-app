@@ -174,7 +174,7 @@ export function FilterChips<V extends string>({
 /** A quiet section header above a group of list items: 13px label and its count (OpenMausBot SidebarSectionHeader). */
 export function ListSectionHeader({ children, count }: { children: ReactNode; count?: number }) {
   return (
-    <h2 className="flex h-[30px] items-center gap-1.5 px-1 text-[13px] leading-[18px] font-medium text-muted-foreground">
+    <h2 className="flex h-[30px] items-center gap-1.5 px-1 font-sans text-[13px] leading-[18px] font-medium text-muted-foreground">
       {children}
       {count !== undefined ? (
         <span className="text-xs text-muted-foreground/70 tabular-nums">{count}</span>
