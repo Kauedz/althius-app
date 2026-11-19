@@ -1,5 +1,5 @@
 import type { NavLink } from "@althius/contracts";
-import { AppMarkStack, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Bell,
@@ -28,6 +28,19 @@ import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance
 import { AppearancePicker } from "./AppearancePicker";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
+import { ConnectorMark } from "./scribble/connector-mark";
+
+const FOOTER_MARKS = [
+  { slug: "claude", name: "Claude" },
+  { slug: "chatgpt", name: "ChatGPT" },
+  { slug: "grok", name: "Grok" },
+] as const;
+
+const FOOTER_FAN = [
+  "group-hover/apps:-translate-x-[3px] group-hover/apps:-rotate-[8deg] group-focus-visible/apps:-translate-x-[3px] group-focus-visible/apps:-rotate-[8deg]",
+  "",
+  "group-hover/apps:translate-x-[3px] group-hover/apps:rotate-[8deg] group-focus-visible/apps:translate-x-[3px] group-focus-visible/apps:rotate-[8deg]",
+] as const;
 
 type AccountMenuProps = {
   mini?: boolean;
@@ -406,6 +419,7 @@ export function ConnectAppsPill({
   onIntegrations: () => void;
   compact?: boolean;
 }) {
+  void logos;
   const { t } = useLingui();
   const update = useSidebarUpdate();
   const pillRef = useRef<HTMLButtonElement>(null);
@@ -438,12 +452,28 @@ export function ConnectAppsPill({
         variant="outline"
         ref={pillRef}
         onClick={onIntegrations}
-        className="h-9 min-w-0 flex-1 justify-between rounded-full border-border/60 bg-sidebar-accent px-4 text-[14px] hover:border-foreground/30 hover:bg-sidebar-accent"
+        className="group/apps h-9 min-w-0 flex-1 justify-between rounded-full border-border/60 bg-sidebar-accent px-4 text-[14px] hover:border-foreground/30 hover:bg-sidebar-accent"
       >
         <span ref={labelRef} className="min-w-0 truncate">
           <Trans>Connect apps</Trans>
         </span>
-        <AppMarkStack marks={logos.slice(0, markCount)} ringClassName="ring-sidebar-accent" />
+        {markCount > 0 ? (
+          <span
+            aria-hidden="true"
+            data-app-faces=""
+            className="flex shrink-0 items-center gap-1 opacity-70 transition-opacity duration-150 group-hover/apps:opacity-100 group-focus-visible/apps:opacity-100 motion-reduce:transition-none"
+          >
+            {FOOTER_MARKS.slice(0, markCount).map((mark, index, shown) => (
+              <span
+                key={mark.slug}
+                data-app-face={mark.slug}
+                className={`inline-flex size-5 shrink-0 items-center justify-center transition-transform duration-150 motion-reduce:transform-none motion-reduce:transition-none ${shown.length > 1 ? FOOTER_FAN[index === 0 ? 0 : index === shown.length - 1 ? 2 : 1] : ""}`}
+              >
+                <ConnectorMark name={mark.name} slug={mark.slug} size={20} />
+              </span>
+            ))}
+          </span>
+        ) : null}
       </Button>
       {update.available ? (
         <IconTooltip label={t`Install update`}>

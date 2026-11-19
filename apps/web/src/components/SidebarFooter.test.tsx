@@ -220,20 +220,20 @@ it("saves the chosen theme under the stored appearance key and applies it", asyn
   expect(document.documentElement.dataset.theme).toBe("dark");
 });
 
-it("falls back when app artwork fails and accepts replacement artwork", async () => {
+it("renders Claude, ChatGPT, and Grok scribble marks in the apps pill with hover fan", async () => {
   await render("Demo User", undefined, undefined, undefined, [
     { name: "Slack", logo: "https://example.test/slack.svg" },
   ]);
   const pill = [...host.querySelectorAll("button")].find((button) =>
     button.textContent?.includes("Connect apps"),
   )!;
-  await act(async () => pill.querySelector("img")!.dispatchEvent(new Event("error")));
-  expect(pill.querySelector("img")).toBeNull();
-  expect(pill.textContent).toContain("S");
-  await render("Demo User", undefined, undefined, undefined, [
-    { name: "Slack", logo: "https://example.test/new-slack.svg" },
+  const faces = [...pill.querySelectorAll<HTMLElement>("[data-app-face]")];
+  expect(faces.map((face) => face.getAttribute("data-app-face"))).toEqual([
+    "claude",
+    "chatgpt",
+    "grok",
   ]);
-  expect(pill.querySelector("img")?.src).toBe("https://example.test/new-slack.svg");
+  expect(pill.querySelector('[data-connector="missing"]')).toBeNull();
 });
 it.each(["throw", "state"] as const)(
   "reveals a %s install failure after Later",
@@ -283,17 +283,23 @@ it.each([
   expect(sidebarMarkCount(width)).toBe(count);
 });
 
-it("keeps at most three marks with the same tile and a missing-logo fallback", async () => {
+it("keeps at most three scribble marks with matching size classes", async () => {
   await render("Demo User", undefined, undefined, undefined, [
     { name: "Gmail", logo: "https://example.test/gmail.svg" },
     { name: "Notion" },
     { name: "GitHub", logo: "https://example.test/github.svg" },
     { name: "Slack" },
   ]);
-  const tiles = [...host.querySelectorAll('span[aria-hidden="true"] > span')];
-  expect(tiles).toHaveLength(3);
-  expect(new Set(tiles.map((tile) => tile.className)).size).toBe(1);
-  expect(tiles[1]!.textContent).toBe("N");
+  const pill = [...host.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("Connect apps"),
+  )!;
+  const marks = [...pill.querySelectorAll<SVGElement>("svg[data-connector]")];
+  expect(marks).toHaveLength(3);
+  expect(marks.map((mark) => mark.getAttribute("data-connector"))).toEqual([
+    "claude",
+    "chatgpt",
+    "grok",
+  ]);
 });
 
 it("opens the help center from Help", async () => {

@@ -8,7 +8,7 @@ import type {
 } from "@althius/contracts";
 import { PluginPreviewSchema } from "@althius/contracts";
 import { installedPluginParts, sanitizeConnectorName } from "@althius/core";
-import { BrandPulse, Button, Spinner } from "@althius/ui-web";
+import { BrandPulse, Button } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, Check, ChevronLeft, FileText, Plug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -110,7 +110,7 @@ export function PluginRow({
   return (
     <div
       data-testid="plugin-row"
-      className={`flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2 ${ROW_HOVER}`}
+      className="flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-card/70 px-3.5 py-3 transition-colors hover:border-border hover:bg-card has-[button:focus-visible]:border-border"
     >
       <button
         type="button"
@@ -123,11 +123,21 @@ export function PluginRow({
             {sanitizeConnectorName(name)}
           </span>
           {description ? (
-            <span className="block truncate text-[13px] text-muted-foreground">{description}</span>
+            <span className="line-clamp-1 text-[13px] text-muted-foreground">{description}</span>
           ) : null}
         </span>
       </button>
-      <Button type="button" variant="secondary" size="sm" onClick={onOpen}>
+      <Button
+        type="button"
+        variant={installed ? "ghost" : "outline"}
+        size="sm"
+        className={
+          installed
+            ? "h-7 shrink-0 rounded-full border border-success/30 bg-success/12 px-2.5 text-[12px] font-normal text-success hover:bg-success/20 hover:text-success"
+            : "h-8 shrink-0 rounded-full border-border/60 px-3.5 text-[13px] font-normal"
+        }
+        onClick={onOpen}
+      >
         {installed ? <Trans>Added</Trans> : <Trans>Add</Trans>}
       </Button>
     </div>
@@ -643,7 +653,7 @@ export function PluginDetail({
                       className="max-h-80 overflow-auto whitespace-pre-wrap border-t border-border/60 px-4 py-3 font-mono text-[12.5px] text-foreground"
                       dir="auto"
                     >
-                      {recipe.content ?? <Spinner className="size-4 text-muted-foreground" />}
+                      {recipe.content ?? <BrandPulse size="sm" label={t`Loading`} />}
                     </pre>
                   ) : null}
                 </li>

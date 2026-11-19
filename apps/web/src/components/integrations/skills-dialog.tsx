@@ -77,7 +77,7 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
             <h3 className="mb-2 px-2.5 text-[14px] font-medium text-muted-foreground">
               <Trans>Plugins</Trans>
             </h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {skillSets.map((install) => {
                 const set: PluginSelection = {
                   source: install.source,
@@ -120,10 +120,10 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
     >
       <DialogContent
         showCloseButton={false}
-        className="flex h-[680px] max-h-[calc(100%-2rem)] w-[920px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-[920px]"
+        className="flex h-[680px] max-h-[calc(100%-2rem)] w-[920px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-panel p-0 sm:max-w-[920px]"
       >
-        <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
-          <DialogTitle className="text-heading2 text-foreground">
+        <DialogHeader className="flex-row items-start justify-between px-6 pt-6">
+          <DialogTitle className="font-light text-[24px] leading-tight text-foreground">
             <Trans>Skills</Trans>
           </DialogTitle>
           <DialogClose
@@ -132,7 +132,7 @@ export function SkillsDialog({ onClose }: { onClose: () => void }) {
             <X />
           </DialogClose>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-8">{content()}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-6">{content()}</div>
       </DialogContent>
     </Dialog>
   );

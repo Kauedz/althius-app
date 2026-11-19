@@ -4,6 +4,7 @@ import { deriveMcpSlug, isRetryableError } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Badge,
+  BrandPulse,
   Button,
   Card,
   CardContent,
@@ -31,7 +32,7 @@ import { Disclosure } from "@althius/ui-web/components/ui/disclosure";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, LoaderCircle, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AvailabilityControl,
@@ -482,10 +483,10 @@ export function McpServersOverlay({
     >
       <DialogContent
         showCloseButton={false}
-        className="flex max-h-[calc(100%-2rem)] w-[960px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-[960px]"
+        className="flex max-h-[calc(100%-2rem)] w-[920px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-panel p-0 sm:max-w-[920px]"
       >
-        <DialogHeader className="flex-row items-center justify-between border-b border-border px-6 py-5">
-          <DialogTitle className="text-heading2 text-foreground">
+        <DialogHeader className="flex-row items-center justify-between border-b border-border/60 px-6 py-5">
+          <DialogTitle className="font-light text-[24px] leading-tight text-foreground">
             <Trans>MCP servers</Trans>
           </DialogTitle>
           <DialogClose
@@ -806,7 +807,7 @@ export function McpServersOverlay({
                           <Button
                             key={bot.id}
                             type="button"
-                            variant={selected ? "default" : "outline"}
+                            variant={selected ? "secondary" : "outline"}
                             size="xs"
                             aria-pressed={selected}
                             disabled={!assignmentsReady}
@@ -903,7 +904,7 @@ export function McpServersOverlay({
                               <Button
                                 key={bot.id}
                                 type="button"
-                                variant={assigned ? "default" : "outline"}
+                                variant={assigned ? "secondary" : "outline"}
                                 size="xs"
                                 aria-pressed={assigned}
                                 disabled={!assignmentsReady}
@@ -931,6 +932,7 @@ export function McpServersOverlay({
                             <>
                               <Button
                                 type="button"
+                                variant="outline"
                                 size="sm"
                                 disabled={oauthPending === server.id}
                                 onClick={() => void connectOAuth(server)}
@@ -969,7 +971,7 @@ export function McpServersOverlay({
                           >
                             {testingIds.has(server.id) ? (
                               <>
-                                <LoaderCircle aria-hidden="true" className="animate-spin" />
+                                <BrandPulse size="sm" label={t`Testing…`} />
                                 <Trans>Testing…</Trans>
                               </>
                             ) : (

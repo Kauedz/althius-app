@@ -1,4 +1,4 @@
-import { Button, Spinner } from "@althius/ui-web";
+import { BrandPulse, Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink } from "lucide-react";
@@ -132,7 +132,7 @@ export function AssistantAccessPanel({ assistant }: { assistant: AssistantId }) 
           </>
         ) : (
           <>
-            <Spinner className="size-4" aria-hidden />
+            <BrandPulse size="sm" label={t`Waiting for you to connect…`} />
             <Trans>Waiting for you to connect…</Trans>
           </>
         )}

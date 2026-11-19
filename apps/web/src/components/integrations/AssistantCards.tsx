@@ -14,30 +14,38 @@ export function AssistantCards({ onPick }: { onPick: (assistant: AssistantId) =>
   const connected = new Set((list.data ?? []).map((item) => assistantOfClient(item.name)));
   return (
     <section data-testid="assistant-cards" className="mb-6">
-      <h3 className="mb-2 px-2.5 text-[14px] font-medium text-muted-foreground">
+      <h3 className="label-brand mb-2.5 px-1">
         <Trans>Assistants</Trans>
       </h3>
-      <div className="grid grid-cols-2 gap-2">
-        {ASSISTANTS.map((assistant) => (
-          <div
-            key={assistant.id}
-            data-testid={`assistant-card-${assistant.id}`}
-            className="flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2"
-          >
-            <ConnectorMark name={assistant.name} slug={assistant.id} size={36} />
-            <div className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
-              {assistant.name}
-            </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => onPick(assistant.id)}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ASSISTANTS.map((assistant) => {
+          const isConnected = connected.has(assistant.id);
+          return (
+            <div
+              key={assistant.id}
+              data-testid={`assistant-card-${assistant.id}`}
+              className="flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-card/70 px-3.5 py-3 transition-colors hover:border-border hover:bg-card"
             >
-              {connected.has(assistant.id) ? <Trans>Connected</Trans> : <Trans>Connect</Trans>}
-            </Button>
-          </div>
-        ))}
+              <ConnectorMark name={assistant.name} slug={assistant.id} size={40} />
+              <div className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
+                {assistant.name}
+              </div>
+              <Button
+                type="button"
+                variant={isConnected ? "ghost" : "outline"}
+                size="sm"
+                className={
+                  isConnected
+                    ? "h-7 shrink-0 rounded-full border border-success/30 bg-success/12 px-2.5 text-[12px] font-normal text-success hover:bg-success/20 hover:text-success"
+                    : "h-8 shrink-0 rounded-full border-border/60 px-3.5 text-[13px] font-normal"
+                }
+                onClick={() => onPick(assistant.id)}
+              >
+                {isConnected ? <Trans>Connected</Trans> : <Trans>Connect</Trans>}
+              </Button>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

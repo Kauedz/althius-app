@@ -31,6 +31,7 @@ vi.mock("@lingui/react/macro", () => ({
 vi.mock("@althius/ui-web", async () => {
   const { createElement } = await import("react");
   return {
+    BrandPulse: () => createElement("span", null, "…"),
     Spinner: () => createElement("span", null, "…"),
     Button: ({
       children,
