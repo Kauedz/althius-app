@@ -73,7 +73,7 @@ export function ScreensPage() {
 
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4 md:pt-8">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -83,11 +83,18 @@ export function ScreensPage() {
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
-          <Monitor size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-medium">
+          <Monitor
+            size={22}
+            strokeWidth={1.5}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
             <Trans>Screens</Trans>
           </h1>
-          <Badge variant="secondary">{frames.length}</Badge>
+          <Badge variant="secondary" className="rounded-full tabular-nums">
+            {frames.length}
+          </Badge>
         </div>
         <Button
           variant="outline"
@@ -110,26 +117,23 @@ export function ScreensPage() {
         </Button>
       </header>
 
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto px-6 pt-2 pb-8">
         {loading && frames.length === 0 ? (
           <div className="flex h-full items-center justify-center">
             <BrandPulse size="md" />
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="mx-auto max-w-md rounded-lg border border-border p-4 text-sm text-destructive"
-          >
+          <div role="alert" className="mx-auto max-w-md ui-card p-4 text-sm text-destructive">
             {error}
           </div>
         ) : frames.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          <div className="flex h-full items-center justify-center font-hand text-lg text-muted-foreground">
             <Trans>No computers in this workspace yet.</Trans>
           </div>
         ) : (
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {frames.map((item) => (
-              <Card key={item.botId} className="p-0">
+              <Card key={item.botId} className="ui-card gap-0 border-0 p-0 shadow-none ring-0">
                 <button
                   type="button"
                   onClick={() => navigate(`/app/${item.botId}`)}

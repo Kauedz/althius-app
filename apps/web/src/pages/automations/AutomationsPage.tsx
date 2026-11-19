@@ -245,7 +245,7 @@ export function AutomationsPage() {
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4 md:pt-8">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -255,11 +255,18 @@ export function AutomationsPage() {
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
-          <Clock size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-medium">
+          <Clock
+            size={22}
+            strokeWidth={1.5}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
             <Trans>Automations</Trans>
           </h1>
-          <Badge variant="secondary">{filteredRoutines.length}</Badge>
+          <Badge variant="secondary" className="rounded-full tabular-nums">
+            {filteredRoutines.length}
+          </Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -286,10 +293,12 @@ export function AutomationsPage() {
             <NativeSelectOption value="paused">{t`Paused`}</NativeSelectOption>
           </NativeSelect>
 
-          <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
+          <div className="flex items-center gap-0.5 rounded-full bg-foreground/[0.06] p-1">
             <Button
               size="sm"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
+              className={viewMode === "list" ? "bg-panel shadow-sm hover:bg-panel" : undefined}
+              variant="ghost"
+              aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
             >
               <List size={14} className="mr-1" aria-hidden="true" />
@@ -297,7 +306,9 @@ export function AutomationsPage() {
             </Button>
             <Button
               size="sm"
-              variant={viewMode === "calendar" ? "secondary" : "ghost"}
+              className={viewMode === "calendar" ? "bg-panel shadow-sm hover:bg-panel" : undefined}
+              variant="ghost"
+              aria-pressed={viewMode === "calendar"}
               onClick={() => setViewMode("calendar")}
             >
               <Calendar size={14} className="mr-1" aria-hidden="true" />
@@ -307,20 +318,17 @@ export function AutomationsPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto px-6 pt-2 pb-8">
         {loading ? (
           <div className="flex h-full items-center justify-center">
             <BrandPulse size="md" />
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="mx-auto max-w-md rounded-lg border border-border p-4 text-sm text-destructive"
-          >
+          <div role="alert" className="mx-auto max-w-md ui-card p-4 text-sm text-destructive">
             {error}
           </div>
         ) : filteredRoutines.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          <div className="flex h-full items-center justify-center font-hand text-lg text-muted-foreground">
             <Trans>No automations match the current filters.</Trans>
           </div>
         ) : viewMode === "list" ? (
