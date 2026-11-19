@@ -66,7 +66,9 @@ export async function listCreditLedger(
   });
   const hasMore = rows.length > take;
   const page = hasMore ? rows.slice(0, take) : rows;
-  const botIds = [...new Set(page.map((row) => row.botId).filter((id): id is string => Boolean(id)))];
+  const botIds = [
+    ...new Set(page.map((row) => row.botId).filter((id): id is string => Boolean(id))),
+  ];
   type Named = { id: string; name: string };
   const [bots, deletions]: [Named[], Named[]] = botIds.length
     ? await Promise.all([

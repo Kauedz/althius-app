@@ -1,5 +1,4 @@
 import type { PlatformCreditsSummary, SpaceMemoryConfig, UsageSummary } from "@althius/contracts";
-import type { CreditLedgerView } from "../lib/credit-ledger";
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
@@ -8,6 +7,7 @@ import { ApprovalRulesSettings } from "../components/ApprovalRulesSettings";
 import { computersAreUnavailable } from "../components/ComputersUnavailableHint";
 import { SETTINGS_CONTENT_WIDTH, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { VaultSettings } from "../components/VaultSettings";
+import type { CreditLedgerView } from "../lib/credit-ledger";
 import { desktopBridge } from "../lib/desktop";
 import { SpaceRpcProvider } from "../lib/space-rpc";
 import {
