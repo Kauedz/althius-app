@@ -58,7 +58,7 @@ export function AccountCommittee({
             <li
               key={contact.id}
               data-contact-id={contact.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm transition-colors data-[found=true]:bg-accent"
+              className="ui-card flex items-center justify-between gap-3 px-3 py-2 text-sm transition-colors data-[found=true]:bg-primary/[0.08]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <ContactPhoto person={contact} />
@@ -71,7 +71,7 @@ export function AccountCommittee({
                     </span>
                   ) : null}
                   {isGenericContact(contact) ? (
-                    <span className="ml-2 inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                    <span className="ml-2 inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
                       <Trans>Generic contact</Trans>
                     </span>
                   ) : null}
@@ -95,7 +95,7 @@ export function AccountCommittee({
       ) : null}
       {groups.map(({ role, people }) => (
         <section key={role ?? "other"} className="flex flex-col gap-1">
-          <h4 className="text-xs font-medium text-muted-foreground">
+          <h4 className="text-[12px] font-medium text-muted-foreground">
             {role ? roleLabel(role) : <Trans>Other</Trans>}
           </h4>
           <ul className="flex flex-col gap-0.5 text-sm">
@@ -108,7 +108,7 @@ export function AccountCommittee({
                 <ContactPhoto person={contact} />
                 <span>{contact.name}</span>
                 {isGenericContact(contact) ? (
-                  <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                  <span className="inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
                     <Trans>Generic contact</Trans>
                   </span>
                 ) : null}
