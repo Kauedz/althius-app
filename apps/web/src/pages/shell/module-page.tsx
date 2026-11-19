@@ -70,29 +70,31 @@ export function ModulePage({
           {titles[module]}
         </span>
       </h1>
-      {module === "accounts" ? (
-        itemId ? (
-          <AccountPage accountId={decodeURIComponent(itemId)} />
-        ) : (
-          <AccountsPage />
-        )
-      ) : null}
-      {module === "sequences" ? (
-        itemId ? (
-          <SequencePage sequenceId={decodeURIComponent(itemId)} />
-        ) : (
-          <SequencesPage />
-        )
-      ) : null}
-      {module === "approvals" ? (
-        marketingFlags.marketingPostsEnabled ? (
-          <ApprovalsWithMarketingPosts />
-        ) : (
-          <ApprovalsPage />
-        )
-      ) : null}
-      {module === "signals" ? <SignalsPage /> : null}
-      {module === "marketing" ? <MarketingPage /> : null}
+      <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
+        {module === "accounts" ? (
+          itemId ? (
+            <AccountPage accountId={decodeURIComponent(itemId)} />
+          ) : (
+            <AccountsPage />
+          )
+        ) : null}
+        {module === "sequences" ? (
+          itemId ? (
+            <SequencePage sequenceId={decodeURIComponent(itemId)} />
+          ) : (
+            <SequencesPage />
+          )
+        ) : null}
+        {module === "approvals" ? (
+          marketingFlags.marketingPostsEnabled ? (
+            <ApprovalsWithMarketingPosts />
+          ) : (
+            <ApprovalsPage />
+          )
+        ) : null}
+        {module === "signals" ? <SignalsPage /> : null}
+        {module === "marketing" ? <MarketingPage /> : null}
+      </div>
     </div>
   );
 }

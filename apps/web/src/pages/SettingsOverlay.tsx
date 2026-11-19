@@ -342,10 +342,11 @@ export function SettingsOverlay({
               >
                 {/* Memory scrolls its own body and applies the same width there; Usage's table needs the room. */}
                 <div
+                  key={section}
                   className={
                     section === "memory" || section === "usage"
                       ? "contents"
-                      : SETTINGS_CONTENT_WIDTH
+                      : `t-page-enter ${SETTINGS_CONTENT_WIDTH}`
                   }
                 >
                   {section === "general" ? (

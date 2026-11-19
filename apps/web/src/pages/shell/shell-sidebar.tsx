@@ -76,14 +76,14 @@ function RailNotices({
         <PopoverTrigger
           aria-label={label}
           data-testid="rail-notices-trigger"
-          className="focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
+          className="t-rail-lift focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
         >
           <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
           {unread > 0 ? (
             <span
               aria-hidden="true"
               data-testid="rail-notices-badge"
-              className="absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
+              className="t-badge-pop absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
             >
               {unread > 9 ? "9+" : unread}
             </span>

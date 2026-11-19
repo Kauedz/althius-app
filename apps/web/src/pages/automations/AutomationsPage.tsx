@@ -332,7 +332,7 @@ export function AutomationsPage() {
             <Trans>No automations match the current filters.</Trans>
           </div>
         ) : viewMode === "list" ? (
-          <div className="mx-auto max-w-5xl space-y-2" data-testid="automations-list">
+          <div className="t-stagger mx-auto max-w-5xl space-y-2" data-testid="automations-list">
             {filteredRoutines.map((routine) => (
               <Card
                 key={routine.id}

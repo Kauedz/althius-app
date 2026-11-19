@@ -250,7 +250,7 @@ export function ApprovalsPage({
               <ListSectionHeader count={chatItems.length}>
                 <Trans>Waiting in chats</Trans>
               </ListSectionHeader>
-              <ul className="flex flex-col gap-5">
+              <ul className="t-stagger flex flex-col gap-5">
                 {chatItems.map((item) => (
                   <ChatApproval
                     key={item.approval.messageId}
@@ -266,7 +266,7 @@ export function ApprovalsPage({
               <ListSectionHeader count={sequenceItems.length}>
                 <Trans>Proposed sequences</Trans>
               </ListSectionHeader>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="t-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {sequenceItems.map((item) => (
                   <ApprovalCard key={item.sequence.id} sequence={item.sequence} onAction={act} />
                 ))}
@@ -278,7 +278,7 @@ export function ApprovalsPage({
               <ListSectionHeader count={postItems.length}>
                 <Trans>Proposed posts</Trans>
               </ListSectionHeader>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="t-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {postItems.map((item) => (
                   <PostProposalCard
                     key={item.post.id}

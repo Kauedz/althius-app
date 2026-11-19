@@ -140,7 +140,7 @@ export function ShellSidePanel({
   return (
     <ResizableSidePanel open={open} panel={panel ?? "closed"}>
       {open ? (
-        <div className="rk-scroll h-full w-full overflow-y-auto px-5 py-4">
+        <div className="t-panel-reveal rk-scroll h-full w-full overflow-y-auto px-5 py-4">
           {!(botTab && active) &&
           panel !== "routine" &&
           panel !== "create-group" &&

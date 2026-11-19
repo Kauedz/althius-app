@@ -386,7 +386,7 @@ export function TeamMapPage() {
                 <h2 className="px-1 text-[13px] leading-[18px] font-medium text-muted-foreground">
                   {group.title}
                 </h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="t-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {group.bots.map((bot) => {
                     const label = statusLabel(bot.workStatus);
                     return (

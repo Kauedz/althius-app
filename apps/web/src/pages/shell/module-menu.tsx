@@ -64,7 +64,7 @@ export function RailModuleMenu({ active, onSelect, waiting = {} }: ModuleMenuPro
               data-testid={`rail-module-${id}`}
               onClick={() => onSelect(id)}
               className={cn(
-                "app-no-drag focus-brand relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.08] motion-reduce:transition-none",
+                "t-rail-lift app-no-drag focus-brand relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.08] motion-reduce:transition-none",
                 selected && "bg-foreground/[0.07] text-foreground",
               )}
             >

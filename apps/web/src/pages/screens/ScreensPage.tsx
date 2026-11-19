@@ -131,7 +131,7 @@ export function ScreensPage() {
             <Trans>No computers in this workspace yet.</Trans>
           </div>
         ) : (
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="t-stagger mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {frames.map((item) => (
               <Card key={item.botId} className="ui-card gap-0 border-0 p-0 shadow-none ring-0">
                 <button
