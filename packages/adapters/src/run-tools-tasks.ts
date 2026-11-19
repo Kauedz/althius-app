@@ -1,4 +1,5 @@
 import type { CompanySizeCode } from "@althius/contracts";
+import { CommitteeProvidersSchema } from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -19,6 +20,7 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
+import { connectedCommitteeSources } from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
@@ -501,6 +503,28 @@ export const taskTools: ToolHandlers = {
     if (!ctx.providers.enrichment)
       return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
     const provider = ctx.providers.enrichment;
+    const parsed = CommitteeProvidersSchema.safeParse(call.args.providers);
+    const choices = parsed.success ? parsed.data : undefined;
+    const asksApp = Boolean(
+      choices &&
+        (["profiles", "emails", "phones"] as const).some((capability) => {
+          const choice = choices[capability];
+          return (
+            choice === "all" || choice === "apollo" || choice === "clay" || choice === "hunter"
+          );
+        }),
+    );
+    const composio = asksApp
+      ? (ctx.deps.connectors?.managed("composio") ?? ctx.deps.connector)
+      : undefined;
+    const connected = composio
+      ? await connectedCommitteeSources({
+          prisma: ctx.deps.prisma,
+          composio,
+          spaceId: ctx.run.spaceId,
+          preferUserId: ctx.run.userId,
+        }).catch(() => undefined)
+      : undefined;
     return call.finish(
       await committeeWithPartners({
         partners: {
@@ -522,6 +546,7 @@ export const taskTools: ToolHandlers = {
             runId: ctx.runId,
             effectKey: call.effectKey,
             args: call.args,
+            connected,
           })) as Record<string, unknown>,
       }),
     );

@@ -334,6 +334,70 @@ describe("the card of a buying committee search", () => {
     );
     expect(forged).toMatchObject({ searchRun: { credits: details } });
   });
+
+  it("shows no credits when every capability uses connected apps", () => {
+    const block = buildApprovalAskBlock(
+      "effect-committee-apps",
+      "committee_find",
+      {
+        accountId: "a1",
+        company: "Acme Cargas",
+        people: 3,
+        providers: { profiles: "apollo", emails: "hunter", public: "clay", phones: "clay" },
+      },
+      [],
+    );
+    expect(block).toMatchObject({
+      detail: "Costs up to 0 credits, given back for anyone not found.\nBrings up to 3 people.",
+      searchRun: { credits: 0, people: 3 },
+    });
+  });
+
+  it("prices only the capabilities that still use the platform", () => {
+    const block = buildApprovalAskBlock(
+      "effect-committee-mixed",
+      "committee_find",
+      {
+        accountId: "a1",
+        company: "Acme Cargas",
+        people: 3,
+        providers: { profiles: "hunter", emails: "all", public: "all", phones: "none" },
+      },
+      [],
+    );
+    expect(block).toMatchObject({
+      searchRun: { credits: 3 * COMMITTEE_MEMBER_CREDITS.email, people: 3 },
+    });
+  });
+
+  it("prices completing existing people by the chosen details, not by the profiles", () => {
+    const apps = buildApprovalAskBlock(
+      "effect-complete-apps",
+      "committee_find",
+      {
+        accountId: "a1",
+        contactIds: ["c1", "c2"],
+        include: ["email", "phone"],
+        providers: { profiles: "all", emails: "hunter", phones: "clay" },
+      },
+      [],
+    );
+    expect(apps).toMatchObject({ searchRun: { credits: 0, people: 2 } });
+    const platform = buildApprovalAskBlock(
+      "effect-complete-mixed",
+      "committee_find",
+      {
+        accountId: "a1",
+        contactIds: ["c1", "c2"],
+        include: ["email", "phone"],
+        providers: { profiles: "hunter", emails: "althius", phones: "none" },
+      },
+      [],
+    );
+    expect(platform).toMatchObject({
+      searchRun: { credits: 2 * COMMITTEE_MEMBER_CREDITS.email, people: 2 },
+    });
+  });
 });
 
 describe("the card of a company search", () => {

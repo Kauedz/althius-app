@@ -232,12 +232,13 @@ export const ContactHandleSchema = z.object({
 export type ContactHandle = z.infer<typeof ContactHandleSchema>;
 
 /**
- * Where a contact detail came from. `platform_ai` is the platform's own intelligence; `apollo` and `clay` are the
- * connections the workspace made itself; `public_records` is open data about the company; `manual` is a person typing
- * it in; `note` is a fact read from a note.
+ * Where a contact detail came from. `platform_ai` is the platform's own intelligence; `connected_app` is one of the
+ * apps the workspace connected itself; `apollo` and `clay` are older records from those connections; `public_records`
+ * is open data about the company; `manual` is a person typing it in; `note` is a fact read from a note.
  */
 export const CONTACT_DATA_SOURCES = [
   "platform_ai",
+  "connected_app",
   "apollo",
   "clay",
   "public_records",

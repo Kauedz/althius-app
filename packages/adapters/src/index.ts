@@ -49,6 +49,7 @@ export * from "./cloud-agent-tools-select.js";
 export * from "./cnpj-base.js";
 export * from "./cnpj-import.js";
 export * from "./cnpj-updater.js";
+export * from "./committee-connected-providers.js";
 export * from "./company-registry.js";
 export * from "./composio-apify-collector.js";
 export * from "./composio-apify-discovery.js";
