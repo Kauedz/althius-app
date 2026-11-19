@@ -33,7 +33,13 @@ const MAX_POSTINGS_PER_ROLE = 25;
 /** How long a jobs search may scrape when the caller gave no deadline (a background round). */
 const DEFAULT_SCRAPE_WINDOW_MS = 150_000;
 /** Time kept after scraping for the registry match and the answer. */
-const MATCH_RESERVE_MS = 15_000;
+const MATCH_RESERVE_MS = 40_000;
+/** How long matching may take when the caller gave no deadline. */
+const DEFAULT_MATCH_WINDOW_MS = 90_000;
+/** Site footer reads stop this long before the search must answer. */
+const FOOTER_CUTOFF_MS = 15_000;
+/** No new place starts matching this close to the answer. */
+const PLACE_CUTOFF_MS = 6_000;
 /** Bumped when the scrape inputs change, so a cached scrape from the old inputs is not served again. */
 const SCRAPE_CACHE_VERSION = 2;
 const MAX_CHARGE_PER_JOBS_RUN_USD = 0.5;
@@ -124,6 +130,8 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     onStats?: (stats: SearchStats) => void,
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
+    const searchEndsAt =
+      Date.now() + (scope?.deadlineMs ?? DEFAULT_SCRAPE_WINDOW_MS + DEFAULT_MATCH_WINDOW_MS);
     const roles = (criteria.jobRoles ?? []).slice(0, MAX_ROLES);
     if (roles.length === 0) {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
@@ -352,7 +360,10 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     let totalLow = 0;
     let cacheHits = fromScrapeCache ? hiring.length : 0;
 
-    for (const { city, items: placeItems } of byPlace.values()) {
+    // The places with the most postings match first, so a search out of time still answers with the biggest.
+    const places = [...byPlace.values()].sort((a, b) => b.items.length - a.items.length);
+    for (const { city, items: placeItems } of places) {
+      if (Date.now() > searchEndsAt - PLACE_CUTOFF_MS) break;
       await scope?.onProgress?.({
         stage: "match",
         place: city.name ?? city.state ?? "Brasil",
@@ -367,6 +378,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
         actorId: activeActorId,
         rdapEnabled: this.deps.rdapEnabled ?? false,
         includeUnconfirmedMedium: true,
+        deadlineAt: searchEndsAt - FOOTER_CUTOFF_MS,
         ...(this.deps.fetchHtml ? { fetchHtml: this.deps.fetchHtml } : {}),
         knownRoots: known,
         onStats: (mStats) => {
