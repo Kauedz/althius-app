@@ -24,10 +24,10 @@ import {
   SheetHeader,
   SheetTitle,
   Textarea,
-  toast,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  toast,
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { ExternalLink, MessageSquare, Trash2 } from "lucide-react";
@@ -129,7 +129,7 @@ export function PostComposerSheet({
   onReject(id: string, reason?: string): Promise<ContentPost>;
   onDuplicate(id: string): Promise<ContentPost>;
   onVerify(id: string): Promise<ContentPost>;
-  onDelete(id: string): Promise<void>;
+  onDelete(id: string): Promise<unknown>;
   onAskBot(prompt: string): void;
 }) {
   const { t } = useLingui();
@@ -323,6 +323,7 @@ export function PostComposerSheet({
         className={`flex w-full flex-col gap-0 overflow-x-hidden overflow-y-auto sm:max-w-lg ${dragging ? "transition-none" : ""}`}
       >
         {resizable ? (
+          // biome-ignore lint/a11y/useSemanticElements: a focusable, draggable resize handle, not a static rule
           <div
             role="separator"
             tabIndex={0}
